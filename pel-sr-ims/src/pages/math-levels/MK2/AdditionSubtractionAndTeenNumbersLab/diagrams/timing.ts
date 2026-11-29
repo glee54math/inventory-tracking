@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getState, sayText } from "../../../shared/tts/speechEngine";
 
 // Count-along pace for this lab's pictures, matched to the read-aloud voice
-// (about 1 second per item after a short lead-in), same as MK1, MG2 and MK4.
+// (about 1 second per item after a short lead-in), same as MK1, MG1 and MK4.
 export const STEP_MS = { slow: 1300, normal: 1000, fast: 800 } as const;
 export const LEAD_IN_MS = 1000;
 

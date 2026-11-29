@@ -61,7 +61,7 @@ function LabChip({ id, onPick }: { id: string; onPick?: (id: string) => void }) 
 // ---------------------------------------------------------------------------
 
 function LabOrderView({ onShowWords }: { onShowWords: (labId: string) => void }) {
-    const [selected, setSelected] = useState<string | null>("MG2_PlaceValueTo120Lab");
+    const [selected, setSelected] = useState<string | null>("MG1_PlaceValueTo120Lab");
     const sel = selected ? LAB_BY_ID[selected] : null;
 
     const rel = useMemo(() => {

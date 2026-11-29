@@ -72,7 +72,7 @@ Conventions drift. Before writing code, re-verify against the actual repo:
 - For a K–1 lab (MK1–MK4, MG1–MG4, or any lab the plan marks "early learner"),
   also read `shared/engine/audience.tsx`, `shared/components/NumberPad.tsx`,
   `shared/components/TapSelect.tsx`, and the `VisualHelp`/`pointing` part of
-  `shared/engine/types.ts`. MG1's `AdditionAndSubtractionWithin20Lab` is the
+  `shared/engine/types.ts`. MG2's `AdditionAndSubtractionWithin20Lab` is the
   reference build for the early-learner rules below, except: the K–1 CFU
   design (`shared/components/KCheck.tsx`, used by every MK1–MK4 unit) and
   the retry lock in the shell's `UnitView` (`MK1_CountingAndCardinalityLab.tsx`).
@@ -94,7 +94,7 @@ Decide the grade band first, then build every screen for it:
 
 | Band | Who | What the screen relies on |
 |---|---|---|
-| K–1 (MK1–MK4, MG1, and every lab built from a Grade-1 plan: MG2–MG4) | Non-readers and early readers, alone on an iPad | **Almost all visual and spoken.** Pictures, the voice, big buttons, the number pad. Sentences under ~10 words. No vocabulary questions, no true/false, no dropdowns, no paragraphs of feedback. |
+| K–1 (MK1–MK4, and every lab built from a Grade-1 plan: MG1–MG4) | Non-readers and early readers, alone on an iPad | **Almost all visual and spoken.** Pictures, the voice, big buttons, the number pad. Sentences under ~10 words. No vocabulary questions, no true/false, no dropdowns, no paragraphs of feedback. |
 | 2nd–3rd | Developing readers | Short sentences plus pictures; a taught word can be asked about; short multi-part questions are fine. |
 | 4th and up | Readers | Text-led questions, vocabulary, true/false generalization traps and multi-part reasoning (the CFU bar below). |
 
@@ -132,10 +132,10 @@ busy teacher nearby. Most can't read yet, so the lab must work by ear:
   `MK1/CountingAndCardinalityLab/units/groupWords.tsx`.
 - **Color words in a story name the colors on screen** (user requirement).
   If the text says "red marbles," the picture shows red. Check each lab's
-  `--qa` / `--qb` (MK2: blue / orange; MG1: green / orange) and name the
+  `--qa` / `--qb` (MK2: blue / orange; MG2: green / orange) and name the
   groups in the order they're drawn. A Kindergartner trusts the picture, so
   "4 red" over orange dots reads as a different, wrong question. MK2 Word
-  Problems and MG1 once had "red/blue" stories over blue/orange and
+  Problems and MG2 once had "red/blue" stories over blue/orange and
   green/orange pictures.
 - **A wrong-answer message must not state the answer** ("Count each group"
   is a nudge; "Both have 6" gives it away).
@@ -153,7 +153,7 @@ template × every pool entry, and read them).
 
 **Vocabulary list (user requirement 2026-11-18).** Every lab keeps
 `src/pages/math-levels/_planning/Grade-{K..8}/{LabName}/vocabulary.md`, so
-later labs can check "has *take away* been taught yet?". Format (see MG2's
+later labs can check "has *take away* been taught yet?". Format (see MG1's
 list): a header (level, lab, grade, standards, "assumes known from"), then
 one `## Unit N: Title` section per unit in unit order, each with a table:
 word or phrase · how it's taught (picture/line, file:line) · where it's used
@@ -201,7 +201,7 @@ problems" bug) and nothing short of remembering to do it catches that. Tick
 the lab in `VISUAL_COMPONENT_TODO.txt`'s status legend at the same time.
 
 ### Early-learner shell (K–1 labs only)
-Mirror `MG1/MG1_AdditionAndSubtractionWithin20Lab.tsx`:
+Mirror `MG2/MG2_AdditionAndSubtractionWithin20Lab.tsx`:
 - Add the `lab-early` class to the root div (`"{prefix}-lab lab-base
   lab-early"`) for bigger tap targets.
 - Wrap the lab's content in `<EarlyLearnerProvider>` (from
@@ -316,7 +316,7 @@ needs at least one typed-number step, so a clean solve proves the student
 can produce the answer, not just recognize it.
 
 Update the "Your path" helper paragraph under the star list to describe
-this in the audience's words. K–1 copy (MG1): "Solve each kind of problem
+this in the audience's words. K–1 copy (MG2): "Solve each kind of problem
 2 times by yourself to fill in your stars. Only Mixed problems count."
 Older-grade copy: "each kind of problem twice with no hints or wrong tries."
 
@@ -377,24 +377,24 @@ model drawn loosely teaches nothing. Established shapes in this codebase:
   visible (they show how many more make ten).
 - Tens: each ten is one COMPLETE ten-frame; the leftover ones go in one more
   frame. Never loose stacks or rods that only look like ten. (Reference:
-  `MK1/CountingAndCardinalityLab/diagrams/TenGroups.tsx`, `MG1/.../diagrams/TenFrame.tsx`.)
+  `MK1/CountingAndCardinalityLab/diagrams/TenGroups.tsx`, `MG2/.../diagrams/TenFrame.tsx`.)
 - a + b past 10 on ten-frames: the bigger number fills the first frame and
   the smaller one is broken apart, whatever order they are written in. This
   holds in every unit, Test and explanation, not only the Making Ten unit.
-  (MG1 Unit 5 filled 3's ten with 7 of the 9; its Test explained 8 + 9 as
+  (MG2 Unit 5 filled 3's ten with 7 of the 9; its Test explained 8 + 9 as
   8 + 2 + 7.)
-- Compare: two rows lined up one-to-one (`MG1/.../diagrams/CompareRows.tsx`),
+- Compare: two rows lined up one-to-one (`MG2/.../diagrams/CompareRows.tsx`),
   so the extras stick out. Not two separate groups.
 - Counting on/back: a number line with numbered hop arcs (`NumberLine`'s
   `hops`).
-  **K–1 number line is drawn big (user-approved 2026-11-28, from MG1 all6
+  **K–1 number line is drawn big (user-approved 2026-11-28, from MG2 all6
   Unit 1; K–1).** Tick numbers at least 18 px, hop numbers above the arcs,
   tags (Start, End) below the line so they never cover an arc. Always pair
   it with counters in labeled role boxes; never a bare number line.
-  Reference: `MG1/AdditionAndSubtractionWithin20Lab/diagrams/CountAnimations.tsx`
+  Reference: `MG2/AdditionAndSubtractionWithin20Lab/diagrams/CountAnimations.tsx`
   (`HopLine`, `CountOnBackPlayer`).
   **Count back only for take-aways of 2–5 (user-approved 2026-11-28, from
-  MG1 all6 Unit 1; K–2).** Count back is the efficient way only for small
+  MG2 all6 Unit 1; K–2).** Count back is the efficient way only for small
   take-aways. Every count-back problem in Explore, Practice, Tests and the
   Module Test takes away 2–5; bigger take-aways belong to the "to take
   away, you can add" (think-addition) or get-to-10 units, and hints for
@@ -407,7 +407,7 @@ model drawn loosely teaches nothing. Established shapes in this codebase:
   `TwoGroups`).
 A strategy sandbox only builds cases where the strategy applies: a make-ten
 Explore only allows sums past 10, a bridge-through-ten Explore only allows
-subtractions that cross 10. (MG1 Unit 2 allowed 6 + 2 under "Making ten
+subtractions that cross 10. (MG2 Unit 2 allowed 6 + 2 under "Making ten
 works every time.")
 Before calling a diagram done, render it at its edge values (0, the first
 value of a new row/ten, 9 → 10 → 11, 19 → 20, the max) AND in every
@@ -424,7 +424,7 @@ would go out of range grays out; it never rounds the value into range**
 (counting by tens from 5 jumped 95 → 100 and cheered "a new ten").
 Compute each control's range from the others so every result and picture
 stays inside the lab's range (Add `max={20 - start}`), and never pass a
-clamped value (`Math.min(20, …)`) to a picture or a sentence. (MG1 Unit 3
+clamped value (`Math.min(20, …)`) to a picture or a sentence. (MG2 Unit 3
 showed "15 + 10 = 20"; Units 4–6 drew 20 dots for totals up to 30.)
 
 **The Key Idea must be true for every problem in the unit.** If any Practice
@@ -472,16 +472,16 @@ soft-filled flat shape). (MK4 first taught "shading is the real tell" for
 solid shapes.)
 
 **Models paint one concept and its efficient procedure (user-approved
-2026-11-26, from MG1 Unit 2 Making Ten and Unit 3 Add To/Take From; all
+2026-11-26, from MG2 Unit 2 Making Ten and Unit 3 Add To/Take From; all
 grades unless a rule says otherwise).** References:
-`MG1/AdditionAndSubtractionWithin20Lab/diagrams/KeepBreakFrames.tsx` and
+`MG2/AdditionAndSubtractionWithin20Lab/diagrams/KeepBreakFrames.tsx` and
 `.../diagrams/StoryAnimations.tsx` (K–5); `MG11/MultDivFractionLab/units/FractionDivision.tsx`
 (`useStepPlayer`, `KeepChangeFlipSteps`) for grades 6+.
 1. **One glance tells each number's job.** Put each quantity in a role box
    with a tag that pairs an icon with a word (🔒 Keep, ✂️ Break apart,
    Start, + Add, End). A solid border means known or kept; a dashed border
    means it changes or is unknown. A student should know which number does
-   what within one second, before reading anything. (MG1 Making Ten: a
+   what within one second, before reading anything. (MG2 Making Ten: a
    student could not tell which number to keep and which to break apart.)
 2. **Colors belong to quantities and stay with them.** A counter keeps its
    color through every change: the green start stays green inside the End.
@@ -499,7 +499,7 @@ grades unless a rule says otherwise).** References:
    visible: never re-count from 1. Count on from the bigger number (label
    the new counters 6, 7, 8), start at the end and undo the change, make a
    ten, use partial products instead of repeated addition, use benchmark
-   fractions instead of drawing every piece. (MG1 Unit 3's "Show" filled
+   fractions instead of drawing every piece. (MG2 Unit 3's "Show" filled
    the End box 1, 2, 3 … 9.)
 6. **The picture acts out the caption's exact words, in the same order.**
    If the line says "Start at 9. Take away 6," the animation does that.
@@ -518,17 +518,17 @@ grades unless a rule says otherwise).** References:
    one step, jump to start or end, stop at the end). Buttons pair an emoji
    or icon with a word. With prefers-reduced-motion, show the after state.
 10. **Starting values make every control work on first load.** A button
-    that is grayed out when the screen opens (MG1 Unit 3's "Switch to Take
+    that is grayed out when the screen opens (MG2 Unit 3's "Switch to Take
     From" at 3 + 6) means the defaults are wrong. This outranks keeping a
-    CFU answer out of Explore's default numbers (MG1 Unit 3 chose 5 + 3
+    CFU answer out of Explore's default numbers (MG2 Unit 3 chose 5 + 3
     over 3 + 6); if a default equals a CFU answer, make sure no "Look here"
     line presents it as that question's answer.
 11. **Explore moves the same way as the CFU's show-it (user-approved
-    2026-11-28, from MG1 all6 Units 1–2; K–5).** Every Explore mode a CFU
+    2026-11-28, from MG2 all6 Units 1–2; K–5).** Every Explore mode a CFU
     "Look here" points to plays the same moving picture as that question's
     show-it. A moving picture only in the help, with a still one in
     Explore, is a gap: the student is pointed to a picture that doesn't
-    show the idea. (MG1 Unit 2's "Get to 10 first" was still in Explore
+    show the idea. (MG2 Unit 2's "Get to 10 first" was still in Explore
     but animated in the CFU.)
 
 ### Check for Understanding (CFU) — the mandatory gate
@@ -550,7 +550,7 @@ does this with a `cfuJustPassed` latch: `handleIntroDone` sets it and
 calls `onIntroDone`, it resets when `tab !== "explore"`, and Explore
 renders as `{introSatisfied && !cfuJustPassed ? <unit.Explore /> :
 <unit.Explore onIntroDone={handleIntroDone} />}`. Copy that from an
-existing shell (e.g. `MG1_AdditionAndSubtractionWithin20Lab.tsx`);
+existing shell (e.g. `MG2_AdditionAndSubtractionWithin20Lab.tsx`);
 `MG8_FactorsMultiplesAndPatternsLab.tsx` shows the variant for a separate
 refresh check.
 
@@ -615,7 +615,7 @@ MK1–MK4.
   `look`), the 2nd miss is "Look here" and show-it moves to the 3rd;
   KChecks without `look` (MK labs) keep show-it on the 2nd.
 - **A right answer still plays the show-it (user-approved 2026-11-28, from
-  MG1 all6 Unit 1; MG1 on now, other labs wait for the user's OK to roll
+  MG2 all6 Unit 1; MG2 on now, other labs wait for the user's OK to roll
   out).** A student can guess right without understanding, so after a
   right answer the question's show-it picture plays once anyway, and the
   next question waits until it finishes. Not replayed if the student
@@ -630,17 +630,17 @@ MK1–MK4.
   possible.** Use a typed answer, or a `twin` on a two-button pick. With
   `look`, `PickCheck` keeps tried buttons tappable until show-it, so 3+
   button picks are fine. In one CFU, Yes/No right answers are not all the
-  same. (MG1 round 2: six two-button picks; Unit 6's were all "Yes.")
+  same. (MG2 round 2: six two-button picks; Unit 6's were all "Yes.")
 - **`PickCheck` `twin`** (needs `look`): a `PickTwin` (same fields as the
   pick, new numbers) that replaces the question after its first wrong tap.
   A wrong tap on the twin is the 2nd miss (Look here), the next is show-it.
   The twin keeps the same answer type as the question it replaces
-  (false → false), so repeating the rejected tap doesn't pass. (MG1 U6 Q2.)
+  (false → false), so repeating the rejected tap doesn't pass. (MG2 U6 Q2.)
 - **Story pictures color each number by its role** (start / change / end,
   part / total), in the unit's Explore colors, not by the order the numbers
-  appear. (MG1 U3 Q5 drew the change in the start color.)
+  appear. (MG2 U3 Q5 drew the change in the start color.)
 - **Equation pictures in a CFU or Practice fit on one line at 820 px.** Size
-  the frames for the number of parts. (MG1 U6 CFU equations wrapped on iPad.)
+  the frames for the number of parts. (MG2 U6 CFU equations wrapped on iPad.)
 
 #### 2nd grade and up: the comprehension bar
 
@@ -678,7 +678,7 @@ MK1–MK4.
   procedure themselves — e.g. type the parts of a number bond, then the
   numbers in the matching equations, then the final answer. Prefer putting
   the boxes inside the visual itself. Reference: `BondFill` in
-  `MG1/AdditionAndSubtractionWithin20Lab/units/MakingTenAndDecomposing.tsx`.
+  `MG2/AdditionAndSubtractionWithin20Lab/units/MakingTenAndDecomposing.tsx`.
 - **Multi-box answer rule (required for every question with 2+ choice pickers or
   input boxes, CFU and gated Explore drills alike):**
   1. "Check Answer" stays `disabled` until EVERY box has an answer.
@@ -690,7 +690,7 @@ MK1–MK4.
   use an explicit Check button. **After a wrong Check, changing any answer
   clears the check** (`onChange={(e) => { setX(e.target.value);
   setChecked(false); }}`), so borders can't turn green while the student
-  cycles through options (MG2's old CFU could be passed that way). Use the shared helpers in
+  cycles through options (MG1's old CFU could be passed that way). Use the shared helpers in
   `shared/lib/answerChecks.ts`:
   ```tsx
   const [checked, setChecked] = useState(false);
@@ -724,7 +724,7 @@ MK1–MK4.
   to the teaching, never the answer (Explore's default numbers must not be
   the CFU's). That includes any number the spot reveals ("Find it", "Show")
   or switches to on a Look-here request (a mode or "missing" line): none may
-  equal the answer of a CFU that points there. (MG1 U3's default start 5 was
+  equal the answer of a CFU that points there. (MG2 U3's default start 5 was
   Q3's answer.) If Explore has nothing that teaches a part, add one short
   teaching line there. Guide + example:
   `_planning/reviews/CFU_Pointer_Rollout/README.md`.
@@ -737,7 +737,7 @@ shared read-aloud components in `shared/tts/ReadAloud.tsx` (speaker icon,
 word-by-word highlight, browser voice). Practice/Test text, `Says`,
 fractions and steppers are already covered by the shared engine; you only
 wire up the shell and the hand-written Explore/CFU text. Mirror
-`MG1/MG1_AdditionAndSubtractionWithin20Lab.tsx` and its units:
+`MG2/MG2_AdditionAndSubtractionWithin20Lab.tsx` and its units:
 - Shell: wrap everything inside the `lab-base` div in `<TtsProvider>`;
   make `unit.goal`, the `key-idea` aside and hero/home paragraphs
   `<ReadAloud as="p|aside" …>`; put a `<SpeakButton>` before the tab bar
@@ -758,7 +758,7 @@ wire up the shell and the hand-written Explore/CFU text. Mirror
   `role="alert"` feedback line read themselves. So give every feedback line
   `role="alert"`, and don't add your own auto-play calls.
 - **A control labeled "Say…" or "Count…" must speak each number it
-  shows** with the lab voice (MG2's "Say the next number" only changed the
+  shows** with the lab voice (MG1's "Say the next number" only changed the
   counter, silently).
 - Write text the voice can say. The tokenizer reads `☐`/`□` as "blank"
   (text may still call it "the box"; user-approved), `⭐` as "star", and
@@ -804,7 +804,7 @@ wanted on multi-step work):
   the empty ten-frame boxes, draw the number-line hops, circle the extras in
   compare rows, split the counters into "start" and "change" to act the
   story out. Every Problem type in a K–1 lab should do this for at least
-  its main step. See `MG1/.../units/AddToTakeFromWordProblems.tsx` (the
+  its main step. See `MG2/.../units/AddToTakeFromWordProblems.tsx` (the
   `pointing(help, 1)` split) and `CountingOnAndBack.tsx` (`hopsFor`).
 - **`showMe` on every final step**: a short worked line in the student's
   words, e.g. ``showMe: `Start at ${a}. Count on ${b}: ${countWords(a, total)}.` ``
@@ -812,7 +812,7 @@ wanted on multi-step work):
 - **Help for a part that is 0 must still change the picture.** When the
   answer is "0 cubes" / "0 ones", ringing nothing is a dead end: draw a
   dashed empty spot where the cubes would go and point at it, with a big
-  "0" on Show me. (MG2 U2 "How many ones are in 10?")
+  "0" on Show me. (MG1 U2 "How many ones are in 10?")
 - **If a hint tells the student to touch the picture, the picture must
   respond to touch** (MK1 `CounterGroup`'s `tapToCount` numbers each tapped
   counter). A "Touch each counter" hint over a static picture is a dead end.
@@ -846,7 +846,7 @@ put real teaching into every one:
   answer box the same. **The one exception:** when the question is *which*
   of the colored things is the answer (the bigger number, who has more, the
   winner), the answer box and that word stay plain, or the color gives the
-  answer away. (MG2 U3 "Type the bigger number" had its box tinted the
+  answer away. (MG1 U3 "Type the bigger number" had its box tinted the
   bigger number's color.)
 - **Pace to the voice:** about 1 second per item at the student's read-aloud
   speed (`STEP_MS` slow/normal/fast) after a short lead-in, so the dots and
@@ -901,7 +901,7 @@ Practice just because they hint; strip only what gives the answer away.
   pattern). Make it false, or ask a question with only one true answer.
   A "which pair / which first" choice is generated only when exactly one
   option is right: no pair listed twice in reversed order, and no answer
-  chosen by a tie-break ("easiest" = biggest sum). (MG1 three addends: 66%
+  chosen by a tie-break ("easiest" = biggest sum). (MG2 three addends: 66%
   had no make-ten pair; 6% marked "7 + 3" wrong when "3 + 7" was right.)
 - If the prompt names a number or key word ("{k} times"), at least one
   wrong choice uses it too, so the right choice can't be found by matching
@@ -909,7 +909,7 @@ Practice just because they hint; strip only what gives the answer away.
 - Don't ask the same thing twice in two forms (type 2, then tap the numeral
   2). Each step needs its own idea.
 - **A finished step's prompt stays on screen, so no step's prompt may
-  contain a later step's answer.** (MG2 "19 to 20: which ten did you just
+  contain a later step's answer.** (MG1 "19 to 20: which ten did you just
   start?" sat above "What comes after 19?") **The same goes for a finished
   step's `explain`, answer chip and custom `resultText`** (user-approved
   2026-11-26, from MK4; all grades): none may state a later step's answer
@@ -1028,11 +1028,11 @@ along with the stars, which is fine.
 **Challenge types: `ProblemType.optional`** (`shared/engine/types.ts`). An
 optional type is left out of Mixed (`bagItems` in `retryDebt.ts`), so it
 never counts toward stars or mastery; the student picks it by hand. Its
-buckets stay out of `requiredBuckets` and out of the Unit Test. MG1's shell
+buckets stay out of `requiredBuckets` and out of the Unit Test. MG2's shell
 also skips the retry lock for it (`handleHelped` returns early when
 `unit.problems[item.type]?.optional`; "Try one like it" is still offered).
 Any other shell that uses an optional type needs the same early return.
-(MG1 U4 "Challenge: tricky compare stories.")
+(MG2 U4 "Challenge: tricky compare stories.")
 
 **Generators stay in range by construction.** Draw numbers so the result is
 already inside the unit's range (e.g. within 20: `a = randInt(1, 11); b =
@@ -1041,7 +1041,7 @@ randInt(1, Math.min(9, 20 - a))`). Never clamp a result after the fact
 "12 + 9 = 20." Applies to Practice, Test, and Module Test generators.
 The brute-force script asserts that every number each generator makes,
 including derived ones (start = result + change), stays inside the range.
-(MG1 Unit 3 Test reached 25.)
+(MG2 Unit 3 Test reached 25.)
 
 Randomization hygiene: when two values must stay distinct AFTER a
 transform (e.g. negating), draw the distinctness from the PRE-transform
@@ -1174,7 +1174,7 @@ picture or show only what the question gives. Pictures the student has to
 work from are fine (count the sticks and cubes to find the number, compare
 two rows). A picture that prints the answer is not: a full 1–120 chart on
 "What comes after 86?" shows 87 beside 86, and on "10 more than 47" shows
-57 one row down (MG2 Units 1 and 4). Never mark, color or label the answer
+57 one row down (MG1 Units 1 and 4). Never mark, color or label the answer
 cell. Judge each question; don't just copy the Practice picture.
 **When a picture can print a count or value, hide it on the Test
 (user-approved 2026-11-24, from MK3; all grades).** Every Test question that
@@ -1188,7 +1188,7 @@ the Test and Module Test questions that show the same idea. **When a
 Practice step is removed or changed, search the unit Test and the Module
 Test for the same idea and the same words, and replace any Test item whose
 skill or word no longer appears in Explore or Practice, in the same
-change.** (MG2: the Practice "Which digit changed?" pick was removed, its
+change.** (MG1: the Practice "Which digit changed?" pick was removed, its
 Test twin stayed with nothing teaching it.) When two Test questions check the
 same skill, draw them from **separate number pools** so they never come out
 identical (MK1's two "look-alike numerals" questions once both asked 6/9).
@@ -1324,10 +1324,10 @@ Delete the harness when done. Take screenshots and look at them.
     the wrong-answer messages states the answer, only one question is on
     screen at a time, and the last one unlocks Practice.
 17. **Check grades on the first tap with the pad open (user-approved
-    2026-11-28, from MG1 all6 review; all labs with the number pad).** Open
+    2026-11-28, from MG2 all6 review; all labs with the number pad).** Open
     the floating number pad on a step near the bottom of the page, then tap
     that step's Check once (touch emulation). It must grade on that first
-    tap. (MG1: the pad closing shrank the page, the scroll jumped and the
+    tap. (MG2: the pad closing shrank the page, the scroll jumped and the
     first tap was lost; fixed in `shared/components/NumberPad.tsx`.)
 
 **Number pad on a landscape iPad (user-approved 2026-11-23, MK2).** Also check
@@ -1342,7 +1342,7 @@ the read-aloud bar, and the top of the question's picture on screen. The
 shared `lab-base.css` `.lab-early` landscape layout and the `UnitTest`
 scroll (portrait and landscape) handle this for early labs; a new lab must
 still be checked, because a tall picture or a floating pad can break it
-(MK4 Test Q1 had its pad below the fold; MG2's tens picture was cut off at
+(MK4 Test Q1 had its pad below the fold; MG1's tens picture was cut off at
 the top).
 
 ## Final report (what the user actually reads)

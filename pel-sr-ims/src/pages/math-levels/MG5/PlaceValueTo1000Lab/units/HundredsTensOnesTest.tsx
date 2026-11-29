@@ -7,7 +7,7 @@ import { regroupBreakdown, valueFromDigits } from "../logic";
 // 10 single-question generators across all 5 buckets (plain, multipleOf100,
 // zeroTens, zeroOnes, regroup). Self-contained (does NOT import from
 // HundredsTensOnes.tsx) — only from the sibling logic.ts module, same
-// convention as MG1_AdditionAndSubtractionWithin20Lab's own *Test.tsx files.
+// convention as MG2_AdditionAndSubtractionWithin20Lab's own *Test.tsx files.
 
 const randNonzeroDigit = () => randInt(1, 9);
 

@@ -8,7 +8,7 @@ import { rowGroupCountAndTotalQuestion, colGroupTotalQuestion, reverseTotalQuest
 // ---------- cumulative end-of-module test: Even/Odd & Arrays ----------
 // 20 questions, 5 drawn from each of the 4 units' own *Test.tsx question
 // banks — same reuse pattern as every other lab's own units/ModuleTest.tsx
-// (MG1 Addition & Subtraction Within 20, MK1 Counting and Cardinality, etc.).
+// (MG2 Addition & Subtraction Within 20, MK1 Counting and Cardinality, etc.).
 
 // Hand-maintained rather than computed from the array below (same reasoning
 // as every other lab's own MODULE_TEST_TOTAL) — keep in sync with

@@ -14,7 +14,7 @@ type Mode = "groups" | "array";
 // paired *Test.tsx file rather than imported, per this app's convention
 // that a unit file and its Test file never import from each other (a
 // circular import threw a real "Level not found" bug once — see
-// MATH_TSX_STYLE_GUIDE.txt / VISUAL_COMPONENT_TODO.txt's MG2 entry).
+// MATH_TSX_STYLE_GUIDE.txt / VISUAL_COMPONENT_TODO.txt's MG1 entry).
 const NOUN_PAIRS: [string, string][] = [
   ["boxes", "toys"],
   ["bags", "marbles"],

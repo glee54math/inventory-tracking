@@ -54,7 +54,7 @@ Paths below are relative to `src/pages/math-levels/MK4/ShapesLab/units/`. Line n
 
 | Word or phrase | How it's taught | Where it's used | Notes |
 |---|---|---|---|
-| stick(s) (one stick = one side) | Explore "Tap two clay balls. A stick joins them. Each stick is one side."; CFU Q1 | all | kept by user decision (E1-36); MG2 uses *stick* = 1 ten |
+| stick(s) (one stick = one side) | Explore "Tap two clay balls. A stick joins them. Each stick is one side."; CFU Q1 | all | kept by user decision (E1-36); MG1 uses *stick* = 1 ten |
 | clay ball(s) | Explore "Each clay ball is a corner."; CFU Q4, Q5 | all | the one name (E1-34); *clay corners* removed |
 | build | Explore, Practice "Build a square." | all | |
 | closed / Is it closed? / gap / extra stick | Explore "Closed means no gap." under the stick builder, builder check and feedback ("Not yet. There is a gap." / "There is an extra stick."); "The pieces must touch. With a gap, it is not one shape." | Practice ("Build a square. Close it all the way around."; "Look for an extra stick."), Test | round 2 (E2-03, E2-06): *closed* taught; *poking out* removed. Flat builds only: the cube uses *missing a stick* (next row) |
@@ -89,7 +89,7 @@ Home: "Squares, circles, and cubes!" / "Name shapes. Flat or solid? Count sides.
 
 ## Findings
 
-1. **"Stick" means a side here and one ten in MG2.** Kept by user decision (E1-36, 2026-11-25).
-2. **"Box"** is an orange box in the Unit 1 scenes, next to MK2/MG1's ten-frame "boxes". Picture-supported, low risk.
+1. **"Stick" means a side here and one ten in MG1.** Kept by user decision (E1-36, 2026-11-25).
+2. **"Box"** is an orange box in the Unit 1 scenes, next to MK2/MG2's ten-frame "boxes". Picture-supported, low risk.
 3. **"Flat (2D)" / "Solid (3D)"** stay on buttons and prompts (user decision); the voice reads "Flat 2D". "2D/3D" is not taught as a word beyond the labels.
 4. **"Diamond"** is used only as a name some people give a turned square (Explore line), and as a wrong choice.

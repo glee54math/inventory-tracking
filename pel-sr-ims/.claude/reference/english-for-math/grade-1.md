@@ -31,7 +31,7 @@
 - **Not yet:** "True or false:" statements about a rule or strategy ("you
   can always…", "it works for any…"). Ask about one new example instead.
   Equation true/false (1.OA.7) is fine, said as "Is 8 the same as 8?"
-  (MG1 had 12 of these, 13–38 words long, about the make-ten strategy.)
+  (MG2 had 12 of these, 13–38 words long, about the make-ten strategy.)
 
 ## Math words
 - **Known from K:** count, how many, more, fewer, same, add, take away, plus,
@@ -46,7 +46,7 @@
   picture has taught them; until then say "the total" and "the parts."
 - **Not yet:** difference, place value (as words to read), expanded form,
   even/odd, equation (as a word), commutative. Also (user-approved
-  2026-11-18, from MG2): *decade* (say "a number like 70"), *regroup* /
+  2026-11-18, from MG1): *decade* (say "a number like 70"), *regroup* /
   *carry* / *bundle* (say "make a new ten"), *multiple of ten* (say "tens"
   or "20, 30, 40").
 - **General rule:** watch for any word this grade probably hasn't learned

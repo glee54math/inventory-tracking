@@ -1,6 +1,7 @@
 # Place Value To 120 Lab
 
 **Proposed slot:** MG2 — provisional, confirm at build time per project convention.
+**Update 2026-11-28 (Mr. Lee):** now MG1, before Addition and Subtraction Within 20. The adding unit (1.NBT.4, 38 + 5) moved to that lab as Unit 7.
 **Grade:** 1
 **Standards covered:** 1.NBT.1 (count to 120 starting at any number), 1.NBT.2a-c (two-digit place value — tens/ones, special cases of 10, 11-19, and the decade numbers), 1.NBT.3 (compare two two-digit numbers using >, =, <), 1.NBT.4 (add within 100 — 2-digit + 1-digit, 2-digit + multiple of 10), 1.NBT.5 (mentally find 10 more/10 less than a number), 1.NBT.6 (subtract multiples of 10 in the range 10-90).
 **Relationship to existing labs:** Supersedes MG2.tsx's unwired PartPartWhole component — that file predates the Unit-engine pattern and was never wired into practice; safe to treat this standard as uncovered.

@@ -8,7 +8,7 @@ import type { Unit } from "../../../shared/units/types";
 // skewed-rhombus, rectangle-hierarchy, truefalse-pair) plus 2 extra
 // generalization checks — self-contained (NOT importing from
 // AttributesOfQuadrilaterals.tsx: that produced a real circular import the
-// first time this app's own MG2 PlaceValueTo120Lab hit it, caught via
+// first time this app's own MG1 PlaceValueTo120Lab hit it, caught via
 // ESLint/vite build; every *Test.tsx in this app keeps its own copy of
 // whatever small constants it needs instead). Individual generators are
 // exported so ModuleTest.tsx can draw a cumulative sample.

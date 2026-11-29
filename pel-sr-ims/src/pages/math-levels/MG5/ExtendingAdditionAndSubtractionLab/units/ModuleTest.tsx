@@ -8,7 +8,7 @@ import { regroupValueChoiceQuestion, columnAdditionJustifyChoiceQuestion, commut
 
 // ---------- cumulative end-of-module test: Extending Addition and Subtraction ----------
 // 25 questions, 5 drawn from each of the 5 units' own *Test.tsx question
-// banks — same reuse pattern as MG1 Addition and Subtraction Within 20's own
+// banks — same reuse pattern as MG2 Addition and Subtraction Within 20's own
 // units/ModuleTest.tsx.
 
 // Hand-maintained rather than computed from the array below (same reasoning

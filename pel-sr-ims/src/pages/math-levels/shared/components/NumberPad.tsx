@@ -204,7 +204,7 @@ export function NumberPad() {
   const [target, setTarget] = useState<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    // Closing waits until the tap that took focus away has landed (MG1 all6
+    // Closing waits until the tap that took focus away has landed (MG2 all6
     // C1-05, all labs): the pad's room under the page (`:has(.numpad-float)`)
     // goes away with it, the page gets shorter and scrolls, and a tap on a
     // step's Check would land on nothing. So the pad closes just after the next

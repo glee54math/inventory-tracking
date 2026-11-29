@@ -72,8 +72,8 @@ that specific lab is ready to actually be built.
 
 | Lab | Slot | Standards | Notes |
 |---|---|---|---|
-| AdditionAndSubtractionWithin20Lab | MG1 | 1.OA.1-8 | 5 units; supersedes MG1.tsx's unwired TenFrame |
-| PlaceValueTo120Lab | MG2 | 1.NBT.1-6 | 4 units; supersedes MG2.tsx's unwired PartPartWhole |
+| PlaceValueTo120Lab | MG1 | 1.NBT.1-6 | 4 units (built with 5; Unit 5 moved to MG2 on 2026-11-28); planned as MG2, superseding MG2.tsx's unwired PartPartWhole |
+| AdditionAndSubtractionWithin20Lab | MG2 | 1.OA.1-8, 1.NBT.4 | 7 units (Unit 7 moved in from Place Value on 2026-11-28); planned as MG1, superseding MG1.tsx's unwired TenFrame |
 | MeasurementTimeAndDataLab | MG3 | 1.MD.1-4 | 4 units; supersedes MG3.tsx's unwired MakeTenStrategy |
 | ShapesAndFractionsIntroLab | MG4 | 1.G.1-3 | 3 units; MG4 was a completely empty stub |
 

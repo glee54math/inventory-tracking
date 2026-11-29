@@ -261,7 +261,7 @@ KINDERGARTEN
 ------------------------------------------------------------------
 ELEMENTARY
 ------------------------------------------------------------------
-[x] MG1  — AdditionAndSubtractionWithin20Lab    (MG1/MG1_AdditionAndSubtractionWithin20Lab.tsx) —
+[x] MG2  — AdditionAndSubtractionWithin20Lab    (MG2/MG2_AdditionAndSubtractionWithin20Lab.tsx) —
           wired as a "standalone" skill, the first Grade-1 lab in the K-8 curriculum. Supersedes
           MG1.tsx's unwired legacy TenFrame component (predates the Unit-engine pattern, never
           wired into Practice) — that standard is now covered here. Covers 1.OA.1-8 across six
@@ -273,10 +273,10 @@ ELEMENTARY
           reintroEverySolved), and Equal Sign and Equations (1.OA.7/8) — each with a required
           Explore/Check-for-Understanding/Practice/Test tab, plus a cumulative 30-question Module
           Test (5 per unit, passScore 24/30). Entry file + styles
-          (MG1_AdditionAndSubtractionWithin20Lab_styles.css, scoped under .as20-lab) are flat in
-          MG1/ (admin file browser glob, same reasoning as every other multi-file Lab);
+          (MG2_AdditionAndSubtractionWithin20Lab_styles.css, scoped under .as20-lab) are flat in
+          MG2/ (admin file browser glob, same reasoning as every other multi-file Lab);
           supporting diagrams/, logic.ts and units/ live one level deeper, inside
-          MG1/AdditionAndSubtractionWithin20Lab/.
+          MG2/AdditionAndSubtractionWithin20Lab/.
 
           2026-11-26 (u456 Explore redesign, Units 4-6): the Unit 3 animation pieces
           (Cells, RoleBox, StoryEquation, keyframes, reduced-motion check) moved into one
@@ -286,9 +286,9 @@ ELEMENTARY
           it). New lab-local pictures built on it: JoinAnimations.tsx (JoinLoop: parts
           join one Total frame, bigger first, count on, "10!"; PutTogetherPicture with
           "Move one over"; CompareLoop; CountUpTo; ThreeNumbersPicture) and EqualSides.tsx
-          (TwoSides). Kept LOCAL, not shared/: every consumer is MG1 (Units 2-6), and the
-          kit leans on MG1's palette roles (green start / orange change / purple total).
-          Promote on the first consumer outside MG1. Unit 2/3 output verified unchanged
+          (TwoSides). Kept LOCAL, not shared/: every consumer is MG2 (Units 2-6), and the
+          kit leans on MG2's palette roles (green start / orange change / purple total).
+          Promote on the first consumer outside MG2. Unit 2/3 output verified unchanged
           (identical reduced-motion screenshots before/after). Additive optional props:
           CompareRows match/counted/scale, KeepBreakFrames sum/strips, EquationStrip
           token id (for useFlip).
@@ -313,7 +313,7 @@ ELEMENTARY
 
           No new shared/engine Step kinds were needed — every question uses the existing
           "number" and "choice" kinds.
-[x] MG2  — PlaceValueTo120Lab           (MG2/MG2_PlaceValueTo120Lab.tsx) — wired as a
+[x] MG1  — PlaceValueTo120Lab           (MG1/MG1_PlaceValueTo120Lab.tsx) — wired as a
           "standalone" skill, superseding the old unwired PartPartWhole component
           (MG2/MG2.tsx, left in place but still unreferenced) — treat 1.NBT as
           previously uncovered. Grade 1, built for a first-time viewer: heavy use of
@@ -327,9 +327,9 @@ ELEMENTARY
           the lab, so it got its own dedicated Explore/CFU pass) — each with a required
           Explore/Check-for-Understanding/Practice/Test tab, plus a cumulative
           25-question Module Test (5 per unit, passScore 20/80%). Entry file + styles
-          (MG2_PlaceValueTo120Lab_styles.css, scoped under .pv120-lab) are flat in MG2/
+          (MG1_PlaceValueTo120Lab_styles.css, scoped under .pv120-lab) are flat in MG1/
           (admin file browser glob); supporting diagrams/ and units/ live one level
-          deeper, inside MG2/PlaceValueTo120Lab/.
+          deeper, inside MG1/PlaceValueTo120Lab/.
 
           Two new lab-local diagrams (not promoted to shared/ — several other labs were
           mid-build in parallel when this one was authored): HundredChart.tsx (a 10-wide,
@@ -511,7 +511,7 @@ ELEMENTARY
 
           Three new lab-local diagrams (not promoted this round):
           BaseTenBlocks.tsx (hundred-flats + tens-sticks + ones-cubes, a
-          near-verbatim one-place-up extension of MG2_PlaceValueTo120Lab's
+          near-verbatim one-place-up extension of MG1_PlaceValueTo120Lab's
           own BaseTenBlocks.tsx — a promotion candidate once a third lab
           needs this exact shape), PlaceValueChart.tsx (a 3-column
           Hundreds|Tens|Ones digit chart with an optional highlighted
@@ -521,7 +521,7 @@ ELEMENTARY
           crossing). logic.ts holds digit/word/expanded-form/compare/
           sequence helpers shared between each unit's Explore/Practice and
           its own *Test.tsx only — never cross-unit, never Test-imports-from-
-          unit — same convention as MG1_AdditionAndSubtractionWithin20Lab.
+          unit — same convention as MG2_AdditionAndSubtractionWithin20Lab.
 
           No new shared/engine Step kinds were needed.
 [x] MG5  — ExtendingAdditionAndSubtractionLab (MG5/MG5_ExtendingAdditionAndSubtractionLab.tsx) —
@@ -541,7 +541,7 @@ ELEMENTARY
 
           Four new lab-local diagrams (not promoted this round): TenFrame.tsx
           (TenFrameGroup — the SECOND lab needing this exact shape after
-          MG1's own copy, a promotion candidate), PlaceValueColumns.tsx (the
+          MG2's own copy, a promotion candidate), PlaceValueColumns.tsx (the
           stacked written-addition/subtraction layout, rendering straight
           off a shared ColumnBreakdown object so picture and graded steps
           can't drift), BaseTenBlocks.tsx (kept visible through Unit 3's
@@ -603,7 +603,7 @@ ELEMENTARY
            Multiples of Ten (with a self-contained one-digit facts
            refresher). 20-question Module Test, passScore 16. Styles under
            .pvf-lab. Rounding reuses shared NumberLine as-is. Lab-local
-           diagrams PlaceValueBlocks (extends MG2's BaseTenBlocks to 3
+           diagrams PlaceValueBlocks (extends MG1's BaseTenBlocks to 3
            digits) and TensGroupArray — promotion candidates. Unit 3 Practice
            uses a CustomStep vertical add/subtract widget (one checked box per
            digit and per carry/borrow mark, graded by the same breakdown
@@ -775,7 +775,7 @@ ELEMENTARY
            scoped .fmp-lab. Lab-local lib/numberTheory.ts feeds every diagram
            AND every answer check. Lab-local diagrams: FactorRainbow (arcs
            join factor pairs; a square's middle factor gets a loop),
-           HundredGrid (multiples shading + sieve — overlaps MG2's
+           HundredGrid (multiples shading + sieve — overlaps MG1's
            HundredChart, promotion candidate), PatternStrip, TileStages.
            Factor Pairs Practice uses a CustomStep "finder" worksheet (yes/no
            + partner box per number tried up to the square root) — Practice

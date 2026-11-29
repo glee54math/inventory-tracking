@@ -15,6 +15,7 @@ import { deleteField, doc, getDoc, setDoc } from "firebase/firestore";
 import { db } from "./firebase";
 import { LAB_NEEDS, LEVEL_SKILLS, type LevelSkill } from "./levelSubsections";
 import { MATH_LEVELS } from "./types";
+import { LEGACY_PROGRESS, legacyModuleIds, rescaleModuleScore } from "./labRenames";
 
 /**
  * Mr. Lee's PIN. Same PIN, and the same client-side check, as WhatsNextCard:
@@ -143,12 +144,37 @@ const progressRef = (location: string, studentId: string, labId: string) =>
 
 /** Same key as useModuleProgress's cache: a test just taken may not have reached the database yet. */
 function cachedModuleScore(location: string, studentId: string, labId: string): number | undefined {
+  const own = cachedModuleScoreIfSaved(location, studentId, labId);
+  if (own !== null) return own;
+  // A renamed lab (utils/labRenames.ts) this browser never cached: the old id's score, rescaled.
+  for (const src of LEGACY_PROGRESS[labId] ?? []) {
+    const old = src.module && cachedModuleScoreIfSaved(location, studentId, src.from);
+    if (src.module && old != null) return rescaleModuleScore(old, src.module);
+  }
+  return undefined;
+}
+
+/** null: nothing cached under this id at all; undefined: cached, but no Module Test score. */
+function cachedModuleScoreIfSaved(location: string, studentId: string, labId: string): number | undefined | null {
   try {
     const raw = localStorage.getItem(`module-progress:${location}:${studentId}:${labId}:v1`);
-    return raw ? JSON.parse(raw)?.[MODULE_KEY]?.testScore : undefined;
+    return raw ? JSON.parse(raw)?.[MODULE_KEY]?.testScore : null;
   } catch {
-    return undefined;
+    return null;
   }
+}
+
+/** The saved Module Test score; for a renamed lab with nothing saved yet, the old id's, rescaled. */
+async function remoteModuleScore(location: string, studentId: string, labId: string): Promise<number | undefined> {
+  const snap = await getDoc(progressRef(location, studentId, labId)).catch(() => null);
+  if (snap?.exists()) return snap.data().units?.[MODULE_KEY]?.testScore as number | undefined;
+  for (const src of LEGACY_PROGRESS[labId] ?? []) {
+    if (!src.module) continue;
+    const old = await getDoc(progressRef(location, studentId, src.from)).catch(() => null);
+    const score = old?.exists() ? (old.data().units?.[MODULE_KEY]?.testScore as number | undefined) : undefined;
+    if (score !== undefined) return rescaleModuleScore(score, src.module);
+  }
+  return undefined;
 }
 
 export async function loadLabStatuses(location: string, studentId: string, labIds: string[]): Promise<LabStatusMap> {
@@ -158,11 +184,7 @@ export async function loadLabStatuses(location: string, studentId: string, labId
       .then((s) => (s.exists() ? ((s.data().labs ?? {}) as Record<string, { finished?: boolean }>) : {}))
       .catch(() => ({}) as Record<string, { finished?: boolean }>),
     ...ids.map(async (id) => {
-      const [snap, passScore] = await Promise.all([
-        getDoc(progressRef(location, studentId, id)).catch(() => null),
-        modulePassScore(id),
-      ]);
-      const remote = snap?.exists() ? (snap.data().units?.[MODULE_KEY]?.testScore as number | undefined) : undefined;
+      const [remote, passScore] = await Promise.all([remoteModuleScore(location, studentId, id), modulePassScore(id)]);
       const local = cachedModuleScore(location, studentId, id);
       const best = Math.max(remote ?? -1, local ?? -1);
       return { id, testScore: best >= 0 ? best : undefined, passScore };
@@ -171,7 +193,9 @@ export async function loadLabStatuses(location: string, studentId: string, labId
   const out: LabStatusMap = {};
   for (const r of rest as { id: string; testScore?: number; passScore: number | null }[]) {
     const passed = r.passScore != null && r.testScore != null && r.testScore >= r.passScore;
-    const teacherMarked = !!(overrides as Record<string, { finished?: boolean }>)[r.id]?.finished;
+    const marks = overrides as Record<string, { finished?: boolean }>;
+    // A renamed lab (utils/labRenames.ts) keeps Mr. Lee's mark from its old id.
+    const teacherMarked = [r.id, ...legacyModuleIds(r.id)].some((labId) => !!marks[labId]?.finished);
     out[r.id] = {
       finished: passed || teacherMarked,
       by: passed ? "test" : teacherMarked ? "teacher" : undefined,
@@ -185,9 +209,11 @@ export async function loadLabStatuses(location: string, studentId: string, labId
 
 /** Mr. Lee's override: mark a lab finished for this student, or take the mark away. */
 export async function setTeacherFinished(location: string, studentId: string, labId: string, finished: boolean) {
+  // Taking the mark away also clears it under a renamed lab's old id (utils/labRenames.ts).
+  const cleared = finished ? {} : Object.fromEntries(legacyModuleIds(labId).map((old) => [old, deleteField()]));
   await setDoc(
     overridesRef(location, studentId),
-    { labs: { [labId]: finished ? { finished: true, at: new Date() } : deleteField() }, lastUpdated: new Date() },
+    { labs: { ...cleared, [labId]: finished ? { finished: true, at: new Date() } : deleteField() }, lastUpdated: new Date() },
     { merge: true }
   );
 }

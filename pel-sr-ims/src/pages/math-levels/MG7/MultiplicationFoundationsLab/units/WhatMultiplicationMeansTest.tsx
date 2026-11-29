@@ -8,7 +8,7 @@ import type { Unit } from "../../../shared/units/types";
 // same "every *Test.tsx keeps its own local data" convention used throughout
 // this codebase (a *Test.tsx importing back from its paired unit file threw
 // a real circular-import bug once — see MATH_TSX_STYLE_GUIDE.txt section 11
-// and VISUAL_COMPONENT_TODO.txt's MG2/MM1 entries).
+// and VISUAL_COMPONENT_TODO.txt's MG1/MM1 entries).
 const NOUN_PAIRS: [string, string][] = [
   ["boxes", "toys"],
   ["bags", "marbles"],

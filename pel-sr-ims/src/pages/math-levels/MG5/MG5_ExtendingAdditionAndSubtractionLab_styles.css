@@ -48,7 +48,7 @@
 /* .align-drill/.align-stack-wrap/.intro-gate-title aren't in lab-base.css —
    they're the box chrome AlignDecimalsDrill (MG11) introduced for a
    mandatory gated exercise, reused by every lab's Check-for-Understanding
-   gate since (RealWorldNegatives.tsx, ComparingOrdering.tsx, MG1's units,
+   gate since (RealWorldNegatives.tsx, ComparingOrdering.tsx, MG2's units,
    and every unit in this lab). */
 .eas-lab .align-drill {
   padding: 16px 18px;
@@ -67,7 +67,7 @@
 }
 /* lab-base.css's .answer styling is scoped to `input.answer` only — this
    lab's Check-for-Understanding dropdowns are <select>s, which that
-   selector doesn't match (same pattern as MG1_AdditionAndSubtractionWithin20Lab_styles.css,
+   selector doesn't match (same pattern as MG2_AdditionAndSubtractionWithin20Lab_styles.css,
    MG9_IntroToFractionsLab_styles.css and MM1_NegativeNumbersLab_styles.css's
    own select.answer rule). */
 .eas-lab select.answer {

@@ -9,7 +9,7 @@ import { StuckBox, useCfuPointers, type ExploreTarget } from "./CfuPointers";
 // big picture buttons), and short feedback. A wrong try points at the
 // picture; a second wrong try shows it happening, then the student answers.
 //
-// Optional `look` (MG1 and other labs with CFU "Look here" pointers): the
+// Optional `look` (MG2 and other labs with CFU "Look here" pointers): the
 // question also gets the early "Look here!" button after its 2nd wrong try
 // (shared useCfuPointers + StuckBox; the Explore spot stays lit until the
 // answer is right), and "show it" moves to the 3rd wrong try. Without `look`
@@ -22,7 +22,7 @@ import { StuckBox, useCfuPointers, type ExploreTarget } from "./CfuPointers";
  * scrolled away mid-play. A lucky guess still sees the idea happen. Skipped
  * when the student already watched "show it" on this question. Off by
  * default, so other labs are unchanged.
- * Source: user request 2026-11-28 (MG1 Unit 1 CFU). Scope: MG1 for now.
+ * Source: user request 2026-11-28 (MG2 Unit 1 CFU). Scope: MG2 for now.
  */
 export const PlayShowOnRight = createContext(false);
 
@@ -148,7 +148,7 @@ export interface PickTwin {
  * button has its own short reason. Two wrong tries swap in `showPicture`,
  * which shows the answer happening.
  *
- * Optional `twin` (only with `look`; MG1 round 2): with two buttons, one
+ * Optional `twin` (only with `look`; MG2 round 2): with two buttons, one
  * wrong tap would leave only the answer. Instead the first wrong tap swaps
  * in the twin question (new numbers, both buttons live). A wrong tap on the
  * twin is the 2nd miss ("Look here!"); a wrong tap after that is the 3rd
@@ -192,7 +192,7 @@ export function PickCheck({
   const [picked, setPicked] = useState<string[]>([]);
   // Twin mode: the first question's wrong pick (then the twin is on screen).
   const [firstWrong, setFirstWrong] = useState<string | null>(null);
-  // Twin only: the twin's prompt, read after the swap without the question number "2." (MG1 review E3-54).
+  // Twin only: the twin's prompt, read after the swap without the question number "2." (MG2 review E3-54).
   const headRef = useRef<HTMLSpanElement>(null);
   const twinOn = !!(twin && look);
   const onTwin = twinOn && firstWrong !== null;
@@ -212,7 +212,7 @@ export function PickCheck({
   const feedback = done ? q.praise : showing ? q.showText : last ? q.why[last] : onTwin && firstWrong ? why[firstWrong] : null;
   // With a "Look here" pointer (and so on the twin), a tried button stays live and
   // undimmed until "show it": the 2nd-miss pointer comes while real choices are
-  // left, and the 3rd miss can reach the worked picture (MG1 review C3-01, user
+  // left, and the 3rd miss can reach the worked picture (MG2 review C3-01, user
   // decision). Without `look` a tried button locks at once, as before (MK1-MK4).
   const lockTried = !look || showing;
 

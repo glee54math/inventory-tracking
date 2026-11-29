@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  loadModuleProgress,
+  loadModuleProgressIfSaved,
   logModuleAttempt,
   saveModuleProgress,
 } from "../utils/moduleProgressService";
 import type { ProgressMap, UnitProgress } from "../utils/moduleProgressTypes";
+import { LEGACY_PROGRESS, pickLegacy } from "../utils/labRenames";
 
 export type { ProgressMap, UnitProgress } from "../utils/moduleProgressTypes";
 
@@ -126,13 +127,36 @@ const cacheKey = (studentId: string | null, location: string | null, moduleId: s
     ? `module-progress:${location}:${studentId}:${moduleId}:v1`
     : `module-progress:guest:${moduleId}:v1`;
 
-function loadCache(key: string): ProgressMap {
+/** null when this browser never cached anything under the key (not even an empty reset). */
+function loadCacheIfSaved(key: string): ProgressMap | null {
   try {
     const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as ProgressMap) : {};
+    return raw ? (JSON.parse(raw) as ProgressMap) : null;
   } catch {
-    return {};
+    return null;
   }
+}
+
+/**
+ * A renamed lab (utils/labRenames.ts): its cache, or, if this browser never
+ * cached the new id, the matching part of the old ids' caches.
+ */
+function loadCacheWithLegacy(studentId: string | null, location: string | null, moduleId: string): ProgressMap {
+  const own = loadCacheIfSaved(cacheKey(studentId, location, moduleId));
+  if (own) return own;
+  return (LEGACY_PROGRESS[moduleId] ?? []).reduce<ProgressMap>((acc, src) => {
+    const old = loadCacheIfSaved(cacheKey(studentId, location, src.from));
+    return old ? mergeProgress(pickLegacy(src, old), acc) : acc;
+  }, {});
+}
+
+/** Saved progress for this id; for a renamed lab with nothing saved yet, the matching part of the old ids'. */
+async function loadRemoteWithLegacy(location: string, studentId: string, moduleId: string): Promise<ProgressMap> {
+  const own = await loadModuleProgressIfSaved(location, studentId, moduleId);
+  if (own) return own;
+  const sources = LEGACY_PROGRESS[moduleId] ?? [];
+  const olds = await Promise.all(sources.map((s) => loadModuleProgressIfSaved(location, studentId, s.from).catch(() => null)));
+  return sources.reduce<ProgressMap>((acc, src, i) => (olds[i] ? mergeProgress(pickLegacy(src, olds[i]!), acc) : acc), {});
 }
 
 function saveCache(key: string, progress: ProgressMap) {
@@ -197,13 +221,13 @@ export function useModuleProgress(
   moduleId: string
 ) {
   const key = cacheKey(studentId, location, moduleId);
-  const [progress, setProgress] = useState<ProgressMap>(() => loadCache(key));
+  const [progress, setProgress] = useState<ProgressMap>(() => loadCacheWithLegacy(studentId, location, moduleId));
 
   useEffect(() => {
-    setProgress(loadCache(key));
+    setProgress(loadCacheWithLegacy(studentId, location, moduleId));
     if (!studentId || !location) return;
     let cancelled = false;
-    loadModuleProgress(location, studentId, moduleId).then((remote) => {
+    loadRemoteWithLegacy(location, studentId, moduleId).then((remote) => {
       if (cancelled) return;
       setProgress((local) => mergeProgress(remote, local));
     });

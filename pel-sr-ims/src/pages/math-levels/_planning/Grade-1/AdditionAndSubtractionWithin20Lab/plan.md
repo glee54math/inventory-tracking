@@ -1,6 +1,7 @@
 # Addition And Subtraction Within 20 Lab
 
 **Proposed slot:** MG1 — provisional, confirm at build time per project convention.
+**Update 2026-11-28 (Mr. Lee):** now MG2, after Place Value to 120, with that lab's adding unit (1.NBT.4, 38 + 5) as Unit 7.
 **Grade:** 1
 **Standards covered:** 1.OA.1 (add-to/take-from/put-together-take-apart/compare word problems within 20, unknown in any position), 1.OA.2 (add three whole numbers whose sum ≤20), 1.OA.3 (commutative/associative properties, not named formally), 1.OA.4 (subtraction as an unknown-addend problem), 1.OA.5 (relate counting to addition/subtraction), 1.OA.6 (fluently add/subtract within 20, fluent within 10, via counting-on, making-ten, decomposing, relating operations, equivalent sums), 1.OA.7 (meaning of the equal sign, true/false equations), 1.OA.8 (find the unknown whole number in an equation relating three whole numbers).
 **Relationship to existing labs:** Supersedes MG1.tsx's unwired TenFrame component — that file predates the Unit-engine pattern and was never wired into practice; safe to treat this standard as uncovered.

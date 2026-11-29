@@ -50,8 +50,8 @@ One idea taught in one place = one part, even if it has several boxes (e.g. a nu
 
 | Lab | CFU units | CFU style | Status |
 |---|---|---|---|
-| MG1_AdditionAndSubtractionWithin20Lab | 6 | KCheck (rebuilt 2026-11-17) | **done** (early; via review, `../MG1_AdditionAndSubtractionWithin20Lab/`) |
-| MG2_PlaceValueTo120Lab | 5 | KCheck (rebuilt 2026-11-17) | **done** (early; via review, `../MG2_PlaceValueTo120Lab/`) |
+| MG1_PlaceValueTo120Lab | 4 | KCheck (rebuilt 2026-11-17) | **done** (early; via review, `../MG1_PlaceValueTo120Lab/`) |
+| MG2_AdditionAndSubtractionWithin20Lab | 7 (Unit 7 moved in from Place Value to 120 on 2026-11-28, pointers included) | KCheck (rebuilt 2026-11-17) | **done** (early; via review, `../MG2_AdditionAndSubtractionWithin20Lab/`) |
 | MG3_MeasurementTimeAndDataLab | 4 | hand-built | todo (early) |
 | MG4_ShapesAndFractionsIntroLab | 3 | hand-built | todo (early) |
 | MG5_EvenOddAndArraysLab | 4 | hand-built | todo |

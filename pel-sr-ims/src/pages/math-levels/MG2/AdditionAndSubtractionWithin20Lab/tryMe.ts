@@ -1,0 +1,69 @@
+import { useEffect, type RefObject } from "react";
+
+/**
+ * "Try me" Explore buttons (user request 2026-11-28, option B; MG2 first).
+ * Every Explore action button gets the raised "try-btn" look; ONE button at a
+ * time — the first visible, enabled one the student hasn't tapped yet — gets a
+ * soft glow ("try-next"). Tapping it moves the glow on; once all are tried,
+ * nothing glows. Tried ones get "try-done" (a small ✓ on outline buttons).
+ *
+ * Works on the DOM inside `root`, so no unit file changes are needed. Skipped:
+ * the CFU card (`.align-stack-wrap`, `.align-drill`), the panel footer, and the
+ * "Check for Understanding" toggle. No glow while a picture plays (a "⏹️ Stop"
+ * button is showing) or with prefers-reduced-motion.
+ * A button is "tried" by node (so ▶️ Play → ⏹️ Stop stays tried) or by its text
+ * (so a re-mounted button with the same label stays tried). `resetKey` starts
+ * the list over (a new unit).
+ */
+export function useTryMeButtons(root: RefObject<HTMLElement | null>, resetKey: unknown) {
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const reduce = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const triedNodes = new WeakSet<Element>();
+    const triedText = new Set<string>();
+    const label = (b: Element) => (b.textContent ?? "").replace(/\s+/g, " ").trim();
+    const candidates = () =>
+      [...el.querySelectorAll<HTMLButtonElement>("button.btn")].filter(
+        (b) => !b.closest(".align-stack-wrap, .align-drill, .panel-foot") && !/Check for Understanding/i.test(label(b)),
+      );
+    const isTried = (b: Element) => triedNodes.has(b) || triedText.has(label(b));
+
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      let next: HTMLButtonElement | null = null;
+      for (const b of candidates()) {
+        b.classList.add("try-btn");
+        const done = isTried(b);
+        b.classList.toggle("try-done", done);
+        if (!done && !next && !b.disabled && b.offsetParent !== null) next = b;
+      }
+      // A picture is playing (its button reads "⏹️ Stop"): no glow, so it doesn't compete with the picture.
+      const playing = candidates().some((b) => b.offsetParent !== null && /⏹|\bStop\b/.test(label(b)));
+      for (const b of candidates()) b.classList.toggle("try-next", !reduce && !playing && b === next);
+    };
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+
+    const onClick = (e: Event) => {
+      const b = (e.target as Element | null)?.closest?.("button.try-btn");
+      if (!b || !el.contains(b)) return;
+      triedNodes.add(b);
+      triedText.add(label(b));
+      schedule();
+    };
+    el.addEventListener("click", onClick, true);
+    // Only structure/text changes (not class changes), so toggling our classes can't loop.
+    const mo = new MutationObserver(schedule);
+    mo.observe(el, { childList: true, subtree: true, characterData: true, attributeFilter: ["disabled"] });
+    update();
+    return () => {
+      el.removeEventListener("click", onClick, true);
+      mo.disconnect();
+      if (frame) window.cancelAnimationFrame(frame);
+      for (const b of el.querySelectorAll(".try-btn")) b.classList.remove("try-btn", "try-next", "try-done");
+    };
+  }, [root, resetKey]);
+}

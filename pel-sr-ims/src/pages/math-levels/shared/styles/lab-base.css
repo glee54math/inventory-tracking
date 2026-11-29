@@ -907,7 +907,7 @@
 
 /* Mouse only: on an iPad :hover sticks after a tap, and this green/blue look
    made the button in the same spot on the next question look "chosen"
-   (MG1 review C2-07). */
+   (MG2 review C2-07). */
 @media (hover: hover) {
   .lab-base .choice:hover {
     border-color: var(--qa);

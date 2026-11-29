@@ -1,8 +1,8 @@
 import { palette, diagramFont } from "../../../shared/lib/palette";
 
 // Lab-local (not promoted — first consumer of a HUNDREDS flat alongside the
-// tens-stick/ones-cube shapes MG2's own BaseTenBlocks.tsx already established
-// for 1.NBT). Deliberately NOT importing MG2's version: that component caps
+// tens-stick/ones-cube shapes MG1's own BaseTenBlocks.tsx already established
+// for 1.NBT). Deliberately NOT importing MG1's version: that component caps
 // tens at 12 and has no hundreds flat at all, and per this project's own
 // "promote on the second real consumer" convention (not acted on this round
 // — see MATH_TSX_STYLE_GUIDE.txt section 10), a near-verbatim lab-local copy
@@ -68,7 +68,7 @@ export interface BaseTenBlocksProps {
   tenTone?: "a" | "b" | "c";
   oneTone?: "a" | "b" | "c";
   /** When `tens` is 10+, the first 10 render with a dashed "ready to bundle
-   *  into a new hundred" ring — same treatment MG2's BaseTenBlocks uses for
+   *  into a new hundred" ring — same treatment MG1's BaseTenBlocks uses for
    *  an overflowing ones pile, applied one place up. */
   flagOverflowTens?: boolean;
 }

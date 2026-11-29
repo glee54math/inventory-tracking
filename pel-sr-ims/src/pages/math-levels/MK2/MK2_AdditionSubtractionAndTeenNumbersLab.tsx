@@ -234,7 +234,7 @@ function UnitView({
     usedTokenRef.current = drawRef.current?.token ?? null;
     const item = lastMakeRef.current;
     // The optional Challenge (never in Mixed, no stars) doesn't lock the
-    // student into it after a miss, same as MG1. "Try one like it" is still offered.
+    // student into it after a miss, same as MG2. "Try one like it" is still offered.
     if (item && unit.problems[item.type]?.optional) return;
     setOwesRetry(true);
     if (item) onDebt({ type: item.type, bucket: item.bucket, mix: typeIdx === "mix" });

@@ -14,7 +14,7 @@ const FRAME_H = 2 * CELL + GAP + PAD * 2;
 /**
  * One 10-cell frame (2 rows of 5) — the building block TenFrameGroup below
  * composes into a 0-20 display. Lab-local duplicate of
- * MG1/AdditionAndSubtractionWithin20Lab/diagrams/TenFrame.tsx (same
+ * MG2/AdditionAndSubtractionWithin20Lab/diagrams/TenFrame.tsx (same
  * copy-don't-share convention as every other skill file in this app — see
  * MATH_TSX_STYLE_GUIDE.txt section 7/10); this is the SECOND lab that needs
  * this exact shape, which is this codebase's own trigger to consider

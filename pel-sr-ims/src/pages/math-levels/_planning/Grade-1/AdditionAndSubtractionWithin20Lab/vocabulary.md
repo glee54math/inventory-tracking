@@ -1,11 +1,11 @@
-# Vocabulary — MG1 Addition & Subtraction Within 20
+# Vocabulary — MG2 Addition & Subtraction Within 20
 
-- **Level:** MG1 · **Lab:** Addition & Subtraction Within 20 (`AdditionAndSubtractionWithin20Lab`) · **Grade:** 1 (K–1 band) · **Standards:** 1.OA.1–8
-- **Written:** 2026-11-18, read from the current working-tree code (reviewed 3 rounds 2026-11-17; uncommitted review changes included). Unit order: 1 Counting On and Counting Back → 2 Making Ten → 3 Add To and Take From Stories → 4 Put Together and Compare Stories → 5 Fast Facts to 20 → 6 Equal Sign and Number Sentences.
-- **Assumes known from earlier labs:** see `_planning/Grade-K/CountingAndCardinalityLab/vocabulary.md`, `_planning/Grade-K/AdditionSubtractionAndTeenNumbersLab/vocabulary.md`, `_planning/Grade-K/MeasurementAndClassifyingLab/vocabulary.md`, `_planning/Grade-K/ShapesLab/vocabulary.md` (count, count on, how many, in all, more, fewer, the same, bigger/smaller, add, take away, plus, minus, + − =, number sentence, part, whole, the rest, story, left = still there, line them up, extras, split, ten, ones, teen number, empty boxes, make 10, double).
+- **Level:** MG2 · **Lab:** Addition & Subtraction Within 20 (`AdditionAndSubtractionWithin20Lab`) · **Grade:** 1 (K–1 band) · **Standards:** 1.OA.1–8
+- **Written:** 2026-11-18, read from the current working-tree code (reviewed 3 rounds 2026-11-17; uncommitted review changes included). Unit order: 1 Counting On and Counting Back → 2 Making Ten → 3 Add To and Take From Stories → 4 Put Together and Compare Stories → 5 Fast Facts to 20 → 6 Equal Sign and Number Sentences → 7 Adding Ones to a Number (moved in 2026-11-28).
+- **Assumes known from earlier labs:** see `_planning/Grade-K/CountingAndCardinalityLab/vocabulary.md`, `_planning/Grade-K/AdditionSubtractionAndTeenNumbersLab/vocabulary.md`, `_planning/Grade-K/MeasurementAndClassifyingLab/vocabulary.md`, `_planning/Grade-K/ShapesLab/vocabulary.md`, `_planning/Grade-1/PlaceValueTo120Lab/vocabulary.md` (since 2026-11-28: stick, cube, tens and ones, 10 more / 10 less, the hundred chart; and count, count on, how many, in all, more, fewer, the same, bigger/smaller, add, take away, plus, minus, + − =, number sentence, part, whole, the rest, story, left = still there, line them up, extras, split, ten, ones, teen number, empty boxes, make 10, double).
 - **Fixer:** update this list whenever a fix adds, removes or renames a taught word.
 
-Paths below are relative to `src/pages/math-levels/MG1/AdditionAndSubtractionWithin20Lab/units/`. "Look here" = the CFU pointer line (`say`) spoken on the 2nd miss.
+Paths below are relative to `src/pages/math-levels/MG2/AdditionAndSubtractionWithin20Lab/units/`. "Look here" = the CFU pointer line (`say`) spoken on the 2nd miss.
 
 ## Unit 1: Counting On and Counting Back
 
@@ -117,7 +117,7 @@ Rewritten 2026-11-28 (cycle all6 round 1, Unit 1 redesign: `../diagrams/CountAni
 | Word or phrase | How it's taught | Where it's used | Notes |
 |---|---|---|---|
 | = means the same as | CFU "Which one is the same on both sides? … Yes! = means the same as." `EqualSignAndEquations.tsx:100–116`; Explore `:363`; Key Idea `:857` | all | Spoken "the same as" (`:56`, `:64`) |
-| both sides / first side / other side | CFU `:114`, `:202–203`; Explore "Both sides must be the same." and Key Idea "Both sides are the same." (u456 E2-10: "amount" removed) | all | *side* again: MK3 balance side, MK4 shape side, MG2 sign side |
+| both sides / first side / other side | CFU `:114`, `:202–203`; Explore "Both sides must be the same." and Key Idea "Both sides are the same." (u456 E2-10: "amount" removed) | all | *side* again: MK3 balance side, MK4 shape side, MG1 sign side |
 | add up (each side) | CFU "Add up each side. Try this one." `:146` | CFU, Practice, Test | |
 | true / false ("Is it true?", "Yes, true" / "No, false") | CFU choices `:86–87`, `:64`; Practice title "Is it true?" `:607` | CFU, Practice, Test | Equation true/false only (1.OA.7), spoken as "the same as"; rule true/false removed in review |
 | box / ☐ / "What number goes in the box?" | CFU "7 + 1 = 6 + ☐. What number goes in the box?" `:182`; Explore "A box can hide a number." `:451`; Look here `:82` | all | Voice reads ☐ as "blank" (user decision) |
@@ -135,13 +135,27 @@ Rewritten 2026-11-28 (cycle all6 round 1, Unit 1 redesign: `../diagrams/CountAni
 | No adding needed (9 = 9, 5 + 2 = 2 + 5) | Explore buttons "9 = 9" / "5 + 2 = 2 + 5"; line follows the preset: "No adding needed. 9 is the same as 9." / "No adding needed. Both sides have 5 and 2." `EqualSignAndEquations.tsx` `eq-same` (u456 C1-15, C2-03, E2-06); 9 = 9 picture: one full frame a side, no join, "=" turns green "Same!" | Explore; CFU Q1/Q4 show-it picture; CFU Q4 Look here ("Look here. Look at both sides.") | 9 = 9, not 8 = 8 (Q4's own question) |
 | Count them: 1, 2 … (box counters) | Explore box mode caption (u456 C1-05; "count up" stays avoided) | Explore | |
 
+## Unit 7: Adding Ones to a Number
+
+Moved here from Place Value to 120 (then MG2 Unit 5, now MG1) on 2026-11-28, words unchanged. Uses from MG1: *stick*, *cube*, *tens*, *ones*, *make a ten (10 ones make 1 ten)*.
+
+| Word or phrase | How it's taught | Where it's used | Notes |
+|---|---|---|---|
+| add the ones first | CFU "Add the ones first: 4 and 5." `AddingTwoDigitOneDigit.tsx:98–101`; Explore `:286`; Key Idea `:420` | all | |
+| make a new ten / 10 ones make a new ten | CFU "10 of the ones make a new ten. How many tens now? … 10 cubes make a new stick." `:124–131`; Explore "Make a new ten" button `:250`, `:273`; Look here `:55` | all | The only phrase for regrouping |
+| new stick | CFU `:130`; Practice show-me `:390` | CFU, Practice | |
+| more than 9 / 9 or less | Explore "That is more than 9. Make a new ten." / "The ones are 9 or less." `:273` | Explore | |
+| Start with / Add / See the answer / Start again (buttons) | Explore `:193–267` | Explore | |
+| No new ten this time | Practice `:409` | Practice | |
+| Why do you make a new ten? | Test `AddingTwoDigitOneDigitTest.tsx:174` | Test | Answer choices are counts of ones ("There are 13 ones"), so no new word is needed |
+
 ## Shell / all units
 
-Same shell words as MK1 (see that list), from `MG1_AdditionAndSubtractionWithin20Lab.tsx:45–481`, with the reviewed early-learner wording: "Solve Mixed problems by yourself. That fills your stars." (`:113`), "Do the check first. Then you can practice." (`:303`), "Only Mixed problems give you stars." (`:327`), "questions from all units" (`:120`). Home "Count on, make ten, solve stories, and learn what = means." (`:85`). The "Look here!" button (shared `CfuPointers.tsx`) speaks each pointer's `say` line; the `label` text ("Explore: the number bond and the two number sentences") is only a tooltip.
+Same shell words as MK1 (see that list), from `MG2_AdditionAndSubtractionWithin20Lab.tsx:45–481`, with the reviewed early-learner wording: "Solve Mixed problems by yourself. That fills your stars." (`:113`), "Do the check first. Then you can practice." (`:303`), "Only Mixed problems give you stars." (`:327`), "questions from all units" (`:120`). Home "Count on, make ten, solve stories, and learn what = means. Then add ones to a number like 38." (`:85`). The "Look here!" button (shared `CfuPointers.tsx`) speaks each pointer's `say` line; the `label` text ("Explore: the number bond and the two number sentences") is only a tooltip.
 
 ## Words this lab avoids on purpose
 
-From `_planning/reviews/MG1_AdditionAndSubtractionWithin20Lab/` (round-1-english.md E1-06, E1-15, round-2-english.md, summary.md):
+From `_planning/reviews/MG2_AdditionAndSubtractionWithin20Lab/` (round-1-english.md E1-06, E1-15, round-2-english.md, summary.md):
 
 | Avoided | Used instead | Why |
 |---|---|---|
@@ -168,9 +182,9 @@ From `_planning/reviews/MG1_AdditionAndSubtractionWithin20Lab/` (round-1-english
 ## Findings
 
 1. **☐ "box" is used in Units 2–5 but taught in Unit 6.** Unit 2 Practice/Test (`MakingTenAndDecomposing.tsx:597, :600`; Test `:162, :189`), Unit 3 choices (`AddToTakeFromWordProblems.tsx:388` and five more), Unit 4 choices (`PutTogetherCompareWordProblems.tsx:409, :478…`), Unit 5 (`FluencyFactsWithin20.tsx:306, :362, :438`; Test `:101`). The first teaching line is Unit 6 Explore "A box can hide a number." (`EqualSignAndEquations.tsx:451`). MK2 used `?` for the unknown. **Fix:** add one line + picture to Unit 2's "Same total" Explore ("The box hides a number.") and its Look-here, or move ☐ teaching to Unit 1/2.
-2. **"Box" means two things in Unit 2.** (all6 round 1: the user keeps *boxes* for ten-frame cells; only the U4 Test's "Fill in both boxes." became "Type both numbers.") Ten-frame cell ("Count the empty boxes." `MakingTenAndDecomposing.tsx:116, :458`) and the ☐ unknown ("What number goes in the box?" `:597`) in the same unit. MG2 adds a third (hundred-chart cell). **Fix:** call ten-frame cells "spaces" or "empty spots", keep *box* for ☐.
+2. **"Box" means two things in Unit 2.** (all6 round 1: the user keeps *boxes* for ten-frame cells; only the U4 Test's "Fill in both boxes." became "Type both numbers.") Ten-frame cell ("Count the empty boxes." `MakingTenAndDecomposing.tsx:116, :458`) and the ☐ unknown ("What number goes in the box?" `:597`) in the same unit. MG1 adds a third (hundred-chart cell). **Fix:** call ten-frame cells "spaces" or "empty spots", keep *box* for ☐.
 3. ~~**≠ shown without teaching**~~ Fixed in u456: the two-sides picture teaches it ("Not the same. 9 is not 7."), spoken "is not the same as".
-4. **"Side" now has four meanings across the early labs:** balance side (MK3), shape side (MK4), equation side (MG1 Unit 6), "the open side" of < > (MG2 Unit 3). Each is picture-supported, so no fix is required here; later labs should say which side ("this side / that side" with the picture), never "left side".
+4. **"Side" now has four meanings across the early labs:** balance side (MK3), shape side (MK4), equation side (MG2 Unit 6), "the open side" of < > (MG1 Unit 3). Each is picture-supported, so no fix is required here; later labs should say which side ("this side / that side" with the picture), never "left side".
 5. **Number line and ten frame are never named** (number line `CountingOnAndBack.tsx:32–52`, ten frames throughout). Fine for K–1 if later labs also avoid the names; if a later lab says "number line" or "ten frame", it must teach the name first (MK2 already uses "ten frame" untaught in hints).
 6. **Number bond is named once** (`MakingTenAndDecomposing.tsx:303`) and never used again by name. Later labs may assume the picture but should re-teach the word before asking about it.
 7. **Not taught by any earlier lab but needed here, all taught in this lab with a picture first:** *count back* (MK1 used it only in Practice), *hop / land*, *start / change / end*, *gap*, *= means the same as*, *box ☐*. No later-grade words remain in student text (review rounds 1–3).

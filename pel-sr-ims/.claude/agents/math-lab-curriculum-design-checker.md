@@ -192,7 +192,7 @@ Each part should set up the next. Check the links:
   Flag a part with no pointer, a pointer to a spot that doesn't teach it,
   or a spot that shows the CFU's own answer (e.g. Explore's default numbers
   equal the CFU's). Rules: `_planning/reviews/CFU_Pointer_Rollout/README.md`.
-  Exception (user-approved 2026-11-26, from MG1 Unit 3): defaults that make
+  Exception (user-approved 2026-11-26, from MG2 Unit 3): defaults that make
   every Explore control work on first load win over this. Flag only a
   "Look here" line that presents the shared number as the question's answer.
 - *Check:* make a table per unit: concept → where shown in Explore → CFU
@@ -263,7 +263,7 @@ For every Problem type, trace the help a stuck student gets:
   every step of every Problem type.
 - **Do the models paint one concept and its efficient procedure?** Check
   the builder's "Models paint one concept and its efficient procedure"
-  rules (user-approved 2026-11-26, from MG1 Units 2–3; all grades). Major
+  rules (user-approved 2026-11-26, from MG2 Units 2–3; all grades). Major
   findings: a model with no before → action → after animation (two still
   pictures); a picture or "Show" that re-counts from 1 or brute-forces when
   the unit teaches an efficient strategy; colors that change between start

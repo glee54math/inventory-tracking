@@ -47,7 +47,7 @@
 /* .align-drill/.align-stack-wrap/.intro-gate-title aren't in lab-base.css —
    they're the box chrome AlignDecimalsDrill (MG11) introduced for a
    mandatory gated exercise, reused by every lab's Check-for-Understanding
-   gate since (RealWorldNegatives.tsx, MK1's units, MG1's units, and every
+   gate since (RealWorldNegatives.tsx, MK1's units, MG2's units, and every
    unit in this lab). */
 .eoa-lab .align-drill {
   padding: 16px 18px;

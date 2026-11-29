@@ -2,7 +2,7 @@ import { palette, diagramFont } from "../../../shared/lib/palette";
 
 // Lab-local (not promoted to shared/diagrams/ this round — several sibling labs
 // are being built into this same MG6 slot concurrently, per this build's scope
-// guardrails). MG2/PlaceValueTo120Lab's BaseTenBlocks.tsx is the closest
+// guardrails). MG1/PlaceValueTo120Lab's BaseTenBlocks.tsx is the closest
 // existing relative (same fused-rod convention for tens-sticks) but is capped
 // at 12 tens / 19 ones with no hundreds place at all — Grade 1's 1.NBT scope
 // never needs one. This file adds a hundreds-flat (a square subdivided into a
@@ -45,7 +45,7 @@ function HundredFlat({ x, y, color }: { x: number; y: number; color: string }) {
   );
 }
 
-/** One base-ten "ten-stick" — same fused-rod shape as MG2's BaseTenBlocks. */
+/** One base-ten "ten-stick" — same fused-rod shape as MG1's BaseTenBlocks. */
 function TensStick({ x, y, color }: { x: number; y: number; color: string }) {
   return (
     <g>

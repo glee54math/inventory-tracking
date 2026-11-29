@@ -31,8 +31,17 @@ export async function loadModuleProgress(
   studentId: string,
   moduleId: string
 ): Promise<ProgressMap> {
+  return (await loadModuleProgressIfSaved(location, studentId, moduleId)) ?? {};
+}
+
+/** Same as loadModuleProgress, but null when nothing was ever saved under this id. */
+export async function loadModuleProgressIfSaved(
+  location: string,
+  studentId: string,
+  moduleId: string
+): Promise<ProgressMap | null> {
   const snap = await getDoc(summaryRef(location, studentId, moduleId));
-  if (!snap.exists()) return {};
+  if (!snap.exists()) return null;
   const data = snap.data();
   return (data.units ?? {}) as ProgressMap;
 }

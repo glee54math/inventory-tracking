@@ -1,0 +1,574 @@
+import { useEffect, useRef, useState } from "react";
+import { CountOnBackPlayer, COB, cobAt, cobLastHop, countOnBackMs, cobEndMs, type Run } from "../diagrams";
+import { randInt } from "../../../shared/lib/math";
+import { choice, numberBlank, pointing, type Problem, type SentenceStep, type VisualHelp } from "../../../shared/engine/types";
+import { Segmented, Stepper } from "../../../shared/engine/controls";
+import type { Unit } from "../../../shared/units/types";
+import { countingOnAndBackTest } from "./CountingOnAndBackTest";
+import { ReadAloud } from "../../../shared/tts/ReadAloud";
+import { CheckSequence, PickCheck, TypeCheck, type CheckMode } from "../../../shared/components/KCheck";
+import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
+
+/*
+ * Unit 1 pictures (MG2 all6 round 1, curriculum §4a): one moving model
+ * everywhere — CountOnBackPlayer (diagrams/CountAnimations). Explore loops it;
+ * CFU show-it and Practice Show me play it once (faster, SHOW_SPEED); the
+ * finished picture holds its after state; Test pictures show the ask beat only.
+ * Count back takes away 2–5 only (user decision 2026-11-28).
+ */
+
+type Action = "add" | "take";
+
+/** The player at one beat or playing, keyed so a new run starts from its first beat. */
+function Pic({ a, b, action, run = "start", at, through, compact = true }: { a: number; b: number; action: Action; run?: Run; at?: number; through?: number; compact?: boolean }) {
+  return <CountOnBackPlayer key={`${a}-${b}-${action}-${run}-${at ?? ""}-${through ?? ""}`} a={a} b={b} action={action} run={run} at={at} through={through} compact={compact} />;
+}
+
+// ============================================================================
+// CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
+// ============================================================================
+// K–1 design (shared/components/KCheck.tsx): one short question at a time,
+// the count-on / count-back picture, typed answers on the number pad. Targets
+// both named misconceptions: (1) re-counting from 1 instead of starting from
+// the number you have (and from the bigger one), and (2) off-by-one in count
+// back. Each question has a "Look here" pointer after its 2nd wrong try;
+// "show it" (the picture played once) comes on the 3rd.
+
+/** CFU "Look here" pointers: the Explore spot that teaches each question (shown after its 2nd miss). */
+const LOOK = {
+  start: { target: "cob-keep", label: "Explore: start at the number you have", say: "Look here. Start at the number you have." },
+  many: { target: "cob-count", label: "Explore: count on", say: "Look here. Count on one at a time." },
+  bigger: { target: "cob-bigger", label: "Explore: start at the bigger number", say: "Look here. Start at the bigger number." },
+  back: { target: "cob-back", label: "Explore: count back", say: "Look here. Count back one at a time." },
+  rule: { target: "cob-back-rule", label: "Explore: how many times to count back", say: "Look here. One hop for each one you take away." },
+};
+
+/**
+ * A CFU picture by mode: the ask beat (boxes as written, no frog); after a
+ * wrong try the frog takes one hop (`wrongAt`, or still the ask beat when
+ * the question asks where to start); "show" plays once; "done" holds the end.
+ */
+const cfuPicture = (a: number, b: number, action: Action, opts: { wrongAt?: number; through?: number } = {}) => (m: CheckMode) =>
+  m === "show" ? (
+    <Pic a={a} b={b} action={action} run="once" through={opts.through} />
+  ) : m === "done" ? (
+    <Pic a={a} b={b} action={action} run="end" through={opts.through} />
+  ) : (
+    <Pic a={a} b={b} action={action} at={m === "wrong" && opts.wrongAt !== undefined ? opts.wrongAt : COB.ask} />
+  );
+
+function CountingCheckForUnderstanding({ onComplete }: { onComplete?: () => void }) {
+  return (
+    <CheckSequence
+      onComplete={onComplete}
+      items={[
+        (done) => (
+          <TypeCheck
+            n={1}
+            prompt="8 + 3. Count on. Where do you start?"
+            answer={8}
+            tone="a"
+            // Show it: only the "Start at 8" beat (the frog lands on 8). A wrong try keeps the ask picture (the start is the answer).
+            picture={cfuPicture(8, 3, "add", { through: COB.start })}
+            nudge="Don't start at 1. Count on."
+            why={{ 1: "Don't start at 1. Count on.", 3: "Which number is bigger?" }}
+            showText="Watch: start at the 8. Then count on."
+            praise="Yes! Start at 8."
+            look={LOOK.start}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={2}
+            prompt="Count on 3 from 8. Where do you land?"
+            answer={11}
+            tone="c"
+            picture={cfuPicture(8, 3, "add", { wrongAt: COB.hop1 })}
+            nudge="Say one number for each hop. Say 3 numbers."
+            why={{ 10: "Don't count the 8. Count on from it.", 12: "Say just 3 numbers." }}
+            showText="Watch and listen: 9, 10, 11."
+            praise="Yes! 9, 10, 11. You land on 11."
+            look={LOOK.many}
+            onComplete={done}
+          />
+        ),
+        // Typed, not a two-button pick: one wrong tap on "3" would leave only the answer (C2-01).
+        // 3 + 7, not 3 + 8: Q1 (still on screen) already answered 8 (C3-05). The small number comes first (the trap).
+        (done) => (
+          <TypeCheck
+            n={3}
+            prompt="3 + 7. Where do you start?"
+            answer={7}
+            // Orange: the 7 is orange (written second) in the ask picture. Green would match the 3 (all6 follow-up).
+            tone="b"
+            // Show it: the boxes swap (7 becomes the Start), then 3 hops.
+            picture={cfuPicture(3, 7, "add")}
+            nudge="Which number is bigger?"
+            why={{ 3: "Which number is bigger?", 1: "Don't start at 1. Start at a number you have." }}
+            showText="Watch: start at 7. Count on 3: 8, 9, 10."
+            praise="Yes! Start at 7. It is bigger."
+            look={LOOK.bigger}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={4}
+            prompt="12 − 3. Count back 3 from 12. Where do you land?"
+            answer={9}
+            tone="c"
+            picture={cfuPicture(12, 3, "take", { wrongAt: COB.hop1 })}
+            nudge="Count back one at a time. Say 3 numbers."
+            why={{ 10: "Don't say 12. Count back from it.", 8: "Say just 3 numbers.", 15: "Count back, not on." }}
+            showText="Watch and listen: 11, 10, 9."
+            praise="Yes! 11, 10, 9."
+            look={LOOK.back}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <PickCheck
+            n={5}
+            prompt="13 − 4. How many times do you count back?"
+            picture={<Pic a={13} b={4} action="take" at={COB.ask} />}
+            showPicture={<Pic a={13} b={4} action="take" run="once" />}
+            options={[
+              { id: "3", label: "3" },
+              { id: "4", label: "4" },
+              { id: "5", label: "5" },
+            ]}
+            answer="4"
+            why={{ 3: "Hop back once for each one you take away.", 5: "Don't count the 13. Hop back from it." }}
+            showText="Watch: one hop for each one you take away."
+            praise="Yes! Take away 4. Count back 4 times."
+            look={LOOK.rule}
+            onComplete={done}
+          />
+        ),
+      ]}
+    />
+  );
+}
+
+// ============================================================================
+// EXPLORE
+// ============================================================================
+
+/** Wait for a "Look here" scroll to land, then play (as in Units 3–6). */
+const PLAY_AFTER_SCROLL_MS = 700;
+
+function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
+  const introActive = !!onIntroDone;
+  const [showCheck, setShowCheck] = useState(false);
+  const [mode, setMode] = useState<"on" | "back">("on");
+  // 6 + 3 and 11 − 4: no CFU answer, count back crosses 10, and every control works on first load.
+  const [onA, setOnA] = useState(6);
+  const [onB, setOnB] = useState(3);
+  const [backA, setBackA] = useState(11);
+  const [backB, setBackB] = useState(4);
+  // "🐸 One hop": the student drives (hops done so far); null = the picture loops on its own.
+  const [manual, setManual] = useState<number | null>(null);
+  // The spot a CFU "Look here" asked for (its line, numbers and play), or null.
+  const [spot, setSpot] = useState<string | null>(null);
+  // A "Look here" plays its numbers once and holds the end; null = loop.
+  const [lookRun, setLookRun] = useState<Run | null>(null);
+  const [replay, setReplay] = useState(0);
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  const add = mode === "on";
+  const action: Action = add ? "add" : "take";
+  const a = add ? onA : backA;
+  const b = add ? onB : backB;
+  const big = add ? Math.max(a, b) : a;
+  const n = add ? Math.min(a, b) : b;
+  const at = manual ?? 0;
+  const pos = add ? big + at : a - at;
+  // Swap: the other order must still fit the steppers (count on 1–10).
+  const canSwap = add && onA !== onB && onA >= 1 && onA <= 10;
+
+  const fresh = () => {
+    window.clearTimeout(timer.current);
+    setManual(null);
+    setLookRun(null);
+    setSpot(null);
+  };
+  const playOnce = () => {
+    window.clearTimeout(timer.current);
+    setManual(null);
+    setLookRun("start");
+    setReplay((r) => r + 1);
+    timer.current = window.setTimeout(() => {
+      setLookRun("once");
+      setReplay((r) => r + 1);
+    }, PLAY_AFTER_SCROLL_MS);
+  };
+
+  // A CFU "Look here" switches to its mode and numbers. None of them shows its question's answer:
+  // cob-keep holds "Start at 6"; cob-bigger plays 2 + 9 (Q3 is 3 + 7); cob-back plays 11 − 4 (Q4 lands on 9);
+  // cob-back-rule plays 11 − 5 (Q5's answer is 4 hops).
+  useLookHereRequest((id) => {
+    if (id === "cob-keep" || id === "cob-count") {
+      window.clearTimeout(timer.current);
+      setMode("on");
+      setSpot(id);
+      setLookRun(null);
+      setManual(id === "cob-keep" ? 0 : null);
+    } else if (id === "cob-bigger") {
+      setMode("on");
+      setOnA(2);
+      setOnB(9);
+      setSpot(id);
+      playOnce();
+    } else if (id === "cob-back" || id === "cob-back-rule") {
+      setMode("back");
+      setBackA(11);
+      setBackB(id === "cob-back" ? 4 : 5);
+      setSpot(id);
+      playOnce();
+    }
+  });
+
+  const spotId = add ? (spot === "cob-keep" || spot === "cob-bigger" ? spot : "cob-count") : spot === "cob-back-rule" ? spot : "cob-back";
+  const spotLine =
+    spotId === "cob-keep"
+      ? `Start at ${big}. Don't go back to 1.`
+      : spotId === "cob-bigger"
+        ? `Start at the bigger number: ${big}. Count on ${n}.`
+        : spotId === "cob-back-rule"
+          ? "One hop for each one you take away."
+          : add
+            ? "Start at the bigger number. Count on one at a time."
+            : "Start at the number you have. Count back one at a time.";
+  // From the state, not a list of numbers said (builder: counts come from real values).
+  const hopLine =
+    manual !== null && manual > 0
+      ? `You hopped ${manual} ${manual === 1 ? "time" : "times"}. Now you are on ${pos}.${add ? ` You did not go back to 1. You kept counting from ${big}.` : ""}`
+      : null;
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div className="control-row" data-readaloud-part>
+        <Segmented
+          label="Show"
+          value={mode}
+          onChange={(m) => {
+            setMode(m);
+            fresh();
+          }}
+          options={[
+            { id: "on", label: "➕ Count on" },
+            { id: "back", label: "➖ Count back" },
+          ]}
+        />
+        {!introActive && (
+          <button
+            type="button"
+            className="btn ghost"
+            style={showCheck ? { background: "var(--good-soft)", borderColor: "var(--good)" } : undefined}
+            onClick={() => setShowCheck((v) => !v)}
+          >
+            Check for Understanding
+          </button>
+        )}
+      </div>
+
+      {/* Each stepper's range comes from the other, so nothing is ever rounded into range. */}
+      <div className="control-row" data-readaloud-part>
+        {add ? (
+          <>
+            <Stepper
+              label="First number"
+              value={onA}
+              min={0}
+              max={20 - onB}
+              step={1}
+              onChange={(v) => {
+                setOnA(v);
+                fresh();
+              }}
+              tone="a"
+            />
+            <Stepper
+              label="Second number"
+              value={onB}
+              min={1}
+              max={Math.min(10, 20 - onA)}
+              step={1}
+              onChange={(v) => {
+                setOnB(v);
+                fresh();
+              }}
+              tone="b"
+            />
+            <button
+              type="button"
+              className="btn ghost"
+              disabled={!canSwap}
+              onClick={() => {
+                setOnA(onB);
+                setOnB(onA);
+                fresh();
+              }}
+            >
+              🔄 Swap
+            </button>
+          </>
+        ) : (
+          <>
+            <Stepper
+              label="Start"
+              value={backA}
+              min={Math.max(1, backB)}
+              max={20}
+              step={1}
+              onChange={(v) => {
+                setBackA(v);
+                fresh();
+              }}
+              tone="a"
+            />
+            <Stepper
+              label="Take away"
+              value={backB}
+              min={1}
+              max={Math.min(5, backA)}
+              step={1}
+              onChange={(v) => {
+                setBackB(v);
+                fresh();
+              }}
+              tone="b"
+            />
+          </>
+        )}
+      </div>
+
+      {/* Keyed by its spot id, so a lit spot never changes id under the highlight. */}
+      <div key={spotId} {...lookHereSpot(spotId)} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <CountOnBackPlayer
+          key={`${mode}-${a}-${b}-${lookRun ?? "loop"}-${replay}`}
+          a={a}
+          b={b}
+          action={action}
+          run={lookRun ?? "loop"}
+          at={manual !== null ? cobAt(a, b, action, manual) : undefined}
+        />
+        <ReadAloud as="p" className="muted small" style={{ margin: 0 }} data-look-here-key>
+          {hopLine ?? spotLine}
+        </ReadAloud>
+        <div className="control-row" style={{ alignItems: "center" }} data-readaloud-part>
+          {/* Grays out once every hop is done (the End shows). */}
+          <button
+            type="button"
+            className="btn ghost"
+            disabled={n === 0 || (manual !== null && manual >= n)}
+            onClick={() => {
+              window.clearTimeout(timer.current);
+              setLookRun(null);
+              setManual((m) => (m ?? 0) + 1);
+            }}
+          >
+            🐸 One hop
+          </button>
+          {manual !== null && (
+            <button type="button" className="btn ghost" onClick={fresh}>
+              🔁 Watch again
+            </button>
+          )}
+        </div>
+      </div>
+      {/* Below the picture, so students explore first, then check. */}
+      {(introActive || showCheck) && <CountingCheckForUnderstanding onComplete={onIntroDone} />}
+    </div>
+  );
+}
+
+// ============================================================================
+// PRACTICE
+// ============================================================================
+
+/** "9, 10, 11" — the numbers you say counting from `from` to `to`. */
+const countWords = (from: number, to: number) => {
+  const dir = to > from ? 1 : -1;
+  return Array.from({ length: Math.abs(to - from) }, (_, k) => from + (k + 1) * dir).join(", ");
+};
+
+/** Show me on step i: the picture plays once. */
+const showing = (help: VisualHelp | undefined, i: number) => !!help?.showMe && help.step === i;
+
+/**
+ * "Say the numbers: ☐, ☐, ☐" — one typed box per number said while counting
+ * back from `start` to `end` (2 or more boxes). Typing exactly that many,
+ * starting one below the start, is the off-by-one check.
+ */
+function sayNumbersStep(base: Omit<SentenceStep, "kind" | "parts" | "blanks" | "more">, start: number, end: number): SentenceStep {
+  const nums = Array.from({ length: Math.abs(end - start) }, (_, k) => start + (k + 1) * Math.sign(end - start));
+  const blanks = nums.map((n) => numberBlank(n));
+  return {
+    ...base,
+    kind: "sentence",
+    parts: ["", ", ", nums.length > 2 ? ", " : ""],
+    blanks: [blanks[0], blanks[1]],
+    more: blanks.slice(2).map((b, k) => ({ blank: b, after: k + 3 < nums.length ? ", " : "" })),
+  };
+}
+
+type Bucket = "countOnLarger" | "countOnSmallFirst" | "countBackSmall" | "countBackCross";
+const BUCKETS: Bucket[] = ["countOnLarger", "countOnSmallFirst", "countBackSmall", "countBackCross"];
+
+/**
+ * A count-on problem, x + y as written (the bigger number first or second).
+ * Picture: the ask beat (colored as written) until step 1 is answered or
+ * missed; then the bigger number is the Start. Step 2's help: the frog takes
+ * one hop; Show me plays one hop / the whole count.
+ */
+function countOnProblem(bucket: Bucket, x: number, y: number): Problem {
+  const big = Math.max(x, y);
+  const small = Math.min(x, y);
+  const total = x + y;
+  const smallFirst = x < y;
+  return {
+    title: "Counting on",
+    bucket,
+    story: `Find ${x} + ${y} by counting on.`,
+    visual: (done, help) => {
+      if (showing(help, 2)) return <Pic a={x} b={y} action="add" run="once" />;
+      if (showing(help, 1)) return <Pic a={x} b={y} action="add" run="once" through={COB.hop1} />;
+      if (done >= 3) return <Pic a={x} b={y} action="add" run="end" />;
+      if (done >= 2 || pointing(help, 1) || pointing(help, 2)) return <Pic a={x} b={y} action="add" at={COB.hop1} />;
+      // Step 1 answered, or a wrong tap on it (a two-button step must teach on its first miss): the bigger number becomes the Start.
+      if (done >= 1 || (help?.step === 0 && help.wrong > 0)) return <Pic a={x} b={y} action="add" at={COB.start} />;
+      return <Pic a={x} b={y} action="add" at={COB.ask} />;
+    },
+    steps: [
+      choice(
+        { prompt: `${x} + ${y}. Which number do you start at?`, hint: "Start at the bigger number.", explain: smallFirst ? `Start at ${big}. It is bigger. You count less.` : `Start at ${big}. It is bigger.` },
+        String(big),
+        [String(small)]
+      ),
+      {
+        kind: "number",
+        prompt: `Count on from ${big}. What do you say first?`,
+        hint: smallFirst ? "One more than the bigger number." : "One more than the start.",
+        showMe: `One hop from ${big}. One more than ${big} is ${big + 1}.`,
+        showMeHoldMs: countOnBackMs(x, y, "add", COB.hop1),
+        explain: `${big} + 1 = ${big + 1}.`,
+        answer: big + 1,
+      },
+      {
+        kind: "number",
+        prompt: `Count on ${small} from ${big}. Where do you land?`,
+        hint: `Say ${small} ${small === 1 ? "number" : "numbers"} after ${big}.`,
+        showMe: `Start at ${big}. Count on ${small}: ${countWords(big, total)}.`,
+        showMeHoldMs: countOnBackMs(x, y, "add"),
+        explain: `${big} + ${small} = ${total}.`,
+        answer: total,
+      },
+    ],
+    wrapUp: smallFirst ? `${x} + ${y} = ${total}. Starting at ${big} was faster.` : `${x} + ${y} = ${total}, by counting on ${small} from ${x}.`,
+  };
+}
+
+/** A count-back problem: say each number counting back, then write the answer. */
+function countBackProblem(bucket: Bucket, start: number, sub: number, title: string, story: string, wrapUp: string): Problem {
+  const result = start - sub;
+  return {
+    title,
+    bucket,
+    story,
+    visual: (done, help) => {
+      if (showing(help, 0)) return <Pic a={start} b={sub} action="take" run="once" />;
+      if (showing(help, 1) || done >= 2) return <Pic a={start} b={sub} action="take" run="end" />;
+      // After the numbers are said, every hop stays drawn (the End shows only once step 2 is done).
+      if (done >= 1 || pointing(help, 1)) return <Pic a={start} b={sub} action="take" at={cobLastHop(start, sub, "take")} />;
+      if (pointing(help, 0)) return <Pic a={start} b={sub} action="take" at={COB.hop1} />;
+      return <Pic a={start} b={sub} action="take" at={COB.start} />;
+    },
+    steps: [
+      sayNumbersStep(
+        {
+          prompt: `Count back ${sub} from ${start}. Say the numbers.`,
+          hint: `Count back one at a time. Don't say ${start}.`,
+          showMe: `Start at ${start}. Count back ${sub}: ${countWords(start, result)}.`,
+          showMeHoldMs: countOnBackMs(start, sub, "take"),
+          explain: `${countWords(start, result)}. That is ${sub} numbers.`,
+        },
+        start,
+        result
+      ),
+      {
+        kind: "number",
+        prompt: `So ${start} − ${sub} = ?`,
+        hint: "Where did you land?",
+        showMe: `You said ${countWords(start, result)}. You landed on ${result}.`,
+        showMeHoldMs: cobEndMs,
+        explain: `${start} − ${sub} = ${result}.`,
+        answer: result,
+      },
+    ],
+    wrapUp,
+  };
+}
+
+function countingProblem(targetBucket?: string): Problem {
+  const bucket = (targetBucket as Bucket | undefined) ?? BUCKETS[randInt(0, BUCKETS.length - 1)];
+
+  if (bucket === "countOnLarger" || bucket === "countOnSmallFirst") {
+    // countOnLarger: the bigger number written FIRST (still start from it, not from 1).
+    // countOnSmallFirst: the SMALLER number first — does the student start at the first number written?
+    // Never equal numbers (6 + 6 asked "6 or 6?").
+    let big = 0;
+    let small = 0;
+    do {
+      big = randInt(5, 17);
+      small = randInt(1, 9);
+    } while (big + small > 20 || small >= big);
+    return bucket === "countOnLarger" ? countOnProblem(bucket, big, small) : countOnProblem(bucket, small, big);
+  }
+
+  if (bucket === "countBackSmall") {
+    // Count back WITHOUT crossing into a different "ten" — isolates the
+    // mechanics from the extra decade-crossing difficulty of the other bucket.
+    // At least 2 numbers to say, so the "say the numbers" boxes check the count.
+    let start = 0;
+    let sub = 0;
+    do {
+      start = randInt(4, 20);
+      sub = randInt(2, 4);
+    } while (start - sub < 0 || Math.floor(start / 10) !== Math.floor((start - sub) / 10));
+    return countBackProblem(bucket, start, sub, "Counting back", `Find ${start} − ${sub} by counting back.`, `${start} − ${sub} = ${start - sub}, by counting back ${sub} from ${start}.`);
+  }
+
+  // countBackCross — the hard bucket: from the teens to below 10 (13 − 4 = 9).
+  // Take away 2–5 only (all6 C1-04, user decision): counting back more is the slow way.
+  // Start 11–14: 15 − 5 is already 10.
+  let start = 0;
+  let sub = 0;
+  do {
+    start = randInt(11, 14);
+    sub = randInt(2, 5);
+  } while (start - sub >= 10);
+  return countBackProblem(bucket, start, sub, "Counting back", `Find ${start} − ${sub} by counting back. You will go below 10.`, `${start} − ${sub} = ${start - sub}. You went below 10.`);
+}
+
+export const countingOnAndBack: Unit = {
+  id: "countingOnAndBack",
+  title: "Counting On and Counting Back",
+  goal: "Count on to add. Count back to take away.",
+  standard: "1.OA.5",
+  keyIdea: (
+    <>
+      <p>Start at the bigger number. Then count on.</p>
+      <p>To take away 3, count back 3.</p>
+    </>
+  ),
+  Explore,
+  requiresIntro: true,
+  // No reintroEverySolved — this is a strategy to be reasoned through each
+  // time, not a fact to memorize (contrast Unit 5's fluency buckets).
+  problems: [{ label: "Counting On and Back", make: countingProblem, buckets: BUCKETS }],
+  requiredBuckets: BUCKETS,
+  test: countingOnAndBackTest,
+};

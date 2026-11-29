@@ -337,12 +337,13 @@ export const LEVEL_SKILLS: Record<string, LevelSkill[]> = {
       componentExport: "AdditionSubtractionAndTeenNumbersLab",
     },
   ],
-  MG2: [
+  MG1: [
     {
       type: "standalone",
       skillId: "PlaceValueTo120Lab",
       label: "Place Value to 120",
-      componentFile: "MG2_PlaceValueTo120Lab",
+      // Was MG2_PlaceValueTo120Lab until 2026-11-28 (see utils/labRenames.ts).
+      componentFile: "MG1_PlaceValueTo120Lab",
       componentExport: "PlaceValueTo120Lab",
     },
   ],
@@ -373,12 +374,13 @@ export const LEVEL_SKILLS: Record<string, LevelSkill[]> = {
       componentExport: "ShapesLab",
     },
   ],
-  MG1: [
+  MG2: [
     {
       type: "standalone",
       skillId: "additionSubtractionWithin20",
       label: "Addition and Subtraction Within 20",
-      componentFile: "MG1_AdditionAndSubtractionWithin20Lab",
+      // Was MG1_AdditionAndSubtractionWithin20Lab until 2026-11-28 (see utils/labRenames.ts).
+      componentFile: "MG2_AdditionAndSubtractionWithin20Lab",
       componentExport: "AdditionAndSubtractionWithin20Lab",
     },
   ],
@@ -457,14 +459,19 @@ export const LAB_NEEDS: Record<string, string[]> = {
   MK3_MeasurementAndClassifyingLab: ["MK1_CountingAndCardinalityLab"],
   MK4_ShapesLab: ["MK1_CountingAndCardinalityLab"],
   // 1st grade
-  MG1_AdditionAndSubtractionWithin20Lab: ["MK2_AdditionSubtractionAndTeenNumbersLab"],
-  MG2_PlaceValueTo120Lab: ["MG1_AdditionAndSubtractionWithin20Lab"],
-  MG3_MeasurementTimeAndDataLab: ["MK3_MeasurementAndClassifyingLab", "MG1_AdditionAndSubtractionWithin20Lab"],
+  // MG1 and MG2 swapped on 2026-11-28 (Mr. Lee): Place Value to 120 comes
+  // first (its 4 units need only MK1/MK2), then Addition and Subtraction
+  // Within 20, whose new Unit 7 (38 + 5, making a new ten) needs tens and ones.
+  MG1_PlaceValueTo120Lab: ["MK2_AdditionSubtractionAndTeenNumbersLab"],
+  MG2_AdditionAndSubtractionWithin20Lab: ["MG1_PlaceValueTo120Lab"],
+  MG3_MeasurementTimeAndDataLab: ["MK3_MeasurementAndClassifyingLab", "MG2_AdditionAndSubtractionWithin20Lab"],
   MG4_ShapesAndFractionsIntroLab: ["MK4_ShapesLab"],
   // 2nd grade
-  MG5_PlaceValueTo1000Lab: ["MG2_PlaceValueTo120Lab"],
-  MG5_ExtendingAdditionAndSubtractionLab: ["MG5_PlaceValueTo1000Lab", "MG1_AdditionAndSubtractionWithin20Lab"],
-  MG5_EvenOddAndArraysLab: ["MG1_AdditionAndSubtractionWithin20Lab"],
+  // Place Value to 1000 also needs Addition and Subtraction Within 20: it used
+  // to get it through Place Value to 120, and its skip counting adds 5s and 10s.
+  MG5_PlaceValueTo1000Lab: ["MG1_PlaceValueTo120Lab", "MG2_AdditionAndSubtractionWithin20Lab"],
+  MG5_ExtendingAdditionAndSubtractionLab: ["MG5_PlaceValueTo1000Lab", "MG2_AdditionAndSubtractionWithin20Lab"],
+  MG5_EvenOddAndArraysLab: ["MG2_AdditionAndSubtractionWithin20Lab"],
   MG5_MeasurementMoneyAndDataLab: ["MG3_MeasurementTimeAndDataLab", "MG5_ExtendingAdditionAndSubtractionLab"],
   MG5_ShapesAndEqualSharesLab: ["MG4_ShapesAndFractionsIntroLab"],
   // 3rd grade

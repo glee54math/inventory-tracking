@@ -1,7 +1,7 @@
 // Pure math helpers shared between a unit's diagram-render logic and its
 // step-checking/answer logic, so the picture and the grading can never
 // silently drift apart (see MATH_TSX_STYLE_GUIDE.txt / every other lab's own
-// logic.ts, e.g. MG1/AdditionAndSubtractionWithin20Lab/logic.ts).
+// logic.ts, e.g. MG2/AdditionAndSubtractionWithin20Lab/logic.ts).
 
 /**
  * Column-by-column breakdown of a written addition or subtraction, in

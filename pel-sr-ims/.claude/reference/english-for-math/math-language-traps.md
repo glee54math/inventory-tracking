@@ -45,12 +45,12 @@ The sentence and picture must make the meaning clear on their own. "Find the
 sum" heard as "find the some" means nothing.
 
 **Always check describing words and names in story pools for sound-alikes,
-and let the user decide (user-approved 2026-11-28, from MG1 Unit 4; all
+and let the user decide (user-approved 2026-11-28, from MG2 Unit 4; all
 grades).** Generated stories pick words from lists ("plain / striped
 stickers"). Read every word in those lists aloud and flag any that sounds
 like another word ("plain" is heard as "plane"). Report each one with a
 suggested swap as "Needs the user's decision"; don't change it on your own.
-(MG1 Unit 4 became "star / heart" stickers.)
+(MG2 Unit 4 became "star / heart" stickers.)
 
 ## 3. Word order is not the order you do it
 The student does the operations in the order the words come, and gets it
@@ -68,7 +68,7 @@ backwards.
 
 Use the wording where order matches the math until the reversed form is the
 thing being taught. In K–1 say it in operation order: "Start with the
-bigger. Take away the smaller." (MG1 Unit 4's "Look here" line said "Take
+bigger. Take away the smaller." (MG2 Unit 4's "Look here" line said "Take
 the smaller from the bigger.")
 
 ## 4. Comparison language
@@ -117,7 +117,7 @@ to say), and pronouns must match them.
 - "a-b" ranges → "a to b". "vs." → "and". "→" → "then".
 - **Never type `->` as an arrow.** The voice reads `-` as a pause and `>` as
   "is greater than", so "109 -> 110" is heard as "109 is greater than 110".
-  Write "to" or "then". (MG2, user-approved 2026-11-18.)
+  Write "to" or "then". (MG1, user-approved 2026-11-18.)
 - **No bare signs inside a sentence** ("Use >, =, or <"). The voice turns
   each sign into its full phrase ("Use is greater than, equals, or is less
   than"). Name them in words, or show the signs on their own in a picture.

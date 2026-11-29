@@ -1,7 +1,7 @@
 // Pure place-value helpers shared across this lab's units AND their
 // *Test.tsx files (never shared between a unit file and its own Test file,
 // or between two different units' files — this is a standalone sibling
-// module, same convention as MG1_AdditionAndSubtractionWithin20Lab/logic.ts).
+// module, same convention as MG2_AdditionAndSubtractionWithin20Lab/logic.ts).
 // Keeping these pure and in one place means a diagram's pictured state and a
 // step's graded answer can never disagree.
 

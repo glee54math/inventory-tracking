@@ -13,7 +13,7 @@ Paths below are relative to `src/pages/math-levels/MK2/AdditionSubtractionAndTee
 |---|---|---|---|
 | put together / together | Explore "Put together" mode with the Watch count; CFU "Put 3 and 2 together. How many in all?" `PuttingTogetherAndTakingApart.tsx` | all | The action word |
 | + / plus | Explore line "Together is plus: 2 + 4 = 6."; CFU show-it "Together is plus: 3 + 1 = 4." | all | First lab to use + |
-| = | Read "equals" by the voice beside each picture | all | Not explained in K; MG1 Unit 6 teaches "the same as" |
+| = | Read "equals" by the voice beside each picture | all | Not explained in K; MG2 Unit 6 teaches "the same as" |
 | take away | Explore "Take away" mode: dots fade one per second; line "Taking away leaves fewer." (at 0: "None went away.") | all | The K word; *subtract* is not used |
 | − / minus | Explore line "Taking away leaves fewer: 6 − 2 = 4."; CFU "Minus means take away." | all | |
 | left (= still there) | Explore "4 are left."; CFU "Count the dots left." | all | The lab never says "the left group" |
@@ -66,7 +66,7 @@ Paths below are relative to `src/pages/math-levels/MK2/AdditionSubtractionAndTee
 | Word or phrase | How it's taught | Where it's used | Notes |
 |---|---|---|---|
 | one ten | Explore "Build it": dots count into the frame to 10; CFU "One ten and 4 ones." `TeenNumbers.tsx` | all | The only name for the ten |
-| ones (= single dots) | Explore second frame in the ones color; CFU "16 is one ten and how many ones?" | all | Math sense of *ones*; MG2 builds on it. Hints before a try count on: "Start at 10. Count on to 16 on your fingers." (*count on* is from MK1) |
+| ones (= single dots) | Explore second frame in the ones color; CFU "16 is one ten and how many ones?" | all | Math sense of *ones*; MG1 builds on it. Hints before a try count on: "Start at 10. Count on to 16 on your fingers." (*count on* is from MK1) |
 | teen number | Key Idea "A teen number is one ten and some ones." | Explore, Practice, Test, title | |
 | the ten comes first | Explore line with the 1 and the ones colored; CFU Q4 | CFU, Explore, Practice, Test | Targets 41 for 14 |
 | backwards | CFU "That is backwards. Write the ten first." | CFU | |
@@ -100,6 +100,6 @@ Same shell words as MK1 (see that list), from `MK2_AdditionSubtractionAndTeenNum
 
 ## Findings
 
-1. **"=" is still not explained in K.** It is read aloud as "equals" beside pictures from Unit 1. MG1 Unit 6 teaches "the same as". Not changed in round 1.
-2. **"How many more" appears only in the optional Unit 2 Challenge** (user decision D1). A later lab can't assume it was learned here; MG1 Unit 4 teaches compare stories.
+1. **"=" is still not explained in K.** It is read aloud as "equals" beside pictures from Unit 1. MG2 Unit 6 teaches "the same as". Not changed in round 1.
+2. **"How many more" appears only in the optional Unit 2 Challenge** (user decision D1). A later lab can't assume it was learned here; MG2 Unit 4 teaches compare stories.
 3. **MK1's list still ends with the stray tag** noted in E1-47. It is out of scope for this lab's fixes.
