@@ -1,7 +1,8 @@
 import { palette } from "../../../shared/lib/palette";
 import { TenFrameGroup, type Tone } from "./TenFrame";
 
-const TONES: Tone[] = ["a", "b", "c"];
+// The third number is blue (d), so it matches the Explore picture, where purple is the Total (u456 C1-09).
+const TONES: Tone[] = ["a", "b", "d"];
 
 /**
  * Three numbers to add, each its own ten-frame in its own color, in the

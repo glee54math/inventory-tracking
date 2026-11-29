@@ -1,6 +1,6 @@
 import { TenFrameGroup } from "../diagrams";
-import { randInt } from "../../../shared/lib/math";
-import { choice, type TestQuestion } from "../../../shared/engine/types";
+import { randInt, shuffle } from "../../../shared/lib/math";
+import { choice, pictureChoice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 
 // ---------- end-of-unit test: Equal Sign and Number Sentences ----------
@@ -31,18 +31,54 @@ function otherThan(lo: number, hi: number, avoid: number[]): number {
   return pool[randInt(0, pool.length - 1)];
 }
 
-export const equalSignMeaningChoiceQuestion = (): TestQuestion[] => [
-  {
-    visual: null,
-    difficulty: "easy",
-    step: choice(
-      { prompt: "What does = mean?", hint: "= means the same as.", explain: "= means both sides are the same amount." },
-      "Both sides are the same amount",
-      ["The answer comes next"] // misconception: = means "the answer goes next"
-    ),
-  },
-];
+/** A pick button's picture: two small ten-frames with "=" between them (duplicated from EqualSignAndEquations.tsx's MiniEq). The frames shrink on a narrow screen (C2-07). */
+function MiniEq({ left, right }: { left: number; right: number }) {
+  return (
+    <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, width: "100%" }}>
+      <span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", maxWidth: 216 }} aria-hidden>
+        <span style={{ flex: "1 1 0", minWidth: 0, maxWidth: 96 }}>
+          <TenFrameGroup value={left} tone="a" />
+        </span>
+        <span style={{ fontSize: 24, fontWeight: 800 }}>=</span>
+        <span style={{ flex: "1 1 0", minWidth: 0, maxWidth: 96 }}>
+          <TenFrameGroup value={right} tone="b" />
+        </span>
+      </span>
+      <span style={{ fontSize: 26, fontWeight: 800 }} data-tts-say={`${left} is the same as ${right}`}>
+        {left} = {right}
+      </span>
+    </span>
+  );
+}
 
+/**
+ * = means "the same as", asked with pictures (u456 C1-04 + E1-11: replaces
+ * the old "What does = mean?" word question, like the CFU's Q1). Three
+ * buttons: n = n + k, n = n, n = n − k, in a random order. n is 3–15 (not 6,
+ * the CFU's number). No hint names the answer.
+ */
+export const sameBothSidesPictureQuestion = (): TestQuestion[] => {
+  let n = 0;
+  do n = randInt(3, 15);
+  while (n === 6);
+  const k = randInt(2, Math.min(4, n - 1, 20 - n));
+  const options = shuffle<[string, number]>([
+    [`${n} is the same as ${n + k}`, n + k], // misconception: "=" just separates two numbers
+    [`${n} is the same as ${n}`, n],
+    [`${n} is the same as ${n - k}`, n - k],
+  ]);
+  return [
+    {
+      visual: null,
+      difficulty: "easy",
+      step: pictureChoice(
+        { prompt: "Which one is the same on both sides?", hint: "Count both sides. Are they the same?", explain: `${n} = ${n}. Both sides are the same.` },
+        options.map(([label, right]) => [label, <MiniEq key={label} left={n} right={right} />]),
+        options.findIndex(([, right]) => right === n)
+      ),
+    },
+  ];
+};
 /** ☐ = A + B — the box comes first. */
 export const unknownOnLeftNumberQuestion = (): TestQuestion[] => {
   const a = randInt(1, 11);
@@ -77,54 +113,73 @@ export const operationBothSidesNumberQuestion = (): TestQuestion[] => {
   ];
 };
 
-/** The "backwards" trap, with the total first — a direct "is it true?" check. */
+/** A wrong total near the real one (off by 1 or 2), inside lo..hi. */
+const nearMiss = (t: number, lo = 0, hi = 20) => {
+  const options = [-2, -1, 1, 2].map((k) => t + k).filter((w) => w >= lo && w <= hi);
+  return options[randInt(0, options.length - 1)];
+};
+
+/**
+ * The "backwards" trap, with the total first — a direct "is it true?" check.
+ * C1-11: true or false is decided first, 50/50 (a false one is off by 1–2),
+ * so the sentence's shape never gives the answer.
+ */
 export const backwardsEquationTrueFalseQuestion = (): TestQuestion[] => {
   const a = randInt(1, 9);
   const b = randInt(1, 9);
   const total = a + b;
+  const isTrue = Math.random() < 0.5;
+  const shown = isTrue ? total : nearMiss(total);
   return [
     {
       visual: pair(a, b),
       difficulty: "medium",
       step: choice(
-        { prompt: isItTrue(`${total} = ${a} + ${b}`), hint: "The total can come first. Do both sides match?", explain: `${a} + ${b} = ${total}. It is true, with the total first.` },
-        YES,
-        [NO] // misconception: rejecting a true number sentence because the total comes first
+        {
+          prompt: isItTrue(`${shown} = ${a} + ${b}`),
+          hint: "The total can come first. Do both sides match?",
+          explain: isTrue ? `${a} + ${b} = ${total}. It is true, with the total first.` : `${a} + ${b} = ${total}, not ${shown}. It is false.`,
+        },
+        isTrue ? YES : NO,
+        [isTrue ? NO : YES] // misconception: rejecting a true number sentence because the total comes first
       ),
     },
   ];
 };
 
-/** Needs no adding at all — just what = means. */
+/** Needs no adding at all — just what = means. C1-11: "n = m" is false half the time. */
 export const trivialTrueFalseQuestion = (): TestQuestion[] => {
   const n = randInt(1, 20);
+  const isTrue = Math.random() < 0.5;
+  const m = isTrue ? n : nearMiss(n, 1, 20);
   return [
     {
       visual: null,
       difficulty: "easy",
       step: choice(
-        { prompt: isItTrue(`${n} = ${n}`), hint: "Look at both sides. Are they the same?", explain: `${n} is the same as ${n}. It is true.` },
-        YES,
-        [NO] // misconception: thinking there must be adding to do
+        { prompt: isItTrue(`${n} = ${m}`), hint: "Look at both sides. Are they the same?", explain: isTrue ? `${n} is the same as ${m}. It is true.` : `${n} is not ${m}. It is false.` },
+        isTrue ? YES : NO,
+        [isTrue ? NO : YES] // misconception: thinking there must be adding to do
       ),
     },
   ];
 };
 
-/** Deliberately false — tests actually checking rather than assuming. */
+/** The sum on the right — tests actually checking rather than assuming. C1-11: right half the time. */
 export const deliberateFalseQuestion = (): TestQuestion[] => {
   const a = randInt(1, 9);
   const b = randInt(1, 9);
   const trueTotal = a + b;
-  const wrongTotal = trueTotal + [-2, -1, 1, 2][randInt(0, 3)];
+  const isTrue = Math.random() < 0.5;
+  const shown = isTrue ? trueTotal : nearMiss(trueTotal);
   return [
     {
       visual: pair(a, b),
       difficulty: "medium",
       step: choice(
-        { prompt: isItTrue(`${a} + ${b} = ${wrongTotal}`), hint: "Add it up. Is it really true?", explain: `${a} + ${b} = ${trueTotal}, not ${wrongTotal}. It is false.` },
-        NO,
-        [YES] // misconception: a written number sentence must be true
+        { prompt: isItTrue(`${a} + ${b} = ${shown}`), hint: "Add it up. Are both sides the same?", explain: isTrue ? `${a} + ${b} = ${trueTotal}. It is true.` : `${a} + ${b} = ${trueTotal}, not ${shown}. It is false.` },
+        isTrue ? YES : NO,
+        [isTrue ? NO : YES] // misconception: a written number sentence must be true
       ),
     },
   ];
@@ -206,7 +261,7 @@ export const findUnknownSubtractionNumberQuestion = (): TestQuestion[] => {
 
 export const equalSignAndEquationsTest: Unit["test"] = {
   questions: [
-    equalSignMeaningChoiceQuestion,
+    sameBothSidesPictureQuestion,
     unknownOnLeftNumberQuestion,
     operationBothSidesNumberQuestion,
     backwardsEquationTrueFalseQuestion,

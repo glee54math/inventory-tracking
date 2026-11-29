@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { palette } from "../../../shared/lib/palette";
 import type { Tone } from "./TenFrame";
 import type { StoryPart } from "./StoryStrip";
+import { Big, C, Cells, GREY, MissingBoxesPlayer, TONE, RoleBox, Sign, StoryEquation, list, nums, playMs, reducedMotion, rep, roomFor, sayStyle, useRun, useSteps, type Cell, type MissingStep, type Run } from "./AnimKit";
 
 /*
  * MG1 U3 "Add To and Take From Stories" Explore pictures.
@@ -13,166 +14,9 @@ import type { StoryPart } from "./StoryStrip";
  *   - MissingPartPlayer: Start / Change / End tagged boxes, the missing one
  *     dashed. While `playing`, it acts out the right way to find the missing
  *     part, then calls onFinished (the Explore moves the carousel on).
+ * The boxes, frames, equation and playback come from ./AnimKit (shared with
+ * the Unit 4–6 pictures since the u456 redesign).
  */
-
-const TONE: Record<Tone, string> = { a: palette.a, b: palette.b, c: palette.c };
-const SOFT: Record<Tone, string> = { a: palette.aSoft, b: palette.bSoft, c: palette.cSoft };
-const GREY = "#8a7a5a";
-
-const STYLE_ID = "mg1-atf-anim-style";
-const CSS = `
-@keyframes atfPop { 0% { transform: scale(.2); } 70% { transform: scale(1.18); } 100% { transform: scale(1); } }
-@keyframes atfBreathe { 50% { box-shadow: 0 0 0 7px rgba(138,122,90,.18); } }
-.atf-pop { animation: atfPop .45s ease-out; }
-.atf-missing { animation: atfBreathe 1.4s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .atf-pop, .atf-missing { animation: none; } }
-`;
-function ensureStyle() {
-  if (typeof document === "undefined" || document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = CSS;
-  document.head.appendChild(s);
-}
-
-const reducedMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-
-// ---------------------------------------------------------------------------
-// Ten frames drawn as boxes (so counters can carry numbers, ✕s and hops)
-// ---------------------------------------------------------------------------
-
-export interface Cell {
-  tone?: Tone;
-  /** A number written on the counter (counting on / back). */
-  t?: number;
-  cross?: boolean;
-  ghost?: boolean;
-  /** An empty dashed spot (a counter left from here, or will land here). */
-  dash?: boolean;
-  vanish?: boolean;
-  pop?: boolean;
-}
-
-const rep = (n: number, c: Cell): Cell[] => Array.from({ length: Math.max(0, n) }, () => ({ ...c }));
-
-function Cells({ cells, total, size, column }: { cells: Cell[]; total: 10 | 20; size: number; column?: boolean }) {
-  const gap = Math.round(size * 0.14);
-  return (
-    <div style={{ display: "flex", flexDirection: column ? "column" : "row", flexWrap: "wrap", gap: 8, justifyContent: "center", alignItems: "center" }}>
-      {Array.from({ length: total / 10 }, (_, f) => (
-        <div key={f} style={{ display: "grid", gridTemplateColumns: `repeat(5, ${size}px)`, gap, padding: 4 }}>
-          {Array.from({ length: 10 }, (_, j) => {
-            const i = f * 10 + j;
-            const c = cells[i] ?? {};
-            const filled = !!c.tone && !c.dash;
-            return (
-              <div
-                key={i}
-                data-i={i}
-                className={c.pop ? "atf-pop" : undefined}
-                style={{
-                  width: size,
-                  height: size,
-                  boxSizing: "border-box",
-                  borderRadius: Math.round(size * 0.2),
-                  border: c.dash ? `3px dashed ${palette.b}` : `2px solid ${filled ? "transparent" : palette.line}`,
-                  background: c.dash ? palette.bSoft : filled ? TONE[c.tone!] : "#fff",
-                  opacity: c.vanish ? 0 : c.ghost ? 0.28 : 1,
-                  filter: c.cross ? "saturate(.5) brightness(1.15)" : undefined,
-                  transition: "opacity .45s",
-                  position: "relative",
-                  display: "grid",
-                  placeItems: "center",
-                  color: "#fff",
-                  fontWeight: 900,
-                  fontSize: size * 0.46,
-                  lineHeight: 1,
-                }}
-              >
-                {c.t}
-                {c.cross && (
-                  <span aria-hidden="true" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: palette.ink, fontSize: size * 0.85, fontWeight: 900, opacity: 0.85 }}>
-                    ✕
-                  </span>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** A role box: solid colored border + tag (or dashed grey while it is the missing part). */
-function RoleBox({ tone, tag, missing, solved, children, minWidth }: { tone: Tone; tag: string; missing?: boolean; solved?: boolean; children: ReactNode; minWidth?: number }) {
-  ensureStyle();
-  return (
-    <div
-      className={missing ? "atf-missing" : undefined}
-      style={{
-        position: "relative",
-        borderRadius: 16,
-        padding: "26px 10px 8px",
-        textAlign: "center",
-        minWidth,
-        border: missing ? `4px dashed ${GREY}` : `4px solid ${TONE[tone]}`,
-        background: missing ? "#fffdf7" : SOFT[tone],
-        boxShadow: solved ? "0 0 0 6px rgba(47,143,106,.25)" : undefined,
-      }}
-    >
-      <span style={{ position: "absolute", top: -15, left: 12, color: "#fff", fontWeight: 800, fontSize: 15, padding: "3px 12px", borderRadius: 999, whiteSpace: "nowrap", background: missing ? GREY : TONE[tone] }}>
-        {tag}
-      </span>
-      {children}
-    </div>
-  );
-}
-
-const Big = ({ color, children }: { color: string; children: ReactNode }) => (
-  <div style={{ fontSize: 30, fontWeight: 900, lineHeight: 1.15, color }}>{children}</div>
-);
-const Sign = ({ children }: { children: string }) => (
-  <span aria-hidden="true" style={{ fontSize: 34, fontWeight: 800, color: palette.muted }}>
-    {children}
-  </span>
-);
-const C = ({ tone, children }: { tone: Tone; children: ReactNode }) => <span style={{ color: TONE[tone] }}>{children}</span>;
-const sayStyle = { fontSize: 21, fontWeight: 800, minHeight: 30, margin: 0 } as const;
-
-/**
- * The story's equation, written above the picture in the parts' colors
- * (start green, change orange, end purple). An unknown part is a dashed "?"
- * box until the picture finds it, then its number pops in.
- */
-function StoryEquation({ start, change, end, action, unknown, found }: { start: number; change: number; end: number; action: "add" | "take"; unknown?: StoryPart | null; found?: StoryPart | null }) {
-  ensureStyle();
-  const term = (part: StoryPart, n: number, tone: Tone) =>
-    part === unknown ? (
-      <span style={{ display: "inline-grid", placeItems: "center", minWidth: 46, height: 46, border: `3px dashed ${GREY}`, borderRadius: 10, color: GREY, background: "#fffdf7" }}>?</span>
-    ) : (
-      <span className={part === found ? "atf-pop" : undefined} style={{ color: TONE[tone], display: "inline-block" }}>
-        {n}
-      </span>
-    );
-  const op = action === "add" ? "+" : "−";
-  const said = (part: StoryPart, n: number) => (part === unknown ? "what number" : String(n));
-  return (
-    <div
-      role="img"
-      aria-label={`${said("start", start)} ${action === "add" ? "plus" : "minus"} ${said("change", change)} equals ${said("end", end)}`}
-      style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 34, fontWeight: 900, lineHeight: 1, margin: "4px 0 2px" }}
-    >
-      {term("start", start, "a")}
-      <span style={{ color: palette.muted }}>{op}</span>
-      {term("change", change, "b")}
-      <span style={{ color: palette.muted }}>=</span>
-      {term("end", end, "c")}
-    </div>
-  );
-}
-const nums = (from: number, n: number, dir = 1) => Array.from({ length: Math.max(0, n) }, (_, i) => from + dir * (i + 1));
-const list = (a: number[]) => a.join(", ");
 
 // ---------------------------------------------------------------------------
 // FrogStory — the "Build your own story" picture
@@ -187,14 +31,7 @@ export function FrogStory({ start: s, change: k, action }: { start: number; chan
   const reduce = reducedMotion();
   // Phase: 0 = the start; 1..k = hops done; k+1 = ✕s fade / frog leaves; k+2 = the End.
   const last = k + 2;
-  const [p, setP] = useState(reduce ? last : 0);
-
-  useEffect(() => {
-    if (reduce) return;
-    const wait = p === 0 ? 1500 : p <= k ? 1000 : p === k + 1 ? 500 : 2800;
-    const t = window.setTimeout(() => setP(p >= last ? 0 : p + 1), wait);
-    return () => window.clearTimeout(t);
-  }, [p, k, last, reduce]);
+  const p = useSteps({ count: last + 1, loop: true, waitOf: (q) => (q === 0 ? 1500 : q <= k ? 1000 : q === k + 1 ? 500 : 2800) });
 
   const h = Math.min(p, k);
   const done = p >= last;
@@ -274,7 +111,7 @@ export function FrogStory({ start: s, change: k, action }: { start: number; chan
     </>
   ) : h === 0 ? (
     <>
-      Start with <C tone="a">{s}</C>. {add ? "Add" : "Take away"} <C tone="b">{k}</C>.
+      Start at <C tone="a">{s}</C>. {add ? "Add" : "Take away"} <C tone="b">{k}</C>.
     </>
   ) : (
     <>
@@ -294,7 +131,8 @@ export function FrogStory({ start: s, change: k, action }: { start: number; chan
             <Big color={palette.a}>{num}</Big>
           </RoleBox>
           <Sign>{add ? "+" : "−"}</Sign>
-          <RoleBox tone="b" tag={add ? `+ Add ${k}` : `− Take away ${k}`}>
+          {/* The tag names the part the questions ask about (all6 E1-16). */}
+          <RoleBox tone="b" tag={`Change: ${add ? "+" : "−"} ${k}`}>
             <div ref={sideRef}>
               <Cells cells={side} total={k > 10 ? 20 : 10} size={22} />
             </div>
@@ -323,19 +161,11 @@ export function FrogStory({ start: s, change: k, action }: { start: number; chan
 // MissingPartPlayer — "What is missing?" with Play / Stop
 // ---------------------------------------------------------------------------
 
-interface Step {
-  cells: Cell[];
-  num: number | "?";
-  say: ReactNode;
-  wait?: number;
-  solved?: boolean;
-}
-
 /** The way to find each missing part, as steps acted out inside the missing box. */
-function strategy(part: StoryPart, s: number, k: number, action: "add" | "take"): Step[] {
+function strategy(part: StoryPart, s: number, k: number, action: "add" | "take"): MissingStep[] {
   const add = action === "add";
   const e = add ? s + k : s - k;
-  const steps: Step[] = [];
+  const steps: MissingStep[] = [];
   const counted = (from: number, n: number, tone: Tone, dir = 1) => nums(from, n, dir).map((t, i) => ({ tone, t, pop: i === n - 1 }));
   if (add && part === "end") {
     // Count on from the bigger number (the Counting On unit's way).
@@ -372,6 +202,10 @@ function strategy(part: StoryPart, s: number, k: number, action: "add" | "take")
 
 const PART_TONE: Record<StoryPart, Tone> = { start: "a", change: "b", end: "c" };
 
+/** Show me hold time for MissingPartPlayer played once (`run="once"`). */
+export const missingPartMs = (start: number, change: number, action: "add" | "take", missing: StoryPart) =>
+  playMs(strategy(missing, start, change, action).map((s) => s.wait ?? 1000), 900);
+
 /**
  * Key this by the missing part and the numbers, so a new tab or new numbers
  * always start from the "?".
@@ -381,73 +215,113 @@ export function MissingPartPlayer({
   change,
   action,
   missing,
-  playing,
+  playing = false,
   onFinished,
+  keepEnd,
+  run,
+  compact,
 }: {
   start: number;
   change: number;
   action: "add" | "take";
   missing: StoryPart;
-  playing: boolean;
+  playing?: boolean;
   /** Called after the answer has been shown for a moment (the carousel moves on). */
-  onFinished: () => void;
+  onFinished?: () => void;
+  /** After playing once, the after state stays (Explore's "Look here" play). */
+  keepEnd?: boolean;
+  /**
+   * CFU show-it / Practice Show me (MG1 U2/U3 moving help, 2026-11-28):
+   * "once" plays the Explore's way one time, faster (SHOW_SPEED), then holds
+   * the after state; "end" is the after state; "start" the first step.
+   * Unset: Explore's Play / Stop (`playing`).
+   */
+  run?: Run;
+  /** Smaller boxes and counters, for a CFU card. */
+  compact?: boolean;
 }) {
   const add = action === "add";
   const end = add ? start + change : start - change;
   const steps = useMemo(() => strategy(missing, start, change, action), [missing, start, change, action]);
-  const [i, setI] = useState(-1);
-  const finished = useRef(onFinished);
-  finished.current = onFinished;
-
-  useEffect(() => {
-    if (!playing) {
-      setI(-1);
-      return;
-    }
-    const lastStep = i === steps.length - 1;
-    const wait = i < 0 ? 900 : (steps[i].wait ?? 1000) + (lastStep ? 1800 : 0);
-    const t = window.setTimeout(() => (lastStep ? finished.current() : setI(i + 1)), wait);
-    return () => window.clearTimeout(t);
-  }, [playing, i, steps]);
-
-  const step = playing && i >= 0 ? steps[i] : null;
   const value: Record<StoryPart, number> = { start, change, end };
-  const total = (n: number): 10 | 20 => (n > 10 ? 20 : 10);
-  const room = total(Math.max(start, change, end));
+  const room = (Math.max(start, change, end) > 10 ? 20 : 10) as 10 | 20;
+  // "Change" (the word the questions use), with "+ 3" / "− 3" in the box (all6 E1-16).
+  const box = (part: StoryPart) => ({ key: part, tone: PART_TONE[part], tag: part === "change" ? "Change" : part === "start" ? "Start" : "End", value: value[part], prefix: part === "change" ? (add ? "+ " : "− ") : undefined });
 
-  const box = (part: StoryPart) => {
-    const tone = PART_TONE[part];
-    const tag = part === "change" ? (add ? "+ Add" : "− Take away") : part === "start" ? "Start" : "End";
-    if (part !== missing) {
+  return (
+    <MissingBoxesPlayer
+      boxes={[box("start"), box("change"), box("end")]}
+      signs={[add ? "+" : "−", "="]}
+      missing={missing}
+      steps={steps}
+      room={room}
+      equation={(solved) => <StoryEquation start={start} change={change} end={end} action={action} unknown={solved ? null : missing} found={solved ? missing : null} />}
+      playing={run ? run === "once" : playing}
+      onFinished={onFinished ?? (() => undefined)}
+      keepEnd={run ? true : keepEnd}
+      fast={!!run}
+      at={run === "end" || (run === "once" && reducedMotion()) ? steps.length - 1 : run === "start" ? 0 : undefined}
+      groupLabel="The story: start, change, end"
+      // "− Take away — missing!" is the longest tag: with `run`, the missing box is wide enough to hold it.
+      boxWidth={run && !add && missing === "change" ? 120 : compact ? 104 : undefined}
+      missingWidth={run && !add && missing === "change" ? 196 : undefined}
+      cellSize={compact ? 18 : undefined}
+      gap={compact ? 6 : undefined}
+    />
+  );
+}
+
+// ---------------------------------------------------------------------------
+// StoryRolesPlayer — "What is missing?" (CFU show-it)
+// ---------------------------------------------------------------------------
+
+const ROLE_WAITS = [1200, 1500, 1500, 2000];
+
+/** Show me hold time for StoryRolesPlayer. */
+export const storyRolesMs = () => playMs(ROLE_WAITS);
+
+/**
+ * Which part is missing? (MG1 U2/U3 moving help, 2026-11-28.) The same
+ * Start / Change / End boxes as "What is missing?": the two parts the story
+ * tells fill in, in the story's order, then the missing one turns dashed and
+ * breathes with a "?". Nothing is solved, so the next question's answer is
+ * not shown. `run`: "once" plays it, "end" the after state, "start" empty boxes.
+ */
+export function StoryRolesPlayer({ start, change, action, missing, run, compact }: { start: number; change: number; action: "add" | "take"; missing: StoryPart; run: Run; compact?: boolean }) {
+  const add = action === "add";
+  const end = add ? start + change : start - change;
+  const value: Record<StoryPart, number> = { start, change, end };
+  const told = (["start", "change", "end"] as StoryPart[]).filter((p) => p !== missing);
+  const i = Math.max(0, useRun({ count: ROLE_WAITS.length, run, waitOf: (k) => ROLE_WAITS[k] }));
+  const tagOf = (p: StoryPart) => (p === "change" ? "Change" : p === "start" ? "Start" : "End");
+  const nameOf = (p: StoryPart) => (p === "change" ? "change" : p);
+  const shown = (p: StoryPart) => p !== missing && told.indexOf(p) < i;
+  const cell = compact ? 18 : 20;
+  const width = compact ? 104 : 130;
+  const box = (p: StoryPart) => {
+    if (p === missing && i >= 3) {
       return (
-        <RoleBox tone={tone} tag={tag} minWidth={150}>
-          <Cells cells={rep(value[part], { tone })} total={total(value[part])} size={20} column />
-          <Big color={TONE[tone]}>{value[part]}</Big>
-        </RoleBox>
-      );
-    }
-    if (!step) {
-      return (
-        <RoleBox tone={tone} tag={`${tag} — missing!`} missing minWidth={150}>
-          <div role="img" aria-label={`${tag}: missing`} style={{ fontSize: 52, fontWeight: 900, color: GREY, minHeight: 70, display: "grid", placeItems: "center" }}>
+        // "missing!" goes inside the box, not on the tag, so the row still fits a CFU card ("− Take away — missing!" is too long).
+        <RoleBox key={p} tone={PART_TONE[p]} tag={tagOf(p)} missing minWidth={width}>
+          <div role="img" aria-label={`${tagOf(p)}: missing`} className="atf-pop" style={{ fontSize: 52, fontWeight: 900, color: GREY, minHeight: 70, display: "grid", placeItems: "center" }}>
             ?
           </div>
-          <Big color={GREY}>?</Big>
+          <div style={{ fontSize: 20, fontWeight: 900, color: GREY }}>missing!</div>
         </RoleBox>
       );
     }
+    const on = shown(p);
     return (
-      <RoleBox tone={tone} tag={step.solved ? tag : `${tag} — missing!`} missing={!step.solved} solved={step.solved} minWidth={150}>
-        <Cells cells={step.cells} total={room} size={20} column />
-        <Big color={step.solved ? TONE[tone] : GREY}>{step.num}</Big>
+      <RoleBox key={p} tone={PART_TONE[p]} tag={tagOf(p)} dashed={!on} minWidth={width}>
+        <Cells cells={on ? rep(value[p], { tone: PART_TONE[p], pop: told.indexOf(p) === i - 1 }) : []} total={roomFor(Math.max(start, change, end))} size={cell} column />
+        <Big color={TONE[PART_TONE[p]]}>{on ? `${p === "change" ? (add ? "+ " : "\u2212 ") : ""}${value[p]}` : "\u00a0"}</Big>
       </RoleBox>
     );
   };
-
+  const last = i >= 3 ? missing : told[Math.min(told.length, i) - 1];
   return (
     <div>
-      <StoryEquation start={start} change={change} end={end} action={action} unknown={step?.solved ? null : missing} found={step?.solved ? missing : null} />
-      <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", paddingTop: 20 }} role="group" aria-label="The story: start, change, end">
+      <div style={{ display: "flex", alignItems: "center", gap: compact ? 6 : 12, flexWrap: "wrap", paddingTop: 20 }} role="group" aria-label="The story: start, change, end">
         {box("start")}
         <Sign>{add ? "+" : "−"}</Sign>
         {box("change")}
@@ -455,7 +329,15 @@ export function MissingPartPlayer({
         {box("end")}
       </div>
       <p aria-hidden="true" style={{ ...sayStyle, marginTop: 10 }}>
-        {step?.say}
+        {i >= 3 ? (
+          <>The {nameOf(missing)} is missing!</>
+        ) : last ? (
+          <>
+            The story tells the {nameOf(last)}: <C tone={PART_TONE[last]}>{value[last]}</C>.
+          </>
+        ) : (
+          <>What does the story tell?</>
+        )}
       </p>
     </div>
   );

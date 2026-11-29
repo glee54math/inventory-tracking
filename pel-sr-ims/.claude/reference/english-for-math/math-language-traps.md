@@ -44,6 +44,14 @@ pair/pear, plane/plain, weigh/way, pi/pie, sell/cell.*
 The sentence and picture must make the meaning clear on their own. "Find the
 sum" heard as "find the some" means nothing.
 
+**Always check describing words and names in story pools for sound-alikes,
+and let the user decide (user-approved 2026-11-28, from MG1 Unit 4; all
+grades).** Generated stories pick words from lists ("plain / striped
+stickers"). Read every word in those lists aloud and flag any that sounds
+like another word ("plain" is heard as "plane"). Report each one with a
+suggested swap as "Needs the user's decision"; don't change it on your own.
+(MG1 Unit 4 became "star / heart" stickers.)
+
 ## 3. Word order is not the order you do it
 The student does the operations in the order the words come, and gets it
 backwards.

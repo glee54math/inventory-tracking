@@ -66,7 +66,7 @@ export const addToResultNumberQuestion = (): TestQuestion[] => {
       step: {
         kind: "number",
         prompt: `${ctx.person} had ${count(start, ctx)}. Then ${ctx.pr} ${ctx.verbAdd} ${change} more. How many ${ctx.item} does ${ctx.person} have now?`,
-        hint: "Start, then add the change.",
+        hint: "Begin at the start. Add the change.",
         explain: `${start} + ${change} = ${result}.`,
         answer: result,
       },
@@ -117,7 +117,7 @@ export const addToStartKeywordTrapChoiceQuestion = (): TestQuestion[] => {
         {
           prompt: `${ctx.person} had some ${ctx.item}. Then ${ctx.pr} ${ctx.verbAdd} ${change} more. Now ${ctx.pr} has ${count(result, ctx)}. How many did ${ctx.person} have at the start?`,
           hint: `${cap(ctx.pr)} ${ctx.verbAdd} more. To find the start, take those away.`,
-          explain: `${result} − ${change} = ${start}. To find the start, take away the ones ${ctx.pr} ${ctx.verbAdd}.`,
+          explain: `${result} − ${change} = ${start}. To find the start, take away the ${change} ${ctx.pr} ${ctx.verbAdd}.`,
         },
         String(start),
         [String(wrongAdd)] // misconception: seeing "more" and adding again instead of taking away
@@ -136,7 +136,7 @@ export const takeFromResultNumberQuestion = (): TestQuestion[] => {
       step: {
         kind: "number",
         prompt: `${ctx.person} had ${count(start, ctx)}. Then ${ctx.pr} ${ctx.verbTake} ${change}. How many ${ctx.item} does ${ctx.person} have left?`,
-        hint: "Start, then take away the change.",
+        hint: "Begin at the start. Take away the change.",
         explain: `${start} − ${change} = ${result}.`,
         answer: result,
       },
@@ -182,7 +182,7 @@ export const takeFromStartKeywordTrapChoiceQuestion = (): TestQuestion[] => {
         {
           prompt: `${ctx.person} had some ${ctx.item}. Then ${ctx.pr} ${ctx.verbTake} ${change}. Now ${ctx.pr} has ${count(result, ctx)}. How many did ${ctx.person} have at the start?`,
           hint: `${cap(ctx.pr)} ${ctx.verbTake} some. To find the start, add them back.`,
-          explain: `${result} + ${change} = ${start}. To find the start, add back the ones ${ctx.pr} ${ctx.verbTake}.`,
+          explain: `${result} + ${change} = ${start}. To find the start, add back the ${change} ${ctx.pr} ${ctx.verbTake}.`,
         },
         String(start),
         [String(wrongSubtract)]
@@ -238,7 +238,7 @@ export const takeFromMissingRoleChoiceQuestion = (): TestQuestion[] => {
   const endMissing = Math.random() < 0.5;
   const { start, change, result } = takeFromNumbers(endMissing ? 0 : 1);
   const prompt = endMissing
-    ? `${ctx.person} had ${count(start, ctx)}. Then ${ctx.pr} ${ctx.verbTake} ${change}. How many ${ctx.item} does ${ctx.person} have left? What is missing?`
+    ? `${ctx.person} had ${count(start, ctx)}. Then ${ctx.pr} ${ctx.verbTake} ${change}. What is missing?`
     : `${ctx.person} had ${count(start, ctx)}. ${cap(ctx.pr)} ${ctx.verbTake} some. Now ${ctx.pr} has ${count(result, ctx)}. What is missing?`;
   const answer = endMissing ? ROLES[2] : ROLES[1];
   return [

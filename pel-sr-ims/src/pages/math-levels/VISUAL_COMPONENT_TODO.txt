@@ -278,6 +278,21 @@ ELEMENTARY
           supporting diagrams/, logic.ts and units/ live one level deeper, inside
           MG1/AdditionAndSubtractionWithin20Lab/.
 
+          2026-11-26 (u456 Explore redesign, Units 4-6): the Unit 3 animation pieces
+          (Cells, RoleBox, StoryEquation, keyframes, reduced-motion check) moved into one
+          lab-local kit, diagrams/AnimKit.tsx, with a generic Equation, useSteps (loop /
+          Play-once playback), useHops (counter flights between frames), useFlip (boxes
+          sliding) and MissingBoxesPlayer (Unit 3's MissingPartPlayer now renders through
+          it). New lab-local pictures built on it: JoinAnimations.tsx (JoinLoop: parts
+          join one Total frame, bigger first, count on, "10!"; PutTogetherPicture with
+          "Move one over"; CompareLoop; CountUpTo; ThreeNumbersPicture) and EqualSides.tsx
+          (TwoSides). Kept LOCAL, not shared/: every consumer is MG1 (Units 2-6), and the
+          kit leans on MG1's palette roles (green start / orange change / purple total).
+          Promote on the first consumer outside MG1. Unit 2/3 output verified unchanged
+          (identical reduced-motion screenshots before/after). Additive optional props:
+          CompareRows match/counted/scale, KeepBreakFrames sum/strips, EquationStrip
+          token id (for useFlip).
+
           One new lab-local (not promoted — this is its first consumer) diagram:
           TenFrameGroup.tsx (a 0-20 count shown as one or two standard 2-row-of-5 ten-frames,
           with an optional two-tone splitAt for make-ten/put-together part-shading) — visually

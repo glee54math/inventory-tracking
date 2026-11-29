@@ -1,8 +1,33 @@
 import { palette, diagramFont } from "../../../shared/lib/palette";
 
-export type Tone = "a" | "b" | "c";
+/** "d" (MG1 u456 C1-09): a fourth quantity, blue (--qd in the MG1 stylesheet). */
+export type Tone = "a" | "b" | "c" | "d";
 
-const toneColor = (tone?: Tone) => (tone === "b" ? palette.b : tone === "c" ? palette.c : palette.a);
+export const QD = "var(--qd, #2563d9)";
+export const QD_SOFT = "var(--qd-soft, #dde8fb)";
+
+/**
+ * Ten-frame look shared by every MG1 frame (TenFrame, Cells, Keep/Break):
+ * a dark outline around the frame, tan edges on empty boxes, and a darker
+ * edge of the same color on filled boxes. User request 2026-11-28 (MG1 CFU
+ * screenshot: boxes and frame faded into the peach card). Scope: K–1 band.
+ */
+export const TF = {
+  frame: "var(--tf-frame, #5c4a2c)",
+  frameW: 3,
+  cell: "var(--tf-cell, #b39a6b)",
+  cellW: 2,
+  empty: "var(--tf-empty, #fffdf8)",
+  bg: "#ffffff",
+} as const;
+export const TONE_EDGE: Record<Tone, string> = {
+  a: "var(--qa-text, #1f6b4e)",
+  b: "var(--qb-text, #9c4f12)",
+  c: "var(--qc-text, #6b3fab)",
+  d: "var(--qd-text, #1f4f9c)",
+};
+
+const toneColor = (tone?: Tone) => (tone === "b" ? palette.b : tone === "c" ? palette.c : tone === "d" ? QD : palette.a);
 
 const CELL = 34;
 const GAP = 6;
@@ -33,6 +58,7 @@ function TenFrame({ filled, tone, splitAt, tone2, highlightEmpty, crossFrom }: {
       aria-label={`Ten frame, ${f} of 10 filled`}
       style={{ display: "block", width: "100%", maxWidth: FRAME_W, height: "auto", fontFamily: diagramFont }}
     >
+      <rect x={1.5} y={1.5} width={FRAME_W - 3} height={FRAME_H - 3} rx={8} style={{ fill: TF.bg, stroke: TF.frame, strokeWidth: TF.frameW }} />
       {Array.from({ length: 10 }, (_, i) => {
         const { x, y } = cellAt(i);
         const isFilled = i < f;
@@ -47,11 +73,17 @@ function TenFrame({ filled, tone, splitAt, tone2, highlightEmpty, crossFrom }: {
               width={CELL}
               height={CELL}
               rx={6}
-              fill={isFilled ? (isSplit ? color2 : color) : "none"}
-              stroke={palette.line}
-              strokeWidth={1.5}
               // Help ladder: light up the empty boxes ("how many more to make 10?").
-              style={lit ? { fill: palette.aSoft, stroke: palette.a, strokeWidth: 3, strokeDasharray: "5 3" } : crossed ? { opacity: 0.45 } : undefined}
+              style={
+                lit
+                  ? { fill: palette.aSoft, stroke: palette.a, strokeWidth: 3, strokeDasharray: "5 3" }
+                  : {
+                      fill: isFilled ? (isSplit ? color2 : color) : TF.empty,
+                      stroke: isFilled ? TONE_EDGE[(isSplit ? tone2 ?? tone : tone) ?? "a"] : TF.cell,
+                      strokeWidth: TF.cellW,
+                      opacity: crossed ? 0.45 : undefined,
+                    }
+              }
             />
             {/* Taken away: faded and crossed out, so "take away" is something you can see. */}
             {crossed && (

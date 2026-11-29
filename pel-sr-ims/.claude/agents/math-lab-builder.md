@@ -387,6 +387,18 @@ model drawn loosely teaches nothing. Established shapes in this codebase:
   so the extras stick out. Not two separate groups.
 - Counting on/back: a number line with numbered hop arcs (`NumberLine`'s
   `hops`).
+  **K–1 number line is drawn big (user-approved 2026-11-28, from MG1 all6
+  Unit 1; K–1).** Tick numbers at least 18 px, hop numbers above the arcs,
+  tags (Start, End) below the line so they never cover an arc. Always pair
+  it with counters in labeled role boxes; never a bare number line.
+  Reference: `MG1/AdditionAndSubtractionWithin20Lab/diagrams/CountAnimations.tsx`
+  (`HopLine`, `CountOnBackPlayer`).
+  **Count back only for take-aways of 2–5 (user-approved 2026-11-28, from
+  MG1 all6 Unit 1; K–2).** Count back is the efficient way only for small
+  take-aways. Every count-back problem in Explore, Practice, Tests and the
+  Module Test takes away 2–5; bigger take-aways belong to the "to take
+  away, you can add" (think-addition) or get-to-10 units, and hints for
+  them use that way, not "Count back 8."
 - Counters: grouped in 5s and 10s (a gap after every 5 in a line; grid rows
   of 5 with a gap every 2 rows), so a student can count on from 5 or 10.
   Never a long ungrouped row. (Reference: MK1 `CounterGroup` layout.)
@@ -511,6 +523,13 @@ grades unless a rule says otherwise).** References:
     CFU answer out of Explore's default numbers (MG1 Unit 3 chose 5 + 3
     over 3 + 6); if a default equals a CFU answer, make sure no "Look here"
     line presents it as that question's answer.
+11. **Explore moves the same way as the CFU's show-it (user-approved
+    2026-11-28, from MG1 all6 Units 1–2; K–5).** Every Explore mode a CFU
+    "Look here" points to plays the same moving picture as that question's
+    show-it. A moving picture only in the help, with a still one in
+    Explore, is a gap: the student is pointed to a picture that doesn't
+    show the idea. (MG1 Unit 2's "Get to 10 first" was still in Explore
+    but animated in the CFU.)
 
 ### Check for Understanding (CFU) — the mandatory gate
 **Every unit has one, and it gates Practice (user requirement).** No
@@ -595,6 +614,16 @@ MK1–MK4.
   types or picks the answer. With a `look` pointer (`TypeCheck`/`PickCheck`
   `look`), the 2nd miss is "Look here" and show-it moves to the 3rd;
   KChecks without `look` (MK labs) keep show-it on the 2nd.
+- **A right answer still plays the show-it (user-approved 2026-11-28, from
+  MG1 all6 Unit 1; MG1 on now, other labs wait for the user's OK to roll
+  out).** A student can guess right without understanding, so after a
+  right answer the question's show-it picture plays once anyway, and the
+  next question waits until it finishes. Not replayed if the student
+  already watched it after misses. Turn it on by wrapping Explore + CFU in
+  `<PlayShowOnRight.Provider value>` (`shared/components/KCheck.tsx`);
+  `PickCheck` plays `showPicture`, `TypeCheck` plays `picture("show")`.
+  Every show-it picture must therefore make sense after a right answer too
+  (no "Try again" text inside the picture).
 - Each question still targets a real idea or confusion (the trap the old
   bar's true/false would have caught), just asked through a picture.
 - **The 2nd-miss "Look here" must come while at least two answers are still
@@ -1294,6 +1323,12 @@ Delete the harness when done. Take screenshots and look at them.
     right. Log the nudge, the "show" line and the praise; confirm none of
     the wrong-answer messages states the answer, only one question is on
     screen at a time, and the last one unlocks Practice.
+17. **Check grades on the first tap with the pad open (user-approved
+    2026-11-28, from MG1 all6 review; all labs with the number pad).** Open
+    the floating number pad on a step near the bottom of the page, then tap
+    that step's Check once (touch emulation). It must grade on that first
+    tap. (MG1: the pad closing shrank the page, the scroll jumped and the
+    first tap was lost; fixed in `shared/components/NumberPad.tsx`.)
 
 **Number pad on a landscape iPad (user-approved 2026-11-23, MK2).** Also check
 Tests at 1180×820: every number pad key and Check must be on screen without

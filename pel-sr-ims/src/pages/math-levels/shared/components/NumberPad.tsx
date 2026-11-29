@@ -204,17 +204,62 @@ export function NumberPad() {
   const [target, setTarget] = useState<HTMLInputElement | null>(null);
 
   useEffect(() => {
+    // Closing waits until the tap that took focus away has landed (MG1 all6
+    // C1-05, all labs): the pad's room under the page (`:has(.numpad-float)`)
+    // goes away with it, the page gets shorter and scrolls, and a tap on a
+    // step's Check would land on nothing. So the pad closes just after the next
+    // click, or after a short wait if no click comes (Tab key) while no
+    // pointer is held down.
+    let held = false;
+    let pending: (() => void) | null = null;
+    const cancel = () => {
+      pending?.();
+      pending = null;
+    };
+    const onDown = () => {
+      held = true;
+    };
+    const onUp = () => {
+      held = false;
+    };
     const onIn = (e: FocusEvent) => {
       if (!isPadInput(e.target)) return;
+      cancel();
       setTarget(e.target);
     };
     const onOut = (e: FocusEvent) => {
       if (isPadInput(e.relatedTarget)) return;
-      setTarget((cur) => (cur === e.target ? null : cur));
+      const el = e.target;
+      cancel();
+      let timer = 0;
+      const close = () => {
+        cancel();
+        setTarget((cur) => (cur === el ? null : cur));
+      };
+      const afterClick = () => {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(close, 0);
+      };
+      const wait = () => {
+        timer = window.setTimeout(() => (held ? wait() : close()), 450);
+      };
+      document.addEventListener("click", afterClick, true);
+      wait();
+      pending = () => {
+        window.clearTimeout(timer);
+        document.removeEventListener("click", afterClick, true);
+      };
     };
+    document.addEventListener("pointerdown", onDown, true);
+    document.addEventListener("pointerup", onUp, true);
+    document.addEventListener("pointercancel", onUp, true);
     document.addEventListener("focusin", onIn);
     document.addEventListener("focusout", onOut);
     return () => {
+      cancel();
+      document.removeEventListener("pointerdown", onDown, true);
+      document.removeEventListener("pointerup", onUp, true);
+      document.removeEventListener("pointercancel", onUp, true);
       document.removeEventListener("focusin", onIn);
       document.removeEventListener("focusout", onOut);
     };
@@ -286,7 +331,10 @@ export function NumberPad() {
   if (!target) return null;
   return (
     <div ref={padRef} className="numpad numpad-float" role="group" aria-label="Number pad" data-tts-skip>
-      <PadKeys getTarget={() => target} submits={target.dataset.numpad === "enter"} onDone={() => target.blur()} />
+      <PadKeys getTarget={() => target} submits={target.dataset.numpad === "enter"} onDone={() => {
+          target.blur();
+          setTarget(null);
+        }} />
     </div>
   );
 }

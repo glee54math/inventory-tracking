@@ -18,19 +18,31 @@
   --muted: #837458;
   --line: #e8d9b8;
   --grid: #f6ecd6;
-  --qa: #2f8f6a;
+  --qa: #1f8f62;
   --qa-soft: #dcf2e7;
   --qa-text: #1f6b4e;
-  --qb: #cb6b1f;
+  --qb: #d9650c;
   --qb-soft: #fbe4cc;
   --qb-text: #9c4f12;
-  --qc: #8a5cd6;
+  --qc: #8448e0;
   --qc-soft: #ece1fb;
   --qc-text: #6b3fab;
+  /* A fourth quantity (MG1 u456 C1-09): the third number in "three
+     numbers", so it doesn't vanish into the purple Total. Blue: not green,
+     orange, purple, good or bad. */
+  --qd: #2563d9;
+  --qd-soft: #dde8fb;
+  --qd-text: #1f4f9c;
   --good: #289a66;
   --good-soft: #ddf3e6;
   --bad: #d4495b;
   --bad-soft: #fbe3e7;
+  /* Ten frames (user request 2026-11-28): a dark outline around each frame,
+     clear tan edges on every box, and a darker edge on filled boxes, so each
+     box and the frame itself stand out on the peach CFU card. */
+  --tf-frame: #5c4a2c;
+  --tf-cell: #b39a6b;
+  --tf-empty: #fffdf8;
   --on-q: #ffffff;
   --radius-lg: 20px;
   --radius-sm: 12px;
@@ -93,6 +105,13 @@
   border-width: 3px;
   border-radius: var(--radius-lg);
 }
+/* A stepper in the fourth tone (lab-base has tone-a/b/c only; u456 C1-09). */
+.as20-lab .tone-d .stepper-ctl {
+  border-color: var(--qd);
+}
+.as20-lab .tone-d .stepper-ctl output {
+  color: var(--qd-text);
+}
 /* Module test nav/card — same rules as every other lab's own module test
    chrome, since this feature's markup is shared verbatim. */
 .as20-lab .module-test-nav {
@@ -151,6 +170,9 @@
     --qc: #c3a4f5;
     --qc-soft: #3a2f5a;
     --qc-text: #ddcbfa;
+    --qd: #7fa9f2;
+    --qd-soft: #1d2c49;
+    --qd-text: #b5cdf8;
     --good: #5fd49c;
     --good-soft: #1b3f30;
     --bad: #ff7b8a;
@@ -174,9 +196,66 @@
   --qc: #c3a4f5;
   --qc-soft: #3a2f5a;
   --qc-text: #ddcbfa;
+  --qd: #7fa9f2;
+  --qd-soft: #1d2c49;
+  --qd-text: #b5cdf8;
   --good: #5fd49c;
   --good-soft: #1b3f30;
   --bad: #ff7b8a;
   --bad-soft: #492230;
   --on-q: #141026;
+}
+
+
+/* ── "Try me" Explore buttons (user request 2026-11-28, option B; MG1 first) ──
+   Added by useTryMeButtons (AdditionAndSubtractionWithin20Lab/tryMe.ts):
+   .try-btn  = every Explore action button: raised edge that presses down.
+   .try-next = the ONE next untried button: a soft glow (never a bounce).
+   .try-done = tried: a small check on outline buttons. */
+.as20-lab .btn.try-btn {
+  border-radius: 16px;
+  font-weight: 800;
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.as20-lab .btn.ghost.try-btn {
+  background: var(--card);
+  border: 2px solid var(--qa);
+  color: var(--qa-text);
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--qa) 35%, transparent);
+}
+.as20-lab .btn.primary.try-btn {
+  box-shadow: 0 5px 0 var(--qa-text);
+}
+.as20-lab .btn.try-btn:not(:disabled):active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--qa) 35%, transparent);
+}
+.as20-lab .btn.try-btn:disabled {
+  box-shadow: none;
+  border-color: var(--line);
+  color: var(--muted);
+}
+.as20-lab .btn.ghost.try-btn.try-done::after {
+  content: " ✓";
+  font-size: 0.85em;
+  opacity: 0.8;
+}
+.as20-lab .btn.try-btn.try-next {
+  animation: as20TryGlow 1.6s ease-in-out infinite;
+}
+@keyframes as20TryGlow {
+  0%, 100% { outline: 0 solid transparent; outline-offset: 2px; }
+  50% { outline: 9px solid color-mix(in srgb, var(--qa) 28%, transparent); outline-offset: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .as20-lab .btn.try-btn.try-next { animation: none; }
+}
+
+/* Room under the Explore panel for the fixed read-aloud bar (about 66px high,
+   16px from the bottom), so the last CFU picture can scroll up above it
+   (MG1 all6 C1-14; MG1 only — the shared toolbar is unchanged). */
+/* Practice too: "Show hint" / "Check" near the page bottom can scroll above the bar (all6 follow-up). */
+.as20-lab .panel.as20-explore,
+.as20-lab .panel.as20-practice {
+  padding-bottom: calc(clamp(16px, 3vw, 28px) + 72px);
 }

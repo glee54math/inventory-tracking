@@ -40,7 +40,7 @@ export const makeTenNearTenNumberQuestion = (): TestQuestion[] => {
     {
       visual: givenPair(a, b),
       difficulty: "medium",
-      step: { kind: "number", prompt: `Make a ten. What is ${a} + ${b}?`, hint: `Keep ${a} whole. Fill the ten first.`, explain: `${a} + ${addToA} = 10. 10 + ${remainder} = ${total}.`, answer: total },
+      step: { kind: "number", prompt: `Make 10. What is ${a} + ${b}?`, hint: `Keep ${a} whole. Fill the ten first.`, explain: `${a} + ${addToA} = 10. 10 + ${remainder} = ${total}.`, answer: total },
     },
   ];
 };
@@ -55,7 +55,7 @@ export const makeTenLargerGapNumberQuestion = (): TestQuestion[] => {
     {
       visual: givenPair(a, b),
       difficulty: "medium",
-      step: { kind: "number", prompt: `Make a ten. What is ${a} + ${b}?`, hint: `Keep ${a} whole. Fill the ten first.`, explain: `${a} + ${addToA} = 10. 10 + ${remainder} = ${total}.`, answer: total },
+      step: { kind: "number", prompt: `Make 10. What is ${a} + ${b}?`, hint: `Keep ${a} whole. Fill the ten first.`, explain: `${a} + ${addToA} = 10. 10 + ${remainder} = ${total}.`, answer: total },
     },
   ];
 };
@@ -114,7 +114,7 @@ export const subtractBridgeRemainderChoiceQuestion = (): TestQuestion[] => {
       visual: <TenFrameGroup value={start} tone="c" splitAt={ten} tone2="b" />,
       difficulty: "medium",
       step: choice(
-        { prompt: `${start} − ${sub}. You took away ${toTen} to get to ${ten}. How many more do you take away?`, hint: `${sub} is ${toTen} and how many more?`, explain: `${sub} − ${toTen} = ${remainder} more to take away. 10 is not the answer yet.` },
+        { prompt: `${start} − ${sub}. You took away ${toTen} to get to ${ten}. How many more do you take away?`, hint: `${toTen} and how many more make ${sub}?`, explain: `${sub} − ${toTen} = ${remainder}. Take away ${remainder} more. 10 is not the answer yet.` },
         String(remainder),
         ["0"] // misconception: stopping as soon as you land on the ten
       ),
@@ -135,7 +135,7 @@ export const subtractBridgeNumberQuestion = (): TestQuestion[] => {
     {
       visual: <TenFrameGroup value={start} tone="c" />,
       difficulty: "hard",
-      step: { kind: "number", prompt: `${start} − ${sub} = ? Get to 10 first.`, hint: `First get to ${ten}. Then take away the rest.`, explain: `${start} − ${sub} = ${total}.`, answer: total },
+      step: { kind: "number", prompt: `Get to 10 first. ${start} − ${sub} = ?`, hint: `First get to ${ten}. Then take away the rest.`, explain: `${start} − ${sub} = ${total}.`, answer: total },
     },
   ];
 };
@@ -159,7 +159,7 @@ export const equivalentSumNumberQuestion = (): TestQuestion[] => {
     {
       visual: <TenFrameGroup value={total} tone="a" splitAt={a1} tone2="b" />,
       difficulty: "medium",
-      step: { kind: "number", prompt: `${a1} + ${b1} = ${a2} + ☐. What number goes in the box?`, hint: `${a2} got ${k > 0 ? "bigger" : "smaller"}. So the box gets ${k > 0 ? "smaller" : "bigger"}.`, explain: `${total} − ${a2} = ${b2}.`, answer: b2 },
+      step: { kind: "number", prompt: `${a1} + ${b1} = ${a2} + ☐. What number goes in the box?`, hint: `${a1} got ${k > 0 ? "bigger" : "smaller"}. So the box gets ${k > 0 ? "smaller" : "bigger"}.`, explain: `${total} − ${a2} = ${b2}.`, answer: b2 },
     },
   ];
 };
@@ -187,7 +187,7 @@ export const equivalentSumChoiceQuestion = (): TestQuestion[] => {
       step: choice(
         {
           prompt: `${a1} + ${b1} = ${a2} + ☐. What number goes in the box?`,
-          hint: `${a2} is ${absK} ${up ? "more" : "less"} than ${a1}. The total stays the same.`,
+          hint: `${a1} got ${absK} ${up ? "bigger" : "smaller"}. The total stays the same.`,
           explain: `${a1} got ${absK} ${up ? "bigger" : "smaller"}. So the box gets ${absK} ${up ? "smaller" : "bigger"}: ${b2}.`,
         },
         String(b2),
@@ -207,7 +207,7 @@ export const strategyGeneralizationQuestion = (): TestQuestion[] => {
     {
       visual: null,
       difficulty: "hard",
-      step: { kind: "number", prompt: `${small} + ${big}. Make a ten. What is the total?`, hint: "Keep the bigger number whole. Fill the ten first.", explain: `${big} + ${addToA} = 10. 10 + ${remainder} = ${total}.`, answer: total },
+      step: { kind: "number", prompt: `${small} + ${big}. Make 10. What is the total?`, hint: "Keep the bigger number whole. Fill the ten first.", explain: `${big} + ${addToA} = 10. 10 + ${remainder} = ${total}.`, answer: total },
     },
   ];
 };

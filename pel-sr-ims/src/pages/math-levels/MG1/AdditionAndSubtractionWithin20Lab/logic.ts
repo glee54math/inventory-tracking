@@ -76,3 +76,58 @@ export function storySentenceChoices(p: number, q: number, correct: string, answ
   const rest = shuffle(wrong.filter((s) => s !== flipped));
   return [...(flipped ? [flipped] : []), ...rest].slice(0, 2).map((s) => s.text);
 }
+
+/** "9, 10, 11" — the numbers you say counting from `from` to `to` (on or back). */
+export function countWords(from: number, to: number): string {
+  const dir = to > from ? 1 : -1;
+  return Array.from({ length: Math.abs(to - from) }, (_, k) => from + (k + 1) * dir).join(", ");
+}
+
+/** "1 extra" / "4 extras" (u456 E2-01: a count of one is singular). */
+export const extrasWord = (n: number) => (n === 1 ? "extra" : "extras");
+
+/**
+ * How help takes away `b` from `a` (MG1 u456 C1-02, C2-01 "Pick the shorter
+ * count"): one rule for every subtraction hint / Show me in Units 4–6, and
+ * the picture that acts it out (diagrams/JoinAnimations `TakeAwayHelp`).
+ * No way counts more numbers than another taught way would.
+ *   - "zero": take away 0.
+ *   - "back": take away 1–3 → count back.
+ *   - "all":  take them all away (4 or more, 0 left): nothing to count.
+ *   - "tens": 10 or more are left → keep the ten, take b from the ones.
+ *   - "up":   b is at least what is left (b ≥ a − b) → start at b, count on
+ *             to a (the count is a − b, never more than b). Also 9 − 4 and
+ *             10 − 4 (within 10, no ten to get to).
+ *   - "down": a is past 10 and b crosses the ten → take away the ones to get
+ *             to 10, then take away the rest (13 − 4 = 13 − 3 − 1; 1.OA.6).
+ */
+export type TakeWay = "zero" | "all" | "back" | "up" | "tens" | "down";
+export function takeAwayWay(a: number, b: number): TakeWay {
+  if (b <= 0) return "zero";
+  if (b <= 3) return "back";
+  if (a === b) return "all";
+  const r = a - b;
+  if (r >= 10) return "tens";
+  if (b >= r) return "up";
+  if (a > 10) return "down";
+  return "up";
+}
+
+/** The hint and Show me line for a − b, by takeAwayWay. */
+export function takeAwayHelp(a: number, b: number): { way: TakeWay; hint: string; showMe: string } {
+  const r = a - b;
+  const way = takeAwayWay(a, b);
+  if (way === "zero") return { way, hint: "Take away 0. What is left?", showMe: `Take away 0. All ${a} are left.` };
+  if (way === "all") return { way, hint: `Take away all ${a}. What is left?`, showMe: `Take away all ${a}. 0 are left.` };
+  if (way === "back") return { way, hint: `Start at ${a}. Count back ${b}.`, showMe: `Start at ${a}. Count back ${b}: ${countWords(a, r)}.` };
+  if (way === "up") return { way, hint: `Start at ${b}. Count on to ${a}.`, showMe: `Start at ${b}. Count on to ${a}: ${countWords(b, a)}. That is ${r}.` };
+  if (way === "down") {
+    const ones = a - 10;
+    const rest = b - ones;
+    return { way, hint: `Take away ${ones} to get to 10. Then take away ${rest} more.`, showMe: `${a} − ${ones} = 10. 10 − ${rest} = ${r}.` };
+  }
+  // Keep the ten (E2-07: say what the ones are taken from; at 20 there are two tens).
+  const onesLeft = r === 10 ? "That is 10." : `Count on from 10: ${countWords(10, r)}. That is ${r}.`;
+  if (a === 20) return { way, hint: `20 is 10 and 10. Keep one ten. Take ${b} from the other.`, showMe: `Keep one ten. Take ${b} from the other. ${onesLeft}` };
+  return { way, hint: `${a} is 10 and ${a - 10}. Keep the ten. Take ${b} from the ${a - 10}.`, showMe: `Keep the ten. Take ${b} from the ${a - 10}. ${onesLeft}` };
+}

@@ -1,4 +1,4 @@
-import { NumberLine } from "../../../shared/diagrams";
+import { CountOnBackPlayer } from "../diagrams";
 import { randInt } from "../../../shared/lib/math";
 import { choice, numberBlank, type SentenceStep, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
@@ -10,6 +10,12 @@ import type { Unit } from "../../../shared/units/types";
 // already imports this file's `countingOnAndBackTest` export, and an import
 // the other way would be a circular import that throws at module-eval time
 // (silently surfacing as "Level not found").
+// Pictures (MG1 all6 C1-01): the unit's count-on / count-back player at its
+// first beat only (the numbers as written, no hops, no answer).
+// Count back takes away 2–5 only (all6 C1-04, user decision 2026-11-28).
+
+/** The ask beat: both numbers in boxes (no number line, no hops), so it fits with the question on one screen. */
+const Ask = ({ a, b, action }: { a: number; b: number; action: "add" | "take" }) => <CountOnBackPlayer a={a} b={b} action={action} run="start" compact bare />;
 
 /** Direct count-on, larger addend shown first — the baseline case. */
 export const countOnLargerNumberQuestion = (): TestQuestion[] => {
@@ -21,7 +27,7 @@ export const countOnLargerNumberQuestion = (): TestQuestion[] => {
   } while (a + b > 20 || a < b);
   return [
     {
-      visual: <NumberLine min={0} max={20} points={[{ value: a, label: "start", tone: "a" }]} />,
+      visual: <Ask a={a} b={b} action="add" />,
       difficulty: "easy",
       step: { kind: "number", prompt: `${a} + ${b}. Count on from ${a}. What is the total?`, hint: `Start at ${a}, count on ${b} more.`, explain: `${a} + ${b} = ${a + b}.`, answer: a + b },
     },
@@ -32,7 +38,8 @@ export const countOnLargerNumberQuestion = (): TestQuestion[] => {
 export const startFromKnownChoiceQuestion = (): TestQuestion[] => {
   // b is smaller than a, so "start at a" is also "start at the bigger number".
   const a = randInt(6, 15);
-  const b = randInt(1, Math.min(a - 1, 20 - a, 9));
+  // b is 2 or more, so the three buttons (a, b, 1) are different.
+  const b = randInt(2, Math.min(a - 1, 20 - a, 9));
   return [
     {
       visual: null,
@@ -40,7 +47,7 @@ export const startFromKnownChoiceQuestion = (): TestQuestion[] => {
       step: choice(
         { prompt: `${a} + ${b}. Count on. Where do you start?`, hint: "Don't start at 1. Count on.", explain: `Start at ${a}. Then count on ${b}.` },
         String(a),
-        ["1"] // misconception: starting over from 1
+        [String(b), "1"] // misconceptions: starting at the other number; starting over from 1 (all6 C1-13)
       ),
     },
   ];
@@ -53,7 +60,8 @@ export const countOnSmallFirstChoiceQuestion = (): TestQuestion[] => {
   const small = randInt(1, big - 1);
   return [
     {
-      visual: <NumberLine min={0} max={20} points={[{ value: small, label: String(small), tone: "b" }, { value: big, label: String(big), tone: "a" }]} />,
+      // Colored as written (first green, second orange), so the bigger one is not always green (all6 C1-09).
+      visual: <Ask a={small} b={big} action="add" />,
       difficulty: "medium",
       step: choice(
         { prompt: `${small} + ${big}. Which number do you start at?`, hint: "Start at the bigger number.", explain: `Start at ${big}. It is bigger. You count less.` },
@@ -112,7 +120,7 @@ export const countBackSimpleNumberQuestion = (): TestQuestion[] => {
   } while (start - sub < 0 || Math.floor(start / 10) !== Math.floor((start - sub) / 10));
   return [
     {
-      visual: <NumberLine min={0} max={20} points={[{ value: start, label: "start", tone: "c" }]} />,
+      visual: <Ask a={start} b={sub} action="take" />,
       difficulty: "easy",
       step: { kind: "number", prompt: `${start} − ${sub}. Count back from ${start}. What is left?`, hint: `Count back ${sub} ${sub === 1 ? "time" : "times"} from ${start}.`, explain: `${start} − ${sub} = ${start - sub}.`, answer: start - sub },
     },
@@ -126,7 +134,7 @@ export const countBackHowManyTimesChoiceQuestion = (): TestQuestion[] => {
   let sub = 0;
   let start = 0;
   do {
-    sub = randInt(2, 8);
+    sub = randInt(2, 5);
     start = randInt(sub + 2, 20);
   } while (Math.floor(start / 10) !== Math.floor((start - sub) / 10));
   const distractors = [String(sub - 1), String(sub + 1)].filter((d) => Number(d) >= 1 && Number(d) <= 9);
@@ -148,12 +156,12 @@ export const countBackCrossNumberQuestion = (): TestQuestion[] => {
   let start = 0;
   let sub = 0;
   do {
-    start = randInt(11, 19);
-    sub = randInt(2, 9);
-  } while (start - sub < 0 || start - sub >= 10);
+    start = randInt(11, 14);
+    sub = randInt(2, 5);
+  } while (start - sub >= 10);
   return [
     {
-      visual: <NumberLine min={0} max={20} points={[{ value: start, label: "start", tone: "c" }]} />,
+      visual: <Ask a={start} b={sub} action="take" />,
       difficulty: "hard",
       step: { kind: "number", prompt: `Count back to find ${start} − ${sub}. You will go below 10.`, hint: `Count back ${sub} times from ${start}.`, explain: `${start} − ${sub} = ${start - sub}.`, answer: start - sub },
     },
@@ -173,7 +181,7 @@ export const countBackCrossSequenceChoiceQuestion = (): TestQuestion[] => {
   const oneLong = [...seq, s - sub - 1].join(", "); // misconception: counting back one extra time
   return [
     {
-      visual: <NumberLine min={0} max={20} points={[{ value: s, label: "start", tone: "c" }]} />,
+      visual: <Ask a={s} b={sub} action="take" />,
       difficulty: "hard",
       step: choice(
         { prompt: `${s} − ${sub}. Count back. Which numbers do you say?`, hint: "Count back one at a time.", explain: `${correct}. That is ${sub} numbers. You land on ${s - sub}.` },
@@ -191,8 +199,8 @@ export const countBackSayNumbersQuestion = (): TestQuestion[] => {
   let start = 0;
   let sub = 0;
   do {
-    start = randInt(11, 16);
-    sub = randInt(2, 6);
+    start = randInt(11, 14);
+    sub = randInt(2, 5);
   } while (start - sub >= 10);
   const nums = Array.from({ length: sub }, (_, k) => start - (k + 1));
   const blanks = nums.map((n) => numberBlank(n));
@@ -205,7 +213,7 @@ export const countBackSayNumbersQuestion = (): TestQuestion[] => {
     blanks: [blanks[0], blanks[1]],
     more: blanks.slice(2).map((b, k) => ({ blank: b, after: k + 3 < nums.length ? ", " : "" })),
   };
-  return [{ visual: <NumberLine min={0} max={20} points={[{ value: start, label: "start", tone: "c" }]} />, difficulty: "hard", step }];
+  return [{ visual: <Ask a={start} b={sub} action="take" />, difficulty: "hard", step }];
 };
 
 export const countingOnAndBackTest: Unit["test"] = {

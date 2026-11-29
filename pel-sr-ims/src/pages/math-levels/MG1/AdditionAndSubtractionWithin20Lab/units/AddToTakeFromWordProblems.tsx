@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { StoryStrip, TenFrameGroup, FrogStory, MissingPartPlayer, type StoryPart } from "../diagrams";
-import { storySentenceChoices } from "../logic";
+import { StoryStrip, TenFrameGroup, FrogStory, MissingPartPlayer, StoryRolesPlayer, TakeAwayHelp, missingPartMs, takeAwayMs, type StoryPart } from "../diagrams";
+import { storySentenceChoices, takeAwayHelp } from "../logic";
 import { randInt, pick } from "../../../shared/lib/math";
 import { choice, pointing, type Problem, type VisualHelp } from "../../../shared/engine/types";
 import { Segmented, Stepper } from "../../../shared/engine/controls";
@@ -20,6 +20,9 @@ import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
 // two questions are the plan's required trap: a start-missing story that
 // says "more", where you take away to find the start. Each question gets a
 // "Look here" pointer after its 2nd wrong try; "show it" comes on the 3rd.
+// "Show it" moves (MG1 U2/U3 moving help, 2026-11-28): "What is missing?"
+// fills in the parts the story tells, then the missing box; a number question
+// plays the Explore's "What is missing?" way once (MissingPartPlayer), then holds.
 
 const ROLE_OPTIONS = [
   { id: "start", label: "the start" },
@@ -30,7 +33,7 @@ const ROLE_OPTIONS = [
 /** CFU "Look here" pointers: the Explore spot that teaches each question (shown after its 2nd miss). */
 const LOOK = {
   roles: { target: "atf-roles", label: "Explore: start, change, or end", say: "Look here. Which one is missing?" },
-  story: { target: "atf-story", label: "Explore: build your own story", say: "Look here. Start, then add more." },
+  story: { target: "atf-story", label: "Explore: build your own story", say: "Look here. Begin at the start. Add more." },
   // Two spots, one per missing part (E2-36): each switches Explore to an Add
   // To story with that part missing, so the line there matches the nudge.
   missingChange: { target: "atf-missing-change", label: "Explore: the change is missing", say: "Look here. Count on to the end." },
@@ -64,7 +67,7 @@ function WordProblemCheckForUnderstanding({ onComplete }: { onComplete?: () => v
             n={1}
             prompt="Sam had 6 apples. He picked 5 more. What is missing?"
             picture={<Given parts={[{ n: 6, role: "start" }, { n: 5, role: "change" }]} />}
-            showPicture={<StoryStrip start={6} change={5} end={11} action="add" missing="end" />}
+            showPicture={<StoryRolesPlayer start={6} change={5} action="add" missing="end" run="once" compact />}
             options={ROLE_OPTIONS}
             answer="end"
             why={{ start: "The story says he had 6.", change: "The story says he picked 5." }}
@@ -80,8 +83,14 @@ function WordProblemCheckForUnderstanding({ onComplete }: { onComplete?: () => v
             prompt="How many apples does Sam have now?"
             answer={11}
             tone="c"
-            picture={(m) => <StoryStrip start={6} change={5} end={11} action="add" missing="end" reveal={m === "show" || m === "done" ? 11 : undefined} />}
-            nudge="Start with 6. Count on 5."
+            picture={(m) =>
+              m === "show" || m === "done" ? (
+                <MissingPartPlayer start={6} change={5} action="add" missing="end" run={m === "show" ? "once" : "end"} compact />
+              ) : (
+                <StoryStrip start={6} change={5} end={11} action="add" missing="end" />
+              )
+            }
+            nudge="Start at 6. Count on 5."
             why={{ 1: "He picked more. Now he has more.", 5: "That is how many he picked." }}
             showText="Watch and listen: 7, 8, 9, 10, 11."
             praise="Yes! 6 + 5 = 11."
@@ -95,8 +104,14 @@ function WordProblemCheckForUnderstanding({ onComplete }: { onComplete?: () => v
             prompt="Sam had 6 apples. He picked some more. Now he has 11. How many did he pick?"
             answer={5}
             tone="b"
-            picture={(m) => <StoryStrip start={6} change={5} end={11} action="add" missing="change" reveal={m === "show" || m === "done" ? 5 : undefined} />}
-            nudge="Start with 6. Count on to 11."
+            picture={(m) =>
+              m === "show" || m === "done" ? (
+                <MissingPartPlayer start={6} change={5} action="add" missing="change" run={m === "show" ? "once" : "end"} compact />
+              ) : (
+                <StoryStrip start={6} change={5} end={11} action="add" missing="change" />
+              )
+            }
+            nudge="Start at 6. Count on to 11."
             why={{ 11: "11 is the end. How many did he pick?", 17: "Don't add 6 and 11." }}
             showText="Watch: count on from 6 to 11. 7, 8, 9, 10, 11. That is 5."
             praise="Yes! The change is 5."
@@ -109,7 +124,7 @@ function WordProblemCheckForUnderstanding({ onComplete }: { onComplete?: () => v
             n={4}
             prompt="Ana had 9 shells. She lost some. Now she has 6. What is missing?"
             picture={<Given parts={[{ n: 9, role: "start" }, { n: 6, role: "end" }]} />}
-            showPicture={<StoryStrip start={9} change={3} end={6} action="take" missing="change" />}
+            showPicture={<StoryRolesPlayer start={9} change={3} action="take" missing="change" run="once" compact />}
             options={ROLE_OPTIONS}
             answer="change"
             why={{ start: "The story says she had 9.", end: "The story says she has 6 now." }}
@@ -124,7 +139,7 @@ function WordProblemCheckForUnderstanding({ onComplete }: { onComplete?: () => v
             n={5}
             prompt="Leo had some stickers. He got 4 more. Now he has 11. What is missing?"
             picture={<Given parts={[{ n: 4, role: "change" }, { n: 11, role: "end" }]} />}
-            showPicture={<StoryStrip start={7} change={4} end={11} action="add" missing="start" />}
+            showPicture={<StoryRolesPlayer start={7} change={4} action="add" missing="start" run="once" compact />}
             options={ROLE_OPTIONS}
             answer="start"
             why={{ change: "The story says he got 4.", end: "The story says he has 11 now." }}
@@ -140,7 +155,13 @@ function WordProblemCheckForUnderstanding({ onComplete }: { onComplete?: () => v
             prompt="How many stickers did Leo have at the start?"
             answer={7}
             tone="a"
-            picture={(m) => <StoryStrip start={7} change={4} end={11} action="add" missing="start" reveal={m === "show" || m === "done" ? 7 : undefined} />}
+            picture={(m) =>
+              m === "show" || m === "done" ? (
+                <MissingPartPlayer start={7} change={4} action="add" missing="start" run={m === "show" ? "once" : "end"} compact />
+              ) : (
+                <StoryStrip start={7} change={4} end={11} action="add" missing="start" />
+              )
+            }
             nudge="He got more. To find the start, take those away."
             why={{ 15: "He got more. To find the start, take those away.", 11: "11 is the end. What did he have at the start?" }}
             showText="Watch: start at 11. Take away 4. 7 are left."
@@ -164,10 +185,14 @@ function WordProblemCheckForUnderstanding({ onComplete }: { onComplete?: () => v
  * you use them (E2-36), and the same way as the CFU nudges.
  */
 function missingLine(action: "add" | "take", missing: StoryPart, start: number, change: number, end: number): string {
-  if (missing === "end") return action === "add" ? "End missing? Start, then add the change." : "End missing? Start, then take away the change.";
-  if (action === "add") return missing === "change" ? `Change missing? Start at ${start}. Count on to ${end}.` : `Start missing? Start at ${end}. Take away ${change}.`;
-  return missing === "change" ? `Change missing? Start at ${start}. Count back to ${end}.` : `Start missing? Start at ${end}. Add back ${change}.`;
+  // "Start" names the part; the verb is "begin" / "go back" (all6 E1-17).
+  if (missing === "end") return action === "add" ? "End missing? Add the change to the start." : "End missing? Begin at the start. Take away the change.";
+  if (action === "add") return missing === "change" ? `Change missing? Start at ${start}. Count on to ${end}.` : `Start missing? Go back from the end. Take away ${change}.`;
+  return missing === "change" ? `Change missing? Start at ${start}. Count back to ${end}.` : `Start missing? Go back from the end. Add back ${change}.`;
 }
+
+/** Wait for a "Look here" scroll to land, then play (as in Units 4–6). */
+const PLAY_AFTER_SCROLL_MS = 700;
 
 /** The "What is missing?" carousel order: Play moves on to the next part when one finishes. */
 const MISSING_ORDER: StoryPart[] = ["start", "change", "end"];
@@ -185,6 +210,9 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const [missing, setMissing] = useState<StoryPart>("end");
   // Play / Stop: act out the missing part, then move on to the next tab (carousel).
   const [playing, setPlaying] = useState(false);
+  // A CFU "Look here" plays its part once and holds the answer (no carousel); `run` restarts the player.
+  const [lookOnce, setLookOnce] = useState(false);
+  const [run, setRun] = useState(0);
 
   // Every control's range comes from the others, so the end is always 0–20 and true.
   const end = action === "add" ? start + change : start - change;
@@ -203,7 +231,14 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         if (start + change > 20) setStart(20 - change);
       }
       setMissing(id === "atf-missing-start" ? "start" : "change");
-      setPlaying(false); // hold still on the part the pointer is about
+      // Still while the page scrolls there, then play that part once (as in Units 4–6).
+      setPlaying(false);
+      setLookOnce(false);
+      window.setTimeout(() => {
+        setLookOnce(true);
+        setRun((r) => r + 1);
+        setPlaying(true);
+      }, PLAY_AFTER_SCROLL_MS);
     }
   });
 
@@ -238,7 +273,8 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         <Stepper
           label={action === "add" ? "Add" : "Take away"}
           value={change}
-          min={0}
+          // 1 or more: a change of 0 isn't a story where it goes up or down (all6 E1-18).
+          min={1}
           max={action === "add" ? Math.min(10, 20 - start) : Math.min(10, start)}
           step={1}
           onChange={(v) => {
@@ -253,7 +289,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
             setAction(action === "add" ? "take" : "add");
           }}
         >
-          Switch to {action === "add" ? "Take From" : "Add To"}
+          🔄 Switch to {action === "add" ? "Take From" : "Add To"}
         </button>
       </div>
       <div {...lookHereSpot("atf-story")}>
@@ -280,18 +316,27 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
               { id: "end", label: "End" },
             ]}
           />
-          <button type="button" className={playing ? "btn ghost" : "btn primary"} onClick={() => setPlaying((v) => !v)}>
+          <button
+            type="button"
+            className={playing ? "btn ghost" : "btn primary"}
+            onClick={() => {
+              setLookOnce(false);
+              if (!playing) setRun((r) => r + 1);
+              setPlaying(!playing);
+            }}
+          >
             {playing ? "⏹️ Stop" : "▶️ Play"}
           </button>
         </div>
         <MissingPartPlayer
-          key={`${missing}-${action}-${start}-${change}`}
+          key={`${missing}-${action}-${start}-${change}-${run}`}
           start={start}
           change={change}
           action={action}
           missing={missing}
           playing={playing}
-          onFinished={() => setMissing((m) => MISSING_ORDER[(MISSING_ORDER.indexOf(m) + 1) % MISSING_ORDER.length])}
+          keepEnd={lookOnce}
+          onFinished={() => (lookOnce ? setPlaying(false) : setMissing((m) => MISSING_ORDER[(MISSING_ORDER.indexOf(m) + 1) % MISSING_ORDER.length]))}
         />
         <ReadAloud as="p" className="muted small" data-look-here-key>
           {missingLine(action, missing, start, change, end)}
@@ -329,8 +374,9 @@ const countWords = (from: number, to: number) => {
   const dir = to > from ? 1 : -1;
   return Array.from({ length: Math.abs(to - from) }, (_, k) => from + (k + 1) * dir).join(", ");
 };
-/** About 1 second per number said, after a short lead-in (Show me pacing), at most 7 seconds. */
-const holdFor = (n: number) => Math.min(7000, 1000 + n * 1000);
+/** Show me (step 3) plays the Explore's "What is missing?" way once; the finished picture holds its end (MG1 U2/U3 moving help). */
+const showing = (help: VisualHelp | undefined, i: number) => !!help?.showMe && help.step === i;
+const isAre = (n: number) => (n === 1 ? "is" : "are");
 
 function wordProblem(targetBucket?: string): Problem {
   const bucket = (targetBucket as Bucket | undefined) ?? BUCKETS[randInt(0, BUCKETS.length - 1)];
@@ -343,7 +389,7 @@ function wordProblem(targetBucket?: string): Problem {
   // C1-07: the student chooses the number sentence (and so the operation) for this story.
   const matchChoice = (p: number, q: number, correct: string, answer: number) =>
     choice(
-      { prompt: "Which one matches the story?", hint: "Picture the story. Did it go up or down?", explain: `${correct} matches the story.` },
+      { prompt: "Which one matches the story?", hint: "Think about what happens. Did it go up or down?", explain: `${correct} matches the story.` },
       correct,
       storySentenceChoices(p, q, correct, answer) // misconceptions: the other sign (keyword), the two numbers added
     );
@@ -359,14 +405,24 @@ function wordProblem(targetBucket?: string): Problem {
     const result = start + change;
 
     if (bucket === "addToResult") {
+      // Count on from the bigger number (the Explore's way).
+      const big = Math.max(start, change);
+      const small = Math.min(start, change);
       return {
         title: "Story problem",
         bucket,
         story: `${P} had ${count(start, ctx)}. Then ${he} ${ctx.verbAdd} ${change} more. How many ${ctx.item} does ${P} have now?`,
         // Help ladder (step 3): act the story out, with the change in a second color.
-        visual: (_done: number, help?: VisualHelp) => (
+        // Show me: count on from the bigger number, played once.
+        visual: (done: number, help?: VisualHelp) => (
           <div className="control-row" style={{ gap: 20 }} data-readaloud-part>
-            {pointing(help, 2) ? <TenFrameGroup value={result} tone="a" splitAt={start} tone2="b" /> : <TenFrameGroup value={start} tone="a" />}
+            {showing(help, 2) || done >= 3 ? (
+              <MissingPartPlayer start={start} change={change} action="add" missing="end" run={showing(help, 2) ? "once" : "end"} />
+            ) : pointing(help, 2) ? (
+              <TenFrameGroup value={result} tone="a" splitAt={start} tone2="b" />
+            ) : (
+              <TenFrameGroup value={start} tone="a" />
+            )}
           </div>
         ),
         steps: [
@@ -375,9 +431,9 @@ function wordProblem(targetBucket?: string): Problem {
           {
             kind: "number",
             prompt: `How many ${ctx.item} does ${P} have now?`,
-            hint: `Start with ${start}. Count on ${change}.`,
-            showMe: `Start with ${start}. Count on ${change}: ${countWords(start, result)}.`,
-            showMeHoldMs: holdFor(change),
+            hint: `Start at ${big}. Count on ${small}.`,
+            showMe: `Start at ${big}. Count on ${small}: ${countWords(big, result)}.`,
+            showMeHoldMs: missingPartMs(start, change, "add", "end"),
             explain: `${start} + ${change} = ${result}.`,
             answer: result,
           },
@@ -390,12 +446,16 @@ function wordProblem(targetBucket?: string): Problem {
         title: "Story problem",
         bucket,
         story: `${P} had ${count(start, ctx)}. ${He} ${ctx.verbAdd} some more. Now ${he} has ${count(result, ctx)}. How many did ${P} ${ctx.verbAddBase}?`,
-        visual: (_done: number, help?: VisualHelp) => (
-          <div className="control-row" style={{ gap: 20 }} data-readaloud-part>
-            <TenFrameGroup value={start} tone="a" />
-            {pointing(help, 2) ? <TenFrameGroup value={result} tone="a" splitAt={start} tone2="b" /> : <TenFrameGroup value={result} tone="c" />}
-          </div>
-        ),
+        // Show me: count on from the start to the end, played once.
+        visual: (done: number, help?: VisualHelp) =>
+          showing(help, 2) || done >= 3 ? (
+            <MissingPartPlayer start={start} change={change} action="add" missing="change" run={showing(help, 2) ? "once" : "end"} />
+          ) : (
+            <div className="control-row" style={{ gap: 20 }} data-readaloud-part>
+              <TenFrameGroup value={start} tone="a" />
+              {pointing(help, 2) ? <TenFrameGroup value={result} tone="a" splitAt={start} tone2="b" /> : <TenFrameGroup value={result} tone="c" />}
+            </div>
+          ),
         steps: [
           roleChoice(1),
           matchChoice(start, result, `${start} + ☐ = ${result}`, change),
@@ -404,7 +464,7 @@ function wordProblem(targetBucket?: string): Problem {
             prompt: `How many did ${P} ${ctx.verbAddBase}?`,
             hint: `Count on from ${start} to ${result}.`,
             showMe: `Count on from ${start} to ${result}: ${countWords(start, result)}. That is ${change}.`,
-            showMeHoldMs: holdFor(change),
+            showMeHoldMs: missingPartMs(start, change, "add", "change"),
             explain: `${result} − ${start} = ${change}.`,
             answer: change,
           },
@@ -416,9 +476,16 @@ function wordProblem(targetBucket?: string): Problem {
       title: "Story problem",
       bucket,
       story: `${P} had some ${ctx.item}. Then ${he} ${ctx.verbAdd} ${change} more. Now ${he} has ${count(result, ctx)}. How many did ${P} have at the start?`,
-      visual: (_done: number, help?: VisualHelp) => (
+      // Show me: start at the end, take the change away (undo it), played once.
+      visual: (done: number, help?: VisualHelp) => (
         <div className="control-row" style={{ gap: 20 }} data-readaloud-part>
-          {pointing(help, 2) ? <TenFrameGroup value={result} tone="a" splitAt={start} tone2="b" /> : <TenFrameGroup value={result} tone="c" />}
+          {showing(help, 2) || done >= 3 ? (
+            <MissingPartPlayer start={start} change={change} action="add" missing="start" run={showing(help, 2) ? "once" : "end"} />
+          ) : pointing(help, 2) ? (
+            <TenFrameGroup value={result} tone="a" splitAt={start} tone2="b" />
+          ) : (
+            <TenFrameGroup value={result} tone="c" />
+          )}
         </div>
       ),
       steps: [
@@ -428,8 +495,8 @@ function wordProblem(targetBucket?: string): Problem {
           kind: "number",
           prompt: `How many did ${P} have at the start?`,
           hint: `${He} ${ctx.verbAdd} more. To find the start, take those away.`,
-          showMe: `${He} ${ctx.verbAdd} ${change} more. Take ${change === 1 ? "it" : "them"} away: ${result} − ${change} = ${start}.`,
-          showMeHoldMs: 3000,
+          showMe: `${He} ${ctx.verbAdd} ${change} more. Start at ${result}. Take away ${change}. ${start} ${isAre(start)} left.`,
+          showMeHoldMs: missingPartMs(start, change, "add", "start"),
           explain: `${result} − ${change} = ${start}.`,
           answer: start,
         },
@@ -448,14 +515,23 @@ function wordProblem(targetBucket?: string): Problem {
   const result = start - change;
 
   if (bucket === "takeFromResult") {
+    // Count back takes away 2–5 (all6 C1-04): a bigger change uses the lab's shorter way
+    // (logic.takeAwayHelp: count on, get to 10 first, keep the ten), as in Units 4–6.
+    const short = change > 5 ? takeAwayHelp(start, change) : null;
     return {
       title: "Story problem",
       bucket,
       story: `${P} had ${count(start, ctx)}. Then ${he} ${ctx.verbTake} ${change}. How many ${ctx.item} does ${P} have left?`,
-      visual: (_done: number, help?: VisualHelp) => (
+      visual: (done: number, help?: VisualHelp) => (
         <div className="control-row" style={{ gap: 20 }} data-readaloud-part>
-          {/* Help ladder / Show me: the ones taken away are crossed out. */}
-          <TenFrameGroup value={start} tone="a" splitAt={pointing(help, 2) ? result : undefined} tone2="b" crossFrom={pointing(help, 2) ? result : undefined} />
+          {/* Help ladder: the ones taken away are crossed out. Show me: count back, played once. */}
+          {(showing(help, 2) || done >= 3) && short ? (
+            <TakeAwayHelp a={start} b={change} run={showing(help, 2) ? "once" : "end"} />
+          ) : showing(help, 2) || done >= 3 ? (
+            <MissingPartPlayer start={start} change={change} action="take" missing="end" run={showing(help, 2) ? "once" : "end"} />
+          ) : (
+            <TenFrameGroup value={start} tone="a" splitAt={pointing(help, 2) ? result : undefined} tone2="b" crossFrom={pointing(help, 2) ? result : undefined} />
+          )}
         </div>
       ),
       steps: [
@@ -464,9 +540,9 @@ function wordProblem(targetBucket?: string): Problem {
         {
           kind: "number",
           prompt: `How many ${ctx.item} does ${P} have left?`,
-          hint: `Start with ${start}. Count back ${change}.`,
-          showMe: `Start with ${start}. Take away ${change}. Count back: ${countWords(start, result)}.`,
-          showMeHoldMs: holdFor(change),
+          hint: short ? short.hint : `Start at ${start}. Count back ${change}.`,
+          showMe: short ? short.showMe : `Start at ${start}. Take away ${change}. Count back: ${countWords(start, result)}.`,
+          showMeHoldMs: short ? takeAwayMs(start, change) : missingPartMs(start, change, "take", "end"),
           explain: `${start} − ${change} = ${result}.`,
           answer: result,
         },
@@ -479,12 +555,16 @@ function wordProblem(targetBucket?: string): Problem {
       title: "Story problem",
       bucket,
       story: `${P} had ${count(start, ctx)}. ${He} ${ctx.verbTake} some. Now ${he} has ${count(result, ctx)}. How many did ${P} ${ctx.verbTakeBase}?`,
-      visual: (_done: number, help?: VisualHelp) => (
-        <div className="control-row" style={{ gap: 20 }} data-readaloud-part>
-          <TenFrameGroup value={start} tone="a" splitAt={pointing(help, 2) ? result : undefined} tone2="b" crossFrom={pointing(help, 2) ? result : undefined} />
-          <TenFrameGroup value={result} tone="c" />
-        </div>
-      ),
+      // Show me: count back from the start to the end, played once.
+      visual: (done: number, help?: VisualHelp) =>
+        showing(help, 2) || done >= 3 ? (
+          <MissingPartPlayer start={start} change={change} action="take" missing="change" run={showing(help, 2) ? "once" : "end"} />
+        ) : (
+          <div className="control-row" style={{ gap: 20 }} data-readaloud-part>
+            <TenFrameGroup value={start} tone="a" splitAt={pointing(help, 2) ? result : undefined} tone2="b" crossFrom={pointing(help, 2) ? result : undefined} />
+            <TenFrameGroup value={result} tone="c" />
+          </div>
+        ),
       steps: [
         roleChoice(1),
         matchChoice(start, result, `${start} − ☐ = ${result}`, change),
@@ -493,7 +573,7 @@ function wordProblem(targetBucket?: string): Problem {
           prompt: `How many did ${P} ${ctx.verbTakeBase}?`,
           hint: `Count back from ${start} to ${result}.`,
           showMe: `Count back from ${start} to ${result}: ${countWords(start, result)}. That is ${change}.`,
-          showMeHoldMs: holdFor(change),
+          showMeHoldMs: missingPartMs(start, change, "take", "change"),
           explain: `${start} − ${result} = ${change}.`,
           answer: change,
         },
@@ -505,9 +585,16 @@ function wordProblem(targetBucket?: string): Problem {
     title: "Story problem",
     bucket,
     story: `${P} had some ${ctx.item}. Then ${he} ${ctx.verbTake} ${change}. Now ${he} has ${count(result, ctx)}. How many did ${P} have at the start?`,
-    visual: (_done: number, help?: VisualHelp) => (
+    // Show me: start at the end, add the change back (undo it), played once.
+    visual: (done: number, help?: VisualHelp) => (
       <div className="control-row" style={{ gap: 20 }} data-readaloud-part>
-        {pointing(help, 2) ? <TenFrameGroup value={start} tone="a" splitAt={result} tone2="b" crossFrom={result} /> : <TenFrameGroup value={result} tone="c" />}
+        {showing(help, 2) || done >= 3 ? (
+          <MissingPartPlayer start={start} change={change} action="take" missing="start" run={showing(help, 2) ? "once" : "end"} />
+        ) : pointing(help, 2) ? (
+          <TenFrameGroup value={start} tone="a" splitAt={result} tone2="b" crossFrom={result} />
+        ) : (
+          <TenFrameGroup value={result} tone="c" />
+        )}
       </div>
     ),
     steps: [
@@ -517,8 +604,8 @@ function wordProblem(targetBucket?: string): Problem {
         kind: "number",
         prompt: `How many did ${P} have at the start?`,
         hint: `${He} ${ctx.verbTake} some. To find the start, add them back.`,
-        showMe: `${He} ${ctx.verbTake} ${change}. Add ${change === 1 ? "it" : "them"} back: ${result} + ${change} = ${start}.`,
-        showMeHoldMs: 3000,
+        showMe: `${He} ${ctx.verbTake} ${change}. Start at ${result}. Add ${change === 1 ? "it" : "them"} back: ${countWords(result, start)}.`,
+        showMeHoldMs: missingPartMs(start, change, "take", "start"),
         explain: `${result} + ${change} = ${start}.`,
         answer: start,
       },
@@ -535,7 +622,7 @@ export const addToTakeFromWordProblems: Unit = {
   keyIdea: (
     <>
       <p>A story has a start, a change, and an end. Find the one that is missing.</p>
-      <p>Picture the story. Don't just look for one word.</p>
+      <p>Think about what happens. Did it go up or down?</p>
     </>
   ),
   Explore,

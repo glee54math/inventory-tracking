@@ -26,7 +26,7 @@ export interface GlossaryTerm {
     updated: string;
 }
 
-export const GLOSSARY_UPDATED = "2026-11-26";
+export const GLOSSARY_UPDATED = "2026-11-28";
 
 const D = GLOSSARY_UPDATED;
 
@@ -135,6 +135,36 @@ export const GLOSSARY: GlossaryTerm[] = [
         meaning: "A drawn picture used by a lab (rods, scales, ten-frames, number lines). Each lab keeps its own in a diagrams folder.",
         levels: "All math levels",
         code: "{LabName}/diagrams/*.tsx",
+        updated: D,
+    },
+    {
+        term: "Moving model",
+        aka: ["AnimKit", "Play / Stop carousel", "role boxes"],
+        group: "Lab parts",
+        meaning: "An Explore picture that plays before → action → after on its own: numbers sit in tagged role boxes (🔒 Start, + Add, End), counters keep their color, and the equation sits above in the same colors. Several cases go in a ▶️ Play / ⏹️ Stop carousel. The CFU show-it and Practice Show me play the same picture.",
+        studentSees: "Counters hopping, crossing out or joining while the voice says the steps.",
+        levels: "MG1 (all 6 units); MG11 uses a step-by-step player for grades 6+",
+        code: "MG1/AdditionAndSubtractionWithin20Lab/diagrams/AnimKit.tsx",
+        updated: D,
+    },
+    {
+        term: "Count player (frog number line)",
+        aka: ["CountOnBackPlayer", "HopLine"],
+        group: "Lab parts",
+        meaning: "MG1 Unit 1's moving model for counting on and back: a big 0–20 number line where a frog hops numbered arcs, paired with Start / Count on / Take away boxes. Count back only takes away 2–5.",
+        studentSees: "🔄 Swap (start at the bigger number) and 🐸 One hop buttons; the frog hops while counters move into the frame or out to Take away.",
+        levels: "MG1",
+        code: "MG1/AdditionAndSubtractionWithin20Lab/diagrams/CountAnimations.tsx",
+        updated: D,
+    },
+    {
+        term: "Try-me buttons",
+        aka: ["tryMe", "try-next glow"],
+        group: "Lab parts",
+        meaning: "Explore buttons get a raised look, and one untried button at a time glows softly so a young student knows what to tap next. A ✓ marks tried ones. No glow while a picture plays (a ⏹️ Stop button shows) or with reduced motion.",
+        studentSees: "A gently glowing button; it moves on after each tap.",
+        levels: "MG1",
+        code: "MG1/AdditionAndSubtractionWithin20Lab/tryMe.ts",
         updated: D,
     },
 
@@ -252,6 +282,16 @@ export const GLOSSARY: GlossaryTerm[] = [
         group: "Check for Understanding",
         meaning: "After repeated CFU misses (2nd, or 3rd with Look here), the CFU shows the answer so the student isn't stuck.",
         levels: "MK1–MK4, MG1, MG2",
+        updated: D,
+    },
+    {
+        term: "Show it after a right answer (CFU)",
+        aka: ["PlayShowOnRight", "play on right"],
+        group: "Check for Understanding",
+        meaning: "A right CFU answer still plays that question's show-it animation once, because a student can guess right without understanding. The next question waits until it finishes. Not replayed if the student already watched it after misses. Off by default; a lab turns it on.",
+        studentSees: "After a right answer, the picture plays the idea once, then the next question comes.",
+        levels: "MG1 (other labs wait for Mr. Lee's OK)",
+        code: "shared/components/KCheck.tsx PlayShowOnRight",
         updated: D,
     },
 

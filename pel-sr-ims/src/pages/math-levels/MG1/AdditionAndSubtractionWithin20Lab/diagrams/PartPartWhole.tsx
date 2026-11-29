@@ -1,10 +1,10 @@
 import type { CSSProperties, ReactNode } from "react";
 import { palette, diagramFont } from "../../../shared/lib/palette";
-import type { Tone } from "./TenFrame";
+import { QD, QD_SOFT, type Tone } from "./TenFrame";
 import { numberPadProps, useEarlyLearner } from "../../../shared/engine/audience";
 
-const toneColor = (tone?: Tone) => (tone === "b" ? palette.b : tone === "c" ? palette.c : palette.a);
-const toneSoft = (tone?: Tone) => (tone === "b" ? palette.bSoft : tone === "c" ? palette.cSoft : palette.aSoft);
+const toneColor = (tone?: Tone) => (tone === "b" ? palette.b : tone === "c" ? palette.c : tone === "d" ? QD : palette.a);
+const toneSoft = (tone?: Tone) => (tone === "b" ? palette.bSoft : tone === "c" ? palette.cSoft : tone === "d" ? QD_SOFT : palette.aSoft);
 
 const W = 340;
 const WHOLE = { cx: W / 2, cy: 74, r: 66 };
@@ -162,7 +162,8 @@ export function PartPartWhole({ whole, parts }: PartPartWholeProps) {
   const wholeDots: string[] =
     whole === null ? [] : split ? [...Array<string>(v1).fill(toneColor(p1.tone)), ...Array<string>(v2).fill(toneColor(p2.tone))] : Array<string>(whole).fill(palette.ink);
 
-  const label = `Number bond: whole ${whole ?? "unknown"}, parts ${v1 ?? "unknown"} and ${v2 ?? "unknown"}`;
+  // "total", not "whole" (heard as "hole" beside ten frames; all6 E1-10).
+  const label = `Number bond: total ${whole ?? "unknown"}, parts ${v1 ?? "unknown"} and ${v2 ?? "unknown"}`;
   return (
     <div style={{ position: "relative", width: "100%", maxWidth: W }}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} style={{ display: "block", width: "100%", height: "auto", fontFamily: diagramFont }}>
@@ -210,7 +211,8 @@ export function PartPartWhole({ whole, parts }: PartPartWholeProps) {
   );
 }
 
-export type EqToken = number | "+" | "−" | "=" | "?" | { value: number | "?"; tone?: Tone } | { blank: Blank; tone?: Tone };
+/** `id` (optional) marks a number so it can slide to its new place when the strip changes (useFlip, MG1 U6 "Flip"). */
+export type EqToken = number | "+" | "−" | "=" | "?" | { value: number | "?"; tone?: Tone; id?: string } | { blank: Blank; tone?: Tone };
 
 /**
  * A big, colored number sentence (e.g. 9 + 1 = 10) — colors match the
@@ -236,6 +238,7 @@ export function EquationStrip({ tokens }: { tokens: EqToken[] }) {
         return (
           <span
             key={i}
+            data-flip={typeof t === "object" ? t.id : undefined}
             style={{
               minWidth: "1.6em",
               padding: "2px 8px",

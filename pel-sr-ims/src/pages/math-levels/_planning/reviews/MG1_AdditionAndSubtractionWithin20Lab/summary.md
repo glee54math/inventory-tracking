@@ -42,3 +42,38 @@ Stopped after round 3 (3-round limit; round 3 had no Blocker/Major). Both round-
 - Declined: praise/Show-me/3-sentence story wording; voice-matches-text check.
 
 Reports: this folder (round-1..3 curriculum/english/merged/fixes). Pointer mapping: `../CFU_Pointer_Rollout/MG1_AdditionAndSubtractionWithin20Lab.md`.
+
+---
+
+## Later work (2026-11-26 to 2026-11-28)
+
+### Cycle "u456" — Units 4–6 Explore redesign (2026-11-26)
+- Built to the "models paint one concept and its efficient procedure" rules, then 2 review rounds (round 1 and 2 fixes all applied; 17/17 fixed in round 2). Round 3 was paused when the user returned; cycle "all6" below re-reviewed Units 4–6 as part of all six units.
+
+### Follow-up user requests (2026-11-28)
+- Ten frames: stronger outline, box edges and colors (`TF` / `TONE_EDGE` in `diagrams/TenFrame.tsx`).
+- Explore buttons pair an emoji with a word; "try me" glow on one untried button at a time (`tryMe.ts`), paused while a ⏹️ Stop button shows.
+- Unit 5: the make-10 pair is never written first, plus a "Why add … first?" step; Show me plays faster (`SHOW_SPEED` 0.6); Unit 6 CFU Q3 picture shows "+ ☐".
+
+### Cycle "all6" — one review round of all 6 units (2026-11-28)
+- **Round 1:** curriculum 0 Blocker · 6 Major · 7 Minor · 2 Polish; English 0 Blocker · 2 Major · 18 Minor · 13 Polish. Merged into 44 Fix · 3 Skip · 3 Ask user. Fixer: 31 Fixed, 2 Partly fixed (`all6-round-1-fixes.md`).
+- **User decisions:** count back takes away 2–5 only; keep "boxes" (not "spots") for ten-frame squares; leave Unit 3 (count on) and Unit 4 (take away) missing-part ways as they are.
+- **Main changes:**
+  - Unit 1 redesign: new moving count player (`diagrams/CountAnimations.tsx`): big number line with a hopping frog and numbered arcs, Start / Count on / Take away role boxes, 🔄 Swap and 🐸 One hop. Count back only takes away 2–5; Unit 3 big take-aways use the shorter way.
+  - Unit 2 "Get to 10 first" and "Same total" now move; Unit 3 change box tagged "Change".
+  - Shared number pad: the first tap on Check is no longer lost when the pad closes.
+  - About 30 wording fixes (one name for each idea: "Make 10", "get to 10", "Start at"); Module Test coverage swaps (still 30 questions, passes at 28).
+- **"Noticed but not fixed" follow-ups (done by hand):** "Make a ten" → "Make 10" in Units 2 and 5; Unit 4 caption "Start at the total: 12."; Unit 1 CFU Q3 box orange like its 7; Practice bottom room so the read-aloud bar doesn't cover "Show hint"; Unit 1 boxes stay on one row in landscape.
+- **User request: a right CFU answer still plays the animation.** The question's show-it plays once after a right answer, and the next question waits for it (skipped if already watched after misses). Shared `KCheck.tsx` `PlayShowOnRight` (off by default); MG1 turns it on. All 35 MG1 CFU questions.
+- **Skipped:** "spots" wording (user keeps "boxes"); Unit 3/4 missing-part match (user); Unit 5 "Why" step always 10 (user accepted earlier).
+- **Only one round run (user request),** although round 1 had Majors. A second round would re-check the Unit 1 redesign.
+
+### Still open
+- Unit 4 "down to 10": should the ones crossed out at once count as hops?
+- Landscape screenshot of the Unit 1 one-row fix not retaken.
+- Play-on-right rollout to other labs waits for the user.
+- Real-iPad check (speech, touch, the frog animation's feel).
+
+### Rule changes (user-approved 2026-11-28)
+- Builder: Explore moves the same way as the CFU's show-it (K–5); count back only for take-aways 2–5 (K–2); K–1 number line drawn big, paired with counters (K–1); Check grades on the first tap with the pad open (all labs with the pad); a right CFU answer still plays the show-it (MG1 on, rollout pending).
+- English: a finished step's explain line must not state the next step's answer (all grades); picture tags use the question's word (all grades); always check story word lists for sound-alikes and let the user decide (all grades).

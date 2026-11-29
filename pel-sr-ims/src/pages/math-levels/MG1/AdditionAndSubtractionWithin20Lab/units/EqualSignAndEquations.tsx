@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { EquationStrip, TenFrameGroup, type Tone } from "../diagrams";
+import { useRef, useState, type ReactNode } from "react";
+import { EquationStrip, TenFrameGroup, TwoSides, CountOnPlayer, CountUpTo, TakeAwayHelp, countOnMs, countUpMs, takeAwayMs, useFlip, type Run, type Tone } from "../diagrams";
+import { takeAwayHelp, takeAwayWay } from "../logic";
 import { randInt } from "../../../shared/lib/math";
 import { choice, pointing, type Problem, type Step, type VisualHelp } from "../../../shared/engine/types";
 import { Stepper } from "../../../shared/engine/controls";
@@ -18,11 +19,26 @@ import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
  * the numeral: a help picture can show an amount to count but never prints
  * the answer before it is found.
  */
-function Num({ n, tone, splitAt, tone2, crossFrom, label = true, small = false }: { n: number; tone: Tone; splitAt?: number; tone2?: Tone; crossFrom?: number; label?: boolean; small?: boolean }) {
+function Num({ n, tone, splitAt, tone2, crossFrom, label = true, small = false, xs = false }: { n: number; tone: Tone; splitAt?: number; tone2?: Tone; crossFrom?: number; label?: boolean; small?: boolean; xs?: boolean }) {
   return (
-    <div style={{ width: small ? 112 : 168 }}>
+    <div style={{ width: xs ? 92 : small ? 112 : 168 }}>
       <TenFrameGroup value={n} tone={tone} splitAt={splitAt} tone2={tone2} crossFrom={crossFrom} />
       <p style={{ textAlign: "center", fontSize: "1.5rem", fontWeight: 800, margin: "4px 0 0", minHeight: "1.9rem" }}>{label ? n : ""}</p>
+    </div>
+  );
+}
+
+/**
+ * The box (☐) in a picture: a dashed "?" box the size of a ten frame, with a
+ * "?" under it like a number's label, so "6 + ☐" is drawn as 6 + ☐, not as a
+ * lone 6 (user request 2026-11-28, Unit 6 CFU Q3).
+ */
+function BoxSlot({ xs = false }: { xs?: boolean }) {
+  const grey = "#8a7a5a";
+  return (
+    <div style={{ width: xs ? 56 : 80 }} role="img" aria-label="the box">
+      <div style={{ height: xs ? 40 : 60, border: `3px dashed ${grey}`, borderRadius: 10, background: "#fffdf7", display: "grid", placeItems: "center", fontSize: xs ? 24 : 32, fontWeight: 900, color: grey }}>?</div>
+      <p style={{ textAlign: "center", fontSize: "1.5rem", fontWeight: 800, margin: "4px 0 0", minHeight: "1.9rem", color: grey }}>☐</p>
     </div>
   );
 }
@@ -40,16 +56,16 @@ const Row = ({ children, nowrap = false }: { children: ReactNode; nowrap?: boole
   </div>
 );
 
-/** A pick button's picture: two small ten-frames with "=" between them, and the equation under them. */
+/** A pick button's picture: two small ten-frames with "=" between them, and the equation under them. The frames shrink on a narrow screen (C2-07). */
 function MiniEq({ left, right }: { left: number; right: number }) {
   return (
-    <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-      <span style={{ display: "flex", alignItems: "center", gap: 8 }} aria-hidden>
-        <span style={{ width: 96 }}>
+    <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, width: "100%" }}>
+      <span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", maxWidth: 216 }} aria-hidden>
+        <span style={{ flex: "1 1 0", minWidth: 0, maxWidth: 96 }}>
           <TenFrameGroup value={left} tone="a" />
         </span>
         <span style={{ fontSize: 24, fontWeight: 800 }}>=</span>
-        <span style={{ width: 96 }}>
+        <span style={{ flex: "1 1 0", minWidth: 0, maxWidth: 96 }}>
           <TenFrameGroup value={right} tone="b" />
         </span>
       </span>
@@ -72,14 +88,18 @@ const isItTrue = (eq: string) => <span data-tts-say={`Is ${eq.replace(" = ", " t
 // reading "=" as "the answer comes next" (so 5 = 2 + 3 looks backwards),
 // an equation that needs no adding (8 = 8), and a missing number that is
 // not last (8 + ☐ = 11, ☐ = 6 + 5). Each question gets a "Look here"
-// pointer after its 2nd wrong try; "show it" comes on the 3rd.
+// pointer after its 2nd wrong try; "show it" (the Explore picture, played
+// once: u456 C1-03) comes on the 3rd.
 
 /** CFU "Look here" pointers: the Explore spot that teaches each question (shown after its 2nd miss). */
 const LOOK = {
   balance: { target: "eq-balance", label: "Explore: = means the same as", say: "Look here. Both sides are the same." },
-  eitherSide: { target: "eq-either-side", label: "Explore: the total can be on either side", say: "Look here. The total can go first." },
+  eitherSide: { target: "eq-either-side", label: "Explore: the total can be on either side", say: "Look here. The total can come first." },
   scale: { target: "eq-scale", label: "Explore: make both sides match", say: "Look here. Add up each side." },
   missing: { target: "eq-missing", label: "Explore: a box can hide a number", say: "Look here. Make both sides the same." },
+  // C1-15: the "9 = 9" picture (no adding needed). Not 8 = 8, Q4's own question.
+  // C2-06: the line doesn't name Q4's "Yes" answer.
+  same: { target: "eq-same", label: "Explore: no adding needed", say: "Look here. Look at both sides." },
 };
 
 const YES_NO = [
@@ -98,13 +118,7 @@ function EqualSignCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
           <PickCheck
             n={1}
             prompt="Which one is the same on both sides?"
-            showPicture={
-              <Row>
-                <Num n={6} tone="a" />
-                <Sign>=</Sign>
-                <Num n={6} tone="b" />
-              </Row>
-            }
+            showPicture={<TwoSides a={6} b={0} c={6} d={0} box={false} hideZero run="once" compact />}
             options={[
               { id: "6=9", label: <MiniEq left={6} right={9} /> },
               { id: "6=6", label: <MiniEq left={6} right={6} /> },
@@ -112,7 +126,7 @@ function EqualSignCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
             ]}
             answer="6=6"
             why={{ "6=9": "Count both sides. Are they the same?", "6=3": "Count both sides. Are they the same?" }}
-            showText="Watch: 6 on this side. 6 on that side. They are the same."
+            showText="Watch: 6 on one side. 6 on the other side. They are the same."
             praise="Yes! = means the same as."
             look={LOOK.balance}
             onComplete={done}
@@ -133,18 +147,12 @@ function EqualSignCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
                 <Num n={3} tone="b" small />
               </Row>
             }
-            showPicture={
-              <Row>
-                <Num n={6} tone="a" />
-                <Sign>=</Sign>
-                <Num n={5} tone="b" splitAt={2} tone2="c" />
-              </Row>
-            }
+            showPicture={<TwoSides a={6} b={0} c={2} d={3} box={false} hideZero run="once" compact />}
             options={YES_NO}
             answer="no"
             // Only heard just before the twin comes, so it doesn't ask a second question (E3-54).
             why={{ yes: "Add up each side. Try this one." }}
-            showText="Watch: 2 and 3 make 5. 5 is not 6."
+            showText="Watch: the first side is 6. 2 and 3 make 5. 5 is not 6."
             praise="Right! 2 + 3 is 5, not 6."
             // The spot that teaches a false sentence: add up each side (C3-04).
             look={LOOK.scale}
@@ -160,17 +168,11 @@ function EqualSignCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
                   <Num n={2} tone="b" small />
                 </Row>
               ),
-              showPicture: (
-                <Row>
-                  <Num n={7} tone="a" />
-                  <Sign>=</Sign>
-                  <Num n={6} tone="b" splitAt={4} tone2="c" />
-                </Row>
-              ),
+              showPicture: <TwoSides a={7} b={0} c={4} d={2} box={false} hideZero run="once" compact />,
               options: YES_NO,
               answer: "no",
               why: { yes: "Add up each side. Are they the same?" },
-              showText: "Watch: 4 and 2 make 6. 6 is not 7.",
+              showText: "Watch: the first side is 7. 4 and 2 make 6. 6 is not 7.",
               praise: "Right! 4 + 2 is 6, not 7.",
             }}
             onComplete={done}
@@ -184,18 +186,16 @@ function EqualSignCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
             tone="c"
             picture={(m) =>
               m === "show" || m === "done" ? (
-                <Row>
-                  <Num n={8} tone="a" splitAt={7} tone2="a" />
-                  <Sign>=</Sign>
-                  <Num n={8} tone="b" splitAt={6} tone2="c" />
-                </Row>
+                <TwoSides a={7} b={1} c={6} d={2} box run={m === "show" ? "once" : "end"} compact />
               ) : (
                 <Row nowrap>
-                  <Num n={7} tone="a" small />
+                  <Num n={7} tone="a" xs />
                   <Sign>+</Sign>
-                  <Num n={1} tone="a" small />
+                  <Num n={1} tone="a" xs />
                   <Sign>=</Sign>
-                  <Num n={6} tone="b" small />
+                  <Num n={6} tone="b" xs />
+                  <Sign>+</Sign>
+                  <BoxSlot xs />
                 </Row>
               )
             }
@@ -218,19 +218,13 @@ function EqualSignCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
                 <Num n={8} tone="b" />
               </Row>
             }
-            showPicture={
-              <Row>
-                <Num n={8} tone="a" />
-                <Sign>=</Sign>
-                <Num n={8} tone="b" />
-              </Row>
-            }
+            showPicture={<TwoSides a={8} b={0} c={8} d={0} box={false} hideZero run="once" compact />}
             options={YES_NO}
             answer="yes"
             why={{ no: "Look at both sides." }}
-            showText="Watch: 8 on this side. 8 on that side."
+            showText="Watch: 8 on one side. 8 on the other side."
             praise="Yes! 8 is the same as 8."
-            look={LOOK.balance}
+            look={LOOK.same}
             twin={{
               prompt: isItTrue("7 = 7"),
               picture: (
@@ -240,17 +234,11 @@ function EqualSignCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
                   <Num n={7} tone="b" />
                 </Row>
               ),
-              showPicture: (
-                <Row>
-                  <Num n={7} tone="a" />
-                  <Sign>=</Sign>
-                  <Num n={7} tone="b" />
-                </Row>
-              ),
+              showPicture: <TwoSides a={7} b={0} c={7} d={0} box={false} hideZero run="once" compact />,
               options: YES_NO,
               answer: "yes",
               why: { no: "Look at both sides." },
-              showText: "Watch: 7 on this side. 7 on that side.",
+              showText: "Watch: 7 on one side. 7 on the other side.",
               praise: "Yes! 7 is the same as 7.",
             }}
             onComplete={done}
@@ -261,8 +249,8 @@ function EqualSignCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
             n={5}
             prompt="8 + ☐ = 11. What number goes in the box?"
             answer={3}
-            tone="c"
-            picture={(m) => (m === "show" || m === "done" ? <Num n={11} tone="a" splitAt={8} tone2="c" /> : <Num n={8} tone="a" />)}
+            tone="b"
+            picture={(m) => (m === "show" || m === "done" ? <CountUpTo total={11} part={8} form="add" run={m === "show" ? "once" : "end"} /> : <Num n={8} tone="a" />)}
             nudge="Count on from 8 to 11."
             why={{ 19: "Don't add 8 and 11.", 11: "11 is the total. What goes with 8?" }}
             showText="Watch and listen: 9, 10, 11. That is 3."
@@ -279,7 +267,7 @@ function EqualSignCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
             tone="c"
             picture={(m) =>
               m === "show" || m === "done" ? (
-                <Num n={11} tone="a" splitAt={6} tone2="b" />
+                <CountOnPlayer a={6} b={5} makeTen totalFirst run={m === "show" ? "once" : "end"} />
               ) : (
                 <Row>
                   <Num n={6} tone="a" />
@@ -305,7 +293,11 @@ function EqualSignCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
 // EXPLORE
 // ============================================================================
 
-const FIND_STEP_MS = 700;
+/** Wait for a "Look here" scroll to land, then play (C1-14). */
+const PLAY_AFTER_SCROLL_MS = 700;
+
+/** C1-15: two ready-made sentences that need no adding to judge. */
+type Preset = "same" | "swap" | null;
 
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
@@ -318,31 +310,55 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const [third, setThird] = useState(5);
   const [fourth, setFourth] = useState(4);
   const [flipped, setFlipped] = useState(false);
-  // Box mode: the fourth number is hidden in a box; "Find it" counts on until both sides match.
+  // Box mode: the fourth number is hidden in a box; "Find it" counts on from the third until both sides match.
   const [boxMode, setBoxMode] = useState(false);
-  const [found, setFound] = useState<number | null>(null);
+  const [found, setFound] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  // A new run of "Find it" starts the picture over from the "?".
+  const [run, setRun] = useState(0);
+  // "9 = 9" draws one frame a side (no "+ 0"); any stepper change ends the preset.
+  const [preset, setPreset] = useState<Preset>(null);
+  const flipRef = useRef<HTMLDivElement>(null);
+  useFlip(flipRef, flipped);
 
   const firstSide = first + second;
   const target = firstSide - third;
-  const shownFourth = boxMode ? (found ?? 0) : fourth;
-  const otherSide = third + shownFourth;
-  const balanced = firstSide === otherSide;
+  const shownFourth = boxMode ? target : fourth;
   const canBox = third <= firstSide;
 
-  useEffect(() => {
-    if (found === null || found >= target) return;
-    const t = window.setTimeout(() => setFound((f) => (f === null ? f : f + 1)), FIND_STEP_MS);
-    return () => window.clearTimeout(t);
-  }, [found, target]);
+  // Any change to the numbers or the mode puts the box back to "?".
+  const restart = () => {
+    setFound(false);
+    setPlaying(false);
+    setRun((r) => r + 1);
+  };
+  const findIt = () => {
+    setFound(false);
+    setRun((r) => r + 1);
+    setPlaying(true);
+  };
+  const applyPreset = (p: Exclude<Preset, null>) => {
+    const [a, b, c, d] = p === "same" ? [9, 0, 9, 0] : [5, 2, 2, 5];
+    setFirst(a);
+    setSecond(b);
+    setThird(c);
+    setFourth(d);
+    setBoxMode(false);
+    setPreset(p);
+    restart();
+  };
 
   useLookHereRequest((id) => {
-    if (id === "eq-missing" && canBox) {
+    // C1-14: box mode, then Find it plays once after the scroll.
+    if (id === "eq-missing") {
+      setPreset(null);
+      if (!canBox) setThird(firstSide);
       setBoxMode(true);
-      setFound(null);
+      restart();
+      window.setTimeout(findIt, PLAY_AFTER_SCROLL_MS);
     }
+    if (id === "eq-same") applyPreset("same");
   });
-
-  const restart = () => setFound(null);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -360,7 +376,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
       </div>
 
       <ReadAloud as="p" className="muted small" {...lookHereSpot("eq-balance")}>
-        <span data-look-here-key>= means the same as. Both sides must have the same amount.</span> Try to make them match.
+        <span data-look-here-key>= means the same as. Both sides must be the same.</span> Try to make them match.
       </ReadAloud>
       {/* Each side's numbers get their ranges from each other, so a side is at most 20. */}
       <div className="control-row" data-readaloud-part>
@@ -372,6 +388,9 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           step={1}
           onChange={(v) => {
             setFirst(v);
+            setPreset(null);
+            // Box mode: the third number can't be more than this side.
+            if (boxMode && third > v + second) setThird(v + second);
             restart();
           }}
           tone="a"
@@ -384,6 +403,8 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           step={1}
           onChange={(v) => {
             setSecond(v);
+            setPreset(null);
+            if (boxMode && third > first + v) setThird(first + v);
             restart();
           }}
           tone="a"
@@ -399,51 +420,84 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           step={1}
           onChange={(v) => {
             setThird(v);
+            setPreset(null);
             restart();
           }}
           tone="b"
         />
-        {!boxMode && <Stepper label="Fourth" value={fourth} min={0} max={20 - third} step={1} onChange={setFourth} tone="b" />}
+        {!boxMode && (
+          <Stepper
+            label="Fourth"
+            value={fourth}
+            min={0}
+            max={20 - third}
+            step={1}
+            onChange={(v) => {
+              setFourth(v);
+              setPreset(null);
+            }}
+            tone="b"
+          />
+        )}
       </div>
-      <div {...lookHereSpot("eq-scale")}>
-        <div className="control-row" style={{ gap: 24, alignItems: "flex-start" }} data-readaloud-part>
-          <div>
-            <TenFrameGroup value={firstSide} tone="a" />
-            <ReadAloud as="p" className="muted small" style={{ textAlign: "center" }}>
-              {first} + {second} = {firstSide}
-            </ReadAloud>
-          </div>
-          <div>
-            <TenFrameGroup value={otherSide} tone="b" splitAt={boxMode ? third : undefined} tone2="c" />
-            <ReadAloud as="p" className="muted small" style={{ textAlign: "center" }}>
-              {boxMode && found === null ? `${third} + ☐` : `${third} + ${shownFourth} = ${otherSide}`}
-            </ReadAloud>
-          </div>
-        </div>
-        <ReadAloud as="p" className={`feedback ${balanced ? "good" : "bad"}`} data-look-here-key>
-          {boxMode && found === null
-            ? `${first} + ${second} = ${third} + ☐. What goes in the box?`
-            : balanced
-              ? `Same! ${first} + ${second} = ${third} + ${shownFourth}. Both sides are ${firstSide}.`
-              : `Not the same. ${firstSide} ≠ ${otherSide}. Change the numbers until both sides match.`}
-        </ReadAloud>
-      </div>
+      {/* C2-05: the "box" spot holds the picture that plays and its controls, so Look here rings what moves. */}
       <div {...lookHereSpot("eq-missing")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div {...lookHereSpot("eq-scale")}>
+          {/* The first side and the other side: each joins into one frame (count on from the bigger), then they are
+              compared spot for spot. Loops on its own; in box mode "Find it" plays it once. "9 = 9": one full frame
+              a side, no join (C2-03). */}
+          <TwoSides
+            key={boxMode ? `box-${run}-${first}-${second}-${third}` : `sides-${first}-${second}-${third}-${fourth}-${preset ?? ""}`}
+            a={first}
+            b={second}
+            c={third}
+            d={shownFourth}
+            box={boxMode}
+            hideZero={preset === "same"}
+            playing={playing}
+            onFinished={() => {
+              setPlaying(false);
+              setFound(true);
+            }}
+          />
+          {/* Says what to do; the picture finds the answer (C1-06). ≠ is never spoken "does not equal" (C1-16). */}
+          <ReadAloud as="p" className={boxMode && found ? "feedback good" : "feedback"} data-look-here-key>
+            {boxMode
+              ? found
+                ? `Same! ${first} + ${second} = ${third} + ${shownFourth}. Both sides are ${firstSide}.`
+                : `${first} + ${second} = ${third} + ☐. What goes in the box?`
+              : preset === "same"
+                ? "Look at both sides. Are they the same?"
+                : "Add up the first side. Add up the other side. Are they the same?"}
+          </ReadAloud>
+        </div>
         <div className="control-row" data-readaloud-part>
           <button
             type="button"
             className="btn ghost"
             disabled={!boxMode && !canBox}
             onClick={() => {
+              if (boxMode) setFourth(Math.min(fourth, 20 - third)); // keep the fourth number in range
+              setPreset(null);
               setBoxMode(!boxMode);
               restart();
             }}
           >
-            {boxMode ? "Show the fourth number" : "Hide a number in a box"}
+            {boxMode ? "👀 Show the hidden number" : "🙈 Hide a number in a box"}
           </button>
           {boxMode && (
-            <button type="button" className="btn primary" disabled={found !== null} onClick={() => setFound(0)}>
-              Find it
+            <button
+              type="button"
+              className={playing ? "btn ghost" : "btn primary"}
+              onClick={() => {
+                if (playing) {
+                  setPlaying(false);
+                  return;
+                }
+                findIt();
+              }}
+            >
+              {playing ? "⏹️ Stop" : "▶️ Find it"}
             </button>
           )}
         </div>
@@ -451,15 +505,38 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           A box can hide a number. What number makes both sides the same?
         </ReadAloud>
       </div>
-      <div {...lookHereSpot("eq-either-side")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <div className="control-row" style={{ alignItems: "center", gap: 16 }} data-readaloud-part>
-          <EquationStrip tokens={flipped ? [{ value: firstSide, tone: "c" }, "=", { value: first, tone: "a" }, "+", { value: second, tone: "a" }] : [{ value: first, tone: "a" }, "+", { value: second, tone: "a" }, "=", { value: firstSide, tone: "c" }]} />
-          <button type="button" className="btn ghost" onClick={() => setFlipped((f) => !f)}>
-            Flip
+      {/* C1-15: sentences that need no adding: 9 = 9 (one frame a side) and 5 + 2 = 2 + 5. The line follows the preset (E2-06). */}
+      <div {...lookHereSpot("eq-same")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div className="control-row" data-readaloud-part>
+          <button type="button" className={preset === "same" ? "btn primary" : "btn ghost"} onClick={() => applyPreset("same")} data-tts-say="9 is the same as 9">
+            9 = 9
+          </button>
+          <button type="button" className={preset === "swap" ? "btn primary" : "btn ghost"} onClick={() => applyPreset("swap")} data-tts-say="5 plus 2 is the same as 2 plus 5">
+            5 + 2 = 2 + 5
           </button>
         </div>
         <ReadAloud as="p" className="muted small" data-look-here-key>
-          The total can be on either side.
+          {preset === "swap" ? "No adding needed. Both sides have 5 and 2." : "No adding needed. 9 is the same as 9."}
+        </ReadAloud>
+      </div>
+      <div {...lookHereSpot("eq-either-side")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div className="control-row" style={{ alignItems: "center", gap: 16 }} data-readaloud-part>
+          {/* Flip: the numbers slide to the other side of the = (before → slide → after). */}
+          <div ref={flipRef}>
+            <EquationStrip
+              tokens={
+                flipped
+                  ? [{ value: firstSide, tone: "c", id: "total" }, "=", { value: first, tone: "a", id: "first" }, "+", { value: second, tone: "a", id: "second" }]
+                  : [{ value: first, tone: "a", id: "first" }, "+", { value: second, tone: "a", id: "second" }, "=", { value: firstSide, tone: "c", id: "total" }]
+              }
+            />
+          </div>
+          <button type="button" className="btn ghost" onClick={() => setFlipped((f) => !f)}>
+            ↔️ Flip
+          </button>
+        </div>
+        <ReadAloud as="p" className="muted small" data-look-here-key>
+          The total can come first. Tap Flip.
         </ReadAloud>
       </div>
       {/* Below the picture, so students explore first, then check. */}
@@ -473,7 +550,8 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 // ============================================================================
 // Before help, pictures show only the numbers the problem gives (separate
 // frames, no colored missing part). After a wrong try the picture puts them
-// together or splits the total; "Show me" counts it out.
+// together or splits the total; "Show me" plays the Explore model once
+// (count on, count up, count back or keep the ten; C1-02, C1-03).
 
 type Bucket = "equalSignUnknownLeft" | "trueFalseTrap" | "findUnknownNonFinal";
 const BUCKETS: Bucket[] = ["equalSignUnknownLeft", "trueFalseTrap", "findUnknownNonFinal"];
@@ -483,8 +561,34 @@ const countWords = (from: number, to: number) => {
   const dir = to > from ? 1 : -1;
   return Array.from({ length: Math.abs(to - from) }, (_, k) => from + (k + 1) * dir).join(", ");
 };
-/** About 1 second per number said, after a short lead-in (Show me pacing), at most 7 seconds. */
-const holdFor = (n: number) => Math.min(7000, 1000 + n * 1000);
+
+/** Show me on step `i`. */
+const showing = (help: VisualHelp | undefined, i: number) => !!help?.showMe && help.step === i;
+
+/** Show me for a + b: start at the bigger, count on the other. */
+const countOnStep = (a: number, b: number) => ({
+  showMe: `Start at ${Math.max(a, b)}. Count on ${Math.min(a, b)}: ${countWords(Math.max(a, b), a + b)}.`,
+  showMeHoldMs: countOnMs(a, b),
+});
+
+/**
+ * The box is total − c (c + ☐ = total, ☐ + c = total, total − ☐ = c): count
+ * on from c when that is the shorter count (logic.takeAwayWay "up");
+ * otherwise take c away from the total, the shorter way (C1-02, C2-01:
+ * count back 1–3, get to 10 first, or keep the ten).
+ */
+const boxPart = (total: number, c: number, form: "add" | "takeBox" = "add") => {
+  const k = total - c;
+  if (takeAwayWay(total, c) === "up")
+    return {
+      hint: `Start at ${c}. Count on to ${total}.`,
+      showMe: `Start at ${c}. Count on to ${total}: ${countWords(c, total)}. That is ${k}.`,
+      showMeHoldMs: countUpMs(total, c),
+      pic: (run: Run) => <CountUpTo total={total} part={c} form={form} run={run} />,
+    };
+  const h = takeAwayHelp(total, c);
+  return { hint: `${total} − ${c}. ${h.hint}`, showMe: `${total} − ${c}. ${h.showMe}`, showMeHoldMs: takeAwayMs(total, c), pic: (run: Run) => <TakeAwayHelp a={total} b={c} run={run} /> };
+};
 
 /** A number from lo..hi that isn't in `avoid`. */
 function otherThan(lo: number, hi: number, avoid: number[]): number {
@@ -510,7 +614,13 @@ function equalSignUnknownLeftProblem(): Problem {
       bucket: "equalSignUnknownLeft",
       story: `☐ = ${a} + ${b}`,
       visual: (done: number, help?: VisualHelp) =>
-        done >= 1 || pointing(help, 0) ? (
+        showing(help, 0) ? (
+          <CountOnPlayer a={a} b={b} totalFirst run="once" />
+        ) : showing(help, 1) ? (
+          boxPart(total, c).pic("once")
+        ) : done >= 2 ? (
+          boxPart(total, c).pic("end")
+        ) : done >= 1 || pointing(help, 0) ? (
           <Num n={total} tone="a" splitAt={a} tone2="b" label={done >= 1} />
         ) : (
           <Row>
@@ -525,18 +635,19 @@ function equalSignUnknownLeftProblem(): Problem {
           prompt: "What number goes in the box?",
           hint: `The box can come first. Add ${a} + ${b}.`,
           showMe: `${a} + ${b}: start at ${Math.max(a, b)}. Count on ${Math.min(a, b)}: ${countWords(Math.max(a, b), total)}.`,
-          showMeHoldMs: holdFor(Math.min(a, b)),
+          showMeHoldMs: countOnMs(a, b),
           explain: `${a} + ${b} = ${total}, so ☐ = ${total}.`,
           answer: total,
         },
         {
           kind: "number",
           prompt: `Now ${total} = ${c} + ☐. What number goes in the box?`,
-          hint: `${c} and what make ${total}?`,
-          showMe: `Start at ${c}. Count on to ${total}: ${countWords(c, total)}. That is ${total - c}.`,
-          showMeHoldMs: holdFor(total - c),
+          hint: `What goes with ${c} to make ${total}?`,
+          showMe: boxPart(total, c).showMe,
+          showMeHoldMs: boxPart(total, c).showMeHoldMs,
           explain: `${total} = ${c} + ${total - c}.`,
           answer: total - c,
+          tone: "b",
         },
       ],
       wrapUp: `${total} = ${a} + ${b} = ${c} + ${total - c}.`,
@@ -556,30 +667,44 @@ function equalSignUnknownLeftProblem(): Problem {
     title: "Adding on both sides",
     bucket: "equalSignUnknownLeft",
     story: `${a} + ${b} = ${c} + ☐`,
-    // "Show me" on the box: the other side, split the same total another way.
-    visual: (done: number, help?: VisualHelp) => (
-      <Row>
-        {done >= 1 || pointing(help, 0) ? <Num n={total} tone="a" label={done >= 1} /> : (
-          <>
-            <Num n={a} tone="a" />
-            <Sign>+</Sign>
-            <Num n={b} tone="a" />
-          </>
-        )}
-        <Sign>=</Sign>
-        {done >= 2 || pointing(help, 1) ? <Num n={total} tone="b" splitAt={c} tone2="c" label={done >= 2} /> : <Num n={c} tone="b" />}
-      </Row>
-    ),
+    // "Show me" on the box: start at c on the other side, count on to the first side's total.
+    visual: (done: number, help?: VisualHelp) =>
+      showing(help, 1) || done >= 2 ? (
+        boxPart(total, c).pic(showing(help, 1) ? "once" : "end")
+      ) : showing(help, 0) ? (
+        <CountOnPlayer a={a} b={b} tones={["a", "a"]} run="once" />
+      ) : (
+        <Row>
+          {done >= 1 || pointing(help, 0) ? <Num n={total} tone="a" label={done >= 1} /> : (
+            <>
+              <Num n={a} tone="a" />
+              <Sign>+</Sign>
+              <Num n={b} tone="a" />
+            </>
+          )}
+          <Sign>=</Sign>
+          {pointing(help, 1) ? (
+            <Num n={total} tone="b" splitAt={c} tone2="c" label={false} />
+          ) : (
+            <>
+              <Num n={c} tone="b" />
+              <Sign>+</Sign>
+              <BoxSlot />
+            </>
+          )}
+        </Row>
+      ),
     steps: [
-      { kind: "number", prompt: `Add up the first side: ${a} + ${b} = ?`, hint: `Start at ${Math.max(a, b)}. Count on ${Math.min(a, b)}.`, explain: `${a} + ${b} = ${total}.`, answer: total },
+      { kind: "number", prompt: `Add up the first side: ${a} + ${b} = ?`, hint: `Start at ${Math.max(a, b)}. Count on ${Math.min(a, b)}.`, ...countOnStep(a, b), explain: `${a} + ${b} = ${total}.`, answer: total },
       {
         kind: "number",
         prompt: "What number goes in the box?",
-        hint: `${c} and what make ${total}?`,
-        showMe: `Start at ${c}. Count on to ${total}: ${countWords(c, total)}. That is ${d}.`,
-        showMeHoldMs: holdFor(d),
+        hint: `What goes with ${c} to make ${total}?`,
+        showMe: boxPart(total, c).showMe,
+        showMeHoldMs: boxPart(total, c).showMeHoldMs,
         explain: `${c} + ${d} = ${total}, the same as ${a} + ${b}.`,
         answer: d,
+        tone: "b",
       },
     ],
     wrapUp: `${a} + ${b} = ${c} + ${d}. Both sides are ${total}.`,
@@ -597,31 +722,36 @@ const yesNo = (eq: string, isTrue: boolean, hint: string, explain: string): Step
 
 /**
  * "Is this true?" — the answer (yes/no) is decided first, 50/50, then the
- * equation is built to fit. Every kind but "n = n" has a typed "add it up"
- * step first, so the bucket can't be passed by guessing.
+ * equation is built to fit. Every kind has a typed step first, so the bucket
+ * can't be passed by guessing.
  */
 function trueFalseTrapProblem(): Problem {
   const kind = ["sumRight", "sumLeft", "bothSides", "subtract", "same"][randInt(0, 4)];
-  // "n = n" (1 kind in 5) is always true, so the other kinds are true 3 times in 8: "Yes" is right half the time overall.
-  const isTrue = kind === "same" || Math.random() < 0.375;
+  const isTrue = Math.random() < 0.5;
   const title = "Is it true?";
 
   if (kind === "same") {
-    // Needs no adding at all: the same number on both sides.
+    // C1-12: no adding needed — one number a side, the same half the time.
+    // The first step counts the first side (no numeral shown until it's typed).
     const n = randInt(1, 20);
+    const m = isTrue ? n : nearMiss(n, 1, 20);
     return {
       title,
       bucket: "trueFalseTrap",
-      story: `${n} = ${n}`,
-      visual: () => (
+      story: "Look at both sides.",
+      visual: (done: number) => (
         <Row>
-          <Num n={n} tone="a" />
+          <Num n={n} tone="a" label={done >= 1} />
           <Sign>=</Sign>
-          <Num n={n} tone="b" />
+          <Num n={m} tone="b" label={done >= 1} />
         </Row>
       ),
-      steps: [yesNo(`${n} = ${n}`, true, "Look at both sides. Are they the same?", `${n} is the same as ${n}. It is true.`)],
-      wrapUp: `${n} = ${n} is true. Both sides are ${n}.`,
+      steps: [
+        { kind: "number", prompt: "How many on the first side?", hint: n > 10 ? "Count the first side. Start with the full ten." : "Count the first side.", explain: `The first side is ${n}.`, answer: n, tone: "a" },
+        yesNo(`${n} = ${m}`, isTrue, "Look at both sides. Are they the same?", isTrue ? `${n} is the same as ${m}. It is true.` : `${n} is not ${m}. It is false.`),
+      ],
+      // E2-05: the equation is never the subject of a sentence ("12 = 13 is false" is heard "12 equals 13 is false").
+      wrapUp: isTrue ? `${n} is the same as ${m}. It is true.` : `${n} is not the same as ${m}. It is false.`,
     };
   }
 
@@ -631,13 +761,16 @@ function trueFalseTrapProblem(): Problem {
     const t = a - b;
     const shown = isTrue ? t : nearMiss(t);
     const eq = Math.random() < 0.5 ? `${a} − ${b} = ${shown}` : `${shown} = ${a} − ${b}`;
+    // C1-02: count back only 1–3; otherwise count on from b, or keep the ten.
+    const take = takeAwayHelp(a, b);
     return {
       title,
       bucket: "trueFalseTrap",
       story: eq,
-      visual: (done: number, help?: VisualHelp) => <Num n={a} tone="c" crossFrom={done >= 1 || pointing(help, 0) ? t : undefined} />,
+      visual: (done: number, help?: VisualHelp) =>
+        showing(help, 0) || done >= 1 ? <TakeAwayHelp a={a} b={b} run={showing(help, 0) ? "once" : "end"} /> : pointing(help, 0) ? <TakeAwayHelp a={a} b={b} run="start" /> : <Num n={a} tone="c" />,
       steps: [
-        { kind: "number", prompt: `${a} − ${b} = ?`, hint: `Start at ${a}. Count back ${b}.`, showMe: `Start at ${a}. Count back ${b}: ${countWords(a, t)}.`, showMeHoldMs: holdFor(b), explain: `${a} − ${b} = ${t}.`, answer: t },
+        { kind: "number", prompt: `${a} − ${b} = ?`, hint: take.hint, showMe: take.showMe, showMeHoldMs: takeAwayMs(a, b), explain: `${a} − ${b} = ${t}.`, answer: t },
         yesNo(eq, isTrue, "Look at both sides. Are they the same?", isTrue ? `${a} − ${b} = ${t}. Both sides are ${t}. It is true.` : `${a} − ${b} = ${t}, not ${shown}. It is false.`),
       ],
       wrapUp: `${a} − ${b} = ${t}.`,
@@ -659,28 +792,34 @@ function trueFalseTrapProblem(): Problem {
       title,
       bucket: "trueFalseTrap",
       story: eq,
-      visual: (done: number, help?: VisualHelp) => (
-        <Row>
-          {done >= 1 || pointing(help, 0) ? <Num n={t} tone="a" label={done >= 1} /> : <Num n={a} tone="a" />}
-          {!(done >= 1 || pointing(help, 0)) && (
-            <>
-              <Sign>+</Sign>
-              <Num n={b} tone="a" />
-            </>
-          )}
-          <Sign>=</Sign>
-          {done >= 2 || pointing(help, 1) ? <Num n={otherTotal} tone="b" label={done >= 2} /> : <Num n={c} tone="b" />}
-          {!(done >= 2 || pointing(help, 1)) && (
-            <>
-              <Sign>+</Sign>
-              <Num n={d} tone="b" />
-            </>
-          )}
-        </Row>
-      ),
+      // Show me on each side's sum: that side joins, counting on from the bigger (C1-03).
+      visual: (done: number, help?: VisualHelp) =>
+        showing(help, 0) ? (
+          <CountOnPlayer a={a} b={b} tones={["a", "a"]} run="once" />
+        ) : showing(help, 1) ? (
+          <CountOnPlayer a={c} b={d} tones={["b", "b"]} run="once" />
+        ) : (
+          <Row>
+            {done >= 1 || pointing(help, 0) ? <Num n={t} tone="a" label={done >= 1} /> : <Num n={a} tone="a" />}
+            {!(done >= 1 || pointing(help, 0)) && (
+              <>
+                <Sign>+</Sign>
+                <Num n={b} tone="a" />
+              </>
+            )}
+            <Sign>=</Sign>
+            {done >= 2 || pointing(help, 1) ? <Num n={otherTotal} tone="b" label={done >= 2} /> : <Num n={c} tone="b" />}
+            {!(done >= 2 || pointing(help, 1)) && (
+              <>
+                <Sign>+</Sign>
+                <Num n={d} tone="b" />
+              </>
+            )}
+          </Row>
+        ),
       steps: [
-        { kind: "number", prompt: `Add up the first side: ${a} + ${b} = ?`, hint: `Start at ${Math.max(a, b)}. Count on ${Math.min(a, b)}.`, explain: `${a} + ${b} = ${t}.`, answer: t },
-        { kind: "number", prompt: `Add up the other side: ${c} + ${d} = ?`, hint: `Start at ${Math.max(c, d)}. Count on ${Math.min(c, d)}.`, explain: `${c} + ${d} = ${otherTotal}.`, answer: otherTotal },
+        { kind: "number", prompt: `Add up the first side: ${a} + ${b} = ?`, hint: `Start at ${Math.max(a, b)}. Count on ${Math.min(a, b)}.`, ...countOnStep(a, b), explain: `${a} + ${b} = ${t}.`, answer: t },
+        { kind: "number", prompt: `Add up the other side: ${c} + ${d} = ?`, hint: `Start at ${Math.max(c, d)}. Count on ${Math.min(c, d)}.`, ...countOnStep(c, d), explain: `${c} + ${d} = ${otherTotal}.`, answer: otherTotal },
         yesNo(eq, isTrue, "Do both sides match?", isTrue ? `Both sides are ${t}. It is true.` : `${t} and ${otherTotal} are not the same. It is false.`),
       ],
       wrapUp: isTrue ? `${eq}. Both sides are ${t}.` : `${a} + ${b} = ${t}. ${c} + ${d} = ${otherTotal}. Not the same.`,
@@ -695,8 +834,10 @@ function trueFalseTrapProblem(): Problem {
     bucket: "trueFalseTrap",
     story: eq,
     visual: (done: number, help?: VisualHelp) =>
-      done >= 1 || pointing(help, 0) ? (
-        <Num n={t} tone="a" splitAt={a} tone2="b" label={done >= 1} />
+      showing(help, 0) || done >= 1 ? (
+        <CountOnPlayer a={a} b={b} run={showing(help, 0) ? "once" : "end"} />
+      ) : pointing(help, 0) ? (
+        <Num n={t} tone="a" splitAt={a} tone2="b" label={false} />
       ) : (
         <Row>
           <Num n={a} tone="a" />
@@ -709,12 +850,11 @@ function trueFalseTrapProblem(): Problem {
         kind: "number",
         prompt: `${a} + ${b} = ?`,
         hint: `Start at ${Math.max(a, b)}. Count on ${Math.min(a, b)}.`,
-        showMe: `Start at ${Math.max(a, b)}. Count on ${Math.min(a, b)}: ${countWords(Math.max(a, b), t)}.`,
-        showMeHoldMs: holdFor(Math.min(a, b)),
+        ...countOnStep(a, b),
         explain: `${a} + ${b} = ${t}.`,
         answer: t,
       },
-      yesNo(eq, isTrue, kind === "sumLeft" ? "The total can come first. Do both sides match?" : "Add it up. Is it really true?", isTrue ? `${a} + ${b} = ${t}. It is true.` : `${a} + ${b} = ${t}, not ${shown}. It is false.`),
+      yesNo(eq, isTrue, kind === "sumLeft" ? "The total can come first. Do both sides match?" : "Add it up. Are both sides the same?", isTrue ? `${a} + ${b} = ${t}. It is true.` : `${a} + ${b} = ${t}, not ${shown}. It is false.`),
     ],
     wrapUp: `${a} + ${b} = ${t}.`,
   };
@@ -735,22 +875,33 @@ function findUnknownNonFinalProblem(): Problem {
     const unknown = randInt(1, Math.min(9, 20 - known));
     const c = known + unknown;
     const story = shape === "addSecond" ? `${known} + ☐ = ${c}` : `☐ + ${known} = ${c}`;
+    // C2-01: count on from the known number when that is the shorter count, otherwise take it away from the total.
+    const bp = boxPart(c, known);
     return {
       title,
       bucket: "findUnknownNonFinal",
       story,
       // Before help: the total, all one color. Stuck on the box: the known part and the rest.
-      visual: (done: number, help?: VisualHelp) => (done >= 2 || pointing(help, 1) ? <Num n={c} tone="a" splitAt={known} tone2="c" /> : <Num n={c} tone="a" />),
+      // Show me: count on from the known number, or take it away, the shorter way (C1-03, C2-01).
+      visual: (done: number, help?: VisualHelp) =>
+        showing(help, 1) || done >= 2 ? (
+          bp.pic(showing(help, 1) ? "once" : "end")
+        ) : pointing(help, 1) ? (
+          <Num n={c} tone="a" splitAt={known} tone2="c" />
+        ) : (
+          <Num n={c} tone="a" />
+        ),
       steps: [
         partStep(ADD_PARTS, shape === "addSecond" ? 1 : 0, "Where is the box?"),
         {
           kind: "number",
           prompt: "What number goes in the box?",
-          hint: `Count on from ${known} to ${c}.`,
-          showMe: `Start at ${known}. Count on to ${c}: ${countWords(known, c)}. That is ${unknown}.`,
-          showMeHoldMs: holdFor(unknown),
+          hint: bp.hint,
+          showMe: bp.showMe,
+          showMeHoldMs: bp.showMeHoldMs,
           explain: shape === "addSecond" ? `${known} + ${unknown} = ${c}.` : `${unknown} + ${known} = ${c}.`,
           answer: unknown,
+          tone: "b",
         },
       ],
       wrapUp: shape === "addSecond" ? `${known} + ${unknown} = ${c}.` : `${unknown} + ${known} = ${c}.`,
@@ -761,19 +912,33 @@ function findUnknownNonFinalProblem(): Problem {
     const a = randInt(5, 19);
     const unknown = randInt(1, Math.min(9, a));
     const c = a - unknown;
+    // C1-02: 1–3 taken away → count back to c; 0 left (a − ☐ = 0): take them all away, nothing to count.
+    // More (C2-01): start at c and count on to a when that is the shorter count, otherwise take c away from a.
+    const back = unknown <= 3 || c === 0;
+    const bp = boxPart(a, c, "takeBox");
     return {
       title,
       bucket: "findUnknownNonFinal",
       story: `${a} − ☐ = ${c}`,
-      visual: (done: number, help?: VisualHelp) => <Num n={a} tone="c" crossFrom={done >= 2 || pointing(help, 1) ? c : undefined} />,
+      visual: (done: number, help?: VisualHelp) =>
+        showing(help, 1) || done >= 2 ? (
+          back ? <TakeAwayHelp a={a} b={unknown} run={showing(help, 1) ? "once" : "end"} /> : bp.pic(showing(help, 1) ? "once" : "end")
+        ) : (
+          <Num n={a} tone="c" crossFrom={pointing(help, 1) ? c : undefined} />
+        ),
       steps: [
         partStep(TAKE_PARTS, 1, "Where is the box?"),
         {
           kind: "number",
           prompt: "What number goes in the box?",
-          hint: "The box is the number you take away.",
-          showMe: `Start at ${a}. Count back to ${c}: ${countWords(a, c)}. That is ${unknown}.`,
-          showMeHoldMs: holdFor(unknown),
+          hint: back ? "The box is the number you take away." : bp.hint,
+          showMe:
+            c === 0 && unknown > 3
+              ? `Take away all ${a}. 0 are left. The box is ${unknown}.`
+              : back
+                ? `Start at ${a}. Count back to ${c}: ${countWords(a, c)}. That is ${unknown}.`
+                : bp.showMe,
+          showMeHoldMs: back ? takeAwayMs(a, unknown) : bp.showMeHoldMs,
           explain: `${a} − ${unknown} = ${c}.`,
           answer: unknown,
         },
@@ -790,7 +955,15 @@ function findUnknownNonFinalProblem(): Problem {
       title,
       bucket: "findUnknownNonFinal",
       story: `☐ − ${b} = ${c}`,
-      visual: (done: number, help?: VisualHelp) => (done >= 2 || pointing(help, 1) ? <Num n={unknown} tone="a" splitAt={c} tone2="c" label={done >= 2} /> : <Num n={c} tone="a" />),
+      // Show me: add back — the bigger drops in, the other counts on (C1-03).
+      visual: (done: number, help?: VisualHelp) =>
+        showing(help, 1) || done >= 2 ? (
+          <CountOnPlayer a={c} b={b} run={showing(help, 1) ? "once" : "end"} />
+        ) : pointing(help, 1) ? (
+          <Num n={unknown} tone="a" splitAt={c} tone2="c" label={false} />
+        ) : (
+          <Num n={c} tone="a" />
+        ),
       steps: [
         partStep(TAKE_PARTS, 0, "Where is the box?"),
         {
@@ -798,7 +971,7 @@ function findUnknownNonFinalProblem(): Problem {
           prompt: "What number goes in the box?",
           hint: `${b} went away. Add ${b === 1 ? "it" : "them"} back to ${c}.`,
           showMe: `${c} ${c === 1 ? "is" : "are"} left. Add back the ${b}: ${c} + ${b} = ${unknown}.`,
-          showMeHoldMs: 3000,
+          showMeHoldMs: countOnMs(c, b),
           explain: `${unknown} − ${b} = ${c}.`,
           answer: unknown,
         },
@@ -815,8 +988,10 @@ function findUnknownNonFinalProblem(): Problem {
     bucket: "findUnknownNonFinal",
     story: `${a} + ${b} = ☐`,
     visual: (done: number, help?: VisualHelp) =>
-      done >= 2 || pointing(help, 1) ? (
-        <Num n={total} tone="a" splitAt={a} tone2="b" label={done >= 2} />
+      showing(help, 1) || done >= 2 ? (
+        <CountOnPlayer a={a} b={b} run={showing(help, 1) ? "once" : "end"} />
+      ) : pointing(help, 1) ? (
+        <Num n={total} tone="a" splitAt={a} tone2="b" label={false} />
       ) : (
         <Row>
           <Num n={a} tone="a" />
@@ -830,8 +1005,7 @@ function findUnknownNonFinalProblem(): Problem {
         kind: "number",
         prompt: "What number goes in the box?",
         hint: `Start at ${Math.max(a, b)}. Count on ${Math.min(a, b)}.`,
-        showMe: `Start at ${Math.max(a, b)}. Count on ${Math.min(a, b)}: ${countWords(Math.max(a, b), total)}.`,
-        showMeHoldMs: holdFor(Math.min(a, b)),
+        ...countOnStep(a, b),
         explain: `${a} + ${b} = ${total}.`,
         answer: total,
       },
@@ -854,7 +1028,7 @@ export const equalSignAndEquations: Unit = {
   standard: "1.OA.7, 1.OA.8",
   keyIdea: (
     <>
-      <p>= means the same as. Both sides have the same amount.</p>
+      <p>= means the same as. Both sides are the same.</p>
       <p>The missing number can be anywhere.</p>
     </>
   ),

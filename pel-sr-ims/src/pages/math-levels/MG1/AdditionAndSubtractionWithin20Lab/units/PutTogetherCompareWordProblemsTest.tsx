@@ -1,5 +1,6 @@
 import { CompareRows, TenFrameGroup } from "../diagrams";
 import { randInt, pick } from "../../../shared/lib/math";
+import { extrasWord } from "../logic";
 import { choice, numberBlank, sentence, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 
@@ -15,7 +16,13 @@ import type { Unit } from "../../../shared/units/types";
 const ITEM_CONTEXTS = [
   { person: "Nora", item: "beads", one: "bead", partA: "glass", partB: "wood" },
   { person: "Owen", item: "blocks", one: "block", partA: "big", partB: "small" },
-  { person: "Priya", item: "ribbons", one: "ribbon", partA: "striped", partB: "plain" },
+  { person: "Priya", item: "ribbons", one: "ribbon", partA: "striped", partB: "dotted" },
+];
+/** The both-parts cluster's own pool: its first question now has the same wording as
+ *  ptaAddendNumberQuestion (E1-04), so they must never come out identical in one sitting. */
+const CLUSTER_CONTEXTS = [
+  { person: "Leo", item: "rocks", one: "rock", partA: "big", partB: "small" },
+  { person: "Ruby", item: "cups", one: "cup", partA: "tall", partB: "short" },
 ];
 
 const COMPARE_CONTEXTS = [
@@ -92,7 +99,7 @@ export const ptaAddendNumberQuestion = (): TestQuestion[] => {
 /** Both parts missing: a 2-question cluster sharing one total — two
  *  different ways to split it, each typed (no fixed "more than one way" pick). */
 export const ptaBothAddendsCluster = (): TestQuestion[] => {
-  const ctx = pick(ITEM_CONTEXTS);
+  const ctx = pick(CLUSTER_CONTEXTS);
   const total = randInt(5, 12);
   const g1 = randInt(1, total - 1);
   let g2 = randInt(1, total - 1);
@@ -102,8 +109,9 @@ export const ptaBothAddendsCluster = (): TestQuestion[] => {
     difficulty: "medium",
     step: {
       kind: "number",
-      prompt: `${ctx.person} has ${total} ${ctx.item}. Some are ${ctx.partA}. Some are ${ctx.partB}. ${now ? "Now " : ""}${g} ${isAre(g)} ${ctx.partA}. How many are ${ctx.partB}?`,
-      hint: `Start with ${total}. Take away ${g}.`,
+      // E1-04: one short story, then the question (the CFU Q2/Q3 wording).
+      prompt: now ? `Now ${g} ${isAre(g)} ${ctx.partA}. How many are ${ctx.partB}?` : `${ctx.person} has ${total} ${ctx.item}. ${g} ${isAre(g)} ${ctx.partA}. The rest are ${ctx.partB}. How many are ${ctx.partB}?`,
+      hint: `Start at ${total}. Take away ${g}.`,
       explain: `${total} − ${g} = ${total - g}.`,
       answer: total - g,
     },
@@ -121,7 +129,7 @@ export const compareDiffMoreNumberQuestion = (): TestQuestion[] => {
       step: {
         kind: "number",
         prompt: `${ctx.a} has ${count(big, ctx)}. ${ctx.b} has ${count(small, ctx)}. How many more ${ctx.item} does ${ctx.a} have than ${ctx.b}?`,
-        hint: "Line them up. Count the extras.",
+        hint: "Match them up. Count the extras.",
         explain: `${big} − ${small} = ${diff}.`,
         answer: diff,
       },
@@ -208,7 +216,8 @@ export const compareSmallerUnknownNumberQuestion = (): TestQuestion[] => {
       step: {
         kind: "number",
         prompt: `${ctx.a} has ${count(base, ctx)}. ${ctx.b} has ${diff} fewer than ${ctx.a}. How many ${ctx.item} does ${ctx.b} have?`,
-        hint: `"Fewer" means ${ctx.b} has less.`,
+        // C2-02: the Practice hint for this story (the Explore's "Fewer than": count the extras, match up the rest).
+        hint: `Count ${diff} ${extrasWord(diff)}. Match up the rest.`,
         explain: `${base} − ${diff} = ${smallerAmount}.`,
         answer: smallerAmount,
       },
@@ -227,8 +236,8 @@ export const moreFewerSameGapQuestion = (): TestQuestion[] => {
       difficulty: "hard",
       step: sentence(
         {
-          prompt: `${ctx.a} has ${count(big, ctx)}. ${ctx.b} has ${count(small, ctx)}. Fill in both boxes.`,
-          hint: "Line them up. Count the extras.",
+          prompt: `${ctx.a} has ${count(big, ctx)}. ${ctx.b} has ${count(small, ctx)}. Type both numbers.`,
+          hint: "Match them up. Count the extras.",
           explain: `Both are ${diff}. It is the same gap.`,
         },
         `${ctx.a} has `,

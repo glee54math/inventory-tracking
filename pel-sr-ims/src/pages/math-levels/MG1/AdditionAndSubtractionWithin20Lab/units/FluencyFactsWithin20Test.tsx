@@ -1,5 +1,5 @@
 import { TenFrameGroup } from "../diagrams";
-import { makeTenBreakdown } from "../logic";
+import { makeTenBreakdown, takeAwayHelp } from "../logic";
 import { randInt, shuffle } from "../../../shared/lib/math";
 import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
@@ -32,7 +32,12 @@ function makeTenTriple(): [number, number, number] {
     x = randInt(1, 9);
     z = randInt(1, 9);
   } while (x === 5 || z === x || z === 10 - x);
-  return shuffle([x, 10 - x, z]) as [number, number, number];
+  // The pair is never the first two (user rule 2026-11-28), so adding left to right is never the make-10 move.
+  let nums: [number, number, number];
+  do {
+    nums = shuffle([x, 10 - x, z]) as [number, number, number];
+  } while (nums[0] + nums[1] === 10);
+  return nums;
 }
 
 /** Within 10, the bigger number written first (its own pool: within10PictureNumberQuestion writes the smaller first). */
@@ -61,7 +66,8 @@ export const factsWithin10SubNumberQuestion = (): TestQuestion[] => {
     {
       visual: null,
       difficulty: "easy",
-      step: { kind: "number", prompt: `What is ${total} − ${sub}?`, hint: "Count back.", explain: `${total} − ${sub} = ${result}.`, answer: result },
+      // C1-02: count back only 1–3; otherwise start at the number taken away and count on.
+      step: { kind: "number", prompt: `What is ${total} − ${sub}?`, hint: takeAwayHelp(total, sub).hint, explain: `${total} − ${sub} = ${result}.`, answer: result },
     },
   ];
 };
@@ -85,14 +91,14 @@ export const factsWithin20AddNumberQuestion = (): TestQuestion[] => {
   ];
 };
 
-/** Subtraction that crosses 10 (C2-06: the same facts Practice adds to solve). */
+/** Subtraction that crosses 10 (C2-06: the same facts Practice adds to solve; C2-01: counting on is the shorter count). */
 export const factsWithin20SubNumberQuestion = (): TestQuestion[] => {
   let start = 0;
   let sub = 0;
   do {
     start = randInt(11, 18);
     sub = randInt(2, 9);
-  } while (sub <= start % 10);
+  } while (sub <= start % 10 || sub < start - sub);
   const result = start - sub;
   return [
     {
@@ -146,7 +152,7 @@ export const threeAddendSumNumberQuestion = (): TestQuestion[] => {
   let nums: [number, number, number];
   do {
     nums = [randInt(1, 9), randInt(1, 9), randInt(1, 9)];
-  } while (nums[0] + nums[1] + nums[2] > 20);
+  } while (nums[0] + nums[1] + nums[2] > 20 || nums[0] + nums[1] === 10); // pair never the first two
   const total = nums[0] + nums[1] + nums[2];
   const pair = makeTenPair(nums);
   return [
@@ -202,8 +208,9 @@ export const within10PictureNumberQuestion = (): TestQuestion[] => {
     {
       visual: (
         <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
-          <TenFrameGroup value={a} tone="b" />
-          <TenFrameGroup value={b} tone="a" />
+          {/* By position, like Explore and Practice (u456 C1-08): first green, second orange. */}
+          <TenFrameGroup value={a} tone="a" />
+          <TenFrameGroup value={b} tone="b" />
         </div>
       ),
       difficulty: "easy",
@@ -224,7 +231,7 @@ export const makeTenSpeedNumberQuestion = (): TestQuestion[] => {
     {
       visual: null,
       difficulty: "hard",
-      step: { kind: "number", prompt: `Make a ten. What is ${x} + ${y}?`, hint: `Keep ${nearTen} whole. Fill the ten first.`, explain: `${nearTen} + ${gap} = 10. 10 + ${other - gap} = ${sum}.`, answer: sum },
+      step: { kind: "number", prompt: `Make 10. What is ${x} + ${y}?`, hint: `Keep ${nearTen} whole. Fill the ten first.`, explain: `${nearTen} + ${gap} = 10. 10 + ${other - gap} = ${sum}.`, answer: sum },
     },
   ];
 };

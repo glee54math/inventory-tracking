@@ -15,6 +15,8 @@ import { bagItems, debtItem, useRetryDebts, type BagItem, type RetryDebt } from 
 import { shuffle } from "../shared/lib/math";
 import { MASTERY_GOAL, isMastered as sharedIsMastered, starCount as sharedStarCount, useModuleProgress, type UnitProgress, type StarOutcome } from "../../../hooks/useModuleProgress";
 import { useStudentContext } from "../../../components/student_portal/StudentContext";
+import { useTryMeButtons } from "./AdditionAndSubtractionWithin20Lab/tryMe";
+import { PlayShowOnRight } from "../shared/components/KCheck";
 
 const MODULE_ID = "MG1_AdditionAndSubtractionWithin20Lab";
 // Synthetic progress key for the cross-unit module test — not a real unit id,
@@ -162,6 +164,9 @@ function UnitView({
 }) {
   const [tab, setTab] = useState<"explore" | "practice" | "test">("explore");
   const tabsRef = useRef<HTMLDivElement>(null);
+  // "Try me" Explore buttons: raised look + one soft glow on the next untried button (user request 2026-11-28).
+  const exploreRef = useRef<HTMLDivElement>(null);
+  useTryMeButtons(exploreRef, `${unit.id}-${tab}`);
   // A retry owed from an earlier visit reopens in the mode it was owed in.
   const [typeIdx, setTypeIdx] = useState<number | "mix">(() => (debt ? (debt.mix ? "mix" : debt.type) : "mix"));
   const [seed, setSeed] = useState(0);
@@ -290,9 +295,12 @@ function UnitView({
       </div>
 
       {tab === "explore" && (
-        <div className="panel" role="tabpanel">
+        <div className="panel as20-explore" role="tabpanel">
           <ReadAllButton />
-          {introSatisfied && !cfuJustPassed ? <unit.Explore /> : <unit.Explore onIntroDone={handleIntroDone} />}
+          {/* A right CFU answer also plays its "show it" picture once (user request 2026-11-28). */}
+          <PlayShowOnRight.Provider value>
+            <div ref={exploreRef}>{introSatisfied && !cfuJustPassed ? <unit.Explore /> : <unit.Explore onIntroDone={handleIntroDone} />}</div>
+          </PlayShowOnRight.Provider>
           <div className="panel-foot" data-readaloud-part>
             {introSatisfied ? (
               <button className="btn primary" onClick={openPractice}>
@@ -308,7 +316,7 @@ function UnitView({
       )}
 
       {tab === "practice" && (
-        <div className="panel" role="tabpanel">
+        <div className="panel as20-practice" role="tabpanel">
           <ReadAllButton />
           <div className="practice-bar">
             <Segmented
@@ -457,7 +465,7 @@ function AdditionAndSubtractionWithin20Lab() {
                 }}
                 onBlur={() => setConfirmReset(false)}
               >
-                {confirmReset ? "Click again to clear all stars" : "Reset progress"}
+                {confirmReset ? "Tap again to clear all stars" : "Reset progress"}
               </button>
             </nav>
             <main className="main">

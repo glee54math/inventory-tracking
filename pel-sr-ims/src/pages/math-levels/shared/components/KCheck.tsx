@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { numberPadProps, useEarlyLearner } from "../engine/audience";
 import { InlineNumberPad } from "./NumberPad";
 import { ReadAloud } from "../tts/ReadAloud";
@@ -14,6 +14,59 @@ import { StuckBox, useCfuPointers, type ExploreTarget } from "./CfuPointers";
 // (shared useCfuPointers + StuckBox; the Explore spot stays lit until the
 // answer is right), and "show it" moves to the 3rd wrong try. Without `look`
 // a question behaves exactly as before (MK1-MK4).
+
+/**
+ * Opt-in: a RIGHT answer also plays the question's "show it" picture once
+ * (PickCheck: `showPicture`; TypeCheck: `picture("show")`), and the next
+ * question waits until that picture has stopped changing, so it isn't
+ * scrolled away mid-play. A lucky guess still sees the idea happen. Skipped
+ * when the student already watched "show it" on this question. Off by
+ * default, so other labs are unchanged.
+ * Source: user request 2026-11-28 (MG1 Unit 1 CFU). Scope: MG1 for now.
+ */
+export const PlayShowOnRight = createContext(false);
+
+/** The picture counts as finished once it hasn't changed for this long (longer than any 0.6× step). */
+const SETTLE_QUIET_MS = 2200;
+const SETTLE_MAX_MS = 15000;
+
+/** Call `onComplete` once `done` — right away, or (when `wait`) once the picture in `boxRef` stops changing. */
+function useCompleteWhenSettled(done: boolean, wait: boolean, boxRef: RefObject<HTMLElement | null>, onComplete?: () => void) {
+  const cb = useRef(onComplete);
+  cb.current = onComplete;
+  const waitRef = useRef(wait);
+  waitRef.current = wait;
+  useEffect(() => {
+    if (!done) return;
+    const el = boxRef.current;
+    if (!waitRef.current || !el || typeof MutationObserver === "undefined") {
+      cb.current?.();
+      return;
+    }
+    let fired = false;
+    let quiet = 0;
+    const fire = () => {
+      if (fired) return;
+      fired = true;
+      mo.disconnect();
+      window.clearTimeout(quiet);
+      window.clearTimeout(max);
+      cb.current?.();
+    };
+    const mo = new MutationObserver(() => {
+      window.clearTimeout(quiet);
+      quiet = window.setTimeout(fire, SETTLE_QUIET_MS);
+    });
+    mo.observe(el, { subtree: true, childList: true, attributes: true, characterData: true });
+    quiet = window.setTimeout(fire, SETTLE_QUIET_MS);
+    const max = window.setTimeout(fire, SETTLE_MAX_MS);
+    return () => {
+      mo.disconnect();
+      window.clearTimeout(quiet);
+      window.clearTimeout(max);
+    };
+  }, [done, boxRef]);
+}
 
 /** Wrong tries before "show it" (the worked picture): 2, or 3 when the question has a "Look here" pointer. */
 const showAfter = (look?: ExploreTarget) => (look ? 3 : 2);
@@ -57,9 +110,10 @@ export function Reveal({ children }: { children: ReactNode }) {
 }
 
 /** The picture, with practice's "look here" ring after a wrong try. */
-export function PictureBox({ ring, ringKey, children }: { ring: boolean; ringKey: number; children: ReactNode }) {
+export function PictureBox({ ring, ringKey, children, boxRef }: { ring: boolean; ringKey: number; children: ReactNode; boxRef?: RefObject<HTMLDivElement | null> }) {
   return (
     <div
+      ref={boxRef}
       style={{
         position: "relative",
         width: "100%",
@@ -147,12 +201,13 @@ export function PickCheck({
   const wrong = (firstWrong !== null ? 1 : 0) + picked.filter((p) => p !== q.answer).length;
   const last = picked[picked.length - 1];
   const ptr = useCfuPointers(look ? [{ key: "q", to: look }] : [], { done, early: true });
+  const playOnRight = useContext(PlayShowOnRight);
+  const sawShow = wrong >= showAfter(look);
+  const replay = done && playOnRight && !sawShow;
+  const boxRef = useRef<HTMLDivElement>(null);
+  useCompleteWhenSettled(done, replay, boxRef, onComplete);
 
-  useEffect(() => {
-    if (done) onComplete?.();
-  }, [done, onComplete]);
-
-  const showing = !done && wrong >= showAfter(look);
+  const showing = !done && sawShow;
   // Right after the swap, the first question's reason is said, then the twin question.
   const feedback = done ? q.praise : showing ? q.showText : last ? q.why[last] : onTwin && firstWrong ? why[firstWrong] : null;
   // With a "Look here" pointer (and so on the twin), a tried button stays live and
@@ -165,9 +220,9 @@ export function PickCheck({
   return (
     <div className="align-stack-wrap" style={card}>
       {head}
-      {(showing || q.picture) && (
-        <PictureBox ring={(!!last || onTwin) && !done} ringKey={picked.length + (firstWrong !== null ? 1 : 0)}>
-          {showing ? q.showPicture : q.picture}
+      {(showing || replay || q.picture) && (
+        <PictureBox boxRef={boxRef} ring={(!!last || onTwin) && !done} ringKey={picked.length + (firstWrong !== null ? 1 : 0)}>
+          {showing || (done && playOnRight && sawShow) || replay ? q.showPicture : q.picture}
         </PictureBox>
       )}
       <div
@@ -273,10 +328,10 @@ export function TypeCheck({
   const [last, setLast] = useState<number | null>(null);
   const [done, setDone] = useState(false);
   const ptr = useCfuPointers(look ? [{ key: "q", to: look }] : [], { done, early: true });
-
-  useEffect(() => {
-    if (done) onComplete?.();
-  }, [done, onComplete]);
+  const playOnRight = useContext(PlayShowOnRight);
+  const replay = done && playOnRight && wrong < showAfter(look);
+  const boxRef = useRef<HTMLDivElement>(null);
+  useCompleteWhenSettled(done, replay, boxRef, onComplete);
 
   const check = () => {
     if (value.trim() === "") return;
@@ -296,8 +351,8 @@ export function TypeCheck({
   return (
     <div className="align-stack-wrap" style={card}>
       <QuestionHead n={n}>{prompt}</QuestionHead>
-      <PictureBox ring={wrong > 0 && !done} ringKey={wrong}>
-        {picture(mode)}
+      <PictureBox boxRef={boxRef} ring={wrong > 0 && !done} ringKey={wrong}>
+        {picture(replay ? "show" : mode)}
       </PictureBox>
       <div className="control-row" style={{ alignItems: "center", gap: 8 }}>
         {done ? (

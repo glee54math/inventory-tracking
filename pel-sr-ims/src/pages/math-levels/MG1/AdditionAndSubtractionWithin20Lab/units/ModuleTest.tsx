@@ -1,11 +1,11 @@
 import { moduleStars } from "../../../shared/engine/moduleStars";
 import type { Unit } from "../../../shared/units/types";
-import { countOnLargerNumberQuestion, countOnSmallFirstChoiceQuestion, countBackSimpleNumberQuestion, countBackHowManyTimesChoiceQuestion, countBackCrossNumberQuestion } from "./CountingOnAndBackTest";
+import { countOnLargerNumberQuestion, countOnSmallFirstChoiceQuestion, countOnSmallFirstNumberQuestion, countBackHowManyTimesChoiceQuestion, countBackCrossNumberQuestion } from "./CountingOnAndBackTest";
 import { gapToTenQuestion, makeTenNearTenNumberQuestion, wrongAddendChoiceQuestion, subtractBridgeNumberQuestion, equivalentSumNumberQuestion } from "./MakingTenAndDecomposingTest";
 import { addToResultNumberQuestion, changeUnknownRoleChoiceQuestion, addToStartKeywordTrapChoiceQuestion, takeFromResultNumberQuestion, takeFromChangeNumberQuestion } from "./AddToTakeFromWordProblemsTest";
-import { ptaTotalNumberQuestion, ptaAddendNumberQuestion, compareDiffMoreNumberQuestion, compareDiffFewerDirectionChoiceQuestion, compareBiggerUnknownNumberQuestion } from "./PutTogetherCompareWordProblemsTest";
-import { factsWithin10AddNumberQuestion, factsWithin20AddNumberQuestion, threeAddendGroupingChoiceQuestion, threeAddendSumNumberQuestion, orderDoesNotMatterQuestion } from "./FluencyFactsWithin20Test";
-import { equalSignMeaningChoiceQuestion, unknownOnLeftNumberQuestion, backwardsEquationTrueFalseQuestion, trivialTrueFalseQuestion, findUnknownSecondAddendNumberQuestion } from "./EqualSignAndEquationsTest";
+import { ptaTotalNumberQuestion, ptaAddendNumberQuestion, compareDiffMoreNumberQuestion, compareDiffFewerDirectionChoiceQuestion, compareSmallerUnknownNumberQuestion } from "./PutTogetherCompareWordProblemsTest";
+import { factsWithin20SubNumberQuestion, factsWithin20AddNumberQuestion, threeAddendGroupingChoiceQuestion, threeAddendSumNumberQuestion, orderDoesNotMatterQuestion } from "./FluencyFactsWithin20Test";
+import { sameBothSidesPictureQuestion, unknownOnLeftNumberQuestion, backwardsEquationTrueFalseQuestion, trivialTrueFalseQuestion, findUnknownSecondAddendNumberQuestion } from "./EqualSignAndEquationsTest";
 
 // ---------- cumulative end-of-module test: Addition and Subtraction Within 20 ----------
 // 30 questions, 5 drawn from each of the 6 units' own *Test.tsx question
@@ -25,7 +25,8 @@ export const moduleTest: NonNullable<Unit["test"]> = {
     // Counting On and Counting Back
     countOnLargerNumberQuestion,
     countOnSmallFirstChoiceQuestion,
-    countBackSimpleNumberQuestion,
+    // all6 C1-12: a typed small-number-first sum (count back is still asked twice).
+    countOnSmallFirstNumberQuestion,
     countBackHowManyTimesChoiceQuestion,
     countBackCrossNumberQuestion,
     // Making Ten
@@ -46,15 +47,17 @@ export const moduleTest: NonNullable<Unit["test"]> = {
     ptaAddendNumberQuestion,
     compareDiffMoreNumberQuestion,
     compareDiffFewerDirectionChoiceQuestion,
-    compareBiggerUnknownNumberQuestion,
+    // all6 C1-12: the "fewer" (smaller unknown) typed compare.
+    compareSmallerUnknownNumberQuestion,
     // Fast Facts to 20
-    factsWithin10AddNumberQuestion,
+    // all6 C1-12: a take-away fact (adding is still asked by factsWithin20AddNumberQuestion).
+    factsWithin20SubNumberQuestion,
     factsWithin20AddNumberQuestion,
     threeAddendGroupingChoiceQuestion,
     threeAddendSumNumberQuestion,
     orderDoesNotMatterQuestion,
     // Equal Sign and Number Sentences
-    equalSignMeaningChoiceQuestion,
+    sameBothSidesPictureQuestion,
     unknownOnLeftNumberQuestion,
     backwardsEquationTrueFalseQuestion,
     trivialTrueFalseQuestion,
