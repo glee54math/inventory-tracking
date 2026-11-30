@@ -287,11 +287,66 @@ export function PickCheck({
 /** What a TypeCheck / PickCheck picture should show right now. */
 export type CheckMode = "ask" | "wrong" | "show" | "done";
 
+/** One follow-up step of a TypeCheck (`then`): the same fields as the first question. */
+export interface TypeStep {
+  prompt: ReactNode;
+  answer: number;
+  /** The picture while this step is asked (modes as for the first question). Omit to keep the last one. */
+  picture?: (mode: CheckMode) => ReactNode;
+  tone?: Tone;
+  nudge: string;
+  why?: Record<number, string>;
+  showText: string;
+  praise: string;
+}
+
+/** The typing box (number pad for early learners, else a Check button). */
+function TypeBox({ tone, onCheck }: { tone: Tone; onCheck: (v: number) => void }) {
+  const early = useEarlyLearner();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [value, setValue] = useState("");
+  const check = () => {
+    if (value.trim() === "") return;
+    onCheck(Number(value));
+    setValue("");
+  };
+  return (
+    <>
+      <div className="control-row" style={{ alignItems: "center", gap: 8 }}>
+        <input
+          ref={inputRef}
+          className={`answer q${tone}`}
+          inputMode="numeric"
+          {...numberPadProps(early, "inline")}
+          autoComplete="off"
+          aria-label="Your answer"
+          value={value}
+          maxLength={3}
+          onChange={(e) => /^\d{0,3}$/.test(e.target.value) && setValue(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && check()}
+        />
+      </div>
+      {early && <InlineNumberPad inputRef={inputRef} />}
+      {!early && (
+        <button className="btn primary" type="button" disabled={value === ""} onClick={check}>
+          Check
+        </button>
+      )}
+    </>
+  );
+}
+
 /**
  * Type one number (on the number pad) about a picture. `picture` is drawn
  * for the current mode: "ask" at first, "wrong" after one wrong try (point
  * at what to look at), "show" after two (show it happening), "done" once
  * answered. `why` gives a short reason for a specific wrong number.
+ *
+ * `then` (user request 2026-11-30, MG2 Unit 7; all labs): when the question
+ * asks only one part of a problem, the rest of the problem follows as typed
+ * steps, one at a time, in a column on the RIGHT of the picture (so the
+ * check doesn't grow taller; it wraps under on a narrow screen). The picture
+ * moves on with each step. The question counts as answered after the last step.
  */
 export function TypeCheck({
   n,
@@ -304,6 +359,7 @@ export function TypeCheck({
   showText,
   praise,
   look,
+  then = [],
   onComplete,
 }: {
   n: number;
@@ -319,71 +375,111 @@ export function TypeCheck({
   praise: string;
   /** Optional: the Explore spot that teaches this question ("Look here" after the 2nd wrong try; "show" moves to the 3rd). */
   look?: ExploreTarget;
+  /** Optional: the rest of the problem, asked after this answer is right. */
+  then?: TypeStep[];
   onComplete?: () => void;
 }) {
-  const early = useEarlyLearner();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [value, setValue] = useState("");
+  const steps: TypeStep[] = [{ prompt, answer, picture, tone, nudge, why, showText, praise }, ...then];
+  // `at`: the step being asked (steps.length once all are answered). `open`: steps shown so far.
+  const [at, setAt] = useState(0);
+  const [open, setOpen] = useState(1);
   const [wrong, setWrong] = useState(0);
   const [last, setLast] = useState<number | null>(null);
-  const [done, setDone] = useState(false);
-  const ptr = useCfuPointers(look ? [{ key: "q", to: look }] : [], { done, early: true });
+  const [watched, setWatched] = useState<boolean[]>([]);
+  const firstDone = at >= 1;
+  const allDone = at >= steps.length;
+  const ptr = useCfuPointers(look ? [{ key: "q", to: look }] : [], { done: firstDone, early: true });
   const playOnRight = useContext(PlayShowOnRight);
-  const replay = done && playOnRight && wrong < showAfter(look);
   const boxRef = useRef<HTMLDivElement>(null);
-  useCompleteWhenSettled(done, replay, boxRef, onComplete);
 
-  const check = () => {
-    if (value.trim() === "") return;
-    const v = Number(value);
-    ptr.record(() => v === answer);
-    if (v === answer) setDone(true);
-    else {
+  // The step just answered (if any) plays its "show it" once on a right answer.
+  const justDone = at - 1;
+  const after = (k: number) => (k === 0 ? showAfter(look) : 2);
+  const replay = at >= 1 && at === open && playOnRight && !watched[justDone];
+  // The next step opens (or the whole question completes) once the picture settles.
+  const advanced = at >= 1 && at === open;
+  useCompleteWhenSettled(advanced, replay, boxRef, () => {
+    if (at < steps.length) setOpen(at + 1);
+    else onComplete?.();
+  });
+  // While waiting to open the next step, nothing new is typed.
+  const active = !allDone && at < open;
+  const cur = steps[Math.min(at, steps.length - 1)];
+
+  const check = (v: number) => {
+    if (at === 0) ptr.record(() => v === cur.answer);
+    if (v === cur.answer) {
+      setWatched((w) => {
+        const c = [...w];
+        c[at] = wrong >= after(at);
+        return c;
+      });
+      setAt(at + 1);
+      setWrong(0);
+      setLast(null);
+    } else {
       setWrong((w) => w + 1);
       setLast(v);
     }
-    setValue("");
   };
 
-  const mode: CheckMode = done ? "done" : wrong >= showAfter(look) ? "show" : wrong >= 1 ? "wrong" : "ask";
-  const feedback = done ? praise : mode === "show" ? showText : mode === "wrong" ? (last !== null && why[last]) || nudge : null;
+  const modeOf = (k: number): CheckMode => (k < at ? "done" : wrong >= after(k) ? "show" : wrong >= 1 ? "wrong" : "ask");
+  // The picture: the newest open step that has its own picture.
+  const shownStep = replay ? justDone : Math.min(at, open - 1, steps.length - 1);
+  let picStep = shownStep;
+  while (picStep > 0 && !steps[picStep].picture) picStep -= 1;
+  const picMode: CheckMode = replay ? "show" : picStep === shownStep ? modeOf(shownStep) : "done";
+  const pic = steps[picStep].picture!;
 
-  return (
-    <div className="align-stack-wrap" style={card}>
-      <QuestionHead n={n}>{prompt}</QuestionHead>
-      <PictureBox boxRef={boxRef} ring={wrong > 0 && !done} ringKey={wrong}>
-        {picture(replay ? "show" : mode)}
-      </PictureBox>
-      <div className="control-row" style={{ alignItems: "center", gap: 8 }}>
-        {done ? (
-          <span style={chip(true, tone)}>{answer}</span>
-        ) : (
-          <input
-            ref={inputRef}
-            className={`answer q${tone}`}
-            inputMode="numeric"
-            {...numberPadProps(early, "inline")}
-            autoComplete="off"
-            aria-label="Your answer"
-            value={value}
-            maxLength={3}
-            onChange={(e) => /^\d{0,3}$/.test(e.target.value) && setValue(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && check()}
-          />
+  const feedbackOf = (k: number): string | null => {
+    if (k < at) return steps[k].praise;
+    if (k !== at || !active) return null;
+    const m = modeOf(k);
+    return m === "show" ? steps[k].showText : m === "wrong" ? (last !== null && steps[k].why?.[last]) || steps[k].nudge : null;
+  };
+  const stepBody = (k: number, head: ReactNode) => {
+    const s = steps[k];
+    const fb = feedbackOf(k);
+    const done = k < at;
+    return (
+      <div key={k} style={card}>
+        {head}
+        {done ? <span style={chip(true, s.tone ?? tone)}>{s.answer}</span> : k === at && active && <TypeBox key={k} tone={s.tone ?? tone} onCheck={check} />}
+        {fb && (
+          <ReadAloud as="p" className={`feedback ${done ? "good" : modeOf(k) === "show" ? "" : "bad"}`} role="alert" autoPlayKey={`${k}|${fb}|${wrong}`}>
+            {fb}
+          </ReadAloud>
         )}
       </div>
-      {!done && early && <InlineNumberPad inputRef={inputRef} />}
-      {!done && !early && (
-        <button className="btn primary" type="button" disabled={value === ""} onClick={check}>
-          Check
-        </button>
-      )}
-      {feedback && (
-        <ReadAloud as="p" className={`feedback ${done ? "good" : mode === "show" ? "" : "bad"}`} role="alert" autoPlayKey={`${feedback}|${wrong}`}>
-          {feedback}
-        </ReadAloud>
-      )}
+    );
+  };
+
+  const left = (
+    <div className="align-stack-wrap" style={card}>
+      <QuestionHead n={n}>{prompt}</QuestionHead>
+      <PictureBox boxRef={boxRef} ring={wrong > 0 && !allDone && at < open} ringKey={wrong + at * 100}>
+        {pic(picMode)}
+      </PictureBox>
+      {stepBody(0, null)}
       <StuckBox {...ptr} early />
+    </div>
+  );
+  if (then.length === 0) return left;
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "flex-start" }}>
+      <div style={{ flex: "1 1 420px", minWidth: 0 }}>{left}</div>
+      {open > 1 && (
+        <div style={{ flex: "1 1 260px", display: "flex", flexDirection: "column", gap: 18 }}>
+          {steps.slice(1, open).map((s, i) =>
+            stepBody(
+              i + 1,
+              <ReadAloud as="p" style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>
+                {s.prompt}
+              </ReadAloud>,
+            ),
+          )}
+        </div>
+      )}
     </div>
   );
 }

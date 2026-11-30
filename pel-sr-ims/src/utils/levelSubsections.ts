@@ -378,7 +378,8 @@ export const LEVEL_SKILLS: Record<string, LevelSkill[]> = {
     {
       type: "standalone",
       skillId: "additionSubtractionWithin20",
-      label: "Addition and Subtraction Within 20",
+      // Shown name since 2026-11-29 (MG2 Unit 7 review, user decision); ids below unchanged.
+      label: "Add, Take Away, and Make 10",
       // Was MG1_AdditionAndSubtractionWithin20Lab until 2026-11-28 (see utils/labRenames.ts).
       componentFile: "MG2_AdditionAndSubtractionWithin20Lab",
       componentExport: "AdditionAndSubtractionWithin20Lab",

@@ -6,9 +6,9 @@ import { addToResultNumberQuestion, changeUnknownRoleChoiceQuestion, addToStartK
 import { ptaTotalNumberQuestion, ptaAddendNumberQuestion, compareDiffMoreNumberQuestion, compareDiffFewerDirectionChoiceQuestion, compareSmallerUnknownNumberQuestion } from "./PutTogetherCompareWordProblemsTest";
 import { factsWithin20SubNumberQuestion, factsWithin20AddNumberQuestion, threeAddendGroupingChoiceQuestion, threeAddendSumNumberQuestion, orderDoesNotMatterQuestion } from "./FluencyFactsWithin20Test";
 import { sameBothSidesPictureQuestion, unknownOnLeftNumberQuestion, backwardsEquationTrueFalseQuestion, trivialTrueFalseQuestion, findUnknownSecondAddendNumberQuestion } from "./EqualSignAndEquationsTest";
-import { noRegroupEasyQuestion, regroupStandardQuestion, forgotCarryChoiceQuestion, newTenTypedQuestion, regroupSentenceProductionQuestion } from "./AddingTwoDigitOneDigitTest";
+import { noRegroupEasyQuestion, regroupStandardQuestion, regroupRoundTenQuestion, smallFirstQuestion, forgotCarryChoiceQuestion } from "./AddingTwoDigitOneDigitTest";
 
-// ---------- cumulative end-of-module test: Addition and Subtraction Within 20 ----------
+// ---------- cumulative end-of-module test: Add, Take Away, and Make 10 (MG2) ----------
 // 35 questions, 5 drawn from each of the 7 units' own *Test.tsx question
 // banks — same reuse pattern as MM1 Ratio Lab's, MM1 Negative Numbers', and
 // MK1 Counting and Cardinality's own units/ModuleTest.tsx.
@@ -64,12 +64,14 @@ export const moduleTest: NonNullable<Unit["test"]> = {
     trivialTrueFalseQuestion,
     findUnknownSecondAddendNumberQuestion,
     // Adding Ones to a Number (Unit 7, moved here from Place Value to 120 on
-    // 2026-11-28 with the same 5 questions it had there)
+    // 2026-11-28). u7 round 1: no new ten, a new ten, lands on a ten, the
+    // smaller number first (typed), and the forgot-the-new-ten choice. Each
+    // draws from its own pool, so none repeats another.
     noRegroupEasyQuestion,
     regroupStandardQuestion,
+    regroupRoundTenQuestion,
+    smallFirstQuestion,
     forgotCarryChoiceQuestion,
-    newTenTypedQuestion,
-    regroupSentenceProductionQuestion,
   ],
   // Passes at 5 stars (over 90% of 35).
   passScore: 32,

@@ -1,6 +1,6 @@
-# Vocabulary — MG2 Addition & Subtraction Within 20
+# Vocabulary — MG2 Add, Take Away, and Make 10
 
-- **Level:** MG2 · **Lab:** Addition & Subtraction Within 20 (`AdditionAndSubtractionWithin20Lab`) · **Grade:** 1 (K–1 band) · **Standards:** 1.OA.1–8
+- **Level:** MG2 · **Lab:** Add, Take Away, and Make 10 (shown as "Addition & Subtraction Within 20" until 2026-11-29; folder and ids still `AdditionAndSubtractionWithin20Lab`) · **Grade:** 1 (K–1 band) · **Standards:** 1.OA.1–8, 1.NBT.4 (Unit 7)
 - **Written:** 2026-11-18, read from the current working-tree code (reviewed 3 rounds 2026-11-17; uncommitted review changes included). Unit order: 1 Counting On and Counting Back → 2 Making Ten → 3 Add To and Take From Stories → 4 Put Together and Compare Stories → 5 Fast Facts to 20 → 6 Equal Sign and Number Sentences → 7 Adding Ones to a Number (moved in 2026-11-28).
 - **Assumes known from earlier labs:** see `_planning/Grade-K/CountingAndCardinalityLab/vocabulary.md`, `_planning/Grade-K/AdditionSubtractionAndTeenNumbersLab/vocabulary.md`, `_planning/Grade-K/MeasurementAndClassifyingLab/vocabulary.md`, `_planning/Grade-K/ShapesLab/vocabulary.md`, `_planning/Grade-1/PlaceValueTo120Lab/vocabulary.md` (since 2026-11-28: stick, cube, tens and ones, 10 more / 10 less, the hundred chart; and count, count on, how many, in all, more, fewer, the same, bigger/smaller, add, take away, plus, minus, + − =, number sentence, part, whole, the rest, story, left = still there, line them up, extras, split, ten, ones, teen number, empty boxes, make 10, double).
 - **Fixer:** update this list whenever a fix adds, removes or renames a taught word.
@@ -137,21 +137,37 @@ Rewritten 2026-11-28 (cycle all6 round 1, Unit 1 redesign: `../diagrams/CountAni
 
 ## Unit 7: Adding Ones to a Number
 
-Moved here from Place Value to 120 (then MG2 Unit 5, now MG1) on 2026-11-28, words unchanged. Uses from MG1: *stick*, *cube*, *tens*, *ones*, *make a ten (10 ones make 1 ten)*.
+Moved here from Place Value to 120 (then MG2 Unit 5, now MG1) on 2026-11-28. Rewritten 2026-11-29 (u7 round 1, user decision: show BOTH ways on one sticks-and-ten-frame picture, `../diagrams/BaseTenBlocks.tsx` `FillTenPlayer`). Uses from MG1: *stick*, *cube*, *tens*, *ones*, *10 ones make 1 ten*, *count by tens*, *the tens stay the same*; from Unit 1: *start with the bigger number*; from Unit 2: *keep … whole*, *break apart*, *fill the ten*, *the rest*, *empty boxes*, *How many more does … need to make …?*; from Unit 5: *… needs 2 more to make 10*.
 
 | Word or phrase | How it's taught | Where it's used | Notes |
 |---|---|---|---|
-| add the ones first | CFU "Add the ones first: 4 and 5." `AddingTwoDigitOneDigit.tsx:98–101`; Explore `:286`; Key Idea `:420` | all | |
-| make a new ten / 10 ones make a new ten | CFU "10 of the ones make a new ten. How many tens now? … 10 cubes make a new stick." `:124–131`; Explore "Make a new ten" button `:250`, `:273`; Look here `:55` | all | The only phrase for regrouping |
-| new stick | CFU `:130`; Practice show-me `:390` | CFU, Practice | |
-| more than 9 / 9 or less | Explore "That is more than 9. Make a new ten." / "The ones are 9 or less." `:273` | Explore | |
-| Start with / Add / See the answer / Start again (buttons) | Explore `:193–267` | Explore | |
-| No new ten this time | Practice `:409` | Practice | |
-| Why do you make a new ten? | Test `AddingTwoDigitOneDigitTest.tsx:174` | Test | Answer choices are counts of ones ("There are 13 ones"), so no new word is needed |
+| Fill the ten / Ones first (the two ways) | Explore way tabs with a small picture each (`WayIcon`), played in turn by the ▶️ Play / ⏹️ Stop carousel; Practice "Pick a way: Fill the ten, or Ones first." (`AddingTwoDigitOneDigit.tsx` `PICK_SAY`, `WayPick`) | Explore, Practice | The pick is not graded; Tests ask for the answer only |
+| Keep the bigger number whole. Fill its ten if you can. Then add the rest. | Key Idea line 1; Explore key line under the Fill the ten tab; picture caption "Keep 38 whole." | Key Idea, Explore | Unit 2's words one ten higher; *bigger* as in Units 1–2. "if you can" keeps it true for 34 + 5 (user decision, u7 round 2 C2-02 / E2-03) |
+| … needs 2 more to make 40 / How many more does 38 need to make 40? / 36 needs 4 more. | Explore caption (gap boxes numbered 1, 2); Practice Fill-the-ten step 1 (same words in every bucket; its done line is "38 + 2 = 40." or, landing on a ten, "36 needs 4 more."); CFU Q2 "24 + 9. How many more does 24 need to make 30?"; Test Q7 `gapToNextTenQuestion` | all | Replaces the Test's "Why do you make a new ten?" (C1-11). u7 round 2 C2-01: the done line never states the total early |
+| 5 is 2 and how many more? / 5 is 2 and 3 / 2 of the 5 fill the ten. | Practice Fill-the-ten step 2 and hint; Break apart box caption "5 = 2 + 3"; picture caption "2 of the 5 fill the ten."; CFU Q5 show-it "2 of the 4 fill the ten." | Practice, Explore, CFU | "of", never "from" (u7 round 2 E2-06 / E2-07) |
+| The 4 go in the ten. How many are left? / 0 are left. | Practice Fill-the-ten step 2 when the ones land on a ten (adding 1: "The 1 goes in the ten. How many are left?"); hint "36 needs 4. Do all 4 go in?" (adding 1: "39 needs 1. Look at the empty box."); Show me "The 4 fill the ten. 0 are left."; silent caption "All 4 go in. 0 are left." (adding 1: "The 1 goes in. 0 are left."), also in the Explore 36 + 4 tab and CFU Q4 show-it; dashed spot with "0" | Practice, Explore, CFU | Replaces "4 is 4 and how many more?" (u7 round 2 C2-01 / E2-02); the move is said first (u7 round 3 C3-01 / E3-01, C3-02 / E3-02). *left* = still there, from Units 3–4 |
+| 86 needs 4 more. 2 is not enough. / The ten is not full. The tens stay the same. | Practice Fill-the-ten step 1 done line when there is no new ten; the named message for typing the next ten (90); Show me "The 2 go in. The ten is not full." Ones first says "No new ten this time. The tens stay the same." for the same typed 90 | Practice | u7 round 2 E2-04; Ones-first message u7 round 3 E3-03 |
+| A full ten is a new ten. | Explore caption as the full frame slides into a stick; Practice Show me; CFU Q4 show-it | Explore, Practice, CFU | The bridge line (C1-01 / E1-10) |
+| Or add the ones first. 10 ones make a new ten. | Key Idea line 2; Explore key line under the Ones first tab ("Add the ones first. 10 ones make a new ten.") | Key Idea, Explore | |
+| 8 ones and 5 ones. How many ones? / 8 needs 2 more to make 10. 3 more. 13 ones. | Practice Ones-first step 1 and its Show me; CFU Q3 "47 + 5. 7 ones and 5 ones. How many ones?" | Practice, CFU | Unit 5's fact solved the Unit 2 way; nothing counts cubes one by one |
+| make a new ten / 10 of the ones make a new ten | Practice Ones-first step 2 "10 of the ones make a new ten. How many tens now?"; Explore numbers line "7 and 5 make 12 ones. 10 of them make a new ten." | all | The only phrase for regrouping (MG1) |
+| new stick | Practice Show me "10 ones make a new stick." | Practice | The new stick is green with an orange edge |
+| 10 or more ones | Test hints "10 or more ones? Make a new ten." | Test | C1-08: the one cutoff phrase; "more than 9", "9 or less", "Past 10" removed |
+| No new ten this time | Explore numbers line "4 and 5 make 9 ones. No new ten this time." (0 ones: "4 ones. No new ten this time."); Practice wrap-up | Explore, Practice, CFU Q1 | |
+| 10 ones made a new ten | Practice wrap-up | Practice | Said only after the steps (C1-03) |
+| 4 tens is 40. 40 and 3 is 43. / 4 tens and 0 ones is 40. | Practice Ones-first total Show me; Explore end caption (C1-07). Landing on a ten, both ways say "4 tens and 0 ones is 40." (u7 round 2 C2-05 / E2-05) | Practice, Explore | "Count the sticks by tens." is the 1st-miss hint only |
+| Don't forget the new ten. | Practice diagnose (E1-08), CFU Q4 / Q5 why | Practice, CFU | |
+| Add 5 to the ones, not the tens. / Add 5 to the ones. | Practice diagnose; Test Q9 hint; CFU Q1 / Q5 why (E1-05) | Practice, Test, CFU | |
+| Start with the bigger number: 38. / Which number do you keep whole? / Which number do you start with? | Explore 5 + 38 tab (the boxes swap first) and its key line; Practice smaller-first step; CFU Q5 "4 + 58 = ?". On the Fill-the-ten way the Show me and the silent swap caption say "Keep the bigger number whole: 65." | all | Unit 1's 🔄 swap idea, one ten higher (C1-04); Fill-the-ten wording u7 round 3 E3-04 |
+| 🔒 Keep / ✂️ Break apart / End (box tags) | Explore, CFU and Practice pictures (`FillTenPlayer`) | all pictures | The Keep tag becomes End when the answer shows |
+| Problem / Your numbers / Start with / Add / ▶️ Play / ⏹️ Stop | Explore controls | Explore | |
+| Look here. Watch the ten fill. / Watch the ones. / Add the ones first. / Start with the bigger number. | CFU pointer `say` lines (E1-02: they name the picture, not a button) | CFU | |
+| Challenge: adding 9? Add 10. Take 1 back. / Take 1 cube off the new ten. | Explore line; Practice optional "Challenge: adding 9" (`addNineChallenge`, `AddNinePicture`): "45 + 10 = ?", "Take 1 back. 55 − 1 = ?"; the +10 is 10 stacked orange cubes, the top one fades with an ✕ and an orange "9" shows what is left (u7 round 2 C2-03) | Explore, Practice (optional) | No stars, not in Tests |
+| Pick a way. / Both ways work. | Practice pick step and its answer line | Practice | |
 
 ## Shell / all units
 
-Same shell words as MK1 (see that list), from `MG2_AdditionAndSubtractionWithin20Lab.tsx:45–481`, with the reviewed early-learner wording: "Solve Mixed problems by yourself. That fills your stars." (`:113`), "Do the check first. Then you can practice." (`:303`), "Only Mixed problems give you stars." (`:327`), "questions from all units" (`:120`). Home "Count on, make ten, solve stories, and learn what = means. Then add ones to a number like 38." (`:85`). The "Look here!" button (shared `CfuPointers.tsx`) speaks each pointer's `say` line; the `label` text ("Explore: the number bond and the two number sentences") is only a tooltip.
+Same shell words as MK1 (see that list), from `MG2_AdditionAndSubtractionWithin20Lab.tsx:45–481`, with the reviewed early-learner wording: "Solve Mixed problems by yourself. That fills your stars." (`:113`), "Do the check first. Then you can practice." (`:303`), "Only Mixed problems give you stars." (`:327`), "questions from all units" (`:120`). Home "Count on, make 10, solve stories, and learn what = means. Then add ones to a number like 38." (`:89`). The "Look here!" button (shared `CfuPointers.tsx`) speaks each pointer's `say` line; the `label` text ("Explore: the number bond and the two number sentences") is only a tooltip.
 
 ## Words this lab avoids on purpose
 
@@ -178,6 +194,11 @@ From `_planning/reviews/MG2_AdditionAndSubtractionWithin20Lab/` (round-1-english
 | Left / Right side of = | "first side / other side", "both sides" | *Left* also means "still there" (round 1) |
 | balance scale, weigh | "the same as" with ten-frame pictures | Picture mismatch; *weigh* heard as *way* (round 1) |
 | "True or false: …" rule statements | one new example | K–1 rule; equation true/false kept for 1.OA.7 |
+| regroup, carry, bundle (Unit 7) | "make a new ten", "10 ones make a new ten" | Not yet in grade 1 (MG1 E1-32, grade-1.md) |
+| digit, two-digit (Unit 7) | "ones", "tens", "a number like 38"; title "Adding Ones to a Number" | Not taught in this lab (MG1 E1-13) |
+| sum (Unit 7) | "38 + 5 = ?", "How many ones?" | Teacher word; heard as "some" |
+| more than 9, 9 or less, past 10 (Unit 7 cutoff) | "10 or more ones", "No new ten this time" | One cutoff phrase (u7 C1-08 / E1-01); "past 10" leaves out 10 |
+| mastered (shell) | "You did it! Now take the test." / "You did it! You passed the test." | Not a 1st-grade word (u7 E1-07, MG1 E2-41) |
 
 ## Findings
 

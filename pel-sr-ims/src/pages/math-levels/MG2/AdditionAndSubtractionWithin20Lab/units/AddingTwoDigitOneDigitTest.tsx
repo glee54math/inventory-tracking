@@ -1,8 +1,7 @@
-import { BaseTenBlocks } from "../diagrams";
+import { FillTenPlayer } from "../diagrams";
 import { randInt } from "../../../shared/lib/math";
 import { choice, numberBlank, sentence, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
-import { onesW } from "./placeValueWords";
 
 // ---------- end-of-unit test: Adding Ones to a Number ----------
 // 10 questions from 10 generators. Self-contained (no import from
@@ -12,69 +11,75 @@ import { onesW } from "./placeValueWords";
 // import the other way would be a circular import that throws at
 // module-eval time (silently surfacing as "Level not found" — see MM1
 // Ratio Lab's ConversionsTest.tsx bug writeup in VISUAL_COMPONENT_TODO.txt).
-// regroupBreakdown is therefore duplicated here verbatim, not imported.
-// Pictures show only the starting sticks and cubes, never the ones already
-// added (review C1-26).
+// The breakdown is therefore duplicated here, not imported.
+// Pictures are Practice's sticks-and-ten-frame picture at its start (what the
+// problem gives), never the ones already added (u7 round 1, C1-02).
+// The questions ask for answers only, so either way (Fill the ten / Ones
+// first) is fine (user decision 1, 2026-11-29).
+// u7 C1-10: every generator draws from its OWN pool (split by the tens, by the
+// number added, or by kind), so no question can come out twice in a sitting.
 
-export interface RegroupBreakdown {
+interface Breakdown {
   tens: number;
   ones: number;
   sumOnes: number;
-  regrouped: boolean;
-  newTens: number;
   newOnes: number;
   total: number;
 }
 
-function regroupBreakdown(twoDigit: number, add: number): RegroupBreakdown {
+function breakdown(twoDigit: number, add: number): Breakdown {
   const tens = Math.floor(twoDigit / 10);
   const ones = twoDigit % 10;
   const sumOnes = ones + add;
-  const regrouped = sumOnes > 9;
-  const newOnes = sumOnes % 10;
-  const newTens = tens + Math.floor(sumOnes / 10);
-  return { tens, ones, sumOnes, regrouped, newTens, newOnes, total: twoDigit + add };
+  return { tens, ones, sumOnes, newOnes: sumOnes % 10, total: twoDigit + add };
 }
 
-const noRegroupPair = (): { tens: number; ones: number; add: number; b: RegroupBreakdown } => {
-  let tens: number, ones: number, add: number, b: RegroupBreakdown;
-  do {
-    tens = randInt(1, 8);
-    ones = randInt(0, 8);
-    add = randInt(1, 9);
-    b = regroupBreakdown(tens * 10 + ones, add);
-  } while (b.regrouped);
-  return { tens, ones, add, b };
-};
+interface Pair {
+  tens: number;
+  ones: number;
+  add: number;
+  n: number;
+  b: Breakdown;
+}
+const pair = (tens: number, ones: number, add: number): Pair => ({ tens, ones, add, n: tens * 10 + ones, b: breakdown(tens * 10 + ones, add) });
 
-const regroupPair = (): { tens: number; ones: number; add: number; b: RegroupBreakdown } => {
-  let tens: number, ones: number, add: number, b: RegroupBreakdown;
-  do {
-    tens = randInt(1, 8);
-    ones = randInt(1, 9);
-    add = randInt(1, 9);
-    b = regroupBreakdown(tens * 10 + ones, add);
-  } while (!b.regrouped);
-  return { tens, ones, add, b };
-};
+/** No new ten (the ones make 9 or fewer), tens from `lo` to `hi`, adding `addLo` to `addHi`. */
+function noNewTenPair(lo: number, hi: number, addLo: number, addHi: number): Pair {
+  const tens = randInt(lo, hi);
+  const add = randInt(addLo, addHi);
+  return pair(tens, randInt(0, 9 - add), add);
+}
 
-/** No regrouping, lower range. */
+/**
+ * A new ten with some left over (the ones make 11 or more), tens from `lo` to
+ * `hi`. `odd`: the kept number's ones are odd (3, 5, 7, 9) or even (2, 4, 6, 8),
+ * so the typed, choice and sentence items (even, split by tens) never share
+ * numbers with the gap and smaller-first items (odd, split by tens).
+ */
+function newTenPair(lo: number, hi: number, odd: boolean): Pair {
+  const tens = randInt(lo, hi);
+  const ones = 2 * randInt(1, 4) + (odd ? 1 : 0);
+  return pair(tens, ones, randInt(11 - ones, 9));
+}
+
+/** The picture the problem gives: the sticks and the ones frame, and the number being added. */
+const startPicture = (n: number, add: number) => <FillTenPlayer nums={{ big: n, add }} way="fill" to="start" run="end" quiet />;
+
+/** No new ten, tens 2–4, adding 1–4 (Q9 adds 5 or more, Q2 has tens 5–8). */
 export const noRegroupEasyQuestion = (): TestQuestion[] => {
-  const { tens, ones, add, b } = noRegroupPair();
-  const n = tens * 10 + ones;
+  const { n, add, b } = noNewTenPair(2, 4, 1, 4);
   return [
     {
-      visual: <BaseTenBlocks tens={tens} ones={ones} tenTone="a" oneTone="b" />,
+      visual: startPicture(n, add),
       difficulty: "easy",
       step: { kind: "number", prompt: `What is ${n} + ${add}?`, hint: "Add the ones first.", explain: `${n} + ${add} = ${b.total}.`, answer: b.total },
     },
   ];
 };
 
-/** No regrouping, a second independent instance. */
+/** No new ten, a second instance: tens 5–8. */
 export const noRegroupSecondQuestion = (): TestQuestion[] => {
-  const { tens, ones, add, b } = noRegroupPair();
-  const n = tens * 10 + ones;
+  const { n, add, b } = noNewTenPair(5, 8, 1, 9);
   return [
     {
       visual: null,
@@ -84,41 +89,35 @@ export const noRegroupSecondQuestion = (): TestQuestion[] => {
   ];
 };
 
-/** Standard regrouping case, typed. */
+/** A new ten, typed: tens 1–2. */
 export const regroupStandardQuestion = (): TestQuestion[] => {
-  const { tens, ones, add, b } = regroupPair();
-  const n = tens * 10 + ones;
+  const { n, add, b } = newTenPair(1, 2, false);
   return [
     {
-      visual: <BaseTenBlocks tens={tens} ones={ones} tenTone="a" oneTone="b" />,
+      visual: startPicture(n, add),
       difficulty: "hard",
       step: { kind: "number", prompt: `What is ${n} + ${add}?`, hint: "10 or more ones? Make a new ten.", explain: `${n} + ${add} = ${b.total}.`, answer: b.total },
     },
   ];
 };
 
-/** Make-a-new-ten edge case: the ones make exactly 10 — the answer ends in 0
- *  (newOnes = 0), easy to doubt since there's "nothing left over." */
+/** Lands on a ten: the ones make exactly 10, so the answer ends in 0 (the `landOnTen` bucket). Tens 2–8, so it is never a fact within 20 from Units 1–6. */
 export const regroupRoundTenQuestion = (): TestQuestion[] => {
-  const tens = randInt(1, 8);
+  const tens = randInt(2, 8);
   const ones = randInt(1, 9);
-  const add = 10 - ones;
-  const n = tens * 10 + ones;
-  const b = regroupBreakdown(n, add);
+  const { n, add, b } = pair(tens, ones, 10 - ones);
   return [
     {
-      visual: <BaseTenBlocks tens={tens} ones={ones} tenTone="a" oneTone="b" />,
+      visual: startPicture(n, add),
       difficulty: "hard",
       step: { kind: "number", prompt: `What is ${n} + ${add}?`, hint: "10 ones make a new ten.", explain: `${n} + ${add} = ${b.total}.`, answer: b.total },
     },
   ];
 };
 
-/** Choice question with the EXACT named misconception as the distractor:
- *  forgetting to add the new ten. */
+/** Choice with the named misconception as a distractor: forgetting the new ten. Tens 3–4. */
 export const forgotCarryChoiceQuestion = (): TestQuestion[] => {
-  const { tens, ones, add, b } = regroupPair();
-  const n = tens * 10 + ones;
+  const { tens, n, add, b } = newTenPair(3, 4, false);
   const forgotCarry = tens * 10 + b.newOnes; // wrote the leftover ones but never added the new ten
   return [
     {
@@ -136,11 +135,9 @@ export const forgotCarryChoiceQuestion = (): TestQuestion[] => {
   ];
 };
 
-/** A make-a-new-ten sum, typed, with no picture (replaces the old
- *  true/false "regrouping rule" item, review C1-08 / E1-03). */
+/** A new ten, typed, with no picture. Tens 5–6. */
 export const newTenTypedQuestion = (): TestQuestion[] => {
-  const { tens, ones, add, b } = regroupPair();
-  const n = tens * 10 + ones;
+  const { n, add, b } = newTenPair(5, 6, false);
   return [
     {
       visual: null,
@@ -150,44 +147,29 @@ export const newTenTypedQuestion = (): TestQuestion[] => {
   ];
 };
 
-/** "There are 9 ones" / "There is 1 one". */
-const thereAre = (k: number) => `There ${k === 1 ? "is" : "are"} ${onesW(k)}`;
-
-/** WHY reasoning check, separate from the computed answer. */
-export const regroupWhyQuestion = (): TestQuestion[] => {
-  // Review E3-50: "There are 15 ones", not "The ones make 15" ("make" is kept
-  // for "make a new ten"). Redrawn when the ones add to exactly 10 (no
-  // "There are 0 ones") or when add equals the cubes drawn (then "There are 6
-  // ones" would be true of the picture).
-  let p = regroupPair();
-  while (p.b.sumOnes === 10 || p.add === p.ones) p = regroupPair();
-  const { tens, ones, add, b } = p;
-  const n = tens * 10 + ones;
+/**
+ * u7 C1-11 / E1-06: the "Why do you make a new ten?" choice (three sentences
+ * to hold, and its wrong choices were true of other numbers) is replaced by a
+ * typed Fill-the-ten item: "47 + 6. How many more does 47 need to make 50?"
+ */
+export const gapToNextTenQuestion = (): TestQuestion[] => {
+  const { tens, ones, n, add } = newTenPair(1, 4, true);
+  const tenUp = (tens + 1) * 10;
   return [
     {
-      visual: <BaseTenBlocks tens={tens} ones={ones} tenTone="a" oneTone="b" />,
+      visual: startPicture(n, add),
       difficulty: "medium",
-      // Choices about the same length, so the longest isn't the giveaway (review
-      // E1-34). Every choice has a number, and every wrong one is false (review
-      // C2-40 / C2-30: no "3 digits" choice).
-      step: choice(
-        { prompt: `${n} + ${add}. Why do you make a new ten?`, hint: "Add the ones first.", explain: `There are ${b.sumOnes} ones. 10 of them make a new ten.` },
-        `There are ${b.sumOnes} ones`,
-        [
-          thereAre(add), // misconception: counting only the added ones
-          thereAre(b.sumOnes - 10), // misconception: reading the ones of the answer
-        ]
-      ),
+      step: { kind: "number", prompt: `${n} + ${add}. How many more does ${n} need to make ${tenUp}?`, hint: "Count the empty boxes.", explain: `${n} + ${10 - ones} = ${tenUp}.`, answer: 10 - ones },
     },
   ];
 };
 
 /** Two parts, two short questions with a box each (review E1-34): how many
- *  ones, then the answer. The first box is built from the numbers, "8 + 5 =
- *  ☐ ones.", so 3 (the ones in 43) can't also be read as right (review C2-31). */
+ *  ones, then the answer (the Ones first way). The first box is built from the
+ *  numbers, "8 + 5 = ☐ ones.", so 3 (the ones in 43) can't also be read as
+ *  right (review C2-31). Tens 7–8. */
 export const regroupSentenceProductionQuestion = (): TestQuestion[] => {
-  const { tens, ones, add, b } = regroupPair();
-  const n = tens * 10 + ones;
+  const { ones, n, add, b } = newTenPair(7, 8, false);
   return [
     {
       visual: null,
@@ -204,21 +186,21 @@ export const regroupSentenceProductionQuestion = (): TestQuestion[] => {
   ];
 };
 
-/** No regrouping, but as a choice — distractor adds the one-digit number to
- *  the TENS place by mistake instead of the ones place. Review C2-39: drawn so
- *  that distractor stays under 100 (tens + add ≤ 9), plus a one-off third. */
+/** No new ten, as a choice — the distractor adds the 1-digit number to the
+ *  TENS by mistake. Tens 2–4, adding 5 or more (Q1 adds 1–4), drawn so that
+ *  distractor stays under 100 (tens + add ≤ 9). */
 export const noRegroupChoiceQuestion = (): TestQuestion[] => {
-  let p = noRegroupPair();
-  while (p.tens + p.add > 9) p = noRegroupPair();
-  const { tens, ones, add, b } = p;
-  const n = tens * 10 + ones;
+  const tens = randInt(2, 4);
+  const add = randInt(5, 9 - tens);
+  const { ones, n, b } = pair(tens, randInt(0, 9 - add), add);
   const wrongPlaceDistractor = (tens + add) * 10 + ones; // misconception: added to the tens instead of the ones
   return [
     {
       visual: null,
       difficulty: "medium",
       step: choice(
-        { prompt: `What is ${n} + ${add}?`, hint: "Add the ones to the ones.", explain: `${n} + ${add} = ${b.total}.` },
+        // E1-05: "Add 5 to the ones" (not "the ones to the ones").
+        { prompt: `What is ${n} + ${add}?`, hint: `Add ${add} to the ones.`, explain: `${n} + ${add} = ${b.total}.` },
         String(b.total),
         [
           String(wrongPlaceDistractor),
@@ -229,15 +211,14 @@ export const noRegroupChoiceQuestion = (): TestQuestion[] => {
   ];
 };
 
-/** A second independent regrouping instance, typed. */
-export const regroupSecondQuestion = (): TestQuestion[] => {
-  const { tens, ones, add, b } = regroupPair();
-  const n = tens * 10 + ones;
+/** u7 C1-04: the smaller number written first ("7 + 46"), typed. Start with the bigger number. */
+export const smallFirstQuestion = (): TestQuestion[] => {
+  const { n, add, b } = newTenPair(5, 8, true);
   return [
     {
       visual: null,
       difficulty: "hard",
-      step: { kind: "number", prompt: `What is ${n} + ${add}?`, hint: "10 or more ones? Make a new ten.", explain: `${n} + ${add} = ${b.total}.`, answer: b.total },
+      step: { kind: "number", prompt: `What is ${add} + ${n}?`, hint: "Start with the bigger number.", explain: `${add} + ${n} = ${b.total}.`, answer: b.total },
     },
   ];
 };
@@ -250,10 +231,10 @@ export const addingTwoDigitOneDigitTest: Unit["test"] = {
     regroupRoundTenQuestion,
     forgotCarryChoiceQuestion,
     newTenTypedQuestion,
-    regroupWhyQuestion,
+    gapToNextTenQuestion,
     regroupSentenceProductionQuestion,
     noRegroupChoiceQuestion,
-    regroupSecondQuestion,
+    smallFirstQuestion,
   ],
   passScore: 9,
 };

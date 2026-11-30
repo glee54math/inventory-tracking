@@ -2030,3 +2030,9 @@ input.align-slot.align-slot-input {
   font-size: 20px;
   padding: 2px 8px;
 }
+
+/* 🔥 after the 5 sidebar stars: 5 stars AND the unit test passed (user 2026-11-30, all labs). */
+.lab-base .stars-fire {
+  margin-left: 3px;
+  letter-spacing: 0;
+}

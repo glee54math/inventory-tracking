@@ -36,7 +36,7 @@ function starCount(unit: Unit, p?: UnitProgress): number {
   return sharedStarCount(MASTERY_GOAL, unit.requiredBuckets, p);
 }
 
-function Stars({ unit, p, size = "sm" }: { unit: Unit; p?: UnitProgress; size?: "sm" | "lg" }) {
+function Stars({ unit, p, size = "sm", fire = false }: { unit: Unit; p?: UnitProgress; size?: "sm" | "lg"; fire?: boolean }) {
   const n = starCount(unit, p);
   return (
     <span className={`stars ${size}`} aria-label={`${n} of ${MASTERY_GOAL} mastery stars`}>
@@ -45,6 +45,8 @@ function Stars({ unit, p, size = "sm" }: { unit: Unit; p?: UnitProgress; size?: 
           ★
         </span>
       ))}
+      {/* 🔥 = 5 stars AND the unit test passed (sidebar only; user 2026-11-30). */}
+      {fire && n >= MASTERY_GOAL && <span className="stars-fire" aria-label="Test passed">🔥</span>}
     </span>
   );
 }
@@ -356,7 +358,7 @@ function PlaceValueAndFluencyTo1000Lab() {
                 <button className={current === i ? "on" : ""} aria-current={current === i ? "page" : undefined} onClick={() => go(i)}>
                   <span className="rail-num">{i + 1}</span>
                   <span className="rail-title">{u.title}</span>
-                  <Stars unit={u} p={progress[u.id]} />
+                  <Stars unit={u} p={progress[u.id]} fire={testPassed(u, progress[u.id])} />
                 </button>
               </li>
             ))}

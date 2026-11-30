@@ -655,7 +655,7 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
                           Check
                         </button>
                       )}
-                      {!st.hint && (
+                      {!st.hint && !(step.kind === "custom" && step.noHint) && (
                         <button className="btn ghost" onClick={() => update(i, { hint: true, hintAsked: true })}>
                           Show hint
                         </button>

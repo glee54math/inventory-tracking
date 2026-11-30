@@ -37,7 +37,7 @@ function testPassed(unit: Unit, p?: UnitProgress): boolean {
   return !!unit.test && p?.testScore !== undefined && p.testScore >= unit.test.passScore;
 }
 
-function Stars({ p, size = "sm" }: { p?: UnitProgress; size?: "sm" | "lg" }) {
+function Stars({ p, size = "sm", fire = false }: { p?: UnitProgress; size?: "sm" | "lg"; fire?: boolean }) {
   const n = Math.min(MASTERY_GOAL, p?.clean ?? 0);
   return (
     <span className={`stars ${size}`} aria-label={`${n} of ${MASTERY_GOAL} mastery stars`}>
@@ -46,6 +46,8 @@ function Stars({ p, size = "sm" }: { p?: UnitProgress; size?: "sm" | "lg" }) {
           ★
         </span>
       ))}
+      {/* 🔥 = 5 stars AND the unit test passed (sidebar only; user 2026-11-30). */}
+      {fire && n >= MASTERY_GOAL && <span className="stars-fire" aria-label="Test passed">🔥</span>}
     </span>
   );
 }
@@ -343,7 +345,7 @@ function RatioLab() {
                 <button className={current === i ? "on" : ""} aria-current={current === i ? "page" : undefined} onClick={() => go(i)}>
                   <span className="rail-num">{i + 1}</span>
                   <span className="rail-title">{u.title}</span>
-                  <Stars p={progress[u.id]} />
+                  <Stars p={progress[u.id]} fire={testPassed(u, progress[u.id])} />
                 </button>
               </li>
             ))}

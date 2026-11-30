@@ -378,6 +378,12 @@ model drawn loosely teaches nothing. Established shapes in this codebase:
 - Tens: each ten is one COMPLETE ten-frame; the leftover ones go in one more
   frame. Never loose stacks or rods that only look like ten. (Reference:
   `MK1/CountingAndCardinalityLab/diagrams/TenGroups.tsx`, `MG2/.../diagrams/TenFrame.tsx`.)
+- **Ones added to sticks sit in a ten-frame** (user-approved 2026-11-29, from
+  MG2 Unit 7; K–2): draw the ones in a ten-frame beside the sticks, added
+  ones hop into the empty boxes, and a full frame slides into the new
+  stick. Never a loose row of more than 9 cubes. (Reference:
+  `MG2/AdditionAndSubtractionWithin20Lab/diagrams/BaseTenBlocks.tsx`
+  `FillTenPlayer`.)
 - a + b past 10 on ten-frames: the bigger number fills the first frame and
   the smaller one is broken apart, whatever order they are written in. This
   holds in every unit, Test and explanation, not only the Making Ten unit.
@@ -624,6 +630,19 @@ MK1–MK4.
   `PickCheck` plays `showPicture`, `TypeCheck` plays `picture("show")`.
   Every show-it picture must therefore make sense after a right answer too
   (no "Try again" text inside the picture).
+- **Finish the problem (user request 2026-11-30, from MG2 Unit 7; all
+  labs).** A CFU question that asks only one part of a problem ("47 + 5.
+  7 ones and 5 ones. How many ones?") goes on to the rest of the problem
+  after the right answer, typed, one step at a time ("How many tens now?",
+  "So 47 + 5 = ?"). Put the follow-up steps in a column to the RIGHT of
+  the picture so the check doesn't get taller (it wraps under on a narrow
+  screen): `TypeCheck` `then` in `shared/components/KCheck.tsx`, each step
+  with its own picture moving the model on. In Practice, every move shows
+  in numbers as well as in the picture: a number sentence grows one line
+  per move under the picture ("26 + 8 = 20 + 6 + 8 = 20 + 14 = 20 + 10 + 4
+  = 30 + 4 = 34"), and each step's done line says the line it reached
+  ("So 26 + 8 = 20 + 14."). No line shows the final answer before the last
+  step (see the no-early-answer rule).
 - Each question still targets a real idea or confusion (the trap the old
   bar's true/false would have caught), just asked through a picture.
 - **The 2nd-miss "Look here" must come while at least two answers are still
@@ -918,6 +937,18 @@ Practice just because they hint; strip only what gives the answer away.
   choice: if step 1 asks "What solid is it?" or offers only flat names, a
   later "Is it flat or solid?" is given away. Ask the category first, or
   mix the categories in step 1's buttons.
+  **Pictures count too, and so does the final answer** (user-approved
+  2026-11-29, from MG2 Unit 7 round 2; all grades): a finished step's
+  `explain`, answer chip, and the strip or caption the next step's picture
+  shows must not contain the problem's final answer before the last step,
+  in any bucket, or in any way when the student picks a way. Check every
+  bucket (× way) with the generator simulation; the target is 0. (MG2 Unit 7
+  "land on a ten": "36 + 4 = 40" sat in step 1's line, the strip and the
+  caption above "So 36 + 4 = ?".)
+- **Say the move, then ask "how many are left?"** (user-approved 2026-11-29,
+  from MG2 Unit 7 round 3; K–2): before asking how many are left, say what
+  moved ("The 4 go in the ten. How many are left?"), so a child who takes
+  the question literally doesn't count the ones still drawn in the old box.
 - **Breadth inside one problem:** where the skill is matching or naming,
   put several items in one problem (match 4 word–numeral pairs by dragging,
   not one pair), so a few problems cover the range.
@@ -1192,6 +1223,10 @@ change.** (MG1: the Practice "Which digit changed?" pick was removed, its
 Test twin stayed with nothing teaching it.) When two Test questions check the
 same skill, draw them from **separate number pools** so they never come out
 identical (MK1's two "look-alike numerals" questions once both asked 6/9).
+**The same pair in the other order is a repeat** (user-approved 2026-11-29,
+from MG2 Unit 7 round 3; all grades): "6 + 13" and "13 + 6" asking for the
+same answer in one sitting count as the same question. Check one Test and
+the Module Test with a 100,000-sitting simulation (target 0).
 
 (Planned, not built yet: a way for students to review the exact questions
 they missed on a Unit or Module Test, with "Show me" and a same-type retry.

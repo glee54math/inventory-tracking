@@ -404,6 +404,13 @@ export interface CustomStep extends BaseStep {
    *  round 3, C3-02 / E3-08). Like a typed step's onChange; widgets that never call it are unchanged. */
   render: (onDone: () => void, onWrong: (reason?: string) => void, onEdit: () => void) => ReactNode;
   resultText: string;
+  /**
+   * Optional: no "Show hint" button. For a step with no wrong answer (an
+   * ungraded pick, e.g. MG2 Unit 7's "Pick a way"), where tapping a hint
+   * would only cost the star. Added for MG2 Unit 7 (2026-11-29); steps
+   * without it behave exactly as before.
+   */
+  noHint?: boolean;
 }
 
 /**

@@ -26,7 +26,7 @@ export interface GlossaryTerm {
     updated: string;
 }
 
-export const GLOSSARY_UPDATED = "2026-11-28";
+export const GLOSSARY_UPDATED = "2026-11-30";
 
 const D = GLOSSARY_UPDATED;
 
@@ -45,7 +45,7 @@ export const GLOSSARY: GlossaryTerm[] = [
         term: "Lab order (needs)",
         aka: ["LAB_NEEDS", "prerequisites"],
         group: "Lab parts",
-        meaning: "Each lab lists the labs it needs first. Labs are listed by level, and the suggested next lab is the first one not finished whose needs are all finished. Needs only nudge: a student can open any lab. A lab is finished when its Module Test is passed or Mr. Lee marks it with his PIN. Since 2026-11-28 Place Value to 120 (MG1) comes before Addition and Subtraction Within 20 (MG2).",
+        meaning: "Each lab lists the labs it needs first. Labs are listed by level, and the suggested next lab is the first one not finished whose needs are all finished. Needs only nudge: a student can open any lab. A lab is finished when its Module Test is passed or Mr. Lee marks it with his PIN. Since 2026-11-28 Place Value to 120 (MG1) comes before Add, Take Away, and Make 10 (MG2; shown as Addition and Subtraction Within 20 until 2026-11-29).",
         studentSees: "A suggested next lab, and a note when a lab's needs aren't finished yet.",
         levels: "All math labs",
         code: "utils/levelSubsections.ts (LAB_NEEDS), utils/labOrder.ts; map on All Levels (admin-lab-map/)",
@@ -57,7 +57,7 @@ export const GLOSSARY: GlossaryTerm[] = [
         group: "Lab parts",
         meaning: "When a lab's level code changes, its saved progress stays under the old name. The new lab reads it from there (stars, unit tests, Module Test, Mr. Lee's finished mark) until the student's first save under the new name. A Module Test score is rescaled to the new test's length and keeps the same pass / not pass.",
         studentSees: "Nothing changes: their stars and tests carry over.",
-        levels: "MG1 Place Value to 120 (was MG2), MG2 Addition and Subtraction Within 20 (was MG1), since 2026-11-28",
+        levels: "MG1 Place Value to 120 (was MG2), MG2 Add, Take Away, and Make 10 (was MG1, and shown as Addition and Subtraction Within 20 until 2026-11-29), since 2026-11-28",
         code: "utils/labRenames.ts",
         updated: D,
     },
@@ -163,7 +163,7 @@ export const GLOSSARY: GlossaryTerm[] = [
         group: "Lab parts",
         meaning: "An Explore picture that plays before → action → after on its own: numbers sit in tagged role boxes (🔒 Start, + Add, End), counters keep their color, and the equation sits above in the same colors. Several cases go in a ▶️ Play / ⏹️ Stop carousel. The CFU show-it and Practice Show me play the same picture.",
         studentSees: "Counters hopping, crossing out or joining while the voice says the steps.",
-        levels: "MG2 (all 6 units); MG11 uses a step-by-step player for grades 6+",
+        levels: "MG2 (all 7 units); MG11 uses a step-by-step player for grades 6+",
         code: "MG2/AdditionAndSubtractionWithin20Lab/diagrams/AnimKit.tsx",
         updated: D,
     },
@@ -175,6 +175,36 @@ export const GLOSSARY: GlossaryTerm[] = [
         studentSees: "🔄 Swap (start at the bigger number) and 🐸 One hop buttons; the frog hops while counters move into the frame or out to Take away.",
         levels: "MG2",
         code: "MG2/AdditionAndSubtractionWithin20Lab/diagrams/CountAnimations.tsx",
+        updated: D,
+    },
+    {
+        term: "Sticks and ten-frame picture",
+        aka: ["FillTenPlayer", "ones frame", "onesFrame"],
+        group: "Lab parts",
+        meaning: "MG2 Unit 7's moving model for 38 + 5. The bigger number sits in a 🔒 Keep box: its tens as sticks and its ones in a ten-frame (empty boxes visible). The 1-digit number sits in a ✂️ Break apart box. Counters hop into the empty boxes, \"10!\" pops, and the full frame slides into a new stick (green with an orange edge). Colors never change: green = the number you keep, orange = the part that fills the ten, violet = the rest. The equation \"38 + 5 = ?\" sits above; a smaller number written first (5 + 38) swaps the boxes first. Under the picture a number sentence grows one line per move (Ones first: 26 + 8 = 20 + 6 + 8 = 20 + 14 = 20 + 10 + 4 = 30 + 4 = 34; Fill the ten: 38 + 5 = 38 + 2 + 3 = 40 + 3 = 43), never showing the answer before the last step.",
+        studentSees: "Ones hopping into a ten-frame, a full frame turning into a stick, and the \"?\" becoming 43.",
+        levels: "MG2 Unit 7 (Explore, CFU, Practice, Tests)",
+        code: "MG2/AdditionAndSubtractionWithin20Lab/diagrams/BaseTenBlocks.tsx (FillTenPlayer)",
+        updated: D,
+    },
+    {
+        term: "Pick a way (both ways)",
+        aka: ["way pick", "Fill the ten / Ones first"],
+        group: "Lab parts",
+        meaning: "MG2 Unit 7 shows two ways on the same picture and equation. Fill the ten: keep 38 whole, 38 + 2 = 40, 40 + 3 = 43. Ones first: 8 + 5 = 13 ones, 10 of them make a new ten, 43. Explore plays both for each problem. Each Practice problem starts with a two-button pick (each button has a small picture). The pick is not graded: no wrong answer, no hint button, no star effect; the steps, hints, Look here and Show me then follow that way. If nothing is picked, the voice asks again; nothing is picked for the student. Tests ask for the answer only, so either way works.",
+        studentSees: "\"Pick a way: Fill the ten, or Ones first.\" with two picture buttons.",
+        levels: "MG2 Unit 7",
+        code: "MG2/AdditionAndSubtractionWithin20Lab/units/AddingTwoDigitOneDigit.tsx; CustomStep.noHint in shared/engine/types.ts",
+        updated: D,
+    },
+    {
+        term: "Challenge (optional problem type)",
+        aka: ["optional type"],
+        group: "Lab parts",
+        meaning: "An extra Practice type a student picks by hand. It is left out of Mixed, stars, mastery and the Tests, and a helped solve doesn't lock the student into it.",
+        studentSees: "A \"Challenge: …\" problem-type button (MG2 Unit 4 tricky compare stories; MG2 Unit 7 \"Adding 9? Add 10. Take 1 back.\"; MK2 how many more).",
+        levels: "MK2, MG2",
+        code: "ProblemType.optional (shared/engine/types.ts)",
         updated: D,
     },
     {
@@ -305,6 +335,16 @@ export const GLOSSARY: GlossaryTerm[] = [
         updated: D,
     },
     {
+        term: "Finish the problem (CFU follow-up steps)",
+        aka: ["TypeCheck then", "follow-up steps"],
+        group: "Check for Understanding",
+        meaning: "A CFU question that asks one part of a problem (\"How many ones?\") goes on to the rest after the right answer, typed, one step at a time, in a column to the right of the picture. The picture moves on with each step. The question counts as answered after the last step.",
+        studentSees: "After \"12\", new questions appear beside the picture: \"How many tens now?\", then \"So 47 + 5 = ?\".",
+        levels: "MG2 Unit 7 (rule for all labs; others not yet updated)",
+        code: "shared/components/KCheck.tsx TypeCheck then",
+        updated: D,
+    },
+    {
         term: "Show it after a right answer (CFU)",
         aka: ["PlayShowOnRight", "play on right"],
         group: "Check for Understanding",
@@ -326,7 +366,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     {
         term: "Star / mastery",
         group: "Stars and retries",
-        meaning: "Stars fill as the student gets 2 clean solves in every problem type, in Mixed only. A star is only shown or said when one is really earned.",
+        meaning: "Stars fill as the student gets 2 clean solves in every problem type, in Mixed only. A star is only shown or said when one is really earned. In the unit list on the left, a 🔥 after the 5 stars means the student also passed that unit's test.",
         studentSees: "⭐ on the unit and \"You got a ⭐!\" only when earned.",
         levels: "All math levels",
         code: "useModuleProgress.ts (recordSolve, starCount)",

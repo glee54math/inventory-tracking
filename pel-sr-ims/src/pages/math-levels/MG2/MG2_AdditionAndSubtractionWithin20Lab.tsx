@@ -43,7 +43,7 @@ function starCount(unit: Unit, p?: UnitProgress): number {
   return sharedStarCount(MASTERY_GOAL, unit.requiredBuckets, p);
 }
 
-function Stars({ unit, p, size = "sm" }: { unit: Unit; p?: UnitProgress; size?: "sm" | "lg" }) {
+function Stars({ unit, p, size = "sm", fire = false }: { unit: Unit; p?: UnitProgress; size?: "sm" | "lg"; fire?: boolean }) {
   const n = starCount(unit, p);
   return (
     <span className={`stars ${size}`} aria-label={`${n} of ${MASTERY_GOAL} mastery stars`}>
@@ -52,6 +52,8 @@ function Stars({ unit, p, size = "sm" }: { unit: Unit; p?: UnitProgress; size?: 
           ★
         </span>
       ))}
+      {/* 🔥 = 5 stars AND the unit test passed (sidebar only; user 2026-11-30). */}
+      {fire && n >= MASTERY_GOAL && <span className="stars-fire" aria-label="Test passed">🔥</span>}
     </span>
   );
 }
@@ -86,7 +88,7 @@ function Home({
       <section className="hero">
         <div className="hero-text">
           <h1>8 + 3 = ?</h1>
-          <ReadAloud as="p">Count on, make ten, solve stories, and learn what = means. Then add ones to a number like 38.</ReadAloud>
+          <ReadAloud as="p">Count on, make 10, solve stories, and learn what = means. Then add ones to a number like 38.</ReadAloud>
           <button className="btn primary big" onClick={() => onPick(next === -1 ? 0 : next)}>
             {next <= 0 ? "Start exploring" : `Continue: ${units[next].title}`}
           </button>
@@ -356,17 +358,15 @@ function UnitView({
             <ReadAloud className="mastered">
               {unit.test && !testPassed(unit, progress) ? (
                 <>
-                  <span>You've mastered {unit.title.toLowerCase()}. Take the test to finish this unit.</span>
+                  {/* u7 E1-07: MG1's words ("mastered" is not a 1st-grade word). */}
+                  <span>You did it! Now take the test.</span>
                   <button className="btn primary" onClick={() => setTab("test")}>
                     Take the test
                   </button>
                 </>
               ) : (
                 <>
-                  <span>
-                    {unit.test && "🔥 "}You've mastered {unit.title.toLowerCase()}
-                    {unit.test ? " and passed the test." : "."}
-                  </span>
+                  <span>{unit.test ? "You did it! You passed the test." : "You did it!"}</span>
                   {onNextUnit && (
                     <button className="btn primary" onClick={onNextUnit}>
                       Go to the next unit
@@ -432,7 +432,7 @@ function AdditionAndSubtractionWithin20Lab() {
           <div className="app">
             <nav className="rail" aria-label="Units">
               <button className="brand" onClick={() => go(null)}>
-                <span>Addition &amp; Subtraction Within 20</span>
+                <span>Add, Take Away, and Make 10</span>
               </button>
               <ol>
                 {units.map((u, i) => (
@@ -440,7 +440,7 @@ function AdditionAndSubtractionWithin20Lab() {
                     <button className={current === i ? "on" : ""} aria-current={current === i ? "page" : undefined} onClick={() => go(i)}>
                       <span className="rail-num">{i + 1}</span>
                       <span className="rail-title">{u.title}</span>
-                      <Stars unit={u} p={progress[u.id]} />
+                      <Stars unit={u} p={progress[u.id]} fire={testPassed(u, progress[u.id])} />
                     </button>
                   </li>
                 ))}
@@ -488,7 +488,7 @@ function AdditionAndSubtractionWithin20Lab() {
                     </div>
                   </header>
                   <button className="btn ghost module-test-back" onClick={() => go(null)}>
-                    ← Back to Addition &amp; Subtraction Within 20
+                    ← Back to Add, Take Away, and Make 10
                   </button>
                   <div className="panel">
                     <ReadAllButton />

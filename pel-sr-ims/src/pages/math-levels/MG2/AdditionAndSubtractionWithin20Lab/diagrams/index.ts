@@ -31,5 +31,5 @@ export {
 export { TwoSides, twoSidesMs } from "./EqualSides";
 export { CountOnBackPlayer, HopLine, COB, cobAt, cobLastHop, countOnBackMs, cobEndMs } from "./CountAnimations";
 // Unit 7 (Adding Ones to a Number, moved here from Place Value to 120 on 2026-11-28).
-export { BaseTenBlocks, type BaseTenBlocksProps } from "./BaseTenBlocks";
+export { BaseTenBlocks, FillTenPlayer, WayIcon, AddNinePicture, fillTenMs, fillTenParts, type BaseTenBlocksProps, type AddNums, type Way, type Milestone, type PointAt } from "./BaseTenBlocks";
 export { countAlongMs, BUNDLE_MS } from "./blockTiming";

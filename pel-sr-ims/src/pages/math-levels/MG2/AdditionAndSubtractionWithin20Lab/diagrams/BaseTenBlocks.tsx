@@ -2,10 +2,13 @@
 // "Adding Ones to a Number" moved from Place Value to 120 to this lab as Unit 7.
 // Labs never import from each other's folders, so this lab keeps its own copy.
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { palette, diagramFont } from "../../../shared/lib/palette";
 import { BUNDLE_MS, LEAD_IN_MS, STEP_MS } from "./blockTiming";
 import { useTtsState } from "../../../shared/tts/ttsContext";
+import { Equation, SHOW_LEAD, SHOW_SPEED, ensureStyle, playMs, reducedMotion, sayStyle, showWait, useSteps, type Run } from "./AnimKit";
+import { TF, TONE_EDGE } from "./TenFrame";
+import { onesW, tensW } from "../units/placeValueWords";
 
 const ROD_W = 22;
 const UNIT_H = 13; // each ten-stick is 10 stacked unit-cells this tall
@@ -357,6 +360,727 @@ export function BaseTenBlocks({ tens, ones, tenTone, oneTone, flagOverflow, labe
           (none)
         </text>
       )}
+    </svg>
+  );
+}
+
+// ============================================================================
+// FillTenPlayer — Unit 7's sticks-and-ten-frame picture (u7 round 1, C1-01,
+// C1-02, C1-05, C1-06, C1-12, user decision 2026-11-29: show BOTH ways).
+// ============================================================================
+//
+// One picture for "38 + 5 = ?", the way Unit 2 draws making ten, one ten
+// higher:
+//   - 🔒 Keep box (solid green): the sticks of the bigger number, and its ones
+//     in a ten-frame beside them (top row first). Empty boxes stay visible.
+//   - ✂️ Break apart box (dashed orange): the 1-digit number in a small frame.
+//     Once it is broken apart, the part that fills the ten stays orange and
+//     the rest is violet (Unit 2's colors); no counter changes color after that.
+//   - The counters hop into the empty boxes (~1 s each), "10!" pops, and the
+//     full frame slides into a new stick (green with an orange "new ten" edge).
+//   - Way "fill" (Fill the ten): 38 + 2 = 40, then the rest hop in: 40 + 3 = 43.
+//   - Way "ones" (Ones first): 8 and 5 ones: 2 fill the ten, 3 go in a second
+//     frame (13 ones), then 10 of them slide into a new ten: 4 tens and 3 ones.
+//   - Written small number first (5 + 38): the boxes start in that order and
+//     swap ("Start with the bigger number: 38").
+// The equation sits above in the parts' colors with a dashed "?" that pops to
+// the total; under it a number sentence grows one line per move
+// ("26 + 8 = 20 + 6 + 8 = 20 + 14 = 20 + 10 + 4 = 30 + 4 = 34", user request
+// 2026-11-30), never showing the total before the end.
+// `from` / `to` (milestones) pick part of the story: Practice "Show me" plays
+// one step's part once, a finished step shows its end. Reduced motion: the
+// after state, no hops.
+
+export type Way = "fill" | "ones";
+/** big + add, written `add + big` when smallFirst. */
+export interface AddNums {
+  big: number;
+  add: number;
+  smallFirst?: boolean;
+}
+/** Named stops in the story (see fillTenScenes). */
+export type Milestone = "swap" | "start" | "gap" | "split" | "filled" | "onesAll" | "newTen" | "end";
+/** Help: what the picture rings after a wrong try. "gap" also dashes the empty boxes. */
+export type PointAt = "gap" | "break" | "sticks" | "ones";
+
+type Spot = { at: "A" | "B" | "X" | "stick"; i: number };
+
+interface Scene {
+  m?: Milestone;
+  place: Record<string, Spot>;
+  gone: string[];
+  sticks: number;
+  newStick: boolean;
+  split: boolean;
+  swapped: boolean;
+  gapMarks: boolean;
+  ten: boolean;
+  zeroA: boolean;
+  restZero: boolean;
+  frameB: boolean;
+  tensLabel: boolean;
+  /** How far the number sentence under the picture has grown (see chainRows). */
+  chain: number;
+  solved: boolean;
+  end: boolean;
+  say: string;
+  wait: number;
+}
+
+/** The numbers behind the picture (the same breakdown the unit's steps check). */
+export function fillTenParts({ big, add }: AddNums) {
+  const tens = Math.floor(big / 10);
+  const ones = big % 10;
+  const sum = ones + add;
+  const newTen = sum >= 10;
+  const gap = 10 - ones;
+  const take = newTen ? gap : add;
+  const rest = add - take;
+  return { tens, ones, sum, newTen, gap, take, rest, tenUp: (tens + 1) * 10, total: big + add };
+}
+
+const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+
+function fillTenScenes(n: AddNums, way: Way): Scene[] {
+  const { big, add } = n;
+  const { tens, ones, sum, newTen, gap, take, rest, tenUp, total } = fillTenParts(n);
+  const g = (i: number) => `g${i}`;
+  const a = (j: number) => `a${j}`;
+  const place: Record<string, Spot> = {};
+  for (let i = 0; i < ones; i++) place[g(i)] = { at: "A", i };
+  for (let j = 0; j < add; j++) place[a(j)] = { at: "X", i: j };
+  let cur: Scene = {
+    place,
+    gone: [],
+    sticks: tens,
+    newStick: false,
+    split: false,
+    swapped: !!n.smallFirst,
+    gapMarks: false,
+    ten: false,
+    zeroA: false,
+    restZero: false,
+    frameB: false,
+    tensLabel: false,
+    chain: 0,
+    solved: false,
+    end: false,
+    say: "",
+    wait: 1000,
+  };
+  const out: Scene[] = [];
+  const push = (p: Partial<Scene>) => {
+    cur = { ...cur, ...p, m: p.m, place: { ...cur.place, ...(p.place ?? {}) } };
+    out.push(cur);
+  };
+  const fillIn = (j: number, at: "A" | "B", i: number): Record<string, Spot> => ({ [a(j)]: { at, i } });
+  // The 10 counters of a full frame A slide into the new stick, then are part of it.
+  const tenIds = [...Array.from({ length: ones }, (_, i) => g(i)), ...Array.from({ length: take }, (_, j) => a(j))];
+  const slideToStick = (): Record<string, Spot> => Object.fromEntries(tenIds.map((id, k) => [id, { at: "stick", i: k }]));
+  const firstSay = way === "fill" ? `Keep ${big} whole.` : ones > 0 ? `Add the ones first: ${ones} and ${add}.` : `Add the ones first.`;
+
+  if (n.smallFirst) {
+    push({ m: "swap", say: `${add} + ${big}.`, wait: 1300 });
+    // u7 round 3 (E3-04): Fill the ten says "keep whole", like its prompt and Show me.
+    push({ m: "start", swapped: false, chain: way === "ones" ? 1 : 0, tensLabel: way === "ones", say: way === "fill" ? `Keep the bigger number whole: ${big}.` : `Start with the bigger number: ${big}.`, wait: 1800 });
+  } else {
+    push({ m: "start", chain: way === "ones" ? 1 : 0, tensLabel: way === "ones", say: firstSay, wait: 1400 });
+  }
+
+  const hops = (from: number, count: number, at: "A" | "B", firstCell: number, say: string) => {
+    for (let k = 0; k < count; k++) push({ place: fillIn(from + k, at, firstCell + k), say, wait: 1000 });
+  };
+  const fillSay = rest === 0 ? `The ${add} ${plural(add, "fills", "fill")} the ten.` : `${take} of the ${add} ${plural(take, "fills", "fill")} the ten.`;
+
+  if (way === "fill") {
+    push({ m: "gap", gapMarks: true, say: `${big} needs ${gap} more to make ${tenUp}.`, wait: 1800 });
+    if (newTen) {
+      // u7 round 3 (C3-02 / E3-02): landing on a ten, match the voice ("0 are left"), not "4 is 4 and 0".
+      const splitSay = rest > 0 ? `${add} is ${take} and ${rest}.` : add === 1 ? "The 1 goes in. 0 are left." : `All ${add} go in. 0 are left.`;
+      push({ m: "split", split: true, restZero: rest === 0, chain: rest > 0 ? 1 : 0, say: splitSay, wait: 1600 });
+      hops(0, take, "A", ones, fillSay);
+      // u7 round 2 (C2-01): landing on a ten, the next ten IS the total, so the
+      // strip and the "= 40" caption wait for the end (the total step asks it).
+      push({ m: "filled", ten: true, chain: rest > 0 ? 2 : 0, say: rest > 0 ? `${big} + ${take} = ${tenUp}!` : "10!", wait: 1600 });
+      push({ place: slideToStick(), say: "A full ten is a new ten.", wait: 1300 });
+      push({ m: "newTen", gone: tenIds, sticks: tens + 1, newStick: true, ten: false, gapMarks: false, zeroA: rest === 0, say: `${tenUp}!`, wait: 1200 });
+      hops(take, rest, "A", 0, `Then add the rest: ${rest}.`);
+      push({ m: "end", chain: 5, solved: true, end: true, say: rest > 0 ? `${tenUp} + ${rest} = ${total}.` : `${tensW(tens + 1)} and 0 ones is ${total}.`, wait: 2600 });
+    } else {
+      hops(0, add, "A", ones, add === 1 ? "The 1 goes in." : `The ${add} go in.`);
+      push({ m: "end", gapMarks: false, chain: 5, solved: true, end: true, say: `The ten is not full. ${big} + ${add} = ${total}.`, wait: 2600 });
+    }
+    return out;
+  }
+
+  // Ones first.
+  if (newTen) {
+    push({ split: true, restZero: rest === 0, say: `${ones} needs ${take} more to make 10.`, wait: 1700 });
+    hops(0, take, "A", ones, fillSay);
+    push({ ten: true, say: "10!", wait: 1100 });
+    if (rest > 0) {
+      push({ frameB: true, say: `${rest} more.`, wait: 900 });
+      hops(take, rest, "B", 0, `${rest} more.`);
+    }
+    push({ m: "onesAll", chain: 2, say: `${ones} + ${add} = ${sum} ones.`, wait: 1800 });
+    push({ place: slideToStick(), chain: rest > 0 ? 3 : 2, say: rest > 0 ? `${sum} is 10 and ${rest}. 10 of them make a new ten.` : "10 of them make a new ten.", wait: 1600 });
+    // Landing on a ten, the next line would be the total: it waits for the end (u7 round 2 rule).
+    push({ m: "newTen", gone: tenIds, sticks: tens + 1, newStick: true, ten: false, zeroA: rest === 0, chain: rest > 0 ? 4 : 2, say: `${tensW(tens)} and 1 more ten is ${tensW(tens + 1)}.`, wait: 2000 });
+    const up: Record<string, Spot> = Object.fromEntries(Array.from({ length: rest }, (_, k) => [a(take + k), { at: "A", i: k }]));
+    push({ m: "end", place: up, frameB: false, tensLabel: true, chain: 5, solved: true, end: true, say: rest > 0 ? `${tensW(tens + 1)} is ${tenUp}. ${tenUp} and ${rest} is ${total}.` : `${tensW(tens + 1)} and 0 ones is ${total}.`, wait: 2600 });
+    return out;
+  }
+  hops(0, add, "A", ones, ones > 0 ? `${onesW(ones)} and ${onesW(add)}.` : `${onesW(add)}.`);
+  push({ m: "onesAll", chain: 2, say: ones > 0 ? `${ones} and ${add} make ${sum} ones. No new ten this time.` : `${onesW(add)}. No new ten this time.`, wait: 2000 });
+  push({ m: "end", tensLabel: true, chain: 5, solved: true, end: true, say: `${tensW(tens)} is ${tens * 10}. ${tens * 10} and ${sum} is ${total}.`, wait: 2600 });
+  return out;
+}
+
+const sliceScenes = (all: Scene[], from?: Milestone, to?: Milestone) => {
+  const fi = from ? all.findIndex((s) => s.m === from) : 0;
+  const ti = to ? all.findIndex((s) => s.m === to) : all.length - 1;
+  return all.slice(Math.max(0, fi), (ti < 0 ? all.length - 1 : ti) + 1);
+};
+
+/** Show me / CFU show-it hold time for FillTenPlayer played once from `from` to `to`. */
+export const fillTenMs = (n: AddNums, way: Way, from?: Milestone, to?: Milestone) => playMs(sliceScenes(fillTenScenes(n, way), from, to).map((s) => s.wait));
+
+// Geometry (SVG user units).
+const FC = 24; // frame cell
+const FG = 4;
+const FPAD = 6;
+const FW = 5 * FC + 4 * FG + 2 * FPAD;
+const FH = 2 * FC + FG + 2 * FPAD;
+const SC = 20; // break-apart frame cell
+const SGP = 3;
+const SPAD = 5;
+const SW = 5 * SC + 4 * SGP + 2 * SPAD;
+const SH = 2 * SC + SGP + 2 * SPAD;
+const STEP_X = ROD_W + 8;
+const BOX_PAD = 12;
+const BOX_TOP = 16;
+const IN_TOP = BOX_TOP + 20;
+const CONTENT_H = Math.max(ROD_H, 2 * FH + 8);
+const KEEP_H = 20 + CONTENT_H + 20 + 40;
+const BREAK_W = SW + 2 * BOX_PAD;
+const BREAK_H = 20 + SH + 46;
+const SIGN_W = 36;
+const HOP_MS = 650;
+
+interface Pos {
+  x: number;
+  y: number;
+  sx: number;
+  sy: number;
+}
+
+/** Ten-frame look (TenFrame.tsx), drawn in SVG. */
+const frameRect = (x: number, y: number, w: number, h: number, dashed?: boolean) => (
+  <rect x={x} y={y} width={w} height={h} rx={8} style={{ fill: TF.bg, stroke: TF.frame }} strokeWidth={TF.frameW} strokeDasharray={dashed ? "6 4" : undefined} />
+);
+
+const tagPill = (x: number, y: number, text: string, w: number, color: string) => (
+  <g>
+    <rect x={x} y={y - 12} width={w} height={24} rx={12} style={{ fill: color }} />
+    <text x={x + 11} y={y + 5} fontSize={15} fontWeight={800} style={{ fill: "#fff" }}>
+      {text}
+    </text>
+  </g>
+);
+
+/** Movable elements (counters, boxes) glide to their new places; counters hop in an arc. */
+function useMoves(root: RefObject<SVGSVGElement | null>, key: unknown, fast: boolean) {
+  const last = useRef(new Map<string, Pos>());
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const reduce = reducedMotion();
+    const next = new Map<string, Pos>();
+    el.querySelectorAll<SVGGElement>("[data-mv]").forEach((node) => {
+      const id = node.dataset.mv!;
+      const p = { x: Number(node.dataset.x), y: Number(node.dataset.y), sx: Number(node.dataset.sx ?? 1), sy: Number(node.dataset.sy ?? 1) };
+      next.set(id, p);
+      const prev = last.current.get(id);
+      if (!prev || reduce || typeof node.animate !== "function") return;
+      if (Math.abs(prev.x - p.x) < 0.5 && Math.abs(prev.y - p.y) < 0.5 && prev.sx === p.sx && prev.sy === p.sy) return;
+      const tf = (q: Pos) => `translate(${q.x}px, ${q.y}px) scale(${q.sx}, ${q.sy})`;
+      const lift = node.dataset.hop ? Math.max(30, Math.abs(p.y - prev.y) / 2 + 30) : 0;
+      const mid: Pos = { x: (prev.x + p.x) / 2, y: (prev.y + p.y) / 2 - lift, sx: (prev.sx + p.sx) / 2, sy: (prev.sy + p.sy) / 2 };
+      node.animate([{ transform: tf(prev) }, { transform: tf(mid) }, { transform: tf(p) }], { duration: fast ? Math.round(HOP_MS * SHOW_SPEED) + 120 : HOP_MS, easing: "ease-in-out" });
+    });
+    last.current = next;
+  }, [root, key, fast]);
+}
+
+/**
+ * The Unit 7 picture (see the block comment above). `run`: "loop" plays the
+ * whole story over and over, "once" plays it one time faster (Show me), "end"
+ * / "start" hold that end. `playing` (Explore carousel): plays once on true,
+ * holds the end, then `onFinished`. `quiet` hides the caption line (before
+ * the student has picked a way). `pointAt`: help after a wrong try.
+ */
+export function FillTenPlayer({
+  nums,
+  way,
+  from,
+  to,
+  run = "loop",
+  playing,
+  onFinished,
+  pointAt,
+  quiet,
+}: {
+  nums: AddNums;
+  way: Way;
+  from?: Milestone;
+  to?: Milestone;
+  run?: Run;
+  playing?: boolean;
+  onFinished?: () => void;
+  pointAt?: PointAt;
+  quiet?: boolean;
+}) {
+  ensureStyle();
+  const scenes = sliceScenes(fillTenScenes(nums, way), from, to);
+  const explore = playing !== undefined;
+  const once = !explore && run === "once";
+  const i = useSteps({
+    count: scenes.length,
+    waitOf: (k) => (once ? showWait(scenes[k].wait) : scenes[k].wait),
+    loop: !explore && run === "loop",
+    playing: explore ? playing : once,
+    onFinished,
+    keepEnd: true,
+    reduceJump: true,
+    endHold: explore ? 2200 : 0,
+    lead: once ? SHOW_LEAD : 900,
+  });
+  const last = scenes.length - 1;
+  const idx = explore ? Math.max(0, i) : run === "end" || (once && reducedMotion()) ? last : run === "start" ? 0 : Math.max(0, i);
+  const sc = scenes[Math.min(last, idx)];
+  const svgRef = useRef<SVGSVGElement>(null);
+  useMoves(svgRef, idx, once);
+
+  const p = fillTenParts(nums);
+  const { tens, ones, take, rest, total } = p;
+  // Room for the new stick from the start, so nothing jumps.
+  const slots = Math.max(1, tens + (p.newTen ? 1 : 0));
+  const sticksW = slots * STEP_X - 8;
+  const keepW = BOX_PAD + sticksW + 16 + FW + BOX_PAD;
+  const width = 8 + keepW + SIGN_W + BREAK_W;
+  const height = BOX_TOP + KEEP_H + 6;
+  const kx = sc.swapped ? 4 + BREAK_W + SIGN_W : 4;
+  const bx = sc.swapped ? 4 : 4 + keepW + SIGN_W;
+  const signX = sc.swapped ? 4 + BREAK_W + SIGN_W / 2 : 4 + keepW + SIGN_W / 2;
+  // Frame and stick positions are measured inside each box (the box glides; its contents ride with it).
+  const fa = { x: BOX_PAD + sticksW + 16, y: IN_TOP };
+  const fbY = IN_TOP + FH + 8;
+  const sf = { x: BOX_PAD, y: IN_TOP };
+
+  /** A spot in page (SVG) coordinates: counters are drawn outside the boxes so they can fly between them. */
+  const cellPos = (s: Spot): Pos => {
+    if (s.at === "A" || s.at === "B") return { x: kx + fa.x + FPAD + (s.i % 5) * (FC + FG), y: (s.at === "A" ? fa.y : fbY) + FPAD + Math.floor(s.i / 5) * (FC + FG), sx: 1, sy: 1 };
+    if (s.at === "X") return { x: bx + sf.x + SPAD + (s.i % 5) * (SC + SGP), y: sf.y + SPAD + Math.floor(s.i / 5) * (SC + SGP), sx: SC / FC, sy: SC / FC };
+    return { x: kx + BOX_PAD + tens * STEP_X, y: IN_TOP + s.i * UNIT_H, sx: ROD_W / FC, sy: UNIT_H / FC };
+  };
+  /** The same spot, measured inside its own box. */
+  const local = (s: Spot): Pos => {
+    const q = cellPos(s);
+    return { ...q, x: q.x - (s.at === "X" ? bx : kx) };
+  };
+
+  const ids = [...Array.from({ length: ones }, (_, k) => `g${k}`), ...Array.from({ length: nums.add }, (_, k) => `a${k}`)];
+  const colorOf = (id: string) => {
+    if (id[0] === "g") return { fill: palette.a, edge: TONE_EDGE.a };
+    const j = Number(id.slice(1));
+    return sc.split && j >= take ? { fill: palette.c, edge: TONE_EDGE.c } : { fill: palette.b, edge: TONE_EDGE.b };
+  };
+  const live = ids.filter((id) => !sc.gone.includes(id) && sc.place[id]);
+  const inA = live.filter((id) => sc.place[id].at === "A").length;
+  const inX = (k: number) => live.some((id) => sc.place[id].at === "X" && sc.place[id].i === k);
+  const ring = (x: number, y: number, w: number, h: number) => (
+    <rect x={x - 5} y={y - 5} width={w + 10} height={h + 10} rx={10} fill="none" style={{ stroke: palette.c }} strokeWidth={3.5} strokeDasharray="7 4" />
+  );
+  const dashEmpty = sc.gapMarks || pointAt === "gap";
+  const writtenFirst = nums.smallFirst ? nums.add : nums.big;
+  const writtenSecond = nums.smallFirst ? nums.big : nums.add;
+  const toneFirst = nums.smallFirst ? "b" : "a";
+  const toneSecond = nums.smallFirst ? "a" : "b";
+  const sticksNow = sc.sticks;
+
+  return (
+    <div>
+      <Equation
+        terms={[
+          { n: writtenFirst, tone: toneFirst },
+          "+",
+          { n: writtenSecond, tone: toneSecond },
+          "=",
+          { n: total, tone: "a", unknown: !sc.solved, found: sc.solved },
+        ]}
+      />
+      <svg
+        ref={svgRef}
+        viewBox={`0 0 ${width} ${height}`}
+        role="img"
+        aria-label={`${sticksNow} stick${sticksNow === 1 ? "" : "s"} and cubes in ten frames`}
+        style={{ display: "block", width: "100%", maxWidth: width * 1.25, height: "auto", fontFamily: diagramFont, overflow: "visible" }}
+      >
+        {/* Keep box (solid green, BIG): its sticks and its ones frame. It glides when the boxes swap. */}
+        <g data-mv="boxK" data-x={kx} data-y={0} style={{ transform: `translate(${kx}px, 0px)` }}>
+          <rect x={0} y={BOX_TOP} width={keepW} height={KEEP_H} rx={16} style={{ fill: palette.aSoft, stroke: palette.a }} strokeWidth={4} />
+          {tagPill(12, BOX_TOP, sc.end ? "End" : "🔒 Keep", sc.end ? 54 : 84, palette.a)}
+          <text x={keepW / 2} y={BOX_TOP + KEEP_H - 12} textAnchor="middle" fontSize={34} fontWeight={900} style={{ fill: palette.a }}>
+            {sc.end ? total : nums.big}
+          </text>
+          {/* Sticks: the kept tens, then the new ten (green with an orange edge: it came from the ones). */}
+          {Array.from({ length: sticksNow }, (_, k) => {
+            const x = BOX_PAD + k * STEP_X;
+            const isNew = sc.newStick && k === tens;
+            return (
+              <g key={`s${k}`} className={isNew ? "atf-pop" : undefined} style={{ transformOrigin: `${x + ROD_W / 2}px ${IN_TOP + ROD_H / 2}px`, transformBox: "view-box" }}>
+                <TensStick x={x} y={IN_TOP} color={palette.a} />
+                {isNew && <rect x={x - 2} y={IN_TOP - 2} width={ROD_W + 4} height={ROD_H + 4} rx={4} fill="none" style={{ stroke: palette.b }} strokeWidth={3.5} />}
+              </g>
+            );
+          })}
+          {sc.tensLabel && sticksNow > 0 && (
+            <text
+              className="atf-pop"
+              x={BOX_PAD + (sticksNow * STEP_X - 8) / 2}
+              y={IN_TOP + CONTENT_H + 16}
+              textAnchor="middle"
+              fontSize={18}
+              fontWeight={900}
+              style={{ fill: palette.ink, transformBox: "fill-box", transformOrigin: "center" }}
+            >
+              {sticksNow * 10}
+            </text>
+          )}
+          {pointAt === "sticks" && sticksNow > 0 && ring(BOX_PAD, IN_TOP, sticksNow * STEP_X - 8, ROD_H)}
+          {/* Frame A: the kept number's ones. Empty boxes stay visible; "gap" dashes them (numbered once found). */}
+          {frameRect(fa.x, fa.y, FW, FH, sc.zeroA && inA === 0)}
+          {Array.from({ length: 10 }, (_, k) => {
+            const c = local({ at: "A", i: k });
+            const mark = k >= inA && dashEmpty && k >= ones;
+            return (
+              <g key={`ca${k}`}>
+                <rect
+                  x={c.x}
+                  y={c.y}
+                  width={FC}
+                  height={FC}
+                  rx={5}
+                  style={mark ? { fill: palette.bSoft, stroke: palette.b } : { fill: TF.empty, stroke: TF.cell }}
+                  strokeWidth={mark ? 2.5 : TF.cellW}
+                  strokeDasharray={mark ? "4 3" : undefined}
+                />
+                {mark && sc.gapMarks && (
+                  <text x={c.x + FC / 2} y={c.y + FC / 2 + 5} textAnchor="middle" fontSize={13} fontWeight={800} style={{ fill: TONE_EDGE.b }}>
+                    {k - ones + 1}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+          {sc.zeroA && inA === 0 && (
+            <text x={fa.x + FW / 2} y={fa.y + FH / 2 + 12} textAnchor="middle" fontSize={34} fontWeight={900} style={{ fill: palette.ink }}>
+              0
+            </text>
+          )}
+          {sc.ten && (
+            <g className="atf-pop" style={{ transformOrigin: `${fa.x + FW}px ${fa.y}px`, transformBox: "view-box" }}>
+              <rect x={fa.x + FW - 34} y={fa.y - 16} width={46} height={26} rx={13} style={{ fill: palette.a }} />
+              <text x={fa.x + FW - 11} y={fa.y + 3} textAnchor="middle" fontSize={17} fontWeight={900} style={{ fill: "#fff" }}>
+                10!
+              </text>
+            </g>
+          )}
+          {pointAt === "ones" && ring(fa.x, fa.y, FW, FH)}
+          {/* Frame B: the second frame for the ones past 10 (Ones first). */}
+          {sc.frameB && (
+            <g className="atf-fade">
+              {frameRect(fa.x, fbY, FW, FH)}
+              {Array.from({ length: 10 }, (_, k) => {
+                const c = local({ at: "B", i: k });
+                return <rect key={`cb${k}`} x={c.x} y={c.y} width={FC} height={FC} rx={5} style={{ fill: TF.empty, stroke: TF.cell }} strokeWidth={TF.cellW} />;
+              })}
+            </g>
+          )}
+        </g>
+
+        {/* Break apart box (dashed orange, small): the 1-digit number. Dashed spots show where its counters started. */}
+        <g data-mv="boxB" data-x={bx} data-y={0} style={{ transform: `translate(${bx}px, 0px)` }}>
+          <rect x={0} y={BOX_TOP} width={BREAK_W} height={BREAK_H} rx={16} style={{ fill: palette.bSoft, stroke: palette.b }} strokeWidth={4} strokeDasharray="9 6" />
+          {tagPill(10, BOX_TOP, "✂️ Break apart", 126, palette.b)}
+          {frameRect(sf.x, sf.y, SW, SH)}
+          {Array.from({ length: 10 }, (_, k) => {
+            const c = local({ at: "X", i: k });
+            const was = k < nums.add;
+            const zeroSpot = sc.restZero && k === nums.add;
+            const dash = was || zeroSpot;
+            return (
+              <g key={`cx${k}`}>
+                <rect
+                  x={c.x}
+                  y={c.y}
+                  width={SC}
+                  height={SC}
+                  rx={4}
+                  style={dash ? { fill: "none", stroke: zeroSpot ? palette.c : palette.b } : { fill: TF.empty, stroke: TF.cell }}
+                  strokeWidth={dash ? 2.5 : TF.cellW}
+                  strokeDasharray={dash ? "4 3" : undefined}
+                  opacity={was && inX(k) ? 0 : 1}
+                />
+                {zeroSpot && (
+                  <text x={c.x + SC / 2} y={c.y + SC / 2 + 6} textAnchor="middle" fontSize={17} fontWeight={900} style={{ fill: palette.ink }}>
+                    0
+                  </text>
+                )}
+              </g>
+            );
+          })}
+          {sc.split &&
+            rest > 0 &&
+            take > 0 &&
+            (() => {
+              const c = local({ at: "X", i: take });
+              return <line x1={c.x - SGP / 2 - 1} x2={c.x - SGP / 2 - 1} y1={c.y - 4} y2={c.y + SC + 4} style={{ stroke: palette.b }} strokeWidth={3} strokeDasharray="4 3" strokeLinecap="round" />;
+            })()}
+          {pointAt === "break" && ring(sf.x, sf.y, SW, SH)}
+          <text x={BREAK_W / 2} y={BOX_TOP + BREAK_H - 14} textAnchor="middle" fontSize={24} fontWeight={900}>
+            <tspan style={{ fill: palette.b }}>{nums.add}</tspan>
+            {sc.split && (
+              <>
+                <tspan style={{ fill: palette.ink }}> = </tspan>
+                <tspan style={{ fill: palette.b }}>{take}</tspan>
+                <tspan style={{ fill: palette.ink }}> + </tspan>
+                <tspan style={{ fill: palette.c }}>{rest}</tspan>
+              </>
+            )}
+          </text>
+        </g>
+        <text x={signX} y={BOX_TOP + 90} textAnchor="middle" fontSize={34} fontWeight={800} style={{ fill: palette.muted }}>
+          +
+        </text>
+
+        {/* The counters: each keeps its color from start to end, and flies between the boxes. */}
+        {live.map((id) => {
+          const s = sc.place[id];
+          const q = cellPos(s);
+          const col = colorOf(id);
+          return (
+            <g
+              key={id}
+              data-mv={id}
+              data-hop={s.at === "stick" ? undefined : "1"}
+              data-x={q.x}
+              data-y={q.y}
+              data-sx={q.sx}
+              data-sy={q.sy}
+              style={{ transform: `translate(${q.x}px, ${q.y}px) scale(${q.sx}, ${q.sy})`, transformOrigin: "0 0" }}
+            >
+              <rect x={0} y={0} width={FC} height={FC} rx={5} style={{ fill: col.fill, stroke: col.edge }} strokeWidth={2} />
+            </g>
+          );
+        })}
+      </svg>
+      {/* The number sentence, one line per move (not read aloud: "Read all" would speak lines still hidden). */}
+      {!quiet && <NumberSentence nums={nums} way={way} stage={sc.chain} />}
+      {!quiet && (
+        <p aria-hidden="true" style={{ ...sayStyle, marginTop: 8 }}>
+          {sc.say}
+        </p>
+      )}
+    </div>
+  );
+}
+
+type ChainTok = number | "+" | { v: number; tone: "a" | "b" | "c" };
+interface ChainRow {
+  /** The scene `chain` value at which this line appears. */
+  stage: number;
+  toks: ChainTok[];
+}
+
+/**
+ * The lines of the number sentence under the picture (user request
+ * 2026-11-30, MG2 Unit 7: show every step in numbers, not just the picture).
+ *   Ones first 26 + 8: = 20 + 6 + 8 · = 20 + 14 · = 20 + 10 + 4 · = 30 + 4 · = 34
+ *   Fill the ten 38 + 5: = 38 + 2 + 3 · = 40 + 3 · = 43
+ * Landing on a ten (36 + 4) skips "= 40 + 0": that line would show the total early.
+ * Stage 5 is the end (the total).
+ */
+export function chainRows(n: AddNums, way: Way): ChainRow[] {
+  const { tens, ones, sum, newTen, take, rest, tenUp, total } = fillTenParts(n);
+  const T = tens * 10;
+  const end: ChainRow = { stage: 5, toks: [total] };
+  if (way === "fill") {
+    if (!newTen || rest === 0) return [end];
+    return [
+      { stage: 1, toks: [{ v: n.big, tone: "a" }, "+", { v: take, tone: "b" }, "+", { v: rest, tone: "c" }] },
+      { stage: 2, toks: [tenUp, "+", { v: rest, tone: "c" }] },
+      end,
+    ];
+  }
+  if (ones === 0) return [end];
+  const rows: ChainRow[] = [
+    { stage: 1, toks: [{ v: T, tone: "a" }, "+", { v: ones, tone: "a" }, "+", { v: n.add, tone: "b" }] },
+    { stage: 2, toks: [{ v: T, tone: "a" }, "+", sum] },
+  ];
+  if (newTen && rest > 0) {
+    rows.push({ stage: 3, toks: [{ v: T, tone: "a" }, "+", 10, "+", { v: rest, tone: "c" }] });
+    rows.push({ stage: 4, toks: [{ v: tenUp, tone: "a" }, "+", { v: rest, tone: "c" }] });
+  }
+  rows.push(end);
+  return rows;
+}
+
+const TONE_TEXT = { a: palette.a, b: palette.b, c: palette.c } as const;
+
+/** "38 + 5" then one "= …" line per move, "=" signs lined up. Hidden until its first line. */
+function NumberSentence({ nums, way, stage }: { nums: AddNums; way: Way; stage: number }) {
+  const rows = chainRows(nums, way).filter((r) => r.stage <= stage);
+  if (rows.length === 0) return null;
+  const tok = (t: ChainTok, k: number) =>
+    t === "+" ? (
+      <span key={k} style={{ color: palette.muted }}>
+        {" + "}
+      </span>
+    ) : typeof t === "number" ? (
+      <span key={k}>{t}</span>
+    ) : (
+      <span key={k} style={{ color: TONE_TEXT[t.tone] }}>
+        {t.v}
+      </span>
+    );
+  return (
+    <div
+      aria-hidden="true"
+      style={{ display: "grid", gridTemplateColumns: "auto auto", justifyContent: "center", columnGap: 10, rowGap: 2, marginTop: 6, fontSize: "1.45rem", fontWeight: 800, lineHeight: 1.25, whiteSpace: "pre" }}
+    >
+      <span />
+      <span>
+        <span style={{ color: palette.a }}>{nums.big}</span>
+        <span style={{ color: palette.muted }}>{" + "}</span>
+        <span style={{ color: palette.b }}>{nums.add}</span>
+      </span>
+      {rows.map((r) => (
+        <Fragment key={r.stage}>
+          <span className="atf-fade" style={{ color: palette.muted }}>
+            =
+          </span>
+          <span className="atf-fade">{r.toks.map(tok)}</span>
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The small picture on a "way" button (Explore tabs and Practice's "Pick a
+ * way"), the same every time so it names the way, not a problem's numbers:
+ * Fill the ten = a green stick beside a filled frame; Ones first = green and
+ * orange cubes being put together.
+ */
+export function WayIcon({ way }: { way: Way }) {
+  const cell = 9;
+  const g = 2;
+  if (way === "fill") {
+    return (
+      <svg viewBox="0 0 84 34" width={84} height={34} aria-hidden="true" style={{ display: "block" }}>
+        <rect x={2} y={2} width={10} height={30} rx={2} style={{ fill: palette.a }} />
+        <rect x={18} y={5} width={5 * cell + 4 * g + 6} height={2 * cell + g + 6} rx={4} style={{ fill: "#fff", stroke: TF.frame }} strokeWidth={2} />
+        {Array.from({ length: 10 }, (_, k) => (
+          <rect key={k} x={21 + (k % 5) * (cell + g)} y={8 + Math.floor(k / 5) * (cell + g)} width={cell} height={cell} rx={2} style={{ fill: k < 7 ? palette.a : palette.b }} />
+        ))}
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 84 34" width={84} height={34} aria-hidden="true" style={{ display: "block" }}>
+      {Array.from({ length: 3 }, (_, k) => (
+        <rect key={`g${k}`} x={4 + k * 12} y={12} width={10} height={10} rx={2} style={{ fill: palette.a }} />
+      ))}
+      <text x={46} y={22} fontSize={14} fontWeight={800} style={{ fill: palette.muted }}>
+        +
+      </text>
+      {Array.from({ length: 2 }, (_, k) => (
+        <rect key={`o${k}`} x={58 + k * 12} y={12} width={10} height={10} rx={2} style={{ fill: palette.b }} />
+      ))}
+    </svg>
+  );
+}
+
+// ============================================================================
+// AddNinePicture — Unit 7's optional Challenge (user decision 2, 2026-11-29):
+// "Adding 9? Add 10. Take 1 back." 45 + 9: an orange "+10" of 10 stacked
+// cubes joins the sticks (55), then its top cube is taken back (54) and a
+// small orange "9" shows what is left of it. The kept number (green) is never
+// touched (u7 round 2, C2-03). stage 0 = before, 1 = the ten added, 2 = one
+// taken back. `pop`: this stage's change pops in. `pointAt` (help): "ten"
+// rings the added ten, "top" rings its top cube.
+// ============================================================================
+
+export function AddNinePicture({ big, stage, pop, pointAt }: { big: number; stage: 0 | 1 | 2; pop?: boolean; pointAt?: "ten" | "top" }) {
+  ensureStyle();
+  const tens = Math.floor(big / 10);
+  const ones = big % 10;
+  const sticksW = (tens + 1) * STEP_X - 8;
+  const fx = BOX_PAD + sticksW + 16;
+  const width = fx + FW + BOX_PAD;
+  const height = IN_TOP + ROD_H + 34;
+  const cell = (k: number) => ({ x: fx + FPAD + (k % 5) * (FC + FG), y: IN_TOP + FPAD + Math.floor(k / 5) * (FC + FG) });
+  const newX = BOX_PAD + tens * STEP_X;
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      role="img"
+      aria-label={`${stage >= 1 ? tens + 1 : tens} sticks and ${ones} cubes`}
+      style={{ display: "block", width: "100%", maxWidth: width * 1.4, height: "auto", fontFamily: diagramFont, overflow: "visible" }}
+    >
+      {Array.from({ length: tens }, (_, k) => (
+        <TensStick key={k} x={BOX_PAD + k * STEP_X} y={IN_TOP} color={palette.a} />
+      ))}
+      {stage >= 1 ? (
+        <g className={pop && stage === 1 ? "atf-pop" : undefined} style={{ transformOrigin: `${newX + ROD_W / 2}px ${IN_TOP + ROD_H / 2}px`, transformBox: "view-box" }}>
+          {/* The added ten as 10 stacked orange cubes, so one can be taken back. */}
+          {Array.from({ length: 10 }, (_, k) => {
+            const back = stage === 2 && k === 0;
+            return (
+              <rect key={k} x={newX} y={IN_TOP + k * UNIT_H} width={ROD_W} height={UNIT_H} rx={2} style={{ fill: palette.b, stroke: palette.paper }} strokeWidth={1.5} opacity={back ? 0.3 : 1}>
+                {/* Show me: the top cube fades out (about 1 s). */}
+                {back && pop && !reducedMotion() && <animate attributeName="opacity" from="1" to="0.3" dur="1s" fill="freeze" />}
+              </rect>
+            );
+          })}
+        </g>
+      ) : (
+        <g>
+          <rect x={newX} y={IN_TOP} width={ROD_W} height={ROD_H} rx={3} fill="none" style={{ stroke: palette.b }} strokeWidth={2.5} strokeDasharray="5 4" />
+          <text x={newX + ROD_W / 2} y={IN_TOP - 8} textAnchor="middle" fontSize={14} fontWeight={800} style={{ fill: TONE_EDGE.b }}>
+            +10
+          </text>
+        </g>
+      )}
+      {stage === 2 && (
+        <g className={pop ? "atf-pop" : undefined} style={{ transformOrigin: `${newX + ROD_W / 2}px ${IN_TOP + UNIT_H / 2}px`, transformBox: "view-box" }}>
+          <text x={newX + ROD_W / 2} y={IN_TOP + UNIT_H - 1} textAnchor="middle" fontSize={16} fontWeight={900} style={{ fill: palette.ink }}>
+            ✕
+          </text>
+          <text x={newX + ROD_W / 2} y={IN_TOP + ROD_H + 22} textAnchor="middle" fontSize={18} fontWeight={900} style={{ fill: TONE_EDGE.b }}>
+            9
+          </text>
+        </g>
+      )}
+      {pointAt === "ten" && <rect x={newX - 6} y={IN_TOP - 6} width={ROD_W + 12} height={ROD_H + 12} rx={8} fill="none" style={{ stroke: palette.c }} strokeWidth={3.5} strokeDasharray="7 4" />}
+      {pointAt === "top" && <rect x={newX - 5} y={IN_TOP - 5} width={ROD_W + 10} height={UNIT_H + 10} rx={6} fill="none" style={{ stroke: palette.c }} strokeWidth={3.5} strokeDasharray="5 3" />}
+      {frameRect(fx, IN_TOP, FW, FH)}
+      {Array.from({ length: 10 }, (_, k) => {
+        const c = cell(k);
+        const filled = k < ones;
+        return <rect key={k} x={c.x} y={c.y} width={FC} height={FC} rx={5} style={filled ? { fill: palette.a, stroke: TONE_EDGE.a } : { fill: TF.empty, stroke: TF.cell }} strokeWidth={2} />;
+      })}
     </svg>
   );
 }

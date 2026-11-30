@@ -17,14 +17,16 @@ import type { Unit } from "../../../shared/units/types";
 /** The ask beat: both numbers in boxes (no number line, no hops), so it fits with the question on one screen. */
 const Ask = ({ a, b, action }: { a: number; b: number; action: "add" | "take" }) => <CountOnBackPlayer a={a} b={b} action={action} run="start" compact bare />;
 
-/** Direct count-on, larger addend shown first — the baseline case. */
+/** Direct count-on, larger addend shown first — the baseline case.
+ *  u7 round 3 (C3-03): never a teen 10–15 with 5 or more to count on, which is
+ *  countOnSmallFirstNumberQuestion's pool ("13 + 6" here, "6 + 13" there). */
 export const countOnLargerNumberQuestion = (): TestQuestion[] => {
   let a = 0;
   let b = 0;
   do {
     a = randInt(5, 17);
     b = randInt(1, 9);
-  } while (a + b > 20 || a < b);
+  } while (a + b > 20 || a < b || (a >= 10 && a <= 15 && b >= 5));
   return [
     {
       visual: <Ask a={a} b={b} action="add" />,
@@ -73,14 +75,14 @@ export const countOnSmallFirstChoiceQuestion = (): TestQuestion[] => {
 };
 
 /** Smaller addend shown first, graded as a typed total — confirms the right
- *  answer is reached even when the ordering trick is in play. */
+ *  answer is reached even when the ordering trick is in play.
+ *  u7 round 2 (C2-04): its own pool, a teen 10–15 and a small number 5 to 9
+ *  ("6 + 13"), so it never matches Unit 5's facts with both numbers 2–9 in the
+ *  Module Test, nor countOnOrderRuleQuestion (small 2–4) or
+ *  countOnSmallFirstChoiceQuestion (big 6–9) in this test. */
 export const countOnSmallFirstNumberQuestion = (): TestQuestion[] => {
-  let big = 0;
-  let small = 0;
-  do {
-    big = randInt(6, 17);
-    small = randInt(1, 9);
-  } while (big + small > 20 || small >= big);
+  const big = randInt(10, 15);
+  const small = randInt(5, Math.min(9, 20 - big));
   const total = big + small;
   return [
     {
