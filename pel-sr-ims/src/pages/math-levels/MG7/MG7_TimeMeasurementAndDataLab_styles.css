@@ -82,16 +82,6 @@
   box-shadow: 0 0 0 3px var(--qa-soft);
 }
 
-/* A first-grader seeing this for the first time benefits from a slightly
-   larger choice button and thicker border than the default lab-base.css
-   styling (tuned for older grades' denser multiple-choice text) — same
-   reasoning MK1_CountingAndCardinalityLab_styles.css gives for its own
-   Kindergarten audience. */
-.tmd3-lab .choice {
-  font-size: 17px;
-  border-width: 3px;
-  border-radius: var(--radius-lg);
-}
 
 /* ---------- Clock (Units 1-2: clock-setting stage, digital readout) ---------- */
 .tmd3-lab .clock-set-stage {

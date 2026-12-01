@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import "../shared/styles/lab-base.css";
+import { ExploreArea } from "../shared/engine/ExploreArea";
 import "./MK2_AdditionSubtractionAndTeenNumbersLab_styles.css";
 import { units, type Unit } from "./AdditionSubtractionAndTeenNumbersLab/units";
 import { moduleTest, moduleTestStars, MODULE_TEST_TOTAL } from "./AdditionSubtractionAndTeenNumbersLab/units/ModuleTest";
@@ -329,7 +330,7 @@ function UnitView({
               Let's check.
             </ReadAloud>
           )}
-          {introSatisfied && !cfuJustPassed ? <unit.Explore /> : <unit.Explore onIntroDone={handleIntroDone} />}
+          <ExploreArea resetKey={unit.id}>{introSatisfied && !cfuJustPassed ? <unit.Explore /> : <unit.Explore onIntroDone={handleIntroDone} />}</ExploreArea>
           <div className="panel-foot" data-readaloud-part>
             {introSatisfied ? (
               <button className="btn primary" onClick={openPractice}>

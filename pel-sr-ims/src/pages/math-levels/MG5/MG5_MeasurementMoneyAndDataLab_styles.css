@@ -82,15 +82,6 @@
   box-shadow: 0 0 0 3px var(--qa-soft);
 }
 
-/* A 2nd-grader seeing this for the first time benefits from a slightly
-   larger choice button and thicker border than the default lab-base.css
-   styling (tuned for older grades' denser multiple-choice text) — same
-   reasoning MG3/MK1's own styles give for their own early-grade audience. */
-.mmd-lab .choice {
-  font-size: 17px;
-  border-width: 3px;
-  border-radius: var(--radius-lg);
-}
 
 /* ---------- Clock-setting stage (Unit 4: Telling Time to 5 Minutes) ---------- */
 .mmd-lab .clock-set-stage {

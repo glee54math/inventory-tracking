@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import "../shared/styles/lab-base.css";
+import { ExploreArea } from "../shared/engine/ExploreArea";
 import "./MG6_FractionsFoundationsLab_styles.css";
 import { units, type Unit } from "./FractionsFoundationsLab/units";
 import { moduleTest, moduleTestStars, MODULE_TEST_TOTAL } from "./FractionsFoundationsLab/units/ModuleTest";
@@ -243,7 +244,7 @@ function UnitView({
 
       {tab === "explore" && (
         <div className="panel" role="tabpanel">
-          {introSatisfied && !cfuJustPassed ? <unit.Explore /> : <unit.Explore onIntroDone={handleIntroDone} />}
+          <ExploreArea resetKey={unit.id}>{introSatisfied && !cfuJustPassed ? <unit.Explore /> : <unit.Explore onIntroDone={handleIntroDone} />}</ExploreArea>
           <div className="panel-foot">
             {introSatisfied ? (
               <button className="btn primary" onClick={() => setTab("practice")}>

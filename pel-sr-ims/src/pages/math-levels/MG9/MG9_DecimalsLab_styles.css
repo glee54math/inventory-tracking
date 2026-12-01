@@ -124,11 +124,6 @@
 .dec-lab .module-test-card {
   grid-template-columns: 1fr auto;
 }
-/* CFU choice buttons that stay pressed to show the current pick. */
-.dec-lab .btn.ghost.pressed {
-  background: var(--qa-soft);
-  border-color: var(--qa);
-}
 .dec-lab .module-test-back {
   margin-bottom: 20px;
 }

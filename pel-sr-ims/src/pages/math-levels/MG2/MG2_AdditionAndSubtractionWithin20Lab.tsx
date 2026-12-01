@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import "../shared/styles/lab-base.css";
+import { ExploreArea } from "../shared/engine/ExploreArea";
 import "./MG2_AdditionAndSubtractionWithin20Lab_styles.css";
 import { units, type Unit } from "./AdditionAndSubtractionWithin20Lab/units";
 import { moduleTest, moduleTestStars, MODULE_TEST_TOTAL } from "./AdditionAndSubtractionWithin20Lab/units/ModuleTest";
@@ -15,7 +16,6 @@ import { bagItems, debtItem, useRetryDebts, type BagItem, type RetryDebt } from 
 import { shuffle } from "../shared/lib/math";
 import { MASTERY_GOAL, isMastered as sharedIsMastered, starCount as sharedStarCount, useModuleProgress, type UnitProgress, type StarOutcome } from "../../../hooks/useModuleProgress";
 import { useStudentContext } from "../../../components/student_portal/StudentContext";
-import { useTryMeButtons } from "./AdditionAndSubtractionWithin20Lab/tryMe";
 import { PlayShowOnRight } from "../shared/components/KCheck";
 
 // Was "MG1_AdditionAndSubtractionWithin20Lab" until 2026-11-28 (levels swapped):
@@ -169,8 +169,6 @@ function UnitView({
   const [tab, setTab] = useState<"explore" | "practice" | "test">("explore");
   const tabsRef = useRef<HTMLDivElement>(null);
   // "Try me" Explore buttons: raised look + one soft glow on the next untried button (user request 2026-11-28).
-  const exploreRef = useRef<HTMLDivElement>(null);
-  useTryMeButtons(exploreRef, `${unit.id}-${tab}`);
   // A retry owed from an earlier visit reopens in the mode it was owed in.
   const [typeIdx, setTypeIdx] = useState<number | "mix">(() => (debt ? (debt.mix ? "mix" : debt.type) : "mix"));
   const [seed, setSeed] = useState(0);
@@ -299,11 +297,11 @@ function UnitView({
       </div>
 
       {tab === "explore" && (
-        <div className="panel as20-explore" role="tabpanel">
+        <div className="panel" role="tabpanel">
           <ReadAllButton />
           {/* A right CFU answer also plays its "show it" picture once (user request 2026-11-28). */}
           <PlayShowOnRight.Provider value>
-            <div ref={exploreRef}>{introSatisfied && !cfuJustPassed ? <unit.Explore /> : <unit.Explore onIntroDone={handleIntroDone} />}</div>
+            <ExploreArea resetKey={unit.id}>{introSatisfied && !cfuJustPassed ? <unit.Explore /> : <unit.Explore onIntroDone={handleIntroDone} />}</ExploreArea>
           </PlayShowOnRight.Provider>
           <div className="panel-foot" data-readaloud-part>
             {introSatisfied ? (
@@ -320,7 +318,7 @@ function UnitView({
       )}
 
       {tab === "practice" && (
-        <div className="panel as20-practice" role="tabpanel">
+        <div className="panel" role="tabpanel">
           <ReadAllButton />
           <div className="practice-bar">
             <Segmented

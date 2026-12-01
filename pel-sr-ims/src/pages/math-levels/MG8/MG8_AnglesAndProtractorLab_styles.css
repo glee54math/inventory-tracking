@@ -124,11 +124,6 @@
   outline: none;
   box-shadow: 0 0 0 3px var(--qa-soft);
 }
-.ap-lab .btn.ghost.pressed {
-  background: var(--qa-soft);
-  border-color: var(--qa);
-}
-
 /* Lab-specific layout */
 .ap-lab .ap-explore {
   display: flex;

@@ -83,15 +83,6 @@
   outline: none;
   box-shadow: 0 0 0 3px var(--qa-soft);
 }
-/* A Kindergarten audience benefits from a slightly larger choice button and
-   a thicker, friendlier border than the default lab-base.css styling, same
-   reasoning MK1_CountingAndCardinalityLab_styles.css already established for
-   this grade band. */
-.atn-lab .choice {
-  font-size: 18px;
-  border-width: 3px;
-  border-radius: var(--radius-lg);
-}
 /* Home: each unit card has its own speaker button beside it (a button can't
    sit inside the card's button). */
 .atn-lab .atn-path-item {

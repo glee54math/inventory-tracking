@@ -125,11 +125,6 @@
 .fop-lab .module-test-card {
   grid-template-columns: 1fr auto;
 }
-/* CFU choice buttons that stay pressed to show the current pick. */
-.fop-lab .btn.ghost.pressed {
-  background: var(--qa-soft);
-  border-color: var(--qa);
-}
 .fop-lab .module-test-back {
   margin-bottom: 20px;
 }

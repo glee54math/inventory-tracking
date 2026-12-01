@@ -1553,6 +1553,9 @@ input.align-slot.align-slot-input {
   min-height: 56px;
   padding: 14px 18px;
   font-size: 19px;
+  /* Thicker, friendlier border (was copied into 10 lab stylesheets; shared 2026-11-30). */
+  border-width: 3px;
+  border-radius: var(--radius-lg);
 }
 
 .lab-base.lab-early input.answer {
@@ -2035,4 +2038,103 @@ input.align-slot.align-slot-input {
 .lab-base .stars-fire {
   margin-left: 3px;
   letter-spacing: 0;
+}
+
+/* ── "Try me" Explore buttons (Mr. Lee 2026-11-28 in MG2; every lab 2026-11-30) ──
+   Added by useTryMeButtons (shared/engine/tryMe.ts) inside <ExploreArea>:
+   .try-btn  = every Explore action button: raised edge that presses down.
+   .try-next = the ONE next untried button: a soft glow (K–5 only; never a bounce).
+   .try-done = tried: a small check on outline buttons.
+   Button looks live here only: a lab's own stylesheet holds its colors, not .btn rules. */
+.lab-base .btn.try-btn {
+  border-radius: 16px;
+  font-weight: 800;
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.lab-base .btn.ghost.try-btn {
+  background: var(--card);
+  border: 2px solid var(--qa);
+  color: var(--qa-text);
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--qa) 35%, transparent);
+}
+.lab-base .btn.primary.try-btn {
+  box-shadow: 0 5px 0 var(--qa-text);
+}
+.lab-base .btn.try-btn:not(:disabled):active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--qa) 35%, transparent);
+}
+.lab-base .btn.try-btn:disabled {
+  box-shadow: none;
+  border-color: var(--line);
+  color: var(--muted);
+}
+.lab-base .btn.ghost.try-btn.try-done::after {
+  content: " ✓";
+  font-size: 0.85em;
+  opacity: 0.8;
+}
+.lab-base .btn.try-btn.try-next {
+  animation: labTryGlow 1.6s ease-in-out infinite;
+}
+@keyframes labTryGlow {
+  0%, 100% { outline: 0 solid transparent; outline-offset: 2px; }
+  50% { outline: 9px solid color-mix(in srgb, var(--qa) 28%, transparent); outline-offset: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-base .btn.try-btn.try-next { animation: none; }
+}
+
+/* Room under each tab panel (Explore, Practice, Test) for the fixed read-aloud
+   bar (about 66px high, 16px from the bottom), so the last picture and the
+   "Show hint" / "Check" buttons can scroll up above it (MG2 first; every lab 2026-11-30). */
+.lab-base .panel[role="tabpanel"] {
+  padding-bottom: calc(clamp(16px, 3vw, 28px) + 72px);
+}
+
+/* CFU "Look here" pointer (shared/components/CfuPointers.tsx StuckBox; moved
+   out of inline styles 2026-11-30 so it can be changed in one place). */
+.lab-base .btn.primary.cfu-look-here-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 10px 22px;
+  font-size: 24px;
+  font-weight: 800;
+  border-radius: 18px;
+  background: var(--look-here, #f59e0b);
+  border-color: var(--look-here-edge, #d97706);
+  color: var(--look-here-text, #1f2937);
+  animation: cfuLookHerePulse 1.2s ease-in-out 3;
+}
+@keyframes cfuLookHerePulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-base .btn.primary.cfu-look-here-btn { animation: none; }
+}
+.lab-base .cfu-look-here-early {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+}
+.lab-base .cfu-look-here:not(.cfu-look-here-early) {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-left: 4px solid var(--look-here, #f59e0b);
+  background: var(--look-here-soft, #fffbeb);
+  border-radius: 6px;
+}
+.lab-base .cfu-look-here-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0;
 }

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import "../shared/styles/lab-base.css";
+import { ExploreArea } from "../shared/engine/ExploreArea";
 import "./MM1_RatioLab_styles.css";
 import { units, type Unit } from "./RatioLab/units";
 import { moduleTest, moduleTestStars, MODULE_TEST_TOTAL } from "./RatioLab/units/ModuleTest";
@@ -223,7 +224,7 @@ function UnitView({
 
       {tab === "explore" && (
         <div className="panel" role="tabpanel">
-          {introSatisfied && !cfuJustPassed ? <unit.Explore /> : <unit.Explore onIntroDone={handleIntroDone} />}
+          <ExploreArea resetKey={unit.id} glow={false}>{introSatisfied && !cfuJustPassed ? <unit.Explore /> : <unit.Explore onIntroDone={handleIntroDone} />}</ExploreArea>
           <div className="panel-foot">
             {introSatisfied ? (
               <button className="btn primary" onClick={() => setTab("practice")}>

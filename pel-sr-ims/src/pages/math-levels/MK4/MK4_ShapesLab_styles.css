@@ -81,16 +81,6 @@
   outline: none;
   box-shadow: 0 0 0 3px var(--qa-soft);
 }
-/* A Kindergarten audience benefits from a slightly larger choice button and
-   a thicker, friendlier border than the default lab-base.css styling (which
-   was tuned for older grades' denser multiple-choice text) — shape names
-   and short words here are the only choice text in this lab, so going
-   larger doesn't risk wrapping/clipping the way longer sentences would. */
-.shapes-lab .choice {
-  font-size: 18px;
-  border-width: 3px;
-  border-radius: var(--radius-lg);
-}
 /* Module test nav/card — same rules as every other lab's own module test
    chrome, since this feature's markup is shared verbatim. */
 .shapes-lab .module-test-nav {

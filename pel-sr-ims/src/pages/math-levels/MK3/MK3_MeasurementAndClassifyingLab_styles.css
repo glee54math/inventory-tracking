@@ -86,13 +86,6 @@
   box-shadow: 0 0 0 3px var(--qa-soft);
 }
 
-/* A Kindergarten audience benefits from a slightly larger choice button and
-   a thicker, friendlier border than the default lab-base.css styling. */
-.mac-lab .choice {
-  font-size: 18px;
-  border-width: 3px;
-  border-radius: var(--radius-lg);
-}
 
 /* Answer box matches its group's color in Unit 3's CFU (review C1-33). */
 .mac-lab .mk3-red {

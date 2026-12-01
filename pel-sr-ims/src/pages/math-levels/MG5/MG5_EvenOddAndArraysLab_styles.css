@@ -82,15 +82,6 @@
   outline: none;
   box-shadow: 0 0 0 3px var(--qa-soft);
 }
-/* A 2nd-grade audience benefits from a slightly larger choice button and a
-   thicker, friendlier border than the default lab-base.css styling (tuned
-   for older grades' denser multiple-choice text) — same reasoning as every
-   other early-grade lab's identical rule. */
-.eoa-lab .choice {
-  font-size: 18px;
-  border-width: 3px;
-  border-radius: var(--radius-lg);
-}
 /* Module test nav/card — same rules as every other lab's own module test
    chrome, since this feature's markup is shared verbatim. */
 .eoa-lab .module-test-nav {

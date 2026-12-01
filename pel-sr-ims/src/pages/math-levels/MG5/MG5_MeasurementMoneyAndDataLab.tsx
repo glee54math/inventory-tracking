@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import "../shared/styles/lab-base.css";
+import { ExploreArea } from "../shared/engine/ExploreArea";
 import "./MG5_MeasurementMoneyAndDataLab_styles.css";
 import { units, type Unit } from "./MeasurementMoneyAndDataLab/units";
 import { moduleTest, moduleTestStars, MODULE_TEST_TOTAL } from "./MeasurementMoneyAndDataLab/units/ModuleTest";
@@ -240,7 +241,7 @@ function UnitView({
       {tab === "explore" && (
         <div className="panel" role="tabpanel">
           <ReadAllButton />
-          {introSatisfied && !cfuJustPassed ? <unit.Explore /> : <unit.Explore onIntroDone={handleIntroDone} />}
+          <ExploreArea resetKey={unit.id}>{introSatisfied && !cfuJustPassed ? <unit.Explore /> : <unit.Explore onIntroDone={handleIntroDone} />}</ExploreArea>
           <div className="panel-foot" data-readaloud-part>
             {introSatisfied ? (
               <button className="btn primary" onClick={() => setTab("practice")}>

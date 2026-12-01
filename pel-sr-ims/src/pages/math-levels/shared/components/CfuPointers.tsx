@@ -100,7 +100,8 @@ export function useCfuPointers(parts: CfuPointerPart[], opts: { done: boolean; r
  * The pointer lines. Default (reading students): "Stuck? Look here first:
  * {label}" + "Go there ↑". `early` (non-readers, MK and MG1–MG4): one big
  * "Look here!" button per spot that says its `say` line aloud, scrolls, and
- * shows the bouncing arrow.
+ * shows the bouncing arrow. Its look is in shared/styles/lab-base.css
+ * (.cfu-look-here*, moved out of inline styles 2026-11-30).
  */
 export function StuckBox({ pointers, goThere, early = false }: Pick<CfuPointers, "pointers" | "goThere"> & { early?: boolean }) {
   const tts = useTtsEnabled();
@@ -111,7 +112,7 @@ export function StuckBox({ pointers, goThere, early = false }: Pick<CfuPointers,
     // One button per Explore spot: two parts taught in the same place share it.
     const spots = pointers.filter((p, i) => pointers.findIndex((q) => q.to.target === p.to.target) === i);
     return (
-      <div className="cfu-look-here cfu-look-here-early" data-tts-skip style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 10 }}>
+      <div className="cfu-look-here cfu-look-here-early" data-tts-skip>
         {spots.map((p) => (
           <button
             key={p.key}
@@ -123,23 +124,21 @@ export function StuckBox({ pointers, goThere, early = false }: Pick<CfuPointers,
               if (tts) sayText(`${id}-${p.key}`, p.to.say ?? "Look here.");
               goThere(p);
             }}
-            style={{ display: "inline-flex", alignItems: "center", gap: 10, minHeight: 64, padding: "10px 22px", fontSize: 24, fontWeight: 800, borderRadius: 18, background: "#f59e0b", borderColor: "#d97706", color: "#1f2937", animation: "cfuLookHerePulse 1.2s ease-in-out 3" }}
           >
             <Eye size={32} aria-hidden />
             {p.part && spots.length > 1 ? `${p.part}: ` : ""}Look here!
             <ArrowUp size={32} aria-hidden />
           </button>
         ))}
-        <style>{"@keyframes cfuLookHerePulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } } @media (prefers-reduced-motion: reduce) { .cfu-look-here-btn { animation: none !important; } }"}</style>
       </div>
     );
   }
 
   return (
-    <div className="cfu-look-here" style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 6, padding: "6px 10px", borderLeft: "4px solid #f59e0b", background: "#fffbeb", borderRadius: 6 }}>
+    <div className="cfu-look-here">
       {pointers.some((p) => p.part) && <span>Stuck?</span>}
       {pointers.map((p) => (
-        <p key={p.key} className="cfu-look-here-line" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", margin: 0 }}>
+        <p key={p.key} className="cfu-look-here-line">
           <span>
             {p.part ? (p.part.length === 1 ? `${p.part}. ` : `${p.part}: `) : "Stuck? "}Look here first: <b>{p.to.label}</b>
           </span>

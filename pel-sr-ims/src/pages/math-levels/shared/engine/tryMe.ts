@@ -1,21 +1,24 @@
 import { useEffect, type RefObject } from "react";
 
 /**
- * "Try me" Explore buttons (user request 2026-11-28, option B; MG2 first).
+ * "Try me" Explore buttons (user request 2026-11-28, option B; MG2 first;
+ * moved to shared for every lab 2026-11-30). Turned on by wrapping Explore in
+ * <ExploreArea> (shared/engine/ExploreArea.tsx); the look is in lab-base.css.
  * Every Explore action button gets the raised "try-btn" look; ONE button at a
  * time — the first visible, enabled one the student hasn't tapped yet — gets a
  * soft glow ("try-next"). Tapping it moves the glow on; once all are tried,
  * nothing glows. Tried ones get "try-done" (a small ✓ on outline buttons).
  *
  * Works on the DOM inside `root`, so no unit file changes are needed. Skipped:
- * the CFU card (`.align-stack-wrap`, `.align-drill`), the panel footer, and the
- * "Check for Understanding" toggle. No glow while a picture plays (a "⏹️ Stop"
+ * the CFU card (`.align-stack-wrap`, `.align-drill`, `.intro-gate`), anything
+ * marked `data-no-tryme`, the panel footer, and the "Check for Understanding"
+ * toggle. `glow` false (grades 6+, Mr. Lee 2026-11-30): raised look only. No glow while a picture plays (a "⏹️ Stop"
  * button is showing) or with prefers-reduced-motion.
  * A button is "tried" by node (so ▶️ Play → ⏹️ Stop stays tried) or by its text
  * (so a re-mounted button with the same label stays tried). `resetKey` starts
  * the list over (a new unit).
  */
-export function useTryMeButtons(root: RefObject<HTMLElement | null>, resetKey: unknown) {
+export function useTryMeButtons(root: RefObject<HTMLElement | null>, resetKey: unknown, glow = true) {
   useEffect(() => {
     const el = root.current;
     if (!el) return;
@@ -25,7 +28,7 @@ export function useTryMeButtons(root: RefObject<HTMLElement | null>, resetKey: u
     const label = (b: Element) => (b.textContent ?? "").replace(/\s+/g, " ").trim();
     const candidates = () =>
       [...el.querySelectorAll<HTMLButtonElement>("button.btn")].filter(
-        (b) => !b.closest(".align-stack-wrap, .align-drill, .panel-foot") && !/Check for Understanding/i.test(label(b)),
+        (b) => !b.closest(".align-stack-wrap, .align-drill, .intro-gate, .panel-foot, [data-no-tryme]") && !/Check for Understanding/i.test(label(b)),
       );
     const isTried = (b: Element) => triedNodes.has(b) || triedText.has(label(b));
 
@@ -41,7 +44,7 @@ export function useTryMeButtons(root: RefObject<HTMLElement | null>, resetKey: u
       }
       // A picture is playing (its button reads "⏹️ Stop"): no glow, so it doesn't compete with the picture.
       const playing = candidates().some((b) => b.offsetParent !== null && /⏹|\bStop\b/.test(label(b)));
-      for (const b of candidates()) b.classList.toggle("try-next", !reduce && !playing && b === next);
+      for (const b of candidates()) b.classList.toggle("try-next", glow && !reduce && !playing && b === next);
     };
     const schedule = () => {
       if (!frame) frame = window.requestAnimationFrame(update);
@@ -65,5 +68,5 @@ export function useTryMeButtons(root: RefObject<HTMLElement | null>, resetKey: u
       if (frame) window.cancelAnimationFrame(frame);
       for (const b of el.querySelectorAll(".try-btn")) b.classList.remove("try-btn", "try-next", "try-done");
     };
-  }, [root, resetKey]);
+  }, [root, resetKey, glow]);
 }

@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState, type ComponentType } from "react";
 import "../shared/styles/lab-base.css";
+import { ExploreArea } from "../shared/engine/ExploreArea";
 import "./MG8_FactorsMultiplesAndPatternsLab_styles.css";
 import { units, type Unit } from "./FactorsMultiplesAndPatternsLab/units";
 import { moduleTest, moduleTestStars, MODULE_TEST_TOTAL } from "./FactorsMultiplesAndPatternsLab/units/ModuleTest";
@@ -230,16 +231,20 @@ function UnitView({
 
       {tab === "explore" && (
         <div className="panel" role="tabpanel">
-          {introSatisfied && !cfuJustPassed ? (
-            <unit.Explore />
-          ) : RefreshCheck ? (
-            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <RefreshCheck onComplete={handleRefreshDone} />
+          <ExploreArea resetKey={unit.id}>
+            {introSatisfied && !cfuJustPassed ? (
               <unit.Explore />
-            </div>
-          ) : (
-            <unit.Explore onIntroDone={handleIntroDone} />
-          )}
+            ) : RefreshCheck ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                <div data-no-tryme>
+                  <RefreshCheck onComplete={handleRefreshDone} />
+                </div>
+                <unit.Explore />
+              </div>
+            ) : (
+              <unit.Explore onIntroDone={handleIntroDone} />
+            )}
+          </ExploreArea>
           <div className="panel-foot">
             {introSatisfied ? (
               <button className="btn primary" onClick={() => setTab("practice")}>
