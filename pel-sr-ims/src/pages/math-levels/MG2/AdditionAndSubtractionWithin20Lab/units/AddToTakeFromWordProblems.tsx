@@ -131,6 +131,24 @@ function WordProblemCheckForUnderstanding({ onComplete }: { onComplete?: () => v
             showText="Watch: the story tells the start and the end. The change is missing."
             praise="Yes! The change is missing."
             look={LOOK.roles}
+            // Finish the problem (Mr. Lee 2026-11-30): nothing after this asked how many she lost.
+            then={[
+              {
+                prompt: "How many shells did she lose?",
+                answer: 3,
+                tone: "b",
+                picture: (m) =>
+                  m === "show" || m === "done" ? (
+                    <MissingPartPlayer start={9} change={3} action="take" missing="change" run={m === "show" ? "once" : "end"} compact />
+                  ) : (
+                    <StoryStrip start={9} change={3} end={6} action="take" missing="change" />
+                  ),
+                nudge: "Start at 9. Count back to 6.",
+                why: { 6: "6 is what she has now. How many did she lose?", 9: "9 is what she had. How many did she lose?", 15: "She lost some. Don't add." },
+                showText: "Watch: 9, then 8, 7, 6. She lost 3.",
+                praise: "Yes! 9 − 3 = 6. She lost 3.",
+              },
+            ]}
             onComplete={done}
           />
         ),

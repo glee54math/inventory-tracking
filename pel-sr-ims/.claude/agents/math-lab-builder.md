@@ -200,6 +200,23 @@ component is invisible to students (it has happened: a live "no practice
 problems" bug) and nothing short of remembering to do it catches that. Tick
 the lab in `VISUAL_COMPONENT_TODO.txt`'s status legend at the same time.
 
+### Shared button look and Explore wrapper (every lab)
+Source: MG2 "try me" buttons (Mr. Lee 2026-11-28), made shared 2026-11-30.
+Scope: all lab-base labs; the glow is K–5 only.
+- Wrap the shell's Explore render in `<ExploreArea resetKey={unit.id}>`
+  (`shared/engine/ExploreArea.tsx`). It turns on the "try me" buttons:
+  raised, press-down Explore buttons, a ✓ on tried outline buttons, and a
+  soft glow on the next untried one. Grades 6+ (MG11, MM1 and later) pass
+  `glow={false}`: raised look only.
+- Button looks live only in `shared/styles/lab-base.css`. A lab's
+  `_styles.css` holds its colors and pictures that are truly its own, never
+  `.btn`, `.choice`, `.pressed` or "Look here" rules. Don't put button
+  styles inline in components either.
+- Wrap any CFU or other check that sits inside Explore in `.align-drill`,
+  `.align-stack-wrap` or `.intro-gate` (the shared CFU components already
+  do), or mark it `data-no-tryme`, so its buttons don't glow.
+- Every K–1 lab (MK1–MK4, MG1–MG4) gets the `lab-early` class (next section).
+
 ### Early-learner shell (K–1 labs only)
 Mirror `MG2/MG2_AdditionAndSubtractionWithin20Lab.tsx`:
 - Add the `lab-early` class to the root div (`"{prefix}-lab lab-base
@@ -636,8 +653,12 @@ MK1–MK4.
   after the right answer, typed, one step at a time ("How many tens now?",
   "So 47 + 5 = ?"). Put the follow-up steps in a column to the RIGHT of
   the picture so the check doesn't get taller (it wraps under on a narrow
-  screen): `TypeCheck` `then` in `shared/components/KCheck.tsx`, each step
-  with its own picture moving the model on. In Practice, every move shows
+  screen): `then` on `TypeCheck` or `PickCheck` (button questions; a `twin`
+  takes its own `twin.then`) in `shared/components/KCheck.tsx`, each step
+  with its own picture moving the model on and, where its Explore spot
+  doesn't show the step's answer, its own `look` ("Look here" on the 2nd
+  miss, show it on the 3rd). Trim the first step's praise and show-it so they
+  don't give away a later step's answer. In Practice, every move shows
   in numbers as well as in the picture: a number sentence grows one line
   per move under the picture ("26 + 8 = 20 + 6 + 8 = 20 + 14 = 20 + 10 + 4
   = 30 + 4 = 34"), and each step's done line says the line it reached

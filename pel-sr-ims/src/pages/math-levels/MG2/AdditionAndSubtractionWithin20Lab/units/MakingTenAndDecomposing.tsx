@@ -118,12 +118,47 @@ function MakeTenCheckForUnderstanding({ onComplete }: { onComplete?: () => void 
             prompt="6 + 9. Which number do you break apart?"
             answer={6}
             tone="b"
-            picture={(m) => (m === "show" || m === "done" ? <MakeTenPlay big={9} small={6} run={showRun(m)} /> : <AddPicture first={6} second={9} lightBig={m === "wrong"} />)}
+            // Finish the problem (Mr. Lee 2026-11-30): show it no longer plays the make-ten
+            // (it gave away "1 more"); the steps on the right do that, then the total.
+            picture={(m) => <AddPicture first={6} second={9} lightBig={m === "wrong" || m === "show"} />}
             nudge="Not yet. Keep the bigger number whole."
             why={{ 9: "Not yet. Keep the bigger number whole." }}
-            showText="Watch: 9 needs just 1 more. 1 from the 6 fills the ten."
+            showText="Watch: 9 is closer to 10. Keep 9 whole. Break apart the 6."
             praise="Yes! Keep 9 whole. Break apart 6."
             look={LOOK.keep}
+            then={[
+              {
+                prompt: "9 needs how many more to make 10?",
+                answer: 1,
+                tone: "b",
+                picture: (m) => (m === "show" || m === "done" ? <MakeTenPlay big={9} small={6} run={showRun(m)} /> : <AddPicture first={6} second={9} lightBig={m === "wrong"} />),
+                nudge: "Count the empty boxes.",
+                why: { 6: "Keep 9 whole. Count its empty boxes.", 9: "Count the empty boxes.", 10: "Count just the empty boxes." },
+                showText: "Watch: 1 box is empty. 1 from the 6 fills it.",
+                praise: "Yes! 9 and 1 make 10.",
+              },
+              {
+                prompt: "So 6 + 9 = ?",
+                answer: 15,
+                tone: "c",
+                picture: (m) =>
+                  m === "show" || m === "done" ? (
+                    <MakeTenPlay big={9} small={6} run={showRun(m)} total />
+                  ) : (
+                    <div className="control-row" style={pictureRow}>
+                      <Frame value={9} tone="a" highlightEmpty={m === "wrong"} />
+                      <Sign>+</Sign>
+                      <Frame value={6} tone="b" splitAt={1} tone2="c" />
+                      <Bond whole={6} parts={[{ value: 1, tone: "b" }, { value: 5, tone: "c" }]} />
+                    </div>
+                  ),
+                nudge: "Fill the ten first. Then add the rest.",
+                why: { 5: "That is the rest. Add it to 10.", 10: "That is the ten. Add the rest too.", 14: "9 and 1 make 10. Then 5 more." },
+                showText: "Watch: 9 and 1 make 10. 5 more is 15.",
+                praise: "Yes! 6 + 9 = 15.",
+                look: LOOK.bond,
+              },
+            ]}
             onComplete={done}
           />
         ),

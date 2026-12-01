@@ -141,6 +141,8 @@ export interface PickTwin {
   why: Record<string, string>;
   showText: string;
   praise: string;
+  /** Optional: the twin's own follow-up steps (its numbers differ). */
+  then?: TypeStep[];
 }
 
 /**
@@ -156,6 +158,10 @@ export interface PickTwin {
  *
  * With `look` (twin or not), tried buttons stay tappable until "show it",
  * so a 3-button pick still has real choices at the 2nd-miss pointer.
+ *
+ * `then` (2026-11-30, as on TypeCheck): typed follow-up steps that finish
+ * the problem, in a column to the right after the right pick. A twin uses
+ * its own `twin.then` when it has one.
  */
 export function PickCheck({
   n,
@@ -169,6 +175,7 @@ export function PickCheck({
   praise,
   look,
   twin,
+  then = [],
   onComplete,
 }: {
   n: number;
@@ -187,6 +194,8 @@ export function PickCheck({
   look?: ExploreTarget;
   /** Optional (needs `look`): the question that replaces this one after its first wrong pick. */
   twin?: PickTwin;
+  /** Optional: the rest of the problem, typed, after the right pick. */
+  then?: TypeStep[];
   onComplete?: () => void;
 }) {
   const [picked, setPicked] = useState<string[]>([]);
@@ -205,7 +214,10 @@ export function PickCheck({
   const sawShow = wrong >= showAfter(look);
   const replay = done && playOnRight && !sawShow;
   const boxRef = useRef<HTMLDivElement>(null);
-  useCompleteWhenSettled(done, replay, boxRef, onComplete);
+  const steps = (onTwin && twin?.then) || then;
+  const follow = useFollowUps(steps, "b", boxRef, onComplete);
+  useCompleteWhenSettled(done, replay, boxRef, follow.start);
+  const stepPic = follow.picture();
 
   const showing = !done && sawShow;
   // Right after the swap, the first question's reason is said, then the twin question.
@@ -217,12 +229,16 @@ export function PickCheck({
   const lockTried = !look || showing;
 
   const head = <QuestionHead n={n}>{twinOn ? <span ref={headRef}>{q.prompt}</span> : q.prompt}</QuestionHead>;
-  return (
+  const left = (
     <div className="align-stack-wrap" style={card}>
       {head}
-      {(showing || replay || q.picture) && (
-        <PictureBox boxRef={boxRef} ring={(!!last || onTwin) && !done} ringKey={picked.length + (firstWrong !== null ? 1 : 0)}>
-          {showing || (done && playOnRight && sawShow) || replay ? q.showPicture : q.picture}
+      {(showing || replay || q.picture || stepPic) && (
+        <PictureBox
+          boxRef={boxRef}
+          ring={follow.started ? follow.ring : (!!last || onTwin) && !done}
+          ringKey={follow.started ? follow.ringKey : picked.length + (firstWrong !== null ? 1 : 0)}
+        >
+          {stepPic ?? (showing || (done && playOnRight && sawShow) || replay ? q.showPicture : q.picture)}
         </PictureBox>
       )}
       <div
@@ -282,12 +298,17 @@ export function PickCheck({
       <StuckBox {...ptr} early />
     </div>
   );
+  return <WithColumn left={left} column={follow.column} has={steps.length > 0} />;
 }
 
 /** What a TypeCheck / PickCheck picture should show right now. */
 export type CheckMode = "ask" | "wrong" | "show" | "done";
 
-/** One follow-up step of a TypeCheck (`then`): the same fields as the first question. */
+/**
+ * One follow-up step (`then` on TypeCheck and PickCheck): the same fields as
+ * a typed question. `look` (optional): its own "Look here" pointer after the
+ * 2nd miss, with "show it" on the 3rd, like a first question with `look`.
+ */
 export interface TypeStep {
   prompt: ReactNode;
   answer: number;
@@ -298,6 +319,7 @@ export interface TypeStep {
   why?: Record<number, string>;
   showText: string;
   praise: string;
+  look?: ExploreTarget;
 }
 
 /** The typing box (number pad for early learners, else a Check button). */
@@ -336,6 +358,139 @@ function TypeBox({ tone, onCheck }: { tone: Tone; onCheck: (v: number) => void }
   );
 }
 
+/** What the active follow-up step wants the picture to show. */
+interface StepView {
+  mode: CheckMode;
+  /** Wrong tries so far (rings the picture). */
+  wrong: number;
+}
+
+/** One live follow-up step: its own tries, feedback, "Look here", and show-it replay on a right answer. */
+function FollowStep({
+  step,
+  tone,
+  boxRef,
+  onView,
+  onDone,
+}: {
+  step: TypeStep;
+  tone: Tone;
+  boxRef: RefObject<HTMLDivElement | null>;
+  onView: (v: StepView) => void;
+  onDone: () => void;
+}) {
+  const [wrong, setWrong] = useState(0);
+  const [last, setLast] = useState<number | null>(null);
+  const [done, setDone] = useState(false);
+  const ptr = useCfuPointers(step.look ? [{ key: "q", to: step.look }] : [], { done, early: true });
+  const playOnRight = useContext(PlayShowOnRight);
+  const after = showAfter(step.look);
+  const replay = done && playOnRight && wrong < after;
+  useCompleteWhenSettled(done, replay, boxRef, onDone);
+  const shown: CheckMode = done ? "done" : wrong >= after ? "show" : wrong >= 1 ? "wrong" : "ask";
+  const mode: CheckMode = replay ? "show" : shown;
+  const reportRef = useRef(onView);
+  reportRef.current = onView;
+  useEffect(() => reportRef.current({ mode, wrong: done ? 0 : wrong }), [mode, wrong, done]);
+
+  const check = (v: number) => {
+    ptr.record(() => v === step.answer);
+    if (v === step.answer) setDone(true);
+    else {
+      setWrong((w) => w + 1);
+      setLast(v);
+    }
+  };
+  const fb = done ? step.praise : shown === "show" ? step.showText : shown === "wrong" ? (last !== null && step.why?.[last]) || step.nudge : null;
+  const t = step.tone ?? tone;
+  return (
+    <div style={card}>
+      <ReadAloud as="p" style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>
+        {step.prompt}
+      </ReadAloud>
+      {done ? <span style={chip(true, t)}>{step.answer}</span> : <TypeBox tone={t} onCheck={check} />}
+      {fb && (
+        <ReadAloud as="p" className={`feedback ${done ? "good" : shown === "show" ? "" : "bad"}`} role="alert" autoPlayKey={`${fb}|${wrong}`}>
+          {fb}
+        </ReadAloud>
+      )}
+      <StuckBox {...ptr} early />
+    </div>
+  );
+}
+
+/**
+ * The follow-up steps of a question (`then`), shown one at a time in a
+ * column to the RIGHT of the picture after the first answer is right (user
+ * request 2026-11-30: "finish the problem"; all labs). `start()` opens the
+ * first step (or completes at once if there are none). `picture()` is what
+ * the question's picture box shows while steps are open (null = keep the
+ * first question's picture).
+ */
+function useFollowUps(then: TypeStep[], tone: Tone, boxRef: RefObject<HTMLDivElement | null>, onComplete?: () => void) {
+  const [k, setK] = useState<number | null>(null);
+  const [view, setView] = useState<StepView>({ mode: "ask", wrong: 0 });
+  const doneRef = useRef(onComplete);
+  doneRef.current = onComplete;
+  const start = () => {
+    if (then.length === 0) doneRef.current?.();
+    else setK(0);
+  };
+  const started = k !== null;
+  const allDone = k !== null && k >= then.length;
+  const picture = (): ReactNode | null => {
+    if (k === null) return null;
+    const idx = Math.min(k, then.length - 1);
+    let p = idx;
+    while (p >= 0 && !then[p].picture) p -= 1;
+    if (p < 0) return null;
+    const mode: CheckMode = allDone || p !== idx ? "done" : view.mode;
+    return then[p].picture!(mode);
+  };
+  const column =
+    k !== null && then.length > 0 ? (
+      <div style={{ flex: "1 1 260px", display: "flex", flexDirection: "column", gap: 18 }}>
+        {then.slice(0, k).map((s, i) => (
+          <div key={i} style={card}>
+            <ReadAloud as="p" style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>
+              {s.prompt}
+            </ReadAloud>
+            <span style={chip(true, s.tone ?? tone)}>{s.answer}</span>
+            <p className="feedback good" style={{ margin: 0 }}>
+              {s.praise}
+            </p>
+          </div>
+        ))}
+        {!allDone && (
+          <FollowStep
+            key={k}
+            step={then[k]}
+            tone={tone}
+            boxRef={boxRef}
+            onView={setView}
+            onDone={() => {
+              const next = k + 1;
+              setK(next);
+              if (next >= then.length) doneRef.current?.();
+            }}
+          />
+        )}
+      </div>
+    ) : null;
+  return { start, started, allDone, picture, ring: started && !allDone && view.wrong > 0, ringKey: 1000 + (k ?? 0) * 100 + view.wrong, column };
+}
+
+/** Lays a question out with its follow-up column on the right (wraps under on a narrow screen). */
+function WithColumn({ left, column, has }: { left: ReactNode; column: ReactNode; has: boolean }) {
+  if (!has) return <>{left}</>;
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "flex-start" }}>
+      <div style={{ flex: "1 1 420px", minWidth: 0 }}>{left}</div>
+      {column}
+    </div>
+  );
+}
+
 /**
  * Type one number (on the number pad) about a picture. `picture` is drawn
  * for the current mode: "ask" at first, "wrong" after one wrong try (point
@@ -346,7 +501,8 @@ function TypeBox({ tone, onCheck }: { tone: Tone; onCheck: (v: number) => void }
  * asks only one part of a problem, the rest of the problem follows as typed
  * steps, one at a time, in a column on the RIGHT of the picture (so the
  * check doesn't grow taller; it wraps under on a narrow screen). The picture
- * moves on with each step. The question counts as answered after the last step.
+ * moves on with each step. The question counts as answered after the last
+ * step. A step may have its own `look` ("Look here" on its 2nd miss).
  */
 export function TypeCheck({
   n,
@@ -375,113 +531,55 @@ export function TypeCheck({
   praise: string;
   /** Optional: the Explore spot that teaches this question ("Look here" after the 2nd wrong try; "show" moves to the 3rd). */
   look?: ExploreTarget;
-  /** Optional: the rest of the problem, asked after this answer is right. */
+  /** Optional: the rest of the problem, asked after this answer is right (see above). */
   then?: TypeStep[];
   onComplete?: () => void;
 }) {
-  const steps: TypeStep[] = [{ prompt, answer, picture, tone, nudge, why, showText, praise }, ...then];
-  // `at`: the step being asked (steps.length once all are answered). `open`: steps shown so far.
-  const [at, setAt] = useState(0);
-  const [open, setOpen] = useState(1);
   const [wrong, setWrong] = useState(0);
   const [last, setLast] = useState<number | null>(null);
-  const [watched, setWatched] = useState<boolean[]>([]);
-  const firstDone = at >= 1;
-  const allDone = at >= steps.length;
-  const ptr = useCfuPointers(look ? [{ key: "q", to: look }] : [], { done: firstDone, early: true });
+  const [done, setDone] = useState(false);
+  const ptr = useCfuPointers(look ? [{ key: "q", to: look }] : [], { done, early: true });
   const playOnRight = useContext(PlayShowOnRight);
+  const replay = done && playOnRight && wrong < showAfter(look);
   const boxRef = useRef<HTMLDivElement>(null);
-
-  // The step just answered (if any) plays its "show it" once on a right answer.
-  const justDone = at - 1;
-  const after = (k: number) => (k === 0 ? showAfter(look) : 2);
-  const replay = at >= 1 && at === open && playOnRight && !watched[justDone];
-  // The next step opens (or the whole question completes) once the picture settles.
-  const advanced = at >= 1 && at === open;
-  useCompleteWhenSettled(advanced, replay, boxRef, () => {
-    if (at < steps.length) setOpen(at + 1);
-    else onComplete?.();
-  });
-  // While waiting to open the next step, nothing new is typed.
-  const active = !allDone && at < open;
-  const cur = steps[Math.min(at, steps.length - 1)];
+  const follow = useFollowUps(then, tone, boxRef, onComplete);
+  useCompleteWhenSettled(done, replay, boxRef, follow.start);
 
   const check = (v: number) => {
-    if (at === 0) ptr.record(() => v === cur.answer);
-    if (v === cur.answer) {
-      setWatched((w) => {
-        const c = [...w];
-        c[at] = wrong >= after(at);
-        return c;
-      });
-      setAt(at + 1);
-      setWrong(0);
-      setLast(null);
-    } else {
+    ptr.record(() => v === answer);
+    if (v === answer) setDone(true);
+    else {
       setWrong((w) => w + 1);
       setLast(v);
     }
   };
 
-  const modeOf = (k: number): CheckMode => (k < at ? "done" : wrong >= after(k) ? "show" : wrong >= 1 ? "wrong" : "ask");
-  // The picture: the newest open step that has its own picture.
-  const shownStep = replay ? justDone : Math.min(at, open - 1, steps.length - 1);
-  let picStep = shownStep;
-  while (picStep > 0 && !steps[picStep].picture) picStep -= 1;
-  const picMode: CheckMode = replay ? "show" : picStep === shownStep ? modeOf(shownStep) : "done";
-  const pic = steps[picStep].picture!;
-
-  const feedbackOf = (k: number): string | null => {
-    if (k < at) return steps[k].praise;
-    if (k !== at || !active) return null;
-    const m = modeOf(k);
-    return m === "show" ? steps[k].showText : m === "wrong" ? (last !== null && steps[k].why?.[last]) || steps[k].nudge : null;
-  };
-  const stepBody = (k: number, head: ReactNode) => {
-    const s = steps[k];
-    const fb = feedbackOf(k);
-    const done = k < at;
-    return (
-      <div key={k} style={card}>
-        {head}
-        {done ? <span style={chip(true, s.tone ?? tone)}>{s.answer}</span> : k === at && active && <TypeBox key={k} tone={s.tone ?? tone} onCheck={check} />}
-        {fb && (
-          <ReadAloud as="p" className={`feedback ${done ? "good" : modeOf(k) === "show" ? "" : "bad"}`} role="alert" autoPlayKey={`${k}|${fb}|${wrong}`}>
-            {fb}
-          </ReadAloud>
-        )}
-      </div>
-    );
-  };
+  const mode: CheckMode = done ? "done" : wrong >= showAfter(look) ? "show" : wrong >= 1 ? "wrong" : "ask";
+  const feedback = done ? praise : mode === "show" ? showText : mode === "wrong" ? (last !== null && why[last]) || nudge : null;
+  const stepPic = follow.picture();
 
   const left = (
     <div className="align-stack-wrap" style={card}>
       <QuestionHead n={n}>{prompt}</QuestionHead>
-      <PictureBox boxRef={boxRef} ring={wrong > 0 && !allDone && at < open} ringKey={wrong + at * 100}>
-        {pic(picMode)}
+      <PictureBox boxRef={boxRef} ring={follow.started ? follow.ring : wrong > 0 && !done} ringKey={follow.started ? follow.ringKey : wrong}>
+        {stepPic ?? picture(replay && !follow.started ? "show" : mode)}
       </PictureBox>
-      {stepBody(0, null)}
+      {done ? (
+        <div className="control-row" style={{ alignItems: "center", gap: 8 }}>
+          <span style={chip(true, tone)}>{answer}</span>
+        </div>
+      ) : (
+        <TypeBox tone={tone} onCheck={check} />
+      )}
+      {feedback && (
+        <ReadAloud as="p" className={`feedback ${done ? "good" : mode === "show" ? "" : "bad"}`} role="alert" autoPlayKey={`${feedback}|${wrong}`}>
+          {feedback}
+        </ReadAloud>
+      )}
       <StuckBox {...ptr} early />
     </div>
   );
-  if (then.length === 0) return left;
-  return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "flex-start" }}>
-      <div style={{ flex: "1 1 420px", minWidth: 0 }}>{left}</div>
-      {open > 1 && (
-        <div style={{ flex: "1 1 260px", display: "flex", flexDirection: "column", gap: 18 }}>
-          {steps.slice(1, open).map((s, i) =>
-            stepBody(
-              i + 1,
-              <ReadAloud as="p" style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>
-                {s.prompt}
-              </ReadAloud>,
-            ),
-          )}
-        </div>
-      )}
-    </div>
-  );
+  return <WithColumn left={left} column={follow.column} has={then.length > 0} />;
 }
 
 /**

@@ -17,9 +17,11 @@ import { countOnes, countTens, onesW, tensW } from "./words";
 // K–1 design (shared/components/KCheck.tsx), review round 1: one short
 // question at a time under a sticks-and-cubes picture, every answer typed on
 // the number pad. Targets: tens vs. ones (36), the ten inside a teen number
-// (17), 0 ones (10), and counting sticks by tens (60). None of these numbers
-// is an Explore default or preset (24, 14, 70), so a "Look here" never shows
-// a CFU answer.
+// (17), 0 ones (10), counting sticks by tens (60), and tens and ones to a
+// number (43). None of these numbers is an Explore default or preset (24, 14,
+// 70), so a "Look here" never shows a CFU answer.
+// "Finish the problem" (Mr. Lee 2026-11-30): 36 and 17 ask the tens, then
+// the ones on the right of the picture (TypeCheck `then`), one question each.
 
 const LOOK = {
   blocks: { target: "u2-blocks", label: "Explore: sticks and cubes", say: "Look here. A stick is 1 ten. A cube is 1 one." },
@@ -60,27 +62,25 @@ function TensAndOnesCheckForUnderstanding({ onComplete }: { onComplete?: () => v
             showText="Watch and listen: 1, 2, 3 sticks."
             praise="Yes! 3 tens."
             look={LOOK.blocks}
+            then={[
+              {
+                prompt: "How many ones are in 36?",
+                answer: 6,
+                tone: "b",
+                picture: blocksPicture(3, 6, "ones"),
+                nudge: "Count the cubes.",
+                why: { 3: "Count the cubes, not the sticks.", 36: "Count just the cubes." },
+                showText: "Watch and listen: 1, 2, 3, 4, 5, 6.",
+                praise: "Yes! 36 is 3 tens and 6 ones.",
+                look: LOOK.blocks,
+              },
+            ]}
             onComplete={done}
           />
         ),
         (done) => (
           <TypeCheck
             n={2}
-            prompt="How many ones are in 36?"
-            answer={6}
-            tone="b"
-            picture={blocksPicture(3, 6, "ones")}
-            nudge="Count the cubes."
-            why={{ 3: "Count the cubes, not the sticks.", 36: "Count just the cubes." }}
-            showText="Watch and listen: 1, 2, 3, 4, 5, 6."
-            praise="Yes! 3 tens and 6 ones."
-            look={LOOK.blocks}
-            onComplete={done}
-          />
-        ),
-        (done) => (
-          <TypeCheck
-            n={3}
             prompt="How many tens are in 17?"
             answer={1}
             tone="a"
@@ -88,14 +88,27 @@ function TensAndOnesCheckForUnderstanding({ onComplete }: { onComplete?: () => v
             nudge="Look for a stick. A stick is a ten."
             why={{ 0: "Look for a stick. A stick is a ten.", 7: "Count the sticks, not the cubes.", 17: "Count just the sticks." }}
             showText="Watch: 1 stick. That is 1 ten."
-            praise="Yes! 17 is 1 ten and 7 ones."
+            praise="Yes! 1 ten."
             look={LOOK.makeTen}
+            then={[
+              {
+                prompt: "How many ones are in 17?",
+                answer: 7,
+                tone: "b",
+                picture: blocksPicture(1, 7, "ones"),
+                nudge: "Count the cubes.",
+                why: { 1: "Count the cubes, not the sticks.", 17: "Count just the cubes." },
+                showText: "Watch and listen: 1, 2, 3, 4, 5, 6, 7.",
+                praise: "Yes! 17 is 1 ten and 7 ones.",
+                look: LOOK.blocks,
+              },
+            ]}
             onComplete={done}
           />
         ),
         (done) => (
           <TypeCheck
-            n={4}
+            n={3}
             prompt="How many ones are in 10?"
             answer={0}
             tone="b"
@@ -110,7 +123,7 @@ function TensAndOnesCheckForUnderstanding({ onComplete }: { onComplete?: () => v
         ),
         (done) => (
           <TypeCheck
-            n={5}
+            n={4}
             prompt="What number is this?"
             answer={60}
             tone="a"
@@ -119,6 +132,33 @@ function TensAndOnesCheckForUnderstanding({ onComplete }: { onComplete?: () => v
             why={{ 6: "Each stick is 10. Count by tens." }}
             showText="Watch and listen: 10, 20, 30, 40, 50, 60."
             praise="Yes! 6 tens is 60."
+            look={LOOK.blocks}
+            onComplete={done}
+          />
+        ),
+        // Mr. Lee 2026-11-30: tens AND ones to a number (60 has 0 ones).
+        (done) => (
+          <TypeCheck
+            n={5}
+            prompt="What number is 4 tens and 3 ones?"
+            answer={43}
+            tone="a"
+            picture={(m: CheckMode) => (
+              <BaseTenBlocks
+                key={m}
+                tens={4}
+                ones={3}
+                tenTone="a"
+                oneTone="b"
+                ring={m === "wrong" ? "tens" : undefined}
+                labels={m === "show" || m === "done" ? { tens: "value", ones: "total" } : undefined}
+                countAlong={m === "show"}
+              />
+            )}
+            nudge="Each stick is 10. Count by tens. Then count on the cubes."
+            why={{ 7: "Each stick is 10, not 1. Count by tens.", 34: "Tens come first. 4 tens is 40.", 403: "4 tens is 40. 40 and 3 is 43." }}
+            showText="Watch and listen: 10, 20, 30, 40, 41, 42, 43."
+            praise="Yes! 4 tens and 3 ones is 43."
             look={LOOK.blocks}
             onComplete={done}
           />

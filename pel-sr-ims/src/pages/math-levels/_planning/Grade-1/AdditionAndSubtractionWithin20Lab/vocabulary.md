@@ -22,7 +22,7 @@ Rewritten 2026-11-28 (cycle all6 round 1, Unit 1 redesign: `../diagrams/CountAni
 | land / where do you land / You landed on | CFU "Count on 3 from 8. Where do you land?"; Practice "Where did you land?" / "You landed on 9." (E1-08: was "stop") | CFU, Practice | |
 | You hopped 2 times. Now you are on 8. | Explore line after the student's own hops, with "You did not go back to 1. You kept counting from 6." (E1-06) | Explore | |
 | count back (to take away) | Explore "➖ Count back" picture: each counter flies to the Take away box, numbered 1, 2, 3, as the frog hops back; "don't count 12" tag under the start; CFU "12 − 3. Count back 3 from 12." | all | Take away 2–5 only (all6 C1-04, user decision) |
-| times ("count back 4 times") | CFU "13 − 4. How many times do you count back?" | CFU, Practice, Test | |
+| times ("count back 4 times") | CFU "16 − 4. How many times do you count back?" | CFU, Practice, Test | |
 | First number / Second number / Start / Take away (steppers); Show (picker) | Explore | Explore | The old "Direction" picker and "Count one more / back" buttons are gone |
 | Watch again (button) | Explore, after "🐸 One hop" | Explore | |
 | below 10 ("You will go below 10.") | Practice title; Test | Practice, Test | Picture: the hops cross 10 |

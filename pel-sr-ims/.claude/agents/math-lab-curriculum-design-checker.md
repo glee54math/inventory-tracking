@@ -324,6 +324,10 @@ For every Problem type, trace the help a stuck student gets:
 - Is each screen calm: one task at a time, without competing text? (K–1
   CFUs: only one question and one number pad on screen at a time.)
 - Do Test pictures and wording match Practice (same boxes, colors, names)?
+- Does the shell wrap Explore in `<ExploreArea>` (shared "try me" buttons;
+  `glow={false}` for grades 6+), with no lab-only `.btn` / `.choice` /
+  `.pressed` rules in its stylesheet? Is a K–1 lab marked `lab-early`?
+  (all labs, 2026-11-30)
 - *Check:* run the lab in a temporary harness page (the lab inside
   `StudentProvider` with no student) with Playwright against the dev
   server, take screenshots, and look at them. Delete the harness after.

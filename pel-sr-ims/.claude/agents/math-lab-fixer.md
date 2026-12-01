@@ -38,6 +38,11 @@ approved plan, the grade, and the round number.
 
 ## How to fix
 
+Shared look (all labs, 2026-11-30): the shell wraps Explore in
+`<ExploreArea>`; button styles live only in `shared/styles/lab-base.css`.
+Never fix a button's look in one lab's stylesheet or inline: change the
+shared rule, or report it as a shared change.
+
 1. **Order:** shared code first (`shared/engine`, `shared/diagrams`,
    `shared/tts`, shared components), then each unit's Practice, then its
    CFU/Explore, then its Test, then the Module Test, then the shell.

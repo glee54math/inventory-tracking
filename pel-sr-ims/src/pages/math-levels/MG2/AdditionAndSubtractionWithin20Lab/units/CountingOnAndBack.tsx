@@ -6,7 +6,7 @@ import { Segmented, Stepper } from "../../../shared/engine/controls";
 import type { Unit } from "../../../shared/units/types";
 import { countingOnAndBackTest } from "./CountingOnAndBackTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
-import { CheckSequence, PickCheck, TypeCheck, type CheckMode } from "../../../shared/components/KCheck";
+import { CheckSequence, TypeCheck, type CheckMode } from "../../../shared/components/KCheck";
 import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
 
 /*
@@ -57,6 +57,10 @@ const cfuPicture = (a: number, b: number, action: Action, opts: { wrongAt?: numb
     <Pic a={a} b={b} action={action} at={m === "wrong" && opts.wrongAt !== undefined ? opts.wrongAt : COB.ask} />
   );
 
+/** A follow-up step's picture (Mr. Lee 2026-11-30, finish the problem): held at `from`, one hop after a miss, played once on "show", held at the end once answered. */
+const stepPicture = (a: number, b: number, action: Action, from: number) => (m: CheckMode) =>
+  m === "show" ? <Pic a={a} b={b} action={action} run="once" /> : m === "done" ? <Pic a={a} b={b} action={action} run="end" /> : <Pic a={a} b={b} action={action} at={m === "wrong" ? COB.hop1 : from} />;
+
 function CountingCheckForUnderstanding({ onComplete }: { onComplete?: () => void }) {
   return (
     <CheckSequence
@@ -102,13 +106,26 @@ function CountingCheckForUnderstanding({ onComplete }: { onComplete?: () => void
             answer={7}
             // Orange: the 7 is orange (written second) in the ask picture. Green would match the 3 (all6 follow-up).
             tone="b"
-            // Show it: the boxes swap (7 becomes the Start), then 3 hops.
-            picture={cfuPicture(3, 7, "add")}
+            // Show it: only the swap (7 becomes the Start). The hops wait for the next step (finish the problem, 2026-11-30).
+            picture={cfuPicture(3, 7, "add", { through: COB.start })}
             nudge="Which number is bigger?"
             why={{ 3: "Which number is bigger?", 1: "Don't start at 1. Start at a number you have." }}
-            showText="Watch: start at 7. Count on 3: 8, 9, 10."
+            showText="Watch: start at 7. It is bigger."
             praise="Yes! Start at 7. It is bigger."
             look={LOOK.bigger}
+            then={[
+              {
+                prompt: "Now count on 3. Where do you land?",
+                answer: 10,
+                tone: "c",
+                picture: stepPicture(3, 7, "add", COB.start),
+                nudge: "Say one number for each hop. Say 3 numbers.",
+                why: { 9: "Don't count the 7. Count on from it.", 11: "Say just 3 numbers." },
+                showText: "Watch and listen: 8, 9, 10.",
+                praise: "Yes! 3 + 7 = 10.",
+                look: LOOK.many,
+              },
+            ]}
             onComplete={done}
           />
         ),
@@ -127,22 +144,34 @@ function CountingCheckForUnderstanding({ onComplete }: { onComplete?: () => void
             onComplete={done}
           />
         ),
+        // Finish the problem (Mr. Lee 2026-11-30): typed now (was 3 / 4 / 5 buttons), then where you land.
+        // 16 − 4 (was 13 − 4): lands on 12, so it doesn't repeat Q4's 9 on the same screen.
+        // Show it stays at the start: the hops (and the landing) wait for the next step.
         (done) => (
-          <PickCheck
+          <TypeCheck
             n={5}
-            prompt="13 − 4. How many times do you count back?"
-            picture={<Pic a={13} b={4} action="take" at={COB.ask} />}
-            showPicture={<Pic a={13} b={4} action="take" run="once" />}
-            options={[
-              { id: "3", label: "3" },
-              { id: "4", label: "4" },
-              { id: "5", label: "5" },
-            ]}
-            answer="4"
-            why={{ 3: "Hop back once for each one you take away.", 5: "Don't count the 13. Hop back from it." }}
-            showText="Watch: one hop for each one you take away."
+            prompt="16 − 4. How many times do you count back?"
+            answer={4}
+            tone="b"
+            picture={cfuPicture(16, 4, "take", { through: COB.start })}
+            nudge="Hop back once for each one you take away."
+            why={{ 3: "Hop back once for each one you take away.", 5: "Don't count the 16. Hop back from it.", 12: "That is where you land. How many hops?", 16: "How many do you take away?" }}
+            showText="Watch: start at 16. Take away 4. That is 4 hops back."
             praise="Yes! Take away 4. Count back 4 times."
             look={LOOK.rule}
+            then={[
+              {
+                prompt: "Count back 4 from 16. Where do you land?",
+                answer: 12,
+                tone: "c",
+                picture: stepPicture(16, 4, "take", COB.start),
+                nudge: "Count back one at a time. Say 4 numbers.",
+                why: { 13: "Don't say 16. Count back from it.", 11: "Say just 4 numbers.", 20: "Count back, not on." },
+                showText: "Watch and listen: 15, 14, 13, 12.",
+                praise: "Yes! 16 − 4 = 12.",
+                look: LOOK.back,
+              },
+            ]}
             onComplete={done}
           />
         ),

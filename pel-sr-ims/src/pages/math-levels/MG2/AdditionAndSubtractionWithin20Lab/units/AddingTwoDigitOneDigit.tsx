@@ -139,6 +139,7 @@ function AddingCheckForUnderstanding({ onComplete }: { onComplete?: () => void }
                 why: { 30: "That is 30. Add the rest too.", 39: "You added all 9 to 30. Add just the rest.", 23: "Don't forget the new ten." },
                 showText: "Watch: 30 and 3 more is 33.",
                 praise: "Yes! 24 + 9 = 33.",
+                look: LOOK.fill,
               },
             ]}
             onComplete={done}
@@ -176,6 +177,7 @@ function AddingCheckForUnderstanding({ onComplete }: { onComplete?: () => void }
                 why: { 42: "Don't forget the new ten.", 412: "10 ones make a new ten.", 50: "That is 50. Add the 2 ones too." },
                 showText: "Watch: 5 tens is 50. 50 and 2 is 52.",
                 praise: "Yes! 47 + 5 = 52.",
+                look: LOOK.ones,
               },
             ]}
             onComplete={done}
