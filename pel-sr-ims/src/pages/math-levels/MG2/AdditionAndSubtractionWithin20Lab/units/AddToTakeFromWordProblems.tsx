@@ -74,33 +74,31 @@ function WordProblemCheckForUnderstanding({ onComplete }: { onComplete?: () => v
             showText="Watch: the story tells the start and the change. The end is missing."
             praise="Yes! The end is missing."
             look={LOOK.roles}
+            // Finish the problem (Mr. Lee 2026-12-01): the old check 2 is now this step, on the right.
+            then={[
+              {
+                prompt: "How many apples does Sam have now?",
+                answer: 11,
+                tone: "c",
+                picture: (m) =>
+                  m === "show" || m === "done" ? (
+                    <MissingPartPlayer start={6} change={5} action="add" missing="end" run={m === "show" ? "once" : "end"} compact />
+                  ) : (
+                    <StoryStrip start={6} change={5} end={11} action="add" missing="end" />
+                  ),
+                nudge: "Start at 6. Count on 5.",
+                why: { 1: "He picked more. Now he has more.", 5: "That is how many he picked." },
+                showText: "Watch and listen: 7, 8, 9, 10, 11.",
+                praise: "Yes! 6 + 5 = 11.",
+                look: LOOK.story,
+              },
+            ]}
             onComplete={done}
           />
         ),
         (done) => (
           <TypeCheck
             n={2}
-            prompt="How many apples does Sam have now?"
-            answer={11}
-            tone="c"
-            picture={(m) =>
-              m === "show" || m === "done" ? (
-                <MissingPartPlayer start={6} change={5} action="add" missing="end" run={m === "show" ? "once" : "end"} compact />
-              ) : (
-                <StoryStrip start={6} change={5} end={11} action="add" missing="end" />
-              )
-            }
-            nudge="Start at 6. Count on 5."
-            why={{ 1: "He picked more. Now he has more.", 5: "That is how many he picked." }}
-            showText="Watch and listen: 7, 8, 9, 10, 11."
-            praise="Yes! 6 + 5 = 11."
-            look={LOOK.story}
-            onComplete={done}
-          />
-        ),
-        (done) => (
-          <TypeCheck
-            n={3}
             prompt="Sam had 6 apples. He picked some more. Now he has 11. How many did he pick?"
             answer={5}
             tone="b"
@@ -121,7 +119,7 @@ function WordProblemCheckForUnderstanding({ onComplete }: { onComplete?: () => v
         ),
         (done) => (
           <PickCheck
-            n={4}
+            n={3}
             prompt="Ana had 9 shells. She lost some. Now she has 6. What is missing?"
             picture={<Given parts={[{ n: 9, role: "start" }, { n: 6, role: "end" }]} />}
             showPicture={<StoryRolesPlayer start={9} change={3} action="take" missing="change" run="once" compact />}
@@ -154,7 +152,7 @@ function WordProblemCheckForUnderstanding({ onComplete }: { onComplete?: () => v
         ),
         (done) => (
           <PickCheck
-            n={5}
+            n={4}
             prompt="Leo had some stickers. He got 4 more. Now he has 11. What is missing?"
             picture={<Given parts={[{ n: 4, role: "change" }, { n: 11, role: "end" }]} />}
             showPicture={<StoryRolesPlayer start={7} change={4} action="add" missing="start" run="once" compact />}
@@ -164,27 +162,25 @@ function WordProblemCheckForUnderstanding({ onComplete }: { onComplete?: () => v
             showText="Watch: the story tells the change and the end. The start is missing."
             praise="Yes! The start is missing."
             look={LOOK.roles}
-            onComplete={done}
-          />
-        ),
-        (done) => (
-          <TypeCheck
-            n={6}
-            prompt="How many stickers did Leo have at the start?"
-            answer={7}
-            tone="a"
-            picture={(m) =>
-              m === "show" || m === "done" ? (
-                <MissingPartPlayer start={7} change={4} action="add" missing="start" run={m === "show" ? "once" : "end"} compact />
-              ) : (
-                <StoryStrip start={7} change={4} end={11} action="add" missing="start" />
-              )
-            }
-            nudge="He got more. To find the start, take those away."
-            why={{ 15: "He got more. To find the start, take those away.", 11: "11 is the end. What did he have at the start?" }}
-            showText="Watch: start at 11. Take away 4. 7 are left."
-            praise="Yes! 11 − 4 = 7."
-            look={LOOK.missingStart}
+            // Finish the problem (Mr. Lee 2026-12-01): the old check 6 is now this step, on the right.
+            then={[
+              {
+                prompt: "How many stickers did Leo have at the start?",
+                answer: 7,
+                tone: "a",
+                picture: (m) =>
+                  m === "show" || m === "done" ? (
+                    <MissingPartPlayer start={7} change={4} action="add" missing="start" run={m === "show" ? "once" : "end"} compact />
+                  ) : (
+                    <StoryStrip start={7} change={4} end={11} action="add" missing="start" />
+                  ),
+                nudge: "He got more. To find the start, take those away.",
+                why: { 15: "He got more. To find the start, take those away.", 11: "11 is the end. What did he have at the start?" },
+                showText: "Watch: start at 11. Take away 4. 7 are left.",
+                praise: "Yes! 11 − 4 = 7.",
+                look: LOOK.missingStart,
+              },
+            ]}
             onComplete={done}
           />
         ),

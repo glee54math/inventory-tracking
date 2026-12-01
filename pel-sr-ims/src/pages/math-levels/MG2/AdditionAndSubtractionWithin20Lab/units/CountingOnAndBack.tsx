@@ -79,21 +79,20 @@ function CountingCheckForUnderstanding({ onComplete }: { onComplete?: () => void
             showText="Watch: start at the 8. Then count on."
             praise="Yes! Start at 8."
             look={LOOK.start}
-            onComplete={done}
-          />
-        ),
-        (done) => (
-          <TypeCheck
-            n={2}
-            prompt="Count on 3 from 8. Where do you land?"
-            answer={11}
-            tone="c"
-            picture={cfuPicture(8, 3, "add", { wrongAt: COB.hop1 })}
-            nudge="Say one number for each hop. Say 3 numbers."
-            why={{ 10: "Don't count the 8. Count on from it.", 12: "Say just 3 numbers." }}
-            showText="Watch and listen: 9, 10, 11."
-            praise="Yes! 9, 10, 11. You land on 11."
-            look={LOOK.many}
+            // Finish the problem (Mr. Lee 2026-12-01): the old check 2 ("Count on 3 from 8") is now this step, on the right.
+            then={[
+              {
+                prompt: "Now count on 3. Where do you land?",
+                answer: 11,
+                tone: "c",
+                picture: stepPicture(8, 3, "add", COB.start),
+                nudge: "Say one number for each hop. Say 3 numbers.",
+                why: { 10: "Don't count the 8. Count on from it.", 12: "Say just 3 numbers." },
+                showText: "Watch and listen: 9, 10, 11.",
+                praise: "Yes! 8 + 3 = 11.",
+                look: LOOK.many,
+              },
+            ]}
             onComplete={done}
           />
         ),
@@ -101,7 +100,7 @@ function CountingCheckForUnderstanding({ onComplete }: { onComplete?: () => void
         // 3 + 7, not 3 + 8: Q1 (still on screen) already answered 8 (C3-05). The small number comes first (the trap).
         (done) => (
           <TypeCheck
-            n={3}
+            n={2}
             prompt="3 + 7. Where do you start?"
             answer={7}
             // Orange: the 7 is orange (written second) in the ask picture. Green would match the 3 (all6 follow-up).
@@ -131,7 +130,7 @@ function CountingCheckForUnderstanding({ onComplete }: { onComplete?: () => void
         ),
         (done) => (
           <TypeCheck
-            n={4}
+            n={3}
             prompt="12 − 3. Count back 3 from 12. Where do you land?"
             answer={9}
             tone="c"
@@ -149,7 +148,7 @@ function CountingCheckForUnderstanding({ onComplete }: { onComplete?: () => void
         // Show it stays at the start: the hops (and the landing) wait for the next step.
         (done) => (
           <TypeCheck
-            n={5}
+            n={4}
             prompt="16 − 4. How many times do you count back?"
             answer={4}
             tone="b"

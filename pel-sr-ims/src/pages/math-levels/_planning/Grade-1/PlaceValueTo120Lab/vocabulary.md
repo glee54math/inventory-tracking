@@ -63,7 +63,8 @@ Paths below are relative to `src/pages/math-levels/MG1/PlaceValueTo120Lab/units/
 | 10 more / 10 less | CFU "What is 10 more than 47? Find 47. Go down one row." `TenMoreTenLess.tsx:60–66`; "What is 10 less than 12? … Go up one row." `:74–80` | all | |
 | go down / go up one row | CFU `:63`, `:77`; Explore "10 more: go down one row. 10 less: go up one row." `:178` | all | |
 | the ones stay the same / only the tens change | CFU `:65`, `:79`; Explore `:178–179`; Key Idea `:335` | all | |
-| take away tens / tens are left | CFU "7 tens. Take away 3 tens. How many tens are left?" `:88–95`; "70 − 30 = 40." `:110` | all | *left* = still there |
+| take away tens / tens are left | CFU "7 tens. Take away 3 tens. How many tens are left?", then on the right "7 tens is what number?" / "3 tens is what number?" / "So 70 − 30 = ?" (CFU check 3, 2026-12-01) | all | *left* = still there; ties tens words to numbers |
+| ☐ more / less than | CFU check 4 "94 is ☐ more or less than 104." then "94 is 10 ☐ than 104." (less); same for 114 (more) (2026-12-01) | CFU | up a row is less, down a row is more |
 | add tens / "Adding 20 is 2 tens more." | Practice title "Add tens" `:299`; show-me `:304`; Key Idea `:336` | Practice, Key Idea, Test | |
 | Ten more or ten less / More / Less / Tens (pickers) | Explore `:142–156` | Explore | |
 | moved by ones / move by rows | Practice diagnose "That moved by ones. Move by rows." `:241` | Practice | |

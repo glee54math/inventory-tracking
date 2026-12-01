@@ -42,6 +42,14 @@ export interface CompareRowsProps {
   popRow?: 0 | 1;
   /** Draw it this many times bigger (still fits its box). Explore uses it so the rows read from across the table. */
   scale?: number;
+  /**
+   * CFU (Mr. Lee 2026-12-01, MG2 Unit 4): the shorter row starts spread out,
+   * as long as one more than its count in the other row (5 dots look as long
+   * as 6), so "which looks longer" can't answer it. When `spread` turns off
+   * (the first wrong try), the dots slide into one-to-one lines (~0.8 s); any
+   * gap rings come in after the slide.
+   */
+  spread?: boolean;
 }
 
 /**
@@ -50,7 +58,7 @@ export interface CompareRowsProps {
  * a student can see: match them up, then count the extras. (Two separate
  * ten-frames side by side don't line up, so the gap is hard to see.)
  */
-export function CompareRows({ rows, showGap, match, matchN, ringed, shown, unknownRow, popRow, scale = 1 }: CompareRowsProps) {
+export function CompareRows({ rows, showGap, match, matchN, ringed, shown, unknownRow, popRow, scale = 1, spread }: CompareRowsProps) {
   if (match || ringed || unknownRow !== undefined || popRow !== undefined) ensureStyle();
   const longest = Math.max(rows[0].count, rows[1].count, 1);
   const shorter = Math.min(rows[0].count, rows[1].count);
@@ -60,6 +68,10 @@ export function CompareRows({ rows, showGap, match, matchN, ringed, shown, unkno
   const height = PAD * 2 + ROW_H * 2 + (showGap ? 18 : 0);
   const cx = (i: number) => PAD + LABEL_W + R + i * (2 * R + GAP) + Math.floor(i / 5) * FIVE_GAP;
   const lines = matchN ?? shorter;
+  // The spread-out row (the shorter one): its dots reach as far as dot number `shorter + 1` of the other row.
+  const shortRow = rows[0].count <= rows[1].count ? 0 : 1;
+  const reach = Math.min(shorter, longest - 1);
+  const spreadDx = (r: number, i: number) => (spread && r === shortRow && shorter > 1 ? cx(0) + (i * (cx(reach) - cx(0))) / (shorter - 1) - cx(i) : 0);
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
@@ -67,6 +79,7 @@ export function CompareRows({ rows, showGap, match, matchN, ringed, shown, unkno
       aria-label={`${rows[0].label} has ${unknownRow === 0 ? "some" : rows[0].count}, ${rows[1].label} has ${unknownRow === 1 ? "some" : rows[1].count}`}
       style={{ display: "block", width: "100%", maxWidth: width * scale, height: "auto", fontFamily: diagramFont }}
     >
+      <style>{`@keyframes cmpRingIn { from { opacity: 0 } to { opacity: 1 } } @media (prefers-reduced-motion: reduce) { .cmp-slide { transition: none !important } .cmp-ring { animation: none !important } }`}</style>
       {rows.map((row, r) => {
         const cy = PAD + r * ROW_H + R + 4;
         const drawn = shown ? Math.min(shown[r], row.count) : row.count;
@@ -83,14 +96,24 @@ export function CompareRows({ rows, showGap, match, matchN, ringed, shown, unkno
               const isLast = label !== undefined && k === ringed!.labels.length - 1;
               const pop = isLast || popRow === r;
               return (
-                <g key={i} className={pop ? "atf-pop" : undefined} style={pop ? { transformOrigin: `${cx(i)}px ${cy}px`, transformBox: "view-box" } : undefined}>
+                <g key={i} className="cmp-slide" style={{ transform: `translateX(${spreadDx(r, i)}px)`, transition: "transform 800ms ease-in-out" }}>
+                <g className={pop ? "atf-pop" : undefined} style={pop ? { transformOrigin: `${cx(i)}px ${cy}px`, transformBox: "view-box" } : undefined}>
                   <circle cx={cx(i)} cy={cy} r={R} style={{ fill: toneColor(row.tone) }} />
-                  {(extra || label !== undefined) && <circle cx={cx(i)} cy={cy} r={R + 3} style={{ fill: "none", stroke: palette.ink, strokeWidth: 2, strokeDasharray: "4 3" }} />}
+                  {(extra || label !== undefined) && (
+                    <circle
+                      className={extra ? "cmp-ring" : undefined}
+                      cx={cx(i)}
+                      cy={cy}
+                      r={R + 3}
+                      style={{ fill: "none", stroke: palette.ink, strokeWidth: 2, strokeDasharray: "4 3", animation: extra ? "cmpRingIn 300ms 850ms both" : undefined }}
+                    />
+                  )}
                   {label !== undefined && (
                     <text x={cx(i)} y={cy + 5} textAnchor="middle" fontSize={label > 9 ? 11 : 14} fontWeight={900} style={{ fill: "#fff" }}>
                       {label}
                     </text>
                   )}
+                </g>
                 </g>
               );
             })}
@@ -118,7 +141,7 @@ export function CompareRows({ rows, showGap, match, matchN, ringed, shown, unkno
           />
         ))}
       {showGap && rows[0].count !== rows[1].count && (
-        <text x={(cx(shorter) + cx(longest - 1)) / 2} y={height - PAD} textAnchor="middle" fontSize={13} fontWeight={700} style={{ fill: palette.ink }}>
+        <text className="cmp-ring" x={(cx(shorter) + cx(longest - 1)) / 2} y={height - PAD} textAnchor="middle" fontSize={13} fontWeight={700} style={{ fill: palette.ink, animation: "cmpRingIn 300ms 850ms both" }}>
           extra
         </text>
       )}

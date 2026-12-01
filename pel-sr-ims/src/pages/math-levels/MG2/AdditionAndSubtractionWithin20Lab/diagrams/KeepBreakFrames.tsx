@@ -139,7 +139,8 @@ export const keepBreakMs = (big: number, extras = false) => timing(10 - big, ext
  * faster, then the after state stays), "end" (the after state), "start" (the
  * before state). Reduced motion: the after state.
  */
-export function KeepBreakFrames({ big, small, sum, strips, run: mode = "loop" }: { big: number; small: number; sum?: boolean; strips?: [ReactNode, ReactNode]; run?: Run }) {
+/** `restHidden` (CFU, 2026-12-01): the rest under the break-apart frame shows "?" — a later step asks for it. */
+export function KeepBreakFrames({ big, small, sum, strips, run: mode = "loop", restHidden }: { big: number; small: number; sum?: boolean; strips?: [ReactNode, ReactNode]; run?: Run; restHidden?: boolean }) {
   const take = 10 - big; // how many hop over to fill the ten
   const rest = small - take;
   const stageRef = useRef<HTMLDivElement>(null);
@@ -334,7 +335,7 @@ export function KeepBreakFrames({ big, small, sum, strips, run: mode = "loop" }:
           </span>
           <BreakFrame small={small} take={take} />
           <ReadAloud as="p" style={{ textAlign: "center", fontSize: "1.5rem", fontWeight: 800, margin: "4px 0 0", lineHeight: 1.1 }}>
-            <span style={{ color: palette.b }}>{small}</span> = <span style={{ color: palette.b }}>{take}</span> + <span style={{ color: palette.c }}>{rest}</span>
+            <span style={{ color: palette.b }}>{small}</span> = <span style={{ color: palette.b }}>{take}</span> + <span style={{ color: palette.c }}>{restHidden ? "?" : rest}</span>
           </ReadAloud>
         </div>
       </div>
@@ -393,9 +394,11 @@ interface TenStep {
  * ones past 10 are crossed out at once in orange ("10!"), then the rest of
  * `take` is crossed out of the ten one at a time in green, counting back.
  * Colors match the Explore frame and bond (start purple, to-ten orange, the
- * rest green). `toTen`: stop when the frame gets to 10.
+ * rest green). `toTen`: stop when the frame gets to 10. `restAtOnce`
+ * (MG2 Unit 5, Mr. Lee 2026-12-01: no counting): the rest of `take` goes
+ * from the ten in one beat, said as a fact ("10 − 5 = 5").
  */
-function getToTenSteps(start: number, take: number, toTen: boolean): TenStep[] {
+function getToTenSteps(start: number, take: number, toTen: boolean, restAtOnce = false): TenStep[] {
   const ones = start - 10;
   const rest = take - ones;
   const r = start - take;
@@ -427,7 +430,19 @@ function getToTenSteps(start: number, take: number, toTen: boolean): TenStep[] {
     });
     return steps;
   }
-  for (let j = 1; j <= rest; j++) {
+  if (restAtOnce) {
+    steps.push({
+      cells: [...rep(r, { tone: "c" }), ...Array.from({ length: rest }, () => ({ tone: "a" as Tone, cross: true, pop: true })), ...onesX(false)],
+      num: r,
+      say: (
+        <>
+          10 − <C tone="a">{rest}</C> = {r}.
+        </>
+      ),
+      wait: 1600,
+    });
+  }
+  for (let j = 1; !restAtOnce && j <= rest; j++) {
     steps.push({
       cells: [...rep(10 - j, { tone: "c" }), ...Array.from({ length: j }, (_, k) => ({ tone: "a" as Tone, cross: true, pop: k === 0 })), ...onesX(false)],
       num: 10 - j,
@@ -450,10 +465,10 @@ function getToTenSteps(start: number, take: number, toTen: boolean): TenStep[] {
 }
 
 /** Show me hold time for GetToTenPlayer. */
-export const getToTenMs = (start: number, take: number, toTen = false) => playMs(getToTenSteps(start, take, toTen).map((s) => s.wait));
+export const getToTenMs = (start: number, take: number, toTen = false, restAtOnce = false) => playMs(getToTenSteps(start, take, toTen, restAtOnce).map((s) => s.wait));
 
-export function GetToTenPlayer({ start, take, run, toTen = false }: { start: number; take: number; run: Run; toTen?: boolean }) {
-  const steps = getToTenSteps(start, take, toTen);
+export function GetToTenPlayer({ start, take, run, toTen = false, restAtOnce = false }: { start: number; take: number; run: Run; toTen?: boolean; restAtOnce?: boolean }) {
+  const steps = getToTenSteps(start, take, toTen, restAtOnce);
   const i = useRun({ count: steps.length, run, waitOf: (k) => steps[k].wait });
   const step = steps[Math.max(0, i)];
   const ones = start - 10;

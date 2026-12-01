@@ -26,7 +26,7 @@ export interface GlossaryTerm {
     updated: string;
 }
 
-export const GLOSSARY_UPDATED = "2026-11-30";
+export const GLOSSARY_UPDATED = "2026-12-01";
 
 const D = GLOSSARY_UPDATED;
 
@@ -338,10 +338,20 @@ export const GLOSSARY: GlossaryTerm[] = [
         term: "Finish the problem (CFU follow-up steps)",
         aka: ["TypeCheck then", "PickCheck then", "follow-up steps"],
         group: "Check for Understanding",
-        meaning: "A CFU question that asks one part of a problem (\"How many ones?\") goes on to the rest after the right answer, typed, one step at a time, in a column to the right of the picture. The picture moves on with each step, and a step can have its own Look here. Works after a typed answer or a button pick. The question counts as answered after the last step.",
+        meaning: "A CFU question that asks one part of a problem (\"How many ones?\") goes on to the rest after the right answer, typed, one step at a time, in a column to the right of the picture. The picture moves on with each step, and a step can have its own Look here. Works after a typed answer or a button pick, and a step itself can be typed or a button pick (more / less, Yes / No). Questions that used to be stacked (part, then whole) are merged this way. The question counts as answered after the last step.",
         studentSees: "After \"12\", new questions appear beside the picture: \"How many tens now?\", then \"So 47 + 5 = ?\".",
-        levels: "MG1 Unit 2; MG2 Units 1, 2, 3 and 7 (rule for all labs; MK labs had none to fix; MG2 judgment calls pending)",
-        code: "shared/components/KCheck.tsx (TypeCheck / PickCheck then, TypeStep look)",
+        levels: "MK2 Unit 3; MG1 Units 2 and 4; MG2 Units 1, 2, 3, 5 and 7 (rule for all labs)",
+        code: "shared/components/KCheck.tsx (TypeCheck / PickCheck then, TypeStep look / options)",
+        updated: D,
+    },
+    {
+        term: "Spread-out dots (compare)",
+        aka: ["CompareRows spread"],
+        group: "Check for Understanding",
+        meaning: "In a compare question, the smaller group's dots start spread out so its row looks as long as the bigger one. After the first wrong answer they slide into lined-up pairs, so the student sees the extra ones instead of judging by length.",
+        studentSees: "Ben's 5 dots stretch as far as 6 of Lily's; after a miss they slide under Lily's dots one to one.",
+        levels: "MG2 Unit 4 (checks 4–6)",
+        code: "MG2/.../diagrams/CompareRows.tsx (spread); PickCheck picture as a function of ask / wrong",
         updated: D,
     },
     {

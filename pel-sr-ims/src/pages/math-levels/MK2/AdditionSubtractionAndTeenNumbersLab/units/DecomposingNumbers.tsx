@@ -6,7 +6,7 @@ import { Stepper } from "../../../shared/engine/controls";
 import type { Unit } from "../../../shared/units/types";
 import { decomposingNumbersTest } from "./DecomposingNumbersTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
-import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
+import { CheckSequence, PickCheck, TypeCheck, type CheckMode, type TypeStep } from "../../../shared/components/KCheck";
 import { lookHereSpot } from "../../../shared/lib/lookHere";
 import { HeldControls, WatchButton } from "./ExploreParts";
 import { OwnWay, OwnWayHint } from "./OwnWay";
@@ -25,6 +25,26 @@ const LOOK = {
   waysMore: { target: "u3-ways", label: "Explore: move the dot", say: "Look here. There are more ways." },
   same: { target: "u3-same", label: "Explore: same parts", say: "Look here. Make both parts the same." },
 };
+
+/**
+ * Check 3's follow-up (Mr. Lee 2026-12-01, finish the problem): after "Yes",
+ * find the other way. One dot has moved over: `partA` blue and a "?" part.
+ */
+const otherWayStep = (total: number, partA: number): TypeStep => ({
+  prompt: `${total} is ${partA} and how many?`,
+  answer: total - partA,
+  tone: "b",
+  picture: (m: CheckMode) =>
+    m === "ask" ? (
+      <SplitGroup total={total} partA={partA} toneA="a" toneB="b" unknownB />
+    ) : (
+      <SplitGroup total={total} partA={partA} toneA="a" toneB="b" countAlong={m === "show" ? { from: partA, items: total - partA } : undefined} />
+    ),
+  nudge: "Count the orange dots.",
+  why: { [total]: "That is all of them. Count the orange dots.", [partA]: "That is the blue part. Count the orange dots." },
+  showText: `Watch and listen: the orange dots are ${countList(1, total - partA)}.`,
+  praise: `Yes! ${total} is ${partA} and ${total - partA}.`,
+});
 
 function DecomposingCheckForUnderstanding({ onComplete }: { onComplete?: () => void }) {
   return (
@@ -70,27 +90,32 @@ function DecomposingCheckForUnderstanding({ onComplete }: { onComplete?: () => v
             prompt="5 is 4 and 1. Is there another way to make 5?"
             picture={<SplitGroup total={5} partA={4} toneA="a" toneB="b" />}
             showPicture={<SplitGroup total={5} partA={3} toneA="a" toneB="b" />}
-            showText="Look: move one dot over. 3 and 2 make 5, too."
+            // Finish the problem (Mr. Lee 2026-12-01): "Yes" goes on to find the other way
+            // (step on the right), so these lines no longer say the new part.
+            showText="Look: move one dot over. It is still 5."
             options={[
               { id: "yes", label: "Yes" },
               { id: "no", label: "No" },
             ]}
             answer="yes"
             why={{ no: "Move one blue dot over. Is it still 5?" }}
-            praise="Yes! 5 is also 3 and 2."
+            praise="Yes! Move one dot over. It is still 5."
             look={LOOK.waysMore}
+            then={[otherWayStep(5, 3)]}
+            // Twin: 7 (was 6 is 5 and 1). "6 is 4 and 2" is check 2's prompt, on the same screen.
             twin={{
-              prompt: "6 is 5 and 1. Is there another way?",
-              picture: <SplitGroup total={6} partA={5} toneA="a" toneB="b" />,
-              showPicture: <SplitGroup total={6} partA={4} toneA="a" toneB="b" />,
+              prompt: "7 is 6 and 1. Is there another way?",
+              picture: <SplitGroup total={7} partA={6} toneA="a" toneB="b" />,
+              showPicture: <SplitGroup total={7} partA={5} toneA="a" toneB="b" />,
               options: [
                 { id: "yes", label: "Yes" },
                 { id: "no", label: "No" },
               ],
               answer: "yes",
-              why: { no: "Move one blue dot over. Is it still 6?" },
-              showText: "Look: move one dot over. 4 and 2 make 6, too.",
-              praise: "Yes! 6 is also 4 and 2.",
+              why: { no: "Move one blue dot over. Is it still 7?" },
+              showText: "Look: move one dot over. It is still 7.",
+              praise: "Yes! Move one dot over. It is still 7.",
+              then: [otherWayStep(7, 5)],
             }}
             onComplete={done}
           />

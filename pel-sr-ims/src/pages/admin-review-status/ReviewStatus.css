@@ -120,6 +120,7 @@
 .rs-stat--partial { background: var(--rs-partial-soft); color: var(--rs-partial-text); }
 .rs-stat--not-started { background: var(--rs-none-soft); color: var(--rs-none-text); }
 .rs-stat--pointer { background: var(--qa-soft); color: var(--qa-text); }
+.rs-stat--anim { background: var(--rs-done-soft); color: var(--rs-done-text); }
 
 .level-files-page .rs-legend {
   margin: 0;
@@ -231,6 +232,10 @@
 .rs-pill--partial, .rs-pointer--pilot { background: var(--rs-partial-soft); color: var(--rs-partial-text); }
 .rs-pill--not-started, .rs-pointer--todo { background: var(--rs-none-soft); color: var(--rs-none-text); }
 .rs-pointer--na { background: transparent; color: var(--muted); border: 1px dashed var(--line); }
+.rs-anim--done { background: var(--rs-done-soft); color: var(--rs-done-text); }
+.rs-anim--partial { background: var(--rs-partial-soft); color: var(--rs-partial-text); }
+.rs-anim--none { background: var(--rs-none-soft); color: var(--rs-none-text); }
+.rs-anim--unknown { background: transparent; color: var(--muted); border: 1px dashed var(--line); }
 
 /* ---------- Workflow steps ---------- */
 

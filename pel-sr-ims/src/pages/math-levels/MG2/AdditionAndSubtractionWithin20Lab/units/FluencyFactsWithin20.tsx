@@ -4,6 +4,7 @@ import {
   TenFrameGroup,
   ThreeGroups,
   KeepBreakFrames,
+  GetToTenPlayer,
   JoinLoop,
   CountUpTo,
   CountOnPlayer,
@@ -105,7 +106,11 @@ const LOOK = {
   within: { target: "flu-within", label: "Explore: count on from the bigger number", say: "Look here. Count on from the bigger number." },
   makeTen: { target: "flu-make-ten", label: "Explore: make 10 first", say: "Look here. Make 10 first." },
   takeAdd: { target: "flu-take-add", label: "Explore: to take away, you can add", say: "Look here. Start at 8. Count on." },
+  takeTen: { target: "flu-take-ten", label: "Explore: take away, get to 10 first", say: "Look here. Get to 10 first." },
 };
+
+/** 9 + 7 with the ten made and the rest a "?" (Q4's total step asks for it). */
+const nineSeven = (run: "once" | "end") => <KeepBreakFrames key={run} big={9} small={7} run={run} restHidden />;
 
 function FluencyCheckForUnderstanding({ onComplete }: { onComplete?: () => void }) {
   return (
@@ -117,7 +122,7 @@ function FluencyCheckForUnderstanding({ onComplete }: { onComplete?: () => void 
             n={1}
             prompt="4 + 8 + 2. Which two do you add first?"
             picture={<ThreeGroups nums={[4, 8, 2]} />}
-            // Show it: 8 drops in, 2 counts on to "10!" (the 4 is left out: Q2 asks for the total).
+            // Show it: 8 drops in, 2 counts on to "10!" (the 4 is left out: the step on the right asks for the total).
             showPicture={<CountOnPlayer a={8} b={2} run="once" tones={["b", "d"]} />}
             options={[
               { id: "4+8", label: "4 + 8" },
@@ -129,96 +134,155 @@ function FluencyCheckForUnderstanding({ onComplete }: { onComplete?: () => void 
             showText="Watch: 8 and 2 make 10."
             praise="Yes! 8 + 2 = 10."
             look={LOOK.pair}
+            // Finish the problem (Mr. Lee 2026-12-01): the old check 2 is now this step, on the right.
+            then={[
+              {
+                prompt: "8 + 2 = 10. Now add the 4. What is the total?",
+                answer: 14,
+                tone: "c",
+                picture: (m) =>
+                  m === "show" || m === "done" ? (
+                    <ThreeNumbersPicture items={threeItems([4, 8, 2])} pair={[1, 2]} moved={false} run={m === "show" ? "once" : "end"} />
+                  ) : (
+                    <ThreeGroups nums={[4, 8, 2]} pair={[1, 2]} />
+                  ),
+                nudge: "You have 10. Add the 4.",
+                why: { 10: "That is the ten. Add the 4 too.", 4: "Add the 4 to the 10." },
+                showText: "Watch: 8 + 2 = 10. 10 + 4 = 14.",
+                praise: "Yes! 10 + 4 = 14.",
+                look: LOOK.pair,
+              },
+            ]}
             onComplete={done}
           />
         ),
-        // Q1 part 2 (user request 2026-11-28): finish the problem Q1 started. 8 + 2 make 10, then add the 4.
+        // Any order (Mr. Lee 2026-12-01): 4 + 8 on the left, then add the 2 on the right,
+        // then "Is it the same total?" (14 both ways, on purpose).
         (done) => (
           <TypeCheck
             n={2}
-            prompt="8 + 2 = 10. Now add the 4. What is the total?"
-            answer={14}
+            prompt="4 + 8 + 2. This time add 4 + 8 first. 4 + 8 = ?"
+            answer={12}
             tone="c"
             picture={(m) =>
-              m === "show" || m === "done" ? (
-                <ThreeNumbersPicture items={threeItems([4, 8, 2])} pair={[1, 2]} moved={false} run={m === "show" ? "once" : "end"} />
-              ) : (
-                <ThreeGroups nums={[4, 8, 2]} pair={[1, 2]} />
-              )
+              m === "show" || m === "done" ? <CountOnPlayer a={4} b={8} run={m === "show" ? "once" : "end"} tones={["a", "b"]} /> : <ThreeGroups nums={[4, 8, 2]} pair={[0, 1]} />
             }
-            nudge="You have 10. Count on 4."
-            why={{ 10: "That is the ten. Add the 4 too.", 4: "Add the 4 to the 10." }}
-            showText="Watch: 8 + 2 = 10. 10 + 4 = 14."
-            praise="Yes! 10 + 4 = 14."
-            look={LOOK.pair}
+            nudge="Start at 8. Add 4."
+            why={{ 10: "Add 4 + 8 this time. Not 8 + 2.", 14: "That is all three. Add just 4 + 8 first.", 4: "Add 4 + 8." }}
+            showText="Watch: start at 8. Add 4. 4 + 8 = 12."
+            praise="Yes! 4 + 8 = 12."
+            look={LOOK.order}
+            then={[
+              {
+                prompt: "Now add the 2. What is the total?",
+                answer: 14,
+                tone: "c",
+                picture: (m) =>
+                  m === "show" || m === "done" ? (
+                    <ThreeNumbersPicture items={threeItems([4, 8, 2])} pair={[1, 2]} first={[0, 1]} moved={false} run={m === "show" ? "once" : "end"} />
+                  ) : (
+                    <ThreeGroups nums={[4, 8, 2]} pair={[0, 1]} />
+                  ),
+                nudge: "You have 12. Add the 2.",
+                why: { 12: "That is 4 + 8. Now add the 2.", 2: "Add the 2 to the 12." },
+                showText: "Watch: 4 + 8 = 12. 12 + 2 = 14.",
+                praise: "Yes! 12 + 2 = 14.",
+              },
+              {
+                prompt: "8 + 2 first gave 14. Is it the same total?",
+                answer: "yes",
+                options: [
+                  { id: "yes", label: "Yes" },
+                  { id: "no", label: "No" },
+                ],
+                nudge: "Look at the two totals.",
+                why: { no: "Look: 14 and 14." },
+                showText: "Watch: 14 and 14. The same total.",
+                praise: "Yes! Any order gives 14.",
+              },
+            ]}
             onComplete={done}
           />
         ),
+        // Pairs that make 10 (Mr. Lee 2026-12-01; was 6 + 3): still a fact to know by heart
+        // (1.OA.6), and the one making ten leans on. 4 is no other answer on this screen.
+        // Help: the empty boxes of a ten-frame (subitize), not counting on.
         (done) => (
           <TypeCheck
             n={3}
-            prompt="Now add 4 + 8 first. Then add the 2. What is the total?"
-            answer={14}
+            prompt="6 + ☐ = 10. What number goes in the box?"
+            answer={4}
             tone="c"
             picture={(m) =>
-              m === "show" || m === "done" ? (
-                <ThreeNumbersPicture items={threeItems([4, 8, 2])} pair={[1, 2]} first={[0, 1]} moved={false} run={m === "show" ? "once" : "end"} />
+              m === "ask" ? (
+                <Fact text="6 + ☐ = 10" />
+              ) : m === "wrong" ? (
+                <TenFrameGroup value={6} tone="a" highlightEmpty />
               ) : (
-                <ThreeGroups nums={[4, 8, 2]} pair={[0, 1]} />
+                <TenFrameGroup value={10} tone="a" splitAt={6} tone2="c" />
               )
             }
-            nudge="Add 4 + 8. Then add the 2."
-            why={{ 12: "That is 4 + 8. Now add the 2.", 10: "Add 4 + 8 first this time." }}
-            showText="Watch: 4 + 8 = 12. 12 + 2 = 14."
-            praise="Yes! 14. Any order gives 14."
-            look={LOOK.order}
+            nudge="Look at the ten-frame. How many boxes are empty?"
+            why={{ 6: "6 is already there. How many more make 10?", 10: "10 is the total. How many more does 6 need?", 16: "Don't add 6 and 10. 6 and what make 10?" }}
+            showText="Watch: 4 boxes are empty. 6 and 4 make 10."
+            praise="Yes! 6 + 4 = 10."
             onComplete={done}
           />
         ),
+        // Make 10 for real (Mr. Lee 2026-12-01): the left asks how 9 makes 10, the right the total.
         (done) => (
           <TypeCheck
             n={4}
-            prompt="6 + 3 = ?"
-            answer={9}
-            tone="c"
-            picture={(m) => (m === "ask" ? <Fact text="6 + 3" /> : m === "wrong" ? <TwoFrames a={6} b={3} byPosition /> : <CountOnPlayer a={6} b={3} run={m === "show" ? "once" : "end"} />)}
-            nudge="Count on from the bigger number."
-            why={{ 3: "Put them together. Don't take away." }}
-            showText="Watch and listen: start at 6. 7, 8, 9."
-            praise="Yes! 6 + 3 = 9."
-            look={LOOK.within}
+            prompt="9 + 7. Make 10 first. 9 needs how many more to make 10?"
+            answer={1}
+            tone="b"
+            picture={(m) => (m === "show" || m === "done" ? nineSeven(m === "show" ? "once" : "end") : <TwoFrames a={9} b={7} lightBig={m === "wrong"} />)}
+            nudge="Count the empty boxes."
+            why={{ 7: "Keep 9 whole. Count its empty boxes.", 10: "Count just the empty boxes.", 2: "Count the empty boxes again." }}
+            showText="Watch: 1 box is empty. 1 from the 7 fills it."
+            praise="Yes! 9 + 1 = 10."
+            look={LOOK.makeTen}
+            then={[
+              {
+                prompt: "So 9 + 7 = ?",
+                answer: 16,
+                tone: "c",
+                picture: (m) => (m === "show" || m === "done" ? <CountOnPlayer a={9} b={7} makeTen run={m === "show" ? "once" : "end"} /> : nineSeven("end")),
+                nudge: "You have 10. Add the rest of the 7.",
+                why: { 6: "That is the rest. Add it to 10.", 10: "That is the ten. Add the rest too.", 17: "Just 1 fills the ten. 6 are left." },
+                showText: "Watch: 9 + 1 = 10. 10 + 6 = 16.",
+                praise: "Yes! 9 + 7 = 16.",
+                look: LOOK.makeTen,
+              },
+            ]}
             onComplete={done}
           />
         ),
+        // 14 − 9 by getting to 10 first, not counting (Mr. Lee 2026-12-01): take 4 to get
+        // to 10, then 5 more (10 − 5 = 5, a fact). Not the Explore's 13 − 6.
         (done) => (
           <TypeCheck
             n={5}
-            prompt="9 + 7. Make 10 first. What is the total?"
-            answer={16}
-            tone="c"
-            picture={(m) => (m === "show" || m === "done" ? <CountOnPlayer a={9} b={7} makeTen run={m === "show" ? "once" : "end"} /> : <TwoFrames a={9} b={7} lightBig={m === "wrong"} />)}
-            nudge="9 needs 1 more to make 10."
-            why={{ 6: "That is the rest. Add it to 10.", 10: "That is the ten. Add the rest too." }}
-            showText="Watch: 1 from the 7 fills the ten. 6 more is 16."
-            praise="Yes! 9 + 1 = 10. 10 + 6 = 16."
-            look={LOOK.makeTen}
-            onComplete={done}
-          />
-        ),
-        // C1-10: take away by adding (14 − 9: start at 9, count on to 14). Not Explore's 12 − 8 = 4.
-        (done) => (
-          <TypeCheck
-            n={6}
             prompt="14 − 9 = ?"
             answer={5}
             tone="b"
-            picture={(m) => (m === "ask" ? <Fact text="14 − 9" /> : <CountUpTo total={14} part={9} run={m === "wrong" ? "start" : m === "show" ? "once" : "end"} />)}
-            nudge="Start at 9. Count on to 14."
-            // E2-03: no "Don't add" right before "Count on"; 14 and 9 hear the nudge, which matches the picture.
-            why={{ 23: "Not plus. Start at 9. Count on to 14." }}
-            showText="Watch and listen: start at 9. 10, 11, 12, 13, 14. That is 5."
+            picture={(m) =>
+              m === "ask" ? (
+                <Fact text="14 − 9" />
+              ) : m === "wrong" ? (
+                <div style={{ width: 168 }}>
+                  <TenFrameGroup value={14} tone="c" splitAt={10} tone2="b" />
+                  <p style={{ textAlign: "center", fontSize: "1.5rem", fontWeight: 800, margin: "4px 0 0" }}>14</p>
+                </div>
+              ) : (
+                <GetToTenPlayer start={14} take={9} restAtOnce run={m === "show" ? "once" : "end"} />
+              )
+            }
+            nudge="Get to 10 first. 4 are past 10."
+            why={{ 23: "Take away. Get to 10 first.", 4: "4 gets you to 10. Take away the rest of the 9.", 10: "That is 10. Take away the rest of the 9.", 9: "Take away 9. How many are left?" }}
+            showText="Watch: take away 4. That is 10. 9 is 4 and 5. 10 − 5 = 5."
             praise="Yes! 14 − 9 = 5."
-            look={LOOK.takeAdd}
+            look={LOOK.takeTen}
             onComplete={done}
           />
         ),
@@ -237,7 +301,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
   const [mode, setMode] = useState<Mode>("within10");
-  // Not the CFU's numbers (6 + 3, 9 + 7, 4 + 8 + 2, 14 − 9), so a "Look here" never shows a CFU answer.
+  // Not the CFU's numbers (6 + 4, 9 + 7, 4 + 8 + 2, 14 − 9), so a "Look here" never shows a CFU answer.
   const [p, setP] = useState(3);
   const [q, setQ] = useState(5);
   const [big, setBig] = useState(8);
@@ -258,7 +322,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
     if (id === "flu-pair" || id === "flu-order") setMode("three");
     else if (id === "flu-within") setMode("within10");
     else if (id === "flu-make-ten") setMode("within20");
-    else if (id === "flu-take-add") {
+    else if (id === "flu-take-add" || id === "flu-take-ten") {
       setMode("within20");
       setTakeRun((r) => r + 1);
     }
@@ -347,6 +411,14 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           />
           <ReadAloud as="p" className="muted small" data-look-here-key>
             Past 10? Make 10 first. Then add the rest.
+          </ReadAloud>
+        </div>
+        {/* Take away past 10 by getting to 10 first, not counting (Mr. Lee 2026-12-01; the CFU's 14 − 9 points here).
+            13 − 6, so it shows neither the CFU's 4 nor its 5. */}
+        <div {...lookHereSpot("flu-take-ten")}>
+          <GetToTenPlayer key={takeRun} start={13} take={6} restAtOnce run="loop" />
+          <ReadAloud as="p" className="muted small" data-look-here-key>
+            Take away past 10? Get to 10 first. 13 − 3 = 10. Then 10 − 3 = 7.
           </ReadAloud>
         </div>
         <div {...lookHereSpot("flu-take-add")}>

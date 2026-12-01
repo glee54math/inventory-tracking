@@ -100,13 +100,14 @@ function DescribingCheckForUnderstanding({ onComplete }: { onComplete?: () => vo
         (done) => (
           <TypeCheck
             n={3}
-            prompt="The scale is flat. How many blocks?"
+            // Reworded (Mr. Lee 2026-12-01): the count IS the idea, "as heavy as 5 blocks".
+            prompt="The scale is flat. The rock is as heavy as how many blocks?"
             answer={5}
             tone="b"
             picture={(m) => <BalanceScale left={0} right={5} leftObject={{ glyph: "🪨", name: "rock" }} leftLabel="rock" rightLabel="blocks" down="even" countSide={m === "show" ? "right" : undefined} />}
-            nudge="Count the blocks."
-            showText="Watch and listen: 1, 2, 3, 4, 5."
-            praise="Yes! 5 blocks. The scale is flat."
+            nudge="The scale is flat. Count the blocks."
+            showText="Watch and listen: 1, 2, 3, 4, 5. The rock is as heavy as 5 blocks."
+            praise="Yes! The rock is as heavy as 5 blocks."
             look={LOOK.same}
             onComplete={done}
           />

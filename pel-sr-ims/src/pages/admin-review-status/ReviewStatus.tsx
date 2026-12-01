@@ -17,6 +17,7 @@ import {
     statusByKey,
     type LabReviewStatus,
     type PointerState,
+    type AnimationState,
     type ReviewState,
 } from "./labReviewData";
 import "./ReviewStatus.css";
@@ -87,9 +88,25 @@ function PointerPill({ state }: { state: PointerState }) {
     return <span className={`rs-pill rs-pointer--${state}`}>{POINTER_LABEL[state]}</span>;
 }
 
+const ANIMATION_LABEL: Record<AnimationState, string> = {
+    done: "Moving models",
+    partial: "Some moving",
+    none: "Still pictures",
+    unknown: "Not checked",
+};
+
+/** Explore animation status (moving models in the Explore section). The cell's own text is the tooltip. */
+function AnimationPill({ state, text }: { state: AnimationState; text: string }) {
+    return (
+        <span className={`rs-pill rs-anim--${state}`} title={text || undefined}>
+            {ANIMATION_LABEL[state]}
+        </span>
+    );
+}
+
 // ---------------------------------------------------------------------------
 
-type Filter = "all" | "not-started" | "partial" | "done" | "pointer";
+type Filter = "all" | "not-started" | "partial" | "done" | "pointer" | "animation";
 
 const FILTERS: { id: Filter; label: string; test: (s: LabReviewStatus) => boolean }[] = [
     { id: "all", label: "All", test: () => true },
@@ -97,6 +114,7 @@ const FILTERS: { id: Filter; label: string; test: (s: LabReviewStatus) => boolea
     { id: "partial", label: "Partial", test: (s) => s.review === "partial" },
     { id: "done", label: "Reviewed", test: (s) => s.review === "done" },
     { id: "pointer", label: "Needs pointer", test: (s) => s.pointer === "todo" || s.pointer === "pilot" },
+    { id: "animation", label: "Needs animation", test: (s) => s.animation === "none" || s.animation === "partial" },
 ];
 
 const OPEN_KEY = "reviewStatusBoardOpen";
@@ -106,9 +124,10 @@ export function ReviewStatusBoard() {
     const [filter, setFilter] = useState<Filter>("all");
 
     const counts = useMemo(() => {
-        const c = { done: 0, partial: 0, "not-started": 0, pointerDone: 0, pointerTotal: 0 };
+        const c = { done: 0, partial: 0, "not-started": 0, pointerDone: 0, pointerTotal: 0, animDone: 0 };
         for (const s of LAB_REVIEW_STATUS) {
             c[s.review]++;
+            if (s.animation === "done") c.animDone++;
             if (s.pointer !== "na") c.pointerTotal++;
             if (s.pointer === "done") c.pointerDone++;
         }
@@ -159,6 +178,12 @@ export function ReviewStatusBoard() {
                             </b>{" "}
                             CFU pointers
                         </div>
+                        <div className="rs-stat rs-stat--anim">
+                            <b>
+                                {counts.animDone}/{LAB_REVIEW_STATUS.length}
+                            </b>{" "}
+                            Moving models
+                        </div>
                     </div>
 
                     <p className="rs-legend">
@@ -190,6 +215,7 @@ export function ReviewStatusBoard() {
                                     <th>Status</th>
                                     <th>Workflow steps</th>
                                     <th>CFU pointer</th>
+                                    <th>Explore animation</th>
                                     <th>Notes</th>
                                 </tr>
                             </thead>
@@ -211,12 +237,15 @@ export function ReviewStatusBoard() {
                                         <td>
                                             <PointerPill state={s.pointer} />
                                         </td>
+                                        <td>
+                                            <AnimationPill state={s.animation} text={s.animationText} />
+                                        </td>
                                         <td className="rs-notes">{s.notes}</td>
                                     </tr>
                                 ))}
                                 {rows.length === 0 && (
                                     <tr>
-                                        <td colSpan={5} className="rs-empty">
+                                        <td colSpan={6} className="rs-empty">
                                             No labs here.
                                         </td>
                                     </tr>
@@ -249,6 +278,7 @@ export function LabReviewBadge({ componentFile }: { componentFile: string }) {
             <ReviewPill state={s.review} text={s.reviewText} />
             <StepTrack status={s} compact />
             <PointerPill state={s.pointer} />
+            <AnimationPill state={s.animation} text={s.animationText} />
         </div>
     );
 }

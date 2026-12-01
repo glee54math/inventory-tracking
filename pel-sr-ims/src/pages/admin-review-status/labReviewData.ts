@@ -18,6 +18,8 @@ const reviewFiles = Object.keys(import.meta.glob("../math-levels/_planning/revie
 
 export type ReviewState = "done" | "partial" | "not-started";
 export type PointerState = "done" | "pilot" | "todo" | "na";
+/** Explore animation (moving models) status, from LAB_STATUS.md's "Explore animation" column (added 2026-12-01). */
+export type AnimationState = "done" | "partial" | "none" | "unknown";
 
 export interface StepCount {
     /** Rounds that have this step's report. */
@@ -36,6 +38,9 @@ export interface LabReviewStatus {
     reviewText: string;
     pointer: PointerState;
     pointerText: string;
+    animation: AnimationState;
+    /** The Explore animation cell as written, e.g. "Partial: Units 1–3". */
+    animationText: string;
     notes: string;
     steps: {
         built: boolean;
@@ -63,6 +68,13 @@ function pointerState(text: string): PointerState {
     return "todo";
 }
 
+function animationState(text: string): AnimationState {
+    if (/^done/i.test(text)) return "done";
+    if (/^partial/i.test(text)) return "partial";
+    if (/^none/i.test(text)) return "none";
+    return "unknown";
+}
+
 function filesFor(key: string): string[] {
     const prefix = `../math-levels/_planning/reviews/${key}/`;
     return reviewFiles.filter((p) => p.startsWith(prefix)).map((p) => p.slice(prefix.length));
@@ -78,7 +90,11 @@ function parse(): LabReviewStatus[] {
     const out: LabReviewStatus[] = [];
     for (const line of labsSection.split("\n")) {
         if (!/^\|\s*M[KGMH]\d/.test(line)) continue;
-        const [level, lab, label, reviewText, pointerText, notes] = line.split("|").slice(1, -1).map(clean);
+        const cells = line.split("|").slice(1, -1).map(clean);
+        // 7 columns since 2026-12-01 (Explore animation before Notes); 6 before.
+        const [level, lab, label, reviewText, pointerText] = cells;
+        const animationText = cells.length >= 7 ? cells[5] : "";
+        const notes = cells.length >= 7 ? cells[6] : cells[5];
         if (!level || !lab) continue;
         const key = `${level}_${lab}`;
         const files = filesFor(key);
@@ -91,6 +107,8 @@ function parse(): LabReviewStatus[] {
             reviewText,
             pointer: pointerState(pointerText),
             pointerText: pointerText === "—" ? "" : pointerText,
+            animation: animationState(animationText),
+            animationText: animationText === "—" ? "" : animationText,
             notes: notes ?? "",
             steps: {
                 built: true,

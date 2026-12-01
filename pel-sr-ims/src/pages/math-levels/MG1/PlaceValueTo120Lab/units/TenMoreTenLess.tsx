@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { BaseTenBlocks, HundredChart, countAlongMs } from "../diagrams";
 import { randInt } from "../../../shared/lib/math";
 import { pointing, type NumberStep, type Problem, type VisualHelp } from "../../../shared/engine/types";
@@ -6,7 +6,7 @@ import { Segmented, Stepper } from "../../../shared/engine/controls";
 import type { Unit } from "../../../shared/units/types";
 import { tenMoreTenLessTest } from "./TenMoreTenLessTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
-import { CheckSequence, TypeCheck, type CheckMode } from "../../../shared/components/KCheck";
+import { CheckSequence, TypeCheck, type CheckMode, type TypeStep } from "../../../shared/components/KCheck";
 import { lookHereSpot } from "../../../shared/lib/lookHere";
 import { countTens, holdFor, tensW } from "./words";
 
@@ -18,6 +18,8 @@ import { countTens, holdFor, tensW } from "./words";
 // pad. Targets: 10 more (down one row, ones stay), 10 less into one digit,
 // and taking away tens with sticks (7 tens − 3 tens, then 70 − 30). Explore
 // starts at 46, moving 2 tens (review C1-05), so it never shows these answers.
+// Mr. Lee 2026-12-01: 7 tens − 3 tens goes on (right side) to 70 − 30 = 40,
+// so "tens" words turn into numbers; a new check compares 94 and 114 with 104.
 
 const LOOK = {
   column: { target: "u4-column", label: "Explore: 10 more, 10 less", say: "Look here. 10 more: go down one row." },
@@ -49,6 +51,160 @@ const takePicture = (tens: number, take: number, label: "count" | "value", alway
   />
 );
 
+/** One box of a number sentence: the number once found, else an empty box. */
+function SentenceBox({ v }: { v?: number }) {
+  return (
+    <span
+      style={{
+        display: "inline-block",
+        minWidth: 52,
+        padding: "2px 8px",
+        margin: "0 6px",
+        textAlign: "center",
+        border: v === undefined ? "3px dashed var(--line, #94a3b8)" : "3px solid transparent",
+        borderRadius: 10,
+      }}
+    >
+      {v ?? "\u00a0"}
+    </span>
+  );
+}
+
+/** 7 tens − 3 tens = 4 tens, and under it the number sentence filling in (☐ − ☐ = ☐). */
+function TakeSentence({ a, b, c }: { a?: number; b?: number; c?: number }) {
+  return (
+    <div style={{ display: "grid", gap: 6, justifyItems: "center", fontWeight: 800 }}>
+      <p style={{ margin: 0, fontSize: 20 }}>7 tens − 3 tens = 4 tens</p>
+      <p style={{ margin: 0, fontSize: 28 }} aria-label={`${a ?? "box"} minus ${b ?? "box"} equals ${c ?? "box"}`}>
+        <SentenceBox v={a} />−<SentenceBox v={b} />=<SentenceBox v={c} />
+      </p>
+    </div>
+  );
+}
+
+/** A follow-up step's picture: the sentence (this step's box filled once it is answered) over some sticks. */
+const sentencePicture =
+  (known: { a?: number; b?: number; c?: number }, fill: "a" | "b" | "c", answer: number, blocks: (m: CheckMode) => ReactNode) => (m: CheckMode) => (
+    <div style={{ display: "grid", gap: 10, justifyItems: "center" }}>
+      <TakeSentence {...known} {...(m === "done" ? { [fill]: answer } : {})} />
+      {blocks(m)}
+    </div>
+  );
+
+/** Some sticks (not taken away); "show" counts them by tens. */
+const tensPicture = (tens: number) => (m: CheckMode) => (
+  <BaseTenBlocks key={m} tens={tens} ones={0} tenTone="a" ring={m === "wrong" ? "tens" : undefined} labels={m === "show" || m === "done" ? { tens: "value" } : undefined} countAlong={m === "show"} />
+);
+
+/** The merged check's follow-ups: 7 tens is 70, 3 tens is 30, so 70 − 30 = 40. */
+const tensToNumbers: TypeStep[] = [
+  {
+    prompt: "7 tens is what number?",
+    answer: 70,
+    tone: "a",
+    picture: sentencePicture({}, "a", 70, tensPicture(7)),
+    nudge: "Each stick is 10. Count by tens.",
+    why: { 7: "7 sticks. Each stick is 10. Count by tens.", 17: "Count by tens: 10, 20, 30…" },
+    showText: "Watch and listen: 10, 20, 30, 40, 50, 60, 70.",
+    praise: "Yes! 7 tens is 70.",
+    look: LOOK.tens,
+  },
+  {
+    // No "Look here": the Explore spot shows 3 sticks = 30.
+    prompt: "3 tens is what number?",
+    answer: 30,
+    tone: "a",
+    picture: sentencePicture({ a: 70 }, "b", 30, tensPicture(3)),
+    nudge: "Each stick is 10. Count by tens.",
+    why: { 3: "3 sticks. Each stick is 10. Count by tens.", 13: "Count by tens: 10, 20, 30." },
+    showText: "Watch and listen: 10, 20, 30.",
+    praise: "Yes! 3 tens is 30.",
+  },
+  {
+    prompt: "So 70 − 30 = ?",
+    answer: 40,
+    tone: "a",
+    picture: sentencePicture({ a: 70, b: 30 }, "c", 40, takePicture(7, 3, "value", true)),
+    // Check 4's hints (now this step).
+    nudge: "Each stick is 10. Count the sticks left by tens.",
+    why: { 4: "That is 4 tens. Each stick is 10. Count by tens.", 100: "Take away, don't add." },
+    showText: "Watch and listen: 10, 20, 30, 40.",
+    praise: "Yes! 70 − 30 = 40.",
+    look: LOOK.tens,
+  },
+];
+
+/** A few chart rows with 104 lit and the other number lit; a wrong try or "show" draws the hop from 104. */
+const compareTo104 = (other: number) => (m: CheckMode) => (
+  <HundredChart
+    min={81}
+    max={120}
+    marks={[
+      { n: 104, tone: "a" },
+      { n: other, tone: "b" },
+    ]}
+    hop={m === "wrong" || m === "show" ? { from: 104, to: other } : undefined}
+  />
+);
+
+const MORE_LESS = [
+  { id: "more", label: "more" },
+  { id: "less", label: "less" },
+];
+
+/** The 114 half (right side) and the "more / less" words of the 94 / 104 check. */
+const compareSteps: TypeStep[] = [
+  {
+    prompt: (
+      <>
+        94 is 10 <SentenceBox /> than 104. More or less?
+      </>
+    ),
+    answer: "less",
+    options: MORE_LESS,
+    tone: "b",
+    picture: compareTo104(94),
+    nudge: "Is 94 up a row or down a row from 104?",
+    why: { more: "94 is up one row. Up a row is less." },
+    showText: "Watch: from 104, go up one row to 94. 94 is 10 less than 104.",
+    praise: "Yes! 94 is 10 less than 104.",
+  },
+  {
+    prompt: (
+      <>
+        114 is <SentenceBox /> more or less than 104. What number goes in the box?
+      </>
+    ),
+    answer: 10,
+    tone: "b",
+    picture: compareTo104(114),
+    nudge: "Find 104 and 114. How many rows apart?",
+    why: {
+      1: "Look at the rows. One row is 10.",
+      4: "The ones are the same. Look at the tens.",
+      110: "Not 110. 114 and 104 are one row apart.",
+      114: "That is a number on the chart. How far apart are they?",
+      104: "That is a number on the chart. How far apart are they?",
+    },
+    showText: "Watch: from 104, go down one row to 114. That is 10.",
+    praise: "Yes! 114 and 104 are 10 apart.",
+  },
+  {
+    prompt: (
+      <>
+        114 is 10 <SentenceBox /> than 104. More or less?
+      </>
+    ),
+    answer: "more",
+    options: MORE_LESS,
+    tone: "b",
+    nudge: "Is 114 up a row or down a row from 104?",
+    why: { less: "114 is down one row. Down a row is more." },
+    showText: "Watch: from 104, go down one row to 114. 114 is 10 more than 104.",
+    praise: "Yes! 114 is 10 more than 104.",
+  },
+];
+
 function TenMoreTenLessCheckForUnderstanding({ onComplete }: { onComplete?: () => void }) {
   return (
     <CheckSequence
@@ -61,7 +217,7 @@ function TenMoreTenLessCheckForUnderstanding({ onComplete }: { onComplete?: () =
             answer={57}
             picture={rowPicture(31, 70, 47, 57)}
             nudge="Find 47. Go down one row."
-            why={{ 48: "That is 1 more. Go down one row.", 37: "That is 10 less. Go down, not up." }}
+            why={{ 48: "That is 1 more. Go down one row.", 37: "That is 10 less. For 10 more, go down one row." }}
             showText="Watch: 47. Go down one row. The ones stay the same."
             praise="Yes! 10 more than 47 is 57."
             look={LOOK.column}
@@ -75,7 +231,8 @@ function TenMoreTenLessCheckForUnderstanding({ onComplete }: { onComplete?: () =
             answer={2}
             picture={rowPicture(1, 30, 12, 2)}
             nudge="Find 12. Go up one row."
-            why={{ 11: "That is 1 less. Go up one row.", 22: "That is 10 more. Go up, not down." }}
+            // 22: row words, not "up/down" (Mr. Lee 2026-12-01: the number goes down but you go up a row).
+            why={{ 11: "That is 1 less. Go up one row.", 22: "That is 10 more. For 10 less, go up one row." }}
             showText="Watch: 12. Go up one row. The ones stay the same."
             praise="Yes! 10 less than 12 is 2."
             look={LOOK.column}
@@ -94,21 +251,33 @@ function TenMoreTenLessCheckForUnderstanding({ onComplete }: { onComplete?: () =
             showText="Watch and listen: 1, 2, 3, 4 sticks are left."
             praise="Yes! 4 tens are left."
             look={LOOK.tens}
+            // Mr. Lee 2026-12-01: merged with old check 4 (70 − 30); the tens become numbers on the right.
+            then={tensToNumbers}
             onComplete={done}
           />
         ),
         (done) => (
           <TypeCheck
             n={4}
-            prompt="70 − 30 = ?"
-            answer={40}
-            tone="a"
-            picture={takePicture(7, 3, "value", true)}
-            nudge="Each stick is 10. Count the sticks left by tens."
-            why={{ 4: "Each stick is 10. Count by tens.", 100: "Take away, don't add." }}
-            showText="Watch and listen: 10, 20, 30, 40."
-            praise="Yes! 70 − 30 = 40."
-            look={LOOK.tens}
+            prompt={
+              <>
+                94 is <SentenceBox /> more or less than 104. What number goes in the box?
+              </>
+            }
+            answer={10}
+            tone="b"
+            picture={compareTo104(94)}
+            nudge="Find 104 and 94. How many rows apart?"
+            why={{
+              1: "Look at the rows. One row is 10.",
+              4: "The ones are the same. Look at the tens.",
+              90: "Not 90. 94 and 104 are one row apart.",
+              94: "That is a number on the chart. How far apart are they?",
+              104: "That is a number on the chart. How far apart are they?",
+            }}
+            showText="Watch: from 104, go up one row to 94. That is 10."
+            praise="Yes! 94 and 104 are 10 apart."
+            then={compareSteps}
             onComplete={done}
           />
         ),

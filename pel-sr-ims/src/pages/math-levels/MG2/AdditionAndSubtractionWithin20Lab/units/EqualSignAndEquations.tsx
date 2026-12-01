@@ -251,8 +251,9 @@ function EqualSignCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
             answer={3}
             tone="b"
             picture={(m) => (m === "show" || m === "done" ? <CountUpTo total={11} part={8} form="add" run={m === "show" ? "once" : "end"} /> : <Num n={8} tone="a" />)}
-            nudge="Count on from 8 to 11."
-            why={{ 19: "Don't add 8 and 11.", 11: "11 is the total. What goes with 8?" }}
+            // Make-10 hint, not counting (Mr. Lee 2026-12-01). Doesn't say the 3.
+            nudge="8 needs how many to make 10? Then 1 more makes 11."
+            why={{ 19: "Don't add 8 and 11.", 11: "11 is the total. What goes with 8?", 2: "8 + 2 = 10. You need 1 more to make 11.", 1: "8 + 1 is 9. Make 10 first." }}
             showText="Watch and listen: 9, 10, 11. That is 3."
             praise="Yes! 8 + 3 = 11."
             look={LOOK.missing}

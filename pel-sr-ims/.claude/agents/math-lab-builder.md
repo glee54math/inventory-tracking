@@ -657,8 +657,14 @@ MK1–MK4.
   takes its own `twin.then`) in `shared/components/KCheck.tsx`, each step
   with its own picture moving the model on and, where its Explore spot
   doesn't show the step's answer, its own `look` ("Look here" on the 2nd
-  miss, show it on the 3rd). Trim the first step's praise and show-it so they
-  don't give away a later step's answer. In Practice, every move shows
+  miss, show it on the 3rd). A step can be a button pick instead of typed
+  (`options`; e.g. "94 is 10 ☐ than 104" more / less, "Is it the same
+  total?" Yes / No; added 2026-12-01, MG1 Unit 4 / MG2 Unit 5). When the
+  check repeats a question that used to be stacked below it (part, then
+  whole), merge them: the second becomes a step on the right. Trim the
+  first step's praise and show-it so they don't give away a later step's
+  answer. A `PickCheck` picture may be a function of "ask" / "wrong" so it
+  can change on the first wrong tap (MG2 Unit 4: spread dots line up). In Practice, every move shows
   in numbers as well as in the picture: a number sentence grows one line
   per move under the picture ("26 + 8 = 20 + 6 + 8 = 20 + 14 = 20 + 10 + 4
   = 30 + 4 = 34"), and each step's done line says the line it reached

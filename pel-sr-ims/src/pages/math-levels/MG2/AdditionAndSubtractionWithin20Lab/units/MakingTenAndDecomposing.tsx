@@ -79,7 +79,7 @@ function AddPicture({ first, second, lightBig }: { first: number; second: number
  * ("end"). `total`: the equation above and the two steps below appear in
  * turn ("8 + 2 = 10", then "10 + 4 = 14"), as in Unit 5.
  */
-function MakeTenPlay({ big, small, run, total }: { big: number; small: number; run: Run; total?: boolean }) {
+function MakeTenPlay({ big, small, run, total, restHidden }: { big: number; small: number; run: Run; total?: boolean; restHidden?: boolean }) {
   const { addToA, remainder, total: sum } = makeTenBreakdown(big, small);
   return (
     <KeepBreakFrames
@@ -88,6 +88,7 @@ function MakeTenPlay({ big, small, run, total }: { big: number; small: number; r
       small={small}
       run={run}
       sum={total}
+      restHidden={restHidden}
       strips={
         total
           ? [
@@ -162,51 +163,72 @@ function MakeTenCheckForUnderstanding({ onComplete }: { onComplete?: () => void 
             onComplete={done}
           />
         ),
+        // Finish the problem (Mr. Lee 2026-12-01): the old checks 2 and 3 are one question now,
+        // with the missing middle step "6 is 2 and how many more?" on the right.
+        // The 4 stays a "?" (bond and break-apart frame) until that step asks for it.
         (done) => (
           <TypeCheck
             n={2}
             prompt="8 + 6. How many more does 8 need to make 10?"
             answer={2}
             tone="b"
-            picture={(m) => (m === "show" || m === "done" ? <MakeTenPlay big={8} small={6} run={showRun(m)} /> : <AddPicture first={8} second={6} lightBig={m === "wrong"} />)}
+            picture={(m) => (m === "show" || m === "done" ? <MakeTenPlay big={8} small={6} run={showRun(m)} restHidden /> : <AddPicture first={8} second={6} lightBig={m === "wrong"} />)}
             nudge="Count the empty boxes."
             why={{ 6: "Keep 8 whole. Count its empty boxes." }}
             showText="Watch: 2 boxes are empty. 2 from the 6 fill them."
             praise="Yes! 8 and 2 make 10."
             look={LOOK.bond}
-            onComplete={done}
-          />
-        ),
-        (done) => (
-          <TypeCheck
-            n={3}
-            prompt="So 8 + 6 = ?"
-            answer={14}
-            tone="c"
-            picture={(m) =>
-              m === "show" || m === "done" ? (
-                <MakeTenPlay big={8} small={6} run={showRun(m)} total />
-              ) : (
-                <div className="control-row" style={pictureRow}>
-                  <Frame value={8} tone="a" highlightEmpty={m === "wrong"} />
-                  <Sign>+</Sign>
-                  <Frame value={6} tone="b" splitAt={2} tone2="c" />
-                  <Bond whole={6} parts={[{ value: 2, tone: "b" }, { value: 4, tone: "c" }]} />
-                </div>
-              )
-            }
-            nudge="Fill the ten first. Then add the rest."
-            why={{ 4: "That is the rest. Add it to 10.", 10: "That is the ten. Add the rest too." }}
-            showText="Watch: 8 and 2 make 10. 4 more is 14."
-            praise="Yes! 8 + 6 = 14."
-            look={LOOK.bond}
+            then={[
+              {
+                prompt: "6 is 2 and how many more?",
+                answer: 4,
+                tone: "c",
+                picture: (m) =>
+                  m === "show" || m === "done" ? (
+                    <div className="control-row" style={pictureRow}>
+                      <Frame value={6} tone="b" splitAt={2} tone2="c" />
+                      <Bond whole={6} parts={[{ value: 2, tone: "b" }, { value: 4, tone: "c" }]} />
+                    </div>
+                  ) : (
+                    <div className="control-row" style={pictureRow}>
+                      <Frame value={6} tone="b" splitAt={2} tone2="c" />
+                      <Bond whole={6} parts={[{ value: 2, tone: "b" }, { value: null, tone: "c" }]} />
+                    </div>
+                  ),
+                nudge: "2 fill the ten. Count the rest.",
+                why: { 6: "Count just the rest.", 2: "2 fill the ten. How many are left?", 8: "Count just the rest of the 6." },
+                showText: "Watch: 6 is 2 and 4.",
+                praise: "Yes! 6 is 2 and 4.",
+              },
+              {
+                prompt: "So 8 + 6 = ?",
+                answer: 14,
+                tone: "c",
+                picture: (m) =>
+                  m === "show" || m === "done" ? (
+                    <MakeTenPlay big={8} small={6} run={showRun(m)} total />
+                  ) : (
+                    <div className="control-row" style={pictureRow}>
+                      <Frame value={8} tone="a" highlightEmpty={m === "wrong"} />
+                      <Sign>+</Sign>
+                      <Frame value={6} tone="b" splitAt={2} tone2="c" />
+                      <Bond whole={6} parts={[{ value: 2, tone: "b" }, { value: 4, tone: "c" }]} />
+                    </div>
+                  ),
+                nudge: "Fill the ten first. Then add the rest.",
+                why: { 4: "That is the rest. Add it to 10.", 10: "That is the ten. Add the rest too." },
+                showText: "Watch: 8 and 2 make 10. 4 more is 14.",
+                praise: "Yes! 8 + 6 = 14.",
+                look: LOOK.bond,
+              },
+            ]}
             onComplete={done}
           />
         ),
         // A NEW fact: making ten works again, not one memorized answer.
         (done) => (
           <TypeCheck
-            n={4}
+            n={3}
             prompt="7 + 5. Make 10. What is the total?"
             answer={12}
             tone="c"
@@ -220,9 +242,11 @@ function MakeTenCheckForUnderstanding({ onComplete }: { onComplete?: () => void 
           />
         ),
         // The same idea for taking away: get to 10 first.
+        // Finish the problem (Mr. Lee 2026-12-01): the old checks 5 and 6 are one question;
+        // the two middle steps (5 is 3 and 2; take 2 more) come on the right, then the total.
         (done) => (
           <TypeCheck
-            n={5}
+            n={4}
             prompt="13 − 5. Get to 10 first. How many do you take away first?"
             answer={3}
             tone="b"
@@ -234,30 +258,57 @@ function MakeTenCheckForUnderstanding({ onComplete }: { onComplete?: () => void 
             showText="Watch: 3 are past 10. Take those 3 away."
             praise="Yes! 13 − 3 = 10."
             look={LOOK.sub}
-            onComplete={done}
-          />
-        ),
-        (done) => (
-          <TypeCheck
-            n={6}
-            prompt="13 − 5 = ?"
-            answer={8}
-            tone="a"
-            picture={(m) =>
-              m === "show" || m === "done" ? (
-                <GetToTenPlayer start={13} take={5} run={showRun(m)} />
-              ) : (
-                <div className="control-row" style={pictureRow}>
-                  <Frame value={13} tone="c" splitAt={10} tone2="b" crossFrom={10} />
-                  <Bond whole={5} parts={[{ value: 3, tone: "b" }, { value: 2, tone: "a" }]} />
-                </div>
-              )
-            }
-            nudge="3 are gone. Take away the rest of the 5."
-            why={{ 10: "Take away the rest of the 5 too.", 18: "Take away. Don't add." }}
-            showText="Watch: take away 3 to get to 10. Then take away 2 more."
-            praise="Yes! 13 − 5 = 8."
-            look={LOOK.sub}
+            then={[
+              {
+                prompt: "3 and how many more make 5?",
+                answer: 2,
+                tone: "a",
+                picture: (m) => (
+                  <div className="control-row" style={pictureRow}>
+                    <Frame value={13} tone="c" splitAt={10} tone2="b" crossFrom={10} />
+                    <Bond whole={5} parts={[{ value: 3, tone: "b" }, { value: m === "show" || m === "done" ? 2 : null, tone: "a" }]} />
+                  </div>
+                ),
+                nudge: "Take away 5 in all. 3 are done.",
+                why: { 3: "3 are done. How many more make 5?", 5: "5 is the whole. Find the other part.", 8: "Find the part. 3 and what make 5?" },
+                showText: "Watch: 3 and 2 make 5.",
+                praise: "Yes! 3 and 2 make 5.",
+                // No "Look here": the Explore's 14 − 6 shows a 2 and an 8 (this step's and the total's answers).
+              },
+              {
+                prompt: "You took away 3. How many more do you take away?",
+                answer: 2,
+                tone: "a",
+                picture: (m) => (
+                  <div className="control-row" style={pictureRow}>
+                    <Frame value={13} tone="c" splitAt={10} tone2="b" crossFrom={m === "show" || m === "done" ? 8 : 10} />
+                    <Bond whole={5} parts={[{ value: 3, tone: "b" }, { value: 2, tone: "a" }]} />
+                  </div>
+                ),
+                nudge: "Look at the bond. 5 is 3 and 2.",
+                why: { 3: "You took those 3 already.", 5: "3 are gone already. Take the rest of the 5.", 10: "That is what is left. How many more go away?" },
+                showText: "Watch: take away 2 more from the ten.",
+                praise: "Yes! Take away 2 more.",
+              },
+              {
+                prompt: "So 13 − 5 = ?",
+                answer: 8,
+                tone: "c",
+                picture: (m) =>
+                  m === "show" || m === "done" ? (
+                    <GetToTenPlayer start={13} take={5} run={showRun(m)} />
+                  ) : (
+                    <div className="control-row" style={pictureRow}>
+                      <Frame value={13} tone="c" splitAt={10} tone2="b" crossFrom={8} />
+                      <Bond whole={5} parts={[{ value: 3, tone: "b" }, { value: 2, tone: "a" }]} />
+                    </div>
+                  ),
+                nudge: "You got to 10. Then take away 2.",
+                why: { 10: "Take away the 2 too.", 18: "Take away. Don't add.", 2: "2 go away. How many are left?" },
+                showText: "Watch: take away 3 to get to 10. Then take away 2 more.",
+                praise: "Yes! 13 − 5 = 8.",
+              },
+            ]}
             onComplete={done}
           />
         ),

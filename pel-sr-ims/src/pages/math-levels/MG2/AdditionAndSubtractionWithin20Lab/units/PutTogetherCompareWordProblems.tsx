@@ -62,7 +62,7 @@ const CRAYONS: [{ label: string; count: number; tone: "a" | "b" }, { label: stri
 ];
 /** Lily's and Ben's crayons: the rows, the extras ringed after a wrong try, and show-it plays the match-and-count once (C1-03). */
 const crayons = (m: "ask" | "wrong" | "show" | "done") =>
-  m === "show" || m === "done" ? <CompareLoop rows={CRAYONS} mode="gap" run={m === "show" ? "once" : "end"} scale={1.3} /> : <CompareRows rows={CRAYONS} showGap={m === "wrong"} />;
+  m === "show" || m === "done" ? <CompareLoop rows={CRAYONS} mode="gap" run={m === "show" ? "once" : "end"} scale={1.3} /> : <CompareRows rows={CRAYONS} showGap={m === "wrong"} spread={m === "ask"} />;
 
 function PutTogetherCompareCheckForUnderstanding({ onComplete }: { onComplete?: () => void }) {
   return (
@@ -155,14 +155,16 @@ function PutTogetherCompareCheckForUnderstanding({ onComplete }: { onComplete?: 
           <PickCheck
             n={6}
             prompt="Ben has 5 crayons. Lily has 9. Which one finds how many fewer?"
-            picture={
+            // Ben's 5 start spread out and line up after the first wrong tap (Mr. Lee 2026-12-01).
+            picture={(m) => (
               <CompareRows
                 rows={[
                   { label: "Ben", count: 5, tone: "b" },
                   { label: "Lily", count: 9, tone: "a" },
                 ]}
+                spread={m === "ask"}
               />
-            }
+            )}
             // Show it plays the match-and-count once (C1-03); its equation is 9 − 5.
             showPicture={
               <CompareLoop
