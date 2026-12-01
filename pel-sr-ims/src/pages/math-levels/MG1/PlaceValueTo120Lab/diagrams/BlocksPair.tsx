@@ -38,7 +38,7 @@ export function BlocksPair({
   // Each side's share of the row is proportional to its picture's natural
   // width (BaseTenBlocks' own width formula), so both draw at the SAME scale
   // and a stick is the same size on both sides.
-  const naturalW = (n: number) => Math.max(Math.min(Math.floor(n / 10), 6) * 32, Math.min(n % 10, 10) * 26, 140) + 20;
+  const naturalW = (n: number) => Math.max(Math.min(Math.floor(n / 10), 5) * 32, Math.min(n % 10, 5) * 26, 140) + 20; // rows of 5 (chunk by 5)
   const blockLabels = labels === "tens" ? { tens: "count" as const } : labels === "ones" ? { ones: "count" as const } : labels === "total" ? { tens: "value" as const, ones: "total" as const } : undefined;
   const side = (n: number, tone: "a" | "b") => {
     if (blocksVsNumber && tone === "b") {

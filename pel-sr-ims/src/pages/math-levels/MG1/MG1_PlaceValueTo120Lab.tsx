@@ -165,6 +165,8 @@ function UnitView({
   debt: RetryDebt | null;
   onDebt: (debt: RetryDebt | null) => void;
 }) {
+  // "Watch first" is remembered per student (round 2, C2-06): a shared iPad asks each student once.
+  const watchStudent = useStudentContext().currentStudent?.id ?? "guest";
   const [tab, setTab] = useState<"explore" | "practice" | "test">("explore");
   const tabsRef = useRef<HTMLDivElement>(null);
   // A retry owed from an earlier visit reopens in the mode it was owed in.
@@ -293,7 +295,7 @@ function UnitView({
       {tab === "explore" && (
         <div className="panel" role="tabpanel">
           <ReadAllButton />
-          <ExploreArea resetKey={unit.id}>{introSatisfied && !cfuJustPassed ? <unit.Explore /> : <unit.Explore onIntroDone={handleIntroDone} />}</ExploreArea>
+          <ExploreArea resetKey={unit.id} watchFirst={`MG1:${watchStudent}:${unit.id}`}>{introSatisfied && !cfuJustPassed ? <unit.Explore /> : <unit.Explore onIntroDone={handleIntroDone} />}</ExploreArea>
           <div className="panel-foot" data-readaloud-part>
             {introSatisfied ? (
               <button className="btn primary" onClick={openPractice}>

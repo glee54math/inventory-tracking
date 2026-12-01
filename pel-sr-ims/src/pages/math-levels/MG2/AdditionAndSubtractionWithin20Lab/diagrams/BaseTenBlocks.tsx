@@ -6,7 +6,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type RefObject 
 import { palette, diagramFont } from "../../../shared/lib/palette";
 import { BUNDLE_MS, LEAD_IN_MS, STEP_MS } from "./blockTiming";
 import { useTtsState } from "../../../shared/tts/ttsContext";
-import { Equation, SHOW_LEAD, SHOW_SPEED, ensureStyle, playMs, reducedMotion, sayStyle, showWait, useSteps, type Run } from "./AnimKit";
+import { Equation, SHOW_LEAD, SHOW_SPEED, ensureStyle, playMs, reducedMotion, StepSay, showWait, useSteps, type Run } from "./AnimKit";
 import { TF, TONE_EDGE } from "./TenFrame";
 import { onesW, tensW } from "../units/placeValueWords";
 
@@ -888,9 +888,9 @@ export function FillTenPlayer({
       {/* The number sentence, one line per move (not read aloud: "Read all" would speak lines still hidden). */}
       {!quiet && <NumberSentence nums={nums} way={way} stage={sc.chain} />}
       {!quiet && (
-        <p aria-hidden="true" style={{ ...sayStyle, marginTop: 8 }}>
+        <StepSay style={{ marginTop: 8 }}>
           {sc.say}
-        </p>
+        </StepSay>
       )}
     </div>
   );

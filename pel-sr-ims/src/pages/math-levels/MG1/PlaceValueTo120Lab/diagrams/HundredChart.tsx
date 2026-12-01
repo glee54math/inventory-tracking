@@ -1,4 +1,5 @@
 import { palette, diagramFont } from "../../../shared/lib/palette";
+import { reducedMotion } from "../../../shared/anim/timing";
 
 const COLS = 10;
 const CELL = 30;
@@ -57,6 +58,12 @@ export interface HundredChartProps {
   hide?: number[];
   onCellClick?: (n: number) => void;
   size?: number;
+  /**
+   * Optional (Explore moving pictures, 2026-12-01): a round marker on this
+   * cell. When it changes, the marker slides to the new cell (~0.6 s), so a
+   * hop to the next box, to the next row, or straight up/down a row is seen.
+   */
+  token?: number;
 }
 
 /**
@@ -71,7 +78,7 @@ export interface HundredChartProps {
  * Lab-local for now, not promoted to shared/diagrams/ — see this lab's
  * build report for the promotion case.
  */
-export function HundredChart({ max = 120, min = 1, marks, upTo, hideAfter, hop, ask, hide, onCellClick }: HundredChartProps) {
+export function HundredChart({ max = 120, min = 1, marks, upTo, hideAfter, hop, ask, hide, onCellClick, token }: HundredChartProps) {
   const first = Math.max(1, min);
   const count = max - first + 1;
   const rows = Math.ceil(count / COLS);
@@ -158,6 +165,17 @@ export function HundredChart({ max = 120, min = 1, marks, upTo, hideAfter, hop, 
         const cx = (sx + ex) / 2 + uy * bend;
         const cy = (sy + ey) / 2 - ux * bend;
         return <path d={`M${sx},${sy} Q${cx},${cy} ${ex},${ey}`} fill="none" style={{ stroke: palette.c }} strokeWidth={3} markerEnd="url(#pv120-hop-head)" />;
+      })()}
+      {token !== undefined && inGrid(token) && (() => {
+        const p = center(token);
+        return (
+          <g
+            aria-hidden="true"
+            style={{ transform: `translate(${p.x}px, ${p.y}px)`, transition: reducedMotion() ? "none" : "transform 0.6s ease-in-out", pointerEvents: "none" }}
+          >
+            <circle r={CELL / 2 + 1} fill="none" style={{ stroke: palette.c }} strokeWidth={4} />
+          </g>
+        );
       })()}
     </svg>
   );

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { palette, diagramFont } from "../../../shared/lib/palette";
-import { Big, C, Cells, Equation, RoleBox, Sign, TONE, TenBadge, cellSel, ensureStyle, list, nums, playMs, reducedMotion, rep, roomFor, sayStyle, useFlip, useHops, useRun, type Cell, type EqTerm, type Hop, type Run } from "./AnimKit";
+import { Big, C, Cells, Equation, RoleBox, Sign, TONE, TenBadge, cellSel, ensureStyle, list, nums, playMs, reducedMotion, rep, roomFor, StepSay, useFlip, useHops, useRun, type Cell, type EqTerm, type Hop, type Run } from "./AnimKit";
 import { partCells } from "./JoinAnimations";
 import type { Tone } from "./TenFrame";
 
@@ -387,9 +387,9 @@ export function CountOnBackPlayer({ a, b, action, run, at, through, compact, bar
         <HopLine start={big} reach={add ? big + n : a - n} at={roles ? (add ? big + h : a - h) : undefined} dir={add ? 1 : -1} hops={roles ? h : 0} ringStart={roles} startTag={roles ? (add ? "start" : `don't count ${a}`) : undefined} endTone={after} compact={compact} />
       )}
       {!bare && (
-        <p aria-hidden="true" style={{ ...sayStyle, marginTop: 4 }}>
+        <StepSay style={{ marginTop: 4 }}>
           {say}
-        </p>
+        </StepSay>
       )}
     </div>
   );

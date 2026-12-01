@@ -2,6 +2,8 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { numberPadProps, useEarlyLearner } from "../engine/audience";
 import { InlineNumberPad } from "./NumberPad";
 import { ReadAloud } from "../tts/ReadAloud";
+import { WatchFirstGate } from "../anim/watchFirst";
+import { SpeakSteps } from "../anim/voice";
 import { StuckBox, useCfuPointers, type ExploreTarget } from "./CfuPointers";
 
 // Check-for-understanding questions built for Kindergarten (the K-1 labs): one short
@@ -138,9 +140,9 @@ export interface PickTwin {
   showPicture: ReactNode;
   options: { id: string; label: ReactNode }[];
   answer: string;
-  why: Record<string, string>;
-  showText: string;
-  praise: string;
+  why: Record<string, ReactNode>;
+  showText: ReactNode;
+  praise: ReactNode;
   /** Optional: the twin's own follow-up steps (its numbers differ). */
   then?: TypeStep[];
 }
@@ -191,10 +193,10 @@ export function PickCheck({
   options: { id: string; label: ReactNode }[];
   answer: string;
   /** Short reason for each wrong choice, by id. */
-  why: Record<string, string>;
+  why: Record<string, ReactNode>;
   /** What the student hears with `showPicture`, e.g. "Watch and listen: 49, 50." */
-  showText: string;
-  praise: string;
+  showText: ReactNode;
+  praise: ReactNode;
   /** Optional: the Explore spot that teaches this question ("Look here" after the 2nd wrong pick). */
   look?: ExploreTarget;
   /** Optional (needs `look`): the question that replaces this one after its first wrong pick. */
@@ -295,7 +297,7 @@ export function PickCheck({
           as="p"
           className={`feedback ${done ? "good" : showing ? "" : "bad"}`}
           role="alert"
-          autoPlayKey={`${feedback}|${picked.length + (firstWrong !== null ? 1 : 0)}`}
+          autoPlayKey={feedbackKey(feedback, `${done}|${showing}|${last ?? ""}|${onTwin}`, picked.length + (firstWrong !== null ? 1 : 0))}
           alsoRead={onTwin && picked.length === 0 ? [headRef] : undefined}
         >
           {feedback}
@@ -305,6 +307,17 @@ export function PickCheck({
     </div>
   );
   return <WithColumn left={left} column={follow.column} has={steps.length > 0} />;
+}
+
+/**
+ * The read-again key for a feedback line. Feedback may be colored text
+ * (round 3, C3-11: color-matched words in CFU feedback), so a ReactNode can't
+ * be the key. A plain string keeps its old key exactly (`text|tries`), so no
+ * lab's read-aloud changes; colored feedback is keyed on the question's state
+ * (right / show / wrong, the last answer) plus the tries.
+ */
+function feedbackKey(fb: ReactNode, state: string, tries: number): string {
+  return typeof fb === "string" ? `${fb}|${tries}` : `state:${state}|${tries}`;
 }
 
 /** What a TypeCheck / PickCheck picture should show right now. */
@@ -328,10 +341,10 @@ export interface TypeStep {
   /** The picture while this step is asked (modes as for the first question). Omit to keep the last one. */
   picture?: (mode: CheckMode) => ReactNode;
   tone?: Tone;
-  nudge: string;
-  why?: Record<string | number, string>;
-  showText: string;
-  praise: string;
+  nudge: ReactNode;
+  why?: Record<string | number, ReactNode>;
+  showText: ReactNode;
+  praise: ReactNode;
   look?: ExploreTarget;
 }
 
@@ -445,7 +458,7 @@ function FollowStep({
         <TypeBox tone={t} onCheck={check} />
       )}
       {fb && (
-        <ReadAloud as="p" className={`feedback ${done ? "good" : shown === "show" ? "" : "bad"}`} role="alert" autoPlayKey={`${fb}|${wrong}`}>
+        <ReadAloud as="p" className={`feedback ${done ? "good" : shown === "show" ? "" : "bad"}`} role="alert" autoPlayKey={feedbackKey(fb, `${done}|${shown}|${String(last)}`, wrong)}>
           {fb}
         </ReadAloud>
       )}
@@ -559,11 +572,11 @@ export function TypeCheck({
   picture: (mode: CheckMode) => ReactNode;
   tone?: Tone;
   /** Said after the first wrong try, e.g. "Not yet. Tap each one as you count." */
-  nudge: string;
-  why?: Record<number, string>;
+  nudge: ReactNode;
+  why?: Record<number, ReactNode>;
   /** Said with the "show" picture, e.g. "Watch and listen: 1, 2, 3, 4, 5." */
-  showText: string;
-  praise: string;
+  showText: ReactNode;
+  praise: ReactNode;
   /** Optional: the Explore spot that teaches this question ("Look here" after the 2nd wrong try; "show" moves to the 3rd). */
   look?: ExploreTarget;
   /** Optional: the rest of the problem, asked after this answer is right (see above). */
@@ -607,7 +620,7 @@ export function TypeCheck({
         <TypeBox tone={tone} onCheck={check} />
       )}
       {feedback && (
-        <ReadAloud as="p" className={`feedback ${done ? "good" : mode === "show" ? "" : "bad"}`} role="alert" autoPlayKey={`${feedback}|${wrong}`}>
+        <ReadAloud as="p" className={`feedback ${done ? "good" : mode === "show" ? "" : "bad"}`} role="alert" autoPlayKey={feedbackKey(feedback, `${done}|${mode}|${String(last)}`, wrong)}>
           {feedback}
         </ReadAloud>
       )}
@@ -631,16 +644,23 @@ export function CheckSequence({ items, onComplete }: { items: Array<(onDone: () 
     if (allDone) onComplete?.();
   }, [allDone, onComplete]);
 
+  // "Watch first" (2026-12-01, K–5): greyed until the Explore animation has played once (a no-op
+  // unless the shell's ExploreArea has `watchFirst`). Captions of show-its here are never spoken
+  // (SpeakSteps off): the question's own spoken line covers them.
   return (
-    <div className="align-drill">
-      <ReadAloud as="p" className="intro-gate-title">
-        Show what you know!
-      </ReadAloud>
-      {items.map((render, i) => {
-        if (i > answered) return null;
-        const node = render(dones[i]);
-        return i === 0 ? <div key={i}>{node}</div> : <Reveal key={i}>{node}</Reveal>;
-      })}
-    </div>
+    <WatchFirstGate>
+      <SpeakSteps on={false}>
+        <div className="align-drill">
+          <ReadAloud as="p" className="intro-gate-title">
+            Show what you know!
+          </ReadAloud>
+          {items.map((render, i) => {
+            if (i > answered) return null;
+            const node = render(dones[i]);
+            return i === 0 ? <div key={i}>{node}</div> : <Reveal key={i}>{node}</Reveal>;
+          })}
+        </div>
+      </SpeakSteps>
+    </WatchFirstGate>
   );
 }

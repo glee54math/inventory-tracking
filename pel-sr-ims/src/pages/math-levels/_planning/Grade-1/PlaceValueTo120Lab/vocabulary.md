@@ -24,6 +24,7 @@ Paths below are relative to `src/pages/math-levels/MG1/PlaceValueTo120Lab/units/
 | a new ten | Practice title "A new ten" `:435`; Test choice "A new ten" `CountingTo120Test.tsx:208` | Practice, Test | From MK1 |
 | past 100 | Practice "Past 100" `:463`, "Count past 100" `:536` | Practice | |
 | **Used before taught:** a new hundred | Test "Is that a new ten or a new hundred? … From 100 to 199 is one hundred." `CountingTo120Test.tsx:207–209` | Test only | Wrong choice + hint; kept by user decision (C1-14), but "a hundred" as a span (100–199) is never taught |
+| Next row. / After 100, go to the next row. | Explore Watch carousel (2026-12-01): a marker hops one box a second, 27 → 33 and 96 → 102; "31. Next row." after a row end; tab line "After 100, go to the next row. 101, 102." (anim E1-02) | Explore | captions read aloud as they appear (anim review 2026-12-01) |
 
 ## Unit 2: Tens and Ones
 
@@ -40,6 +41,7 @@ Paths below are relative to `src/pages/math-levels/MG1/PlaceValueTo120Lab/units/
 | backwards / write the tens first | Practice diagnose "That is backwards. Write the tens first." `:382` | Practice, Test | |
 | ☐ / What goes in the box? | Practice "36 = ☐ + 6. What goes in the box?" `:408` | Practice | ☐ and "What goes in the box?" from MK2 ("3 + 2 = ☐"). **Gap since 2026-11-28:** the total-first form "36 = ☐ + 6" was explained first by MG2 Unit 6, which now comes after this lab |
 | Build the number | Practice title `:368` | Practice | |
+| Let's build 24. / 24 is 2 tens and 4 ones. / 24 = 20 + 4. | Explore Build a number carousel (2026-12-01): sticks 10, 20, then cubes 21 … 24, then the two sentences; 70: "No cubes. 0 ones." with the empty ones spot ringed | Explore | try-it presets now "Show 15 / Show 80" |
 
 ## Unit 3: Comparing Numbers
 
@@ -55,6 +57,7 @@ Paths below are relative to `src/pages/math-levels/MG1/PlaceValueTo120Lab/units/
 | **Used before taught:** biggest | Test "Which is biggest: 72, 75, 71?" `ComparingTwoDigitNumbersTest.tsx:188` | Test only | Practice never asks for the biggest of three |
 | **Used before taught:** swapped | Practice title "Tens and ones swapped" `:337` | Practice | Title only; picture carries it |
 | **Used before taught:** greater (as the general word) | Goal "Compare two numbers. Greater, less, or equal?" `:402` | Goal (on screen) | List rule: *bigger* is the word; *greater* only inside the spoken sign name |
+| Look at the tens. / Look at the ones. / Same tens. / 63 has more tens. 63 is bigger. / 36 has more ones. But 63 has more tens. / 45 is greater than 42. / 53 and 53. Is one bigger? / Same number. Use the = sign. | Explore Compare carousel (2026-12-01; anim review rounds 1–2): 36 and 63, 45 and 42, 53 and 53. Captions are spoken. | Explore | "Look at", not "Match" (E1-04). "Tens come first" is kept for the Unit 2 digit order only (E2-08). Equal pair asks "Is one bigger?" (E2-09). Try-it buttons: "Try 27 and 72 / 58 and 54 / 40 and 40" (E2-15) |
 
 ## Unit 4: Ten More, Ten Less, and Adding Tens
 
@@ -68,6 +71,7 @@ Paths below are relative to `src/pages/math-levels/MG1/PlaceValueTo120Lab/units/
 | add tens / "Adding 20 is 2 tens more." | Practice title "Add tens" `:299`; show-me `:304`; Key Idea `:336` | Practice, Key Idea, Test | |
 | Ten more or ten less / More / Less / Tens (pickers) | Explore `:142–156` | Explore | |
 | moved by ones / move by rows | Practice diagnose "That moved by ones. Move by rows." `:241` | Practice | |
+| 10 more. Go down one row. 1 more stick. / 10 less. Go up one row. Take away 1 stick. / Add 2 tens. Go down two rows. / 5 tens − 2 tens = 3 tens. | Explore Watch carousel (2026-12-01): 46 → 56, 46 → 36, 34 + 20 = 54 (anim C1-02), 50 − 20 = 30 | Explore | row words match the CFU hints; "Each stick is 10." is the Look here line for "7 tens is what number?" |
 
 ## Shell / all units
 

@@ -8,6 +8,7 @@ import { countingOnAndBackTest } from "./CountingOnAndBackTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { CheckSequence, TypeCheck, type CheckMode } from "../../../shared/components/KCheck";
 import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
+import { PLAY_AFTER_SCROLL_MS } from "../../../shared/anim/player";
 
 /*
  * Unit 1 pictures (MG2 all6 round 1, curriculum §4a): one moving model
@@ -183,8 +184,6 @@ function CountingCheckForUnderstanding({ onComplete }: { onComplete?: () => void
 // EXPLORE
 // ============================================================================
 
-/** Wait for a "Look here" scroll to land, then play (as in Units 3–6). */
-const PLAY_AFTER_SCROLL_MS = 700;
 
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;

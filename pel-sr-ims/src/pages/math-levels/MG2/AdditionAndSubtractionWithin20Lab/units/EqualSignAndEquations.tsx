@@ -1,3 +1,4 @@
+import { SpeakSteps } from "../../../shared/anim/voice";
 import { useRef, useState, type ReactNode } from "react";
 import { EquationStrip, TenFrameGroup, TwoSides, CountOnPlayer, CountUpTo, TakeAwayHelp, countOnMs, countUpMs, takeAwayMs, useFlip, type Run, type Tone } from "../diagrams";
 import { takeAwayHelp, takeAwayWay } from "../logic";
@@ -9,6 +10,7 @@ import { equalSignAndEquationsTest } from "./EqualSignAndEquationsTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
 import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
+import { PLAY_AFTER_SCROLL_MS, PlayStopButton, usePlayer } from "../../../shared/anim/player";
 
 // ============================================================================
 // PICTURES
@@ -294,8 +296,6 @@ function EqualSignCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
 // EXPLORE
 // ============================================================================
 
-/** Wait for a "Look here" scroll to land, then play (C1-14). */
-const PLAY_AFTER_SCROLL_MS = 700;
 
 /** C1-15: two ready-made sentences that need no adding to judge. */
 type Preset = "same" | "swap" | null;
@@ -314,9 +314,9 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   // Box mode: the fourth number is hidden in a box; "Find it" counts on from the third until both sides match.
   const [boxMode, setBoxMode] = useState(false);
   const [found, setFound] = useState(false);
-  const [playing, setPlaying] = useState(false);
-  // A new run of "Find it" starts the picture over from the "?".
-  const [run, setRun] = useState(0);
+  const player = usePlayer();
+  const { playing, run } = player;
+  // A new run of "Find it" starts the picture over from the "?" (player.run).
   // "9 = 9" draws one frame a side (no "+ 0"); any stepper change ends the preset.
   const [preset, setPreset] = useState<Preset>(null);
   const flipRef = useRef<HTMLDivElement>(null);
@@ -330,13 +330,12 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   // Any change to the numbers or the mode puts the box back to "?".
   const restart = () => {
     setFound(false);
-    setPlaying(false);
-    setRun((r) => r + 1);
+    player.stop();
+    player.bump();
   };
   const findIt = () => {
     setFound(false);
-    setRun((r) => r + 1);
-    setPlaying(true);
+    player.play();
   };
   const applyPreset = (p: Exclude<Preset, null>) => {
     const [a, b, c, d] = p === "same" ? [9, 0, 9, 0] : [5, 2, 2, 5];
@@ -442,11 +441,14 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         )}
       </div>
       {/* C2-05: the "box" spot holds the picture that plays and its controls, so Look here rings what moves. */}
-      <div {...lookHereSpot("eq-missing")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <div ref={player.rootRef} {...lookHereSpot("eq-missing")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <div {...lookHereSpot("eq-scale")}>
           {/* The first side and the other side: each joins into one frame (count on from the bigger), then they are
               compared spot for spot. Loops on its own; in box mode "Find it" plays it once. "9 = 9": one full frame
               a side, no join (C2-03). */}
+          {/* Box mode: captions read aloud while "Find it" plays (2026-12-01). Otherwise it loops and
+              ExploreArea says each caption once. */}
+          <SpeakSteps on={boxMode ? player.speak : true} mode={boxMode ? "always" : "once"} resetKey={`${first}-${second}-${third}-${fourth}`}>
           <TwoSides
             key={boxMode ? `box-${run}-${first}-${second}-${third}` : `sides-${first}-${second}-${third}-${fourth}-${preset ?? ""}`}
             a={first}
@@ -457,10 +459,11 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
             hideZero={preset === "same"}
             playing={playing}
             onFinished={() => {
-              setPlaying(false);
+              player.stop();
               setFound(true);
             }}
           />
+          </SpeakSteps>
           {/* Says what to do; the picture finds the answer (C1-06). ≠ is never spoken "does not equal" (C1-16). */}
           <ReadAloud as="p" className={boxMode && found ? "feedback good" : "feedback"} data-look-here-key>
             {boxMode
@@ -487,19 +490,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
             {boxMode ? "👀 Show the hidden number" : "🙈 Hide a number in a box"}
           </button>
           {boxMode && (
-            <button
-              type="button"
-              className={playing ? "btn ghost" : "btn primary"}
-              onClick={() => {
-                if (playing) {
-                  setPlaying(false);
-                  return;
-                }
-                findIt();
-              }}
-            >
-              {playing ? "⏹️ Stop" : "▶️ Find it"}
-            </button>
+            <PlayStopButton playing={playing} playLabel="▶️ Find it" onClick={() => (playing ? player.stop() : findIt())} />
           )}
         </div>
         <ReadAloud as="p" className="muted small" data-look-here-key>

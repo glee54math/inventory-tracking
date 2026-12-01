@@ -2074,7 +2074,8 @@ input.align-slot.align-slot-input {
   font-size: 0.85em;
   opacity: 0.8;
 }
-.lab-base .btn.try-btn.try-next {
+.lab-base .btn.try-btn.try-next,
+.lab-base [data-try-sections] .segmented button.try-next {
   animation: labTryGlow 1.6s ease-in-out infinite;
 }
 @keyframes labTryGlow {
@@ -2082,7 +2083,8 @@ input.align-slot.align-slot-input {
   50% { outline: 9px solid color-mix(in srgb, var(--qa) 28%, transparent); outline-offset: 2px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lab-base .btn.try-btn.try-next { animation: none; }
+  .lab-base .btn.try-btn.try-next,
+  .lab-base [data-try-sections] .segmented button.try-next { animation: none; }
 }
 
 /* Room under each tab panel (Explore, Practice, Test) for the fixed read-aloud

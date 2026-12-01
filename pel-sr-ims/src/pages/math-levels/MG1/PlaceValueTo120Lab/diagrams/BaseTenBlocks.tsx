@@ -7,9 +7,13 @@ const ROD_W = 22;
 const UNIT_H = 13; // each ten-stick is 10 stacked unit-cells this tall
 const ROD_H = UNIT_H * 10;
 const GAP = 10;
-const PER_ROW_TENS = 6; // sticks wrap after this many (120 = 12 tens, so up to 2 rows)
+// Chunk by 5 (Mr. Lee 2026-12-01, from MG1 Unit 2 "Build 70"): 5 sticks to a row
+// (10 … 50), the 6th starts a second row (60, 70 …), and cubes sit in rows of 5
+// (like a ten-frame), so 6 or more can be seen as "5 and some more".
+// 10+ sticks are still one big group of 10 (see GROUP_W).
+const PER_ROW_TENS = 5;
 const ONE = 20; // ones-cube side length
-const PER_ROW_ONES = 10;
+const PER_ROW_ONES = 5;
 const LABEL_H = 18; // room under a row of sticks for its "10, 20, 30" labels
 // 10 or more sticks (100-120, user decision 2026-11-17): the first 10 sticks
 // sit close together inside one rounded outline (the "big group", 100), and
@@ -28,7 +32,7 @@ const toneColor = (tone?: "a" | "b" | "c" | "good") =>
  *  as one fused shape (not 10 separate dots, unlike TenGroups/TenFrame's
  *  bundle-of-dots convention) so this lab's visual matches the literal
  *  base-ten manipulative (a rod) named in 1.NBT's standards. */
-function TensStick({ x, y, color, faded }: { x: number; y: number; color: string; faded?: boolean }) {
+export function TensStick({ x, y, color, faded }: { x: number; y: number; color: string; faded?: boolean }) {
   return (
     <g opacity={faded ? 0.3 : 1}>
       <rect x={x} y={y} width={ROD_W} height={ROD_H} rx={3} style={{ fill: color, stroke: palette.paper }} strokeWidth={1.5} />
@@ -103,6 +107,35 @@ export interface BaseTenBlocksProps {
    * and the cubes left over. Round 1 (C1-27).
    */
   bundle?: boolean;
+  /**
+   * Optional (Explore moving pictures, 2026-12-01): keep the picture this
+   * big (room for this many sticks and cubes), so it doesn't grow or shrink
+   * while sticks and cubes arrive one at a time.
+   */
+  room?: { tens: number; ones: number };
+  /**
+   * Optional (with `room`): a stick or cube that appears slides in from above
+   * (~0.5 s). `{ tensFrom }`: only sticks from that index on slide in (the
+   * new stick of "10 more"; the ones already there don't move).
+   */
+  enter?: boolean | { tensFrom: number };
+  /** Optional: a stick's own color (by index), e.g. the ten that moves in violet like its "10" (anim review C1-11). */
+  stickColor?: (i: number) => string | undefined;
+}
+
+const ENTER_STYLE_ID = "pv120-enter-style";
+const ENTER_CSS = `
+@keyframes pv120Enter { from { transform: translateY(-36px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.pv120-enter { animation: pv120Enter .55s ease-out both; transform-box: fill-box; }
+@media (prefers-reduced-motion: reduce) { .pv120-enter { animation: none; } }
+`;
+/** Injects the slide-in keyframes once (no lab stylesheet change). */
+function ensureEnterStyle() {
+  if (typeof document === "undefined" || document.getElementById(ENTER_STYLE_ID)) return;
+  const el = document.createElement("style");
+  el.id = ENTER_STYLE_ID;
+  el.textContent = ENTER_CSS;
+  document.head.appendChild(el);
 }
 
 /**
@@ -110,7 +143,8 @@ export interface BaseTenBlocksProps {
  * concrete model this whole lab leans on so the tens/ones split is always
  * seen, never just stated.
  */
-export function BaseTenBlocks({ tens, ones, tenTone, oneTone, flagOverflow, labels, countAlong, countFrom, onCount, onAnimDone, ring, groupValue, extraOnes = 0, takeTens = 0, bundle }: BaseTenBlocksProps) {
+export function BaseTenBlocks({ tens, ones, tenTone, oneTone, flagOverflow, labels, countAlong, countFrom, onCount, onAnimDone, ring, groupValue, extraOnes = 0, takeTens = 0, bundle, room, enter, stickColor }: BaseTenBlocksProps) {
+  if (enter) ensureEnterStyle();
   const t0 = Math.max(0, Math.min(12, Math.round(tens)));
   const o0 = Math.max(0, Math.min(19, Math.round(ones)));
   const x0 = Math.max(0, Math.min(19 - o0, Math.round(extraOnes)));
@@ -146,7 +180,7 @@ export function BaseTenBlocks({ tens, ones, tenTone, oneTone, flagOverflow, labe
   const isExtra = (i: number) => !bundled && i >= o0;
 
   // Layout: reserve room for the new stick while a bundle plays, so nothing jumps.
-  const layoutTens = canBundle ? t0 + 1 : t;
+  const layoutTens = Math.max(canBundle ? t0 + 1 : t, room?.tens ?? 0);
   // 10+ sticks: the first 10 are drawn as one big group (see GROUP_W).
   const grouped = layoutTens >= 10;
   const groupMode = grouped && labels?.tens === "group";
@@ -205,8 +239,8 @@ export function BaseTenBlocks({ tens, ones, tenTone, oneTone, flagOverflow, labe
     ? GROUP_W + (layoutTens > 10 ? AFTER_GROUP + (layoutTens - 10) * (ROD_W + GAP) : 0)
     : Math.min(layoutTens, PER_ROW_TENS) * (ROD_W + GAP);
   const tenAreaH = grouped ? GROUP_H + GAP + (hasTenLabels ? LABEL_H : 0) : tenRows * stickRowH;
-  const layoutOnes = canBundle ? allOnes : o;
-  const onesRows = layoutOnes > PER_ROW_ONES ? 2 : layoutOnes > 0 || emptyOnes ? 1 : 0;
+  const layoutOnes = Math.max(canBundle ? allOnes : o, room?.ones ?? 0);
+  const onesRows = layoutOnes > 0 ? Math.ceil(layoutOnes / PER_ROW_ONES) : emptyOnes ? 1 : 0;
   const onesAreaW = Math.min(layoutOnes, PER_ROW_ONES) * (ONE + 6);
   const bannerH = (flagOverflow || canBundle) && allOnes > 9 ? 16 : 0;
   const onesAreaH = onesRows * (ONE + 8);
@@ -261,8 +295,8 @@ export function BaseTenBlocks({ tens, ones, tenTone, oneTone, flagOverflow, labe
         // In "group" mode the sticks inside the group share one label (drawn below).
         const ownLabel = !!labels?.tens && !(groupMode && i < 10);
         return (
-          <g key={`t${i}`}>
-            <TensStick x={p.x} y={p.y} color={tenColor} faded={faded} />
+          <g key={`t${i}`} className={enter === true || (typeof enter === "object" && i >= enter.tensFrom) ? "pv120-enter" : undefined}>
+            <TensStick x={p.x} y={p.y} color={stickColor?.(i) ?? tenColor} faded={faded} />
             {ownLabel && stickItem(i) < shown && !faded && (
               <text x={p.x + ROD_W / 2} y={labelY(i)} textAnchor="middle" fontSize={groupMode ? 15 : label >= 100 ? 11 : 12} fontWeight={800} style={{ fill: palette.ink }}>
                 {label}
@@ -296,7 +330,8 @@ export function BaseTenBlocks({ tens, ones, tenTone, oneTone, flagOverflow, labe
       )}
       {emptyOnes && (
         <g>
-          <rect x={10} y={onesStartY} width={ONE * 2 + 6} height={ONE} rx={4} fill="none" style={{ stroke: palette.c }} strokeWidth={2.5} strokeDasharray="5 4" />
+          {/* The ones' color (orange), like "0 ones" in the words (Mr. Lee 2026-12-01). */}
+          <rect x={10} y={onesStartY} width={ONE * 2 + 6} height={ONE} rx={4} fill="none" style={{ stroke: oneColor }} strokeWidth={2.5} strokeDasharray="5 4" />
           {labels?.ones === "count" && shown >= tensLabeled && (
             <text x={10 + ONE + 3} y={onesStartY + ONE / 2 + 6} textAnchor="middle" fontSize={17} fontWeight={900} style={{ fill: palette.ink }}>
               0
@@ -316,7 +351,7 @@ export function BaseTenBlocks({ tens, ones, tenTone, oneTone, flagOverflow, labe
         const labelIdx = tensLabeled + i;
         const label = labels?.ones === "total" ? t * 10 + i + 1 : i + 1;
         return (
-          <g key={`${bundled ? "b" : "o"}${i}`} style={{ transform: `translate(${dx}px, ${dy}px)`, transition: "transform 0.9s ease-in-out" }}>
+          <g key={`${bundled ? "b" : "o"}${i}`} className={enter === true ? "pv120-enter" : undefined} style={{ transform: `translate(${dx}px, ${dy}px)`, transition: "transform 0.9s ease-in-out" }}>
             <rect
               x={p.x}
               y={p.y}
@@ -348,7 +383,7 @@ export function BaseTenBlocks({ tens, ones, tenTone, oneTone, flagOverflow, labe
           strokeDasharray="6 4"
         />
       )}
-      {t === 0 && o === 0 && (
+      {t === 0 && o === 0 && !room && (
         <text x={width / 2} y={height / 2 + 5} textAnchor="middle" fontSize={13} style={{ fill: palette.muted }}>
           (none)
         </text>

@@ -1,6 +1,8 @@
+import { SpeakSteps } from "../../../shared/anim/voice";
+import { useWatchFirstSource } from "../../../shared/anim/watchFirst";
 import { useEffect, useId, useState } from "react";
 import { AddNinePicture, FillTenPlayer, WayIcon, fillTenMs, fillTenParts, type AddNums, type Milestone, type PointAt, type Way } from "../diagrams";
-import { reducedMotion } from "../diagrams/AnimKit";
+import { PlayStopButton, usePlayer } from "../../../shared/anim/player";
 import { randInt } from "../../../shared/lib/math";
 import { pointing, type CustomStep, type NumberStep, type Problem, type Step, type VisualHelp } from "../../../shared/engine/types";
 import { Segmented, Stepper } from "../../../shared/engine/controls";
@@ -230,8 +232,6 @@ const PROBLEMS: AddNums[] = [
   { big: 38, add: 5, smallFirst: true }, // 5 + 38: swap first
 ];
 const OWN = PROBLEMS.length;
-/** Wait for a "Look here" scroll to land, then play (as in Units 3–6). */
-const PLAY_AFTER_SCROLL_MS = 700;
 
 const spotFor = (prob: number, way: Way) => (prob === 0 ? "u7-nonew" : prob === 1 ? "u7-land" : prob === 2 ? (way === "fill" ? "u7-fill" : "u7-ones") : prob === 3 ? "u7-swap" : "u7-own");
 
@@ -241,9 +241,9 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const [prob, setProb] = useState(0);
   const [way, setWay] = useState<Way>("fill");
   // Autoplay (K–5 rule 9): it starts on its own; reduced motion shows each tab's after state on Play.
-  const [playing, setPlaying] = useState(() => !reducedMotion());
-  const [lookOnce, setLookOnce] = useState(false);
-  const [run, setRun] = useState(0);
+  // Shared Play / Stop engine (shared/anim/player, 2026-12-01).
+  const player = usePlayer({ autoplay: true });
+  const { playing, lookOnce, run } = player;
   // "Your numbers": not a CFU number or answer (25 + 9 = 34).
   const [start, setStart] = useState(25);
   const [add, setAdd] = useState(9);
@@ -256,27 +256,27 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
     if (!target) return;
     setProb(target[0]);
     setWay(target[1]);
-    setPlaying(false);
-    setLookOnce(false);
-    window.setTimeout(() => {
-      setLookOnce(true);
-      setRun((r) => r + 1);
-      setPlaying(true);
-    }, PLAY_AFTER_SCROLL_MS);
+    player.playOnceAfterScroll();
   });
 
+  // "Watch first" (2026-12-01): the first problem played through opens the Check.
+  const watched = useWatchFirstSource();
   const onFinished = () => {
-    if (lookOnce) return setPlaying(false);
+    watched();
+    if (lookOnce) return player.stop();
     if (way === "fill") return setWay("ones");
     setWay("fill");
-    if (prob === OWN) setPlaying(false);
-    else setProb((p) => (p + 1) % PROBLEMS.length);
+    if (prob === OWN) player.stop();
+    else {
+      // Back to the first problem: one full pass heard, keep moving quietly (spoken captions).
+      if (prob === PROBLEMS.length - 1) player.hush();
+      setProb((p) => (p + 1) % PROBLEMS.length);
+    }
   };
   const pickTab = (p: number, w: Way) => {
     setProb(p);
     setWay(w);
-    setPlaying(false);
-    setLookOnce(false);
+    player.reset();
   };
   const spot = spotFor(prob, way);
 
@@ -296,7 +296,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
       </div>
 
       {/* Keyed by its spot id, so a lit spot never changes id under the highlight. */}
-      <div key={spot} {...lookHereSpot(spot)} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div key={spot} ref={player.rootRef} {...lookHereSpot(spot)} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <div className="control-row" data-readaloud-part>
           <Segmented
             label="Problem"
@@ -312,19 +312,11 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
               <span>{WAY_NAME[w]}</span>
             </button>
           ))}
-          <button
-            type="button"
-            className={playing ? "btn ghost" : "btn primary"}
-            onClick={() => {
-              setLookOnce(false);
-              if (!playing) setRun((r) => r + 1);
-              setPlaying(!playing);
-            }}
-          >
-            {playing ? "⏹️ Stop" : "▶️ Play"}
-          </button>
+          <PlayStopButton playing={playing} onClick={player.toggle} />
         </div>
-        <FillTenPlayer key={`${prob}-${way}-${run}-${nums.big}-${nums.add}`} nums={nums} way={way} playing={playing} onFinished={onFinished} />
+        <SpeakSteps on={player.speak}>
+          <FillTenPlayer key={`${prob}-${way}-${run}-${nums.big}-${nums.add}`} nums={nums} way={way} playing={playing} onFinished={onFinished} />
+        </SpeakSteps>
         {nums.smallFirst && (
           <ReadAloud as="p" className="muted small" data-look-here-key>
             Start with the bigger number: {nums.big}.

@@ -20,7 +20,7 @@ import {
   reducedMotion,
   rep,
   roomFor,
-  sayStyle,
+  StepSay,
   useFlip,
   useHops,
   useRun,
@@ -205,9 +205,9 @@ function JoinView({
           <Big color={solved ? TONE.c : GREY}>{solved ? total : "?"}</Big>
         </RoleBox>
       </div>
-      <p aria-hidden="true" style={{ ...sayStyle, marginTop: 10 }}>
+      <StepSay style={{ marginTop: 10 }}>
         {say}
-      </p>
+      </StepSay>
     </div>
   );
 }
@@ -704,7 +704,7 @@ export function CountUpTo({ total, part, run = "loop", form = "sub" }: { total: 
           </div>
         </RoleBox>
       </div>
-      <p aria-hidden="true" style={{ ...sayStyle, marginTop: 10 }}>
+      <StepSay style={{ marginTop: 10 }}>
         {solved ? (
           <>
             <C tone="b">{k}</C> more. {doneSay}
@@ -718,7 +718,7 @@ export function CountUpTo({ total, part, run = "loop", form = "sub" }: { total: 
             <C tone="a">{part}</C> … <C tone="b">{list(nums(part, h))}</C>
           </>
         )}
-      </p>
+      </StepSay>
     </div>
   );
 }
@@ -799,9 +799,9 @@ export function TakeAwayPlayer({ total, take, run }: { total: number; take: numb
           <Big color={TONE.c}>{step.num}</Big>
         </RoleBox>
       </div>
-      <p aria-hidden="true" style={{ ...sayStyle, marginTop: 10 }}>
+      <StepSay style={{ marginTop: 10 }}>
         {step.say}
-      </p>
+      </StepSay>
     </div>
   );
 }
@@ -847,7 +847,7 @@ function compareSteps(rows: [CompareRow, CompareRow], mode: "gap" | "more" | "fe
   if (mode === "more" && diff > 0) {
     // Bigger unknown: the smaller row is known; the bigger row grows under it, then the extras count on.
     out.push({ shown: withRow(0, bigIdx, small.count), match: false, unknownRow: bigIdx, say: <><Name r={small} /> has {small.count}. <Name r={big} /> has {diff} more.</>, wait: 1800, solved: false });
-    out.push({ shown: withRow(small.count, bigIdx, small.count), match: true, unknownRow: bigIdx, popRow: bigIdx, say: <>Match them up.</>, wait: 1300, solved: false });
+    out.push({ shown: withRow(small.count, bigIdx, small.count), match: true, unknownRow: bigIdx, popRow: bigIdx, say: <>Match them up. Start at <C tone={small.tone}>{small.count}</C>.</>, wait: 1300, solved: false });
     for (let k = 1; k <= diff; k++) {
       out.push({
         shown: withRow(small.count + k, bigIdx, small.count),
@@ -963,9 +963,9 @@ export function CompareLoop({ rows, mode, run = "loop", scale = 1.6 }: { rows: [
       <div style={{ paddingTop: 8 }}>
         <CompareRows rows={rows} shown={step.shown} match={step.match} matchN={step.matchN} ringed={step.ringed} unknownRow={step.unknownRow} popRow={step.popRow} scale={scale} />
       </div>
-      <p aria-hidden="true" style={{ ...sayStyle, marginTop: 6 }}>
+      <StepSay style={{ marginTop: 6 }}>
         {step.say}
-      </p>
+      </StepSay>
     </div>
   );
 }

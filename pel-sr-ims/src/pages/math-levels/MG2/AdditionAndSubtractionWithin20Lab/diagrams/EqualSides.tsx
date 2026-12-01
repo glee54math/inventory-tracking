@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from "react";
 import { palette } from "../../../shared/lib/palette";
 import type { Tone } from "./TenFrame";
-import { Big, C, Cells, Equation, GREY, RoleBox, TONE, cellSel, list, nums, playMs, roomFor, sayStyle, useHops, useRun, useSteps, type Cell, type EqTerm, type Hop, type Run } from "./AnimKit";
+import { Big, C, Cells, Equation, GREY, RoleBox, TONE, cellSel, list, nums, playMs, roomFor, StepSay, useHops, useRun, useSteps, type Cell, type EqTerm, type Hop, type Run } from "./AnimKit";
 import { biggerFirst, joinActions, partCells, type JoinPart, type JoinStep } from "./JoinAnimations";
 
 /*
@@ -287,9 +287,9 @@ export function TwoSides({
           <Big color={TONE.b}>{step.R.length || done ? step.R.length : "?"}</Big>
         </RoleBox>
       </div>
-      <p aria-hidden="true" style={{ ...sayStyle, marginTop: 10 }}>
+      <StepSay style={{ marginTop: 10 }}>
         {step.say}
-      </p>
+      </StepSay>
     </div>
   );
 }

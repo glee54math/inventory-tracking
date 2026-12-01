@@ -217,6 +217,120 @@ Scope: all lab-base labs; the glow is K–5 only.
   do), or mark it `data-no-tryme`, so its buttons don't glow.
 - Every K–1 lab (MK1–MK4, MG1–MG4) gets the `lab-early` class (next section).
 
+### Shared animation kit (every lab)
+Source: MG2 Explore animations, made shared 2026-12-01 (Mr. Lee approved
+"Step 1" of the Explore animation plan, `_planning/reviews/AllLabs_ExploreAnimations/`).
+Scope: all grades; the autoplay carousel is the K–5 default.
+- Build moving Explore pictures from `shared/anim` (import from
+  `shared/anim` or its files):
+  - `timing.ts`: `useSteps` (loop on its own, or play once with
+    `playing` / `onFinished` / `keepEnd`), `useRun` + `Run`
+    ("loop" | "once" | "end" | "start"), `SHOW_SPEED`, `showWait`, `playMs`
+    (Show me / CFU show-it timing), `reducedMotion`, `nums`, `list`.
+  - `motion.ts`: `useHops` (counters fly between places), `useFlip`
+    (`data-flip` boxes slide to new places).
+  - `Equation.tsx`: `Equation` (the growing number sentence: "?" boxes
+    until found, then the number pops in), `TONE` / `SOFT` part colors,
+    `ensureStyle` (pop / fade / draw keyframes), `Big`, `Sign`, `C`.
+  - `player.tsx`: `usePlayer` (Play / Stop state, `run` key, Look-here
+    "play once after the scroll and hold the end") and `PlayStopButton`.
+  - `ExploreCarousel.tsx`: a few examples that play one after another on
+    their own, ▶️ Play / ⏹️ Stop, tabs, `spot` per example for "Look here",
+    and `onSeen` (once every example has played) to gate the Check.
+- K–5 Explore "watch it happen" pictures use `ExploreCarousel` (or
+  `usePlayer` + `PlayStopButton` when the tabs are two-level, as in MG2
+  Unit 7). Never copy the Play / Stop logic or the timing into a lab.
+- Never copy MG2's players (frog, `JoinLoop`, `CompareLoop`,
+  `MissingPartPlayer`, `FillTenPlayer`, `KeepBreakFrames`…) into another
+  lab folder. Import them, or move the one you need into `shared/anim`
+  first and have MG2 import it from there.
+- Reduced motion: no autoplay; Play shows the after picture; slides and hops
+  are skipped. The kit does this; don't add per-lab motion checks.
+- **Spoken step captions (Mr. Lee 2026-12-01, MG1 animation review; all
+  labs).** A moving picture's caption ("Next row.", "Go up one row.") is
+  read aloud as it appears. Draw every caption with `StepSay`
+  (`shared/anim/voice.tsx`), never a plain `<p>`. A carousel or Play picture
+  wraps its picture in `<SpeakSteps on={player.speak}>` (`ExploreCarousel`
+  does it for you); an autoplaying loop calls `player.hush()` after one full
+  pass so it doesn't talk forever. Loops with no Play button are covered by
+  `ExploreArea` (each caption said once). The CFU never speaks captions
+  (`CheckSequence` turns it off). It only speaks with sound on, never talks
+  over other reading, and a step waits for its caption to finish. So keep
+  captions short (one idea, the grade's sentence length) and make each tab's
+  `say` line hold the example's key sentence.
+  Round 2 of that review added (source: MG1 animation review round 2,
+  2026-12-01; all labs with spoken captions):
+  - **One voice at a time.** Only the picture the student is watching or
+    last touched talks. `ExploreArea` picks it for loops (the top picture
+    first; a tap moves it; a tap in the Check quiets them all). A caption
+    never cuts off another picture's caption.
+  - **Quiet when the student works.** A carousel / Play picture goes quiet
+    as soon as the student taps anything outside it (put `ref={player.rootRef}`
+    on the box around a hand-built Play picture and its buttons;
+    `ExploreCarousel` does it). Play, a tab or a Look here turns the voice
+    back on. A Look-here play starts after the "Look here" line is read.
+  - **Only a real tap counts** (Mr. Lee 2026-12-01, MG1 animation review
+    round 3; all labs). Quieting a picture or moving the voice reacts to a
+    `click`, never to the start of a touch or scroll, and ignores the
+    read-aloud controls ("Turn on sound", Read to me, speed).
+  - **Say only what is new.** A caption that grows one number at a time
+    ("8 … 9, 10, 11") is spoken as just the new number ("11."); the full list
+    stays on screen. `StepSay` does this for "…" counts and "Count them: 1, 2"
+    lists; give `speak="…"` to override. Two captions in a row never say the
+    same words. A caption's question allows every answer the example shows
+    (an equal pair asks "Is one bigger?").
+  - **A picture waits only for its own caption.** A CFU show-it never pauses
+    for an Explore caption (the kit scopes the wait).
+- **"Watch first" (Mr. Lee 2026-12-01, MG1 animation review; K–5).** On a
+  unit's first visit the Check for Understanding is greyed ("Watch first.")
+  until the FIRST example of the Explore carousel has played once; no wait
+  on later visits or with reduced motion. Turn it on in the shell, with the
+  student id in the key so a shared iPad asks each student (round 2):
+  `<ExploreArea resetKey={unit.id} watchFirst={`LEVEL:${studentId}:${unit.id}`}>`.
+  `ExploreCarousel` reports itself; a hand-built Play picture calls
+  `useWatchFirstSource()` and the returned function when its first example
+  finishes. A unit with no carousel but with pictures that loop on their own
+  waits for its first looping picture to go round once (Mr. Lee 2026-12-01,
+  MG2 Units 1–6; the kit does this). A unit with no moving picture doesn't
+  wait. Tapping the greyed Check says "Watch the picture first." and
+  scrolls up to the picture.
+- Tapping a carousel tab plays that example once and holds its end (no
+  empty "before" picture; MG1 review C1-10).
+
+### Color-matched words and chunk by 5 (every lab)
+Source: Mr. Lee 2026-12-01, from MG1 Unit 2 (Explore "Build a number" → 70).
+Scope: all labs.
+- **Words match the picture's colors (Explore, Check for Understanding,
+  Practice; never Tests).** A part's words and numbers use the same color as
+  that part in the picture next to them: in place value, "3 tens", "tens",
+  "sticks" and the tens value ("30") are the sticks' color; "6 ones", "ones",
+  "cubes" and the ones value ("6") are the cubes' color. Empty-part marks
+  (a dashed "0 ones" spot) take the part's color too. Use the tone classes
+  (`QA`/`QB`/`QC` from `shared/engine/controls.tsx`, `qa-text`…), never raw
+  colors. When the picture colors by something else (MG1 Unit 3 colors each
+  NUMBER, sticks and cubes alike), the words follow the picture: color the
+  numbers, leave "tens"/"ones" plain. Tests stay plain: no colored words,
+  so the test checks the idea, not the color cue. Example helper:
+  `MG1/PlaceValueTo120Lab/diagrams/colorWords.tsx` (`pv`, `pvTO`, `pvNums`).
+  Check feedback lines (nudge, why, show-it, praise) take colored text too
+  (`KCheck` accepts a ReactNode since 2026-12-01, MG1 anim review C3-11).
+- **Chunk by 5.** A group of 6 or more identical items (sticks, cubes, dots)
+  is laid out in rows of 5: 5 sticks (10 … 50) on the first row, the 6th
+  starts the next (60, 70); cubes in rows of 5 like a ten-frame. Where the
+  items must stay in one row (two rows paired one to one, e.g. MG1 Unit 3
+  Compare), leave a wider gap after every 5 instead. A group of 10 that is
+  shown as one unit (MG1's "big group" of 10 sticks = 100) stays as it is.
+- **Moved or taken parts are violet** (Mr. Lee 2026-12-01, MG1 animation
+  review round 3; all labs). A part that moves, is added or is taken away
+  in a picture (the ten that slides in for "10 more", the sticks taken in
+  "50 − 20") is violet (tone c), with its words in violet too, so the
+  parts' own colors (tens blue, ones orange) keep one meaning. Controls
+  that set that amount (a "Tens" stepper) use the same color.
+- **Color a unit everywhere or nowhere** (Mr. Lee 2026-12-01, same review;
+  all labs). Once a unit colors its part words, every line outside the Test
+  does it: Explore text and carousel lines, every CFU question and its
+  feedback, every Practice prompt, hint and wrap-up.
+
 ### Early-learner shell (K–1 labs only)
 Mirror `MG2/MG2_AdditionAndSubtractionWithin20Lab.tsx`:
 - Add the `lab-early` class to the root div (`"{prefix}-lab lab-base

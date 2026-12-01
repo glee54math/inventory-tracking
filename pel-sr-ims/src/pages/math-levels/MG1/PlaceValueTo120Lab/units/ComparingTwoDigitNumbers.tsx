@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { BlocksPair, HundredChart, countAlongMs } from "../diagrams";
+import { BlocksPair, ComparePlayer, HundredChart, countAlongMs } from "../diagrams";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
 import { randInt } from "../../../shared/lib/math";
 import { choice, pointing, type NumberStep, type Problem, type Step, type VisualHelp } from "../../../shared/engine/types";
 import { Stepper } from "../../../shared/engine/controls";
@@ -9,6 +10,17 @@ import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { CheckSequence, PickCheck, TypeCheck, type CheckMode } from "../../../shared/components/KCheck";
 import { lookHereSpot } from "../../../shared/lib/lookHere";
 import { onesW, tensW } from "./words";
+import { pv, pvNums } from "../diagrams/colorWords";
+
+/**
+ * Color-matched words in Unit 3 (Mr. Lee 2026-12-01): here each NUMBER has its
+ * color (left blue, right orange, sticks and cubes alike), so a line about the
+ * left side's blocks ("4 tens and 2 ones") is all blue, and general lines
+ * ("Look at the ones.") stay plain.
+ */
+const pvLeft = (text: string) => pv(text, { tens: "a", ones: "a" });
+/** The two numbers colored like the picture: `a` (left) blue, `b` (right) orange. Equal numbers stay plain (round 3, C3-05). */
+const pvAB = (text: string, a: number, b: number) => (a === b ? text : pvNums(text, { [a]: "a", [b]: "b" }));
 
 // ============================================================================
 // CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
@@ -22,12 +34,14 @@ import { onesW, tensW } from "./words";
 // doesn't read out the answer. Targets: what < means, same tens (look at the
 // ones), tens and ones swapped (more tens wins), and equal numbers, where the
 // student must turn 6 tens and 5 ones into 65 first (review C2-29). None of
-// the pairs is an Explore default or preset (42/58, 42/45, 36/63, 53/53).
+// the pairs is an Explore default, carousel pair or preset (42/58; 36/63, 45/42, 53/53; 27/72, 58/54, 40/40).
 
 const LOOK = {
   symbols: { target: "u3-symbols", label: "Explore: the signs", say: "Look here. The open side faces the bigger number." },
-  rule: { target: "u3-rule", label: "Explore: tens first", say: "Look here. More tens? Bigger number." },
-  presets: { target: "u3-presets", label: "Explore: 53 and 53", say: "Look here. Try 53 and 53." },
+  presets: { target: "u3-same", label: "Explore: 53 and 53", say: "Look here. Watch 53 and 53." },
+  // Anim review C1-03 (2026-12-01): checks 2 and 3 point at the moving examples.
+  ones: { target: "u3-ones", label: "Explore: same tens, look at the ones", say: "Look here. Same tens. Look at the ones." },
+  tens: { target: "u3-tens", label: "Explore: more tens, bigger number", say: "Look here. More tens? Bigger number." },
 };
 
 /** Sign buttons that the voice reads as "this one" (so the voice doesn't give the answer). */
@@ -52,14 +66,14 @@ function ComparingCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
         (done) => (
           <PickCheck
             n={1}
-            prompt="31 ☐ 57. What goes in the box?"
+            prompt={pvAB("31 ☐ 57. What goes in the box?", 31, 57)}
             picture={<BlocksPair a={31} b={57} middle="box" />}
             showPicture={<BlocksPair a={31} b={57} middle="<" labels="tens" countAlong />}
             options={SIGNS}
             answer="<"
             why={{ ">": "The open side faces the bigger number.", "=": "Count the sticks. Are they the same?" }}
-            showText="Watch: 31 has 3 tens. 57 has 5 tens. 31 is less than 57."
-            praise="Yes! 31 is less than 57."
+            showText={pvAB("Watch: 31 has 3 tens. 57 has 5 tens. 31 is less than 57.", 31, 57)}
+            praise={pvAB("Yes! 31 is less than 57.", 31, 57)}
             look={LOOK.symbols}
             onComplete={done}
           />
@@ -67,44 +81,44 @@ function ComparingCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
         (done) => (
           <TypeCheck
             n={2}
-            prompt="71 and 74. Type the bigger number."
+            prompt={pvAB("71 and 74. Type the bigger number.", 71, 74)}
             answer={74}
             tone="c"
             picture={pairPicture(71, 74, "ones")}
             nudge="Same tens. Count the cubes."
             why={{ 71: "Same tens. Count the cubes." }}
-            showText="Watch and listen: 71 has 1 one. 74 has 4 ones."
-            praise="Yes! 74 is bigger. The ones told you."
-            look={LOOK.rule}
+            showText={pvAB("Watch and listen: 71 has 1 one. 74 has 4 ones.", 71, 74)}
+            praise={pvAB("Yes! 74 is bigger. The ones told you.", 71, 74)}
+            look={LOOK.ones}
             onComplete={done}
           />
         ),
         (done) => (
           <TypeCheck
             n={3}
-            prompt="82 and 28. Type the bigger number."
+            prompt={pvAB("82 and 28. Type the bigger number.", 82, 28)}
             answer={82}
             tone="c"
             picture={pairPicture(82, 28, "tens")}
             nudge="Count the sticks. Who has more tens?"
             why={{ 28: "Count the sticks. Who has more tens?" }}
-            showText="Watch and listen: 82 has 8 tens. 28 has 2 tens."
-            praise="Yes! 82 is bigger. It has more tens."
-            look={LOOK.rule}
+            showText={pvAB("Watch and listen: 82 has 8 tens. 28 has 2 tens.", 82, 28)}
+            praise={pvAB("Yes! 82 is bigger. It has more tens.", 82, 28)}
+            look={LOOK.tens}
             onComplete={done}
           />
         ),
         (done) => (
           <PickCheck
             n={4}
-            prompt="6 tens and 5 ones ☐ 65. What goes in the box?"
+            prompt={<>{pvLeft("6 tens and 5 ones")} ☐ {pvNums("65", { 65: "b" })}. What goes in the box?</>}
             picture={<BlocksPair a={65} b={65} middle="box" blocksVsNumber />}
             showPicture={<BlocksPair a={65} b={65} middle="=" labels="total" countAlong blocksVsNumber />}
             options={SIGNS}
             answer="="
             why={{ "<": "Count the sticks by tens. Then the cubes.", ">": "Count the sticks by tens. Then the cubes." }}
-            showText="Watch: 6 tens and 5 ones is 65. 65 equals 65."
-            praise="Yes! 6 tens and 5 ones is 65."
+            showText={<>Watch: {pvLeft("6 tens and 5 ones")} is 65. 65 equals 65.</>}
+            praise={<>Yes! {pvLeft("6 tens and 5 ones")} is 65.</>}
             look={LOOK.presets}
             onComplete={done}
           />
@@ -132,6 +146,19 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      {/* Watch first (Mr. Lee 2026-12-01, Explore animations): the tens pair off, the
+          extras glow (same tens: then the ones), the sign turns to the bigger number.
+          The Explore's own presets, not the CFU's pairs (31/57, 71/74, 82/28, 65/65).
+          Anim review round 1: each is a CFU "Look here" (C1-03); 45 and 42 shows ">" (C1-04);
+          53 and 53 shows "=". */}
+      <ExploreCarousel
+        label="Compare"
+        examples={[
+          { id: "36-63", label: "36 and 63", spot: "u3-tens", say: pvAB("Look at the tens. 63 has more tens. 36 < 63.", 36, 63), render: (p) => <ComparePlayer a={36} b={63} {...p} /> },
+          { id: "45-42", label: "45 and 42", spot: "u3-ones", say: pvAB("Same tens. Look at the ones. 45 has more ones. 45 > 42.", 45, 42), render: (p) => <ComparePlayer a={45} b={42} {...p} /> },
+          { id: "53-53", label: "53 and 53", spot: "u3-same", say: "Same tens. Same ones. 53 = 53.", render: (p) => <ComparePlayer a={53} b={53} {...p} /> },
+        ]}
+      />
       <div className="control-row" data-readaloud-part>
         <Stepper label="Number A" value={a} min={10} max={99} step={1} onChange={setA} tone="a" />
         <Stepper label="Number B" value={b} min={10} max={99} step={1} onChange={setB} tone="b" />
@@ -148,14 +175,15 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
       </div>
       {/* Presets, so a student doesn't tap 45 times to get from 42 to 87 (review C1-21). */}
       <div {...lookHereSpot("u3-presets")} className="control-row" style={{ alignItems: "center" }} data-readaloud-part>
-        <button className="btn ghost" onClick={() => pick(42, 45)}>
-          42 and 45
+        {/* Not the carousel's pairs (anim review round 2, E2-15), nor the CFU's (31/57, 71/74, 82/28, 65/65). */}
+        <button className="btn ghost" onClick={() => pick(27, 72)}>
+          Try 27 and 72
         </button>
-        <button className="btn ghost" onClick={() => pick(36, 63)}>
-          36 and 63
+        <button className="btn ghost" onClick={() => pick(58, 54)}>
+          Try 58 and 54
         </button>
-        <button className="btn ghost" onClick={() => pick(53, 53)}>
-          53 and 53
+        <button className="btn ghost" onClick={() => pick(40, 40)}>
+          Try 40 and 40
         </button>
       </div>
 
@@ -256,11 +284,11 @@ const symbolStep = (a: number, b: number, hint: string): Step => {
   const sym = symbolFor(a, b);
   return choice(
     {
-      prompt: `${a} ☐ ${b}. What goes in the box?`,
-      hint,
-      showMe: `${reason(a, b)} So ${a} ${sym} ${b}.`,
+      prompt: pvAB(`${a} ☐ ${b}. What goes in the box?`, a, b),
+      hint: pvAB(hint, a, b),
+      showMe: pvAB(`${reason(a, b)} So ${a} ${sym} ${b}.`, a, b),
       showMeHoldMs: holdFor(a, b),
-      explain: `${a} ${sym} ${b}.`,
+      explain: pvAB(`${a} ${sym} ${b}.`, a, b),
     },
     sym,
     ["<", ">", "="].filter((s) => s !== sym)
@@ -274,11 +302,11 @@ const biggerStep = (a: number, b: number, hint: string): NumberStep => {
   const big = Math.max(a, b);
   return {
     kind: "number",
-    prompt: `${a} and ${b}. Type the bigger number.`,
-    hint,
-    showMe: `${reason(a, b)} ${big} is bigger.`,
+    prompt: pvAB(`${a} and ${b}. Type the bigger number.`, a, b),
+    hint: pvAB(hint, a, b),
+    showMe: pvAB(`${reason(a, b)} ${big} is bigger.`, a, b),
     showMeHoldMs: holdFor(a, b),
-    explain: `${big} is bigger.`,
+    explain: pvAB(`${big} is bigger.`, a, b),
     answer: big,
     tone: "c",
   };
@@ -305,23 +333,32 @@ function comparingProblem(targetBucket?: string): Problem {
     return {
       title: "Sticks and cubes",
       bucket,
-      story: `${tensW(bt)} and ${onesW(bo)}. Compare with ${n}.`,
+      // C3-05: the blocks phrase blue, the number orange, like the picture.
+      story: (
+        <>
+          {pvLeft(`${tensW(bt)} and ${onesW(bo)}.`)} Compare with {pvNums(String(n), { [n]: "b" })}.
+        </>
+      ),
       visual: blocksVsNumberVisual(blocks, n),
       steps: [
         {
           kind: "number",
-          prompt: `${tensW(bt)} and ${onesW(bo)} is what number?`,
+          prompt: pvLeft(`${tensW(bt)} and ${onesW(bo)} is what number?`),
           hint: "Count the sticks by tens. Then count on the cubes.",
-          showMe: `Count: ${countTotal(bt, bo)}. That is ${blocks}.`,
+          showMe: pvNums(`Count: ${countTotal(bt, bo)}. That is ${blocks}.`, { [blocks]: "a" }),
           showMeHoldMs: countAlongMs(bt + bo),
-          explain: `${tensW(bt)} and ${onesW(bo)} is ${blocks}.`,
+          explain: pvLeft(`${tensW(bt)} and ${onesW(bo)} is ${blocks}.`),
           answer: blocks,
           tone: "a",
         },
         // Show me counts the blocks 10, 20 … then on through the cubes.
         { ...symbolStep(blocks, n, "Look at the tens first. Then the ones."), showMeHoldMs: countAlongMs(bt + bo) },
       ],
-      wrapUp: `${tensW(bt)} and ${onesW(bo)} is ${blocks}. ${blocks} ${sym} ${n}.`,
+      wrapUp: (
+        <>
+          {pvLeft(`${tensW(bt)} and ${onesW(bo)} is ${blocks}.`)} {pvAB(`${blocks} ${sym} ${n}.`, blocks, n)}
+        </>
+      ),
     };
   }
 
@@ -336,10 +373,10 @@ function comparingProblem(targetBucket?: string): Problem {
     return {
       title: "Tens and ones swapped",
       bucket,
-      story: `Compare ${a} and ${b}.`,
+      story: pvAB(`Compare ${a} and ${b}.`, a, b),
       visual: compareVisual(a, b, [0, 1]),
       steps: [biggerStep(a, b, "Count the sticks. More tens is bigger."), symbolStep(a, b, "Count the sticks. More tens is bigger.")],
-      wrapUp: `${a} ${symbolFor(a, b)} ${b}. ${Math.max(a, b)} has more tens.`,
+      wrapUp: pvAB(`${a} ${symbolFor(a, b)} ${b}. ${Math.max(a, b)} has more tens.`, a, b),
     };
   }
 
@@ -356,7 +393,7 @@ function comparingProblem(targetBucket?: string): Problem {
     return {
       title: "Same tens",
       bucket,
-      story: `Compare ${a} and ${b}.`,
+      story: pvAB(`Compare ${a} and ${b}.`, a, b),
       visual: compareVisual(a, b, [0, 1, 2]),
       steps: [
         // choice() shuffles, so the right one isn't always first (review E1-28 / C1-07).
@@ -374,7 +411,7 @@ function comparingProblem(targetBucket?: string): Problem {
         biggerStep(a, b, "The tens are the same. Look at the ones."),
         symbolStep(a, b, `Look at the ones: ${o1} and ${o2}.`),
       ],
-      wrapUp: `${a} ${sym} ${b}. The ones told you.`,
+      wrapUp: pvAB(`${a} ${sym} ${b}. The ones told you.`, a, b),
     };
   }
 
@@ -389,10 +426,10 @@ function comparingProblem(targetBucket?: string): Problem {
   return {
     title: "Different tens",
     bucket,
-    story: `Compare ${a} and ${b}.`,
+    story: pvAB(`Compare ${a} and ${b}.`, a, b),
     visual: compareVisual(a, b, [0, 1]),
     steps: [biggerStep(a, b, "Count the sticks. More tens is bigger."), symbolStep(a, b, "The open side faces the bigger number.")],
-    wrapUp: `${a} ${symbolFor(a, b)} ${b}. The tens told you.`,
+    wrapUp: pvAB(`${a} ${symbolFor(a, b)} ${b}. The tens told you.`, a, b),
   };
 }
 

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "rea
 import { palette } from "../../../shared/lib/palette";
 import type { Tone } from "./TenFrame";
 import type { StoryPart } from "./StoryStrip";
-import { Big, C, Cells, GREY, MissingBoxesPlayer, TONE, RoleBox, Sign, StoryEquation, list, nums, playMs, reducedMotion, rep, roomFor, sayStyle, useRun, useSteps, type Cell, type MissingStep, type Run } from "./AnimKit";
+import { Big, C, Cells, GREY, MissingBoxesPlayer, TONE, RoleBox, Sign, StoryEquation, list, nums, playMs, reducedMotion, rep, roomFor, StepSay, useRun, useSteps, type Cell, type MissingStep, type Run } from "./AnimKit";
 
 /*
  * MG2 U3 "Add To and Take From Stories" Explore pictures.
@@ -150,9 +150,9 @@ export function FrogStory({ start: s, change: k, action }: { start: number; chan
           🐸
         </div>
       </div>
-      <p aria-hidden="true" style={{ ...sayStyle, marginTop: 10 }}>
+      <StepSay style={{ marginTop: 10 }}>
         {say}
-      </p>
+      </StepSay>
     </div>
   );
 }
@@ -328,7 +328,7 @@ export function StoryRolesPlayer({ start, change, action, missing, run, compact 
         <Sign>=</Sign>
         {box("end")}
       </div>
-      <p aria-hidden="true" style={{ ...sayStyle, marginTop: 10 }}>
+      <StepSay style={{ marginTop: 10 }}>
         {i >= 3 ? (
           <>The {nameOf(missing)} is missing!</>
         ) : last ? (
@@ -338,7 +338,7 @@ export function StoryRolesPlayer({ start, change, action, missing, run, compact 
         ) : (
           <>What does the story tell?</>
         )}
-      </p>
+      </StepSay>
     </div>
   );
 }

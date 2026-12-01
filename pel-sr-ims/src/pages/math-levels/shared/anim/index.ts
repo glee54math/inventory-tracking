@@ -1,0 +1,8 @@
+// Shared animation kit (2026-12-01). See .claude/agents/math-lab-builder.md, "Shared animation kit".
+export * from "./timing";
+export * from "./motion";
+export * from "./Equation";
+export * from "./player";
+export * from "./ExploreCarousel";
+export * from "./voice";
+export * from "./watchFirst";

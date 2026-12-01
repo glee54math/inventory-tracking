@@ -1,3 +1,4 @@
+import { SpeakSteps } from "../../../shared/anim/voice";
 import { useState } from "react";
 import { StoryStrip, TenFrameGroup, FrogStory, MissingPartPlayer, StoryRolesPlayer, TakeAwayHelp, missingPartMs, takeAwayMs, type StoryPart } from "../diagrams";
 import { storySentenceChoices, takeAwayHelp } from "../logic";
@@ -9,6 +10,7 @@ import { addToTakeFromWordProblemsTest } from "./AddToTakeFromWordProblemsTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
 import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
+import { PlayStopButton, usePlayer } from "../../../shared/anim/player";
 
 // ============================================================================
 // CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
@@ -205,8 +207,6 @@ function missingLine(action: "add" | "take", missing: StoryPart, start: number, 
   return missing === "change" ? `Change missing? Start at ${start}. Count back to ${end}.` : `Start missing? Go back from the end. Add back ${change}.`;
 }
 
-/** Wait for a "Look here" scroll to land, then play (as in Units 4–6). */
-const PLAY_AFTER_SCROLL_MS = 700;
 
 /** The "What is missing?" carousel order: Play moves on to the next part when one finishes. */
 const MISSING_ORDER: StoryPart[] = ["start", "change", "end"];
@@ -223,10 +223,9 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const [action, setAction] = useState<"add" | "take">("add");
   const [missing, setMissing] = useState<StoryPart>("end");
   // Play / Stop: act out the missing part, then move on to the next tab (carousel).
-  const [playing, setPlaying] = useState(false);
+  const player = usePlayer();
+  const { playing, lookOnce, run } = player;
   // A CFU "Look here" plays its part once and holds the answer (no carousel); `run` restarts the player.
-  const [lookOnce, setLookOnce] = useState(false);
-  const [run, setRun] = useState(0);
 
   // Every control's range comes from the others, so the end is always 0–20 and true.
   const end = action === "add" ? start + change : start - change;
@@ -246,13 +245,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
       }
       setMissing(id === "atf-missing-start" ? "start" : "change");
       // Still while the page scrolls there, then play that part once (as in Units 4–6).
-      setPlaying(false);
-      setLookOnce(false);
-      window.setTimeout(() => {
-        setLookOnce(true);
-        setRun((r) => r + 1);
-        setPlaying(true);
-      }, PLAY_AFTER_SCROLL_MS);
+      player.playOnceAfterScroll();
     }
   });
 
@@ -318,7 +311,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         <span data-look-here-key>A story can hide the start, the change, or the end. Which one is missing?</span>
       </ReadAloud>
       {/* Keyed by its spot id, so a lit spot never changes id under the highlight. */}
-      <div key={missingSpot} {...lookHereSpot(missingSpot)} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div key={missingSpot} ref={player.rootRef} {...lookHereSpot(missingSpot)} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <div className="control-row" data-readaloud-part>
           <Segmented
             label="What is missing?"
@@ -330,28 +323,26 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
               { id: "end", label: "End" },
             ]}
           />
-          <button
-            type="button"
-            className={playing ? "btn ghost" : "btn primary"}
-            onClick={() => {
-              setLookOnce(false);
-              if (!playing) setRun((r) => r + 1);
-              setPlaying(!playing);
-            }}
-          >
-            {playing ? "⏹️ Stop" : "▶️ Play"}
-          </button>
+          <PlayStopButton playing={playing} onClick={player.toggle} />
         </div>
-        <MissingPartPlayer
-          key={`${missing}-${action}-${start}-${change}-${run}`}
-          start={start}
-          change={change}
-          action={action}
-          missing={missing}
-          playing={playing}
-          keepEnd={lookOnce}
-          onFinished={() => (lookOnce ? setPlaying(false) : setMissing((m) => MISSING_ORDER[(MISSING_ORDER.indexOf(m) + 1) % MISSING_ORDER.length]))}
-        />
+        {/* Step captions read aloud while it plays (2026-12-01); quiet after one pass of all three. */}
+        <SpeakSteps on={player.speak}>
+          <MissingPartPlayer
+            key={`${missing}-${action}-${start}-${change}-${run}`}
+            start={start}
+            change={change}
+            action={action}
+            missing={missing}
+            playing={playing}
+            keepEnd={lookOnce}
+            onFinished={() => {
+              if (lookOnce) return player.stop();
+              const next = MISSING_ORDER[(MISSING_ORDER.indexOf(missing) + 1) % MISSING_ORDER.length];
+              if (next === MISSING_ORDER[0]) player.hush();
+              setMissing(next);
+            }}
+          />
+        </SpeakSteps>
         <ReadAloud as="p" className="muted small" data-look-here-key>
           {missingLine(action, missing, start, change, end)}
         </ReadAloud>

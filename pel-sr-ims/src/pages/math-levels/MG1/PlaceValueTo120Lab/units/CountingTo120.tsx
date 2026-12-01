@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
-import { BaseTenBlocks, HundredChart, countAlongMs } from "../diagrams";
+import { BaseTenBlocks, CountHopPlayer, HundredChart, countAlongMs } from "../diagrams";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
 import { randInt } from "../../../shared/lib/math";
 import { choice, pointing, type Problem, type Step, type VisualHelp } from "../../../shared/engine/types";
 import { Stepper } from "../../../shared/engine/controls";
@@ -10,6 +11,7 @@ import { getState, sayText } from "../../../shared/tts/speechEngine";
 import { CheckSequence, PickCheck, TypeCheck, type CheckMode } from "../../../shared/components/KCheck";
 import { lookHereSpot } from "../../../shared/lib/lookHere";
 import { countOnes, cubesW, holdFor, sticksW, tensW } from "./words";
+import { pv } from "../diagrams/colorWords";
 
 // ============================================================================
 // CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
@@ -24,7 +26,8 @@ import { countOnes, cubesW, holdFor, sticksW, tensW } from "./words";
 /** CFU "Look here" pointers: the Explore spot that teaches each question. */
 const LOOK = {
   jump: { target: "u1-jump", label: "Explore: Jump to 99, then Next number", say: "Look here. Jump to 99. Then count on." },
-  chart: { target: "u1-chart", label: "Explore: the chart", say: "Look here. Count on one box at a time." },
+  // Anim review C1-12a (2026-12-01): the moving "Next row" example (27 → 33), not the still chart.
+  chart: { target: "u1-chart-hop", label: "Explore: count on, one box at a time", say: "Look here. Count on one box at a time." },
   // Review C2-37: "Which row is 100 in?" points where the student can count to 100 and see it.
   row: { target: "u1-jump", label: "Explore: Jump to 99, then Next number", say: "Look here. Jump to 99. Count to 100. See its row." },
 };
@@ -192,7 +195,7 @@ function HowManySticks() {
         onAnimDone={() => setPhase((p) => (p === "count" ? "done" : p))}
       />
       <ReadAloud as="p" className="muted small" style={{ margin: 0 }}>
-        A stick is 10. A cube is 1. 10 sticks make 100. Then count on.
+        {pv("A stick is 10. A cube is 1. 10 sticks make 100. Then count on.")}
       </ReadAloud>
     </div>
   );
@@ -225,6 +228,27 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      {/* Watch first (Mr. Lee 2026-12-01, Explore animations): a marker hops one box a
+          second, past a row end and past 100. Not the CFU's numbers (99→100 is asked as
+          "97, 98, 99", 109→110, 117→120). Checks 2 and 4 point at "Next row" (C1-12a). */}
+      <ExploreCarousel
+        label="Watch"
+        examples={[
+          {
+            id: "row",
+            label: "Next row",
+            spot: "u1-chart-hop",
+            say: "Count on one box at a time. After 30, go to the next row.",
+            render: (p) => <CountHopPlayer from={27} to={33} min={21} max={40} {...p} />,
+          },
+          {
+            id: "past100",
+            label: "Past 100",
+            say: "After 100, go to the next row. 101, 102.",
+            render: (p) => <CountHopPlayer from={96} to={102} min={81} max={110} {...p} />,
+          },
+        ]}
+      />
       <div className="control-row" data-readaloud-part>
         <Stepper label="Start at" value={start} min={1} max={119} step={1} onChange={resetTo} tone="a" />
         {!introActive && (
@@ -490,11 +514,11 @@ function countingProblem(targetBucket?: string): Problem {
       steps: [
         {
           kind: "number",
-          prompt: "How many sticks are there?",
+          prompt: pv("How many sticks are there?"),
           hint: extra > 0 ? "Count the sticks in the big group. Then count the others." : "Count the sticks in the big group.",
-          showMe: `Count the sticks: ${countOnes(sticks)}. That is ${sticksW(sticks)}.`,
+          showMe: pv(`Count the sticks: ${countOnes(sticks)}. That is ${sticksW(sticks)}.`),
           showMeHoldMs: countAlongMs(sticks),
-          explain: `There are ${sticksW(sticks)}.`,
+          explain: pv(`There are ${sticksW(sticks)}.`),
           answer: sticks,
           tone: "a",
           diagnose: (v) => (v === 10 && extra > 0 ? "Count the other sticks too." : cubes > 0 && v === sticks + cubes ? "Count just the sticks." : null),
@@ -551,7 +575,7 @@ export const countingTo120: Unit = {
     <>
       <p>You can start counting at any number.</p>
       <p>After 99 comes 100. Then 101, 102, up to 120.</p>
-      <p>10 sticks make 100. 11 sticks and 4 cubes make 114.</p>
+      <p>{pv("10 sticks make 100. 11 sticks and 4 cubes make 114.")}</p>
     </>
   ),
   Explore,

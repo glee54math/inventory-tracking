@@ -166,6 +166,8 @@ function UnitView({
   debt: RetryDebt | null;
   onDebt: (debt: RetryDebt | null) => void;
 }) {
+  // "Watch first" is remembered per student (round 2, C2-06): a shared iPad asks each student once.
+  const watchStudent = useStudentContext().currentStudent?.id ?? "guest";
   const [tab, setTab] = useState<"explore" | "practice" | "test">("explore");
   const tabsRef = useRef<HTMLDivElement>(null);
   // "Try me" Explore buttons: raised look + one soft glow on the next untried button (user request 2026-11-28).
@@ -301,7 +303,7 @@ function UnitView({
           <ReadAllButton />
           {/* A right CFU answer also plays its "show it" picture once (user request 2026-11-28). */}
           <PlayShowOnRight.Provider value>
-            <ExploreArea resetKey={unit.id}>{introSatisfied && !cfuJustPassed ? <unit.Explore /> : <unit.Explore onIntroDone={handleIntroDone} />}</ExploreArea>
+            <ExploreArea resetKey={unit.id} watchFirst={`MG2:${watchStudent}:${unit.id}`}>{introSatisfied && !cfuJustPassed ? <unit.Explore /> : <unit.Explore onIntroDone={handleIntroDone} />}</ExploreArea>
           </PlayShowOnRight.Provider>
           <div className="panel-foot" data-readaloud-part>
             {introSatisfied ? (

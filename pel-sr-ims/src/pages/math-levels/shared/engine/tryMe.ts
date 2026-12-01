@@ -14,6 +14,10 @@ import { useEffect, type RefObject } from "react";
  * marked `data-no-tryme`, the panel footer, and the "Check for Understanding"
  * toggle. `glow` false (grades 6+, Mr. Lee 2026-11-30): raised look only. No glow while a picture plays (a "⏹️ Stop"
  * button is showing) or with prefers-reduced-motion.
+ * Section switches (round 3 C3-09, from MG2 Unit 5; any lab): a `Segmented`
+ * inside an element marked `data-try-sections` joins the list. Its sections
+ * get only the glow (no raised look, no ✓), and the open section counts as
+ * tried, so the next section not opened yet glows, one glow at a time.
  * A button is "tried" by node (so ▶️ Play → ⏹️ Stop stays tried) or by its text
  * (so a re-mounted button with the same label stays tried). `resetKey` starts
  * the list over (a new unit).
@@ -26,20 +30,27 @@ export function useTryMeButtons(root: RefObject<HTMLElement | null>, resetKey: u
     const triedNodes = new WeakSet<Element>();
     const triedText = new Set<string>();
     const label = (b: Element) => (b.textContent ?? "").replace(/\s+/g, " ").trim();
+    const SECTION = "[data-try-sections] .segmented button";
+    const isSection = (b: Element) => b.matches(SECTION);
     const candidates = () =>
-      [...el.querySelectorAll<HTMLButtonElement>("button.btn")].filter(
+      [...el.querySelectorAll<HTMLButtonElement>(`button.btn, ${SECTION}`)].filter(
         (b) => !b.closest(".align-stack-wrap, .align-drill, .intro-gate, .panel-foot, [data-no-tryme]") && !/Check for Understanding/i.test(label(b)),
       );
-    const isTried = (b: Element) => triedNodes.has(b) || triedText.has(label(b));
+    const triedSections = new Set<string>();
+    const isTried = (b: Element) => (isSection(b) ? triedSections.has(label(b)) : triedNodes.has(b) || triedText.has(label(b)));
 
     let frame = 0;
     const update = () => {
       frame = 0;
       let next: HTMLButtonElement | null = null;
       for (const b of candidates()) {
-        b.classList.add("try-btn");
+        // The open section counts as tried (also when a "Look here" opened it).
+        if (isSection(b) && b.getAttribute("aria-checked") === "true") triedSections.add(label(b));
         const done = isTried(b);
-        b.classList.toggle("try-done", done);
+        if (!isSection(b)) {
+          b.classList.add("try-btn");
+          b.classList.toggle("try-done", done);
+        }
         if (!done && !next && !b.disabled && b.offsetParent !== null) next = b;
       }
       // A picture is playing (its button reads "⏹️ Stop"): no glow, so it doesn't compete with the picture.
@@ -51,16 +62,19 @@ export function useTryMeButtons(root: RefObject<HTMLElement | null>, resetKey: u
     };
 
     const onClick = (e: Event) => {
-      const b = (e.target as Element | null)?.closest?.("button.try-btn");
+      const b = (e.target as Element | null)?.closest?.(`button.try-btn, ${SECTION}`);
       if (!b || !el.contains(b)) return;
-      triedNodes.add(b);
-      triedText.add(label(b));
+      if (isSection(b)) triedSections.add(label(b));
+      else {
+        triedNodes.add(b);
+        triedText.add(label(b));
+      }
       schedule();
     };
     el.addEventListener("click", onClick, true);
     // Only structure/text changes (not class changes), so toggling our classes can't loop.
     const mo = new MutationObserver(schedule);
-    mo.observe(el, { childList: true, subtree: true, characterData: true, attributeFilter: ["disabled"] });
+    mo.observe(el, { childList: true, subtree: true, characterData: true, attributeFilter: ["disabled", "aria-checked"] });
     update();
     return () => {
       el.removeEventListener("click", onClick, true);

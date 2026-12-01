@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { palette, diagramFont } from "../../../shared/lib/palette";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
-import { Big, C, Cells, Equation, RoleBox, SHOW_LEAD, SHOW_SPEED, TONE, TenBadge, list, nums, playMs, rep, roomFor, sayStyle, showWait, useRun, type Cell, type EqTerm, type Run } from "./AnimKit";
+import { Big, C, Cells, Equation, RoleBox, SHOW_LEAD, SHOW_SPEED, TONE, TenBadge, list, nums, playMs, rep, roomFor, StepSay, showWait, useRun, type Cell, type EqTerm, type Run } from "./AnimKit";
 import { PartPartWhole } from "./PartPartWhole";
 import { TF, TONE_EDGE, type Tone } from "./TenFrame";
 
@@ -484,9 +484,9 @@ export function GetToTenPlayer({ start, take, run, toTen = false, restAtOnce = f
           <Big color={TONE.c}>{step.num}</Big>
         </RoleBox>
       </div>
-      <p aria-hidden="true" style={{ ...sayStyle, marginTop: 10 }}>
+      <StepSay style={{ marginTop: 10 }}>
         {step.say}
-      </p>
+      </StepSay>
     </div>
   );
 }
@@ -521,7 +521,7 @@ export function SameTotalPlayer({ a1, b1, a3, run }: { a1: number; b1: number; a
       <div style={{ width: 240, maxWidth: "100%" }}>
         <PartPartWhole whole={total} parts={[{ value: a, tone: "a" }, { value: b, tone: "b" }]} />
       </div>
-      <p aria-hidden="true" style={{ ...sayStyle, marginTop: 6 }}>
+      <StepSay style={{ marginTop: 6 }}>
         {j === 0 ? (
           <>
             Start: <C tone="a">{a1}</C> + <C tone="b">{b1}</C>.
@@ -535,7 +535,7 @@ export function SameTotalPlayer({ a1, b1, a3, run }: { a1: number; b1: number; a
             <C tone="a">{a}</C> + <C tone="b">{b}</C> = {total}. The total stays {total}.
           </>
         )}
-      </p>
+      </StepSay>
     </div>
   );
 }

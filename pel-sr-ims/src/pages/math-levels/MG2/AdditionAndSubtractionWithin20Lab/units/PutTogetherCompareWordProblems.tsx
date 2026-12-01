@@ -1,3 +1,4 @@
+import { SpeakSteps } from "../../../shared/anim/voice";
 import { useRef, useState } from "react";
 import {
   CompareRows,
@@ -23,6 +24,7 @@ import { putTogetherCompareWordProblemsTest } from "./PutTogetherCompareWordProb
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
 import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
+import { PlayStopButton, usePlayer } from "../../../shared/anim/player";
 
 // ============================================================================
 // CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
@@ -199,8 +201,6 @@ function PutTogetherCompareCheckForUnderstanding({ onComplete }: { onComplete?: 
 // EXPLORE
 // ============================================================================
 
-/** Wait for a "Look here" scroll to land, then play (C1-14). */
-const PLAY_AFTER_SCROLL_MS = 700;
 
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
@@ -221,12 +221,8 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   };
   // "Part missing" with ▶️ Play / ⏹️ Stop: plays once, holds the answer, can replay (C1-13:
   // the "Total" tab is gone; the loop above already counts the total on).
-  const [playing, setPlaying] = useState(false);
-  const [run, setRun] = useState(0);
-  const playPart = () => {
-    setRun((r) => r + 1);
-    setPlaying(true);
-  };
+  const player = usePlayer();
+  const { playing, run, setPlaying } = player;
 
   const [lily, setLily] = useState(8);
   const [ben, setBen] = useState(3);
@@ -239,9 +235,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   useLookHereRequest((id) => {
     if (id === "ptc-diff") setSay("gap");
     if (id === "ptc-part") {
-      setPlaying(false);
-      setRun((r) => r + 1);
-      window.setTimeout(playPart, PLAY_AFTER_SCROLL_MS);
+      player.playOnceAfterScroll();
     }
   });
 
@@ -323,21 +317,14 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
             Try other green and orange splits. The total stays the same.
           </ReadAloud>
         </div>
-        <div {...lookHereSpot("ptc-part")} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div ref={player.rootRef} {...lookHereSpot("ptc-part")} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <div className="control-row" data-readaloud-part>
-            <button
-              type="button"
-              className={playing ? "btn ghost" : "btn primary"}
-              onClick={() => {
-                if (playing) setPlaying(false);
-                else playPart();
-              }}
-            >
-              {playing ? "⏹️ Stop" : "▶️ Play"}
-            </button>
+            <PlayStopButton playing={playing} onClick={player.toggle} />
           </div>
           {/* Part missing (C1-07): acted out in the Total frame; the Part box fills from the leftovers.
               Keyed by the run and the numbers, so Play always starts from the "?". */}
+          {/* Step captions read aloud while it plays (2026-12-01). */}
+          <SpeakSteps on={player.speak}>
           <MissingBoxesPlayer
             key={`part-${run}-${green}-${orange}`}
             boxes={[
@@ -353,9 +340,10 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
             room={total > 10 ? 20 : 10}
             equation={(solved) => <Equation terms={[{ n: green, tone: "a" }, "+", { n: orange, tone: "b", unknown: !solved, found: solved }, "=", { n: total, tone: "c" }]} />}
             playing={playing}
-            onFinished={() => setPlaying(false)}
+            onFinished={player.stop}
             groupLabel="Two parts and the total"
           />
+          </SpeakSteps>
           <ReadAloud as="p" className="muted small" data-look-here-key>
             Part missing? Start with the total. Take away the part.
           </ReadAloud>

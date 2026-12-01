@@ -1,8 +1,9 @@
 import { useId, useState } from "react";
-import { BaseTenBlocks, countAlongMs } from "../diagrams";
+import { BaseTenBlocks, BuildPlayer, countAlongMs } from "../diagrams";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
 import { randInt } from "../../../shared/lib/math";
 import { pointing, type NumberStep, type Problem, type VisualHelp } from "../../../shared/engine/types";
-import { Stepper } from "../../../shared/engine/controls";
+import { QA, QB, Stepper } from "../../../shared/engine/controls";
 import type { Unit } from "../../../shared/units/types";
 import { tensAndOnesTest } from "./TensAndOnesTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
@@ -10,6 +11,7 @@ import { getState, sayText } from "../../../shared/tts/speechEngine";
 import { CheckSequence, TypeCheck, type CheckMode } from "../../../shared/components/KCheck";
 import { lookHereSpot } from "../../../shared/lib/lookHere";
 import { countOnes, countTens, onesW, tensW } from "./words";
+import { eq, pv, pvTO } from "../diagrams/colorWords";
 
 // ============================================================================
 // CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
@@ -26,7 +28,10 @@ import { countOnes, countTens, onesW, tensW } from "./words";
 const LOOK = {
   blocks: { target: "u2-blocks", label: "Explore: sticks and cubes", say: "Look here. A stick is 1 ten. A cube is 1 one." },
   makeTen: { target: "u2-maketen", label: "Explore: Make a ten", say: "Look here. 10 ones make 1 ten." },
-  presets: { target: "u2-presets", label: "Explore: 14 and 70", say: "Look here. Try 70. Count the cubes." },
+  // Anim review C1-06: check 3 (0 ones in 10) points at the moving "70" example (no cubes, the empty spot ringed).
+  presets: { target: "u2-zero", label: "Explore: build 70, no cubes", say: "Look here. Watch 70. Count the cubes." },
+  // Anim review C1-12b: checks 4 and 5 point at the moving "24" example (sticks by tens, then the cubes).
+  build: { target: "u2-build", label: "Explore: build 24", say: "Look here. Count the sticks by tens. Then count on the cubes." },
 };
 
 /** The CFU picture: plain at first, the part to count ringed after a wrong try, counted aloud on "show". */
@@ -53,25 +58,25 @@ function TensAndOnesCheckForUnderstanding({ onComplete }: { onComplete?: () => v
         (done) => (
           <TypeCheck
             n={1}
-            prompt="How many tens are in 36?"
+            prompt={pv("How many tens are in 36?")}
             answer={3}
             tone="a"
             picture={blocksPicture(3, 6, "tens")}
-            nudge="Count the sticks."
-            why={{ 6: "Count the sticks, not the cubes.", 30: "How many sticks? Count them." }}
-            showText="Watch and listen: 1, 2, 3 sticks."
-            praise="Yes! 3 tens."
+            nudge={pv("Count the sticks.")}
+            why={{ 6: pv("Count the sticks, not the cubes."), 30: pv("How many sticks? Count them.") }}
+            showText={pv("Watch and listen: 1, 2, 3 sticks.")}
+            praise={pv("Yes! 3 tens.")}
             look={LOOK.blocks}
             then={[
               {
-                prompt: "How many ones are in 36?",
+                prompt: pv("How many ones are in 36?"),
                 answer: 6,
                 tone: "b",
                 picture: blocksPicture(3, 6, "ones"),
-                nudge: "Count the cubes.",
-                why: { 3: "Count the cubes, not the sticks.", 36: "Count just the cubes." },
-                showText: "Watch and listen: 1, 2, 3, 4, 5, 6.",
-                praise: "Yes! 36 is 3 tens and 6 ones.",
+                nudge: pv("Count the cubes."),
+                why: { 3: pv("Count the cubes, not the sticks."), 36: pv("Count just the cubes.") },
+                showText: pv("Watch and listen: 1, 2, 3, 4, 5, 6."),
+                praise: pv("Yes! 36 is 3 tens and 6 ones."),
                 look: LOOK.blocks,
               },
             ]}
@@ -81,25 +86,25 @@ function TensAndOnesCheckForUnderstanding({ onComplete }: { onComplete?: () => v
         (done) => (
           <TypeCheck
             n={2}
-            prompt="How many tens are in 17?"
+            prompt={pv("How many tens are in 17?")}
             answer={1}
             tone="a"
             picture={blocksPicture(1, 7, "tens")}
-            nudge="Look for a stick. A stick is a ten."
-            why={{ 0: "Look for a stick. A stick is a ten.", 7: "Count the sticks, not the cubes.", 17: "Count just the sticks." }}
-            showText="Watch: 1 stick. That is 1 ten."
-            praise="Yes! 1 ten."
+            nudge={pv("Look for a stick. A stick is a ten.")}
+            why={{ 0: pv("Look for a stick. A stick is a ten."), 7: pv("Count the sticks, not the cubes."), 17: pv("Count just the sticks.") }}
+            showText={pv("Watch: 1 stick. That is 1 ten.")}
+            praise={pv("Yes! 1 ten.")}
             look={LOOK.makeTen}
             then={[
               {
-                prompt: "How many ones are in 17?",
+                prompt: pv("How many ones are in 17?"),
                 answer: 7,
                 tone: "b",
                 picture: blocksPicture(1, 7, "ones"),
-                nudge: "Count the cubes.",
-                why: { 1: "Count the cubes, not the sticks.", 17: "Count just the cubes." },
-                showText: "Watch and listen: 1, 2, 3, 4, 5, 6, 7.",
-                praise: "Yes! 17 is 1 ten and 7 ones.",
+                nudge: pv("Count the cubes."),
+                why: { 1: pv("Count the cubes, not the sticks."), 17: pv("Count just the cubes.") },
+                showText: pv("Watch and listen: 1, 2, 3, 4, 5, 6, 7."),
+                praise: pv("Yes! 17 is 1 ten and 7 ones."),
                 look: LOOK.blocks,
               },
             ]}
@@ -109,14 +114,14 @@ function TensAndOnesCheckForUnderstanding({ onComplete }: { onComplete?: () => v
         (done) => (
           <TypeCheck
             n={3}
-            prompt="How many ones are in 10?"
+            prompt={pv("How many ones are in 10?")}
             answer={0}
             tone="b"
             picture={blocksPicture(1, 0, "ones")}
-            nudge="Count the cubes."
-            why={{ 1: "That is a stick. Count the cubes.", 10: "Count the cubes. Are there any?" }}
-            showText="Watch: there are no cubes. That is 0 ones."
-            praise="Yes! 10 is 1 ten and 0 ones."
+            nudge={pv("Count the cubes.")}
+            why={{ 1: pv("That is a stick. Count the cubes."), 10: pv("Count the cubes. Are there any?") }}
+            showText={pv("Watch: there are no cubes. That is 0 ones.")}
+            praise={pv("Yes! 10 is 1 ten and 0 ones.")}
             look={LOOK.presets}
             onComplete={done}
           />
@@ -128,11 +133,11 @@ function TensAndOnesCheckForUnderstanding({ onComplete }: { onComplete?: () => v
             answer={60}
             tone="a"
             picture={blocksPicture(6, 0, "tens", "value")}
-            nudge="Each stick is 10. Count by tens."
-            why={{ 6: "Each stick is 10. Count by tens." }}
-            showText="Watch and listen: 10, 20, 30, 40, 50, 60."
-            praise="Yes! 6 tens is 60."
-            look={LOOK.blocks}
+            nudge={pv("Each stick is 10. Count by tens.")}
+            why={{ 6: pv("Each stick is 10. Count by tens.") }}
+            showText={pv("Watch and listen: 10, 20, 30, 40, 50, 60.")}
+            praise={pv("Yes! 6 tens is 60.")}
+            look={LOOK.build}
             onComplete={done}
           />
         ),
@@ -140,7 +145,7 @@ function TensAndOnesCheckForUnderstanding({ onComplete }: { onComplete?: () => v
         (done) => (
           <TypeCheck
             n={5}
-            prompt="What number is 4 tens and 3 ones?"
+            prompt={pv("What number is 4 tens and 3 ones?")}
             answer={43}
             tone="a"
             picture={(m: CheckMode) => (
@@ -155,11 +160,11 @@ function TensAndOnesCheckForUnderstanding({ onComplete }: { onComplete?: () => v
                 countAlong={m === "show"}
               />
             )}
-            nudge="Each stick is 10. Count by tens. Then count on the cubes."
-            why={{ 7: "Each stick is 10, not 1. Count by tens.", 34: "Tens come first. 4 tens is 40.", 403: "4 tens is 40. 40 and 3 is 43." }}
-            showText="Watch and listen: 10, 20, 30, 40, 41, 42, 43."
-            praise="Yes! 4 tens and 3 ones is 43."
-            look={LOOK.blocks}
+            nudge={pv("Each stick is 10. Count by tens. Then count on the cubes.")}
+            why={{ 7: pv("Each stick is 10, not 1. Count by tens."), 34: pv("Tens come first. 4 tens is 40."), 403: pv("4 tens is 40. 40 and 3 is 43.") }}
+            showText={pv("Watch and listen: 10, 20, 30, 40, 41, 42, 43.")}
+            praise={pv("Yes! 4 tens and 3 ones is 43.")}
+            look={LOOK.build}
             onComplete={done}
           />
         ),
@@ -219,7 +224,7 @@ function MakeATen() {
         />
       )}
       <ReadAloud as="p" className="muted small" style={{ margin: 0 }}>
-        <span data-look-here-key>10 ones make 1 ten.</span>
+        <span data-look-here-key>{pv("10 ones make 1 ten.")}</span>
       </ReadAloud>
     </div>
   );
@@ -240,6 +245,21 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      {/* Watch first (Mr. Lee 2026-12-01, Explore animations): build 24, 14 and 70
+          (the Explore's own numbers, not the CFU's 36, 17, 10, 60, 43). */}
+      <ExploreCarousel
+        label="Build a number"
+        examples={[
+          { id: "24", label: "24", spot: "u2-build", say: pvTO("24 is 2 tens and 4 ones. 24 = 20 + 4.", 2, 4), render: (p) => <BuildPlayer tens={2} ones={4} {...p} /> },
+          { id: "14", label: "14", say: pvTO("14 is 1 ten and 4 ones. 14 = 10 + 4.", 1, 4), render: (p) => <BuildPlayer tens={1} ones={4} {...p} /> },
+          { id: "70", label: "70", spot: "u2-zero", say: (
+              // C3-06: the whole 70 violet like the equation; the tens value 70 blue, 0 ones orange.
+              <>
+                {pv("70 is 7 tens and 0 ones.")} {eq([[70, "c"], "=", [70, "a"], "+", [0, "b"], "."])}
+              </>
+            ), render: (p) => <BuildPlayer tens={7} ones={0} {...p} /> },
+        ]}
+      />
       <MakeATen />
 
       <div {...lookHereSpot("u2-blocks")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -260,27 +280,29 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         <BaseTenBlocks tens={tens} ones={ones} tenTone="a" oneTone="b" labels={{ tens: "value", ones: "total" }} />
         {/* The number sentence shows all the time once the blocks are built (review C1-16 / C1-17). */}
         <ReadAloud as="p" style={{ fontWeight: 800, fontSize: 20, margin: 0 }}>
-          {value} = {tensW(tens)} + {onesW(ones)}
+          {value} = <QA>{tensW(tens)}</QA> + <QB>{onesW(ones)}</QB>
         </ReadAloud>
         <ReadAloud as="p" style={{ fontWeight: 800, fontSize: 20, margin: 0 }}>
-          {value} = {tens * 10} + {ones}
+          {value} = <QA>{tens * 10}</QA> + <QB>{ones}</QB>
         </ReadAloud>
         <ReadAloud as="p" className="muted small" style={{ margin: 0 }}>
-          Make a number with sticks and cubes. <span data-look-here-key>A stick is 1 ten. A cube is 1 one.</span>
+          Make a number with {pv("sticks and cubes")}. <span data-look-here-key>{pv("A stick is 1 ten. A cube is 1 one.")}</span>
         </ReadAloud>
       </div>
 
+      {/* No CFU "Look here" points at this spot any more (anim review C2-11); kept so old links still land. */}
       <div {...lookHereSpot("u2-presets")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <div className="control-row" style={{ alignItems: "center" }} data-readaloud-part>
-          <button className="btn ghost" onClick={() => preset(1, 4)}>
-            Show 14
+          {/* Not the carousel's 14 and 70 (anim review C1-16). */}
+          <button className="btn ghost" onClick={() => preset(1, 5)}>
+            Show 15
           </button>
-          <button className="btn ghost" onClick={() => preset(7, 0)}>
-            Show 70
+          <button className="btn ghost" onClick={() => preset(8, 0)}>
+            Show 80
           </button>
         </div>
         <ReadAloud as="p" className="muted small" style={{ margin: 0 }}>
-          <span data-look-here-key>14 is 1 ten and 4 ones. 70 has no cubes.</span>
+          <span data-look-here-key>{pv("15 is 1 ten and 5 ones. 80 has no cubes.")}</span>
         </ReadAloud>
       </div>
       {/* Below the picture, so students explore first, then check. */}
@@ -340,22 +362,22 @@ const blocksVisual = (tens: number, ones: number, parts: Part[]) => (done: numbe
 
 const tensStep = (n: number, tens: number, ones: number): NumberStep => ({
   kind: "number",
-  prompt: `How many tens are in ${n}?`,
-  hint: tens === 1 ? "Look for a stick. A stick is a ten." : "Count the sticks.",
-  showMe: `Count the sticks: ${countOnes(tens)}. That is ${tensW(tens)}.`,
+  prompt: pv(`How many tens are in ${n}?`),
+  hint: pv(tens === 1 ? "Look for a stick. A stick is a ten." : "Count the sticks."),
+  showMe: pv(`Count the sticks: ${countOnes(tens)}. That is ${tensW(tens)}.`),
   showMeHoldMs: countAlongMs(tens),
-  explain: `${n} is ${tensW(tens)} and ${onesW(ones)}.`,
+  explain: pv(`${n} is ${tensW(tens)} and ${onesW(ones)}.`),
   answer: tens,
   tone: "a",
 });
 
 const onesStep = (n: number, ones: number): NumberStep => ({
   kind: "number",
-  prompt: `How many ones are in ${n}?`,
-  hint: "Count the cubes.",
-  showMe: ones === 0 ? "There are no cubes. That is 0 ones." : `Count the cubes: ${countOnes(ones)}. That is ${onesW(ones)}.`,
+  prompt: pv(`How many ones are in ${n}?`),
+  hint: pv("Count the cubes."),
+  showMe: pv(ones === 0 ? "There are no cubes. That is 0 ones." : `Count the cubes: ${countOnes(ones)}. That is ${onesW(ones)}.`),
   showMeHoldMs: countAlongMs(ones),
-  explain: `${n} has ${onesW(ones)}.`,
+  explain: pv(`${n} has ${onesW(ones)}.`),
   answer: ones,
   tone: "b",
 });
@@ -367,10 +389,10 @@ function tensAndOnesProblem(targetBucket?: string): Problem {
     return {
       title: "The number 10",
       bucket,
-      story: "Look at 10. How many tens and ones?",
+      story: pv("Look at 10. How many tens and ones?"),
       visual: blocksVisual(1, 0, ["tens", "ones"]),
       steps: [tensStep(10, 1, 0), onesStep(10, 0)],
-      wrapUp: "10 = 1 ten + 0 ones.",
+      wrapUp: pv("10 = 1 ten + 0 ones."),
     };
   }
 
@@ -380,10 +402,10 @@ function tensAndOnesProblem(targetBucket?: string): Problem {
     return {
       title: "A teen number",
       bucket,
-      story: `Look at ${n}. How many tens and ones?`,
+      story: pv(`Look at ${n}. How many tens and ones?`),
       visual: blocksVisual(1, ones, ["tens", "ones"]),
       steps: [tensStep(n, 1, ones), onesStep(n, ones)],
-      wrapUp: `${n} = 1 ten + ${onesW(ones)}.`,
+      wrapUp: pv(`${n} = 1 ten + ${onesW(ones)}.`),
     };
   }
 
@@ -393,10 +415,10 @@ function tensAndOnesProblem(targetBucket?: string): Problem {
     return {
       title: "A number like 70",
       bucket,
-      story: `Look at ${n}. How many tens and ones?`,
+      story: pv(`Look at ${n}. How many tens and ones?`),
       visual: blocksVisual(tens, 0, ["tens", "ones"]),
       steps: [tensStep(n, tens, 0), onesStep(n, 0)],
-      wrapUp: `${n} = ${tensW(tens)} + 0 ones.`,
+      wrapUp: pv(`${n} = ${tensW(tens)} + 0 ones.`),
     };
   }
 
@@ -408,21 +430,21 @@ function tensAndOnesProblem(targetBucket?: string): Problem {
       title: "Build the number",
       bucket,
       // No "and 0 cubes" when there are none (review E2-46).
-      story: `Here are ${tens} stick${tens === 1 ? "" : "s"}${ones > 0 ? ` and ${ones} cube${ones === 1 ? "" : "s"}` : ""}.`,
+      story: pv(`Here are ${tens} stick${tens === 1 ? "" : "s"}${ones > 0 ? ` and ${ones} cube${ones === 1 ? "" : "s"}` : ""}.`),
       visual: blocksVisual(tens, ones, ["value"]),
       steps: [
         {
           kind: "number",
-          prompt: `${tensW(tens)} and ${onesW(ones)} is what number?`,
-          hint: "Count the sticks by tens. Then count on the cubes.",
-          showMe: `Count by tens: ${countTens(tens)}.${ones > 0 ? ` Then count on: ${Array.from({ length: ones }, (_, k) => tens * 10 + k + 1).join(", ")}.` : ""}`,
+          prompt: pv(`${tensW(tens)} and ${onesW(ones)} is what number?`),
+          hint: pv("Count the sticks by tens. Then count on the cubes."),
+          showMe: pv(`Count by tens: ${countTens(tens)}.${ones > 0 ? ` Then count on: ${Array.from({ length: ones }, (_, k) => tens * 10 + k + 1).join(", ")}.` : ""}`),
           showMeHoldMs: countAlongMs(tens + ones),
-          explain: `${tensW(tens)} and ${onesW(ones)} is ${n}.`,
+          explain: pv(`${tensW(tens)} and ${onesW(ones)} is ${n}.`),
           answer: n,
           diagnose: (v) => (v === ones * 10 + tens && ones !== tens && ones !== 0 ? "That is backwards. Write the tens first." : v === tens + ones ? "Each stick is 10. Count by tens." : null),
         },
       ],
-      wrapUp: `${tensW(tens)} + ${onesW(ones)} = ${n}.`,
+      wrapUp: pv(`${tensW(tens)} + ${onesW(ones)} = ${n}.`),
     };
   }
 
@@ -436,7 +458,7 @@ function tensAndOnesProblem(targetBucket?: string): Problem {
   return {
     title: "Tens and ones",
     bucket,
-    story: `Look at ${n}. How many tens and ones?`,
+    story: pv(`Look at ${n}. How many tens and ones?`),
     visual: blocksVisual(tens, ones, ["tens", "ones", "sticks"]),
     steps: [
       tensStep(n, tens, ones),
@@ -445,19 +467,19 @@ function tensAndOnesProblem(targetBucket?: string): Problem {
         // Typed, and the box matches its answer (review E1-23 / C1-17). It asks
         // for the 30, not the 6, so it isn't step 2's answer again.
         kind: "number",
-        prompt: `${n} = ☐ + ${ones}. What goes in the box?`,
-        hint: "Each stick is 10. Count the sticks by tens.",
-        showMe: `Count the sticks by tens: ${countTens(tens)}. So ${n} = ${tens * 10} + ${ones}.`,
+        prompt: pvTO(`${n} = ☐ + ${ones}. What goes in the box?`, tens, ones),
+        hint: pv("Each stick is 10. Count the sticks by tens."),
+        showMe: pvTO(`Count the sticks by tens: ${countTens(tens)}. So ${n} = ${tens * 10} + ${ones}.`, tens, ones),
         // The picture labels only the sticks here, so it stops when the voice does (C2-41).
         showMeHoldMs: countAlongMs(tens),
-        explain: `${n} = ${tens * 10} + ${ones}.`,
+        explain: pvTO(`${n} = ${tens * 10} + ${ones}.`, tens, ones),
         answer: tens * 10,
         tone: "a",
         diagnose: (v) => (v === tens ? "Each stick is 10. Count by tens." : null),
       },
     ],
     // Two sentences, one "=" each (review E2-48).
-    wrapUp: `${n} = ${tensW(tens)} + ${onesW(ones)}. ${n} = ${tens * 10} + ${ones}.`,
+    wrapUp: pvTO(`${n} = ${tensW(tens)} + ${onesW(ones)}. ${n} = ${tens * 10} + ${ones}.`, tens, ones),
   };
 }
 
@@ -468,8 +490,8 @@ export const tensAndOnes: Unit = {
   standard: "1.NBT.2a-c",
   keyIdea: (
     <>
-      <p>A stick is 1 ten. A cube is 1 one.</p>
-      <p>24 is 2 tens and 4 ones. 14 is 1 ten and 4 ones. 70 is 7 tens and 0 ones.</p>
+      <p>{pv("A stick is 1 ten. A cube is 1 one.")}</p>
+      <p>{pv("24 is 2 tens and 4 ones. 14 is 1 ten and 4 ones. 70 is 7 tens and 0 ones.")}</p>
     </>
   ),
   Explore,

@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useRef, type ReactNode } from "react";
 import { palette } from "../../../shared/lib/palette";
-import { QD, QD_SOFT, TF, TONE_EDGE, type Tone } from "./TenFrame";
+import { TF, TONE_EDGE, type Tone } from "./TenFrame";
 
 /*
  * MG2 animation kit: the pieces every MG2 Explore picture is built from, so
@@ -19,31 +19,15 @@ import { QD, QD_SOFT, TF, TONE_EDGE, type Tone } from "./TenFrame";
  * are skipped.
  */
 
-export const TONE: Record<Tone, string> = { a: palette.a, b: palette.b, c: palette.c, d: QD };
-export const SOFT: Record<Tone, string> = { a: palette.aSoft, b: palette.bSoft, c: palette.cSoft, d: QD_SOFT };
-export const GREY = "#8a7a5a";
-
-const STYLE_ID = "mg2-atf-anim-style";
-const CSS = `
-@keyframes atfPop { 0% { transform: scale(.2); } 70% { transform: scale(1.18); } 100% { transform: scale(1); } }
-@keyframes atfBreathe { 50% { box-shadow: 0 0 0 7px rgba(138,122,90,.18); } }
-@keyframes atfFade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes atfDraw { from { stroke-dashoffset: 40; } to { stroke-dashoffset: 0; } }
-.atf-pop { animation: atfPop .45s ease-out; }
-.atf-missing { animation: atfBreathe 1.4s ease-in-out infinite; }
-.atf-fade { animation: atfFade .5s ease-out both; }
-.atf-draw { stroke-dasharray: 40; animation: atfDraw .5s ease-out both; }
-@media (prefers-reduced-motion: reduce) { .atf-pop, .atf-missing, .atf-fade, .atf-draw { animation: none; } }
-`;
-export function ensureStyle() {
-  if (typeof document === "undefined" || document.getElementById(STYLE_ID)) return;
-  const s = document.createElement("style");
-  s.id = STYLE_ID;
-  s.textContent = CSS;
-  document.head.appendChild(s);
-}
-
-export const reducedMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+// The generic pieces live in shared/anim (2026-12-01); re-exported so MG2's imports keep working.
+export { TONE, SOFT, GREY, ensureStyle, Equation, Big, Sign, C, sayStyle, type EqTerm } from "../../../shared/anim/Equation";
+export { StepSay } from "../../../shared/anim/voice";
+import { StepSay } from "../../../shared/anim/voice";
+export { reducedMotion, nums, list, useSteps, useRun, playMs, showWait, SHOW_SPEED, SHOW_LEAD, type Run } from "../../../shared/anim/timing";
+export { useHops, useFlip, type Hop } from "../../../shared/anim/motion";
+import { TONE, SOFT, GREY, ensureStyle, Equation, Big, Sign, type EqTerm } from "../../../shared/anim/Equation";
+import { useSteps, showWait, SHOW_LEAD } from "../../../shared/anim/timing";
+import { useHops, type Hop } from "../../../shared/anim/motion";
 
 // ---------------------------------------------------------------------------
 // Ten frames drawn as boxes
@@ -186,80 +170,6 @@ export const TenBadge = ({ tone = "a" }: { tone?: Tone }) => (
   </span>
 );
 
-export const Big = ({ color, children }: { color: string; children: ReactNode }) => <div style={{ fontSize: 30, fontWeight: 900, lineHeight: 1.15, color }}>{children}</div>;
-export const Sign = ({ children }: { children: string }) => (
-  <span aria-hidden="true" style={{ fontSize: 34, fontWeight: 800, color: palette.muted }}>
-    {children}
-  </span>
-);
-export const C = ({ tone, children }: { tone: Tone; children: ReactNode }) => <span style={{ color: TONE[tone] }}>{children}</span>;
-export const sayStyle = { fontSize: 21, fontWeight: 800, minHeight: 30, margin: 0 } as const;
-
-/** One term of an Equation: a sign ("+", "=", …) or a number in its part's color. */
-export type EqTerm =
-  | string
-  | {
-      n: number;
-      tone: Tone;
-      /** Still unknown: a dashed "?" box. */
-      unknown?: boolean;
-      /** Just found: the number pops in. */
-      found?: boolean;
-      /** Highlighted (a soft band under it), e.g. the pair that makes 10. */
-      hi?: boolean;
-    }
-  /** A sign drawn in its own color (= turning green, ≠); `unknown` draws a dashed "?" box in its place. */
-  | { sign: string; color?: string; unknown?: boolean; found?: boolean };
-
-const SAY_SIGN: Record<string, string> = { "+": "plus", "−": "minus", "=": "equals", "≠": "is not the same as" };
-
-/**
- * An equation written above a picture in the parts' colors. An unknown is a
- * dashed "?" box until the picture finds it, then its number pops in.
- */
-export function Equation({ terms, label, size = 34 }: { terms: EqTerm[]; label?: string; size?: number }) {
-  ensureStyle();
-  const said = terms.map((t) => (typeof t === "string" ? (SAY_SIGN[t] ?? t) : "sign" in t ? (t.unknown ? "what" : (SAY_SIGN[t.sign] ?? t.sign)) : t.unknown ? "what number" : String(t.n))).join(" ");
-  const box = Math.round(size * 1.35);
-  const draw = (t: EqTerm, i: number) => {
-    if (typeof t === "string") {
-      return (
-        <span key={i} style={{ color: palette.muted }}>
-          {t}
-        </span>
-      );
-    }
-    if (t.unknown) {
-      return (
-        <span key={i} style={{ display: "inline-grid", placeItems: "center", minWidth: box, height: box, border: `3px dashed ${GREY}`, borderRadius: 10, color: GREY, background: "#fffdf7" }}>
-          ?
-        </span>
-      );
-    }
-    if ("sign" in t) {
-      return (
-        <span key={i} className={t.found ? "atf-pop" : undefined} style={{ color: t.color ?? palette.muted, display: "inline-block" }}>
-          {t.sign}
-        </span>
-      );
-    }
-    return (
-      <span
-        key={i}
-        className={t.found ? "atf-pop" : undefined}
-        style={{ color: TONE[t.tone], display: "inline-block", ...(t.hi ? { background: SOFT[t.tone], borderRadius: 10, padding: "2px 8px", boxShadow: `inset 0 -5px 0 ${TONE[t.tone]}` } : null) }}
-      >
-        {t.n}
-      </span>
-    );
-  };
-  return (
-    <div role="img" aria-label={label ?? said} style={{ display: "flex", alignItems: "center", gap: 12, fontSize: size, fontWeight: 900, lineHeight: 1, margin: "4px 0 2px", flexWrap: "wrap" }}>
-      {terms.map(draw)}
-    </div>
-  );
-}
-
 export type StoryPart = "start" | "change" | "end";
 
 /**
@@ -275,218 +185,6 @@ export function StoryEquation({ start, change, end, action, unknown, found }: { 
       terms={[term("start", start, "a"), action === "add" ? "+" : "−", term("change", change, "b"), "=", term("end", end, "c")]}
     />
   );
-}
-
-/** [from+1, from+2, …] n numbers (dir −1 counts back). */
-export const nums = (from: number, n: number, dir = 1) => Array.from({ length: Math.max(0, n) }, (_, i) => from + dir * (i + 1));
-export const list = (a: number[]) => a.join(", ");
-
-// ---------------------------------------------------------------------------
-// Playback
-// ---------------------------------------------------------------------------
-
-/**
- * The step a picture is on.
- *   - loop: starts at 0, moves on after waitOf(i) ms, and goes back to 0 after
- *     the last step. Reduced motion: stays on the last step (the after state).
- *   - play: -1 (the "before" picture) until `playing`; then 0, 1, … after a
- *     short lead-in; the last step holds `endHold` more ms, then onFinished().
- *     Stopping goes back to -1, unless `keepEnd` and the steps have finished.
- *     `reduceJump`: with reduced motion, Play goes straight to the last step.
- */
-export function useSteps({
-  count,
-  waitOf,
-  loop,
-  playing = true,
-  onFinished,
-  keepEnd,
-  reduceJump,
-  lead = 900,
-  endHold = 1800,
-  initial,
-}: {
-  count: number;
-  waitOf: (i: number) => number;
-  loop?: boolean;
-  playing?: boolean;
-  onFinished?: () => void;
-  keepEnd?: boolean;
-  reduceJump?: boolean;
-  lead?: number;
-  endHold?: number;
-  /** loop: the step to start on (e.g. the last one, to hold the after state first). */
-  initial?: number;
-}): number {
-  const reduce = reducedMotion();
-  const last = count - 1;
-  const [i, setI] = useState(loop ? (reduce ? last : (initial ?? 0)) : -1);
-  const finished = useRef(onFinished);
-  finished.current = onFinished;
-  const waitRef = useRef(waitOf);
-  waitRef.current = waitOf;
-  const finishedOnce = useRef(false);
-
-  useEffect(() => {
-    if (loop) {
-      if (reduce) return;
-      const t = window.setTimeout(() => setI(i >= last ? 0 : i + 1), waitRef.current(i));
-      return () => window.clearTimeout(t);
-    }
-    if (!playing) {
-      if (!(keepEnd && i === last)) setI(-1);
-      return;
-    }
-    if (keepEnd && i === last && finishedOnce.current) return;
-    const isLast = i === last;
-    const wait = i < 0 ? lead : waitRef.current(i) + (isLast ? endHold : 0);
-    const t = window.setTimeout(() => {
-      if (isLast) {
-        finishedOnce.current = true;
-        finished.current?.();
-      } else setI(reduce && reduceJump ? last : i + 1);
-    }, wait);
-    return () => window.clearTimeout(t);
-  }, [loop, playing, i, last, reduce, keepEnd, reduceJump, lead, endHold]);
-
-  return i;
-}
-
-/**
- * How a picture plays (MG2 u456 C1-03):
- *   - "loop": Explore's core idea, on its own, over and over.
- *   - "once": CFU show-it and Practice Show me — before → action → after,
- *     played one time, then the after state stays.
- *   - "end": the after state at once (a CFU answered, a finished step).
- *   - "start": the before state only (a hint picture: what to start from).
- * With reduced motion, "once" shows the after state.
- */
-export type Run = "loop" | "once" | "end" | "start";
-
-/**
- * Show me / CFU show-it ("once") plays faster than Explore's loop (user request
- * 2026-11-28: long Show me animations). Every beat is scaled by SHOW_SPEED,
- * never below SHOW_MIN_MS, so counters still land one at a time. playMs uses
- * the same scaling, so showMeHoldMs ("Got it" stays gray) matches the picture.
- */
-export const SHOW_SPEED = 0.6;
-const SHOW_MIN_MS = 380;
-export const showWait = (w: number) => Math.max(SHOW_MIN_MS, Math.round(w * SHOW_SPEED));
-export const SHOW_LEAD = Math.round(900 * SHOW_SPEED);
-
-export function useRun({ count, waitOf, run, initial }: { count: number; waitOf: (i: number) => number; run: Run; initial?: number }): number {
-  const reduce = reducedMotion();
-  const once = run === "once";
-  const i = useSteps({
-    count,
-    waitOf: once ? (k) => showWait(waitOf(k)) : waitOf,
-    loop: run === "loop",
-    playing: once,
-    keepEnd: true,
-    reduceJump: true,
-    endHold: 0,
-    initial,
-    lead: once ? SHOW_LEAD : undefined,
-  });
-  if (run === "end" || (run === "once" && reduce)) return count - 1;
-  if (run === "start") return 0;
-  return i;
-}
-
-/** How long a "once" picture takes to reach its after state (the lead-in, every step but the last, and a beat). Show me's showMeHoldMs. */
-export const playMs = (waits: number[], lead = 900) => Math.round(lead * SHOW_SPEED) + waits.slice(0, -1).reduce((s, w) => s + showWait(w), 0) + 600;
-
-/** A counter flight: the element at `to` starts at `from` and flies home. */
-export interface Hop {
-  from: string;
-  to: string;
-  delay?: number;
-  /** The color it has while it flies (it takes its own color as it lands): a counter that joins another group. */
-  tint?: string;
-}
-
-/** A palette value ("var(--qa, #3157D5)") as a real color, read from `el`'s styles. */
-function resolveColor(el: HTMLElement, value: string): string {
-  const m = /var\((--[\w-]+),\s*([^)]+)\)/.exec(value);
-  if (!m) return value;
-  return getComputedStyle(el).getPropertyValue(m[1]).trim() || m[2].trim();
-}
-
-/**
- * Fly counters between frames: whenever `key` changes, every hop's target
- * (a selector inside the stage) is drawn starting at its source and flies
- * to its own place in an arc (~0.65 s). Skipped with reduced motion.
- */
-export function useHops(stageRef: RefObject<HTMLElement | null>, hops: Hop[] | undefined, key: unknown) {
-  const hopsRef = useRef(hops);
-  hopsRef.current = hops;
-  useLayoutEffect(() => {
-    const stage = stageRef.current;
-    const list = hopsRef.current;
-    if (!stage || !list?.length || reducedMotion()) return;
-    const anims: Animation[] = [];
-    for (const h of list) {
-      const tgt = stage.querySelector<HTMLElement>(h.to);
-      const src = stage.querySelector<HTMLElement>(h.from);
-      if (!tgt || !src || typeof tgt.animate !== "function") continue;
-      const a = src.getBoundingClientRect();
-      const b = tgt.getBoundingClientRect();
-      const dx = a.left + a.width / 2 - (b.left + b.width / 2);
-      const dy = a.top + a.height / 2 - (b.top + b.height / 2);
-      const k = b.width ? a.width / b.width : 1;
-      const lift = Math.max(40, Math.abs(dy) / 2 + 30);
-      const tint = h.tint ? resolveColor(tgt, h.tint) : null;
-      const own = tint ? getComputedStyle(tgt).backgroundColor : null;
-      const bg = (c: string | null) => (c ? { backgroundColor: c } : null);
-      anims.push(
-        tgt.animate(
-          [
-            { transform: `translate(${dx}px, ${dy}px) scale(${k})`, zIndex: 4, ...bg(tint) },
-            { transform: `translate(${dx / 2}px, ${dy / 2 - lift}px) scale(${(1 + k) / 2})`, zIndex: 4, ...bg(tint) },
-            { transform: "translate(0, 0) scale(1)", zIndex: 4, ...bg(own) },
-          ],
-          { duration: 650, delay: h.delay ?? 0, easing: "ease-in-out", fill: "backwards" },
-        ),
-      );
-    }
-    return () => anims.forEach((x) => x.cancel());
-  }, [stageRef, key]);
-}
-
-/**
- * Slide boxes to their new places: every element inside `rootRef` with a
- * `data-flip="<id>"` that moved since the last change of `key` glides from
- * its old spot to its new one (~0.7 s). Skipped with reduced motion.
- */
-export function useFlip(rootRef: RefObject<HTMLElement | null>, key: unknown, duration = 700) {
-  const last = useRef(new Map<string, { x: number; y: number }>());
-  useLayoutEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-    const base = root.getBoundingClientRect();
-    const next = new Map<string, { x: number; y: number }>();
-    const reduce = reducedMotion();
-    root.querySelectorAll<HTMLElement>("[data-flip]").forEach((el) => {
-      const r = el.getBoundingClientRect();
-      const pos = { x: r.left - base.left, y: r.top - base.top };
-      const id = el.dataset.flip!;
-      next.set(id, pos);
-      const prev = last.current.get(id);
-      if (!prev || reduce || typeof el.animate !== "function") return;
-      const dx = prev.x - pos.x;
-      const dy = prev.y - pos.y;
-      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-      el.animate(
-        [
-          { transform: `translate(${dx}px, ${dy}px)`, zIndex: 4 },
-          { transform: `translate(${dx / 2}px, ${dy / 2 - 30}px)`, zIndex: 4 },
-          { transform: "translate(0, 0)", zIndex: 4 },
-        ],
-        { duration, easing: "ease-in-out" },
-      );
-    });
-    last.current = next;
-  }, [rootRef, key, duration]);
 }
 
 // ---------------------------------------------------------------------------
@@ -632,9 +330,9 @@ export function MissingBoxesPlayer({
           </FragmentWithSign>
         ))}
       </div>
-      <p aria-hidden="true" style={{ ...sayStyle, marginTop: 10 }}>
+      <StepSay style={{ marginTop: 10 }}>
         {step?.say}
-      </p>
+      </StepSay>
     </div>
   );
 }

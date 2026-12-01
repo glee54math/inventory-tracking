@@ -111,6 +111,8 @@ const LOOK = {
 
 /** 9 + 7 with the ten made and the rest a "?" (Q4's total step asks for it). */
 const nineSeven = (run: "once" | "end") => <KeepBreakFrames key={run} big={9} small={7} run={run} restHidden />;
+/** The same, with the rest shown (once Q4's "how many are left" step is answered, or its show-it). */
+const nineSevenShown = (run: "once" | "end") => <KeepBreakFrames key={`shown-${run}`} big={9} small={7} run={run} />;
 
 function FluencyCheckForUnderstanding({ onComplete }: { onComplete?: () => void }) {
   return (
@@ -189,16 +191,18 @@ function FluencyCheckForUnderstanding({ onComplete }: { onComplete?: () => void 
                 praise: "Yes! 12 + 2 = 14.",
               },
               {
-                prompt: "8 + 2 first gave 14. Is it the same total?",
+                // Reworded (Mr. Lee 2026-12-01): "8 + 2 first gave 14" was hard to read.
+                // Round 3 (C3-07 + E3-18): the new total isn't said, so the student compares their own two answers.
+                prompt: "Before, you added 8 + 2 first. You got 14. Is the total the same this time?",
                 answer: "yes",
                 options: [
                   { id: "yes", label: "Yes" },
                   { id: "no", label: "No" },
                 ],
-                nudge: "Look at the two totals.",
-                why: { no: "Look: 14 and 14." },
-                showText: "Watch: 14 and 14. The same total.",
-                praise: "Yes! Any order gives 14.",
+                nudge: "Before, you got 14. Look at your total now.",
+                why: { no: "Before, you got 14. Look at your total now." },
+                showText: "Watch: 14 and 14. The total is the same.",
+                praise: "Yes! The same total. The order does not change it.",
               },
             ]}
             onComplete={done}
@@ -243,13 +247,27 @@ function FluencyCheckForUnderstanding({ onComplete }: { onComplete?: () => void 
             praise="Yes! 9 + 1 = 10."
             look={LOOK.makeTen}
             then={[
+              // In-between step (Mr. Lee 2026-12-01): what is left of the 7, before the total.
+              // The picture keeps the rest a "?" until this step is answered.
+              {
+                prompt: "You took 1 from the 7 to make 10. How many are left?",
+                answer: 6,
+                tone: "c",
+                picture: (m) => (m === "show" || m === "done" ? nineSevenShown(m === "show" ? "once" : "end") : nineSeven("end")),
+                nudge: "1 went to the 9. Count the rest of the 7.",
+                why: { 7: "1 went to the 9. How many are left?", 8: "Take 1 away from 7.", 1: "1 went to the 9. Look at the rest of the 7.", 10: "10 is the full ten. Look at the rest of the 7." },
+                showText: "Watch: 7 is 1 and 6. 6 are left.",
+                praise: "Yes! 7 is 1 and 6.",
+                // C3-08: the Explore make-ten picture (8 + 5 by default) shows "small = 1 part + rest", not 7 = 1 + 6.
+                look: LOOK.makeTen,
+              },
               {
                 prompt: "So 9 + 7 = ?",
                 answer: 16,
                 tone: "c",
-                picture: (m) => (m === "show" || m === "done" ? <CountOnPlayer a={9} b={7} makeTen run={m === "show" ? "once" : "end"} /> : nineSeven("end")),
+                picture: (m) => (m === "show" || m === "done" ? <CountOnPlayer a={9} b={7} makeTen run={m === "show" ? "once" : "end"} /> : nineSevenShown("end")),
                 nudge: "You have 10. Add the rest of the 7.",
-                why: { 6: "That is the rest. Add it to 10.", 10: "That is the ten. Add the rest too.", 17: "Just 1 fills the ten. 6 are left." },
+                why: { 6: "That is the rest. Add it to 10.", 10: "That is the ten. Add the 6 too.", 17: "Just 1 fills the ten. 6 are left." },
                 showText: "Watch: 9 + 1 = 10. 10 + 6 = 16.",
                 praise: "Yes! 9 + 7 = 16.",
                 look: LOOK.makeTen,
@@ -296,11 +314,19 @@ function FluencyCheckForUnderstanding({ onComplete }: { onComplete?: () => void 
 // ============================================================================
 
 type Mode = "within10" | "within20" | "three";
+const MODES: { id: Mode; label: string }[] = [
+  { id: "within10", label: "Within 10" },
+  { id: "within20", label: "Past 10" },
+  { id: "three", label: "Three numbers" },
+];
 
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
   const [mode, setMode] = useState<Mode>("within10");
+  // Sections not opened yet glow, one at a time (Mr. Lee 2026-12-01: students should watch
+  // Past 10 and Three numbers too). The shared try-me glow does it (data-try-sections, C3-09).
+  const openMode = (m: Mode) => setMode(m);
   // Not the CFU's numbers (6 + 4, 9 + 7, 4 + 8 + 2, 14 − 9), so a "Look here" never shows a CFU answer.
   const [p, setP] = useState(3);
   const [q, setQ] = useState(5);
@@ -319,11 +345,11 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 
   // A CFU "Look here" for a spot shown only in another mode switches to that mode first.
   useLookHereRequest((id) => {
-    if (id === "flu-pair" || id === "flu-order") setMode("three");
-    else if (id === "flu-within") setMode("within10");
-    else if (id === "flu-make-ten") setMode("within20");
+    if (id === "flu-pair" || id === "flu-order") openMode("three");
+    else if (id === "flu-within") openMode("within10");
+    else if (id === "flu-make-ten") openMode("within20");
     else if (id === "flu-take-add" || id === "flu-take-ten") {
-      setMode("within20");
+      openMode("within20");
       setTakeRun((r) => r + 1);
     }
   });
@@ -473,17 +499,8 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div className="control-row" data-readaloud-part>
-        <Segmented
-          label="Fact type"
-          value={mode}
-          onChange={setMode}
-          options={[
-            { id: "within10", label: "Within 10" },
-            { id: "within20", label: "Past 10" },
-            { id: "three", label: "Three numbers" },
-          ]}
-        />
+      <div className="control-row" data-readaloud-part data-try-sections>
+        <Segmented label="Fact type" value={mode} onChange={openMode} options={MODES} />
         {!introActive && (
           <button
             type="button"

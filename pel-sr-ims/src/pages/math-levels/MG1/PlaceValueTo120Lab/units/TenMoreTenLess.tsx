@@ -1,14 +1,15 @@
 import { useState, type ReactNode } from "react";
-import { BaseTenBlocks, HundredChart, countAlongMs } from "../diagrams";
+import { BaseTenBlocks, HundredChart, TakeTensPlayer, TenMovePlayer, countAlongMs } from "../diagrams";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
 import { randInt } from "../../../shared/lib/math";
 import { pointing, type NumberStep, type Problem, type VisualHelp } from "../../../shared/engine/types";
-import { Segmented, Stepper } from "../../../shared/engine/controls";
+import { QA, QB, QC, Segmented, Stepper } from "../../../shared/engine/controls";
 import type { Unit } from "../../../shared/units/types";
 import { tenMoreTenLessTest } from "./TenMoreTenLessTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { CheckSequence, TypeCheck, type CheckMode, type TypeStep } from "../../../shared/components/KCheck";
-import { lookHereSpot } from "../../../shared/lib/lookHere";
 import { countTens, holdFor, tensW } from "./words";
+import { pv, pvNums } from "../diagrams/colorWords";
 
 // ============================================================================
 // CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
@@ -22,8 +23,14 @@ import { countTens, holdFor, tensW } from "./words";
 // so "tens" words turn into numbers; a new check compares 94 and 114 with 104.
 
 const LOOK = {
-  column: { target: "u4-column", label: "Explore: 10 more, 10 less", say: "Look here. 10 more: go down one row." },
-  tens: { target: "u4-tens", label: "Explore: take away sticks", say: "Look here. Take away sticks. Count what is left." },
+  // 2026-12-01 (Explore animations): each spot is one example of the Watch carousel,
+  // which jumps to it and plays it once. 10 less got its own spot (was the 10 more chart).
+  // Labels name the idea (anim review E1-06).
+  column: { target: "u4-column", label: "Explore: 10 more, down one row", say: "Look here. 10 more: go down one row." },
+  less: { target: "u4-less", label: "Explore: 10 less, up one row", say: "Look here. 10 less: go up one row." },
+  tens: { target: "u4-tens", label: "Explore: take away tens", say: "Look here. Take away sticks. Count what is left." },
+  // "7 tens is what number?" (anim review C1-08): the same example, but about what a stick is worth.
+  tensValue: { target: "u4-tens", label: "Explore: each stick is 10", say: "Look here. Each stick is 10. 5 tens is 50." },
 };
 
 /** A few chart rows: the start lit; a wrong try draws the hop to a "?"; "show" marks the landing. */
@@ -74,7 +81,7 @@ function SentenceBox({ v }: { v?: number }) {
 function TakeSentence({ a, b, c }: { a?: number; b?: number; c?: number }) {
   return (
     <div style={{ display: "grid", gap: 6, justifyItems: "center", fontWeight: 800 }}>
-      <p style={{ margin: 0, fontSize: 20 }}>7 tens − 3 tens = 4 tens</p>
+      <p style={{ margin: 0, fontSize: 20 }}>{pv("7 tens − 3 tens = 4 tens")}</p>
       <p style={{ margin: 0, fontSize: 28 }} aria-label={`${a ?? "box"} minus ${b ?? "box"} equals ${c ?? "box"}`}>
         <SentenceBox v={a} />−<SentenceBox v={b} />=<SentenceBox v={c} />
       </p>
@@ -99,26 +106,26 @@ const tensPicture = (tens: number) => (m: CheckMode) => (
 /** The merged check's follow-ups: 7 tens is 70, 3 tens is 30, so 70 − 30 = 40. */
 const tensToNumbers: TypeStep[] = [
   {
-    prompt: "7 tens is what number?",
+    prompt: pv("7 tens is what number?"),
     answer: 70,
     tone: "a",
     picture: sentencePicture({}, "a", 70, tensPicture(7)),
-    nudge: "Each stick is 10. Count by tens.",
-    why: { 7: "7 sticks. Each stick is 10. Count by tens.", 17: "Count by tens: 10, 20, 30…" },
-    showText: "Watch and listen: 10, 20, 30, 40, 50, 60, 70.",
-    praise: "Yes! 7 tens is 70.",
-    look: LOOK.tens,
+    nudge: pv("Each stick is 10. Count by tens."),
+    why: { 7: pv("7 sticks. Each stick is 10. Count by tens."), 17: pv("Count by tens: 10, 20, 30…") },
+    showText: pv("Watch and listen: 10, 20, 30, 40, 50, 60, 70."),
+    praise: pv("Yes! 7 tens is 70."),
+    look: LOOK.tensValue,
   },
   {
     // No "Look here": the Explore spot shows 3 sticks = 30.
-    prompt: "3 tens is what number?",
+    prompt: pv("3 tens is what number?"),
     answer: 30,
     tone: "a",
     picture: sentencePicture({ a: 70 }, "b", 30, tensPicture(3)),
-    nudge: "Each stick is 10. Count by tens.",
-    why: { 3: "3 sticks. Each stick is 10. Count by tens.", 13: "Count by tens: 10, 20, 30." },
-    showText: "Watch and listen: 10, 20, 30.",
-    praise: "Yes! 3 tens is 30.",
+    nudge: pv("Each stick is 10. Count by tens."),
+    why: { 3: pv("3 sticks. Each stick is 10. Count by tens."), 13: pv("Count by tens: 10, 20, 30.") },
+    showText: pv("Watch and listen: 10, 20, 30."),
+    praise: pv("Yes! 3 tens is 30."),
   },
   {
     prompt: "So 70 − 30 = ?",
@@ -126,10 +133,10 @@ const tensToNumbers: TypeStep[] = [
     tone: "a",
     picture: sentencePicture({ a: 70, b: 30 }, "c", 40, takePicture(7, 3, "value", true)),
     // Check 4's hints (now this step).
-    nudge: "Each stick is 10. Count the sticks left by tens.",
-    why: { 4: "That is 4 tens. Each stick is 10. Count by tens.", 100: "Take away, don't add." },
-    showText: "Watch and listen: 10, 20, 30, 40.",
-    praise: "Yes! 70 − 30 = 40.",
+    nudge: pv("Each stick is 10. Count the sticks left by tens."),
+    why: { 4: pv("That is 4 tens. Each stick is 10. Count by tens."), 100: pv("Take away, don't add.") },
+    showText: pv("Watch and listen: 10, 20, 30, 40."),
+    praise: pv("Yes! 70 − 30 = 40."),
     look: LOOK.tens,
   },
 ];
@@ -235,21 +242,21 @@ function TenMoreTenLessCheckForUnderstanding({ onComplete }: { onComplete?: () =
             why={{ 11: "That is 1 less. Go up one row.", 22: "That is 10 more. For 10 less, go up one row." }}
             showText="Watch: 12. Go up one row. The ones stay the same."
             praise="Yes! 10 less than 12 is 2."
-            look={LOOK.column}
+            look={LOOK.less}
             onComplete={done}
           />
         ),
         (done) => (
           <TypeCheck
             n={3}
-            prompt="7 tens. Take away 3 tens. How many tens are left?"
+            prompt={pv("7 tens. Take away 3 tens. How many tens are left?")}
             answer={4}
             tone="a"
             picture={takePicture(7, 3, "count")}
-            nudge="Take away 3 sticks. Count the rest."
-            why={{ 10: "Take away, don't add.", 3: "Count the sticks that are left." }}
-            showText="Watch and listen: 1, 2, 3, 4 sticks are left."
-            praise="Yes! 4 tens are left."
+            nudge={pv("Take away 3 sticks. Count the rest.")}
+            why={{ 10: pv("Take away, don't add."), 3: pv("Count the sticks that are left.") }}
+            showText={pv("Watch and listen: 1, 2, 3, 4 sticks are left.")}
+            praise={pv("Yes! 4 tens are left.")}
             look={LOOK.tens}
             // Mr. Lee 2026-12-01: merged with old check 4 (70 − 30); the tens become numbers on the right.
             then={tensToNumbers}
@@ -277,6 +284,8 @@ function TenMoreTenLessCheckForUnderstanding({ onComplete }: { onComplete?: () =
             }}
             showText="Watch: from 104, go up one row to 94. That is 10."
             praise="Yes! 94 and 104 are 10 apart."
+            // No "Look here" on any part (anim review C1-09, skipped): every Unit 4 Explore example
+            // shows "10" and "more"/"less" in its number sentence, which are this check's answers.
             then={compareSteps}
             onComplete={done}
           />
@@ -293,7 +302,8 @@ function TenMoreTenLessCheckForUnderstanding({ onComplete }: { onComplete?: () =
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
-  const [start, setStart] = useState(46);
+  // 23, not the carousel's 46 (anim review C1-19).
+  const [start, setStart] = useState(23);
   // A tens count plus a More/Less switch, so the voice never reads "-3" as "3" (review E1-31).
   const [tensMove, setTensMove] = useState(2);
   const [dir, setDir] = useState<"more" | "less">("more");
@@ -307,6 +317,43 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      {/* Watch first (Mr. Lee 2026-12-01, Explore animations). 46 → 56 / 36, 34 + 20 and 50 − 20:
+          not the CFU's numbers (47 → 57, 12 → 2, 7 tens − 3 tens, 94 / 114 vs 104).
+          "Add tens" (anim review C1-02): two rows, one stick at a time. */}
+      <ExploreCarousel
+        label="Watch"
+        examples={[
+          {
+            id: "more",
+            label: "10 more",
+            spot: "u4-column",
+            say: pv("10 more: go down one row. The ones stay the same."),
+            render: (p) => <TenMovePlayer start={46} dir="more" {...p} />,
+          },
+          {
+            id: "less",
+            label: "10 less",
+            spot: "u4-less",
+            say: pv("10 less: go up one row. The ones stay the same."),
+            render: (p) => <TenMovePlayer start={46} dir="less" {...p} />,
+          },
+          {
+            id: "add",
+            label: "Add tens",
+            // The added tens are violet in the picture (anim review C1-11).
+            say: pv("Add 2 tens: go down two rows. The ones stay the same. 34 + 20 = 54.", { tens: "c" }),
+            render: (p) => <TenMovePlayer start={34} dir="more" tens={2} {...p} />,
+          },
+          {
+            id: "take",
+            label: "Take away tens",
+            spot: "u4-tens",
+            // The sticks taken away turn orange in the picture.
+            say: pv("Take away sticks. Count what is left. 50 − 20 = 30.", { tens: "c", nums: { 50: "a", 20: "c", 30: "a" } }),
+            render: (p) => <TakeTensPlayer tens={5} take={2} {...p} />,
+          },
+        ]}
+      />
       <div className="control-row" data-readaloud-part>
         <Stepper label="Start at" value={start} min={startMin} max={startMax} step={1} onChange={setStart} tone="a" />
         <Segmented
@@ -322,7 +369,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
             { id: "less", label: "Less" },
           ]}
         />
-        <Stepper label="Tens" value={tensMove} min={0} max={tensMax} step={1} onChange={setTensMove} tone="b" />
+        <Stepper label="Tens" value={tensMove} min={0} max={tensMax} step={1} onChange={setTensMove} tone="c" />
         {!introActive && (
           <button
             type="button"
@@ -336,21 +383,16 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
       </div>
 
       <ReadAloud as="p" style={{ fontWeight: 800, fontSize: 24, margin: 0 }}>
-        {start} {dir === "more" ? "+" : "−"} {tensMove * 10} = {result}
+        {/* C3-04: the moved tens violet like the hop arrow and the Tens stepper; start and result like the chart marks. */}
+        <QA>{start}</QA> {dir === "more" ? "+" : "−"} <QC>{tensMove * 10}</QC> = <QB>{result}</QB>
       </ReadAloud>
-      <div {...lookHereSpot("u4-column")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <HundredChart
           marks={result >= 1 ? [{ n: start, tone: "a" }, { n: result, tone: "b" }] : [{ n: start, tone: "a" }]}
           hop={result >= 1 && result !== start ? { from: start, to: result } : undefined}
         />
         <ReadAloud as="p" className="muted small" style={{ margin: 0 }}>
-          10 more: go down one row. 10 less: go up one row. <span data-look-here-key>The ones stay the same.</span>
-        </ReadAloud>
-      </div>
-      <div {...lookHereSpot("u4-tens")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <BaseTenBlocks tens={5} ones={0} tenTone="a" takeTens={2} labels={{ tens: "value" }} />
-        <ReadAloud as="p" className="muted small" style={{ margin: 0 }}>
-          50 − 20: 5 sticks. <span data-look-here-key>Take away 2 sticks. 3 sticks are left.</span> 50 − 20 = 30.
+          10 more: go down one row. 10 less: go up one row. The ones stay the same.
         </ReadAloud>
       </div>
       {/* Below the picture, so students explore first, then check. */}
@@ -416,12 +458,12 @@ const tensInStep = (amount: number): NumberStep => {
   const t = amount / 10;
   return {
     kind: "number",
-    prompt: `How many tens are in ${amount}?`,
+    prompt: pv(`How many tens are in ${amount}?`),
     // Review C2-38 / E2-45: the hint names this amount, not a fixed "10, 20, 30".
-    hint: `Count by tens to ${amount}.`,
-    showMe: `Count by tens: ${countTens(t)}. That is ${tensW(t)}.`,
+    hint: pv(`Count by tens to ${amount}.`),
+    showMe: pv(`Count by tens: ${countTens(t)}. That is ${tensW(t)}.`),
     showMeHoldMs: countAlongMs(t),
-    explain: `${amount} is ${tensW(t)}.`,
+    explain: pv(`${amount} is ${tensW(t)}.`),
     answer: t,
     tone: "a",
   };
@@ -439,7 +481,8 @@ function tenMoreLessProblem(targetBucket?: string): Problem {
       story: `Start at ${n}.`,
       visual: chartVisual(n, [{ hop: { from: n, to: n + 10 } }, { hop: { from: n, to: n - 10 } }]),
       steps: [hopStep(n, 10), hopStep(n, -10)],
-      wrapUp: `${n - 10}, ${n}, ${n + 10}. Only the tens changed.`,
+      // C3-04: colored like the chart (start blue, landings orange); "tens"/"ones" plain here.
+      wrapUp: pvNums(`${n - 10}, ${n}, ${n + 10}. Only the tens changed.`, { [n]: "a", [n - 10]: "b", [n + 10]: "b" }),
     };
   }
 
@@ -455,7 +498,7 @@ function tenMoreLessProblem(targetBucket?: string): Problem {
       steps: [hopStep(n, -10), hopStep(n, 10)],
       // Past 100 (e.g. 98 → 108) "only the tens changed" isn't true, so say
       // what is: the ones stayed the same (round 3, U4 wrap-up).
-      wrapUp: `${n - 10}, ${n}, ${n + 10}. ${n + 10 >= 100 ? "The ones stayed the same." : "Only the tens changed."}`,
+      wrapUp: pvNums(`${n - 10}, ${n}, ${n + 10}. ${n + 10 >= 100 ? "The ones stayed the same." : "Only the tens changed."}`, { [n]: "a", [n - 10]: "b", [n + 10]: "b" }),
     };
   }
 
@@ -470,7 +513,7 @@ function tenMoreLessProblem(targetBucket?: string): Problem {
       story: `What is ${n} + ${add}?`,
       visual: chartVisual(n, [{ sticks: addTens }, { hop: { from: n, to: result } }]),
       steps: [tensInStep(add), hopStep(n, add)],
-      wrapUp: `${n} + ${add} = ${result}. Adding ${add} is ${tensW(addTens)} more.`,
+      wrapUp: pv(`${n} + ${add} = ${result}. Adding ${add} is ${tensW(addTens)} more.`),
     };
   }
 
@@ -490,7 +533,7 @@ function tenMoreLessProblem(targetBucket?: string): Problem {
     story: `What is ${finalN} − ${sub}?`,
     visual: chartVisual(finalN, [{ sticks: subTens }, { hop: { from: finalN, to: finalResult } }]),
     steps: [tensInStep(sub), hopStep(finalN, -sub)],
-    wrapUp: `${finalN} − ${sub} = ${finalResult}. Taking away ${sub} is ${tensW(subTens)} less.`,
+    wrapUp: pv(`${finalN} − ${sub} = ${finalResult}. Taking away ${sub} is ${tensW(subTens)} less.`),
   };
 }
 
@@ -501,8 +544,8 @@ export const tenMoreTenLess: Unit = {
   standard: "1.NBT.4–6",
   keyIdea: (
     <>
-      <p>10 more or 10 less: only the tens change. The ones stay the same.</p>
-      <p>Adding 20 is 2 tens more.</p>
+      <p>{pv("10 more or 10 less: only the tens change. The ones stay the same.")}</p>
+      <p>{pv("Adding 20 is 2 tens more.")}</p>
     </>
   ),
   Explore,

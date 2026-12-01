@@ -199,6 +199,12 @@ function clearHighlights() {
 
 // ---------- playback ----------
 let session = 0;
+// The session whose first sentence has really started (onstart). iPad Safari may
+// block speech that doesn't start from a tap without any event (2026-12-01, C2-08).
+let startedSession = -1;
+
+/** True once the current reading has really started speaking (not just queued). */
+export const speechStarted = () => state.playingId !== null && startedSession === session;
 let fallbackTimer: number | undefined;
 // Chrome drops events for utterances that get garbage-collected mid-queue.
 let liveUtterances: SpeechSynthesisUtterance[] = [];
@@ -265,6 +271,7 @@ export function play(id: string, roots: Element[]) {
 
     u.onstart = () => {
       if (my !== session) return;
+      startedSession = my;
       stopFallback();
       showChunk(chunk);
       chunkEstimate = 0;
