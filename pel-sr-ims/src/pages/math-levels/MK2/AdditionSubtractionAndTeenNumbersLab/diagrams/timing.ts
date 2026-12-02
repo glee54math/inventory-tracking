@@ -50,44 +50,69 @@ export interface WatchDemo {
   clear: () => void;
 }
 
+/** Time for a short spoken lead line ("Start at 6. Count on.") before the count starts. */
+const LEAD_SAY_MS = { slow: 3200, normal: 2600, fast: 2100 } as const;
+
 /**
  * One guided "Watch" demo in Explore: one item per second, each spoken by
  * `say` (return null for a silent beat). `seen` turns on when it ends.
+ *
+ * `lead` (optional, MK2 anim review E3-22): a line said once when the demo
+ * starts; the first counted item waits until it has had time to finish, so
+ * the next spoken number never cuts it off.
  */
-export function useWatch(items: number, say: (tick: number) => string | null): WatchDemo {
+export function useWatch(items: number, say: (tick: number) => string | null, lead?: () => string | null): WatchDemo {
   const [playing, setPlaying] = useState(false);
   const [tick, setTick] = useState(0);
   const [seen, setSeen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
+  const leadTimer = useRef<number | undefined>(undefined);
   const sayRef = useRef(say);
+  const leadRef = useRef(lead);
   useEffect(() => {
     sayRef.current = say;
+    leadRef.current = lead;
   });
-  useEffect(() => () => window.clearInterval(timer.current), []);
+  useEffect(
+    () => () => {
+      window.clearInterval(timer.current);
+      window.clearTimeout(leadTimer.current);
+    },
+    [],
+  );
 
   const clear = useCallback(() => {
     window.clearInterval(timer.current);
+    window.clearTimeout(leadTimer.current);
     setPlaying(false);
     setTick(0);
   }, []);
 
   const play = useCallback(() => {
     window.clearInterval(timer.current);
+    window.clearTimeout(leadTimer.current);
     setPlaying(true);
     setTick(0);
     let k = 0;
-    timer.current = window.setInterval(() => {
-      k += 1;
-      if (k > items) {
-        window.clearInterval(timer.current);
-        setPlaying(false);
-        setSeen(true);
-        return;
-      }
-      setTick(k);
-      const line = sayRef.current(k);
-      if (line) sayText(`mk2-watch-${k}-${Date.now()}`, line);
-    }, stepMs());
+    const count = () => {
+      timer.current = window.setInterval(() => {
+        k += 1;
+        if (k > items) {
+          window.clearInterval(timer.current);
+          setPlaying(false);
+          setSeen(true);
+          return;
+        }
+        setTick(k);
+        const line = sayRef.current(k);
+        if (line) sayText(`mk2-watch-${k}-${Date.now()}`, line);
+      }, stepMs());
+    };
+    const leadLine = leadRef.current?.();
+    if (leadLine) {
+      sayText(`mk2-watch-lead-${Date.now()}`, leadLine);
+      leadTimer.current = window.setTimeout(count, LEAD_SAY_MS[getState().speed] - stepMs());
+    } else count();
   }, [items]);
 
   return { playing, tick, seen, play, clear };

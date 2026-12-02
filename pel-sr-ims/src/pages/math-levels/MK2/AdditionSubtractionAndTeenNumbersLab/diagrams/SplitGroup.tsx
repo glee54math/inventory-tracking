@@ -18,6 +18,11 @@ export interface SplitCount {
   base?: number;
   /** How many dots get a number, one per second. */
   items: number;
+  /**
+   * Counting on (Mr. Lee 2026-12-01, MK2 anim review): the dot just before
+   * `from` shows `base` the whole time ("Start at 3"), then 4, 5 are counted.
+   */
+  markStart?: boolean;
 }
 
 export interface SplitGroupProps {
@@ -53,7 +58,11 @@ export function SplitGroup({ total, partA, toneA = "a", toneB = "b", showDivider
   const a = Math.max(0, Math.min(n, Math.round(partA)));
   const b = n - a;
   const counted = useCountAlong(!!countAlong, countAlong?.items ?? 0);
-  const label = countAlong ? { from: countAlong.from ?? 0, base: countAlong.base ?? 0, items: counted } : numbered ? { from: numbered.from ?? 0, base: numbered.base ?? 0, items: numbered.items } : null;
+  const label = countAlong
+    ? { from: countAlong.from ?? 0, base: countAlong.base ?? 0, items: counted, mark: !!countAlong.markStart }
+    : numbered
+      ? { from: numbered.from ?? 0, base: numbered.base ?? 0, items: numbered.items, mark: !!numbered.markStart }
+      : null;
 
   // With a "?" box the picture is sized by what it shows, so it can't give away the total.
   const slots = unknownB ? a + 1 : n;
@@ -88,7 +97,8 @@ export function SplitGroup({ total, partA, toneA = "a", toneB = "b", showDivider
         const inA = i < a;
         const gone = (!inA && goneB) || (inA && goneA) || i >= n - goneCount;
         const color = inA ? colorA : colorB;
-        const showLabel = !!label && i >= label.from && i < label.from + label.items;
+        const startMark = !!label && label.mark && label.from > 0 && i === label.from - 1;
+        const showLabel = (!!label && i >= label.from && i < label.from + label.items) || startMark;
         return (
           <g key={i}>
             {gone ? (
@@ -99,7 +109,7 @@ export function SplitGroup({ total, partA, toneA = "a", toneB = "b", showDivider
             {ringB && !inA && <circle cx={x} cy={y} r={R + 3} fill="none" stroke={palette.c} strokeWidth={3} />}
             {showLabel && label && (
               <text x={x} y={y + 5} textAnchor="middle" fontSize={14} fontWeight={800} fill={gone ? palette.ink : "#ffffff"}>
-                {label.base + (i - label.from) + 1}
+                {startMark ? label.base : label.base + (i - label.from) + 1}
               </text>
             )}
           </g>

@@ -6,3 +6,8 @@ export * from "./player";
 export * from "./ExploreCarousel";
 export * from "./voice";
 export * from "./watchFirst";
+export * from "./countPace";
+export * from "./Frames";
+export * from "./Join";
+export * from "./PartsPlayers";
+export * from "./BaseTenBlocks";

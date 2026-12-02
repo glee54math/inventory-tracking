@@ -20,7 +20,7 @@ export const addToResultQuestion = (): TestQuestion[] => {
     {
       visual: <SplitGroup total={total} partA={a} toneA="a" toneB="b" />,
       difficulty: "easy",
-      step: { kind: "number", prompt: `${thereAre(a, "duck", "ducks")} ${b} more ${verb(b, "duck comes", "ducks come")}. How many now?`, hint: "Count all the dots.", explain: `${a} + ${b} = ${total}.`, answer: total },
+      step: { kind: "number", prompt: `${thereAre(a, "duck", "ducks")} ${b} more ${verb(b, "duck comes", "ducks come")}. How many now?`, hint: `Start at ${a}. Count on.`, explain: `${a} + ${b} = ${total}.`, answer: total },
     },
   ];
 };
@@ -34,7 +34,7 @@ export const addToBirdsQuestion = (): TestQuestion[] => {
     {
       visual: <SplitGroup total={total} partA={a} toneA="a" toneB="b" />,
       difficulty: "medium",
-      step: { kind: "number", prompt: `${a} birds. ${b} more ${verb(b, "bird comes", "birds come")}. How many now?`, hint: "Count all the dots.", explain: `${a} + ${b} = ${total}.`, answer: total },
+      step: { kind: "number", prompt: `${a} birds. ${b} more ${verb(b, "bird comes", "birds come")}. How many now?`, hint: `Start at ${a}. Count on.`, explain: `${a} + ${b} = ${total}.`, answer: total },
     },
   ];
 };

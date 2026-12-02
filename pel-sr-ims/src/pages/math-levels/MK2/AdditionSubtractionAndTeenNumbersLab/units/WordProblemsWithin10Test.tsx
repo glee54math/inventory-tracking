@@ -20,7 +20,7 @@ export const addToResultQuestion = (): TestQuestion[] => {
     {
       visual: <SplitGroup total={total} partA={a} toneA="a" toneB="b" />,
       difficulty: "easy",
-      step: { kind: "number", prompt: `Jen has ${count(a, "sticker", "stickers")}. She gets ${b} more. How many now?`, hint: "Count all the dots.", explain: `${a} + ${b} = ${total}.`, answer: total },
+      step: { kind: "number", prompt: `Jen has ${count(a, "sticker", "stickers")}. She gets ${b} more. How many now?`, hint: `Start at ${a}. Count on.`, explain: `${a} + ${b} = ${total}.`, answer: total },
     },
   ];
 };
@@ -70,7 +70,7 @@ export const putTogetherTotalQuestion = (): TestQuestion[] => {
     {
       visual: <SplitGroup total={total} partA={a} toneA="a" toneB="b" showDivider={false} />,
       difficulty: "medium",
-      step: { kind: "number", prompt: `Ana has marbles. ${nIs(a)} blue. ${nIs(b)} orange. How many in all?`, hint: "Count both colors.", explain: `${a} + ${b} = ${total}.`, answer: total },
+      step: { kind: "number", prompt: `Ana has marbles. ${nIs(a)} blue. ${nIs(b)} orange. How many in all?`, hint: `Start at ${a}. Count on.`, explain: `${a} + ${b} = ${total}.`, answer: total },
     },
   ];
 };
@@ -157,7 +157,7 @@ export const addToBigQuestion = (): TestQuestion[] => {
     {
       visual: <SplitGroup total={total} partA={a} toneA="a" toneB="b" />,
       difficulty: "medium",
-      step: { kind: "number", prompt: `Leo has ${a} balloons. He gets ${b} more. How many now?`, hint: "Count all the dots.", explain: `${a} + ${b} = ${total}.`, answer: total },
+      step: { kind: "number", prompt: `Leo has ${a} balloons. He gets ${b} more. How many now?`, hint: `Start at ${a}. Count on.`, explain: `${a} + ${b} = ${total}.`, answer: total },
     },
   ];
 };

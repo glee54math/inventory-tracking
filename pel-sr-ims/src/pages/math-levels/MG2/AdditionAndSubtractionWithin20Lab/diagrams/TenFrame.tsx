@@ -1,31 +1,8 @@
 import { palette, diagramFont } from "../../../shared/lib/palette";
 
-/** "d" (MG2 u456 C1-09): a fourth quantity, blue (--qd in the MG2 stylesheet). */
-export type Tone = "a" | "b" | "c" | "d";
-
-export const QD = "var(--qd, #2563d9)";
-export const QD_SOFT = "var(--qd-soft, #dde8fb)";
-
-/**
- * Ten-frame look shared by every MG2 frame (TenFrame, Cells, Keep/Break):
- * a dark outline around the frame, tan edges on empty boxes, and a darker
- * edge of the same color on filled boxes. User request 2026-11-28 (MG2 CFU
- * screenshot: boxes and frame faded into the peach card). Scope: K–1 band.
- */
-export const TF = {
-  frame: "var(--tf-frame, #5c4a2c)",
-  frameW: 3,
-  cell: "var(--tf-cell, #b39a6b)",
-  cellW: 2,
-  empty: "var(--tf-empty, #fffdf8)",
-  bg: "#ffffff",
-} as const;
-export const TONE_EDGE: Record<Tone, string> = {
-  a: "var(--qa-text, #1f6b4e)",
-  b: "var(--qb-text, #9c4f12)",
-  c: "var(--qc-text, #6b3fab)",
-  d: "var(--qd-text, #1f4f9c)",
-};
+// Tone, QD, TF and TONE_EDGE moved to shared/anim/Frames.tsx (2026-12-01); re-exported here.
+export { QD, QD_SOFT, TF, TONE_EDGE, type Tone } from "../../../shared/anim/Frames";
+import { QD, TF, TONE_EDGE, type Tone } from "../../../shared/anim/Frames";
 
 const toneColor = (tone?: Tone) => (tone === "b" ? palette.b : tone === "c" ? palette.c : tone === "d" ? QD : palette.a);
 

@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { TenFrame, holdFor, useCountAlong, useWatch } from "../diagrams";
+import { TenFrame, holdFor, useCountAlong } from "../diagrams";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
+import { FillFramePlayer } from "../../../shared/anim/PartsPlayers";
 import { randInt } from "../../../shared/lib/math";
 import { choice, pointing, type Problem } from "../../../shared/engine/types";
 import { Stepper } from "../../../shared/engine/controls";
@@ -8,39 +10,64 @@ import { makingTenTest } from "./MakingTenTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
 import { lookHereSpot } from "../../../shared/lib/lookHere";
-import { HeldControls, WatchButton, useCheckRound } from "./ExploreParts";
+import { HeldControls, useCheckRound } from "./ExploreParts";
 import { countList } from "./words";
+import { Toned, seqTones } from "../../../shared/components/colorWords";
+
+/** Color-matched words (Mr. Lee 2026-12-01): the start number in its dots' color (a), the partner in the added dots' color (b). Not in the Test. */
+/**
+ * Counting on to 10 ends on "10", so 10 is the likeliest wrong answer: Practice names it
+ * with the Check's own words (MK2 anim review C2-01).
+ */
+const countOnMiss = (start: number) => (v: number) => (v === 10 ? "Stop at 10. How many numbers did you say?" : v === start ? `${start} is the start. Count on to 10.` : null);
+
+const ab = (text: string, a: number, b?: number) => seqTones(text, b === undefined ? [[a, "a"]] : [[a, "a"], [b, "b"]]);
+
+/**
+ * Count on to 10 (Mr. Lee 2026-12-01, MK2 anim review: this unit counts on,
+ * in Explore, the Check, Practice and the Key Idea): "Start at 6. Count on:
+ * 7, 8, 9, 10. That is 4 more." The count ends by saying the answer, so the
+ * last number heard is the one asked for. The start is in its dots' color,
+ * the answer in the added dots' color; the counted numbers stay plain.
+ */
+const countOnLine = (lead: string, start: number, partner: number) => (
+  <>
+    {lead}start at <Toned tone="a">{start}</Toned>. Count on: {countList(start + 1, 10)}. That is <Toned tone="b">{partner}</Toned> more.
+  </>
+);
 
 // ============================================================================
 // CHECK FOR UNDERSTANDING: gates Practice, and comes back every 20 solves
 // ============================================================================
 // Kindergarten-sized, one question at a time (shared/components/KCheck.tsx).
-// Ideas checked: what makes 10 fills the empty boxes; a pair must really fill
-// every box. A re-check uses the second fixed set of numbers.
+// Ideas checked: what makes 10 fills the empty boxes (found by counting on to
+// 10); a pair must really fill every box. A re-check uses the second fixed
+// set of numbers.
 
 const LOOK = {
-  fill: { target: "u4-fill", label: "Explore: the boxes", say: "Look here. Count the empty boxes." },
+  fill: { target: "u4-fill", label: "Explore: count on to 10", say: "Look here. Count on to 10." },
   full: { target: "u4-full", label: "Explore: every box", say: "Look here. 10 fills every box." },
 };
 
-/** The boxes fill in one per second, each numbered from 1. */
+/** The boxes fill in one per second, counted on from the start: the start's last dot shows its number, then 7, 8 … 10. */
 function FillAlong({ start, active = true }: { start: number; active?: boolean }) {
   const partner = 10 - start;
   const shown = useCountAlong(active, partner);
-  return <TenFrame filled={start} tone="a" fillB={shown} fillBTone="b" numberFrom={start} numberCount={shown} />;
+  return <TenFrame filled={start} tone="a" fillB={shown} fillBTone="b" numberFrom={start} numberCount={shown} numberBase={start} markStart />;
 }
 
 const partnerQuestion = (n: number, start: number, done: () => void) => (
   <TypeCheck
     key={`${n}-${start}`}
     n={n}
-    prompt={`${start} and how many make 10?`}
+    prompt={ab(`${start} and how many make 10?`, start)}
     answer={10 - start}
     tone="b"
     picture={(m) => (m === "show" ? <FillAlong start={start} /> : <TenFrame filled={start} tone="a" fillB={m === "done" ? 10 - start : 0} fillBTone="b" ringEmpty={m === "wrong"} />)}
-    nudge="Count the empty boxes."
-    showText={`Watch: the empty boxes fill in. ${start} and ${10 - start} make 10.`}
-    praise={`Yes! ${start} and ${10 - start} make 10.`}
+    nudge={ab(`Start at ${start}. Count on to 10.`, start)}
+    why={{ 10: "Stop at 10. How many numbers did you say?", [start]: ab(`${start} is the start. Count on to 10.`, start) }}
+    showText={countOnLine("Watch: ", start, 10 - start)}
+    praise={ab(`Yes! ${start} and ${10 - start} make 10.`, start, 10 - start)}
     look={LOOK.fill}
     onComplete={done}
   />
@@ -61,8 +88,8 @@ const SETS = [
 /** The show-it line, praise and answer for "Do x and y make 10?". */
 const pairLines = (x: number, y: number) =>
   x + y === 10
-    ? { answer: "yes", showText: `Look: every box is full. ${x} and ${y} make 10.`, praise: `Yes! Every box is full. ${x} and ${y} make 10.` }
-    : { answer: "no", showText: `Look: one box is still empty. ${x} and ${y} make ${x + y}.`, praise: `Right! One box is empty. ${x} and ${y} make ${x + y}.` };
+    ? { answer: "yes", showText: ab(`Look: every box is full. ${x} and ${y} make 10.`, x, y), praise: ab(`Yes! Every box is full. ${x} and ${y} make 10.`, x, y) }
+    : { answer: "no", showText: ab(`Look: one box is still empty. ${x} and ${y} make ${x + y}.`, x, y), praise: ab(`Right! One box is empty. ${x} and ${y} make ${x + y}.`, x, y) };
 
 function MakingTenCheckForUnderstanding({ onComplete }: { onComplete?: () => void }) {
   const { round, finish } = useCheckRound("makingTen", onComplete);
@@ -82,7 +109,7 @@ function MakingTenCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
         (done) => (
           <PickCheck
             n={4}
-            prompt={`Do ${p} and ${q} make 10?`}
+            prompt={ab(`Do ${p} and ${q} make 10?`, p, q)}
             picture={<TenFrame filled={p} tone="a" fillB={q} fillBTone="b" />}
             showPicture={<TenFrame filled={p} tone="a" fillB={q} fillBTone="b" ringEmpty />}
             showText={main.showText}
@@ -92,7 +119,7 @@ function MakingTenCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
             praise={main.praise}
             look={LOOK.full}
             twin={{
-              prompt: `Do ${tp} and ${tq} make 10?`,
+              prompt: ab(`Do ${tp} and ${tq} make 10?`, tp, tq),
               picture: <TenFrame filled={tp} tone="a" fillB={tq} fillBTone="b" />,
               showPicture: <TenFrame filled={tp} tone="a" fillB={tq} fillBTone="b" ringEmpty />,
               options: yesNo,
@@ -113,21 +140,41 @@ function MakingTenCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
 // EXPLORE
 // ============================================================================
 
+/**
+ * Watch it happen (Mr. Lee 2026-12-01, Explore animation plan Step 3):
+ * counters fly from a pile into the empty boxes, one a second, counted on
+ * ("Start at 5. Count on: 6, 7 … 10"), then "That is 5 more. 5 and 5 make 10." Starts 5, 9 and 1: not a Check start (6, 7, 2 / 3, 8, 4)
+ * or answer (4, 3, 8 / 7, 2, 6), so "Look here" never shows a Check answer.
+ */
+function WatchCarousel() {
+  return (
+    <ExploreCarousel
+      label="Start at"
+      examples={[
+        { id: "5", label: "5", spot: "u4-fill", say: ab("5 and 5 make 10.", 5, 5), render: (p) => <FillFramePlayer start={5} {...p} /> },
+        { id: "9", label: "9", say: ab("9 and 1 make 10.", 9, 1), render: (p) => <FillFramePlayer start={9} {...p} /> },
+        { id: "1", label: "1", say: ab("1 and 9 make 10.", 1, 9), render: (p) => <FillFramePlayer start={1} {...p} /> },
+      ]}
+    />
+  );
+}
+
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
   const [n, setN] = useState(1);
   const [revealed, setRevealed] = useState(false);
   const partner = 10 - n;
-  const demo = useWatch(partner, (t) => String(t));
-  const running = demo.playing || demo.tick > 0;
-  const filledB = running ? demo.tick : revealed ? partner : 0;
+  const filledB = revealed ? partner : 0;
   const showing = filledB === partner;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <WatchCarousel />
+      <ReadAloud as="p" style={{ margin: 0, fontWeight: 700 }}>
+        Now you try.
+      </ReadAloud>
       <div className="control-row" data-readaloud-part>
-        <WatchButton demo={demo} />
         {!introActive && (
           <button
             type="button"
@@ -140,7 +187,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         )}
       </div>
 
-      <HeldControls held={demo.playing}>
+      <HeldControls held={false}>
         <Stepper
           label="Number"
           value={n}
@@ -148,7 +195,6 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           max={9}
           step={1}
           onChange={(v) => {
-            demo.clear();
             setN(v);
             setRevealed(false);
           }}
@@ -156,33 +202,26 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         />
       </HeldControls>
 
-      <div {...lookHereSpot("u4-fill")} style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "flex-start" }}>
-        <TenFrame filled={n} tone="a" fillB={filledB} fillBTone="b" numberFrom={n} numberCount={running ? demo.tick : 0} />
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "flex-start" }}>
+        <TenFrame filled={n} tone="a" fillB={filledB} fillBTone="b" />
         <button
           className="btn primary"
           style={{ width: "fit-content" }}
-          disabled={demo.playing}
           onClick={() => {
-            demo.clear();
             setRevealed(!showing);
           }}
         >
           {showing ? "Hide" : "Show me"}
         </button>
         <ReadAloud as="p" className="feedback good" style={{ minHeight: 24, margin: 0 }}>
-          <span data-look-here-key>{showing ? `${n} and ${partner} make 10.` : "How many empty boxes?"}</span>
+          <span data-look-here-key>{showing ? ab(`${n} and ${partner} make 10.`, n, partner) : ab(`Start at ${n}. Count on to 10. How many more?`, n)}</span>
         </ReadAloud>
       </div>
       <ReadAloud as="p" {...lookHereSpot("u4-full")}>
         <span data-look-here-key>10 fills every box.</span>
       </ReadAloud>
-      {/* The Check waits until the demo has played once. */}
-      {introActive && !demo.seen && (
-        <ReadAloud as="p" className="muted small">
-          Tap Watch first.
-        </ReadAloud>
-      )}
-      {((introActive && demo.seen) || showCheck) && <MakingTenCheckForUnderstanding onComplete={onIntroDone} />}
+      {/* The Check waits on a first visit until the carousel's first example has played ("Watch first", shared). */}
+      {(introActive || showCheck) && <MakingTenCheckForUnderstanding onComplete={onIntroDone} />}
     </div>
   );
 }
@@ -220,20 +259,21 @@ function makingTenProblem(targetBucket?: string): Problem {
         {
           kind: "number",
           tone: "b",
-          prompt: `${n} and how many make 10?`,
-          hint: "Count the empty boxes.",
-          showMe: `The empty boxes fill in: ${countList(1, partner)}.`,
+          prompt: ab(`${n} and how many make 10?`, n),
+          hint: ab(`Start at ${n}. Count on to 10.`, n),
+          diagnose: countOnMiss(n),
+          showMe: countOnLine("Watch: ", n, partner),
           showMeHoldMs: holdFor(partner),
-          explain: `${n} and ${partner} make 10.`,
+          explain: ab(`${n} and ${partner} make 10.`, n, partner),
           answer: partner,
         },
         choice(
-          { prompt: `Now ${m}. Which one makes 10?`, hint: "Count the empty boxes.", showMe: `${m} and ${mPartner} fill every box.`, showMeHoldMs: holdFor(mPartner), explain: `${m} + ${mPartner} = 10.` },
+          { prompt: ab(`Now ${m}. Which one makes 10?`, m), hint: ab(`Start at ${m}. Count on to 10.`, m), showMe: ab(`${m} and ${mPartner} fill every box.`, m, mPartner), showMeHoldMs: holdFor(mPartner), explain: ab(`${m} + ${mPartner} = 10.`, m, mPartner) },
           `${m} + ${mPartner} = 10`,
           [`${m} + ${wrong} = 10`] // misconception: off by one when counting the empty boxes
         ),
       ],
-      wrapUp: `${n} and ${partner} make 10. ${m} and ${mPartner} make 10.`,
+      wrapUp: seqTones(`${n} and ${partner} make 10. ${m} and ${mPartner} make 10.`, [[n, "a"], [partner, "b"], [m, "a"], [mPartner, "b"]]),
     };
   }
 
@@ -249,7 +289,7 @@ function makingTenProblem(targetBucket?: string): Problem {
   return {
     title: "Do they make 10?",
     bucket,
-    story: `${p} and ${shown}.`,
+    story: ab(`${p} and ${shown}.`, p, shown),
     visual: (done, help) => {
       const at = help?.showMe ? help.step : done;
       if (at === 0) {
@@ -263,10 +303,14 @@ function makingTenProblem(targetBucket?: string): Problem {
     steps: [
       choice(
         {
-          prompt: `Do ${p} and ${shown} make 10?`,
-          hint: `Count the empty boxes. Is it ${shown}?`,
-          showMe: isTrue ? `${p} and ${shown} fill every box.` : shown < actual ? "One box is still empty." : "One dot does not fit.",
-          explain: `${p} and ${shown} make ${p + shown}.`,
+          prompt: ab(`Do ${p} and ${shown} make 10?`, p, shown),
+          hint: (
+            <>
+              Start at <Toned tone="a">{p}</Toned>. Count on to 10. Is it <Toned tone="b">{shown}</Toned> more?
+            </>
+          ),
+          showMe: isTrue ? ab(`${p} and ${shown} fill every box.`, p, shown) : shown < actual ? "One box is still empty." : "One dot does not fit.",
+          explain: ab(`${p} and ${shown} make ${p + shown}.`, p, shown),
         },
         isTrue ? "Yes" : "No",
         [isTrue ? "No" : "Yes"]
@@ -274,15 +318,16 @@ function makingTenProblem(targetBucket?: string): Problem {
       {
         kind: "number",
         tone: "b",
-        prompt: `Now ${m}. ${m} and how many make 10?`,
-        hint: "Count the empty boxes.",
-        showMe: `The empty boxes fill in: ${countList(1, mPartner)}.`,
+        prompt: seqTones(`Now ${m}. ${m} and how many make 10?`, [[m, "a"]]),
+        hint: ab(`Start at ${m}. Count on to 10.`, m),
+        diagnose: countOnMiss(m),
+        showMe: countOnLine("Watch: ", m, mPartner),
         showMeHoldMs: holdFor(mPartner),
-        explain: `${m} and ${mPartner} make 10.`,
+        explain: ab(`${m} and ${mPartner} make 10.`, m, mPartner),
         answer: mPartner,
       },
     ],
-    wrapUp: `${m} and ${mPartner} make 10.`,
+    wrapUp: ab(`${m} and ${mPartner} make 10.`, m, mPartner),
   };
 }
 
@@ -291,7 +336,13 @@ export const makingTen: Unit = {
   title: "Make 10",
   goal: "Find what makes 10.",
   standard: "K.OA.4",
-  keyIdea: <p>Fill the empty boxes to make 10.</p>,
+  // A real example, not a rule with a hidden question (MK2 anim E2-15).
+  keyIdea: (
+    <p>
+      Start at <Toned tone="a">5</Toned>. Count on to 10: 6, 7, 8, 9, 10. <Toned tone="a">5</Toned> and <Toned tone="b">5</Toned> make 10. That is{" "}
+      <Toned tone="b">5</Toned> more.
+    </p>
+  ),
   Explore,
   requiresIntro: true,
   // The pairs that make 10 are a small fixed set to know by heart, so the

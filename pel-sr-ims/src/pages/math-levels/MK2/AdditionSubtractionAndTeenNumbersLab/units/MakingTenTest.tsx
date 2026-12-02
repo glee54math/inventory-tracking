@@ -14,7 +14,7 @@ const typed = (n: number, difficulty: TestQuestion["difficulty"], picture: boole
     {
       visual: picture ? <TenFrame filled={n} tone="a" /> : null,
       difficulty,
-      step: { kind: "number", tone: "b", prompt: `${n} and how many make 10?`, hint: "Count the empty boxes.", explain: `${n} and ${partner} make 10.`, answer: partner },
+      step: { kind: "number", tone: "b", prompt: `${n} and how many make 10?`, hint: "Count on to 10.", explain: `${n} and ${partner} make 10.`, answer: partner },
     },
   ];
 };
@@ -57,7 +57,7 @@ export const doublingDistractorQuestion = (): TestQuestion[] => {
       visual: <TenFrame filled={n} tone="a" />,
       difficulty: "medium",
       step: choice(
-        { prompt: `${n} and how many make 10?`, hint: "Count the empty boxes.", explain: `${n} and ${partner} make 10.` },
+        { prompt: `${n} and how many make 10?`, hint: "Count on to 10.", explain: `${n} and ${partner} make 10.` },
         String(partner),
         [String(doubled)] // misconception: doubling the number
       ),
@@ -75,7 +75,7 @@ export const makeTenSentenceQuestion = (): TestQuestion[] => {
       visual: <TenFrame filled={n} tone="a" />,
       difficulty: "medium",
       step: choice(
-        { prompt: "Which one makes 10?", hint: "Count the empty boxes.", explain: `${n} + ${partner} = 10.` },
+        { prompt: "Which one makes 10?", hint: "Count on to 10.", explain: `${n} + ${partner} = 10.` },
         `${n} + ${partner} = 10`,
         [`${n} + ${wrong} = 10`] // misconception: off by one when counting the empty boxes
       ),
@@ -103,7 +103,7 @@ export const makeTenRecordQuestion = (): TestQuestion[] => {
     {
       visual: <TenFrame filled={n} tone="a" />,
       difficulty: "medium",
-      step: { kind: "number", tone: "b", prompt: `${n} + ☐ = 10. What goes in the box?`, hint: "Count the empty boxes.", explain: `${n} + ${partner} = 10.`, answer: partner },
+      step: { kind: "number", tone: "b", prompt: `${n} + ☐ = 10. What goes in the box?`, hint: "Count on to 10.", explain: `${n} + ${partner} = 10.`, answer: partner },
     },
   ];
 };

@@ -1,16 +1,32 @@
 import { useState } from "react";
-import { CompareRows, ObjectGroup, SplitGroup, holdFor, useWatch } from "../diagrams";
+import { CompareRows, CompareStepPlayer, JoinStoryPlayer, ObjectGroup, SplitGroup, compareExtrasStep, holdFor, useCountAlong } from "../diagrams";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
+import { TakeOutPlayer } from "../../../shared/anim/PartsPlayers";
 import { randInt } from "../../../shared/lib/math";
 import { choice, pointing, type Problem } from "../../../shared/engine/types";
 import { Segmented, Stepper } from "../../../shared/engine/controls";
 import type { Unit } from "../../../shared/units/types";
 import { wordProblemsWithin10Test } from "./WordProblemsWithin10Test";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
-import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
-import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
-import { HeldControls, WatchButton } from "./ExploreParts";
+import { CheckSequence, PickCheck, TypeCheck, type CheckMode, type TypeStep } from "../../../shared/components/KCheck";
+import { HeldControls } from "./ExploreParts";
 import { afterTry, colorNames, joinPicture, takePicture } from "./labHelp";
 import { ITEM_WORDS, count, countList, nIs, plusTrap, type ItemWord } from "./words";
+import { Toned, seqTones, wordTones, type WordTone } from "../../../shared/components/colorWords";
+
+/**
+ * Color-matched words (Mr. Lee 2026-12-01, MK2 anim review C1-08: colored
+ * everywhere outside the Test, not just the name buttons): numbers in each
+ * group's dot color (what was there / blue in a, what came, went or is orange
+ * in b), and in "who has more" stories each child's name and number in their
+ * row's color. Counted lists stay plain.
+ */
+const J = (text: string, a: number, b: number) => seqTones(text, [[a, "a"], [b, "b"]]);
+/** Like J, plus the total in violet, as the moving pictures color it (anim2 C2-04). */
+const JT = (text: string, a: number, b: number) => seqTones(text, [[a, "a"], [b, "b"], [a + b, "c"]]);
+const T = (text: string, total: number, take: number, left: number) => seqTones(text, [[total, "a"], [take, "b"], [left, "a"]]);
+const A = (text: string, a: number) => seqTones(text, [[a, "a"]]);
+const W = (text: string, tones: Record<string, WordTone>) => wordTones(text, tones);
 
 // ============================================================================
 // CHECK FOR UNDERSTANDING: gates Practice
@@ -20,10 +36,56 @@ import { ITEM_WORDS, count, countList, nIs, plusTrap, type ItemWord } from "./wo
 // together (put together); who has more, with the rows lined up.
 
 const LOOK = {
-  addTo: { target: "u2-addto", label: "Explore: more come", say: "Look here. Count them all." },
+  // "More come" counts on, like Unit 1 (Mr. Lee 2026-12-01, MK2 anim C2-08 / E2-17).
+  addTo: { target: "u2-addto", label: "Explore: more come", say: "Look here. Start at the blue dots. Count on." },
   takeFrom: { target: "u2-takefrom", label: "Explore: some go away", say: "Look here. Count the dots left." },
-  together: { target: "u2-together", label: "Explore: two colors", say: "Look here. Count both colors." },
+  // Two colors counts on too (Mr. Lee 2026-12-02, MK2 anim2 C1-01).
+  together: { target: "u2-together", label: "Explore: two colors", say: "Look here. Start at the blue dots. Count on." },
   compare: { target: "u2-compare", label: "Explore: who has more", say: "Look here. Line them up." },
+  // Check 4's "how many more" step (Mr. Lee 2026-12-02): the same example, played from the ring.
+  extras: { target: "u2-extras", label: "Explore: count the extras", say: "Look here. Count the extras." },
+};
+
+// Explore's "Who has more?" example (Zoe 7, Ben 4: 3 extras, not a Check answer).
+const ZOE = 7;
+const BEN = 4;
+
+/**
+ * Two lined-up rows with the top row's extras: ringed after a miss, counted
+ * 1, 2 on "show it" (one a second), numbered once answered. For the Check's
+ * "how many more" step (Mr. Lee 2026-12-02).
+ */
+function ExtrasRows({ top, bottom, mode }: { top: number; bottom: number; mode: CheckMode }) {
+  const extras = top - bottom;
+  const counted = useCountAlong(mode === "show", extras);
+  const labels = mode === "show" ? counted : mode === "done" ? extras : 0;
+  return (
+    <div style={{ display: "grid", gap: 6 }}>
+      <ObjectGroup count={top} arrangement="line" tone="a" alignLeft ringFrom={mode === "ask" ? undefined : bottom} labelFrom={bottom} labelCount={labels} />
+      <ObjectGroup count={bottom} arrangement="line" tone="b" alignLeft />
+    </div>
+  );
+}
+
+/** "How many more?" after the right pick (finish the problem, Mr. Lee 2026-12-02; 1.OA.1 as a K stretch, answered by counting the extras). */
+const howManyMore = (more: string, less: string, top: number, bottom: number): TypeStep => {
+  const names: Record<string, WordTone> = { [more]: "a", [less]: "b" };
+  const extras = top - bottom;
+  return {
+    prompt: W(`${more} has how many more than ${less}?`, names),
+    answer: extras,
+    tone: "a",
+    picture: (m) => <ExtrasRows key={m} top={top} bottom={bottom} mode={m} />,
+    nudge: "Look at the extras. Count them.",
+    why: {
+      [top]: W(`That is all of ${more}'s row. Count just the extras.`, names),
+      [bottom]: W(`That is ${less}'s row. Count ${more}'s extras.`, names),
+      [top + bottom]: "Don't add. Count the extras.",
+    },
+    showText: `Count the extras: ${countList(1, extras)}.`,
+    praise: W(`Yes! ${more} has ${extras} more.`, names),
+    look: LOOK.extras,
+  };
 };
 
 const twoRows = (top: number, bottom: number, ring?: number) => (
@@ -41,13 +103,17 @@ function WordProblemsCheckForUnderstanding({ onComplete }: { onComplete?: () => 
         (done) => (
           <TypeCheck
             n={1}
-            prompt="Jen has 3 stickers. She gets 2 more. How many now?"
+            prompt={J("Jen has 3 stickers. She gets 2 more. How many now?", 3, 2)}
             answer={5}
             tone="a"
-            picture={(m) => <SplitGroup total={5} partA={3} toneA="a" toneB="b" countAlong={m === "show" ? { items: 5 } : undefined} />}
-            nudge="Blue is what she had. Orange is new. Count them all."
-            showText="Watch and listen: 1, 2, 3, 4, 5."
-            praise="Yes! 3 + 2 = 5 stickers."
+            picture={(m) => <SplitGroup total={5} partA={3} toneA="a" toneB="b" countAlong={m === "show" ? { from: 3, base: 3, items: 2, markStart: true } : undefined} />}
+            nudge={W("Start at the 3 blue dots. Count on.", { blue: "a", 3: "a" })}
+            why={{
+              3: J("That is what she had. Count on 2 more.", 3, 2),
+              2: J("Those are the new ones. Start at 3. Count on.", 3, 2),
+            }}
+            showText={J("Watch and listen: start at 3. Count on: 4, 5.", 3, 2)}
+            praise={J("Yes! 3 + 2 = 5 stickers.", 3, 2)}
             look={LOOK.addTo}
             onComplete={done}
           />
@@ -55,7 +121,7 @@ function WordProblemsCheckForUnderstanding({ onComplete }: { onComplete?: () => 
         (done) => (
           <TypeCheck
             n={2}
-            prompt="Sam has 6 crackers. He eats 2. How many are left?"
+            prompt={T("Sam has 6 crackers. He eats 2. How many are left?", 6, 2, 4)}
             answer={4}
             tone="a"
             picture={(m) =>
@@ -66,9 +132,13 @@ function WordProblemsCheckForUnderstanding({ onComplete }: { onComplete?: () => 
               )
             }
             nudge="The faded dots went away. Count the dots left."
-            why={{ 8: "He eats some. That leaves fewer.", 6: "He eats 2. Those are gone." }}
-            showText="Watch: 2 are gone. The dots left are 1, 2, 3, 4."
-            praise="Yes! 6 − 2 = 4 crackers."
+            why={{ 8: "He eats some. That leaves fewer.", 6: T("He eats 2. Those are gone.", 6, 2, 4) }}
+            showText={
+              <>
+                Watch: {T("2 are gone.", 6, 2, 4)} The dots left are 1, 2, 3, 4.
+              </>
+            }
+            praise={T("Yes! 6 − 2 = 4 crackers.", 6, 2, 4)}
             look={LOOK.takeFrom}
             onComplete={done}
           />
@@ -76,14 +146,19 @@ function WordProblemsCheckForUnderstanding({ onComplete }: { onComplete?: () => 
         (done) => (
           <TypeCheck
             n={3}
-            prompt="A jar has marbles. 4 are orange. 3 are blue. How many in all?"
+            // Counts on from the blue (Mr. Lee 2026-12-02, anim2 C1-01): blue is
+            // what you start with everywhere in MK2, so the 4 are blue now.
+            prompt={J("A jar has marbles. 4 are blue. 3 are orange. How many in all?", 4, 3)}
             answer={7}
             tone="a"
-            picture={(m) => <SplitGroup total={7} partA={4} toneA="b" toneB="a" showDivider={false} countAlong={m === "show" ? { items: 7 } : undefined} />}
-            nudge="Count all the marbles, both colors."
-            why={{ 4: "That is one color. Count both colors.", 3: "That is one color. Count both colors." }}
-            showText="Watch and listen: 1, 2, 3, 4, 5, 6, 7."
-            praise="Yes! 4 + 3 = 7 marbles."
+            picture={(m) => <SplitGroup total={7} partA={4} toneA="a" toneB="b" showDivider={false} countAlong={m === "show" ? { from: 4, base: 4, items: 3, markStart: true } : undefined} />}
+            nudge={W("Start at the 4 blue marbles. Count on.", { blue: "a", 4: "a" })}
+            why={{
+              4: J("That is the blue. Start at 4. Count on.", 4, 3),
+              3: J("That is the orange. Start at 4. Count on.", 4, 3),
+            }}
+            showText={J("Watch and listen: start at 4. Count on: 5, 6, 7.", 4, 3)}
+            praise={J("Yes! 4 + 3 = 7 marbles.", 4, 3)}
             look={LOOK.together}
             onComplete={done}
           />
@@ -91,30 +166,34 @@ function WordProblemsCheckForUnderstanding({ onComplete }: { onComplete?: () => 
         (done) => (
           <PickCheck
             n={4}
-            prompt="Mia has 5 apples. Theo has 3 apples. Who has more?"
+            prompt={W("Mia has 5 apples. Theo has 3 apples. Who has more?", { Mia: "a", 5: "a", Theo: "b", 3: "b" })}
             picture={twoRows(5, 3)}
             showPicture={twoRows(5, 3, 3)}
-            showText="Look: line them up. Mia's row has extras. Mia has more."
+            showText={W("Look: line them up. Mia's row has extras. Mia has more.", { Mia: "a" })}
             options={[
               { id: "mia", label: <span style={{ color: "var(--qa)", fontWeight: 800 }}>Mia</span> },
               { id: "theo", label: <span style={{ color: "var(--qb)", fontWeight: 800 }}>Theo</span> },
             ]}
             answer="mia"
             why={{ theo: "Line them up. Whose row is longer?" }}
-            praise="Yes! Mia has more apples."
+            praise={W("Yes! Mia has more apples.", { Mia: "a" })}
             look={LOOK.compare}
+            // Finish the problem (Mr. Lee 2026-12-02): then how many more, on the right.
+            then={[howManyMore("Mia", "Theo", 5, 3)]}
             twin={{
-              prompt: "Ana has 6. Leo has 2. Who has more?",
-              picture: twoRows(6, 2),
-              showPicture: twoRows(6, 2, 2),
+              // 8 and 2 (was 6 and 2): its 4 extras matched Check 2's answer 4.
+              prompt: W("Ana has 8. Leo has 2. Who has more?", { Ana: "a", 8: "a", Leo: "b", 2: "b" }),
+              picture: twoRows(8, 2),
+              showPicture: twoRows(8, 2, 2),
+              then: [howManyMore("Ana", "Leo", 8, 2)],
               options: [
                 { id: "ana", label: <span style={{ color: "var(--qa)", fontWeight: 800 }}>Ana</span> },
                 { id: "leo", label: <span style={{ color: "var(--qb)", fontWeight: 800 }}>Leo</span> },
               ],
               answer: "ana",
               why: { leo: "Line them up. Whose row is longer?" },
-              showText: "Look: line them up. Ana's row has extras. Ana has more.",
-              praise: "Yes! Ana has more.",
+              showText: W("Look: line them up. Ana's row has extras. Ana has more.", { Ana: "a" }),
+              praise: W("Yes! Ana has more.", { Ana: "a" }),
             }}
             onComplete={done}
           />
@@ -130,12 +209,61 @@ function WordProblemsCheckForUnderstanding({ onComplete }: { onComplete?: () => 
 
 type Scenario = "addTo" | "takeFrom" | "together" | "missingPart" | "compare";
 
-const SPOT_MODE: Record<string, Scenario> = {
-  "u2-addto": "addTo",
-  "u2-takefrom": "takeFrom",
-  "u2-together": "together",
-  "u2-compare": "compare",
-};
+// "More come", "Some go", "Two colors" and "Who has more?" are moving examples in
+// the carousel; their Look-here spots live there.
+
+/**
+ * Watch it happen (Mr. Lee 2026-12-02, the approved MK2 mockup in
+ * _planning/reviews/AllLabs_ExploreAnimations/mockups/mk2/): more come
+ * (6 birds, 2 more come, start at 6, count on, "6 + 2 = 8"), some go (9 dots,
+ * 3 fly out, the dots left are counted, "9 − 3 = 6"), two colors (6 blue
+ * and 3 orange together; start at 6, count on: Mr. Lee 2026-12-02, anim2
+ * C1-01) and who has more (Ben's row starts spread out and lines up, the rows
+ * pair up, the extras are ringed and counted: "Zoe has 3 more."). Not the
+ * Check's answers (5, 4, 7, Mia 2, Ana 6).
+ */
+function WatchCarousel() {
+  return (
+    <ExploreCarousel
+      label="Watch"
+      examples={[
+        {
+          id: "addto",
+          label: "More come",
+          spot: "u2-addto",
+          // A Look-here play starts at "2 more come." (anim2 E1-03), so the count has a
+          // reason, and reaches "Start at 6. Count on." within about 5 s.
+          lookFrom: 2,
+          say: JT("6 birds. 2 more come. Start at 6. Count on. 6 + 2 = 8.", 6, 2),
+          render: (p) => <JoinStoryPlayer a={6} b={2} noun="birds" {...p} />,
+        },
+        {
+          id: "takefrom",
+          label: "Some go",
+          spot: "u2-takefrom",
+          say: T("9 dots. Take away 3. 9 − 3 = 6. 6 are left.", 9, 3, 6),
+          render: (p) => <TakeOutPlayer total={9} take={3} {...p} />,
+        },
+        {
+          id: "together",
+          label: "Two colors",
+          spot: "u2-together",
+          say: JT("6 are blue. 3 are orange. Start at 6. Count on. 6 + 3 = 9.", 6, 3),
+          render: (p) => <JoinStoryPlayer a={6} b={3} together {...p} />,
+        },
+        {
+          id: "compare",
+          label: "Who has more?",
+          spot: "u2-compare",
+          // Check 4's "how many more" step starts at the ringed extras (about 5 s to the count).
+          moreSpots: [{ spot: "u2-extras", lookFrom: compareExtrasStep(ZOE, BEN) }],
+          say: W(`Line them up. Zoe has more. Count the extras. Zoe has ${ZOE - BEN} more.`, { Zoe: "a", [ZOE - BEN]: "a" }),
+          render: (p) => <CompareStepPlayer nameA="Zoe" countA={ZOE} nameB="Ben" countB={BEN} {...p} />,
+        },
+      ]}
+    />
+  );
+}
 
 /** The range of the second number, given the first. */
 const secondRange = (s: Scenario, a: number): [number, number] => {
@@ -154,44 +282,33 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const [b, setB] = useState(3);
 
   const left = a - b;
-  const lineUp = Math.min(a, b);
-  const items = scenario === "addTo" || scenario === "together" ? a + b : scenario === "takeFrom" ? b + left : scenario === "missingPart" ? left : lineUp + 1;
-  const demo = useWatch(items, (t) => {
-    if (scenario === "takeFrom") return t <= b ? (t === 1 ? "Take away." : null) : String(t - b);
-    if (scenario === "compare") return t <= lineUp ? String(t) : a === b ? "They have the same number." : "Look at the extras.";
-    return String(t);
-  });
 
   const switchTo = (s: Scenario) => {
-    demo.clear();
     setScenario(s);
     setA(6);
     setB(3);
   };
-  useLookHereRequest((id) => {
-    const s = SPOT_MODE[id];
-    if (s && s !== scenario) switchTo(s);
-  });
 
   const changeA = (v: number) => {
-    demo.clear();
     setA(v);
     const [lo, hi] = secondRange(scenario, v);
     setB((old) => Math.max(lo, Math.min(hi, old)));
   };
   const changeB = (v: number) => {
-    demo.clear();
     setB(v);
   };
 
   const [minA, maxA] = firstRange(scenario);
   const [minB, maxB] = secondRange(scenario, a);
-  const running = demo.playing || demo.tick > 0;
   const firstLabel = scenario === "compare" ? "Zoe" : scenario === "takeFrom" ? "Start" : scenario === "missingPart" ? "In all" : "First";
   const secondLabel = scenario === "compare" ? "Ben" : scenario === "takeFrom" ? "Take away" : scenario === "missingPart" ? "Blue" : "Second";
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <WatchCarousel />
+      <ReadAloud as="p" style={{ margin: 0, fontWeight: 700 }}>
+        Now you try.
+      </ReadAloud>
       <div className="control-row" data-readaloud-part>
         <Segmented
           label="Pick one"
@@ -217,65 +334,63 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         )}
       </div>
 
-      <WatchButton demo={demo} />
-
-      <HeldControls held={demo.playing}>
+      <HeldControls held={false}>
         <Stepper label={firstLabel} value={a} min={minA} max={maxA} step={1} onChange={changeA} tone={scenario === "missingPart" ? "c" : "a"} />
         <Stepper label={secondLabel} value={b} min={minB} max={maxB} step={1} onChange={changeB} tone={scenario === "missingPart" ? "a" : "b"} />
       </HeldControls>
 
       {scenario === "addTo" && (
-        <div {...lookHereSpot("u2-addto")}>
-          <ReadAloud as="p">Jen has {count(a, "sticker", "stickers")}. She gets {b} more.</ReadAloud>
-          <SplitGroup total={a + b} partA={a} toneA="a" toneB="b" numbered={{ items: demo.tick }} />
+        <div>
+          <ReadAloud as="p">{J(`Jen has ${count(a, "sticker", "stickers")}. She gets ${b} more.`, a, b)}</ReadAloud>
+          <SplitGroup total={a + b} partA={a} toneA="a" toneB="b" numbered={{ from: a, base: a, items: b, markStart: true }} />
           <ReadAloud as="p" className="feedback good">
-            <span data-look-here-key>Now she has {a + b}. {a} + {b} = {a + b}.</span>
+            <span data-look-here-key>{J(`Start at ${a}. Count on.`, a, b)} Now she has {a + b}. {J(`${a} + ${b} = ${a + b}.`, a, b)}</span>
           </ReadAloud>
         </div>
       )}
       {scenario === "takeFrom" && (
-        <div {...lookHereSpot("u2-takefrom")}>
-          <ReadAloud as="p">Sam has {count(a, "cracker", "crackers")}. He eats {b}.</ReadAloud>
-          <SplitGroup total={a} partA={a} toneA="a" showDivider={false} goneCount={running ? Math.min(b, demo.tick) : b} numbered={{ items: Math.max(0, demo.tick - b) }} />
+        <div>
+          <ReadAloud as="p">{T(`Sam has ${count(a, "cracker", "crackers")}. He eats ${b}.`, a, b, left)}</ReadAloud>
+          {/* The crackers eaten are drawn in the "went away" color, like the words. */}
+          <SplitGroup total={a} partA={a - b} toneA="a" toneB="b" goneB showDivider={false}  />
           <ReadAloud as="p" className="feedback good">
-            <span data-look-here-key>{left} {left === 1 ? "is" : "are"} left. {a} − {b} = {left}.</span>
+            <span data-look-here-key>
+              {A(`${left} ${left === 1 ? "is" : "are"} left.`, left)} {T(`${a} − ${b} = ${left}.`, a, b, left)}
+            </span>
           </ReadAloud>
         </div>
       )}
       {scenario === "together" && (
-        <div {...lookHereSpot("u2-together")}>
-          <ReadAloud as="p">A jar has marbles. {nIs(a)} blue. {nIs(b)} orange.</ReadAloud>
-          <SplitGroup total={a + b} partA={a} toneA="a" toneB="b" showDivider={false} numbered={{ items: demo.tick }} />
+        <div>
+          <ReadAloud as="p">{J(`A jar has marbles. ${nIs(a)} blue. ${nIs(b)} orange.`, a, b)}</ReadAloud>
+          <SplitGroup total={a + b} partA={a} toneA="a" toneB="b" showDivider={false} numbered={{ from: a, base: a, items: b, markStart: true }} />
           <ReadAloud as="p" className="feedback good">
-            <span data-look-here-key>Count both colors. {a} + {b} = {a + b}.</span>
+            {J(`Start at ${a}. Count on.`, a, b)} {J(`${a} + ${b} = ${a + b}.`, a, b)}
           </ReadAloud>
         </div>
       )}
       {scenario === "missingPart" && (
         <div>
-          <ReadAloud as="p">{a} crayons. {nIs(b)} blue. The rest are orange.</ReadAloud>
-          <SplitGroup total={a} partA={b} toneA="a" toneB="b" numbered={{ from: b, items: demo.tick }} />
+          <ReadAloud as="p">{A(`${a} crayons. ${nIs(b)} blue. The rest are orange.`, b)}</ReadAloud>
+          <SplitGroup total={a} partA={b} toneA="a" toneB="b" numbered={{ from: b, base: b, items: left, markStart: true }} />
           <ReadAloud as="p" className="feedback good">
-            Count the orange crayons. {a} − {b} = {left}.
+            {A(`Start at ${b}. Count on to ${a}.`, b)} {seqTones(`${a} − ${b} = ${left}.`, [[b, "a"], [left, "b"]])}
           </ReadAloud>
         </div>
       )}
       {scenario === "compare" && (
-        <div {...lookHereSpot("u2-compare")}>
-          <ReadAloud as="p">Zoe has {a}. Ben has {b}.</ReadAloud>
-          <CompareRows nameA="Zoe" countA={a} nameB="Ben" countB={b} matched={demo.playing && demo.tick <= lineUp ? demo.tick : undefined} ringExtras={!demo.playing || demo.tick > lineUp} />
+        <div>
+          <ReadAloud as="p">
+            {W(`Zoe has ${a}.`, { Zoe: "a", [a]: "a" })} {W(`Ben has ${b}.`, { Ben: "b", [b]: "b" })}
+          </ReadAloud>
+          <CompareRows nameA="Zoe" countA={a} nameB="Ben" countB={b} ringExtras />
           <ReadAloud as="p" className="feedback good">
-            <span data-look-here-key>{a === b ? "They have the same number." : `Line them up. ${a > b ? "Zoe" : "Ben"} has more.`}</span>
+            <span data-look-here-key>{a === b ? "They have the same number." : W(`Line them up. ${a > b ? "Zoe" : "Ben"} has more.`, { Zoe: "a", Ben: "b" })}</span>
           </ReadAloud>
         </div>
       )}
-      {/* The Check waits until the demo has played once. */}
-      {introActive && !demo.seen && (
-        <ReadAloud as="p" className="muted small">
-          Tap Watch first.
-        </ReadAloud>
-      )}
-      {((introActive && demo.seen) || showCheck) && <WordProblemsCheckForUnderstanding onComplete={onIntroDone} />}
+      {/* The Check waits on a first visit until the carousel's first example has played ("Watch first", shared). */}
+      {(introActive || showCheck) && <WordProblemsCheckForUnderstanding onComplete={onIntroDone} />}
     </div>
   );
 }
@@ -335,18 +450,23 @@ function wordProblem(targetBucket?: string): Problem {
     return {
       title: "Story problem",
       bucket,
-      story: `${kid.name} has ${count(a, one, many)}. ${kid.he} gets ${b} more.`,
-      visual: (_done, help) => joinPicture(a, b, 2, help),
+      story: J(`${kid.name} has ${count(a, one, many)}. ${kid.he} gets ${b} more.`, a, b),
+      visual: (_done, help) => joinPicture(a, b, 2, help, true, true),
       steps: [
         addOrTakeStep(true, "More came."),
         sentenceStep(`${a} + ${b} = ☐`, `${Math.max(a, b)} − ${Math.min(a, b)} = ☐`, true),
         {
           kind: "number",
           prompt: "How many now?",
-          hint: "Count all the dots, both colors.",
-          showMe: `Count them all: ${countList(1, total)}.`,
-          showMeHoldMs: holdFor(total),
-          explain: `${a} + ${b} = ${total}.`,
+          hint: J(`Start at ${a}. Count on.`, a, b),
+          showMe: (
+            <>
+              Start at <Toned tone="a">{a}</Toned>. Count on: {countList(a + 1, total)}.
+            </>
+          ),
+          // Counts on: only the new ones are counted aloud (MK2 anim review C3-05; like Unit 1).
+          showMeHoldMs: holdFor(b),
+          explain: J(`${a} + ${b} = ${total}.`, a, b),
           answer: total,
           tone: "a",
         },
@@ -362,7 +482,7 @@ function wordProblem(targetBucket?: string): Problem {
     return {
       title: "Story problem",
       bucket,
-      story: `${kid.name} has ${total} ${many}. ${kid.he} gives ${b} away.`,
+      story: T(`${kid.name} has ${total} ${many}. ${kid.he} gives ${b} away.`, total, b, a),
       visual: (done, help) => takePicture(total, b, 2, done, help),
       steps: [
         addOrTakeStep(false, "Some went away."),
@@ -370,15 +490,19 @@ function wordProblem(targetBucket?: string): Problem {
         {
           kind: "number",
           prompt: "How many are left?",
-          hint: `Show ${total} fingers. Put ${b} down.`,
-          showMe: `${b} went away. Count the dots left: ${countList(1, a)}.`,
+          hint: T(`Show ${total} fingers. Put ${b} down.`, total, b, a),
+          showMe: (
+            <>
+              {T(`${b} went away.`, total, b, a)} Count the dots left: {countList(1, a)}.
+            </>
+          ),
           showMeHoldMs: holdFor(a),
-          explain: `${total} − ${b} = ${a}.`,
+          explain: T(`${total} − ${b} = ${a}.`, total, b, a),
           answer: a,
           tone: "a",
         },
       ],
-      wrapUp: `${kid.name} has ${count(a, one, many)} left.`,
+      wrapUp: A(`${kid.name} has ${count(a, one, many)} left.`, a),
     };
   }
 
@@ -389,22 +513,27 @@ function wordProblem(targetBucket?: string): Problem {
     return {
       title: "Story problem",
       bucket,
-      story: `${kid.name} has ${pickOne(COLOR_ITEMS)}. ${nIs(a)} blue. ${nIs(b)} orange.`,
-      visual: (_done, help) => joinPicture(a, b, 1, help, false),
+      story: J(`${kid.name} has ${pickOne(COLOR_ITEMS)}. ${nIs(a)} blue. ${nIs(b)} orange.`, a, b),
+      // Counts on from the blue (Mr. Lee 2026-12-02, anim2 C1-01; like "more come").
+      visual: (_done, help) => joinPicture(a, b, 1, help, false, true),
       steps: [
         sentenceStep(`${a} + ${b} = ☐`, `${Math.max(a, b)} − ${Math.min(a, b)} = ☐`, true),
         {
           kind: "number",
           prompt: "How many in all?",
-          hint: "Count both colors.",
-          showMe: `Count them all: ${countList(1, total)}.`,
-          showMeHoldMs: holdFor(total),
-          explain: `${a} + ${b} = ${total}.`,
+          hint: J(`Start at ${a}. Count on.`, a, b),
+          showMe: (
+            <>
+              Start at <Toned tone="a">{a}</Toned>. Count on: {countList(a + 1, total)}.
+            </>
+          ),
+          showMeHoldMs: holdFor(b),
+          explain: J(`${a} + ${b} = ${total}.`, a, b),
           answer: total,
           tone: "a",
         },
       ],
-      wrapUp: `${a} + ${b} = ${total}.`,
+      wrapUp: J(`${a} + ${b} = ${total}.`, a, b),
     };
   }
 
@@ -415,14 +544,23 @@ function wordProblem(targetBucket?: string): Problem {
     return {
       title: "Story problem",
       bucket,
-      story: `${total} ${pickOne(COLOR_ITEMS)}. ${a} ${a === 1 ? "is" : "are"} blue. The rest are orange.`,
+      story: A(`${total} ${pickOne(COLOR_ITEMS)}. ${a} ${a === 1 ? "is" : "are"} blue. The rest are orange.`, a),
       // The known part and a "?" box. A wrong pick acts it out: the blue dots
       // fade. Stuck on the count: the orange dots appear to count.
       visual: (done, help) => {
         if (afterTry(help, 0)) return <SplitGroup key="act" total={total} partA={a} toneA="a" toneB="b" showDivider={false} goneA />;
         const open = done >= 2 || afterTry(help, 1);
         return open ? (
-          <SplitGroup key={help?.showMe ? "show" : "open"} total={total} partA={a} toneA="a" toneB="b" ringB={!help?.showMe && done < 2} countAlong={help?.showMe && help.step === 1 ? { from: a, items: b } : undefined} />
+          <SplitGroup
+            key={help?.showMe ? "show" : "open"}
+            total={total}
+            partA={a}
+            toneA="a"
+            toneB="b"
+            // The orange dots stay ringed while Show me counts on (anim2 C2-01), so the answer is the ringed part.
+            ringB={done < 2}
+            countAlong={help?.showMe && help.step === 1 ? { from: a, base: a, items: b, markStart: true } : undefined}
+          />
         ) : (
           <SplitGroup total={total} partA={a} toneA="a" toneB="b" unknownB />
         );
@@ -432,15 +570,23 @@ function wordProblem(targetBucket?: string): Problem {
         {
           kind: "number",
           prompt: "How many are orange?",
-          hint: `Start at ${a}. Count on to ${total} on your fingers.`,
-          showMe: `Count the orange dots: ${countList(1, b)}.`,
+          // Hint and Show me count the same way: on from the blue (anim2 C1-02), on your
+          // fingers while the orange are hidden (C2-01).
+          hint: A(`Start at ${a}. Count on to ${total} on your fingers.`, a),
+          showMe: (
+            <>
+              Start at <Toned tone="a">{a}</Toned>. Count on: {countList(a + 1, total)}. <Toned tone="b">{b}</Toned> {b === 1 ? "is" : "are"} orange.
+            </>
+          ),
+          // Typing the total or the blue gets its own line (anim2 C2-01).
+          diagnose: (v: number) => (v === total ? `${total} is all of them. How many are orange?` : v === a ? `${nIs(a)} blue. How many are orange?` : null),
           showMeHoldMs: holdFor(b),
-          explain: `${total} − ${a} = ${b}.`,
+          explain: seqTones(`${total} − ${a} = ${b}.`, [[a, "a"], [b, "b"]]),
           answer: b,
           tone: "b",
         },
       ],
-      wrapUp: `${a} blue and ${b} orange make ${total}.`,
+      wrapUp: J(`${a} blue and ${b} orange make ${total}.`, a, b),
     };
   }
 
@@ -453,10 +599,11 @@ function wordProblem(targetBucket?: string): Problem {
   const other = pickOne(KIDS.filter((k) => k.name !== kid.name));
   const winner = firstHasMore ? kid.name : other.name;
   const loser = firstHasMore ? other.name : kid.name;
+  const names: Record<string, WordTone> = { [kid.name]: "a", [other.name]: "b" };
   return {
     title: "Story problem",
     bucket,
-    story: `${kid.name} and ${other.name} have ${many}.`,
+    story: W(`${kid.name} and ${other.name} have ${many}.`, { [kid.name]: "a", [other.name]: "b" }),
     visual: (_done, help) => (
       <CompareRows
         key={help?.showMe ? `show-${help.step}` : "ask"}
@@ -470,18 +617,18 @@ function wordProblem(targetBucket?: string): Problem {
       />
     ),
     steps: [
-      { kind: "number", prompt: `How many does ${kid.name} have?`, hint: `Count ${kid.name}'s dots.`, showMe: `Count: ${countList(1, countA)}.`, showMeHoldMs: holdFor(countA), explain: `${kid.name} has ${countA}.`, answer: countA, tone: "a" },
-      { kind: "number", prompt: `How many does ${other.name} have?`, hint: `Count ${other.name}'s dots.`, showMe: `Count: ${countList(1, countB)}.`, showMeHoldMs: holdFor(countB), explain: `${other.name} has ${countB}.`, answer: countB, tone: "b" },
+      { kind: "number", prompt: W(`How many does ${kid.name} have?`, { [kid.name]: "a" }), hint: W(`Count ${kid.name}'s dots.`, { [kid.name]: "a" }), showMe: `Count: ${countList(1, countA)}.`, showMeHoldMs: holdFor(countA), explain: W(`${kid.name} has ${countA}.`, { [kid.name]: "a", [countA]: "a" }), answer: countA, tone: "a" },
+      { kind: "number", prompt: W(`How many does ${other.name} have?`, { [other.name]: "b" }), hint: W(`Count ${other.name}'s dots.`, { [other.name]: "b" }), showMe: `Count: ${countList(1, countB)}.`, showMeHoldMs: holdFor(countB), explain: W(`${other.name} has ${countB}.`, { [other.name]: "b", [countB]: "b" }), answer: countB, tone: "b" },
       colorNames(
         choice(
-          { prompt: "Who has more?", hint: "Whose row is longer?", showMe: `Line them up. ${winner}'s row has extras.`, explain: `${winner} has more than ${loser}.` },
+          { prompt: "Who has more?", hint: "Whose row is longer?", showMe: W(`Line them up. ${winner}'s row has extras.`, names), explain: W(`${winner} has more than ${loser}.`, names) },
           winner,
           [loser] // misconception: picking the name said first, or the shorter row
         ),
         kid.name
       ),
     ],
-    wrapUp: `${winner} has more.`,
+    wrapUp: W(`${winner} has more.`, names),
   };
 }
 
@@ -504,15 +651,20 @@ function howManyMoreChallenge(): Problem {
   const winner = firstHasMore ? kid.name : other.name;
   const loser = firstHasMore ? other.name : kid.name;
   const extras = big - small;
+  const names: Record<string, WordTone> = { [kid.name]: "a", [other.name]: "b" };
   return {
     title: "Challenge",
     bucket: CHALLENGE_BUCKET,
-    story: `${kid.name} has ${count(countA, one, many)}. ${other.name} has ${count(countB, one, many)}.`,
+    story: (
+      <>
+        {W(`${kid.name} has ${count(countA, one, many)}.`, { ...names, [countA]: "a" })} {W(`${other.name} has ${count(countB, one, many)}.`, { ...names, [countB]: "b" })}
+      </>
+    ),
     visual: (done, help) => <CompareRows key={help?.showMe ? `show-${help.step}` : "ask"} nameA={kid.name} countA={countA} nameB={other.name} countB={countB} ringExtras={done >= 2 || pointing(help, 0) || pointing(help, 1)} countExtras={!!help?.showMe && help.step === 1} />,
     steps: [
       colorNames(
         choice(
-          { prompt: `Who has more ${many}?`, hint: "Whose row is longer?", showMe: `Line them up. ${winner}'s row has extras.`, explain: `${winner} has more.` },
+          { prompt: `Who has more ${many}?`, hint: "Whose row is longer?", showMe: W(`Line them up. ${winner}'s row has extras.`, names), explain: W(`${winner} has more.`, names) },
           winner,
           [loser]
         ),
@@ -520,7 +672,7 @@ function howManyMoreChallenge(): Problem {
       ),
       {
         kind: "number",
-        prompt: `How many more does ${winner} have?`,
+        prompt: W(`How many more does ${winner} have?`, names),
         hint: "Count the dots with rings.",
         showMe: `Count the extras: ${countList(1, extras)}.`,
         showMeHoldMs: holdFor(extras),
@@ -528,7 +680,7 @@ function howManyMoreChallenge(): Problem {
         answer: extras,
       },
     ],
-    wrapUp: `${winner} has ${extras} more.`,
+    wrapUp: W(`${winner} has ${extras} more.`, names),
   };
 }
 
@@ -537,7 +689,13 @@ export const wordProblemsWithin10: Unit = {
   title: "Story Problems to 10",
   goal: "Solve stories with numbers up to 10.",
   standard: "K.OA.2",
-  keyIdea: <p>Listen to the story. Look at the picture.</p>,
+  // More come counts on, like Unit 1 (Mr. Lee 2026-12-01; MK2 anim review C3-02). No either/or
+  // question as a rule (anim2 E2-08); one line each for add, take away, who has more (C2-05).
+  keyIdea: (
+    <p>
+      Listen to the story. Look at the picture. To add, start at the blue dots. Count on. To take away, count the dots left. Who has more? Line them up. Look at the extras.
+    </p>
+  ),
   Explore,
   requiresIntro: true,
   problems: [

@@ -6,6 +6,8 @@ const WIDTH = 320;
 const HEIGHT = 190;
 const PAD = 26;
 const R = 13;
+/** The extra space after every 5 in a line (chunk by 5). */
+const CHUNK_GAP = 12;
 
 const toneColor = (tone?: "a" | "b" | "c") => (tone === "b" ? palette.b : tone === "c" ? palette.c : palette.a);
 
@@ -31,14 +33,18 @@ function mulberry32(seed: number) {
 export function layoutPositions(count: number, arrangement: Arrangement, seed = 1, alignLeft = false): { x: number; y: number }[] {
   if (count <= 0) return [];
   if (arrangement === "line") {
-    // alignLeft uses a fixed gap so two stacked lines match up one-to-one.
-    const gap = alignLeft ? (WIDTH - PAD * 2) / 9 : Math.min(30, (WIDTH - PAD * 2) / Math.max(1, count - 1));
-    const totalW = gap * (count - 1);
+    // Chunk by 5 (Mr. Lee 2026-12-01, all labs): a line of 6 or more keeps one row (so two
+    // stacked lines still pair up) with a wider gap after every 5. alignLeft always leaves
+    // that room, so two stacked lines match up one-to-one.
+    const chunk = alignLeft || count > 5 ? CHUNK_GAP : 0;
+    const gap = alignLeft ? (WIDTH - PAD * 2 - CHUNK_GAP) / 9 : Math.min(30, (WIDTH - PAD * 2 - chunk) / Math.max(1, count - 1));
+    const totalW = gap * (count - 1) + (count > 5 ? chunk : 0);
     const startX = alignLeft ? PAD : (WIDTH - totalW) / 2;
-    return Array.from({ length: count }, (_, i) => ({ x: startX + i * gap, y: HEIGHT / 2 }));
+    return Array.from({ length: count }, (_, i) => ({ x: startX + i * gap + (i >= 5 ? chunk : 0), y: HEIGHT / 2 }));
   }
   if (arrangement === "array") {
-    const cols = Math.ceil(Math.sqrt(count));
+    // Chunk by 5: 6 or more sit in rows of 5.
+    const cols = count > 5 ? 5 : Math.ceil(Math.sqrt(count));
     const rows = Math.ceil(count / cols);
     const gapX = Math.min(38, (WIDTH - PAD * 2) / Math.max(1, cols - 1));
     const gapY = Math.min(38, (HEIGHT - PAD * 2) / Math.max(1, rows - 1));

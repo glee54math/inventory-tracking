@@ -13,3 +13,5 @@ export { CompareRows } from "./CompareRows";
 export type { CompareRowsProps } from "./CompareRows";
 export { holdFor, useCountAlong, useWatch } from "./timing";
 export type { WatchDemo } from "./timing";
+export { TeenBuildPlayer, TEEN_FULL_STEP } from "./MovingPictures";
+export { JoinStoryPlayer, MoveDotPlayer, CompareStepPlayer, compareExtrasStep } from "./StoryPlayers";

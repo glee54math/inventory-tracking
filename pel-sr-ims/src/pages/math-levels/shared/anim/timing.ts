@@ -63,6 +63,7 @@ export function useSteps({
   lead = 900,
   endHold = 1800,
   initial,
+  startAt,
 }: {
   count: number;
   waitOf: (i: number) => number;
@@ -75,6 +76,12 @@ export function useSteps({
   endHold?: number;
   /** loop: the step to start on (e.g. the last one, to hold the after state first). */
   initial?: number;
+  /**
+   * Not loop: the step the play jumps to after the lead-in, skipping the ones
+   * before it (a "Look here" play that starts where its line points; MK2 anim
+   * C1-10). Omit to start at step 0, as before.
+   */
+  startAt?: number;
 }): number {
   const reduce = reducedMotion();
   const last = count - 1;
@@ -117,11 +124,11 @@ export function useSteps({
         if (isLast) {
           finishedOnce.current = true;
           finished.current?.();
-        } else setI(reduce && reduceJump ? last : i + 1);
+        } else setI(reduce && reduceJump ? last : i < 0 && startAt !== undefined ? Math.min(Math.max(0, startAt), last) : i + 1);
       },
       scope
     );
-  }, [loop, playing, i, last, reduce, keepEnd, reduceJump, lead, endHold, scope]);
+  }, [loop, playing, i, last, reduce, keepEnd, reduceJump, lead, endHold, scope, startAt]);
 
   return i;
 }

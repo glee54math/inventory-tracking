@@ -14,10 +14,16 @@ export const afterTry = (help: VisualHelp | undefined, step: number): boolean =>
 /** True after a wrong try or on Show me, on whichever step is active. */
 const afterAnyTry = (help: VisualHelp | undefined): boolean => !!help && afterTry(help, help.step);
 
-/** Put-together picture. A wrong try rings the new group; Show me on `step` numbers the dots. */
-export const joinPicture = (a: number, b: number, step: number, help: VisualHelp | undefined, showDivider = true) => {
+/**
+ * Put-together picture. A wrong try rings the new group; Show me on `step`
+ * numbers the dots. `countOn` (Mr. Lee 2026-12-01, MK2 Unit 1 counts on):
+ * the first group's last dot shows its number, then the second group is
+ * counted on (3 → 4, 5); otherwise all the dots are counted from 1.
+ */
+export const joinPicture = (a: number, b: number, step: number, help: VisualHelp | undefined, showDivider = true, countOn = false) => {
   const counting = !!help?.showMe && help.step === step;
-  return <SplitGroup key={counting ? "show" : "ask"} total={a + b} partA={a} toneA="a" toneB="b" showDivider={showDivider} ringB={afterAnyTry(help) && !counting} countAlong={counting ? { items: a + b } : undefined} />;
+  const along = countOn ? { from: a, base: a, items: b, markStart: true } : { items: a + b };
+  return <SplitGroup key={counting ? "show" : "ask"} total={a + b} partA={a} toneA="a" toneB="b" showDivider={showDivider} ringB={afterAnyTry(help) && !counting} countAlong={counting ? along : undefined} />;
 };
 
 /** Take-away picture. One color at first. A wrong try acts it out: the part leaving fades and is ringed. */

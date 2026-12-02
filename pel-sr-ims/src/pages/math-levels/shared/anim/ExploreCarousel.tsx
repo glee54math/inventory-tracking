@@ -42,6 +42,13 @@ import { useWatchFirstSource } from "./watchFirst";
  * - "Watch first": the first example that plays through opens the Check
  *   (shared/anim/watchFirst.tsx; only if the shell turned it on).
  * - Tapping a tab plays that example once and holds its end (MG1 C1-10).
+ * - `lookFrom` (optional): a Look-here play of that example starts at this
+ *   step (passed to render as `startAt`), so it reaches the spot its line
+ *   names within a few seconds (MK2 anim C1-10). Play and tabs still start
+ *   from the before picture.
+ * - `moreSpots` (optional, opt-in; MK2 anim2 round 2, Mr. Lee 2026-12-02):
+ *   more "Look here" ids on the same example, each with its own start step
+ *   (e.g. "who has more" from the start, "count the extras" from the ring).
  * - Buttons use the shared look (lab-base.css); nothing to style per lab.
  */
 
@@ -53,7 +60,11 @@ export interface CarouselExample {
   spot?: string;
   /** What the example says under the picture (read aloud; the Look-here key line). */
   say?: ReactNode;
-  render: (p: { playing: boolean; keepEnd: boolean; onFinished: () => void }) => ReactNode;
+  /** Optional: the step a "Look here" play of this example starts at (see above). */
+  lookFrom?: number;
+  /** Optional: more "Look here" ids on this example, each with its own start step. */
+  moreSpots?: { spot: string; lookFrom?: number }[];
+  render: (p: { playing: boolean; keepEnd: boolean; onFinished: () => void; startAt?: number }) => ReactNode;
 }
 
 export function ExploreCarousel({
@@ -78,13 +89,18 @@ export function ExploreCarousel({
   onChange?: (id: string) => void;
 }) {
   const [index, setIndex] = useState(0);
+  // While the current play came from a "Look here": the step it starts at (`lookFrom`).
+  const [fromLook, setFromLook] = useState(false);
+  const [lookStart, setLookStart] = useState<number | undefined>(undefined);
   const p = usePlayer({ autoplay });
   const played = useRef(new Set<string>());
   const seen = useRef(false);
   const watched = useWatchFirstSource();
   const ex = examples[Math.min(index, examples.length - 1)];
 
-  const go = (i: number) => {
+  const go = (i: number, look = false, start?: number) => {
+    setFromLook(look);
+    setLookStart(start);
     setIndex(i);
     onChange?.(examples[i].id);
   };
@@ -95,9 +111,14 @@ export function ExploreCarousel({
   };
 
   useLookHereRequest((id) => {
-    const i = examples.findIndex((e) => e.spot === id);
-    if (i < 0) return;
-    go(i);
+    let i = examples.findIndex((e) => e.spot === id);
+    let start = i >= 0 ? examples[i].lookFrom : undefined;
+    if (i < 0) {
+      i = examples.findIndex((e) => e.moreSpots?.some((m) => m.spot === id));
+      if (i < 0) return;
+      start = examples[i].moreSpots!.find((m) => m.spot === id)!.lookFrom;
+    }
+    go(i, true, start);
     p.playOnceAfterScroll();
   });
 
@@ -124,7 +145,7 @@ export function ExploreCarousel({
     <>
       {/* Keyed by example and run: each example and each new Play starts from the before picture
           (two examples drawn by the same player must not share its step state). */}
-      <div key={`${ex.id}-${p.run}`}>{ex.render({ playing: p.playing, keepEnd: p.lookOnce, onFinished })}</div>
+      <div key={`${ex.id}-${p.run}`}>{ex.render({ playing: p.playing, keepEnd: p.lookOnce, onFinished, startAt: fromLook ? lookStart : undefined })}</div>
       {ex.say && (
         <ReadAloud as="p" className="muted small" data-look-here-key>
           {ex.say}
@@ -147,11 +168,17 @@ export function ExploreCarousel({
             options={examples.map((e) => ({ id: e.id, label: e.label }))}
           />
         )}
-        <PlayStopButton playing={p.playing} onClick={p.toggle} />
+        <PlayStopButton
+          playing={p.playing}
+          onClick={() => {
+            setFromLook(false);
+            p.toggle();
+          }}
+        />
       </div>
       {/* Keyed by example (not run), so a lit "Look here" spot never changes under the highlight. */}
       <div key={ex.id} {...(ex.spot ? lookHereSpot(ex.spot) : {})} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <SpeakSteps on={p.speak}>{body}</SpeakSteps>
+        <SpeakSteps on={p.speak}>{(ex.moreSpots ?? []).reduce<ReactNode>((inner, m) => <div {...lookHereSpot(m.spot)}>{inner}</div>, body)}</SpeakSteps>
       </div>
     </div>
   );

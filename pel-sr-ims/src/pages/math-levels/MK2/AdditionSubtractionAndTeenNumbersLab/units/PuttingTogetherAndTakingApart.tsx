@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { SplitGroup, Fingers, holdFor, useWatch } from "../diagrams";
+import { SplitGroup, Fingers, holdFor } from "../diagrams";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
+import { JoinLoop } from "../../../shared/anim/Join";
+import { TakeOutPlayer } from "../../../shared/anim/PartsPlayers";
 import { randInt, pick } from "../../../shared/lib/math";
 import { choice, pointing, type Problem } from "../../../shared/engine/types";
 import { Segmented, Stepper } from "../../../shared/engine/controls";
@@ -8,9 +11,25 @@ import { puttingTogetherAndTakingApartTest } from "./PuttingTogetherAndTakingApa
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
 import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
-import { HeldControls, WatchButton } from "./ExploreParts";
+import { HeldControls } from "./ExploreParts";
 import { afterTry, joinPicture, takePicture } from "./labHelp";
 import { count, countList, plusTrap, thereAre, verb } from "./words";
+import { Toned, seqTones } from "../../../shared/components/colorWords";
+
+/**
+ * Color-matched words (Mr. Lee 2026-12-01): put together, the first group's
+ * number in its dots' color (a) and the second's in theirs (b); take away,
+ * the start and the dots left in a, the ones taken away in b, like the
+ * pictures. Explore, Check and Practice; not the Test.
+ */
+const J = (text: string, a: number, b: number) => seqTones(text, [[a, "a"], [b, "b"]]);
+/** "Start at 3. Count on: 4, 5." with only the start colored: a counted list stays plain (C2-03). */
+const countOnLine = (start: number, total: number) => (
+  <>
+    Start at <Toned tone="a">{start}</Toned>. Count on: {countList(start + 1, total)}.
+  </>
+);
+const T = (text: string, total: number, take: number, left: number) => seqTones(text, [[total, "a"], [take, "b"], [left, "a"]]);
 
 // ============================================================================
 // CHECK FOR UNDERSTANDING: gates Practice
@@ -18,12 +37,16 @@ import { count, countList, plusTrap, thereAre, verb } from "./words";
 // Kindergarten-sized, one question at a time (shared/components/KCheck.tsx).
 // Ideas checked: putting together makes more; taking away leaves fewer;
 // matching fingers to a number sentence.
+// Counting (Mr. Lee 2026-12-01, MK2 anim review): put together counts ON from
+// the first group ("Start at 3. 4, 5."), in the Explore picture, the Check,
+// Practice and the Key Idea. Take away still counts the dots left from 1
+// (counting back is a 1st-grade strategy).
 
 const LOOK = {
-  join: { target: "u1-join", label: "Explore: put together", say: "Look here. Count both groups." },
+  join: { target: "u1-join", label: "Explore: put together", say: "Look here. Start at the first group. Count on." },
   apart: { target: "u1-apart", label: "Explore: take away", say: "Look here. Count the dots left." },
   apartLine: { target: "u1-apart-line", label: "Explore: take away", say: "Look here. Some went away." },
-  fingers: { target: "u1-fingers", label: "Explore: fingers", say: "Look here. Count the fingers up." },
+  fingers: { target: "u1-fingers", label: "Explore: fingers", say: "Look here. Start at the first hand. Count on." },
   sentence: { target: "u1-sentence", label: "Explore: plus", say: "Look here. Together is plus." },
 };
 
@@ -35,13 +58,14 @@ function PuttingTogetherCheckForUnderstanding({ onComplete }: { onComplete?: () 
         (done) => (
           <TypeCheck
             n={1}
-            prompt="Put 3 and 2 together. How many in all?"
+            prompt={J("Put 3 and 2 together. How many in all?", 3, 2)}
             answer={5}
             tone="a"
-            picture={(m) => <SplitGroup total={5} partA={3} toneA="a" toneB="b" countAlong={m === "show" ? { items: 5 } : undefined} />}
-            nudge="Count all the dots."
-            showText="Watch and listen: 1, 2, 3, 4, 5."
-            praise="Yes! 3 + 2 = 5."
+            picture={(m) => <SplitGroup total={5} partA={3} toneA="a" toneB="b" countAlong={m === "show" ? { from: 3, base: 3, items: 2, markStart: true } : undefined} />}
+            nudge={J("Start at 3. Count on.", 3, 2)}
+            why={{ 2: J("Those are the new dots. Start at 3. Count on.", 3, 2), 3: J("That is the first group. Count on 2 more.", 3, 2) }}
+            showText={J("Watch and listen: start at 3. Count on: 4, 5.", 3, 2)}
+            praise={J("Yes! 3 + 2 = 5.", 3, 2)}
             look={LOOK.join}
             onComplete={done}
           />
@@ -49,7 +73,7 @@ function PuttingTogetherCheckForUnderstanding({ onComplete }: { onComplete?: () 
         (done) => (
           <TypeCheck
             n={2}
-            prompt="Mia has 5 apples. She gives 2 away. How many are left?"
+            prompt={T("Mia has 5 apples. She gives 2 away. How many are left?", 5, 2, 3)}
             answer={3}
             tone="a"
             picture={(m) =>
@@ -60,9 +84,9 @@ function PuttingTogetherCheckForUnderstanding({ onComplete }: { onComplete?: () 
               )
             }
             nudge="The faded dots went away. Count the dots left."
-            why={{ 5: "2 went away. Count the dots left.", 7: "She gave some away. That makes fewer." }}
+            why={{ 5: T("2 went away. Count the dots left.", 5, 2, 3), 7: "She gave some away. That makes fewer." }}
             showText="Watch and listen: the dots left are 1, 2, 3."
-            praise="Yes! 5 − 2 = 3."
+            praise={T("Yes! 5 − 2 = 3.", 5, 2, 3)}
             look={LOOK.apart}
             onComplete={done}
           />
@@ -83,7 +107,7 @@ function PuttingTogetherCheckForUnderstanding({ onComplete }: { onComplete?: () 
             praise="Yes! Taking away leaves fewer."
             look={LOOK.apartLine}
             twin={{
-              prompt: "You have 8. 3 go away. More, or fewer?",
+              prompt: T("You have 8. 3 go away. More, or fewer?", 8, 3, 5),
               picture: <SplitGroup total={8} partA={5} toneA="a" toneB="b" goneB />,
               showPicture: <SplitGroup total={8} partA={5} toneA="a" toneB="b" goneB countAlong={{ items: 5 }} />,
               options: [
@@ -92,7 +116,7 @@ function PuttingTogetherCheckForUnderstanding({ onComplete }: { onComplete?: () 
               ],
               answer: "fewer",
               why: { more: "Some went away. Look at the dots." },
-              showText: "Look: 3 went away. There are fewer left.",
+              showText: T("Look: 3 went away. There are fewer left.", 8, 3, 5),
               praise: "Yes! Taking away leaves fewer.",
             }}
             onComplete={done}
@@ -101,12 +125,12 @@ function PuttingTogetherCheckForUnderstanding({ onComplete }: { onComplete?: () 
         (done) => (
           <TypeCheck
             n={4}
-            prompt="3 fingers and 1 finger. How many fingers?"
+            prompt={J("3 fingers and 1 finger. How many fingers?", 3, 1)}
             answer={4}
             tone="a"
-            picture={(m) => <Fingers left={3} right={1} countAlong={m === "show"} />}
-            nudge="Count the fingers up."
-            showText="Watch and listen: 1, 2, 3, 4."
+            picture={(m) => <Fingers left={3} right={1} countAlong={m === "show"} countOnFrom={3} />}
+            nudge={J("Start at 3. Count on.", 3, 1)}
+            showText={J("Watch and listen: start at 3. Count on: 4.", 3, 1)}
             praise="Yes! 4 fingers."
             look={LOOK.fingers}
             onComplete={done}
@@ -117,28 +141,28 @@ function PuttingTogetherCheckForUnderstanding({ onComplete }: { onComplete?: () 
             n={5}
             prompt="Which one matches the fingers?"
             picture={<Fingers left={3} right={1} />}
-            showPicture={<Fingers left={3} right={1} countAlong />}
-            showText="We put 3 and 1 together. Together is plus: 3 + 1 = 4."
+            showPicture={<Fingers left={3} right={1} countAlong countOnFrom={3} />}
+            showText={J("We put 3 and 1 together. Together is plus: 3 + 1 = 4.", 3, 1)}
             options={[
               { id: "3+1=4", label: "3 + 1 = 4" },
               { id: "3-1=4", label: "3 − 1 = 4" },
             ]}
             answer="3+1=4"
             why={{ "3-1=4": "Minus means take away. We put the fingers together." }}
-            praise="Yes! 3 + 1 = 4."
+            praise={J("Yes! 3 + 1 = 4.", 3, 1)}
             look={LOOK.sentence}
             twin={{
-              prompt: "2 fingers and 3 fingers. Which one matches?",
+              prompt: J("2 fingers and 3 fingers. Which one matches?", 2, 3),
               picture: <Fingers left={2} right={3} />,
-              showPicture: <Fingers left={2} right={3} countAlong />,
+              showPicture: <Fingers left={2} right={3} countAlong countOnFrom={2} />,
               options: [
                 { id: "2+3=5", label: "2 + 3 = 5" },
                 { id: "2-3=5", label: "2 − 3 = 5" },
               ],
               answer: "2+3=5",
               why: { "2-3=5": "Minus means take away. We put the fingers together." },
-              showText: "We put 2 and 3 together. Together is plus: 2 + 3 = 5.",
-              praise: "Yes! 2 + 3 = 5.",
+              showText: J("We put 2 and 3 together. Together is plus: 2 + 3 = 5.", 2, 3),
+              praise: J("Yes! 2 + 3 = 5.", 2, 3),
             }}
             onComplete={done}
           />
@@ -155,6 +179,53 @@ function PuttingTogetherCheckForUnderstanding({ onComplete }: { onComplete?: () 
 const JOIN_START = { a: 2, b: 4 };
 const APART_START = { a: 6, b: 2 };
 
+/**
+ * Watch it happen (Mr. Lee 2026-12-01, Explore animation plan Step 3): put
+ * together 4 + 2 (the 2 hop in, counted on "5, 6", then "4 + 2 = 6"), and
+ * take away 9 − 2 (2 dots fly out, the dots left are counted, "9 − 2 = 7").
+ * Not the Check's numbers (3 + 2, 5 − 2, 6 − 2, 8 − 3, 3 + 1, 2 + 3) or its
+ * answers (5, 3, 4), so a "Look here" never shows a Check answer.
+ */
+function WatchCarousel() {
+  return (
+    <ExploreCarousel
+      label="Watch"
+      examples={[
+        {
+          id: "join",
+          label: "Put together",
+          spot: "u1-join",
+          say: seqTones("4 and 2 make 6. Together is plus: 4 + 2 = 6.", [[4, "a"], [2, "b"], [6, "c"]]),
+          render: (p) => (
+            <JoinLoop
+              parts={[
+                { n: 4, tone: "a" },
+                { n: 2, tone: "b" },
+              ]}
+              order={[0, 1]}
+              tags={["First", "Second"]}
+              tenBadge={false}
+              intro={seqTones("4 dots and 2 dots. Put them together.", [[4, "a"], [2, "b"]])}
+              dropSay={seqTones("Start at 4. Count on.", [[4, "a"]])}
+              outro={seqTones("4 + 2 = 6. 6 in all.", [[4, "a"], [2, "b"], [6, "c"]])}
+              totalTag="In all"
+              dots
+              {...p}
+            />
+          ),
+        },
+        {
+          id: "apart",
+          label: "Take away",
+          spot: "u1-apart",
+          say: T("9 dots. Take away 2. 7 are left. 9 − 2 = 7.", 9, 2, 7),
+          render: (p) => <TakeOutPlayer total={9} take={2} {...p} />,
+        },
+      ]}
+    />
+  );
+}
+
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
@@ -164,12 +235,8 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const join = mode === "join";
   const total = join ? a + b : a;
   const left = join ? a + b : a - b;
-  // Join: count every dot. Take away: fade each dot that goes, then count the dots left.
-  const demoItems = join ? total : b + left;
-  const demo = useWatch(demoItems, (t) => (join ? String(t) : t <= b ? (t === 1 ? "Take away." : null) : String(t - b)));
 
   const switchMode = (m: "join" | "apart") => {
-    demo.clear();
     setMode(m);
     const start = m === "join" ? JOIN_START : APART_START;
     setA(start.a);
@@ -177,29 +244,29 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   };
   useLookHereRequest((id) => {
     // The fingers spot opens on put together, so it never shows a Check answer.
-    if ((id === "u1-join" || id === "u1-sentence" || id === "u1-fingers") && mode !== "join") switchMode("join");
-    if ((id === "u1-apart" || id === "u1-apart-line") && mode !== "apart") switchMode("apart");
+    // (u1-join / u1-apart are the moving examples in the carousel above.)
+    if ((id === "u1-sentence" || id === "u1-fingers") && mode !== "join") switchMode("join");
+    if (id === "u1-apart-line" && mode !== "apart") switchMode("apart");
   });
 
   const changeA = (v: number) => {
-    demo.clear();
     setA(v);
     setB((old) => Math.min(old, join ? 10 - v : v));
   };
   const changeB = (v: number) => {
-    demo.clear();
     setB(v);
   };
 
-  const running = demo.playing || demo.tick > 0;
-  const goneNow = !join && running ? Math.min(b, demo.tick) : 0;
-  const counted = join ? demo.tick : Math.max(0, demo.tick - b);
   const fingersUp = { left: Math.min(5, total), right: Math.max(0, total - 5) };
   // One group per hand whenever each fits on a hand (a group over 5 needs both).
   const oneEach = a <= 5 && b <= 5;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <WatchCarousel />
+      <ReadAloud as="p" style={{ margin: 0, fontWeight: 700 }}>
+        Now you try.
+      </ReadAloud>
       <div className="control-row" data-readaloud-part>
         <Segmented
           label="Pick one"
@@ -222,30 +289,29 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         )}
       </div>
 
-      <WatchButton demo={demo} />
-
-      <HeldControls held={demo.playing}>
+      <HeldControls held={false}>
         <Stepper label={join ? "First" : "Start"} value={a} min={1} max={join ? 9 : 10} step={1} onChange={changeA} tone="a" />
         <Stepper label={join ? "Second" : "Take away"} value={b} min={join ? 1 : 0} max={join ? 10 - a : a} step={1} onChange={changeB} tone="b" />
       </HeldControls>
 
-      <div {...lookHereSpot(join ? "u1-join" : "u1-apart")}>
+      <div>
         {join ? (
-          <SplitGroup total={total} partA={a} toneA="a" toneB="b" numbered={{ items: counted }} />
+          <SplitGroup total={total} partA={a} toneA="a" toneB="b" />
         ) : (
-          <SplitGroup total={total} partA={total} toneA="a" showDivider={false} goneCount={running ? goneNow : b} numbered={{ items: counted }} />
+          // The dots taken away are drawn in the "take away" color, like the words (C1-06).
+          <SplitGroup total={total} partA={total - b} toneA="a" toneB="b" showDivider={false} goneB />
         )}
       </div>
       <ReadAloud as="p" className="feedback good" style={{ minHeight: 24 }}>
-        {join ? `${a} and ${b} make ${total}.` : `${total}. Take away ${b}. ${left} ${left === 1 ? "is" : "are"} left.`}
+        {join ? J(`${a} and ${b} make ${total}.`, a, b) : T(`${total}. Take away ${b}. ${left} ${left === 1 ? "is" : "are"} left.`, total, b, left)}
       </ReadAloud>
       {join ? (
         <ReadAloud as="p" {...lookHereSpot("u1-sentence")}>
-          <span data-look-here-key>Together is plus: {a} + {b} = {total}.</span>
+          <span data-look-here-key>{J(`Together is plus: ${a} + ${b} = ${total}.`, a, b)}</span>
         </ReadAloud>
       ) : (
         <ReadAloud as="p" {...lookHereSpot("u1-apart-line")}>
-          <span data-look-here-key>{b === 0 ? `None went away: ${total} − 0 = ${total}.` : `Taking away leaves fewer: ${total} − ${b} = ${left}.`}</span>
+          <span data-look-here-key>{b === 0 ? `None went away: ${total} − 0 = ${total}.` : T(`Taking away leaves fewer: ${total} − ${b} = ${left}.`, total, b, left)}</span>
         </ReadAloud>
       )}
 
@@ -256,19 +322,14 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         {join ? (
           <Fingers left={oneEach ? a : fingersUp.left} right={oneEach ? b : fingersUp.right} toneRight={oneEach ? "b" : "a"} />
         ) : (
-          <Fingers left={fingersUp.left} right={fingersUp.right} toneRight="a" gone={b} />
+          <Fingers left={fingersUp.left} right={fingersUp.right} toneRight="a" gone={b} goneTone="b" />
         )}
         <p className="muted small" style={{ marginTop: 6 }}>
-          {join ? `${count(a, "finger", "fingers")} and ${count(b, "finger", "fingers")} make ${total}.` : `${count(total, "finger", "fingers")}. Put ${b} down. ${left} ${left === 1 ? "is" : "are"} still up.`}
+          {join ? J(`${count(a, "finger", "fingers")} and ${count(b, "finger", "fingers")} make ${total}.`, a, b) : T(`${count(total, "finger", "fingers")}. Put ${b} down. ${left} ${left === 1 ? "is" : "are"} still up.`, total, b, left)}
         </p>
       </ReadAloud>
-      {/* The Check waits until the demo has played once. */}
-      {introActive && !demo.seen && (
-        <ReadAloud as="p" className="muted small">
-          Tap Watch first.
-        </ReadAloud>
-      )}
-      {((introActive && demo.seen) || showCheck) && <PuttingTogetherCheckForUnderstanding onComplete={onIntroDone} />}
+      {/* The Check waits on a first visit until the carousel's first example has played ("Watch first", shared). */}
+      {(introActive || showCheck) && <PuttingTogetherCheckForUnderstanding onComplete={onIntroDone} />}
     </div>
   );
 }
@@ -314,26 +375,26 @@ function puttingTogetherProblem(targetBucket?: string): Problem {
     return {
       title: "Put together",
       bucket,
-      story: `${thereAre(a, scene.one, scene.many)} ${b} more ${b === 1 ? `${scene.one} ${scene.comeOne}` : `${scene.many} ${scene.comeMany}`}.`,
-      visual: (_done, help) => joinPicture(a, b, 0, help),
+      story: J(`${thereAre(a, scene.one, scene.many)} ${b} more ${b === 1 ? `${scene.one} ${scene.comeOne}` : `${scene.many} ${scene.comeMany}`}.`, a, b),
+      visual: (_done, help) => joinPicture(a, b, 0, help, true, true),
       steps: [
         {
           kind: "number",
-          prompt: `How many ${scene.many} now?`,
-          hint: "Count all the dots, both colors.",
-          showMe: `Count them all: ${countList(1, total)}.`,
-          showMeHoldMs: holdFor(total),
-          explain: `${a} + ${b} = ${total}.`,
+          prompt: J(`How many ${scene.many} now?`, a, b),
+          hint: J(`Start at ${a}. Count on.`, a, b),
+          showMe: countOnLine(a, total),
+          showMeHoldMs: holdFor(b),
+          explain: J(`${a} + ${b} = ${total}.`, a, b),
           answer: total,
           tone: "a",
         },
         choice(
-          { prompt: "Which number sentence matches?", hint: "More came. Together is plus.", showMe: `${a} and ${b} go together. That is plus.`, explain: `${a} + ${b} = ${total}.` },
+          { prompt: "Which number sentence matches?", hint: "More came. Together is plus.", showMe: J(`${a} and ${b} go together. That is plus.`, a, b), explain: J(`${a} + ${b} = ${total}.`, a, b) },
           `${a} + ${b} = ${total}`,
           wrongJoin(a, b, total)
         ),
       ],
-      wrapUp: `${a} and ${b} make ${total}.`,
+      wrapUp: J(`${a} and ${b} make ${total}.`, a, b),
     };
   }
 
@@ -345,26 +406,26 @@ function puttingTogetherProblem(targetBucket?: string): Problem {
     return {
       title: "Take away",
       bucket,
-      story: `${thereAre(total, scene.one, scene.many)} ${b} ${verb(b, scene.goOne, scene.goMany)}.`,
+      story: T(`${thereAre(total, scene.one, scene.many)} ${b} ${verb(b, scene.goOne, scene.goMany)}.`, total, b, a),
       visual: (done, help) => takePicture(total, b, 0, done, help),
       steps: [
         {
           kind: "number",
-          prompt: `How many ${scene.many} are left?`,
-          hint: `Show ${total} fingers. Put ${b} down.`,
-          showMe: `${b} went away. Count the dots left: ${countList(1, a)}.`,
+          prompt: T(`How many ${scene.many} are left?`, total, b, a),
+          hint: T(`Show ${total} fingers. Put ${b} down.`, total, b, a),
+          showMe: T(`${b} went away. Count the dots left: ${countList(1, a)}.`, total, b, a),
           showMeHoldMs: holdFor(a),
-          explain: `${total} − ${b} = ${a}.`,
+          explain: T(`${total} − ${b} = ${a}.`, total, b, a),
           answer: a,
           tone: "a",
         },
         choice(
-          { prompt: "Which number sentence matches?", hint: "Some went away. That is minus.", showMe: `Start with ${total}. Take away ${b}. That is minus.`, explain: `${total} − ${b} = ${a}.` },
+          { prompt: "Which number sentence matches?", hint: "Some went away. That is minus.", showMe: T(`Start with ${total}. Take away ${b}. That is minus.`, total, b, a), explain: T(`${total} − ${b} = ${a}.`, total, b, a) },
           `${total} − ${b} = ${a}`,
           wrongTake(total, b, a)
         ),
       ],
-      wrapUp: `${total} take away ${b} is ${a}.`,
+      wrapUp: T(`${total} take away ${b} is ${a}.`, total, b, a),
     };
   }
 
@@ -380,7 +441,7 @@ function puttingTogetherProblem(targetBucket?: string): Problem {
     return {
       title: "Fingers",
       bucket,
-      story: joining ? `${count(a, "finger", "fingers")} on one hand. ${count(b, "finger", "fingers")} on the other.` : `${start} fingers are up. Put ${down} down.`,
+      story: joining ? J(`${count(a, "finger", "fingers")} on one hand. ${count(b, "finger", "fingers")} on the other.`, a, b) : T(`${start} fingers are up. Put ${down} down.`, start, down, now),
       visual: (done, help) => {
         const showing = !!help?.showMe;
         const fade = !joining && (done >= 1 || afterTry(help, 0));
@@ -392,36 +453,51 @@ function puttingTogetherProblem(targetBucket?: string): Problem {
         const plusOne = newOn === "right" ? { left: nowHands.left, right: nowHands.right + 1 } : { left: nowHands.left + 1, right: nowHands.right };
         // Step 2 shows the new finger only when it is shown or answered.
         if (done >= 2 || (showing && help?.step === 1)) {
-          return <Fingers key="more" {...plusOne} toneRight={toneRight} countAlong={showing && help?.step === 1} />;
+          // "1 more": count on from the fingers up now (Mr. Lee 2026-12-01).
+          // The new finger is numbered last, even when it goes on the first hand (C2-04).
+          return <Fingers key="more" {...plusOne} toneRight={toneRight} countAlong={showing && help?.step === 1} countOnFrom={now} newestOn={newOn} />;
         }
         // Stuck on "1 more": a faded finger marks where the next one goes.
         if (afterTry(help, 1)) return <Fingers {...plusOne} toneRight={toneRight} ghostOn={newOn} />;
         if (done === 1 && !joining) return <Fingers {...nowHands} toneRight="a" />;
-        return <Fingers key={showing ? "show" : "ask"} left={hands.left} right={hands.right} toneRight={toneRight} gone={fade ? down : 0} ring={joining && pointing(help, 0) && !showing} countAlong={showing && help?.step === 0} />;
+        return (
+          <Fingers
+            key={showing ? "show" : "ask"}
+            left={hands.left}
+            right={hands.right}
+            toneRight={toneRight}
+            gone={fade ? down : 0}
+            goneTone="b"
+            ring={joining && pointing(help, 0) && !showing}
+            countAlong={showing && help?.step === 0}
+            // Put together counts on from the first hand; fingers left after a take-away are counted from 1.
+            countOnFrom={joining ? a : 0}
+          />
+        );
       },
       steps: [
         {
           kind: "number",
           prompt: joining ? "How many fingers are up?" : "How many fingers are still up?",
-          hint: joining ? "Count the fingers on both hands." : `Show ${start} fingers. Put ${down} down.`,
-          showMe: `Count the fingers up: ${countList(1, now)}.`,
-          showMeHoldMs: holdFor(now),
-          explain: joining ? `${a} + ${b} = ${now}.` : `${start} − ${down} = ${now}.`,
+          hint: joining ? J(`Start at ${a}. Count on.`, a, b) : T(`Show ${start} fingers. Put ${down} down.`, start, down, now),
+          showMe: joining ? countOnLine(a, now) : `Count the fingers up: ${countList(1, now)}.`,
+          showMeHoldMs: holdFor(joining ? b : now),
+          explain: joining ? J(`${a} + ${b} = ${now}.`, a, b) : T(`${start} − ${down} = ${now}.`, start, down, now),
           answer: now,
           tone: "a",
         },
         {
           kind: "number",
           prompt: "1 more finger goes up. How many now?",
-          hint: "Say the next number.",
-          showMe: `Count them all: ${countList(1, now + 1)}.`,
-          showMeHoldMs: holdFor(now + 1),
+          hint: `Start at ${now}. Say the next number.`,
+          showMe: `Start at ${now}. Count on: ${now + 1}.`,
+          showMeHoldMs: holdFor(1),
           explain: `${now} + 1 = ${now + 1}.`,
           answer: now + 1,
           tone: "a",
         },
       ],
-      wrapUp: joining ? `${a} and ${b} make ${now}.` : `${start} take away ${down} is ${now}.`,
+      wrapUp: joining ? J(`${a} and ${b} make ${now}.`, a, b) : T(`${start} take away ${down} is ${now}.`, start, down, now),
     };
   }
 
@@ -434,26 +510,26 @@ function puttingTogetherProblem(targetBucket?: string): Problem {
     return {
       title: "Write the number sentence",
       bucket,
-      story: `${a} fish. ${b} more ${verb(b, "fish comes", "fish come")}.`,
-      visual: (_done, help) => joinPicture(a, b, 1, help),
+      story: J(`${a} fish. ${b} more ${verb(b, "fish comes", "fish come")}.`, a, b),
+      visual: (_done, help) => joinPicture(a, b, 1, help, true, true),
       steps: [
         choice(
-          { prompt: "Which number sentence matches?", hint: "More came. Together is plus.", showMe: `${a} and ${b} go together. That is plus.`, explain: `${a} + ${b} = ☐.` },
+          { prompt: "Which number sentence matches?", hint: "More came. Together is plus.", showMe: J(`${a} and ${b} go together. That is plus.`, a, b), explain: J(`${a} + ${b} = ☐.`, a, b) },
           `${a} + ${b} = ☐`,
           [`${Math.max(a, b)} − ${Math.min(a, b)} = ☐`] // misconception: wrong operation
         ),
         {
           kind: "number",
-          prompt: `${a} + ${b} = ☐. What goes in the box?`,
-          hint: "Count all the dots.",
-          showMe: `Count them all: ${countList(1, total)}.`,
-          showMeHoldMs: holdFor(total),
-          explain: `${a} + ${b} = ${total}.`,
+          prompt: J(`${a} + ${b} = ☐. What goes in the box?`, a, b),
+          hint: J(`Start at ${a}. Count on.`, a, b),
+          showMe: countOnLine(a, total),
+          showMeHoldMs: holdFor(b),
+          explain: J(`${a} + ${b} = ${total}.`, a, b),
           answer: total,
           tone: "a",
         },
       ],
-      wrapUp: `${a} + ${b} = ${total}.`,
+      wrapUp: J(`${a} + ${b} = ${total}.`, a, b),
     };
   }
   const total = randInt(2, 10);
@@ -462,26 +538,26 @@ function puttingTogetherProblem(targetBucket?: string): Problem {
   return {
     title: "Write the number sentence",
     bucket,
-    story: `${total} fish. ${b} ${verb(b, "swims", "swim")} away.`,
+    story: T(`${total} fish. ${b} ${verb(b, "swims", "swim")} away.`, total, b, a),
     visual: (done, help) => takePicture(total, b, 1, done, help),
     steps: [
       choice(
-        { prompt: "Which number sentence matches?", hint: "Some went away. That is minus.", showMe: `Start with ${total}. Take away ${b}. That is minus.`, explain: `${total} − ${b} = ☐.` },
+        { prompt: "Which number sentence matches?", hint: "Some went away. That is minus.", showMe: T(`Start with ${total}. Take away ${b}. That is minus.`, total, b, a), explain: T(`${total} − ${b} = ☐.`, total, b, a) },
         `${total} − ${b} = ☐`,
         [`${total} + ${plusTrap(total, b)} = ☐`] // misconception: wrong operation
       ),
       {
         kind: "number",
-        prompt: `${total} − ${b} = ☐. What goes in the box?`,
-        hint: `Show ${total} fingers. Put ${b} down.`,
-        showMe: `${b} went away. Count the dots left: ${countList(1, a)}.`,
+        prompt: T(`${total} − ${b} = ☐. What goes in the box?`, total, b, a),
+        hint: T(`Show ${total} fingers. Put ${b} down.`, total, b, a),
+        showMe: T(`${b} went away. Count the dots left: ${countList(1, a)}.`, total, b, a),
         showMeHoldMs: holdFor(a),
-        explain: `${total} − ${b} = ${a}.`,
+        explain: T(`${total} − ${b} = ${a}.`, total, b, a),
         answer: a,
         tone: "a",
       },
     ],
-    wrapUp: `${total} − ${b} = ${a}.`,
+    wrapUp: T(`${total} − ${b} = ${a}.`, total, b, a),
   };
 }
 
@@ -490,7 +566,11 @@ export const puttingTogetherAndTakingApart: Unit = {
   title: "Put Together and Take Away",
   goal: "Put groups together. Take some away.",
   standard: "K.OA.1",
-  keyIdea: <p>Put together makes more. Take away makes fewer.</p>,
+  keyIdea: (
+    <p>
+      Put together makes more. Start at the first group and count on. Take away makes fewer.
+    </p>
+  ),
   Explore,
   requiresIntro: true,
   // A skill a student can always re-derive by acting it out again, so no reintroEverySolved.

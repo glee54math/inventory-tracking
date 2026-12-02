@@ -13,7 +13,7 @@ const FINGER_GAP = 8;
 
 /** One hand: 5 fingers rising from a palm. The first `raised` are up, the last
  *  `gone` of those are drawn going down (faded), and `labels` numbers them. */
-function Hand({ raised, gone, labels, color, x, ring }: { raised: number; gone: number; labels: (number | null)[]; color: string; x: number; ring: boolean }) {
+function Hand({ raised, gone, labels, color, goneColor, x, ring }: { raised: number; gone: number; labels: (number | null)[]; color: string; goneColor?: string; x: number; ring: boolean }) {
   const r = Math.max(0, Math.min(5, raised));
   return (
     <g transform={`translate(${x}, ${LABEL_H})`}>
@@ -21,6 +21,7 @@ function Hand({ raised, gone, labels, color, x, ring }: { raised: number; gone: 
       {Array.from({ length: 5 }, (_, i) => {
         const up = i < r;
         const faded = up && i >= r - gone;
+        const c = faded && goneColor ? goneColor : color;
         const fx = i * (FINGER_W + FINGER_GAP) + FINGER_GAP / 2;
         const fy = up ? HAND_H - 38 - FINGER_H : HAND_H - 38 - FINGER_H * 0.32;
         const fh = up ? FINGER_H : FINGER_H * 0.32;
@@ -32,9 +33,9 @@ function Hand({ raised, gone, labels, color, x, ring }: { raised: number; gone: 
               width={FINGER_W}
               height={fh}
               rx={FINGER_W / 2}
-              fill={up ? color : "none"}
+              fill={up ? c : "none"}
               fillOpacity={faded ? 0.18 : 1}
-              stroke={faded ? color : up ? palette.paper : palette.line}
+              stroke={faded ? c : up ? palette.paper : palette.line}
               strokeWidth={up ? 2 : 1.5}
               strokeDasharray={faded ? "3 3" : undefined}
             />
@@ -68,23 +69,49 @@ export interface FingersProps {
   ring?: boolean;
   /** Draw the last raised finger on this hand faded: where the next finger goes. */
   ghostOn?: "left" | "right";
+  /** The color of fingers going down (default: their hand's color). MK2 anim review C1-06: the taken part's color. */
+  goneTone?: Tone;
+  /**
+   * Counting on (Mr. Lee 2026-12-01): with `countAlong`, the first this-many
+   * fingers up are not counted; the last of them shows its number ("Start at
+   * 3"), then the rest are numbered 4, 5 one per second.
+   */
+  countOnFrom?: number;
+  /**
+   * The finger that just went up is the last one up on this hand, and it is
+   * counted last (MK2 anim C2-04: "1 more" when the second hand is full puts
+   * the new finger on the first hand). Omit for the usual left-then-right order.
+   */
+  newestOn?: "left" | "right";
 }
 
 /** Fingers as a concrete picture of a count. Each group in a story gets its
  *  own hand and its own color, so the picture matches the words. */
-export function Fingers({ left, right = 0, toneLeft = "a", toneRight = "b", gone = 0, countAlong = false, numbered, ring = false, ghostOn }: FingersProps) {
+export function Fingers({ left, right = 0, toneLeft = "a", toneRight = "b", gone = 0, countAlong = false, numbered, ring = false, ghostOn, goneTone, countOnFrom = 0, newestOn }: FingersProps) {
   const l = Math.max(0, Math.min(5, Math.round(left)));
   const r = Math.max(0, Math.min(5, Math.round(right)));
   const goneR = ghostOn ? (ghostOn === "right" ? 1 : 0) : Math.min(r, gone);
   const goneL = ghostOn ? (ghostOn === "left" ? 1 : 0) : Math.min(l, gone - goneR);
   const stillUp = l + r - goneL - goneR;
-  const counted = useCountAlong(countAlong, stillUp);
-  const labelCount = countAlong ? counted : (numbered ?? 0);
+  const onFrom = Math.max(0, Math.min(stillUp, countOnFrom));
+  const counted = useCountAlong(countAlong, stillUp - onFrom);
+  const labelCount = countAlong ? onFrom + counted : (numbered ?? 0);
 
-  const labelsFor = (raised: number, goneHere: number, first: number) =>
+  // Counting order: left hand then right; with `newestOn`, that hand's last finger up goes last.
+  const order: string[] = [];
+  for (let i = 0; i < l - goneL; i++) order.push(`L${i}`);
+  for (let i = 0; i < r - goneR; i++) order.push(`R${i}`);
+  if (newestOn) {
+    const key = newestOn === "left" ? `L${l - goneL - 1}` : `R${r - goneR - 1}`;
+    const at = order.indexOf(key);
+    if (at >= 0) order.push(...order.splice(at, 1));
+  }
+  const labelsFor = (raised: number, goneHere: number, hand: "L" | "R") =>
     Array.from({ length: 5 }, (_, i) => {
       if (i >= raised - goneHere) return null;
-      const value = first + i + 1;
+      const value = order.indexOf(`${hand}${i}`) + 1;
+      // Counting on: the start finger keeps its number; the ones before it stay blank.
+      if (countAlong && onFrom > 0 && value < onFrom) return null;
       return value <= labelCount ? value : null;
     });
 
@@ -97,8 +124,8 @@ export function Fingers({ left, right = 0, toneLeft = "a", toneRight = "b", gone
       aria-label={`${stillUp} finger${stillUp === 1 ? "" : "s"} up`}
       style={{ display: "block", width: "100%", maxWidth: width, height: "auto", fontFamily: diagramFont }}
     >
-      <Hand raised={l} gone={goneL} labels={labelsFor(l, goneL, 0)} color={toneColor(toneLeft)} x={0} ring={ring} />
-      <Hand raised={r} gone={goneR} labels={labelsFor(r, goneR, l - goneL)} color={toneColor(toneRight)} x={HAND_W + 20} ring={ring} />
+      <Hand raised={l} gone={goneL} labels={labelsFor(l, goneL, "L")} color={toneColor(toneLeft)} goneColor={goneTone && toneColor(goneTone)} x={0} ring={ring} />
+      <Hand raised={r} gone={goneR} labels={labelsFor(r, goneR, "R")} color={toneColor(toneRight)} goneColor={goneTone && toneColor(goneTone)} x={HAND_W + 20} ring={ring} />
     </svg>
   );
 }

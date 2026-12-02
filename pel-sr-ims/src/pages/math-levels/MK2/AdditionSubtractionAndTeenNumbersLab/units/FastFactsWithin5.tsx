@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { SplitGroup, ZeroSpot, holdFor, splitGroupWidth, useWatch } from "../diagrams";
+import { JoinStoryPlayer, SplitGroup, ZeroSpot, holdFor, splitGroupWidth } from "../diagrams";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
+import { TakeOutPlayer } from "../../../shared/anim/PartsPlayers";
 import { randInt } from "../../../shared/lib/math";
 import { choice, type Problem, type VisualHelp } from "../../../shared/engine/types";
 import { Segmented, Stepper } from "../../../shared/engine/controls";
@@ -8,11 +10,26 @@ import { fastFactsWithin5Test } from "./FastFactsWithin5Test";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { CheckSequence, TypeCheck } from "../../../shared/components/KCheck";
 import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
-import { HeldControls, WatchButton, readCheckRound, useCheckRound } from "./ExploreParts";
+import { HeldControls, readCheckRound, useCheckRound } from "./ExploreParts";
 import { afterTry } from "./labHelp";
 import { count, countList } from "./words";
+import { Toned, seqTones } from "../../../shared/components/colorWords";
 
 const fingers = (n: number) => count(n, "finger", "fingers");
+
+/**
+ * Color-matched words (Mr. Lee 2026-12-01, MK2 anim review C1-08: this unit's
+ * pictures are two-colored, so its words are too): adding, the first number
+ * in the first dots' color (a) and the second in theirs (b); taking away, the
+ * start and what is left in a, the number taken in b; a missing part, the
+ * known part in a and the missing part in b. Explore, Check and Practice; not
+ * the Test. Counted lists ("1, 2, 3") stay plain.
+ */
+const J = (text: string, a: number, b: number) => seqTones(text, [[a, "a"], [b, "b"]]);
+/** Like J, plus the total in violet, as the moving pictures color it (anim2 C2-04). */
+const JT = (text: string, a: number, b: number) => seqTones(text, [[a, "a"], [b, "b"], [a + b, "c"]]);
+const T = (text: string, total: number, take: number, left: number) => seqTones(text, [[total, "a"], [take, "b"], [left, "a"]]);
+const A = (text: string, a: number) => seqTones(text, [[a, "a"]]);
 
 // ============================================================================
 // CHECK FOR UNDERSTANDING: gates Practice, and comes back every 20 solves
@@ -22,8 +39,9 @@ const fingers = (n: number) => count(n, "finger", "fingers");
 // uses the second fixed set of numbers.
 
 const LOOK = {
-  add: { target: "u5-add", label: "Explore: add", say: "Look here. Count all the dots." },
-  sub: { target: "u5-sub", label: "Explore: take away", say: "Look here. Some go away." },
+  // Adding facts count on, like Units 1, 2 and 4 (Mr. Lee 2026-12-01, MK2 anim review C3-03).
+  add: { target: "u5-add", label: "Explore: add", say: "Look here. Start at the blue dots. Count on." },
+  sub: { target: "u5-sub", label: "Explore: take away", say: "Look here. Count the dots left." },
   doubles: { target: "u5-doubles", label: "Explore: same two", say: "Look here. The two numbers are the same." },
   missing: { target: "u5-missing", label: "Explore: missing number", say: "Look here. How many more make 5?" },
 };
@@ -49,13 +67,21 @@ function FastFactsCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
         (done) => (
           <TypeCheck
             n={1}
-            prompt={`${p} + ${q} = ☐`}
+            prompt={J(`${p} + ${q} = ☐`, p, q)}
             answer={p + q}
             tone="a"
             picture={(mode) => (mode === "ask" ? factCard(`${p} + ${q} = ☐`) : <SplitGroup total={p + q} partA={p} toneA="a" toneB="b" countAlong={mode === "show" ? { from: p, base: p, items: q } : undefined} />)}
-            nudge={`Look at the dots. ${p}, and ${q} more.`}
-            showText={`Watch and listen: ${p}, then ${countList(p + 1, p + q)}.`}
-            praise={`Yes! ${p} + ${q} = ${p + q}.`}
+            nudge={J(`Look at the dots. Start at ${p}. Count on.`, p, q)}
+            why={{
+              [p]: J(`That is where you start. Count on ${q} more.`, p, q),
+              [q]: J(`${q === 1 ? "That is the new dot" : "Those are the new dots"}. Start at ${p}. Count on.`, p, q),
+            }}
+            showText={
+              <>
+                Watch and listen: start at {A(`${p}`, p)}. Count on: {countList(p + 1, p + q)}.
+              </>
+            }
+            praise={J(`Yes! ${p} + ${q} = ${p + q}.`, p, q)}
             look={LOOK.add}
             onComplete={done}
           />
@@ -63,14 +89,18 @@ function FastFactsCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
         (done) => (
           <TypeCheck
             n={2}
-            prompt={`${s} − ${t} = ☐`}
+            prompt={T(`${s} − ${t} = ☐`, s, t, s - t)}
             answer={s - t}
             tone="a"
             picture={(mode) => (mode === "ask" ? factCard(`${s} − ${t} = ☐`) : <SplitGroup total={s} partA={s - t} toneA="a" toneB="b" goneB countAlong={mode === "show" ? { items: s - t } : undefined} />)}
-            nudge={`Look at the dots. ${t} ${t === 1 ? "goes" : "go"} away. Count the dots left.`}
+            nudge={T(`Look at the dots. ${t} ${t === 1 ? "goes" : "go"} away. Count the dots left.`, s, t, s - t)}
             why={{ [s + t]: "Minus means take away. That makes fewer." }}
-            showText={`${t} ${t === 1 ? "goes" : "go"} away. Count the dots left: ${countList(1, s - t)}.`}
-            praise={`Yes! ${s} − ${t} = ${s - t}.`}
+            showText={
+              <>
+                {T(`${t} ${t === 1 ? "goes" : "go"} away.`, s, t, s - t)} Count the dots left: {countList(1, s - t)}.
+              </>
+            }
+            praise={T(`Yes! ${s} − ${t} = ${s - t}.`, s, t, s - t)}
             look={LOOK.sub}
             onComplete={done}
           />
@@ -78,13 +108,17 @@ function FastFactsCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
         (done) => (
           <TypeCheck
             n={3}
-            prompt={`${d} + ${d} = ☐`}
+            prompt={J(`${d} + ${d} = ☐`, d, d)}
             answer={d + d}
             tone="a"
-            picture={(mode) => (mode === "ask" ? factCard(`${d} + ${d} = ☐`) : <SplitGroup total={d + d} partA={d} toneA="a" toneB="b" countAlong={mode === "show" ? { items: d + d } : undefined} />)}
-            nudge={`Look at the dots. ${d} and ${d}.`}
-            showText={`Watch and listen: ${countList(1, d + d)}.`}
-            praise={`Yes! ${d} + ${d} = ${d + d}. The two numbers are the same.`}
+            picture={(mode) => (mode === "ask" ? factCard(`${d} + ${d} = ☐`) : <SplitGroup total={d + d} partA={d} toneA="a" toneB="b" countAlong={mode === "show" ? { from: d, base: d, items: d, markStart: true } : undefined} />)}
+            nudge={J(`Look at the dots. ${d} and ${d}.`, d, d)}
+            showText={
+              <>
+                Watch and listen: start at {A(`${d}`, d)}. Count on: {countList(d + 1, d + d)}.
+              </>
+            }
+            praise={J(`Yes! ${d} + ${d} = ${d + d}. The two numbers are the same.`, d, d)}
             look={LOOK.doubles}
             onComplete={done}
           />
@@ -92,14 +126,18 @@ function FastFactsCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
         (done) => (
           <TypeCheck
             n={4}
-            prompt={`${m} + ☐ = 5`}
+            prompt={A(`${m} + ☐ = 5`, m)}
             answer={5 - m}
             tone="b"
             picture={(mode) => (mode === "ask" ? factCard(`${m} + ☐ = 5`) : <SplitGroup total={5} partA={m} toneA="a" toneB="b" countAlong={mode === "show" ? { from: m, items: 5 - m } : undefined} />)}
-            nudge={`Look at the dots. 5 in all. ${m} ${m === 1 ? "is" : "are"} blue. Count the orange dots.`}
+            nudge={
+              <>
+                Look at the dots. 5 in all. {A(`${m} ${m === 1 ? "is" : "are"} blue.`, m)} Count the orange dots.
+              </>
+            }
             why={{ [5 + m]: "5 is all of them. The missing number is less than 5." }}
             showText={`Watch and listen: the orange dots are ${countList(1, 5 - m)}.`}
-            praise={`Yes! ${m} + ${5 - m} = 5.`}
+            praise={J(`Yes! ${m} + ${5 - m} = 5.`, m, 5 - m)}
             look={LOOK.missing}
             onComplete={done}
           />
@@ -118,13 +156,49 @@ type Mode = "add" | "sub" | "doubles" | "missing";
 // Each mode opens on numbers that are not the answer to a Check that points to it.
 const START: Record<Mode, { a: number; b: number }> = {
   add: { a: 1, b: 1 },
-  sub: { a: 4, b: 3 },
+  // 3 − 2 (was 4 − 3, anim2 C2-03): 4 − 3 is in the Check's 4 − 1 fact family.
+  sub: { a: 3, b: 2 },
   doubles: { a: 1, b: 1 },
   missing: { a: 3, b: 2 },
 };
 // The second Check set asks 1 + 1, so Add opens on 1 + 3 and Same two on 2 + 2 for that round.
 const startFor = (m: Mode, round: 0 | 1) => (round === 1 && m === "add" ? { a: 1, b: 3 } : round === 1 && m === "doubles" ? { a: 2, b: 2 } : START[m]);
-const SPOT_MODE: Record<string, Mode> = { "u5-add": "add", "u5-sub": "sub", "u5-doubles": "doubles", "u5-missing": "missing" };
+// "Add" and "Take away" are moving examples in the carousel (their Look-here spots live there).
+const SPOT_MODE: Record<string, Mode> = { "u5-doubles": "doubles", "u5-missing": "missing" };
+
+/**
+ * Watch it happen (Mr. Lee 2026-12-02, the approved MK2 mockup): a short fact,
+ * under 5 seconds. Add: the fact "2 + 1 = ?" shows, the 1 slides in, start at
+ * 2, count on, "3.", and the fact fills in and stays. Take away: 3 dots, 1
+ * flies out, the 2 dots left are counted (3 − 1, anim2 C2-02: more than one
+ * dot to count). Not the Check's facts or their turnarounds
+ * (3 + 1, 2 + 3, 5 − 2, 4 − 1, 2 + 2, 1 + 1, 1 + ☐ = 5, 4 + ☐ = 5).
+ */
+function WatchCarousel() {
+  return (
+    <ExploreCarousel
+      label="Watch"
+      examples={[
+        {
+          id: "add",
+          label: "Add",
+          spot: "u5-add",
+          say: JT("Start at 2. Count on. 2 + 1 = 3.", 2, 1),
+          render: (p) => <JoinStoryPlayer a={2} b={1} fact {...p} />,
+        },
+        {
+          id: "sub",
+          label: "Take away",
+          spot: "u5-sub",
+          // 3 − 1 (anim2 C2-02; was 4 − 3, then 3 − 2): outside the Check's fact families, and
+          // it leaves 2 dots, so "Count the dots left" really counts.
+          say: T("3 dots. Take away 1. 3 − 1 = 2.", 3, 1, 2),
+          render: (p) => <TakeOutPlayer total={3} take={1} {...p} />,
+        },
+      ]}
+    />
+  );
+}
 
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
@@ -136,12 +210,10 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 
   const left = a - b;
   const missing = 5 - a;
-  const items = mode === "add" ? a + b : mode === "sub" ? b + left : mode === "doubles" ? a + a : missing;
-  const demo = useWatch(items, (t) => (mode === "sub" ? (t <= b ? (t === 1 ? "Take away." : null) : String(t - b)) : String(t)));
-  const running = demo.playing || demo.tick > 0;
+  // Add counts on from the first group (Mr. Lee 2026-12-01, C3-03); a 0 add has nothing to count on.
+  const addOn = mode === "add" && a > 0 && b > 0;
 
   const switchMode = (m: Mode) => {
-    demo.clear();
     setMode(m);
     setA(startFor(m, round).a);
     setB(startFor(m, round).b);
@@ -151,17 +223,19 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
     if (m && m !== mode) switchMode(m);
   });
   const changeA = (v: number) => {
-    demo.clear();
     setA(v);
     setB((old) => Math.min(old, mode === "add" ? 5 - v : v));
   };
   const changeB = (v: number) => {
-    demo.clear();
     setB(v);
   };
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <WatchCarousel />
+      <ReadAloud as="p" style={{ margin: 0, fontWeight: 700 }}>
+        Now you try.
+      </ReadAloud>
       <div className="control-row" data-readaloud-part>
         <Segmented
           label="Pick one"
@@ -186,9 +260,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         )}
       </div>
 
-      <WatchButton demo={demo} />
-
-      <HeldControls held={demo.playing}>
+      <HeldControls held={false}>
         {mode === "add" && (
           <>
             <Stepper label="First" value={a} min={0} max={5} step={1} onChange={changeA} tone="a" />
@@ -206,26 +278,27 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
       </HeldControls>
 
       {mode === "add" && (
-        <div {...lookHereSpot("u5-add")}>
-          <SplitGroup total={a + b} partA={a} toneA="a" toneB="b" numbered={{ items: demo.tick }} />
+        <div>
+          <SplitGroup total={a + b} partA={a} toneA="a" toneB="b" numbered={addOn ? { from: a, base: a, items: b, markStart: true } : undefined} />
           <ReadAloud as="p" className="feedback good">
-            <span data-look-here-key>{a} + {b} = {a + b}.</span>
+            <span data-look-here-key>{J(`${a} + ${b} = ${a + b}.`, a, b)}</span>
           </ReadAloud>
         </div>
       )}
       {mode === "sub" && (
-        <div {...lookHereSpot("u5-sub")}>
-          <SplitGroup total={a} partA={a} toneA="a" showDivider={false} goneCount={running ? Math.min(b, demo.tick) : b} numbered={{ items: Math.max(0, demo.tick - b) }} />
+        <div>
+          {/* The dots taken away are drawn in the "take away" color, like the words (C1-06 / C1-08). */}
+          <SplitGroup total={a} partA={a - b} toneA="a" toneB="b" goneB showDivider={false}  />
           <ReadAloud as="p" className="feedback good">
-            <span data-look-here-key>{a} − {b} = {left}.</span>
+            <span data-look-here-key>{T(`${a} − ${b} = ${left}.`, a, b, left)}</span>
           </ReadAloud>
         </div>
       )}
       {mode === "doubles" && (
         <div {...lookHereSpot("u5-doubles")}>
-          <SplitGroup total={a + a} partA={a} toneA="a" toneB="b" numbered={{ items: demo.tick }} />
+          <SplitGroup total={a + a} partA={a} toneA="a" toneB="b" numbered={{ from: a, base: a, items: a, markStart: true }} />
           <ReadAloud as="p" className="feedback good">
-            <span data-look-here-key>{a} + {a} = {a + a}. The two numbers are the same.</span>
+            <span data-look-here-key>{J(`${a} + ${a} = ${a + a}. The two numbers are the same.`, a, a)}</span>
           </ReadAloud>
         </div>
       )}
@@ -233,25 +306,20 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         <div {...lookHereSpot("u5-missing")}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <div style={{ flex: "0 1 260px", minWidth: 0 }}>
-              <SplitGroup total={5} partA={a} toneA="a" toneB="b" numbered={{ from: a, items: demo.tick }} />
+              <SplitGroup total={5} partA={a} toneA="a" toneB="b"  />
             </div>
             {missing === 0 && <ZeroSpot showZero />}
           </div>
           <ReadAloud as="p" className="feedback good">
-            <span data-look-here-key>{a} + {missing} = 5.</span>
+            <span data-look-here-key>{J(`${a} + ${missing} = 5.`, a, missing)}</span>
           </ReadAloud>
         </div>
       )}
       <ReadAloud as="p" className="muted small">
         Try to know it.
       </ReadAloud>
-      {/* The Check waits until the demo has played once. */}
-      {introActive && !demo.seen && (
-        <ReadAloud as="p" className="muted small">
-          Tap Watch first.
-        </ReadAloud>
-      )}
-      {((introActive && demo.seen) || showCheck) && <FastFactsCheckForUnderstanding onComplete={onIntroDone} />}
+      {/* The Check waits on a first visit until the carousel's first example has played ("Watch first", shared). */}
+      {(introActive || showCheck) && <FastFactsCheckForUnderstanding onComplete={onIntroDone} />}
     </div>
   );
 }
@@ -278,8 +346,17 @@ const withZeroSpot = (dots: React.ReactNode, showZero: boolean, dotCount = 0) =>
 const addPicture = (text: string, a: number, b: number, step: number, help?: VisualHelp) => {
   if (!afterTry(help, step)) return factCard(text);
   if (a + b === 0) return withZeroSpot(null, !!help?.showMe);
-  return <SplitGroup key={help?.showMe ? "show" : "dots"} total={a + b} partA={a} toneA="a" toneB="b" countAlong={help?.showMe ? { items: a + b } : undefined} />;
+  // Show me counts on from the first group (C3-03); a fact with 0 counts the dots.
+  const on = a > 0 && b > 0;
+  return <SplitGroup key={help?.showMe ? "show" : "dots"} total={a + b} partA={a} toneA="a" toneB="b" countAlong={help?.showMe ? (on ? { from: a, base: a, items: b, markStart: true } : { items: a + b }) : undefined} />;
 };
+
+/** "Start at 3. Count on: 4, 5." The start in its dots' color; the counted list stays plain (C2-03). */
+const countOnLine = (a: number, sum: number) => (
+  <>
+    Start at <Toned tone="a">{a}</Toned>. Count on: {countList(a + 1, sum)}.
+  </>
+);
 
 const subPicture = (text: string, start: number, b: number, step: number, help?: VisualHelp) => {
   if (!afterTry(help, step)) return factCard(text);
@@ -318,20 +395,21 @@ function fastFactsProblem(targetBucket?: string): Problem {
         {
           kind: "number",
           tone: "a",
-          prompt: `${text}. What goes in the box?`,
-          hint: sum === 0 ? "Are there any dots?" : a === 0 || b === 0 ? `Show ${fingers(sum)}. Add none.` : `Show ${fingers(a)}. Show ${b} more.`,
-          showMe: sum === 0 ? "There are no dots. That is 0." : `Count the dots: ${countList(1, sum)}.`,
-          showMeHoldMs: holdFor(sum),
-          explain: `${a} + ${b} = ${sum}.`,
+          prompt: J(`${text}. What goes in the box?`, a, b),
+          hint: sum === 0 ? "Are there any dots?" : a === 0 || b === 0 ? `Show ${fingers(sum)}. Add none.` : J(`Show ${fingers(a)}. Show ${b} more.`, a, b),
+          // Counts on, like Units 1, 2 and 4 (C3-03); a fact with 0 is unchanged.
+          showMe: sum === 0 ? "There are no dots. That is 0." : a === 0 || b === 0 ? `Count the dots: ${countList(1, sum)}.` : countOnLine(a, sum),
+          showMeHoldMs: holdFor(a === 0 || b === 0 ? sum : b),
+          explain: J(`${a} + ${b} = ${sum}.`, a, b),
           answer: sum,
         },
         choice(
-          { prompt: `Are ${a} and ${b} the same?`, hint: `Look at ${a} and ${b}.`, showMe: same ? `${a} and ${b} are the same.` : `${a} and ${b} are not the same.`, explain: same ? "Yes." : "No." },
+          { prompt: J(`Are ${a} and ${b} the same?`, a, b), hint: J(`Look at ${a} and ${b}.`, a, b), showMe: J(same ? `${a} and ${b} are the same.` : `${a} and ${b} are not the same.`, a, b), explain: same ? "Yes." : "No." },
           same ? "Yes" : "No",
           [same ? "No" : "Yes"]
         ),
       ],
-      wrapUp: `${a} + ${b} = ${sum}.`,
+      wrapUp: J(`${a} + ${b} = ${sum}.`, a, b),
     };
   }
 
@@ -350,11 +428,11 @@ function fastFactsProblem(targetBucket?: string): Problem {
     const step = (s: number, t: number, d: number) => ({
       kind: "number" as const,
       tone: "a" as const,
-      prompt: `${s} − ${t} = ☐. What goes in the box?`,
-      hint: t === 0 ? "None went away." : `Show ${fingers(s)}. Put ${t} down.`,
+      prompt: T(`${s} − ${t} = ☐. What goes in the box?`, s, t, d),
+      hint: t === 0 ? "None went away." : T(`Show ${fingers(s)}. Put ${t} down.`, s, t, d),
       showMe: d === 0 ? "They all went away. That is 0." : `Count the dots left: ${countList(1, d)}.`,
       showMeHoldMs: holdFor(d),
-      explain: `${s} − ${t} = ${d}.`,
+      explain: T(`${s} − ${t} = ${d}.`, s, t, d),
       answer: d,
     });
     return {
@@ -368,7 +446,11 @@ function fastFactsProblem(targetBucket?: string): Problem {
         return at === 0 ? subPicture(`${start} − ${b} = ☐`, start, b, 0, help) : subPicture(`${start2} − ${b2} = ☐`, start2, b2, 1, help);
       },
       steps: [step(start, b, diff), step(start2, b2, diff2)],
-      wrapUp: `${start} − ${b} = ${diff}. ${start2} − ${b2} = ${diff2}.`,
+      wrapUp: (
+        <>
+          {T(`${start} − ${b} = ${diff}.`, start, b, diff)} {T(`${start2} − ${b2} = ${diff2}.`, start2, b2, diff2)}
+        </>
+      ),
     };
   }
 
@@ -386,10 +468,10 @@ function fastFactsProblem(targetBucket?: string): Problem {
         return factCard(`${n} + ${n} = ${sum}`);
       },
       steps: [
-        { kind: "number", tone: "a", prompt: `${n} + ${n} = ☐. What goes in the box?`, hint: `Show ${fingers(n)}. Show ${n} more.`, showMe: `Count the dots: ${countList(1, sum)}.`, showMeHoldMs: holdFor(sum), explain: `${n} + ${n} = ${sum}.`, answer: sum },
+        { kind: "number", tone: "a", prompt: J(`${n} + ${n} = ☐. What goes in the box?`, n, n), hint: J(`Show ${fingers(n)}. Show ${n} more.`, n, n), showMe: countOnLine(n, sum), showMeHoldMs: holdFor(n), explain: J(`${n} + ${n} = ${sum}.`, n, n), answer: sum },
         { kind: "number", tone: "a", prompt: `What is 1 more than ${sum}?`, hint: "Say the next number.", showMe: `Count: ${countList(1, sum + 1)}.`, showMeHoldMs: holdFor(sum + 1), explain: `${sum} + 1 = ${sum + 1}.`, answer: sum + 1 },
       ],
-      wrapUp: `${n} + ${n} = ${sum}.`,
+      wrapUp: J(`${n} + ${n} = ${sum}.`, n, n),
     };
   }
 
@@ -407,12 +489,12 @@ function fastFactsProblem(targetBucket?: string): Problem {
   const step = (x: number, s: number, m: number) => ({
     kind: "number" as const,
     tone: "b" as const,
-    prompt: `${x} + ☐ = ${s}. What goes in the box?`,
+    prompt: A(`${x} + ☐ = ${s}. What goes in the box?`, x),
     // A known part or missing part of 0 can't count on, so it gets the 0 line.
-    hint: m === 0 || x === 0 ? `You have ${x}. Do you need more?` : `Start at ${x}. Count on to ${s} on your fingers.`,
+    hint: m === 0 || x === 0 ? A(`You have ${x}. Do you need more?`, x) : A(`Start at ${x}. Count on to ${s} on your fingers.`, x),
     showMe: m === 0 ? "There are no orange dots. That is 0." : `Count the orange dots: ${countList(1, m)}.`,
     showMeHoldMs: holdFor(m),
-    explain: `${x} + ${m} = ${s}.`,
+    explain: J(`${x} + ${m} = ${s}.`, x, m),
     answer: m,
   });
   return {
@@ -426,7 +508,11 @@ function fastFactsProblem(targetBucket?: string): Problem {
       return at === 0 ? missPicture(`${a} + ☐ = ${sum}`, a, sum, 0, help) : missPicture(`${a2} + ☐ = ${sum2}`, a2, sum2, 1, help);
     },
     steps: [step(a, sum, missing), step(a2, sum2, missing2)],
-    wrapUp: `${a} + ${missing} = ${sum}. ${a2} + ${missing2} = ${sum2}.`,
+    wrapUp: (
+      <>
+        {J(`${a} + ${missing} = ${sum}.`, a, missing)} {J(`${a2} + ${missing2} = ${sum2}.`, a2, missing2)}
+      </>
+    ),
   };
 }
 
@@ -435,7 +521,7 @@ export const fastFactsWithin5: Unit = {
   title: "Fast Facts to 5",
   goal: "Know small facts fast.",
   standard: "K.OA.5",
-  keyIdea: <p>Try to know it. Count if you need to.</p>,
+  keyIdea: <p>Try to know it. Or start at the first number. Count on.</p>,
   Explore,
   // The Check gates Practice and comes back every 20 solves: facts known by
   // heart can fade. A re-check uses its second set of numbers.

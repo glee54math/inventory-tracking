@@ -244,7 +244,10 @@ export const check = (s: Step, inputs: string[], opts: { early?: boolean; tries?
   if (s.kind === "number" && opts.early && !s.money && !s.frac && s.padTo === undefined) {
     const v = parseAnswer(inputs[0]);
     if (v === null) return { ok: false, msg: "Type a number." };
-    return numbersMatch(v, s.answer) ? { ok: true, msg: "" } : { ok: false, msg: EARLY_WRONG };
+    if (numbersMatch(v, s.answer)) return { ok: true, msg: "" };
+    // A step's own message for a known slip reaches early learners too (MK2 anim review E3-23,
+    // 2026-12-01: "Stop at 10. How many numbers did you say?" was hidden behind EARLY_WRONG).
+    return { ok: false, msg: s.diagnose?.(v) ?? EARLY_WRONG };
   }
   if (s.kind === "number") {
     const raw = s.money ? inputs[0].trim().replace(/^\$/, "") : inputs[0];

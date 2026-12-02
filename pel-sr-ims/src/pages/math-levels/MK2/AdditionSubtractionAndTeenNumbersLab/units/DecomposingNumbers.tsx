@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { SplitGroup, holdFor, useWatch } from "../diagrams";
+import { MoveDotPlayer, SplitGroup, holdFor } from "../diagrams";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
 import { randInt } from "../../../shared/lib/math";
 import { choice, customStep, type Problem, type VisualHelp } from "../../../shared/engine/types";
 import { Stepper } from "../../../shared/engine/controls";
@@ -8,10 +9,19 @@ import { decomposingNumbersTest } from "./DecomposingNumbersTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { CheckSequence, PickCheck, TypeCheck, type CheckMode, type TypeStep } from "../../../shared/components/KCheck";
 import { lookHereSpot } from "../../../shared/lib/lookHere";
-import { HeldControls, WatchButton } from "./ExploreParts";
+import { HeldControls } from "./ExploreParts";
 import { OwnWay, OwnWayHint } from "./OwnWay";
 import { afterTry } from "./labHelp";
 import { alsoPair, countList, newOwnWayHelp, otherPart } from "./words";
+import { seqTones } from "../../../shared/components/colorWords";
+
+/**
+ * Color-matched words (Mr. Lee 2026-12-01, MK2 anim review C1-08): the first
+ * part in the blue dots' color (a), the other part in the orange dots' color
+ * (b), like the picture; the whole number stays plain. Explore, Check and
+ * Practice; not the Test. Counted lists stay plain.
+ */
+const P = (text: string, a: number, b?: number) => seqTones(text, b === undefined ? [[a, "a"]] : [[a, "a"], [b, "b"]]);
 
 // ============================================================================
 // CHECK FOR UNDERSTANDING: gates Practice
@@ -20,7 +30,7 @@ import { alsoPair, countList, newOwnWayHelp, otherPart } from "./words";
 // The misconception: a number has just ONE way to break apart.
 
 const LOOK = {
-  split: { target: "u3-split", label: "Explore: two parts", say: "Look here. Count the other part." },
+  split: { target: "u3-split", label: "Explore: two parts", say: "Look here. Count the orange dots." },
   ways: { target: "u3-ways", label: "Explore: move the dot", say: "Look here. Move one dot over." },
   waysMore: { target: "u3-ways", label: "Explore: move the dot", say: "Look here. There are more ways." },
   same: { target: "u3-same", label: "Explore: same parts", say: "Look here. Make both parts the same." },
@@ -31,7 +41,7 @@ const LOOK = {
  * find the other way. One dot has moved over: `partA` blue and a "?" part.
  */
 const otherWayStep = (total: number, partA: number): TypeStep => ({
-  prompt: `${total} is ${partA} and how many?`,
+  prompt: P(`${total} is ${partA} and how many?`, partA),
   answer: total - partA,
   tone: "b",
   picture: (m: CheckMode) =>
@@ -43,7 +53,7 @@ const otherWayStep = (total: number, partA: number): TypeStep => ({
   nudge: "Count the orange dots.",
   why: { [total]: "That is all of them. Count the orange dots.", [partA]: "That is the blue part. Count the orange dots." },
   showText: `Watch and listen: the orange dots are ${countList(1, total - partA)}.`,
-  praise: `Yes! ${total} is ${partA} and ${total - partA}.`,
+  praise: P(`Yes! ${total} is ${partA} and ${total - partA}.`, partA, total - partA),
 });
 
 function DecomposingCheckForUnderstanding({ onComplete }: { onComplete?: () => void }) {
@@ -54,13 +64,13 @@ function DecomposingCheckForUnderstanding({ onComplete }: { onComplete?: () => v
         (done) => (
           <TypeCheck
             n={1}
-            prompt="7 is 4 and how many more?"
+            prompt={P("7 is 4 and how many more?", 4)}
             answer={3}
             tone="b"
             picture={(m) => (m === "ask" ? <SplitGroup total={7} partA={4} toneA="a" toneB="b" unknownB /> : <SplitGroup total={7} partA={4} toneA="a" toneB="b" countAlong={m === "show" ? { from: 4, items: 3 } : undefined} />)}
             nudge="Count the orange dots."
             showText="Watch and listen: the orange dots are 1, 2, 3."
-            praise="Yes! 7 is 4 and 3."
+            praise={P("Yes! 7 is 4 and 3.", 4, 3)}
             look={LOOK.split}
             onComplete={done}
           />
@@ -68,7 +78,11 @@ function DecomposingCheckForUnderstanding({ onComplete }: { onComplete?: () => v
         (done) => (
           <TypeCheck
             n={2}
-            prompt="6 is 4 and 2. Another way: 6 is 3 and how many?"
+            prompt={
+              <>
+                {P("6 is 4 and 2.", 4, 2)} {P("Another way: 6 is 3 and how many?", 3)}
+              </>
+            }
             answer={3}
             tone="b"
             picture={(m) => (
@@ -79,7 +93,7 @@ function DecomposingCheckForUnderstanding({ onComplete }: { onComplete?: () => v
             )}
             nudge="Look at the bottom row. Count the orange dots."
             showText="Watch and listen: in the bottom row, the orange dots are 1, 2, 3."
-            praise="Yes! 6 is 3 and 3, too."
+            praise={P("Yes! 6 is 3 and 3, too.", 3, 3)}
             look={LOOK.ways}
             onComplete={done}
           />
@@ -87,7 +101,11 @@ function DecomposingCheckForUnderstanding({ onComplete }: { onComplete?: () => v
         (done) => (
           <PickCheck
             n={3}
-            prompt="5 is 4 and 1. Is there another way to make 5?"
+            prompt={
+              <>
+                {P("5 is 4 and 1.", 4, 1)} Is there another way to make 5?
+              </>
+            }
             picture={<SplitGroup total={5} partA={4} toneA="a" toneB="b" />}
             showPicture={<SplitGroup total={5} partA={3} toneA="a" toneB="b" />}
             // Finish the problem (Mr. Lee 2026-12-01): "Yes" goes on to find the other way
@@ -104,7 +122,11 @@ function DecomposingCheckForUnderstanding({ onComplete }: { onComplete?: () => v
             then={[otherWayStep(5, 3)]}
             // Twin: 7 (was 6 is 5 and 1). "6 is 4 and 2" is check 2's prompt, on the same screen.
             twin={{
-              prompt: "7 is 6 and 1. Is there another way?",
+              prompt: (
+                <>
+                  {P("7 is 6 and 1.", 6, 1)} Is there another way?
+                </>
+              ),
               picture: <SplitGroup total={7} partA={6} toneA="a" toneB="b" />,
               showPicture: <SplitGroup total={7} partA={5} toneA="a" toneB="b" />,
               options: [
@@ -141,8 +163,12 @@ function DecomposingCheckForUnderstanding({ onComplete }: { onComplete?: () => v
             }
             nudge="Look: two groups. Count one group."
             why={{ 8: "That is all of them. Count one group." }}
-            showText="Watch: 4 blue and 4 orange. Both parts have 4."
-            praise="Yes! 8 is 4 and 4."
+            showText={
+              <>
+                Watch: {P("4 blue and 4 orange.", 4, 4)} Both parts have 4.
+              </>
+            }
+            praise={P("Yes! 8 is 4 and 4.", 4, 4)}
             look={LOOK.same}
             onComplete={done}
           />
@@ -156,36 +182,65 @@ function DecomposingCheckForUnderstanding({ onComplete }: { onComplete?: () => v
 // EXPLORE
 // ============================================================================
 
+/**
+ * Watch it happen (Mr. Lee 2026-12-02, the approved MK2 mockup): dots on two
+ * sides of a line; one dot at a time hops across and changes color, the
+ * sentence "8 = 6 + 2" updates and the ways found so far are listed. 8 stops
+ * at 5 and 3 and 4 runs to 1 and 3. Not the Check's numbers (7 is 4 and 3,
+ * 6 is 3 and 3, 5 is 3 and 2, 7 is 5 and 2, 8 is 4 and 4).
+ */
+function WatchCarousel() {
+  return (
+    <ExploreCarousel
+      label="Watch"
+      examples={[
+        {
+          id: "eight",
+          label: "8",
+          spot: "u3-ways",
+          // A Look-here play starts at "Move one dot." (the step its line names).
+          lookFrom: 1,
+          say: P("8 is 7 and 1. Move one dot. 8 is 6 and 2. Many ways make 8!", 7, 1),
+          render: (p) => <MoveDotPlayer total={8} moves={2} {...p} />,
+        },
+        {
+          id: "four",
+          label: "4",
+          say: P("4 is 3 and 1. 4 is 2 and 2. 4 is 1 and 3. Many ways make 4!", 3, 1),
+          render: (p) => <MoveDotPlayer total={4} moves={2} {...p} />,
+        },
+      ]}
+    />
+  );
+}
+
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
   const [total, setTotal] = useState(9);
   const [partA, setPartA] = useState(2);
-  // The demo walks the first part up, one way per second, and stops before the
-  // same two numbers would come back in the other order.
-  const demo = useWatch(Math.floor(total / 2), (t) => `${t} and ${total - t}`);
-  const shownA = demo.playing && demo.tick > 0 ? demo.tick : partA;
+  const shownA = partA;
   const shownB = total - shownA;
 
   const changeTotal = (n: number) => {
-    demo.clear();
     setTotal(n);
     setPartA((p) => Math.max(1, Math.min(n - 1, p)));
   };
   const changePart = (n: number) => {
-    demo.clear();
     setPartA(n);
   };
   const sameParts = () => {
-    demo.clear();
     setTotal(10);
     setPartA(5);
   };
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <WatchCarousel />
+      <ReadAloud as="p" style={{ margin: 0, fontWeight: 700 }}>
+        Now you try.
+      </ReadAloud>
       <div className="control-row" data-readaloud-part>
-        <WatchButton demo={demo} />
         {!introActive && (
           <button
             type="button"
@@ -198,8 +253,8 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         )}
       </div>
 
-      <div {...lookHereSpot("u3-ways")}>
-        <HeldControls held={demo.playing}>
+      <div>
+        <HeldControls held={false}>
           <Stepper label="Number" value={total} min={2} max={10} step={1} onChange={changeTotal} tone="c" />
           <Stepper label="Move the dot" value={partA} min={1} max={total - 1} step={1} onChange={changePart} tone="a" />
         </HeldControls>
@@ -209,14 +264,17 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
       </div>
 
       <div {...lookHereSpot("u3-split")}>
-        <SplitGroup total={total} partA={shownA} toneA="a" toneB="b" />
+        {/* The orange part is numbered, so this spot counts the other part like Check 1 (anim2 C1-06). */}
+        <SplitGroup total={total} partA={shownA} toneA="a" toneB="b" numbered={{ from: shownA, items: shownB }} />
         <ReadAloud as="p" className="feedback good" style={{ minHeight: 24 }}>
-          <span data-look-here-key>{total} is {shownA} and {shownB}.</span>
+          <span data-look-here-key>
+            Count the orange dots. {P(`${total} is ${shownA} and ${shownB}.`, shownA, shownB)}
+          </span>
         </ReadAloud>
       </div>
 
       <div {...lookHereSpot("u3-same")} style={{ display: "flex", flexDirection: "column", gap: 8, alignItems: "flex-start" }}>
-        <button type="button" className="btn ghost" disabled={demo.playing} onClick={sameParts}>
+        <button type="button" className="btn ghost" onClick={sameParts}>
           Same parts
         </button>
         {shownA === shownB && (
@@ -225,13 +283,8 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           </ReadAloud>
         )}
       </div>
-      {/* The Check waits until the demo has played once. */}
-      {introActive && !demo.seen && (
-        <ReadAloud as="p" className="muted small">
-          Tap Watch first.
-        </ReadAloud>
-      )}
-      {((introActive && demo.seen) || showCheck) && <DecomposingCheckForUnderstanding onComplete={onIntroDone} />}
+      {/* The Check waits on a first visit until the carousel's first example has played ("Watch first", shared). */}
+      {(introActive || showCheck) && <DecomposingCheckForUnderstanding onComplete={onIntroDone} />}
     </div>
   );
 }
@@ -287,19 +340,19 @@ function decomposingProblem(targetBucket?: string): Problem {
         {
           kind: "number",
           tone: "b",
-          prompt: `${total} = ${a} + ☐. What goes in the box?`,
-          hint: `Start at ${a}. Count on to ${total} on your fingers.`,
+          prompt: P(`${total} = ${a} + ☐. What goes in the box?`, a),
+          hint: P(`Start at ${a}. Count on to ${total} on your fingers.`, a),
           showMe: `Count the orange dots: ${countList(1, b)}.`,
           showMeHoldMs: holdFor(b),
-          explain: `${total} = ${a} + ${b}.`,
+          explain: P(`${total} = ${a} + ${b}.`, a, b),
           answer: b,
         },
         customStep(
           {
             prompt: "Now write another way.",
             hint: <OwnWayHint total={total} help={ownWay} />,
-            showMe: `Here is one more way: ${ex} and ${ey}.`,
-            explain: `${ex} and ${ey} make ${total}.`,
+            showMe: P(`Here is one more way: ${ex} and ${ey}.`, ex, ey),
+            explain: P(`${ex} and ${ey} make ${total}.`, ex, ey),
           },
           (onDone, onWrong) => (
             <OwnWay total={total} used={[[a, b]]} help={ownWay} onDone={onDone} onWrong={onWrong} />
@@ -334,25 +387,29 @@ function decomposingProblem(targetBucket?: string): Problem {
         {
           kind: "number",
           tone: "b",
-          prompt: `${a} and how many make ${total}?`,
-          hint: `Start at ${a}. Count on to ${total} on your fingers.`,
+          prompt: P(`${a} and how many make ${total}?`, a),
+          hint: P(`Start at ${a}. Count on to ${total} on your fingers.`, a),
           showMe: `Count the orange dots: ${countList(1, b)}.`,
           showMeHoldMs: holdFor(b),
-          explain: `${a} and ${b} make ${total}.`,
+          explain: P(`${a} and ${b} make ${total}.`, a, b),
           answer: b,
         },
         {
           kind: "number",
           tone: "b",
-          prompt: `Another way. ${otherA} and how many make ${total}?`,
-          hint: `Start at ${otherA}. Count on to ${total} on your fingers.`,
+          prompt: P(`Another way. ${otherA} and how many make ${total}?`, otherA),
+          hint: P(`Start at ${otherA}. Count on to ${total} on your fingers.`, otherA),
           showMe: `Count the orange dots: ${countList(1, otherB)}.`,
           showMeHoldMs: holdFor(otherB),
-          explain: `${otherA} and ${otherB} make ${total}.`,
+          explain: P(`${otherA} and ${otherB} make ${total}.`, otherA, otherB),
           answer: otherB,
         },
       ],
-      wrapUp: `${total} is ${a} and ${b}. ${total} is also ${otherA} and ${otherB}.`,
+      wrapUp: (
+        <>
+          {P(`${total} is ${a} and ${b}.`, a, b)} {P(`${total} is also ${otherA} and ${otherB}.`, otherA, otherB)}
+        </>
+      ),
     };
   }
 
@@ -367,7 +424,7 @@ function decomposingProblem(targetBucket?: string): Problem {
     return {
       title: "Find another way",
       bucket,
-      story: `${total} is ${a1} and ${b1}.`,
+      story: P(`${total} is ${a1} and ${b1}.`, a1, b1),
       visual: (done, help) => {
         const at = stepNow(done, help);
         return (
@@ -382,20 +439,24 @@ function decomposingProblem(targetBucket?: string): Problem {
         {
           kind: "number",
           tone: "b",
-          prompt: `Another way: ${a2} and how many?`,
-          hint: `Start at ${a2}. Count on to ${total} on your fingers.`,
+          prompt: P(`Another way: ${a2} and how many?`, a2),
+          hint: P(`Start at ${a2}. Count on to ${total} on your fingers.`, a2),
           showMe: `Count the orange dots: ${countList(1, b2)}.`,
           showMeHoldMs: holdFor(b2),
-          explain: `${a2} and ${b2} make ${total}.`,
+          explain: P(`${a2} and ${b2} make ${total}.`, a2, b2),
           answer: b2,
         },
         choice(
-          { prompt: `Is ${total} also ${x} and ${y}?`, hint: `Count ${x} and ${y} together.`, showMe: `Count them: ${countList(1, x + y)}. That is ${x + y}.`, showMeHoldMs: holdFor(x + y), explain: `${x} and ${y} make ${x + y}.` },
+          { prompt: P(`Is ${total} also ${x} and ${y}?`, x, y), hint: P(`Count ${x} and ${y} together.`, x, y), showMe: `Count them: ${countList(1, x + y)}. That is ${x + y}.`, showMeHoldMs: holdFor(x + y), explain: P(`${x} and ${y} make ${x + y}.`, x, y) },
           isTrue ? "Yes" : "No",
           [isTrue ? "No" : "Yes"] // misconception: only one way works, or any close pair works
         ),
       ],
-      wrapUp: `${total} is ${a1} and ${b1}. ${total} is also ${a2} and ${b2}.`,
+      wrapUp: (
+        <>
+          {P(`${total} is ${a1} and ${b1}.`, a1, b1)} {P(`${total} is also ${a2} and ${b2}.`, a2, b2)}
+        </>
+      ),
     };
   }
 
@@ -419,11 +480,11 @@ function decomposingProblem(targetBucket?: string): Problem {
         hint: "Make two groups. Make them the same.",
         showMe: `Count the blue dots: ${countList(1, half)}.`,
         showMeHoldMs: holdFor(half),
-        explain: `${half} and ${half} make ${total}.`,
+        explain: P(`${half} and ${half} make ${total}.`, half, half),
         answer: half,
       },
     ],
-    wrapUp: `${total} is ${half} and ${half}.`,
+    wrapUp: P(`${total} is ${half} and ${half}.`, half, half),
   };
 }
 

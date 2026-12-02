@@ -237,6 +237,14 @@ Scope: all grades; the autoplay carousel is the K–5 default.
   - `ExploreCarousel.tsx`: a few examples that play one after another on
     their own, ▶️ Play / ⏹️ Stop, tabs, `spot` per example for "Look here",
     and `onSeen` (once every example has played) to gate the Check.
+  - Pictures to build from (2026-12-01, Step 3; K–2): `Frames.tsx` (ten
+    frames as boxes `Cells`, `RoleBox`, `TenBadge`), `Join.tsx` (`JoinLoop`,
+    which also plays in a carousel), `PartsPlayers.tsx` (`TakeOutPlayer`:
+    K take away, dots fly out and the dots left are counted;
+    `FillFramePlayer`: counters fly from a pile into a ten-frame),
+    `BaseTenBlocks.tsx` (sticks and cubes, "10 cubes make a new ten"),
+    `countPace.ts`. Colored words: `shared/components/colorWords.tsx`
+    (`numTones`, `seqTones`, `eq`).
 - K–5 Explore "watch it happen" pictures use `ExploreCarousel` (or
   `usePlayer` + `PlayStopButton` when the tabs are two-level, as in MG2
   Unit 7). Never copy the Play / Stop logic or the timing into a lab.
@@ -326,10 +334,44 @@ Scope: all labs.
   "50 − 20") is violet (tone c), with its words in violet too, so the
   parts' own colors (tens blue, ones orange) keep one meaning. Controls
   that set that amount (a "Tens" stepper) use the same color.
+  **Scope: place value only** (Mr. Lee 2026-12-01, MK2 anim review round 1,
+  proposal R1; all labs). This applies where the colors name units (tens /
+  ones, place values). When the two colors name the two numbers of a story
+  (the start and the part that joins or leaves, as in K–1 put together,
+  take away and make 10), the moving part keeps its own color, and violet
+  stays "the total" (the Total / In all box, the 10 in "5 + ? = 10", the 17
+  in "10 + 7 = 17").
 - **Color a unit everywhere or nowhere** (Mr. Lee 2026-12-01, same review;
   all labs). Once a unit colors its part words, every line outside the Test
   does it: Explore text and carousel lines, every CFU question and its
   feedback, every Practice prompt, hint and wrap-up.
+
+### Models, counting and pointers (from the MK2 animation review)
+Source: MK2 Explore animation review, rounds 1–3; approved by Mr. Lee 2026-12-02.
+- **Same model as the unit (K–5).** An Explore carousel uses the same picture
+  as its unit's Check, Practice and Test (MK2 Unit 6: ten-frames, not sticks).
+  A different model needs Mr. Lee's approval and a bridge step on screen.
+- **Explore counts like the Check (K–5).** Explore counts the same way as the
+  CFU show-it and Practice Show me (count all, count on, or count the empty
+  boxes), so a "Look here" line and its picture say the same numbers.
+- **One counting strategy across the lab (K–1: MK1–MK4, MG1–MG4).** Once a lab
+  picks a strategy for a picture (count on for "first group, then more"),
+  every unit that shows that picture uses it in the show-it, Look-here line,
+  Explore demo and Show me. A unit that keeps another way says why in the plan.
+- **Piles are loose counters (K–2).** Only the frame being filled or counted
+  is drawn as a ten-frame; a pile, a "More" box or a "Take away" box shows
+  loose counters with no empty boxes.
+- **Name the likely wrong answer (K–2).** When a strategy makes one wrong
+  answer likely (counting on to 10 ends on "10"), every typed step that
+  teaches it names that answer: the CFU `why` and the Practice step's
+  `diagnose` give the same line. For counting on, name the start, the new
+  part, and one short (the start counted as "one").
+- **Look here within about 5 seconds (K–5).** A "Look here" reaches the spot
+  its line names within about 5 s; if the carousel builds up to it, the
+  Look-here play starts at that step (`lookFrom` on the example).
+- **Uncolored means still owed (all labs).** A unit with no colored words is
+  listed as owing them in LAB_STATUS, not done. Colored names on buttons
+  count as coloring, so the story and prompts must color them too.
 
 ### Early-learner shell (K–1 labs only)
 Mirror `MG2/MG2_AdditionAndSubtractionWithin20Lab.tsx`:
