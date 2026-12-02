@@ -82,6 +82,10 @@ export function usePlayer({ autoplay = false }: { autoplay?: boolean } = {}): Pl
       const root = rootRef.current;
       const t = e.target as Element | null;
       if (!root || !t || root.contains(t) || t.closest?.(KEEP_VOICE)) return;
+      // A side-by-side pair counts as one picture: a tap on either side never hushes the other
+      // (MK3 anim review round 2, C2-16; all labs using layout="pair").
+      const pairEl = root.closest?.("[data-anim-pair]");
+      if (pairEl && pairEl.contains(t)) return;
       setTalk(false);
     };
     document.addEventListener("click", onTap, true);

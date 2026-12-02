@@ -33,6 +33,8 @@ export interface LengthBarSpec {
   extraFrom?: number;
   /** Ring the extras without numbers, when the question asks how many. Default true. */
   extraNumbered?: boolean;
+  /** Explore moving pictures (2026-12-02): number only the first k extras (counted one at a time). */
+  extraShown?: number;
   /** Outline the whole rod: "look at this one". */
   ring?: boolean;
   /** "Show me": number this rod's blocks one at a time. */
@@ -123,7 +125,9 @@ export function LengthBars({ bars, min = 1, max = 12, onBlocksChange, alignStart
               const bx = x0 + k * (BLOCK + BLOCK_GAP);
               const isExtra = bar.extraFrom !== undefined && k >= bar.extraFrom;
               const counted = i === countIdx && k < shown;
-              const num = counted || (bar.numbered && !isExtra) ? k + 1 : isExtra && bar.extraNumbered !== false ? k - bar.extraFrom! + 1 : 0;
+              const extraNum = isExtra ? k - bar.extraFrom! + 1 : 0;
+              const extraOn = isExtra && bar.extraNumbered !== false && (bar.extraShown === undefined || extraNum <= bar.extraShown);
+              const num = counted || (bar.numbered && !isExtra) ? k + 1 : extraOn ? extraNum : 0;
               return (
                 <g key={k}>
                   <rect x={bx} y={y} width={BLOCK} height={BAR_H} rx={4} fill={color} stroke={palette.paper} strokeWidth={2} />

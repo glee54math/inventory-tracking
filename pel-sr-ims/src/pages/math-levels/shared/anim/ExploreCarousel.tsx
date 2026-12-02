@@ -5,6 +5,7 @@ import { lookHereSpot, useLookHereRequest } from "../lib/lookHere";
 import { PlayStopButton, usePlayer } from "./player";
 import { SpeakSteps } from "./voice";
 import { useWatchFirstSource } from "./watchFirst";
+import { reducedMotion } from "./timing";
 
 /*
  * ExploreCarousel (2026-12-01): the K–5 Explore "watch it happen" pattern in
@@ -54,12 +55,20 @@ import { useWatchFirstSource } from "./watchFirst";
  *   all animated labs): the first two examples sit SIDE BY SIDE (the 2nd to
  *   the right of the 1st, like the CFU follow-up column; they wrap under on
  *   a narrow screen) instead of behind a tab, so students see more with less
- *   clicking. They play one after the other (left, then right; one voice at
- *   a time) and loop as a pair; the one not playing holds its after picture
- *   (or its before picture until it has played). Examples after the first two
- *   (a 3rd+ that teaches a different idea) stay as tabs next to a tab for the
- *   pair (`pairLabel`). "Watch first" opens after the left one plays once.
- *   A 2nd example must serve a purpose (a different case, not a repeat).
+ *   clicking. Examples after the first two (a 3rd+ that teaches a different
+ *   idea) stay as tabs next to a tab for the pair (`pairLabel`). A 2nd
+ *   example must serve a purpose (a different case, not a repeat).
+ *   Both pictures MOVE AT THE SAME TIME, each with its own ▶️ Play / ⏹️ Stop
+ *   (Mr. Lee 2026-12-02, MK3 anim review); only the VOICE takes turns, like
+ *   a queue: the left picture's captions are spoken first, then it is the
+ *   right's turn and the right picture starts over, so its voice and motion
+ *   line up. A picture whose turn hasn't come keeps moving and shows its
+ *   captions on screen, silently. After one turn each, both keep looping
+ *   quietly (like the single carousel's one spoken pass). Its own Play, the
+ *   pair's tab or a "Look here" gives a picture the voice again. "Watch
+ *   first" opens after the left one plays once (or a Look-here play of
+ *   either). Reduced motion: no autoplay; each Play shows that picture's
+ *   after picture.
  *
  *     <ExploreCarousel layout="pair" pairLabel="6 and 57" examples={[left, right, byTens]} />
  */
@@ -110,15 +119,25 @@ export function ExploreCarousel({
   // While the current play came from a "Look here": the step it starts at (`lookFrom`).
   const [fromLook, setFromLook] = useState(false);
   const [lookStart, setLookStart] = useState<number | undefined>(undefined);
-  const p = usePlayer({ autoplay });
+  const pair = layout === "pair" && examples.length >= 2;
+  // Single view (tabs layout, or a pair layout's 3rd+ tab).
+  const p = usePlayer({ autoplay: autoplay && !pair });
+  // Pair view: each side its own player (both move at once); `turn` = whose captions are spoken.
+  const L = usePlayer({ autoplay: autoplay && pair });
+  const R = usePlayer({ autoplay: autoplay && pair });
+  const [turn, setTurn] = useState<0 | 1 | null>(0);
+  const [sideLook, setSideLook] = useState<{
+    side: 0 | 1;
+    start?: number;
+  } | null>(null);
   const played = useRef(new Set<string>());
+  // Reduced motion: the pair tab played both sides once; the left's end hands the voice to the
+  // right (MK3 anim review round 3, C3-26).
+  const pairTabOnce = useRef(false);
   const seen = useRef(false);
   const watched = useWatchFirstSource();
   const ex = examples[Math.min(index, examples.length - 1)];
-  const pair = layout === "pair" && examples.length >= 2;
   const inPair = pair && index < 2;
-  // A tap on the pair's tab plays left then right once (then holds).
-  const pairOnce = useRef(false);
 
   const go = (i: number, look = false, start?: number) => {
     setFromLook(look);
@@ -140,20 +159,77 @@ export function ExploreCarousel({
       if (i < 0) return;
       start = examples[i].moreSpots!.find((m) => m.spot === id)!.lookFrom;
     }
+    if (pair && i < 2) {
+      // Pair: that side plays once from `lookFrom` with the voice; the other keeps moving quietly.
+      const side = i as 0 | 1;
+      pairTabOnce.current = false;
+      go(0);
+      setSideLook({ side, start });
+      setTurn(side);
+      p.stop();
+      (side === 0 ? L : R).playOnceAfterScroll();
+      // Both move: if the other side was stopped (e.g. after a 3rd tab), start it again, quietly
+      // (the turn is the looked-at side). Not with reduced motion (MK3 anim review round 2, C2-20).
+      const other = side === 0 ? R : L;
+      if (!other.playing && !reducedMotion()) other.play();
+      return;
+    }
     go(i, true, start);
     p.playOnceAfterScroll();
   });
+
+  /** A pair side finished one pass (its picture holds its end briefly, then starts over). */
+  const onSideFinished = (side: 0 | 1) => {
+    const me = side === 0 ? L : R;
+    played.current.add(examples[side].id);
+    // Watch first: the left's first pass, a Look-here pass, or any pass heard with the voice (C2-21).
+    if (side === 0 || me.lookOnce || turn === side) watched();
+    if (played.current.has(examples[0].id) && played.current.has(examples[1].id)) markSeen();
+    if (me.lookOnce) {
+      // A Look-here (or tab) play: hold the end; the voice is done for now.
+      me.stop();
+      if (side === 0 && turn === 0 && pairTabOnce.current) {
+        // Reduced motion, back on the pair tab: the right's turn to talk (C3-26).
+        pairTabOnce.current = false;
+        setTurn(1);
+        R.playOnce();
+        return;
+      }
+      if (turn === side) setTurn(null);
+      return;
+    }
+    // Reduced motion: show the after picture once and hold it, never a before/after loop (C2-17).
+    if (loop && !reducedMotion()) me.bump();
+    else me.stop();
+    if (turn === 0 && side === 0) {
+      // The left's captions are done: the right's turn. Start it over so voice and motion line up.
+      // If the left was talking, the right talks too, even after an earlier outside tap hushed it;
+      // if the left was hushed (the student is in the Check), the right stays quiet (C3-27).
+      setTurn(1);
+      if (L.speak) R.play();
+      else if (R.playing) R.bump();
+    } else if (turn === side) setTurn(null);
+  };
+  /** A side's own Play / Stop: Play starts that side over and gives it the voice. */
+  const toggleSide = (side: 0 | 1) => {
+    const me = side === 0 ? L : R;
+    pairTabOnce.current = false;
+    if (sideLook?.side === side) setSideLook(null);
+    if (me.playing) {
+      me.stop();
+      if (turn === side) setTurn(null);
+    } else {
+      setTurn(side);
+      // Reduced motion: one play that holds its after picture (C2-17).
+      if (reducedMotion()) me.playOnce();
+      else me.play();
+    }
+  };
 
   const onFinished = () => {
     played.current.add(ex.id);
     watched();
     if (p.lookOnce) {
-      if (pairOnce.current && index === 0) {
-        // The pair's tab: the right one plays next, then both hold.
-        pairOnce.current = false;
-        return go(1);
-      }
-      pairOnce.current = false;
       markSeen();
       return p.stop();
     }
@@ -165,22 +241,25 @@ export function ExploreCarousel({
       go(0);
       p.bump();
       p.hush();
-    }
-    else p.stop();
+    } else p.stop();
   };
 
-  const renderOne = (e: CarouselExample, i: number) => {
-    const active = i === index;
+  const renderSide = (side: 0 | 1) => {
+    const e = examples[side];
+    const me = side === 0 ? L : R;
+    const look = sideLook?.side === side ? sideLook.start : undefined;
     return (
       <>
-        {/* Keyed by example and run: each new Play starts from the before picture. The one not
-            playing (pair layout) keeps its after picture once it has played (keepEnd). */}
-        <div key={`${e.id}-${p.run}`}>
+        <div className="control-row">
+          <PlayStopButton playing={me.playing} onClick={() => toggleSide(side)} />
+        </div>
+        {/* Keyed by example and run: each new Play (and each loop) starts from the before picture. */}
+        <div key={`${e.id}-${me.run}`}>
           {e.render({
-            playing: active && p.playing,
-            keepEnd: active ? p.lookOnce : true,
-            onFinished: active ? onFinished : () => {},
-            startAt: active && fromLook ? lookStart : undefined,
+            playing: me.playing,
+            keepEnd: me.lookOnce,
+            onFinished: () => onSideFinished(side),
+            startAt: look,
           })}
         </div>
         {e.say && (
@@ -193,7 +272,12 @@ export function ExploreCarousel({
   };
   const spotWrap = (e: CarouselExample, inner: ReactNode) => (
     <div key={e.id} {...(e.spot ? lookHereSpot(e.spot) : {})} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      {(e.moreSpots ?? []).reduce<ReactNode>((acc, m) => <div {...lookHereSpot(m.spot)}>{acc}</div>, inner)}
+      {(e.moreSpots ?? []).reduce<ReactNode>(
+        (acc, m) => (
+          <div {...lookHereSpot(m.spot)}>{acc}</div>
+        ),
+        inner,
+      )}
     </div>
   );
 
@@ -201,7 +285,14 @@ export function ExploreCarousel({
     <>
       {/* Keyed by example and run: each example and each new Play starts from the before picture
           (two examples drawn by the same player must not share its step state). */}
-      <div key={`${ex.id}-${p.run}`}>{ex.render({ playing: p.playing, keepEnd: p.lookOnce, onFinished, startAt: fromLook ? lookStart : undefined })}</div>
+      <div key={`${ex.id}-${p.run}`}>
+        {ex.render({
+          playing: p.playing,
+          keepEnd: p.lookOnce,
+          onFinished,
+          startAt: fromLook ? lookStart : undefined,
+        })}
+      </div>
       {ex.say && (
         <ReadAloud as="p" className="muted small" data-look-here-key>
           {ex.say}
@@ -212,75 +303,116 @@ export function ExploreCarousel({
 
   return (
     <div ref={p.rootRef} data-anim-carousel="" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <div className="control-row" data-readaloud-part>
-        {showTabs && pair && examples.length > 2 && (
-          <Segmented
-            label={label}
-            value={inPair ? "__pair" : ex.id}
-            onChange={(id) => {
-              if (id === "__pair") {
-                pairOnce.current = true;
-                go(0);
-              } else {
-                pairOnce.current = false;
+      {(!inPair || (showTabs && examples.length > 2)) && (
+        <div className="control-row" data-readaloud-part>
+          {showTabs && pair && examples.length > 2 && (
+            <Segmented
+              label={label}
+              value={inPair ? "__pair" : ex.id}
+              onChange={(id) => {
+                if (id === "__pair") {
+                  // Back to the pair: both start over, the left talks first.
+                  go(0);
+                  setSideLook(null);
+                  setTurn(0);
+                  if (reducedMotion()) {
+                    pairTabOnce.current = true;
+                    L.playOnce();
+                    R.playOnce();
+                  } else {
+                    L.play();
+                    R.play();
+                  }
+                  p.stop();
+                } else {
+                  L.stop();
+                  R.stop();
+                  go(examples.findIndex((e) => e.id === id));
+                  p.playOnce();
+                }
+              }}
+              options={[
+                {
+                  id: "__pair",
+                  label: pairLabel ?? `${examples[0].label} and ${examples[1].label}`,
+                },
+                ...examples.slice(2).map((e) => ({ id: e.id, label: e.label })),
+              ]}
+            />
+          )}
+          {showTabs && !pair && examples.length > 1 && (
+            <Segmented
+              label={label}
+              value={ex.id}
+              onChange={(id) => {
                 go(examples.findIndex((e) => e.id === id));
-              }
-              p.playOnce();
-            }}
-            options={[
-              { id: "__pair", label: pairLabel ?? `${examples[0].label} and ${examples[1].label}` },
-              ...examples.slice(2).map((e) => ({ id: e.id, label: e.label })),
-            ]}
-          />
-        )}
-        {showTabs && !pair && examples.length > 1 && (
-          <Segmented
-            label={label}
-            value={ex.id}
-            onChange={(id) => {
-              go(examples.findIndex((e) => e.id === id));
-              p.playOnce();
-            }}
-            options={examples.map((e) => ({ id: e.id, label: e.label }))}
-          />
-        )}
-        <PlayStopButton
-          playing={p.playing}
-          onClick={() => {
-            setFromLook(false);
-            pairOnce.current = false;
-            // A pair starts again from its left example.
-            if (!p.playing && inPair && index !== 0) go(0);
-            p.toggle();
-          }}
-        />
-      </div>
+                p.playOnce();
+              }}
+              options={examples.map((e) => ({ id: e.id, label: e.label }))}
+            />
+          )}
+          {!inPair && (
+            <PlayStopButton
+              playing={p.playing}
+              onClick={() => {
+                setFromLook(false);
+                // Reduced motion: one play that holds its after picture, no loop (C2-17).
+                if (!p.playing && reducedMotion()) p.playOnce();
+                else p.toggle();
+              }}
+            />
+          )}
+        </div>
+      )}
       {inPair ? (
         // Pair layout: both examples on screen, the 2nd to the right (wraps under when narrow).
-        // Only the one playing talks (its own SpeakSteps), so the idle one never speaks on mount.
+        // Both move; only the side whose turn it is talks (its own SpeakSteps). The talking side is outlined.
         <div>
-          <div data-anim-pair="" style={{ display: "flex", flexWrap: "wrap", gap: 18, alignItems: "flex-start" }}>
-            {[0, 1].map((i) => (
-              <div
-                key={examples[i].id}
-                style={{
-                  flex: "1 1 300px",
-                  minWidth: 0,
-                  padding: 8,
-                  borderRadius: 14,
-                  border: `2px solid ${i === index && p.playing ? "rgba(124, 58, 237, 0.45)" : "transparent"}`,
-                  transition: "border-color .3s ease",
-                }}
-              >
-                <SpeakSteps on={i === index && p.speak}>{spotWrap(examples[i], renderOne(examples[i], i))}</SpeakSteps>
-              </div>
-            ))}
+          <div
+            data-anim-pair=""
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 18,
+              alignItems: "flex-start",
+            }}
+          >
+            {([0, 1] as const).map((i) => {
+              const me = i === 0 ? L : R;
+              const talking = turn === i && me.speak;
+              return (
+                <div
+                  key={examples[i].id}
+                  ref={me.rootRef}
+                  style={{
+                    flex: "1 1 300px",
+                    minWidth: 0,
+                    padding: 8,
+                    borderRadius: 14,
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 10,
+                    border: `2px solid ${talking ? "rgba(124, 58, 237, 0.45)" : "transparent"}`,
+                    transition: "border-color .3s ease",
+                  }}
+                >
+                  <SpeakSteps on={talking}>{spotWrap(examples[i], renderSide(i))}</SpeakSteps>
+                </div>
+              );
+            })}
           </div>
         </div>
       ) : (
         /* Keyed by example (not run), so a lit "Look here" spot never changes under the highlight. */
         <div key={ex.id} {...(ex.spot ? lookHereSpot(ex.spot) : {})} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <SpeakSteps on={p.speak}>{(ex.moreSpots ?? []).reduce<ReactNode>((inner, m) => <div {...lookHereSpot(m.spot)}>{inner}</div>, body)}</SpeakSteps>
+          <SpeakSteps on={p.speak}>
+            {(ex.moreSpots ?? []).reduce<ReactNode>(
+              (inner, m) => (
+                <div {...lookHereSpot(m.spot)}>{inner}</div>
+              ),
+              body,
+            )}
+          </SpeakSteps>
         </div>
       )}
     </div>

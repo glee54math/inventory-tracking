@@ -43,6 +43,14 @@ export interface BalanceScaleProps {
   ringSide?: ScaleSide;
   /** Count this side's blocks one at a time ("Show me"). */
   countSide?: ScaleSide;
+  /**
+   * Explore moving pictures (2026-12-02): the beam's angle in degrees (+ = left
+   * side down), in place of the angle the blocks decide, so a player can
+   * tween it as the scale tips. Omit for the usual still scale.
+   */
+  tilt?: number;
+  /** Explore moving pictures: how far (px) each pan's object or blocks float above it (they drop on). */
+  lift?: { left?: number; right?: number };
 }
 
 const beamPoint = (rad: number, sign: -1 | 1) => ({
@@ -51,15 +59,15 @@ const beamPoint = (rad: number, sign: -1 | 1) => ({
 });
 
 /** Beam angle for a signed difference: never less than MIN_TILT unless level. */
-const tiltFor = (diff: number) => (diff === 0 ? 0 : Math.sign(diff) * Math.min(MAX_TILT, MIN_TILT + (Math.abs(diff) - 1) * 2));
+export const tiltFor = (diff: number) => (diff === 0 ? 0 : Math.sign(diff) * Math.min(MAX_TILT, MIN_TILT + (Math.abs(diff) - 1) * 2));
 
 /** A simple two-pan scale: the heavier side sits lower. K.MD.2's own model for
  * comparing weight directly. No numeric readout. A pan holds a real object or
  * plain square blocks, always called "blocks". */
-export function BalanceScale({ left, right, leftTone = "c", rightTone = "b", leftLabel = "", rightLabel = "", leftObject, rightObject, down, point, ringSide, countSide }: BalanceScaleProps) {
-  const diff = down === "left" ? 2 : down === "right" ? -2 : down === "even" ? 0 : left - right;
-  const lowSide: ScaleSide | null = diff > 0 ? "left" : diff < 0 ? "right" : null;
-  const rad = (tiltFor(diff) * Math.PI) / 180;
+export function BalanceScale({ left, right, leftTone = "c", rightTone = "b", leftLabel = "", rightLabel = "", leftObject, rightObject, down, point, ringSide, countSide, tilt, lift }: BalanceScaleProps) {
+  const diff = tilt !== undefined ? tilt : down === "left" ? 2 : down === "right" ? -2 : down === "even" ? 0 : left - right;
+  const lowSide: ScaleSide | null = diff > 0.5 ? "left" : diff < -0.5 ? "right" : null;
+  const rad = ((tilt !== undefined ? tilt : tiltFor(diff)) * Math.PI) / 180;
   const leftBeam = beamPoint(rad, -1);
   const rightBeam = beamPoint(rad, 1);
   const countTotal = countSide === "left" ? left : countSide === "right" ? right : 0;
@@ -73,6 +81,7 @@ export function BalanceScale({ left, right, leftTone = "c", rightTone = "b", lef
     const object = side === "left" ? leftObject : rightObject;
     const n = Math.min(8, Math.max(0, Math.round(count)));
     const rimY = p.y + 40;
+    const up = (side === "left" ? lift?.left : lift?.right) ?? 0;
     const counting = countSide === side;
     return (
       <g>
@@ -80,13 +89,13 @@ export function BalanceScale({ left, right, leftTone = "c", rightTone = "b", lef
         <line x1={p.x} y1={p.y} x2={p.x + 34} y2={rimY} stroke={palette.line} strokeWidth={2} />
         <ellipse cx={p.x} cy={rimY} rx={38} ry={10} fill="none" stroke={color} strokeWidth={3} />
         {object ? (
-          <text x={p.x} y={rimY - 4} fontSize={object.big ? 46 : 26} textAnchor="middle">
+          <text x={p.x} y={rimY - 4 - up} fontSize={object.big ? 46 : 26} textAnchor="middle">
             {object.glyph}
           </text>
         ) : (
           Array.from({ length: n }, (_, i) => {
             const x = p.x - 31 + (i % 4) * 16;
-            const y = rimY - 18 - Math.floor(i / 4) * 15;
+            const y = rimY - 18 - Math.floor(i / 4) * 15 - up;
             return (
               <g key={i}>
                 <rect x={x} y={y} width={14} height={14} rx={2} fill={color} stroke={palette.paper} strokeWidth={1} />

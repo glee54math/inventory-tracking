@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { LengthBars, BalanceScale, binCountAlongMs, type LengthBarSpec } from "../diagrams";
+import { LengthBars, BalanceScale, RodsPlayer, ScaleAddPlayer, binCountAlongMs, type LengthBarSpec } from "../diagrams";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
 import { pick } from "../../../shared/lib/math";
 import { pointing, type Problem, type VisualHelp } from "../../../shared/engine/types";
 import { Segmented, Stepper } from "../../../shared/engine/controls";
@@ -7,7 +8,6 @@ import type { Unit } from "../../../shared/units/types";
 import { comparingTest } from "./ComparingTwoObjectsDirectlyTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
-import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
 import { blocksWord, countExtrasLine, countUp, offsetRods, otherSide, rodName, rodChoice, rodPair, sideChoice, sideName, wantNearTie, weightPair, type Rod, type Side } from "./labParts";
 
 // ============================================================================
@@ -177,6 +177,53 @@ function ComparingCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
 // EXPLORE
 // ============================================================================
 
+/**
+ * The moving pictures (Mr. Lee 2026-12-02, approved mockup; side by side):
+ * rods that start in different places slide together, the 2 extra blocks are
+ * counted, then the longer rod is ringed: "This rod goes past. It is longer.";
+ * and a flat scale tips as orange blocks are added one at a time ("This side
+ * goes down. It is heavier."). The SHORTER rod (B) starts 4 later, so it
+ * sticks out past Rod A before the slide: the CFU Q3 trap is shown working
+ * (MK3 anim C1-02). The last captions name no rod or side, so a Look here never
+ * voices a CFU choice (C1-01). Not the CFU's rods (7 and 4, 2 and 6, 3 and 6)
+ * or its 3 extras; the scale's 3 and 5 is not a CFU picture.
+ */
+// Rod B starts 4 blocks later, so it sticks out 2 past Rod A before the slide (round 2, C2-24).
+const RODS = { a: 8, b: 6, offB: 4 };
+const RODS_LAST = Math.abs(RODS.a - RODS.b) + 3;
+
+function WatchCompare() {
+  return (
+    <ExploreCarousel
+      label="Watch"
+      layout="pair"
+      examples={[
+        {
+          id: "rods",
+          label: "Rods",
+          spot: LOOK.rods.target,
+          // "Which rod goes past?": the end, rods lined up, extras counted.
+          lookFrom: RODS_LAST,
+          moreSpots: [
+            { spot: LOOK.extras.target, lookFrom: 2 },
+            { spot: LOOK.slide.target, lookFrom: 0 },
+          ],
+          say: "Slide the rods together. Count the extras. The longer rod goes past.",
+          render: (p) => <RodsPlayer {...RODS} {...p} />,
+        },
+        {
+          id: "scale",
+          label: "Scale",
+          spot: LOOK.scale.target,
+          lookFrom: 1,
+          say: "Add blocks. The heavy side goes down.",
+          render: (p) => <ScaleAddPlayer start={3} add={2} {...p} />,
+        },
+      ]}
+    />
+  );
+}
+
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
@@ -186,22 +233,6 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const [slid, setSlid] = useState(false);
   const [blueW, setBlueW] = useState(4);
   const [orangeW, setOrangeW] = useState(4);
-  useLookHereRequest((id) => {
-    // The 2nd miss is on a twin whose answer is Rod B, so these spots show Rod A longer.
-    if (id === "u2-slide" || id === "u2-rods") {
-      setBlocksA(8);
-      setBlocksB(6);
-    }
-    if (id === "u2-slide") {
-      setAligned("offset");
-      setSlid(false);
-    }
-    if (id === "u2-extras" || id === "u2-rods") {
-      setAligned("aligned");
-      setSlid(false);
-    }
-  });
-
   const together = aligned === "aligned" || slid;
   const longer: Rod | null = blocksA === blocksB ? null : blocksA > blocksB ? "A" : "B";
   const extras = Math.abs(blocksA - blocksB);
@@ -214,6 +245,10 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      <WatchCompare />
+      <ReadAloud as="p" style={{ margin: 0, fontWeight: 700 }}>
+        Now you try.
+      </ReadAloud>
       <ReadAloud as="p" className="muted small">This is a rod. It is made of blocks.</ReadAloud>
       <div className="control-row" data-readaloud-part>
         <Segmented
@@ -241,28 +276,31 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         <Stepper label="Rod A" value={blocksA} min={1} max={12} onChange={setBlocksA} tone="a" />
         <Stepper label="Rod B" value={blocksB} min={1} max={12} onChange={setBlocksB} tone="b" />
       </div>
-      <div {...lookHereSpot("u2-rods")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <LengthBars bars={bars} alignStarts={aligned === "offset" && slid} onBlocksChange={(i, n) => (i === 0 ? setBlocksA(n) : setBlocksB(n))} />
         <ReadAloud as="p" className="feedback good" style={{ minHeight: 24 }}>
           {!together ? "Slide them together first." : longer ? <span data-look-here-key>Rod {longer} goes past. Rod {longer} is longer.</span> : "They are the same."}
         </ReadAloud>
       </div>
-      <div {...lookHereSpot("u2-slide")} className="control-row" data-readaloud-part>
+      <div className="control-row" data-readaloud-part>
         <button type="button" className="btn primary" disabled={aligned !== "offset" || slid} onClick={() => setSlid(true)}>
           Slide together
         </button>
       </div>
-      <div {...lookHereSpot("u2-extras")}>
-        <ReadAloud as="p" className="muted small">
-          {together && longer ? (
-            <span data-look-here-key>{extras === 1 ? "The ring shows the extra block: 1." : `The rings show the extra blocks: ${countUp(extras)}.`}</span>
-          ) : (
-            <span data-look-here-key>Line them up. Then count the extra blocks.</span>
-          )}
-        </ReadAloud>
-      </div>
+      {/* The try-it line shows only before the rods are together, or when one goes past (MK3 anim r3 E3-14). */}
+      {(!together || longer) && (
+        <div>
+          <ReadAloud as="p" className="muted small">
+            {together && longer ? (
+              <span data-look-here-key>{extras === 1 ? "The ring shows the extra block: 1." : `The rings show the extra blocks: ${countUp(extras)}.`}</span>
+            ) : (
+              <span data-look-here-key>Slide them together. Then count the extra blocks.</span>
+            )}
+          </ReadAloud>
+        </div>
+      )}
 
-      <div {...lookHereSpot("u2-scale")} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <ReadAloud as="p" className="muted small">Add blocks. Watch the scale.</ReadAloud>
         <div className="control-row" data-readaloud-part>
           <Stepper label="Blue side" value={blueW} min={0} max={8} onChange={setBlueW} tone="c" />

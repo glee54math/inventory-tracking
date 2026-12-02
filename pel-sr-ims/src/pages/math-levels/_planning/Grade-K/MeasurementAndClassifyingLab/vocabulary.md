@@ -50,6 +50,17 @@ Paths below are relative to `src/pages/math-levels/MK3/MeasurementAndClassifying
 | fewest / most | Explore three-group picture: "The circles have the fewest. The squares have the most." | Practice, Test Q10 | Taught before the Test uses it (E1-37) |
 | sort the same way | Key Idea: "Keep sorting the same way." | Key Idea, Practice wrap-up, Test results | Replaces "rule" in student text (E2-54) |
 
+## Explore moving pictures (2026-12-02, approved mockup)
+
+| Word or phrase | How it's taught | Where it's used | Notes |
+|---|---|---|---|
+| goes down / goes up; heavier / lighter | Unit 1 Watch: "A brick and some blocks." "Put them on." "The brick goes down." "The brick is heavier." / feather: "goes up", "is lighter" | Explore (spoken captions) | the beam tips slowly as the word is said |
+| Slide them together. / Look at the extras. / Count the extras: 1, 2 / This rod goes past. It is longer. (line under it: Slide the rods together. Count the extras. The longer rod goes past.) | Unit 2 Watch: Rod B starts later and sticks out; the rods slide together, extras ringed and counted, the longer rod ringed (no rod name in the last caption) | Explore | rods stay one unbroken row (no gap after 5) |
+| 3 blue blocks. 3 orange blocks. / Add 1 orange block. / Add 1 more. / This side goes down. It is heavier. | Unit 2 Watch: blocks added one at a time, the scale tips more each time | Explore | |
+| Watch me sort. We sort by color / shape. / Count the red ones: 1 … / Red has more. | Unit 3 Watch: each thing flies into its group ("Red." "Yellow." / "Circle." "Triangle."), each group counted, then which has more | Explore | groups in rows of 5 |
+| Now you try. | heading over the student's own controls, every unit | Explore | |
+| (shown) Count the blocks. Spoken: 1. 2. … 6. 6 blocks. It is long. / … 4. The hammer is as heavy as 4 blocks. (Look-here lines say "Count the blocks." first: "Look here. Count the blocks." / "Look here. See the flat scale. Count the blocks.") | Unit 1 Look here (count the blocks, flat scale): the blocks count along one a second when Look here opens (2026-12-02, Mr. Lee); "Count the blocks." is shown, not spoken (the Look here line says it); each number is spoken, the last too, then the line (round 2, C2-18) | Explore | |
+
 ## Shell / all units
 
 Lab name "Measuring & Classifying" stays as the title. Home: "Find the longer one. Find the heavier one. Sort and count." "Solve each kind 2 times. Fill your stars." Tabs: Explore, Practice, Test. Practice: "Do the check first. Then you can practice." "Only **Mixed** problems give you stars." Mastery: "You finished this part. Now take the test." / "You finished this part. You passed the test." The visible "Standard K.MD.x" line stays (user decision D9).

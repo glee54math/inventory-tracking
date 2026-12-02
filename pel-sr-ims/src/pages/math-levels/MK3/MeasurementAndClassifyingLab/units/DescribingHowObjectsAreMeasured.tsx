@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { BalanceScale, ObjectGlyph, ObjectOnBlocks, StandingRod, LengthBars, WordCard, WordPicture, binCountAlongMs, type DescribeWord } from "../diagrams";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { BalanceScale, ScaleDropPlayer, ObjectGlyph, ObjectOnBlocks, StandingRod, LengthBars, WordCard, WordPicture, binCountAlongMs, type DescribeWord } from "../diagrams";
 import { pick, randInt, shuffle } from "../../../shared/lib/math";
 import { choice, pictureChoice, pointing, type Problem, type VisualHelp } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
@@ -7,6 +7,13 @@ import { describingTest } from "./DescribingHowObjectsAreMeasuredTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
 import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
+import { SpeakSteps, StepSay } from "../../../shared/anim/voice";
+import { list, nums } from "../../../shared/anim/timing";
+import { sayStyle } from "../../../shared/anim/Equation";
+import { PLAY_AFTER_SCROLL_MS } from "../../../shared/anim/player";
+import { getState } from "../../../shared/tts/speechEngine";
+import { useCountAlong } from "../diagrams/SortedBins";
 import { OBJECTS, WORD_LINES, WORD_LIST, blocksFor, blocksWord, countUp, isLengthWord, scaleBlocksFor, sideCountScene, sizePairScale, weightKind, type MeasureObject, type SideCountScene } from "./labParts";
 
 // ============================================================================
@@ -23,8 +30,10 @@ import { OBJECTS, WORD_LINES, WORD_LIST, blocksFor, blocksWord, countUp, isLengt
 const LOOK = {
   down: { target: "u1-down", label: "Explore: the scale", say: "Look here. See which side goes down." },
   big: { target: "u1-big", label: "Explore: big and small", say: "Look here. See which one goes down." },
-  same: { target: "u1-same", label: "Explore: both sides the same", say: "Look here. See the flat scale." },
+  same: { target: "u1-same", label: "Explore: both sides the same", say: "Look here. See the flat scale. Count the blocks." },
   blocks: { target: "u1-blocks", label: "Explore: count the blocks", say: "Look here. Count the blocks." },
+  // The twins' answer is "light": their Look here opens the feather (goes up) example (MK3 anim C1-07).
+  up: { target: "u1-up", label: "Explore: the light side goes up", say: "Look here. See which side goes up." },
 };
 
 const SEE_SCALE = "Look at the scale. See which way it went.";
@@ -68,6 +77,7 @@ function DescribingCheckForUnderstanding({ onComplete }: { onComplete?: () => vo
               why: { heavy: SEE_SCALE },
               showText: "Look: the light side goes up.",
               praise: "Yes! It is light.",
+              look: LOOK.up,
             }}
             onComplete={done}
           />
@@ -147,6 +157,7 @@ function DescribingCheckForUnderstanding({ onComplete }: { onComplete?: () => vo
               why: { heavy: READ_SCALE },
               showText: "Look: the scarf went up. A scarf is light.",
               praise: "Yes! A scarf is long and light.",
+              look: LOOK.up,
             }}
             onComplete={done}
           />
@@ -169,6 +180,91 @@ const SCALE_EXAMPLES = [
   { id: "same", label: "🔨 and blocks", say: "hammer and blocks", left: { glyph: "🔨", name: "hammer" }, right: undefined, blocks: 4, down: "even" as const, line: "The scale is flat. They are the same." },
 ];
 const SAME_EXAMPLE = SCALE_EXAMPLES.findIndex((s) => s.id === "same");
+
+/**
+ * The moving scale (Mr. Lee 2026-12-02, approved mockup; side by side): a heavy
+ * thing goes down, a light thing goes up. Not the CFU's things (balloon, rock,
+ * train, leaf, scarf). Q1's and Q5's "Look here" comes on their twins, whose
+ * answer is "light", so it opens the LIGHT (feather) example: "See which side
+ * goes up." (MK3 anim C1-07).
+ */
+function WatchScale() {
+  return (
+    <ExploreCarousel
+      label="Watch"
+      layout="pair"
+      examples={[
+        {
+          id: "heavy",
+          label: "🧱 heavy",
+          spot: LOOK.down.target,
+          say: "This is a scale. The heavy side goes down.",
+          render: (p) => <ScaleDropPlayer thing={{ glyph: "🧱", name: "brick" }} blocks={2} heavy {...p} />,
+        },
+        {
+          id: "light",
+          label: "🪶 light",
+          spot: LOOK.up.target,
+          say: "The light side goes up.",
+          render: (p) => <ScaleDropPlayer thing={{ glyph: "🪶", name: "feather" }} blocks={2} heavy={false} {...p} />,
+        },
+      ]}
+    />
+  );
+}
+/**
+ * Count when "Look here" opens (Mr. Lee 2026-12-02, MK3 anim C1-05 / C1-06): the
+ * still "count the blocks" spots (Q4: blocks under the thing; Q3: the flat scale)
+ * count along one a second, like the CFU's show-it, with the count spoken (only
+ * the newest number), then the line ("6 blocks. It is long."). It starts after
+ * the scroll and after the "Look here" line has been read, so no number is lost.
+ */
+function useLookCount(): [number, () => void, () => void] {
+  const [run, setRun] = useState(0);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const start = () => {
+    window.clearTimeout(timer.current);
+    setRun(0);
+    const t0 = Date.now();
+    const go = () => {
+      const reading = getState().playingId;
+      if (reading !== null && !reading.startsWith("anim-step") && Date.now() - t0 < 6000) {
+        timer.current = window.setTimeout(go, 150);
+        return;
+      }
+      setRun((r) => r + 1);
+    };
+    timer.current = window.setTimeout(go, PLAY_AFTER_SCROLL_MS);
+  };
+  const reset = () => {
+    window.clearTimeout(timer.current);
+    setRun(0);
+  };
+  return [run, start, reset];
+}
+
+/**
+ * The spoken count beside a counting picture (MK3 anim round 2, C2-18 / E2-10).
+ * "Count the blocks." is only shown (the "Look here" line already said it), then
+ * each number is spoken on its own ("1." … "6."), the last number too, and one
+ * step later the line ("6 blocks. It is long.").
+ */
+function LookCountSay({ total, line }: { total: number; line: ReactNode }) {
+  const shown = useCountAlong(true, total + 1);
+  return (
+    <SpeakSteps on>
+      {shown === 0 ? (
+        <p aria-hidden="true" style={sayStyle}>
+          Count the blocks.
+        </p>
+      ) : (
+        <StepSay speak={shown <= total ? `${shown}.` : undefined}>{shown > total ? line : `Count the blocks: ${list(nums(0, shown))}`}</StepSay>
+      )}
+    </SpeakSteps>
+  );
+}
+
 // Q2's Look here comes on its twin, whose big train is heavier (C3-51).
 const BIG_HEAVY_EXAMPLE = SCALE_EXAMPLES.findIndex((s) => s.id === "elephant");
 
@@ -178,10 +274,15 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const [objIndex, setObjIndex] = useState(() => OBJECTS.findIndex((o) => o.name === "snake"));
   const [revealedWord, setRevealedWord] = useState<DescribeWord | null>(null);
   const [exampleIdx, setExampleIdx] = useState(0);
+  const [blocksRun, countBlocks, stopBlocks] = useLookCount();
+  const [sameRun, countSame, stopSame] = useLookCount();
   useLookHereRequest((id) => {
-    if (id === "u1-same") setExampleIdx(SAME_EXAMPLE);
+    if (id === "u1-same") {
+      setExampleIdx(SAME_EXAMPLE);
+      countSame();
+    }
     if (id === "u1-big") setExampleIdx(BIG_HEAVY_EXAMPLE);
-    if (id === "u1-down") setExampleIdx(0);
+    if (id === "u1-blocks") countBlocks();
   });
   const obj = OBJECTS[objIndex];
   const ex = SCALE_EXAMPLES[exampleIdx];
@@ -190,6 +291,10 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <WatchScale />
+      <ReadAloud as="p" style={{ margin: 0, fontWeight: 700 }}>
+        Now you try.
+      </ReadAloud>
       <div className="control-row" data-readaloud-part>
         {!introActive && (
           <button
@@ -207,14 +312,24 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         <ReadAloud as="p" className="muted small">Tap a picture.</ReadAloud>
         <div className="control-row" role="listbox" aria-label="Pick a picture" data-readaloud-part>
           {OBJECTS.map((o, i) => (
-            <button key={o.name} role="option" aria-selected={i === objIndex} className={`btn ghost ${i === objIndex ? "pressed" : ""}`} onClick={() => setObjIndex(i)}>
+            <button key={o.name} role="option" aria-selected={i === objIndex} className={`btn ghost ${i === objIndex ? "pressed" : ""}`} onClick={() => {
+                setObjIndex(i);
+                stopBlocks();
+              }}>
               {o.glyph} {o.name}
             </button>
           ))}
         </div>
       </div>
       <div {...lookHereSpot("u1-blocks")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <ObjectOnBlocks glyph={obj.glyph} name={obj.name} blocks={shownBlocks} />
+        <ObjectOnBlocks key={`blocks-${blocksRun}`} glyph={obj.glyph} name={obj.name} blocks={shownBlocks} countAlong={blocksRun > 0} />
+        {blocksRun > 0 && (
+          <LookCountSay
+            key={`say-${blocksRun}`}
+            total={shownBlocks}
+            line={`${shownBlocks} blocks. It is ${obj.length}.`}
+          />
+        )}
         <ReadAloud as="p" className="muted small"><span data-look-here-key>Many blocks? It is long. Few blocks? It is short.</span></ReadAloud>
       </div>
       <ReadAloud as="p" className="feedback good" style={{ minHeight: 24 }}>
@@ -224,13 +339,29 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
       {/* The big and same spots hold the scale, its buttons and its line (C2-44). */}
       <div {...lookHereSpot("u1-big")}>
         <div {...lookHereSpot("u1-same")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <div {...lookHereSpot("u1-down")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <ReadAloud as="p" className="muted small">This is a scale. {exampleIdx === SAME_EXAMPLE ? "The heavy side goes down." : <span data-look-here-key>The heavy side goes down.</span>} The light side goes up.</ReadAloud>
-            <BalanceScale left={0} right={ex.blocks} leftObject={ex.left} rightObject={ex.right} leftLabel={ex.left.name} rightLabel={ex.right ? ex.right.name : "blocks"} down={ex.down} />
+            <BalanceScale
+              key={`scale-${exampleIdx === SAME_EXAMPLE ? sameRun : 0}`}
+              left={0}
+              right={ex.blocks}
+              leftObject={ex.left}
+              rightObject={ex.right}
+              leftLabel={ex.left.name}
+              rightLabel={ex.right ? ex.right.name : "blocks"}
+              down={ex.down}
+              countSide={exampleIdx === SAME_EXAMPLE && sameRun > 0 ? "right" : undefined}
+            />
+            {exampleIdx === SAME_EXAMPLE && sameRun > 0 && (
+              <LookCountSay key={`same-say-${sameRun}`} total={ex.blocks} line={`The ${ex.left.name} is as heavy as ${ex.blocks} blocks.`} />
+            )}
           </div>
           <div className="control-row" data-readaloud-part>
             {SCALE_EXAMPLES.map((s, i) => (
-              <button key={s.id} type="button" className={`btn ghost ${i === exampleIdx ? "pressed" : ""}`} data-tts-say={s.say} onClick={() => setExampleIdx(i)}>
+              <button key={s.id} type="button" className={`btn ghost ${i === exampleIdx ? "pressed" : ""}`} data-tts-say={s.say} onClick={() => {
+                setExampleIdx(i);
+                stopSame();
+              }}>
                 {s.label}
               </button>
             ))}

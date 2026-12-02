@@ -292,10 +292,16 @@ Scope: all grades; the autoplay carousel is the K–5 default.
 - **Side-by-side examples (Mr. Lee 2026-12-02, MK1/MK3/MK4 mockup review;
   all animated labs).** A unit's 2nd Explore example sits to the RIGHT of the
   1st (like the CFU follow-up column), not behind a tab: `<ExploreCarousel
-  layout="pair" …>` puts the first two examples side by side; they play one
-  after the other (left, then right; one voice at a time), loop as a pair,
-  and wrap under on a narrow screen. The one not playing holds its after
-  picture. A 2nd example must serve a purpose: a different case (a new ten,
+  layout="pair" …>` puts the first two examples side by side; they wrap
+  under on a narrow screen. Both pictures MOVE AT THE SAME TIME, each with
+  its own Play / Stop; only the VOICE takes turns (Mr. Lee 2026-12-02, MK3
+  anim review): the left picture's captions are spoken first, then the right
+  picture starts over and its captions are spoken, so voice and motion line
+  up. A picture waiting for its turn keeps moving silently with its captions
+  on screen; after one turn each, both loop quietly. A side's own Play, the
+  pair's tab or a Look here gives that side the voice. A Look here's last
+  caption never names one of the question's choices (MK3 anim C1-01: "This
+  rod goes past. It is longer.", not "Rod A is longer."). A 2nd example must serve a purpose: a different case (a new ten,
   a teen number, fewer instead of more), never a repeat with other numbers.
   Tabs stay only for a 3rd+ example that teaches a different idea (a tab for
   the pair, `pairLabel`, plus one per extra). "Watch first" opens after the

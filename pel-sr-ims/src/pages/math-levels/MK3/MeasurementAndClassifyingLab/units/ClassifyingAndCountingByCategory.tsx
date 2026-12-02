@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { SortedBins, binCountAlongMs, type BinItem, type ItemShape } from "../diagrams";
+import { SortedBins, SortPlayer, binCountAlongMs, type BinItem, type ItemShape, type SortThing } from "../diagrams";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
 import { pick, randInt, shuffle } from "../../../shared/lib/math";
 import { itemColors } from "../../../shared/lib/palette";
 import { choice, pointing, type Problem, type VisualHelp } from "../../../shared/engine/types";
@@ -8,7 +9,7 @@ import type { Unit } from "../../../shared/units/types";
 import { classifyingTest } from "./ClassifyingAndCountingByCategoryTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
-import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
+import { lookHereSpot } from "../../../shared/lib/lookHere";
 import { SHAPE_GROUPS, SHAPE_OF, bin, compareKind, countExtrasLine, countKind, countLine, countUp, groupChoice, groupHas, groupLabel, groupPhrase, groupsFor, itemIn, makeGroups, mixOtherAttribute, mixedShapeSet, shapeWord, threeCounts, type SortRule } from "./labParts";
 
 // ============================================================================
@@ -215,6 +216,95 @@ const COMPARE_RED = fixedItems("cr", 5, "square", red);
 const COMPARE_YELLOW = fixedItems("cy", 3, "circle", yellow);
 const FEWEST_BINS = [bin("Circles", fixedItems("fc", 2, "circle", green)), bin("Squares", fixedItems("fs", 5, "square", yellow)), bin("Triangles", fixedItems("ft", 3, "triangle", red))];
 
+/**
+ * "Watch me sort" (Mr. Lee 2026-12-02, approved mockup; side by side): by color
+ * (red 5, yellow 3: "Red has more.") and by shape (circles 2, triangles 3:
+ * "Triangles have more."). Group sizes stay off the CFU's counts (6, 4) and its
+ * fewer groups (green, then red). Look here: color → the color example; shape →
+ * the shape example; count → the color example from its first count.
+ */
+const R = itemColors.red;
+const Y = itemColors.yellow;
+const G = itemColors.green;
+// Red 5 (4 squares and a circle), yellow 3 (circles and a triangle): "Red has more." (MK3 anim
+// C1-12: Q1's first answer is yellow, so the example ends on red). Circles land in BOTH groups,
+// so shape doesn't tell you the group: sorting by color ignores shape (round 2, C2-15). No example
+// sorts a Check's item by the SAME rule (the red circle is Q5's thing, asked by shape).
+const BY_COLOR: SortThing[] = [
+  { shape: "square", color: R.main, group: 0, word: "Red." },
+  { shape: "circle", color: Y.main, group: 1, word: "Yellow." },
+  { shape: "circle", color: R.main, group: 0, word: "Red." },
+  { shape: "square", color: R.main, group: 0, word: "Red." },
+  { shape: "triangle", color: Y.main, group: 1, word: "Yellow." },
+  { shape: "square", color: R.main, group: 0, word: "Red." },
+  { shape: "circle", color: Y.main, group: 1, word: "Yellow." },
+  { shape: "square", color: R.main, group: 0, word: "Red." },
+];
+const BY_SHAPE: SortThing[] = [
+  { shape: "triangle", color: G.main, group: 1, word: "Triangle." },
+  { shape: "circle", color: G.main, group: 0, word: "Circle." },
+  { shape: "triangle", color: Y.main, group: 1, word: "Triangle." },
+  { shape: "circle", color: Y.main, group: 0, word: "Circle." },
+  { shape: "triangle", color: R.main, group: 1, word: "Triangle." },
+];
+const SHAPE_INK = "var(--ink, #1B2540)";
+
+function WatchSort() {
+  return (
+    <ExploreCarousel
+      label="Watch"
+      layout="pair"
+      examples={[
+        {
+          id: "color",
+          label: "By color",
+          spot: LOOK.color.target,
+          moreSpots: [{ spot: LOOK.count.target, lookFrom: BY_COLOR.length + 1 }],
+          say: (
+            <>
+              Sort by color. Count each group. <span style={{ color: R.text }}>Red</span> has more.
+            </>
+          ),
+          render: (p) => (
+            <SortPlayer
+              rule="color"
+              things={BY_COLOR}
+              groups={[
+                { label: "Red", countName: "the red ones", color: R.text },
+                { label: "Yellow", countName: "the yellow ones", color: Y.text },
+              ]}
+              more={
+                <>
+                  <span style={{ color: R.text }}>Red</span> has more.
+                </>
+              }
+              {...p}
+            />
+          ),
+        },
+        {
+          id: "shape",
+          label: "By shape",
+          spot: LOOK.shape.target,
+          say: "Sort by shape. Count each group. The triangles have more.",
+          render: (p) => (
+            <SortPlayer
+              rule="shape"
+              things={BY_SHAPE}
+              groups={[
+                { label: "Circles", countName: "the circles", color: SHAPE_INK, icon: "circle" },
+                { label: "Triangles", countName: "the triangles", color: SHAPE_INK, icon: "triangle" },
+              ]}
+              more="The triangles have more."
+              {...p}
+            />
+          ),
+        },
+      ]}
+    />
+  );
+}
+
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
@@ -229,11 +319,6 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
     setSelected(null);
     setNudge(false);
   };
-  useLookHereRequest((id) => {
-    if (id === "u3-color" && mode !== "color") switchMode("color");
-    if (id === "u3-shape" && mode !== "shape") switchMode("shape");
-  });
-
   const labels = mode === "color" ? ["Red", "Green"] : ["Circles", "Squares", "Triangles"];
   const tray = items.filter((it) => it.bin === null);
   const sorted = tray.length === 0;
@@ -260,6 +345,10 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <WatchSort />
+      <ReadAloud as="p" style={{ margin: 0, fontWeight: 700 }}>
+        Now you try.
+      </ReadAloud>
       <div className="control-row" data-readaloud-part>
         <Segmented
           label="Sort by"
@@ -289,7 +378,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         )}
       </div>
 
-      <div {...lookHereSpot(mode === "color" ? "u3-color" : "u3-shape")} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <ReadAloud as="p" className="muted small">
           <span data-look-here-key>{mode === "color" ? "We sort by color." : "We sort by shape."}</span> Tap one. Then tap its group.
         </ReadAloud>
@@ -300,7 +389,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           {mode === "color" ? "Look at its color." : "Look at its shape."}
         </ReadAloud>
       ) : (
-        <ReadAloud as="p" className="feedback good" style={{ minHeight: 24 }} {...lookHereSpot("u3-count")}>
+        <ReadAloud as="p" className="feedback good" style={{ minHeight: 24 }}>
           <span data-look-here-key>{sorted ? "All sorted! Count each group." : `Sort ${tray.length} more. Then count each one once.`}</span>
         </ReadAloud>
       )}
