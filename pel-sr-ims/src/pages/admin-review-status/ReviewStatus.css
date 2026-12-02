@@ -235,6 +235,10 @@
 .rs-anim--done { background: var(--rs-done-soft); color: var(--rs-done-text); }
 .rs-anim--partial { background: var(--rs-partial-soft); color: var(--rs-partial-text); }
 .rs-anim--none { background: var(--rs-none-soft); color: var(--rs-none-text); }
+.rs-pair--done { background: var(--rs-done-soft); color: var(--rs-done-text); }
+.rs-pair--progress { background: var(--rs-partial-soft); color: var(--rs-partial-text); }
+.rs-pair--todo { background: var(--rs-none-soft); color: var(--rs-none-text); }
+.rs-pair--na { background: transparent; color: var(--muted); border: 1px dashed var(--line); }
 .rs-anim--unknown { background: transparent; color: var(--muted); border: 1px dashed var(--line); }
 
 /* ---------- Workflow steps ---------- */

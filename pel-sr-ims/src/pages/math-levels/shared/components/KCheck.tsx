@@ -145,6 +145,8 @@ export interface PickTwin {
   praise: ReactNode;
   /** Optional: the twin's own follow-up steps (its numbers differ). */
   then?: TypeStep[];
+  /** Optional: the twin's own "Look here" spot (its idea's example differs; MK1 anim review C2-04b). Default: the question's `look`. */
+  look?: ExploreTarget;
 }
 
 /**
@@ -216,7 +218,8 @@ export function PickCheck({
   const done = picked.includes(q.answer);
   const wrong = (firstWrong !== null ? 1 : 0) + picked.filter((p) => p !== q.answer).length;
   const last = picked[picked.length - 1];
-  const ptr = useCfuPointers(look ? [{ key: "q", to: look }] : [], { done, early: true });
+  const activeLook = (onTwin && twin?.look) || look;
+  const ptr = useCfuPointers(activeLook ? [{ key: "q", to: activeLook }] : [], { done, early: true });
   const playOnRight = useContext(PlayShowOnRight);
   const sawShow = wrong >= showAfter(look);
   const replay = done && playOnRight && !sawShow;
@@ -306,7 +309,7 @@ export function PickCheck({
       <StuckBox {...ptr} early />
     </div>
   );
-  return <WithColumn left={left} column={follow.column} has={steps.length > 0} />;
+  return <WithColumn left={left} column={follow.column} middle={follow.middle} has={steps.length > 0} />;
 }
 
 /**
@@ -346,6 +349,14 @@ export interface TypeStep {
   showText: ReactNode;
   praise: ReactNode;
   look?: ExploreTarget;
+  /**
+   * Optional (Mr. Lee 2026-12-02, MK1 Unit 4 check 4): "middle" puts this step
+   * in a column BETWEEN the first question (left) and the other steps (right),
+   * e.g. "How many in Group A?" left, "How many in Group B?" right, then
+   * "Which group has MORE?" in the middle. Steps still come one at a time in
+   * list order; on a narrow screen the middle column stacks last.
+   */
+  place?: "middle";
 }
 
 /** How a finished step's answer shows in its chip (the option's label for a pick). */
@@ -495,45 +506,69 @@ function useFollowUps(then: TypeStep[], tone: Tone, boxRef: RefObject<HTMLDivEle
     const mode: CheckMode = allDone || p !== idx ? "done" : view.mode;
     return then[p].picture!(mode);
   };
+  // One column's steps: the answered ones, then the live one if it belongs here.
+  const stepsIn = (middle: boolean) =>
+    k === null
+      ? null
+      : then.map((s, i) => {
+          if ((s.place === "middle") !== middle || i > k) return null;
+          if (i < k)
+            return (
+              <div key={i} style={card}>
+                <ReadAloud as="p" style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>
+                  {s.prompt}
+                </ReadAloud>
+                <span style={chip(true, s.tone ?? tone)}>{stepAnswerLabel(s)}</span>
+                <p className="feedback good" style={{ margin: 0 }}>
+                  {s.praise}
+                </p>
+              </div>
+            );
+          if (allDone) return null;
+          return (
+            <FollowStep
+              key={i}
+              step={s}
+              tone={tone}
+              boxRef={boxRef}
+              onView={setView}
+              onDone={() => {
+                const next = i + 1;
+                setK(next);
+                if (next >= then.length) doneRef.current?.();
+              }}
+            />
+          );
+        });
+  const hasMiddle = then.some((s) => s.place === "middle");
   const column =
     k !== null && then.length > 0 ? (
-      <div style={{ flex: "1 1 260px", display: "flex", flexDirection: "column", gap: 18 }}>
-        {then.slice(0, k).map((s, i) => (
-          <div key={i} style={card}>
-            <ReadAloud as="p" style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>
-              {s.prompt}
-            </ReadAloud>
-            <span style={chip(true, s.tone ?? tone)}>{stepAnswerLabel(s)}</span>
-            <p className="feedback good" style={{ margin: 0 }}>
-              {s.praise}
-            </p>
-          </div>
-        ))}
-        {!allDone && (
-          <FollowStep
-            key={k}
-            step={then[k]}
-            tone={tone}
-            boxRef={boxRef}
-            onView={setView}
-            onDone={() => {
-              const next = k + 1;
-              setK(next);
-              if (next >= then.length) doneRef.current?.();
-            }}
-          />
-        )}
+      <div className="kc-right" style={{ flex: "1 1 260px", minWidth: 0, display: "flex", flexDirection: "column", gap: 18 }}>
+        {stepsIn(false)}
       </div>
     ) : null;
-  return { start, started, allDone, picture, ring: started && !allDone && view.wrong > 0, ringKey: 1000 + (k ?? 0) * 100 + view.wrong, column };
+  // Shown (empty at first) as soon as the steps start, so nothing jumps sideways later.
+  const middle =
+    k !== null && hasMiddle ? (
+      <div className="kc-middle" style={{ flex: "1 1 240px", minWidth: 0, display: "flex", flexDirection: "column", gap: 18 }}>
+        {stepsIn(true)}
+      </div>
+    ) : null;
+  return { start, started, allDone, picture, ring: started && !allDone && view.wrong > 0, ringKey: 1000 + (k ?? 0) * 100 + view.wrong, column, middle };
 }
 
-/** Lays a question out with its follow-up column on the right (wraps under on a narrow screen). */
-function WithColumn({ left, column, has }: { left: ReactNode; column: ReactNode; has: boolean }) {
+/**
+ * Lays a question out with its follow-up column on the right (wraps under on
+ * a narrow screen). With a `middle` column (steps with place "middle"), it
+ * sits between the two; on a narrow screen it stacks last (lab-base.css
+ * `.kc-three`), after the right column it follows in time.
+ */
+function WithColumn({ left, column, middle, has }: { left: ReactNode; column: ReactNode; middle?: ReactNode; has: boolean }) {
   if (!has) return <>{left}</>;
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "flex-start" }}>
-      <div style={{ flex: "1 1 420px", minWidth: 0 }}>{left}</div>
+    <div className={middle ? "kc-three" : undefined} style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "flex-start" }}>
+      <div style={{ flex: middle ? "1 1 340px" : "1 1 420px", minWidth: 0 }}>{left}</div>
+      {middle}
       {column}
     </div>
   );
@@ -627,7 +662,7 @@ export function TypeCheck({
       <StuckBox {...ptr} early />
     </div>
   );
-  return <WithColumn left={left} column={follow.column} has={then.length > 0} />;
+  return <WithColumn left={left} column={follow.column} middle={follow.middle} has={then.length > 0} />;
 }
 
 /**

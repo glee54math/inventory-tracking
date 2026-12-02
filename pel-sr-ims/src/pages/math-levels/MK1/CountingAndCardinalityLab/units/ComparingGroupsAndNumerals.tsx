@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { BigDigit, TenGroups, TwoGroups, countAlongMs, countStepMs, LEAD_IN_MS, type Arrangement } from "../diagrams";
+import { BigDigit, CompareGroupsPlayer, TenGroups, TwoGroups, countAlongMs, countStepMs, LEAD_IN_MS, type Arrangement } from "../diagrams";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
 import { randInt } from "../../../shared/lib/math";
 import { palette, diagramFont } from "../../../shared/lib/palette";
 import { choice, pointing, type ChoiceStep, type Problem } from "../../../shared/engine/types";
@@ -10,6 +11,24 @@ import type { Unit } from "../../../shared/units/types";
 import { comparingGroupsAndNumeralsTest } from "./ComparingGroupsAndNumeralsTest";
 import { CheckSequence, PickCheck, TypeCheck, type CheckMode } from "./KCheck";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
+import { lookHereSpot } from "../../../shared/lib/lookHere";
+import type { ExploreTarget } from "../../../shared/components/CfuPointers";
+
+/**
+ * CFU "Look here" pointers (MK1 anim review C1-01, Mr. Lee 2026-12-02). The
+ * Watch examples are 7 and 5, 3 and 6, 5 and 5; the try-it starts at 5 and 3.
+ * None is a Check answer (the same, 4, Group B, 9, 9, 10, Group B).
+ */
+// Round 2 (MK1 anim review C2-07, E2-15, E2-16): no answer label ("The same"), no
+// "partner" / "each", statements not questions, and the picture cue (short / long row)
+// instead of a group letter the child might copy.
+const LOOK: Record<string, ExploreTarget> = {
+  same: { target: "u4-same", label: "Explore: line them up, look for extras", say: "Look here. Line them up. Look for extras." },
+  groups: { target: "u4-groups", label: "Explore: count one group", say: "Look here. Count the dots in one group." },
+  fewer: { target: "u4-fewer", label: "Explore: the short row has fewer", say: "Look here. The short row has fewer." },
+  numbers: { target: "u4-numbers", label: "Explore: just the numbers", say: "Look here. Count up. The later number is bigger." },
+  more: { target: "u4-more", label: "Explore: the long row has more", say: "Look here. The long row has more." },
+};
 
 const bigDigit = (d: number | string) => <BigDigit d={d} />;
 
@@ -59,7 +78,10 @@ function MatchingRows({ countA, countB, countExtras }: { countA: number; countB:
   const R = 13;
   const PAD = 20;
   const n = Math.max(countA, countB, 1);
-  const width = PAD * 2 + GAP * (n - 1) + 2 * R;
+  // Chunk by 5 (Mr. Lee 2026-12-01): a wider gap after every 5th counter.
+  const CH = 10;
+  const cx = (i: number) => PAD + R + i * GAP + Math.floor(i / 5) * CH;
+  const width = PAD * 2 + GAP * (n - 1) + 2 * R + Math.floor((n - 1) / 5) * CH;
   const rowY = [34, 86];
   const colors = [palette.a, palette.b];
   const counts = [countA, countB];
@@ -68,7 +90,7 @@ function MatchingRows({ countA, countB, countExtras }: { countA: number; countB:
       {counts.map((count, row) => (
         <g key={row}>
           <text x={PAD} y={rowY[row] - R - 6} fontSize={12} fontWeight={700} fill={colors[row]}>
-            {row === 0 ? "Top row" : "Bottom row"}
+            {row === 0 ? "Group A" : "Group B"}
           </text>
           {Array.from({ length: count }, (_, i) => {
             const matched = i < Math.min(countA, countB);
@@ -77,7 +99,7 @@ function MatchingRows({ countA, countB, countExtras }: { countA: number; countB:
             return (
               <g key={i}>
                 <circle
-                  cx={PAD + R + i * GAP}
+                  cx={cx(i)}
                   cy={rowY[row]}
                   r={R}
                   fill={matched ? colors[row] : lit ? (row === 0 ? palette.aSoft : palette.bSoft) : "none"}
@@ -86,7 +108,7 @@ function MatchingRows({ countA, countB, countExtras }: { countA: number; countB:
                   strokeDasharray={matched || lit ? undefined : "4 3"}
                 />
                 {lit && (
-                  <text x={PAD + R + i * GAP} y={rowY[row]} textAnchor="middle" dominantBaseline="central" fontSize={14} fontWeight={800} fill={colors[row]}>
+                  <text x={cx(i)} y={rowY[row]} textAnchor="middle" dominantBaseline="central" fontSize={14} fontWeight={800} fill={colors[row]}>
                     {k}
                   </text>
                 )}
@@ -123,11 +145,12 @@ function ComparingCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
             prompt={colorGroups("Which group has MORE?")}
             picture={<TwoGroups a={6} b={6} arrA="array" arrB="scatter" seedA={6} seedB={606} names={["Grid", "Scattered"]} />}
             showPicture={<TwoGroups a={6} b={6} arrA="array" arrB="scatter" seedA={6} seedB={606} names={["Grid", "Scattered"]} countAlong="both" />}
-            showText="Watch and listen. Both groups have 6."
+            showText={colorGroups("Watch and listen. Both groups have 6.")}
             options={[groupBtn("Grid group"), groupBtn("Scattered group"), { id: "same", label: "The same" }]}
             answer="same"
             why={{ "Grid group": "Lined up does not mean more. Count each group.", "Scattered group": "Spread out does not mean more. Count each group." }}
             praise="Yes! Both have 6. Spreading out does not make more."
+            look={LOOK.same}
             onComplete={done}
           />
         ),
@@ -138,9 +161,10 @@ function ComparingCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
             answer={4}
             tone="b"
             picture={(m) => <TwoGroups a={7} b={4} arrA="line" arrB="line" seedA={7} seedB={4} countAlong={m === "show" ? "B" : undefined} />}
-            nudge="Not yet. Count the dots in Group B."
+            nudge={colorGroups("Not yet. Count the dots in Group B.")}
             showText={`Watch and listen: ${countUp(1, 4)}.`}
-            praise="Yes! Group B has 4."
+            praise={colorGroups("Yes! Group B has 4.")}
+            look={LOOK.groups}
             onComplete={done}
           />
         ),
@@ -149,12 +173,30 @@ function ComparingCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
             n={2}
             prompt={colorGroups("Which group has FEWER?")}
             picture={<TwoGroups a={7} b={4} arrA="line" arrB="line" seedA={7} seedB={4} />}
-            showPicture={<TwoGroups a={7} b={4} arrA="line" arrB="line" seedA={7} seedB={4} cancelOut />}
-            showText="Watch: cross out one from each group. Group B runs out first."
+            // Lined up like the Watch picture and Practice (MK1 anim review C1-14, E1-11).
+            showPicture={<MatchingRows countA={7} countB={4} />}
+            showText={colorGroups("Look. Group B runs out first.")}
             options={[groupBtn("Group A"), groupBtn("Group B")]}
             answer="Group B"
-            why={{ "Group A": "Group A has 7. That is more. Look for the group with less." }}
-            praise="Yes! Group B has FEWER."
+            // Heard only at the twin swap (MK1 anim review E3-25 + C3-03): true for both pictures.
+            why={{ "Group A": "Not yet. Find the group with fewer." }}
+            praise={colorGroups("Yes! Group B has FEWER.")}
+            look={LOOK.fewer}
+            // Twin (Mr. Lee 2026-12-02, MK1 anim review C2-04b): after the 1st wrong tap, new
+            // numbers (3 and 8, no Check answer), so the 2nd miss can bring "Look here".
+            twin={{
+              prompt: colorGroups("Which group has FEWER?"),
+              picture: <TwoGroups a={3} b={8} arrA="line" arrB="line" seedA={3} seedB={8} />,
+              showPicture: <MatchingRows countA={3} countB={8} />,
+              showText: colorGroups("Look. Group A runs out first."),
+              options: [groupBtn("Group A"), groupBtn("Group B")],
+              answer: "Group A",
+              why: { "Group B": colorGroups("Group B has 8. That is more. Find the group with fewer.") },
+              praise: colorGroups("Yes! Group A has FEWER."),
+              // Its own pointer (C3-02 + E3-26): "7 and 5", where the short row is Group B, so
+              // copying the example's group letter doesn't give this twin's answer.
+              look: { target: LOOK.more.target, label: "Explore: the short row has fewer", say: "Look here. The short row has fewer." },
+            }}
             onComplete={done}
           />
         ),
@@ -171,11 +213,31 @@ function ComparingCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
             showText="Look at the dots. 9 has more dots than 6."
             options={["6", "9"].map((d) => ({ id: d, label: <BigDigit d={d} size={44} /> }))}
             answer="9"
-            why={{ "6": "Count up: 6, 7, 8, 9. 9 comes later. Later is bigger." }}
+            why={{ "6": "Not yet. Count up. Later is bigger." }}
             praise="Yes! 9 is bigger than 6."
+            look={LOOK.numbers}
+            // Twin (C2-04b): 8 and 5, no Check answer.
+            twin={{
+              prompt: "Which number is bigger?",
+              showPicture: (
+                <div style={{ display: "flex", gap: 18, flexWrap: "wrap", alignItems: "flex-end" }}>
+                  <TenGroups value={8} tone="a" labels />
+                  <TenGroups value={5} tone="b" labels />
+                </div>
+              ),
+              showText: "Look at the dots. 8 has more dots than 5.",
+              options: ["8", "5"].map((d) => ({ id: d, label: <BigDigit d={d} size={44} /> })),
+              answer: "8",
+              why: { "5": "Count up: 5, 6, 7, 8. 8 comes later. Later is bigger." },
+              praise: "Yes! 8 is bigger than 5.",
+            }}
             onComplete={done}
           />
         ),
+        // Check 4 as one question (Mr. Lee 2026-12-02): "How many in Group A?" on the left,
+        // "How many in Group B?" on the right, then "Which group has MORE?" in the middle
+        // between them (KCheck step place "middle"; it stacks last on a narrow screen).
+        // The pick is a follow-up step now, so it has no twin; both counts are on screen by then.
         (done) => (
           <TypeCheck
             n={4}
@@ -183,36 +245,36 @@ function ComparingCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
             answer={9}
             tone="a"
             picture={(m) => close(m, "A")}
-            nudge="Not yet. Count the dots in Group A."
+            nudge={colorGroups("Not yet. Count the dots in Group A.")}
             showText={`Watch and listen: ${countUp(1, 9)}.`}
-            praise="Yes! Group A has 9."
-            onComplete={done}
-          />
-        ),
-        (done) => (
-          <TypeCheck
-            n={4}
-            prompt={colorGroups("How many in Group B?")}
-            answer={10}
-            tone="b"
-            picture={(m) => close(m, "B")}
-            nudge="Not yet. Count the dots in Group B."
-            showText={`Watch and listen: ${countUp(1, 10)}.`}
-            praise="Yes! Group B has 10."
-            onComplete={done}
-          />
-        ),
-        (done) => (
-          <PickCheck
-            n={4}
-            prompt={colorGroups("Which group has MORE?")}
-            picture={close("ask")}
-            showPicture={<TwoGroups a={9} b={10} arrA="scatter" arrB="scatter" seedA={91} seedB={103} showCounts />}
-            showText="Group A has 9. Group B has 10. Count on: 9, 10. 10 is more."
-            options={[groupBtn("Group A"), groupBtn("Group B")]}
-            answer="Group B"
-            why={{ "Group A": "Group A has 9. Group B has 10. Which comes later when you count?" }}
-            praise="Yes! 10 is more than 9. They are close, so we count."
+            praise={colorGroups("Yes! Group A has 9.")}
+            look={LOOK.groups}
+            then={[
+              {
+                prompt: colorGroups("How many in Group B?"),
+                answer: 10,
+                tone: "b",
+                picture: (m) => close(m, "B"),
+                nudge: colorGroups("Not yet. Count the dots in Group B."),
+                showText: `Watch and listen: ${countUp(1, 10)}.`,
+                praise: colorGroups("Yes! Group B has 10."),
+                look: LOOK.groups,
+              },
+              {
+                prompt: colorGroups("Which group has MORE?"),
+                answer: "Group B",
+                options: [groupBtn("Group A"), groupBtn("Group B")],
+                place: "middle",
+                // Both counts are known now, so the picture shows them.
+                picture: () => <TwoGroups a={9} b={10} arrA="scatter" arrB="scatter" seedA={91} seedB={103} showCounts />,
+                nudge: colorGroups("Not yet. Group A has 9. Group B has 10. Count on: 9, 10."),
+                why: { "Group A": colorGroups("Not yet. 9, then 10. 10 comes later. 10 is more.") },
+                showText: colorGroups("Group A has 9. Group B has 10. Count on: 9, 10. 10 is more."),
+                praise: "Yes! 10 is more than 9. They are close, so we count.",
+                // The question's help counts on, so its pointer is "Just the numbers" (C2-08).
+                look: LOOK.numbers,
+              },
+            ]}
             onComplete={done}
           />
         ),
@@ -225,19 +287,76 @@ function ComparingCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
 // EXPLORE
 // ============================================================================
 
+/** Where each group starts, scattered, before it lines up (inside the stage). */
+const SCATTER_A: [number, number][] = [[6, 6], [96, 30], [30, 92], [150, 96], [176, 4], [70, 50], [210, 60]];
+const SCATTER_B: [number, number][] = [[262, 10], [340, 50], [280, 92], [356, 6], [214, 92], [330, 96]];
+
+/**
+ * The moving picture (Mr. Lee 2026-12-02, approved mockup): two scattered
+ * groups line up in two rows, pair off one by one, the extras are ringed and
+ * counted, then "Group A has more." and "7 > 5". The mockup said "blue" and
+ * "orange"; the unit says "Group A" / "Group B" everywhere else, so the
+ * picture does too. Not the Check's numbers (4, 9, 10). Review C1-09: one
+ * example has Group B bigger (FEWER is said), and one is the same.
+ */
+function WatchCarousel() {
+  // Side by side (Mr. Lee 2026-12-02): "7 and 5" (Group A has more) and "3 and 6" (Group A has
+  // FEWER) next to each other; "5 and 5" (the same) is a tab (a different idea).
+  return (
+    <ExploreCarousel
+      label="Watch"
+      layout="pair"
+      pairLabel="More and fewer"
+      examples={[
+        {
+          id: "seven-five",
+          label: "7 and 5",
+          spot: LOOK.more.target,
+          lookFrom: 6, // "Look at the extras."
+          say: colorGroups("Line them up. Look at the extras. Group A has more. 7 is more than 5."),
+          render: (p) => <CompareGroupsPlayer a={7} b={5} scatterA={SCATTER_A} scatterB={SCATTER_B} {...p} />,
+        },
+        // Group B has more, and FEWER is said (MK1 anim review C1-09).
+        {
+          id: "three-six",
+          label: "3 and 6",
+          spot: LOOK.fewer.target,
+          lookFrom: 8, // the counted extras, then "Group B has more." "Group A has FEWER." within ~5 s (C2-06)
+          say: colorGroups("Line them up. Look at the extras. Group B has more. Group A has FEWER. 6 is more than 3."),
+          render: (p) => <CompareGroupsPlayer a={3} b={6} scatterA={SCATTER_A} scatterB={SCATTER_B} {...p} />,
+        },
+        {
+          id: "five-five",
+          label: "5 and 5",
+          spot: LOOK.same.target,
+          lookFrom: 3,
+          say: colorGroups("Line them up. No extras. They are the same."),
+          render: (p) => <CompareGroupsPlayer a={5} b={5} scatterA={SCATTER_A} scatterB={SCATTER_B} {...p} />,
+        },
+      ]}
+    />
+  );
+}
+
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
-  const [a, setA] = useState(6);
-  const [b, setB] = useState(4);
+  // 5 and 3, not 6 and 4 (4 is a Check answer; MK1 anim review C1-01).
+  const [a, setA] = useState(5);
+  const [b, setB] = useState(3);
   const [arrA, setArrA] = useState<Arrangement>("array");
   const [arrB, setArrB] = useState<Arrangement>("scatter");
 
-  const verdict = a === b ? "the same as" : a > b ? "more than" : "fewer than";
   const symbol = a === b ? "=" : a > b ? ">" : "<";
+  // How the sign is said in K: "is more than" / "is less than" / "is the same as" (MK1 anim review E1-06).
+  const signWords = a === b ? "is the same as" : a > b ? "is more than" : "is less than";
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <WatchCarousel />
+      <ReadAloud as="p" style={{ margin: 0, fontWeight: 700 }}>
+        Now you try.
+      </ReadAloud>
       <div className="control-row" data-readaloud-part>
         <Stepper label="Group A" value={a} min={0} max={10} step={1} onChange={setA} tone="a" />
         <Segmented label="A's look" value={arrA} onChange={setArrA} options={[{ id: "line", label: "Line" }, { id: "array", label: "Grid" }, { id: "scatter", label: "Scattered" }]} />
@@ -258,23 +377,39 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
       </div>
 
       {/* Each group in its own labeled box, so "Group A" and "Group B" point at something. */}
-      <TwoGroups a={a} b={b} arrA={arrA} arrB={arrB} seedA={a * 9 + 1} seedB={b * 9 + 2} />
-      <ReadAloud as="p" className="muted small">
-        <QA>Group A</QA> has {a}, <QB>Group B</QB> has {b} — <QA>Group A</QA> has <b>{verdict}</b> <QB>Group B</QB>. "More than" means a bigger amount; "fewer than" means a smaller
-        amount; "the same as" means equal amounts. Try spreading one group out or bunching it up — the comparison never changes, because the
-        COUNT didn't change.
-      </ReadAloud>
+      <div {...lookHereSpot(LOOK.groups.target)} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <TwoGroups a={a} b={b} arrA={arrA} arrB={arrB} seedA={a * 9 + 1} seedB={b * 9 + 2} />
+        {/* K English (MK1 anim review E1-07): short sentences, no "amount" / "comparison". */}
+        <ReadAloud as="p" className="muted small">
+          <QA>Group A</QA> has <QA>{a}</QA>. <QB>Group B</QB> has <QB>{b}</QB>.{" "}
+          {a === b ? (
+            <>They are the same.</>
+          ) : (
+            <>
+              <QA>Group A</QA> has <b>{a > b ? "more" : "fewer"}</b>.
+            </>
+          )}{" "}
+          {/* E2-18: the dots can't be dragged; the student picks a new look. */}
+          Pick a new look. Still {a} and {b}.
+        </ReadAloud>
+      </div>
 
-      <ReadAloud className="align-stack-wrap">
+      <ReadAloud className="align-stack-wrap" {...lookHereSpot(LOOK.numbers.target)}>
         <p>
-          <b>Just the numerals</b> — no objects at all:
+          <b>Just the numbers.</b>
         </p>
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
           {bigDigit(a)}
-          <span style={{ fontSize: 40, fontWeight: 800 }}>{symbol}</span>
+          {/* Screen reader and voice say the same words (E2-17). */}
+          <span style={{ fontSize: 40, fontWeight: 800 }} data-tts-say={signWords} role="img" aria-label={signWords}>
+            {symbol}
+          </span>
           {bigDigit(b)}
         </div>
-        <p className="muted small">Comparing the numerals {a} and {b} is the exact same idea as comparing {a} objects to {b} objects.</p>
+        <p className="muted small">
+          {/* The sign row already says "5 is more than 3"; this line says only what is new (E2-17). */}
+          Like {a} dot{a === 1 ? "" : "s"} and {b} dot{b === 1 ? "" : "s"}.
+        </p>
       </ReadAloud>
       {/* Below the picture, so students explore first, then check. */}
       {(introActive || showCheck) && <ComparingCheckForUnderstanding onComplete={onIntroDone} />}
@@ -307,31 +442,33 @@ function buildComparingProblem(targetBucket?: string): Problem {
     const [a, b] = randDistinctPair(1, 10);
     const more = Math.max(a, b);
     const fewer = Math.min(a, b);
-    const moreRow = a > b ? "Top row" : "Bottom row";
-    const fewerRow = a > b ? "Bottom row" : "Top row";
+    // Group A / Group B, like the Watch picture (MK1 anim review C1-10).
+    const moreRow = a > b ? "Group A" : "Group B";
+    const fewerRow = a > b ? "Group B" : "Group A";
     return {
       title: "Line them up",
       bucket,
-      story: "Line up the two rows. Whichever row runs out first has fewer.",
+      story: "Look at the two rows.",
       // Step 2's "Show me" counts the dotted circles along.
       visual: (_done, help) => <MatchingRows countA={a} countB={b} countExtras={!!help?.showMe && help.step === 1} />,
       steps: [
         choice(
-          { prompt: "Which row has MORE?", hint: "Look for the dotted circles. Which row has them?", showMe: `Look for the dotted circles. The ${moreRow} has them, so it has more.`, explain: `The ${moreRow} has more. It has dotted circles left over.` },
+          { prompt: "Which group has MORE?", hint: "Find the dotted circles.", showMe: `${moreRow} has dotted circles. ${moreRow} has more.`, explain: `${moreRow} has more. Look at the dotted circles.` },
           moreRow,
           [fewerRow]
         ),
         {
           kind: "number",
-          prompt: `How many MORE does the ${moreRow} have than the ${fewerRow}?`,
-          hint: "Count the dotted circles.",
+          // K wording (Mr. Lee 2026-12-02, MK1 anim review E2-14): count the extras, no "than", no − / =.
+          prompt: "Count the dotted circles. How many?",
+          hint: "Start at the first dotted circle.",
           showMeHoldMs: countAlongMs(more - fewer),
-          showMe: `Count the dotted circles: ${countUp(1, more - fewer)}. That is ${more - fewer} more.`,
-          explain: `${more} − ${fewer} = ${more - fewer}.`,
+          showMe: `Count the dotted circles: ${countUp(1, more - fewer)}. That is ${more - fewer} extra${more - fewer === 1 ? "" : "s"}.`,
+          explain: `${moreRow} has ${more - fewer} extra${more - fewer === 1 ? "" : "s"}.`,
           answer: more - fewer,
         },
       ],
-      wrapUp: `The ${moreRow} has ${more - fewer} more than the ${fewerRow}.`,
+      wrapUp: `${moreRow} has ${more - fewer} extra${more - fewer === 1 ? "" : "s"}.`,
     };
   }
 

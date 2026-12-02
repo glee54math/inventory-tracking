@@ -67,7 +67,9 @@ export type EqTerm =
   /** A sign drawn in its own color (= turning green, ≠); `unknown` draws a dashed "?" box in its place. */
   | { sign: string; color?: string; unknown?: boolean; found?: boolean };
 
-const SAY_SIGN: Record<string, string> = { "+": "plus", "−": "minus", "=": "equals", "≠": "is not the same as" };
+const SAY_SIGN: Record<string, string> = { "+": "plus", "−": "minus", "=": "equals", "≠": "is not the same as", ">": "is greater than", "<": "is less than" };
+// ">" matches the read-aloud voice (mathSpeech, "is greater than"; MK1 anim review E1-05).
+// A K lab passes its own `label` ("7 is more than 5").
 
 /**
  * An equation written above a picture in the parts' colors. An unknown is a

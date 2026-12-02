@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
-import { CounterGroup, CountOutCard, TenGroups, countAlongMs, type Arrangement } from "../diagrams";
+import { CounterGroup, CountMovePlayer, CountOutCard, OneChangePlayer, TenGroups, countAlongMs, type Arrangement } from "../diagrams";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
 import { randInt, pick } from "../../../shared/lib/math";
 import { choice, pointing, tapCount, type Problem, type Step, type VisualHelp } from "../../../shared/engine/types";
 import { countShowMe, countUp, thereAre } from "./words";
@@ -9,6 +10,20 @@ import type { Unit } from "../../../shared/units/types";
 import { howManyCardinalityTest } from "./HowManyCardinalityTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { CheckSequence, TypeCheck, type CheckMode } from "./KCheck";
+import { numTones } from "../../../shared/components/colorWords";
+import type { ExploreTarget } from "../../../shared/components/CfuPointers";
+
+/**
+ * CFU "Look here" pointers (MK1 anim review C1-01, Mr. Lee 2026-12-02). The
+ * Watch examples count 9 and 4; the try-it starts at 10. None is a Check
+ * answer (5, 6, 8, 7, 8).
+ */
+const LOOK: Record<string, ExploreTarget> = {
+  count: { target: "u3-count", label: "Explore: the last number tells how many", say: "Look here. The last number tells how many." },
+  move: { target: "u3-move", label: "Explore: move them, still the same", say: "Look here. Move them. Still the same number." },
+  circle: { target: "u3-circle", label: "Explore: count around the circle", say: "Look here. Stop where you started." },
+  oneMore: { target: "u3-one-more", label: "Explore: one more", say: "Look here. One more is the next number." },
+};
 
 // ============================================================================
 // CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
@@ -41,6 +56,7 @@ function CardinalityCheckForUnderstanding({ onComplete }: { onComplete?: () => v
             nudge="Not yet. Tap each one as you count."
             showText={`Watch and listen: ${countUp(1, 5)}. The last number is 5.`}
             praise="Yes! The last number you say tells how many."
+            look={LOOK.count}
             onComplete={done}
           />
         ),
@@ -54,6 +70,7 @@ function CardinalityCheckForUnderstanding({ onComplete }: { onComplete?: () => v
             nudge="Not yet. Tap each one as you count."
             showText={`Watch and listen: ${countUp(1, 6)}.`}
             praise="Yes! 6."
+            look={LOOK.count}
             onComplete={done}
           />
         ),
@@ -68,6 +85,7 @@ function CardinalityCheckForUnderstanding({ onComplete }: { onComplete?: () => v
             why={{ 7: "Nobody added any. Count again.", 5: "Nobody took any away. Count again." }}
             showText={`Watch and listen: ${countUp(1, 6)}. Still 6.`}
             praise="Yes! Still 6. Moving them does not change how many."
+            look={LOOK.move}
             onComplete={done}
           />
         ),
@@ -82,6 +100,7 @@ function CardinalityCheckForUnderstanding({ onComplete }: { onComplete?: () => v
             why={{ 9: "You counted one twice. Stop where you started.", 10: "You counted some twice. Stop where you started." }}
             showText={`Watch and listen: ${countUp(1, 8)}.`}
             praise="Yes! 8. Start anywhere. It is still 8."
+            look={LOOK.circle}
             onComplete={done}
           />
         ),
@@ -95,6 +114,7 @@ function CardinalityCheckForUnderstanding({ onComplete }: { onComplete?: () => v
             nudge="Not yet. Tap each one as you count."
             showText={`Watch and listen: ${countUp(1, 7)}.`}
             praise="Yes! 7."
+            look={LOOK.count}
             onComplete={done}
           />
         ),
@@ -105,9 +125,11 @@ function CardinalityCheckForUnderstanding({ onComplete }: { onComplete?: () => v
             answer={8}
             tone="b"
             picture={(m) => <CounterGroup count={7} arrangement="array" tone="a" seed={7} oneMore={{ tone: "b", filled: m === "show" || m === "done" }} />}
-            nudge="Look at the circle with the question mark. Say 7. Then say the next number."
-            showText="Watch: 7, and one more makes 8."
-            praise="Yes! One more than 7 is 8."
+            // Colored like the picture (MK1 anim review C1-03): the 7 blue, the one that joins orange.
+            nudge={numTones("Look at the circle with the question mark. Say 7. Then say the next number.", { 7: "a" })}
+            showText={numTones("Watch: 7, and one more makes 8.", { 7: "a", 8: "b" })}
+            praise={numTones("Yes! One more than 7 is 8.", { 7: "a", 8: "b" })}
+            look={LOOK.oneMore}
             onComplete={done}
           />
         ),
@@ -120,10 +142,56 @@ function CardinalityCheckForUnderstanding({ onComplete }: { onComplete?: () => v
 // EXPLORE
 // ============================================================================
 
+/** Where the counters land when they scatter (inside the 368 × 170 stage). */
+const SCATTER_4: [number, number][] = [
+  [30, 20], [120, 96], [40, 120], [130, 14],
+];
+
+/**
+ * The moving picture (Mr. Lee 2026-12-02, approved mockup): count in a line,
+ * the last number rings ("4 in all."), then the counters move into a circle and
+ * scatter, and it is still 9. Not the Check's numbers (5, 6, 7, 8).
+ */
+function WatchCarousel() {
+  return (
+    <ExploreCarousel
+      label="Watch"
+      // Side by side (Mr. Lee 2026-12-02): "4" (count, move, still 4) and "One more" (a different
+      // idea) next to each other, no tabs. The "9" example is gone: it repeated "4" with more dots.
+      // The pointers moved to "4" (CountMovePlayer steps: circle round starts at n + 3 = 7, the
+      // scatter move at 2n + 4 = 12). "4" stays short, so "Watch first" opens after about 17 s.
+      layout="pair"
+      examples={[
+        {
+          id: "four",
+          label: "4",
+          spot: LOOK.count.target,
+          moreSpots: [
+            { spot: LOOK.move.target, lookFrom: 12 },
+            { spot: LOOK.circle.target, lookFrom: 7 },
+          ],
+          // The unit's key sentence (MK1 anim review E1-02).
+          say: "Count them. The last number tells how many. 4 in all. Move them. Still 4.",
+          render: (p) => <CountMovePlayer n={4} scatter={SCATTER_4} {...p} />,
+        },
+        {
+          // One more, moving (MK1 anim review C2-04): 3 → 4, no tapping first. Not a Check answer.
+          id: "one-more",
+          label: "One more",
+          spot: LOOK.oneMore.target,
+          say: "3 dots. One more joins. Start at 3. Count on. 4. 4 in all. One more is the next number.",
+          render: (p) => <OneChangePlayer n={3} change="more" {...p} />,
+        },
+      ]}
+    />
+  );
+}
+
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
-  const [count, setCount] = useState(8);
+  // Starts at 10, not 8 (8 is a Check answer; MK1 anim review C1-01).
+  const [count, setCount] = useState(10);
   const [arrangement, setArrangement] = useState<Arrangement>("scatter");
   const [order, setOrder] = useState<number[]>([]);
   const voiceId = useId();
@@ -145,6 +213,10 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <WatchCarousel />
+      <ReadAloud as="p" style={{ margin: 0, fontWeight: 700 }}>
+        Now you try.
+      </ReadAloud>
       <div className="control-row" data-readaloud-part>
         <Stepper label="How many counters" value={count} min={3} max={20} step={1} onChange={(n) => newGroup(n, arrangement)} tone="a" />
         <Segmented
@@ -168,10 +240,11 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         )}
       </div>
 
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <ReadAloud as="p" className="muted small">Tap each counter once to count it. You can go in any order.</ReadAloud>
       <CounterGroup count={count} arrangement={arrangement} tone="a" seed={count * 9 + 5} countedOrder={order} onToggle={toggle} />
       <ReadAloud as="p" className="feedback good" style={{ minHeight: 24 }}>
-        {order.length === 0 ? "" : done ? `That's ${order.length} in all — the LAST number you said!` : `Counted ${order.length} so far...`}
+        {order.length === 0 ? "" : done ? `${order.length} in all. That is the last number you said!` : `Counted ${order.length} so far...`}
       </ReadAloud>
       {done && count < 20 && (
         <button
@@ -185,9 +258,10 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           Add one more counter
         </button>
       )}
+      </div>
+      {/* K English (MK1 anim review E1-08). */}
       <ReadAloud as="p" className="muted small">
-        Try the same number of counters in a different arrangement (a circle is the trickiest — it's easy to lose track of where you started!). No
-        matter the arrangement, counting correctly always gives the same total.
+        Pick a new way: Line, Grid, Circle. Count again. Still the same number!
       </ReadAloud>
       {/* Below the picture, so students explore first, then check. */}
       {(introActive || showCheck) && <CardinalityCheckForUnderstanding onComplete={onIntroDone} />}
@@ -219,9 +293,10 @@ const oneMoreStep = (n: number): Step => ({
   tone: "b", // matches the "?" spot in the picture
   showMeHoldMs: 2000,
   prompt: "If one more counter joined the group, how many would there be?",
-  hint: `Look at the circle with the question mark. Say ${n}, then say the next number.`,
-  showMe: `Say ${n}. Now one more: ${n + 1}.`,
-  explain: `One more than ${n} is ${n + 1}.`,
+  // Colored like the picture (MK1 anim review C1-03): the group blue, the "?" one orange.
+  hint: numTones(`Look at the circle with the question mark. Say ${n}, then say the next number.`, { [n]: "a" }),
+  showMe: numTones(`Say ${n}. Now one more: ${n + 1}.`, { [n]: "a", [n + 1]: "b" }),
+  explain: numTones(`One more than ${n} is ${n + 1}.`, { [n]: "a", [n + 1]: "b" }),
   answer: n + 1,
 });
 
@@ -347,8 +422,9 @@ function cardinalityProblem(targetBucket?: string): Problem {
         showMeHoldMs: 2000,
         prompt: "Now your friend gets one more counter. How many does your friend have now?",
         hint: "Look at the box with the question mark. That is one more.",
-        showMe: `Say ${take}. Now one more: ${take + 1}.`,
-        explain: `One more than ${take} is ${take + 1}.`,
+        // The counted-out dots are orange, the "?" box blue (MK1 anim review C1-03).
+        showMe: numTones(`Say ${take}. Now one more: ${take + 1}.`, { [take]: "b", [take + 1]: "a" }),
+        explain: numTones(`One more than ${take} is ${take + 1}.`, { [take]: "b", [take + 1]: "a" }),
         answer: take + 1,
       },
     ],

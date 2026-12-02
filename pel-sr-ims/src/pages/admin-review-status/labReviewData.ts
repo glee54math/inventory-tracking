@@ -20,6 +20,8 @@ export type ReviewState = "done" | "partial" | "not-started";
 export type PointerState = "done" | "pilot" | "todo" | "na";
 /** Explore animation (moving models) status, from LAB_STATUS.md's "Explore animation" column (added 2026-12-01). */
 export type AnimationState = "done" | "partial" | "none" | "unknown";
+/** Side-by-side Explore examples (2nd example to the right of the 1st), from LAB_STATUS.md's "Side-by-side" column (added 2026-12-02). */
+export type PairState = "done" | "progress" | "todo" | "na";
 
 export interface StepCount {
     /** Rounds that have this step's report. */
@@ -41,6 +43,9 @@ export interface LabReviewStatus {
     animation: AnimationState;
     /** The Explore animation cell as written, e.g. "Partial: Units 1–3". */
     animationText: string;
+    pair: PairState;
+    /** The Side-by-side cell as written. */
+    pairText: string;
     notes: string;
     steps: {
         built: boolean;
@@ -68,6 +73,13 @@ function pointerState(text: string): PointerState {
     return "todo";
 }
 
+function pairState(text: string): PairState {
+    if (/^done/i.test(text)) return "done";
+    if (/^(in progress|building|in review|partial)/i.test(text)) return "progress";
+    if (/^to ?do/i.test(text)) return "todo";
+    return "na";
+}
+
 function animationState(text: string): AnimationState {
     if (/^done/i.test(text)) return "done";
     if (/^partial/i.test(text)) return "partial";
@@ -93,8 +105,10 @@ function parse(): LabReviewStatus[] {
         const cells = line.split("|").slice(1, -1).map(clean);
         // 7 columns since 2026-12-01 (Explore animation before Notes); 6 before.
         const [level, lab, label, reviewText, pointerText] = cells;
+        // 8 columns since 2026-12-02 (Side-by-side after Explore animation); 7 from 2026-12-01; 6 before.
         const animationText = cells.length >= 7 ? cells[5] : "";
-        const notes = cells.length >= 7 ? cells[6] : cells[5];
+        const pairText = cells.length >= 8 ? cells[6] : "";
+        const notes = cells.length >= 8 ? cells[7] : cells.length >= 7 ? cells[6] : cells[5];
         if (!level || !lab) continue;
         const key = `${level}_${lab}`;
         const files = filesFor(key);
@@ -109,6 +123,8 @@ function parse(): LabReviewStatus[] {
             pointerText: pointerText === "—" ? "" : pointerText,
             animation: animationState(animationText),
             animationText: animationText === "—" ? "" : animationText,
+            pair: pairState(pairText),
+            pairText: pairText === "—" ? "" : pairText,
             notes: notes ?? "",
             steps: {
                 built: true,

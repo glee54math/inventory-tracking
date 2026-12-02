@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MK1 Explore moving pictures</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#fdf6ec;color:#1f2937}
+a{color:#7c3aed}a:hover{color:#5b21b6}
+.dot{position:absolute;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:16px;transition:left .8s ease,top .8s ease,background-color .5s ease,opacity .5s ease,box-shadow .4s ease}
+.shape{position:absolute;box-sizing:border-box;transition:opacity .4s ease,left .6s ease,top .6s ease}
+.tag{position:absolute;font-size:15px;font-weight:800;transition:opacity .4s ease}
+.numeral path{transition:stroke-dashoffset 1.4s ease}
+@media (prefers-reduced-motion: reduce){.dot,.shape,.tag,.numeral path{transition:none !important}}
+</style>
+</helmet>
+<div style="max-width: 1240px; margin: 0 auto; padding: 32px 24px 48px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-size: 30px; line-height: 1.2">MK1 Explore: moving pictures (mockup)</h1>
+<p style="margin: 0; font-size: 16px; color: #4b5563; max-width: 860px">Counting and Cardinality, all four units. Each picture plays on its own about one step a second and loops. In the lab every caption is spoken (counts say only the newest number), Play / Stop and "Look here" work like the other carousels, the Check waits for the first play ("Watch first"), and the student's own tap-to-count stays underneath under "Now you try".</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 24px">
+<sc-for list="{{cards}}" as="card" hint-placeholder-count="4">
+<section style="background: #ffffff; border: 2px solid #eadfcf; border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-size: 19px">{{card.title}}</h2>
+<p style="margin: 0; font-size: 13px; color: #6b7280">{{card.today}}</p>
+</div>
+<div style="position: relative; width: 340px; max-width: 100%; height: 160px; margin: 0 auto; overflow: hidden">
+<sc-for list="{{card.shapes}}" as="sh" hint-placeholder-count="8">
+<div class="{{sh.cls}}" style="{{sh.style}}">{{sh.text}}</div>
+</sc-for>
+<sc-if value="{{card.hasNumeral}}" hint-placeholder-val="{{ false }}">
+<svg class="numeral" width="90" height="120" viewBox="0 0 80 112" style="position: absolute; left: 236px; top: 20px" role="img" aria-label="The numeral 7">
+<path d="M 8 12 H 68 L 30 104" fill="none" stroke="#2563eb" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="160" style="{{card.numeralStyle}}"></path>
+</svg>
+</sc-if>
+</div>
+<div style="min-height: 34px; display: flex; align-items: center; justify-content: center; gap: 8px">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path></svg>
+<p style="margin: 0; font-size: 22px; font-weight: 800; text-align: center">{{card.caption}}</p>
+</div>
+<div style="{{card.eqStyle}}">
+<sc-for list="{{card.eq}}" as="p" hint-placeholder-count="3">
+<span style="{{p.style}}">{{p.t}}</span>
+</sc-for>
+</div>
+<p style="margin: 0; min-height: 20px; font-size: 14px; color: #4b5563; text-align: center">{{card.note}}</p>
+<div style="display: flex; justify-content: center">
+<button type="button" onClick="{{card.toggle}}" style="min-height: 44px; min-width: 120px; padding: 8px 18px; border-radius: 12px; border: 2px solid #7c3aed; background: {{card.btnBg}}; color: {{card.btnFg}}; font-size: 16px; font-weight: 700; cursor: pointer">{{card.btnLabel}}</button>
+</div>
+</section>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 13px; color: #6b7280">Colors follow MK2: blue = what you start with (or the one group you count), orange = what comes next or the second group, violet = the total or how many. Groups of 6 or more sit in rows of 5.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":700}}'>
+var BLUE = '#2563eb', ORANGE = '#ea580c', VIOLET = '#7c3aed', INK = '#1f2937', GREY = '#cbbfae';
+var LEN = { u1: 8, u2: 12, u3: 13, u4: 11 };
+
+function dot(x, y, color, text, extra) {
+  return { cls: 'dot', style: 'left:' + x + 'px;top:' + y + 'px;background-color:' + color + ';' + (extra || ''), text: text || '' };
+}
+function shape(style, text, cls) { return { cls: cls || 'shape', style: style, text: text || '' }; }
+function part(t, color) { return { t: t, style: 'color:' + (color || INK) + ';' }; }
+
+/* Unit 1: count on from 6 in a ten-frame. */
+function u1(step) {
+  var start = 6, shapes = [];
+  for (var c = 0; c < 10; c++) {
+    var col = c % 5, row = Math.floor(c / 5);
+    shapes.push(shape('left:' + (62 + col * 46) + 'px;top:' + (34 + row * 46) + 'px;width:44px;height:44px;border:2px solid ' + GREY + ';border-radius:6px;'));
+  }
+  for (var i = 0; i < 10; i++) {
+    var colI = i % 5, rowI = Math.floor(i / 5);
+    var x = 66 + colI * 46, y = 38 + rowI * 46;
+    if (i < start) { shapes.push(dot(x, y, BLUE, i === start - 1 ? String(start) : '')); continue; }
+    var n = i + 1, on = step >= n - start;
+    shapes.push(dot(on ? x : 300, on ? y : 120, ORANGE, on ? String(n) : '', 'opacity:' + (on ? 1 : 0) + ';'));
+  }
+  var cap = step === 0 ? 'Start at 6. Count on.' : step <= 4 ? (start + step) + '.' : '10! Every box is full.';
+  var trail = [part('6', BLUE)];
+  for (var k = 1; k <= Math.min(step, 4); k++) { trail.push(part(', ')); trail.push(part(String(start + k), ORANGE)); }
+  return { shapes: shapes, caption: cap, eq: trail, eqOn: true, note: step >= 5 ? '6, 7, 8, 9, 10' : 'Start at 6. Say the next numbers.' };
+}
+
+/* Unit 2: count 7, then the numeral writes itself. */
+function u2(step) {
+  var shapes = [], n = 7;
+  for (var i = 0; i < n; i++) {
+    var x = 14 + (i % 5) * 42, y = 30 + Math.floor(i / 5) * 46;
+    var counted = step >= i + 1;
+    shapes.push(dot(x, y, BLUE, counted && step <= 7 ? String(i + 1) : '', step === i + 1 ? 'box-shadow:0 0 0 4px #bfdbfe;' : ''));
+  }
+  shapes.push(shape('left:230px;top:14px;width:100px;height:132px;border:2px dashed ' + GREY + ';border-radius:14px;'));
+  var cap = step === 0 ? 'Count them.' : step <= 7 ? step + '.' : step === 8 ? '7. Write 7.' : '7. Seven.';
+  return {
+    shapes: shapes, caption: cap, eq: [part('7', VIOLET), part(' seven', INK)], eqOn: step >= 9,
+    hasNumeral: true, numeralStyle: 'stroke-dashoffset:' + (step >= 8 ? 0 : 160) + ';',
+    note: 'Count, then write the number.'
+  };
+}
+
+/* Unit 3: the last number tells how many; moving them keeps 7. */
+function u3(step) {
+  var n = 7, shapes = [];
+  var scatter = [[40, 20], [150, 30], [262, 16], [90, 92], [206, 98], [30, 110], [280, 96]];
+  var layout = step < 9 ? 'line' : step < 11 ? 'circle' : 'scatter';
+  for (var i = 0; i < n; i++) {
+    var x, y;
+    if (layout === 'line') { x = 14 + i * 46; y = 62; }
+    else if (layout === 'circle') { var a = -Math.PI / 2 + i * 2 * Math.PI / n; x = Math.round(152 + 58 * Math.cos(a)); y = Math.round(62 + 58 * Math.sin(a)); }
+    else { x = scatter[i][0]; y = scatter[i][1]; }
+    var label = step >= i + 1 && step <= 8 ? String(i + 1) : '';
+    var ring = (step === 8 && i === n - 1) ? 'box-shadow:0 0 0 5px ' + VIOLET + ';' : '';
+    shapes.push(dot(x, y, BLUE, label, ring));
+  }
+  var caps = ['Count them.', '1.', '2.', '3.', '4.', '5.', '6.', '7.', '7 in all.', 'Move them.', 'Still 7.', 'Move them.', 'Still 7.'];
+  return {
+    shapes: shapes, caption: caps[step], eq: [part('7', VIOLET), part(' in all')], eqOn: step >= 8,
+    note: step >= 9 ? 'We moved them. Still 7.' : 'The last number you say tells how many.'
+  };
+}
+
+/* Unit 4: scattered groups line up and pair off; extras show more. */
+function u4(step) {
+  var shapes = [], A = 6, B = 4;
+  var sa = [[20, 14], [96, 40], [40, 92], [130, 104], [150, 14], [70, 126]];
+  var sb = [[214, 20], [286, 58], [226, 100], [296, 120]];
+  var lined = step >= 1;
+  var pairs = Math.max(0, Math.min(B, step - 1));
+  for (var j = 0; j < B; j++) {
+    shapes.push(shape('left:' + (36 + j * 46) + 'px;top:62px;width:4px;height:30px;background:' + GREY + ';border-radius:2px;opacity:' + (j < pairs ? 1 : 0) + ';'));
+  }
+  var extrasOn = step >= 6;
+  shapes.push(shape('left:' + (14 + B * 46) + 'px;top:20px;width:' + ((A - B) * 46 + 4) + 'px;height:46px;border:3px solid ' + BLUE + ';border-radius:14px;opacity:' + (extrasOn ? 1 : 0) + ';'));
+  for (var i = 0; i < A; i++) {
+    var x = lined ? 18 + i * 46 : sa[i][0], y = lined ? 24 : sa[i][1];
+    var label = extrasOn && i >= B && step <= 8 ? String(i - B + 1) : '';
+    shapes.push(dot(x, y, BLUE, label));
+  }
+  for (var k = 0; k < B; k++) {
+    var xb = lined ? 18 + k * 46 : sb[k][0], yb = lined ? 96 : sb[k][1];
+    shapes.push(dot(xb, yb, ORANGE, ''));
+  }
+  shapes.push(shape('left:300px;top:28px;color:' + BLUE + ';opacity:' + (lined ? 1 : 0) + ';', '6', 'tag'));
+  shapes.push(shape('left:300px;top:100px;color:' + ORANGE + ';opacity:' + (lined ? 1 : 0) + ';', '4', 'tag'));
+  var caps = ['6 blue. 4 orange.', 'Line them up.', '1.', '2.', '3.', '4.', 'Look at the extras.', 'Blue has more.', '6 is more than 4.', '6 is more than 4.', '6 is more than 4.'];
+  return {
+    shapes: shapes, caption: caps[step], eq: [part('6', BLUE), part(' > ', INK), part('4', ORANGE)], eqOn: step >= 8,
+    note: 'Line them up to see which has more.'
+  };
+}
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { u1: 0, u2: 0, u3: 0, u4: 0, p1: true, p2: true, p3: true, p4: true };
+  }
+  componentDidMount() {
+    var self = this;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) this.setState({ p1: false, p2: false, p3: false, p4: false, u1: 7, u2: 11, u3: 12, u4: 10 });
+    this.timer = setInterval(function () {
+      var st = self.state;
+      self.setState({
+        u1: st.p1 ? (st.u1 + 1) % LEN.u1 : st.u1,
+        u2: st.p2 ? (st.u2 + 1) % LEN.u2 : st.u2,
+        u3: st.p3 ? (st.u3 + 1) % LEN.u3 : st.u3,
+        u4: st.p4 ? (st.u4 + 1) % LEN.u4 : st.u4
+      });
+    }, 1100);
+  }
+  componentWillUnmount() { clearInterval(this.timer); }
+  toggle(key, pkey) {
+    var self = this;
+    return function () {
+      var on = !self.state[pkey];
+      var patch = {}; patch[pkey] = on; if (on) patch[key] = 0;
+      self.setState(patch);
+    };
+  }
+  renderVals() {
+    var st = this.state, self = this;
+    function card(title, today, v, key, pkey) {
+      var playing = st[pkey];
+      return {
+        title: title, today: today, shapes: v.shapes, caption: v.caption, eq: v.eq,
+        eqStyle: 'display:flex;justify-content:center;gap:2px;font-size:30px;font-weight:800;min-height:40px;opacity:' + (v.eqOn ? 1 : 0.15) + ';transition:opacity .4s ease;',
+        note: v.note || '', hasNumeral: !!v.hasNumeral, numeralStyle: v.numeralStyle || '',
+        btnLabel: playing ? 'Stop' : 'Play', btnBg: playing ? '#ffffff' : VIOLET, btnFg: playing ? VIOLET : '#ffffff',
+        toggle: self.toggle(key, pkey)
+      };
+    }
+    return {
+      cards: [
+        card('Unit 1 · Counting On and Counting Forward', 'Today: a "Say the next number" button and still ten-groups.', u1(st.u1), 'u1', 'p1'),
+        card('Unit 2 · Writing and Matching Numerals', 'Today: a number stepper with still counters and a big numeral.', u2(st.u2), 'u2', 'p2'),
+        card('Unit 3 · How Many?', 'Today: tap to count; arrangement buttons jump the counters.', u3(st.u3), 'u3', 'p3'),
+        card('Unit 4 · Comparing Groups and Numerals', 'Today: two still groups and the signs.', u4(st.u4), 'u4', 'p4')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

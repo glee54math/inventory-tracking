@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { BigDigit, CounterGroup, TenGroups, countAlongMs } from "../diagrams";
+import { BigDigit, CounterGroup, NumeralPlayer, OneChangePlayer, TenGroups, countAlongMs } from "../diagrams";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
 import { randInt, pick, shuffle } from "../../../shared/lib/math";
 import { choice, customStep, pictureChoice, pointing, type Problem } from "../../../shared/engine/types";
 import { WordNumeralMatch } from "./WordNumeralMatch";
@@ -9,6 +10,22 @@ import { Segmented, Stepper } from "../../../shared/engine/controls";
 import type { Unit } from "../../../shared/units/types";
 import { writingAndMatchingNumeralsTest } from "./WritingAndMatchingNumeralsTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
+import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
+import type { ExploreTarget } from "../../../shared/components/CfuPointers";
+
+/**
+ * CFU "Look here" pointers (MK1 anim review C1-01, Mr. Lee 2026-12-02). The
+ * Watch examples count 7, 14 and 4 → 3, not the Check's 5, 6, 8, 9. The
+ * look-alike pointers open their own pair and say its tell (C2-03); "one
+ * fewer" opens a moving example, no student work first (C2-04).
+ */
+const LOOK: Record<string, ExploreTarget> = {
+  write: { target: "u2-write", label: "Explore: count, then write the number", say: "Look here. Count them. The last number tells how many." },
+  lookAlike69: { target: "u2-look-alike", label: "Explore: 6 and 9 look alike", say: "Look here. Look where the circle is." },
+  lookAlike25: { target: "u2-look-alike-25", label: "Explore: 2 and 5 look alike", say: "Look here. A 5 has a flat line on top." },
+  lookAlike17: { target: "u2-look-alike-17", label: "Explore: 1 and 7 look alike", say: "Look here. A 7 has a line across the top." },
+  fewer: { target: "u2-fewer", label: "Explore: one fewer", say: "Look here. One goes away. Count again." },
+};
 
 // Number words 0-20 — stand in for a "spoken/heard" number, since this app
 // has no audio. Index === the numeral itself.
@@ -46,6 +63,7 @@ function NumeralCheckForUnderstanding({ onComplete }: { onComplete?: () => void 
             nudge="Not yet. Tap each one as you count."
             showText={`Watch and listen: ${countUp(1, 5)}.`}
             praise="Yes! 5 counters. We write 5."
+            look={LOOK.write}
             onComplete={done}
           />
         ),
@@ -58,8 +76,25 @@ function NumeralCheckForUnderstanding({ onComplete }: { onComplete?: () => void 
             showText={`Watch and listen: ${countUp(1, 6)}. Now find 6.`}
             options={["9", "6"].map((d) => ({ id: d, label: <BigDigit d={d} size={44} /> }))}
             answer="6"
-            why={{ "9": "That is 9. A 6 has its circle at the bottom." }}
+            // Heard only at the twin swap (MK1 anim review E3-25): true for both pictures.
+            why={{ "9": "Not yet. Look at the shapes." }}
             praise="Yes! That is 6."
+            look={LOOK.lookAlike69}
+            // Twin (Mr. Lee 2026-12-02, MK1 anim review C2-04b): after the 1st wrong tap, a new
+            // look-alike pair, so the 2nd miss can bring "Look here". Swapped with Q3's twin
+            // (C3-01): the answer 2 sits on the left, where the wrong tap was, and the swap
+            // line doesn't name it. 2 is no Check answer.
+            twin={{
+              prompt: "Count the dots. Tap the numeral.",
+              picture: cfuCount(2, "line", "b", 22)("ask"),
+              showPicture: cfuCount(2, "line", "b", 22)("show"),
+              showText: `Watch and listen: ${countUp(1, 2)}. Now find 2.`,
+              options: ["2", "5"].map((d) => ({ id: d, label: <BigDigit d={d} size={44} /> })),
+              answer: "2",
+              why: { "5": "That is 5. A 5 has a flat line on top." },
+              praise: "Yes! That is 2.",
+              look: LOOK.lookAlike25,
+            }}
             onComplete={done}
           />
         ),
@@ -72,8 +107,23 @@ function NumeralCheckForUnderstanding({ onComplete }: { onComplete?: () => void 
             showText={`Watch and listen: ${countUp(1, 5)}. Now find 5.`}
             options={["5", "2"].map((d) => ({ id: d, label: <BigDigit d={d} size={44} /> }))}
             answer="5"
-            why={{ "2": "That is 2. A 5 has a flat line on top." }}
+            // Heard only at the twin swap (E3-25): no "That is 2." over a twin whose answer was 2.
+            why={{ "2": "Not yet. A 5 has a flat line on top." }}
             praise="Yes! That is 5."
+            look={LOOK.lookAlike25}
+            // Twin (C2-04b; swapped with Q2's twin, C3-01): 7 dots, 1 / 7. The answer 7 sits on
+            // the right, where the wrong tap was. 7 is no Check answer.
+            twin={{
+              prompt: "Count the dots. Tap the numeral.",
+              picture: cfuCount(7, "line", "c", 7)("ask"),
+              showPicture: cfuCount(7, "line", "c", 7)("show"),
+              showText: `Watch and listen: ${countUp(1, 7)}. Now find 7.`,
+              options: ["1", "7"].map((d) => ({ id: d, label: <BigDigit d={d} size={44} /> })),
+              answer: "7",
+              why: { "1": "That is 1. A 7 has a line across the top." },
+              praise: "Yes! That is 7.",
+              look: LOOK.lookAlike17,
+            }}
             onComplete={done}
           />
         ),
@@ -88,6 +138,7 @@ function NumeralCheckForUnderstanding({ onComplete }: { onComplete?: () => void 
             why={{ 6: "That is 6. Count again. Tap each one." }}
             showText={`Watch and listen: ${countUp(1, 9)}.`}
             praise="Yes! 9."
+            look={LOOK.write}
             onComplete={done}
           />
         ),
@@ -105,6 +156,7 @@ function NumeralCheckForUnderstanding({ onComplete }: { onComplete?: () => void 
             nudge="The one with the X goes away. Count the ones left."
             showText="Watch: the one with the X goes away. 8 are left."
             praise="Yes! One fewer than 9 is 8."
+            look={LOOK.fewer}
             onComplete={done}
           />
         ),
@@ -117,11 +169,56 @@ function NumeralCheckForUnderstanding({ onComplete }: { onComplete?: () => void 
 // EXPLORE
 // ============================================================================
 
-const LOOKALIKE_PAIRS: Record<string, { digits: [string, string]; isFlip: boolean; note: string }> = {
-  "6-9": { digits: ["6", "9"], isFlip: true, note: "Turn 6 upside down and it looks like 9." },
-  "2-5": { digits: ["2", "5"], isFlip: false, note: "Turn 2 upside down and it does not look like 5. They just both have curves." },
-  "1-7": { digits: ["1", "7"], isFlip: false, note: "Turn 1 upside down and it does not look like 7. A 7 has a line across the top." },
+/** Each pair with its tell, always shown (MK1 anim review C2-03): the words the Check's hints use. */
+const LOOKALIKE_PAIRS: Record<string, { digits: [string, string]; isFlip: boolean; note: string; tell: string }> = {
+  "6-9": { digits: ["6", "9"], isFlip: true, note: "Upside down, 6 looks like 9.", tell: "A 6 has its circle at the bottom. A 9 has its circle at the top." },
+  "2-5": { digits: ["2", "5"], isFlip: false, note: "Upside down, 2 is not 5.", tell: "A 5 has a flat line on top." },
+  "1-7": { digits: ["1", "7"], isFlip: false, note: "Upside down, 1 is not 7.", tell: "A 7 has a line across the top." },
 };
+
+const Word = (n: number) => NUMBER_WORDS[n].charAt(0).toUpperCase() + NUMBER_WORDS[n].slice(1);
+
+/**
+ * The moving picture (Mr. Lee 2026-12-02, approved mockup): count the
+ * counters (rows of 5), then the numeral writes itself stroke by stroke, then
+ * its word. A teen number writes "1" in the ten's color (blue, the first 10
+ * counters), then the ones digit (orange). Not the Check's answers (5, 6, 8, 9).
+ */
+function WatchCarousel() {
+  // Side by side (Mr. Lee 2026-12-02): 7 and 14 (a teen number: "1" for the ten, then the
+  // ones) next to each other; "One fewer" is a tab (a different idea).
+  return (
+    <ExploreCarousel
+      label="Watch"
+      layout="pair"
+      pairLabel="7 and 14"
+      examples={[
+        {
+          id: "seven",
+          label: "7",
+          spot: LOOK.write.target,
+          // The unit's key sentence, in the order the picture plays (MK1 anim review E1-02).
+          say: "Count them. 7. Then write the number: 7.",
+          render: (p) => <NumeralPlayer n={7} word={Word(7)} {...p} />,
+        },
+        {
+          id: "fourteen",
+          label: "14",
+          say: "Count them. Write 1 for the ten. Then 4. 14.",
+          render: (p) => <NumeralPlayer n={14} word={Word(14)} {...p} />,
+        },
+        {
+          // One fewer, moving (MK1 anim review C2-04): 4 → 3, not the Check's 9 → 8.
+          id: "fewer",
+          label: "One fewer",
+          spot: LOOK.fewer.target,
+          say: "4 dots. One goes away. Count again. 3 are left.",
+          render: (p) => <OneChangePlayer n={4} change="fewer" {...p} />,
+        },
+      ]}
+    />
+  );
+}
 
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
@@ -131,9 +228,21 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const [pairKey, setPairKey] = useState<"6-9" | "2-5" | "1-7">("6-9");
   const [flipped, setFlipped] = useState(false);
   const pair = LOOKALIKE_PAIRS[pairKey];
+  // A look-alike pointer opens its own pair (MK1 anim review C2-03).
+  useLookHereRequest((id) => {
+    if (id === LOOK.lookAlike69.target) setPairKey("6-9");
+    else if (id === LOOK.lookAlike25.target) setPairKey("2-5");
+    else if (id === LOOK.lookAlike17.target) setPairKey("1-7");
+    else return;
+    setFlipped(false);
+  });
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <WatchCarousel />
+      <ReadAloud as="p" style={{ margin: 0, fontWeight: 700 }}>
+        Now you try.
+      </ReadAloud>
       <div className="control-row" data-readaloud-part>
         <Stepper label="Number" value={value} min={0} max={20} step={1} onChange={setValue} tone="a" />
         <Segmented label="Arrangement" value={arrangement} onChange={setArrangement} options={[{ id: "line", label: "Line" }, { id: "array", label: "Grid" }, { id: "scatter", label: "Scattered" }]} />
@@ -149,18 +258,26 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         )}
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 24, flexWrap: "wrap" }}>
-        <CounterGroup count={value} arrangement={arrangement} tone="a" seed={value * 7 + 3} />
-        {bigDigit(String(value))}
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 24, flexWrap: "wrap" }}>
+          <CounterGroup count={value} arrangement={arrangement} tone="a" seed={value * 7 + 3} />
+          {bigDigit(String(value))}
+        </div>
+        {/* K English (MK1 anim review E1-08): no "numeral" / "symbol"; 8 words or fewer. */}
+        <ReadAloud as="p" className="muted small">
+          {value} counter{value === 1 ? "" : "s"}. We write {value}. We say {NUMBER_WORDS[value]}.
+        </ReadAloud>
+        <ReadAloud as="p" className="muted small">
+          {/* Spoken "the take-away button", not "minus" (MK1 never teaches minus; E2-19). */}
+          Tap <span data-tts-say="the take-away button">−</span> for one fewer. Count again.
+        </ReadAloud>
       </div>
-      <ReadAloud as="p" className="muted small">
-        {value} counter{value === 1 ? "" : "s"}, and the numeral written for that count is "{value}". The word for {value} is "{NUMBER_WORDS[value]}" —
-        the numeral is the SYMBOL, not the word.
-      </ReadAloud>
 
-      <ReadAloud className="align-stack-wrap">
+      <div {...lookHereSpot(LOOK.lookAlike25.target)}>
+      <div {...lookHereSpot(LOOK.lookAlike17.target)}>
+      <ReadAloud className="align-stack-wrap" {...lookHereSpot(LOOK.lookAlike69.target)}>
         <p>
-          <b>Numeral look-alikes</b> — some numerals are easy to mix up.
+          <b>Look-alikes.</b> Some numbers look alike.
         </p>
         <Segmented label="Pair" value={pairKey} onChange={(k) => { setPairKey(k); setFlipped(false); }} options={[{ id: "6-9", label: "6 & 9" }, { id: "2-5", label: "2 & 5" }, { id: "1-7", label: "1 & 7" }]} />
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
@@ -170,8 +287,11 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
             {flipped ? "Turn it back" : `Turn the ${pair.digits[0]} upside down`}
           </button>
         </div>
+        <p className="muted small" style={{ margin: 0 }}>{pair.tell}</p>
         {flipped && <p className="muted small">{pair.note}</p>}
       </ReadAloud>
+      </div>
+      </div>
       {/* Below the picture, so students explore first, then check. */}
       {(introActive || showCheck) && <NumeralCheckForUnderstanding onComplete={onIntroDone} />}
     </div>

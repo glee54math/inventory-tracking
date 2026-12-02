@@ -35,7 +35,7 @@ Paths below are relative to `src/pages/math-levels/MK1/CountingAndCardinalityLab
 | counters | CFU "Yes! 5 counters. We write 5." `:48` | all | |
 | type / write (a number) | CFU "Type the numeral." `:42`; Practice "How many? Write it." `:302` | CFU, Practice, Test | "Write" means type on the pad |
 | tap | CFU "Count the dots. Tap the numeral." `:55` | all | |
-| look-alike / turn upside down | CFU "That is 9. A 6 has its circle at the bottom." `:61`; Explore "Turn the 6 upside down" `:170`, "Numeral look-alikes" `:163` | CFU, Explore, Test | |
+| look-alike / turn upside down | CFU swap lines "Not yet. Look at the shapes." / "Not yet. A 5 has a flat line on top." (anim review E3-25); twins' "That is 1. A 7 has a line across the top." / "That is 5. A 5 has a flat line on top."; Explore notes "Upside down, 6 looks like 9." / "Upside down, 2 is not 5." / "Upside down, 1 is not 7." (E3-30); "Look-alikes." pair picker with each pair's tell always shown ("A 6 has its circle at the bottom. A 9 has its circle at the top." / "A 5 has a flat line on top." / "A 7 has a line across the top."), "Turn the 6 upside down" (anim review C2-03) | CFU, Explore, Test | |
 | backwards / the right way | Practice "Which one is written the right way? … The other one is backwards." `:382–396` | Practice, Test | Number strip picture `:204–206` |
 | number word ("seven") | Explore "The word for 7 is 'seven'" `:157`; Practice "Write the numeral for the number word…" `:279`; matchWords `:242–262` | Explore, Practice, Test | Voiced on tap (`:261`) |
 | match | Practice "Match the words" `:242`; "Which numeral matches?" `:364` | Practice | |
@@ -72,22 +72,22 @@ Paths below are relative to `src/pages/math-levels/MK1/CountingAndCardinalityLab
 | Word or phrase | How it's taught | Where it's used | Notes |
 |---|---|---|---|
 | more | CFU "Which group has MORE?" with the same-count trap `ComparingGroupsAndNumerals.tsx:123–130` | all | Bold MORE (groupWords.tsx) |
-| fewer | CFU "Which group has FEWER? … cross out one from each group. Group B runs out first." `:150–157` | all | |
+| fewer | CFU "Which group has FEWER?" show-it "Look. Group B runs out first." (rows lined up; anim review C1-14, E2-22); Look here "The short row has fewer." | all | |
 | the same | CFU choice "The same" `:127`; "Both have 6." `:130` | all | |
 | Group A / Group B | CFU `:137`, TwoGroups diagram `TwoGroups.tsx:68` | all | Colored --qa / --qb |
 | Grid group / Scattered group, spread out, lined up | CFU `:124–130` | CFU, Practice, Test | |
-| cross out / runs out first | CFU `:153`; Practice "Cross out one from each group until one group runs out." `:409` | CFU, Practice | |
+| runs out first | CFU show-it "Group B runs out first."; Practice line-up "Look at the two rows." (anim review E2-20; "cross out" no longer used in Unit 4) | CFU, Practice | |
 | bigger / smaller (numbers) | CFU "Which number is bigger? … Later is bigger." `:164–175`; Practice "Which number is BIGGER/SMALLER?" `:489` | CFU, Practice, Test | The comparison word for numbers |
 | later / comes before / comes after (when you count) | CFU `:174`; Practice `:365–366` | CFU, Practice | |
 | count on | CFU "Count on: 9, 10. 10 is more." `:211` | CFU | From Unit 1 |
 | close ("They are close, so we count.") | CFU `:215` | CFU, Practice, Test | |
-| more than / fewer than / the same as | Explore readout `:236`, `:263`; Key Idea `:518` | Explore, Key Idea | |
+| more than / fewer / the same | Explore "Group A has more." / "They are the same." (anim review E2-18); sign spoken "is more than" / "is less than" / "is the same as" | Explore, Key Idea | |
 | compare | Practice "Count and compare" `:344`; "Compare the numbers" `:465` | Practice, Test, title | Not in CFU |
-| row / Top row / Bottom row / line them up | Practice "Line up the two rows. Whichever row runs out first has fewer." `:310–315` | Practice, Test | |
-| dotted circles (the extras) | Practice "Look for the dotted circles." `:320` | Practice, Test | |
-| less | CFU wrong-pick "Look for the group with less." `:156` | CFU | Same idea as *fewer* in the same question |
-| **Used before taught:** how many more (difference between groups) | Practice "How many MORE does the top row have…?" `:326`, `:408`; Test `ComparingGroupsAndNumeralsTest.tsx:105` | Practice, Test | Compare-difference stories are 1st grade (grade-K.md Word problems "Not yet: compare problems") |
-| **Used before taught:** − and = signs | Practice show-me "${more} − ${fewer} = …" `:330`; Test `ComparingGroupsAndNumeralsTest.tsx:107` | Practice, Test | Counting lab: builder rule "words, not equations" |
+| Group A / Group B / line them up / short row / long row | Practice and Test line-up picture name the groups Group A / Group B (anim review C1-10); Look here "The short row has fewer." / "The long row has more." (E2-16) | Practice, Test, CFU | |
+| dotted circles (the extras) | Practice "Find the dotted circles."; hint "Start at the first dotted circle." (anim review C3-07) | Practice, Test | |
+| less | (removed: the CFU says "Find the group with fewer."; anim review E1-09) | — | |
+| extras / count the dotted circles | Practice and Test "Count the dotted circles. How many?" wrap-up "Group A has 2 extras." (Mr. Lee 2026-12-02, anim review E2-14: K wording of "how many more"; no "than", no − / =) | Practice, Test | was "How many MORE does … have than …?" (1st grade) |
+| **Used before taught:** − and = signs | Gone from Unit 4 (anim review E2-14, 2026-12-02); Unit 1 Practice still shows + (see row 23) | — | Counting lab: builder rule "words, not equations" |
 | **Used before taught:** difference, clearly | Practice wrap-up "a difference of 4" `:415` | Practice | Grade-K not-yet word |
 | **Used before taught:** amount, equal amounts, stands in for | Explore `:263`; Key Idea `:518–519`; Test `ComparingGroupsAndNumeralsTest.tsx:245` | Explore, Key Idea, Test | |
 | **Used before taught:** true / false | Test `ComparingGroupsAndNumeralsTest.tsx:244` | Test only | |
@@ -121,9 +121,31 @@ No review folder exists for MK1, so no deliberate word choices are recorded. One
 2. **Later-grade words.** *bundle* (`CountingOnAndForward.tsx:181, :243`, Test `:172`) and *the 20s / the 30s* (`:361–372`, Key Idea `:440`, Test `:14, :89–91`) are on the grade-1 not-yet list (MG1 replaced them). *symbol* (`WritingAndMatchingNumerals.tsx:157, :413`, Test `:25`), *cardinality* (title `HowManyCardinality.tsx:361`, lab name), *difference* (`ComparingGroupsAndNumerals.tsx:415`), *digits* (Test `WritingAndMatchingNumeralsTest.tsx:37`) are grade-K not-yet words. **Fix:** "a new ten", "Which ten did you start? 30, 40…", drop *symbol*, title "How Many?", "4 more", drop the teen/digits hint.
 3. **"Numeral" is the unit's own word but grade-K.md lists it as not yet.** It is in the Unit 2 title, CFU prompts ("Type the numeral." `WritingAndMatchingNumerals.tsx:42, :55, :83`) and the Unit 4 title. **Fix (decide):** either add *numeral* to grade-K "New in K (teach with a picture)" since K.CC.3 needs it and the Explore pairs it with dots and the word, or say "number" in student text ("Type the number.").
 4. **Teen numbers and digits in a Test hint.** "Teen numbers are written as two digits." (`WritingAndMatchingNumeralsTest.tsx:37`). *Teen* is first taught in MK2 Unit 6; *digit* in no K lab. **Fix:** "Write a 1. Then write the ones." or "Count the dots. Type the number."
-5. **"How many more" compare questions in a K lab.** `ComparingGroupsAndNumerals.tsx:326, :408`, Test `:105`. Compare-difference problems are 1st grade (grade-K.md). The dotted-circle picture makes it countable, but the wording is the 1.OA compare form. **Fix:** "Count the dotted circles." as the prompt, or keep as a picture-only step and drop the "− =" show-me.
+5. **(Resolved 2026-12-02, anim review E2-14: worded as "Count the dotted circles. How many?")** "How many more" compare questions in a K lab. `ComparingGroupsAndNumerals.tsx:326, :408`, Test `:105`. Compare-difference problems are 1st grade (grade-K.md). The dotted-circle picture makes it countable, but the wording is the 1.OA compare form. **Fix:** "Count the dotted circles." as the prompt, or keep as a picture-only step and drop the "− =" show-me.
 6. **True/false questions in every unit Test** (`CountingOnAndForwardTest.tsx:150`, `WritingAndMatchingNumeralsTest.tsx:141`, `HowManyCardinalityTest.tsx:147`, `ComparingGroupsAndNumeralsTest.tsx:244`). K–1 rule: no true/false. **Fix:** ask about one new example with a picture (as MG2 did).
 7. **Same idea, more than one word.** *one less* (Unit 1 `CountingOnAndForward.tsx:394`) and *one fewer* (Unit 2 `WritingAndMatchingNumerals.tsx:99`) for the same step; *fewer* and *less* in one CFU question (`ComparingGroupsAndNumerals.tsx:150–157`); *group of ten / bundle / frame / ten* for one ten (`CountingOnAndForward.tsx:180, :181, :323, :46`); *in all / total* for how many. **Fix:** pick *fewer* for groups (K word), *one less* only in number-line counting back; pick *a ten / group of ten* and drop *bundle* and *frame*.
 8. **Words used only in Tests or untaught labels:** *sequence* (`CountingOnAndForwardTest.tsx:194`), *arrangement* (Explore picker `HowManyCardinality.tsx:151`), *double-count* (`HowManyCardinalityTest.tsx:31`), *cumulative* (shell `:120`). **Fix:** "Which one counts the right way?", label "Look", "count one twice", "questions from all units" (MG2/MG1 shell wording).
 9. **Shape word before MK4.** *circle* (counters in a ring, `HowManyCardinality.tsx:77, :281`) is used as a layout before MK4 teaches circle; the picture carries it, so this is low risk.
-</invoke>
+
+## Explore moving pictures (2026-12-02, Mr. Lee's approved mockup)
+
+Spoken step captions (counts say only the newest number). Files: `../diagrams/MovingPictures.tsx`, carousels in each unit's `WatchCarousel`.
+
+| Word or phrase | How it's taught | Where it's used | Notes |
+|---|---|---|---|
+| Start at 6. Count on. / Every box is full. | U1 Watch "Start at 6" / "Start at 3": orange dots fill the ten-frame, "7." … "10.", "10! Every box is full." | Explore | *box* = ten-frame box; no new math word |
+| Count them. / Write 7. / Write 1 for the ten. Then 4. | U2 Watch "7" and "14": count in rows of 5, the numeral writes itself, then its word ("7. Seven.", "14. Fourteen.") | Explore | *write* (the numeral); teen: "1" blue = the ten, "4" orange = the ones |
+| … in all. / Move them. / Still 4. | U3 Watch "4" (side by side with "One more", 2026-12-02): count in a line, "4 in all.", slide to a circle and scatter, "Still 4." | Explore | *still* = the same number |
+| Line them up. / Look at the extras. / Count the extras. / Group A has more. / 7 is more than 5. | U4 Watch "7 and 5", "3 and 6", "5 and 5": scattered groups line up, pair off, extras ringed and counted; then "7 > 5" | Explore | *extras* new here (picture shows them ringed); > on screen, spoken "is more than" (caption + label) |
+| Start at 57. Count on. / 60! A new ten. | U1 Watch "Start at 57" (anim review C1-02): 58, 59, the frame fills and blinks at 60, then 61 | Explore | Look here for "after 29" / "after 49" |
+| Start at 60. Count by tens. / 70. 80. 90. 100. | U1 Watch "Count by tens": one whole frame fills per step | Explore | Look here for "count by TENS" |
+| Count again. / Stop where you started. | U3 Watch "9": after the move, count once around the circle from a ringed counter (review C1-08) | Explore | the Check's circle words |
+| The last number tells how many. | U3 Watch key line (review E1-02) | Explore | same as the CFU / Practice line |
+| No extras. / They are the same. / Group A has FEWER. | U4 Watch "5 and 5", "3 and 6" (review C1-09; "partner" replaced, E2-15) | Explore | *fewer* as in the Check |
+| Just the numbers. / 5 is more than 3. Like 5 dots and 3 dots. (1 dot when 1) / Pick a new look. Still 5 and 3. | U4 try-it: the sign is spoken and labeled "is more than" / "is less than" / "is the same as" (data-tts-say + aria-label; E2-17) | Explore | |
+| Group A / Group B | U4 Practice and Test line-up picture (were "Top row" / "Bottom row"; review C1-10) | Practice, Test | one name per group across the unit |
+| We write 7. We say seven. / Tap − for one fewer. Count again. | U2 try-it (review E1-08; "Look here" for one fewer) | Explore | replaces "numeral", "SYMBOL" |
+| 23. That is 2 tens and 3 more. / A new ten! (only when the count crosses a ten; anim review E3-28) | U1 try-it (review E1-08; 59 → 60, not the Check's 29 → 30, E2-13); "Start at {start}. Tap Say the next number." before the first tap, any mode (E2-23, E3-28); 59 → 60 lives in Watch "Start at 57" | Explore | replaces "bundle" |
+| Pick a new way: Line, Grid, Circle. Count again. Still the same number! | U3 try-it (review E1-08) | Explore | replaces "arrangement", "total" |
+| One goes away. Count again. 3 are left. / One more joins. Start at 3. Count on. 4. 4 in all. One more is the next number. (anim review C3-04, E3-27, E3-31) | U2 Watch "One fewer" (4 → 3), U3 Watch "One more" (3 → 4) (anim review C2-04) | Explore | moving examples for the one fewer / one more pointers |
+| the take-away button | U2 try-it: "Tap − for one fewer." spoken "Tap the take-away button…" (E2-19) | Explore | *minus* not taught in MK1 |

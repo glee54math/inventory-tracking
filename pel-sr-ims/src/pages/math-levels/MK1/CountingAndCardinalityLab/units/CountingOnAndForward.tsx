@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useId, useState } from "react";
-import { BigDigit, CounterGroup, TenGroups, countAlongMs } from "../diagrams";
+import { BigDigit, CountOnFramePlayer, CounterGroup, CrossTenPlayer, TenGroups, TensPlayer, countAlongMs } from "../diagrams";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
+import { WatchFirstGate } from "../../../shared/anim/watchFirst";
+import { SpeakSteps } from "../../../shared/anim/voice";
 import { CountOnCheck, PickCheck, Reveal } from "./KCheck";
 import { randInt } from "../../../shared/lib/math";
 import { choice, type Problem, type Step } from "../../../shared/engine/types";
@@ -9,6 +12,38 @@ import { countingOnAndForwardTest } from "./CountingOnAndForwardTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { sayText } from "../../../shared/tts/speechEngine";
 import { countUp } from "./words";
+import { numTones, type WordTone } from "../../../shared/components/colorWords";
+import type { ExploreTarget } from "../../../shared/components/CfuPointers";
+
+/**
+ * CFU "Look here" pointers (MK1 anim review C1-01, Mr. Lee 2026-12-02): each
+ * opens the matching Watch example, never one showing the question's answer
+ * (the examples count 6 → 10, 57 → 61 and 60 → 100 by tens; the Check's
+ * answers are 30, 21, 30, 50, 39–41). The ten-frame labels under full frames
+ * print the decade chain (10, 20, 30 …), which the unit teaches; no caption or
+ * Look-here line names 30 or 50 (MK1 anim review C2-12). Q4 (38 + 3, crosses
+ * 40) points to "Start at 57", which crosses a ten (C2-02).
+ */
+const LOOK: Record<string, ExploreTarget> = {
+  countOn: { target: "u1-count-on", label: "Explore: count on", say: "Look here. Start at the number. Count on." },
+  newTen: { target: "u1-new-ten", label: "Explore: a new ten", say: "Look here. 59, then 60. A new ten!" },
+  tens: { target: "u1-tens", label: "Explore: count by tens", say: "Look here. Count by tens. One more ten." },
+};
+
+/** Colors a problem's numbers like its picture (MK1 anim review C1-03): the start in the dots' color, the next number in the "?" box's color. */
+const tint = (text: unknown, tones: Record<number, WordTone>) => (typeof text === "string" ? numTones(text, tones) : text);
+const withNumColors = (p: Problem, tones: Record<number, WordTone>): Problem => ({
+  ...p,
+  story: tint(p.story, tones) as Problem["story"],
+  wrapUp: tint(p.wrapUp, tones) as Problem["wrapUp"],
+  steps: p.steps.map((st) => ({
+    ...st,
+    prompt: tint(st.prompt, tones),
+    hint: tint(st.hint, tones),
+    explain: tint(st.explain, tones),
+    ...(st.showMe !== undefined ? { showMe: tint(st.showMe, tones) } : {}),
+  })) as Problem["steps"],
+});
 
 // ============================================================================
 // CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
@@ -37,27 +72,32 @@ function CountingCheckForUnderstanding({ onComplete }: { onComplete?: () => void
   const mark = (key: keyof typeof done) => () => setDone((d) => (d[key] ? d : { ...d, [key]: true }));
   const onesDone = useCallback(() => setHalf(true), []);
 
+  // "Watch first" like CheckSequence (this check is hand-built): greyed until the Explore
+  // carousel has played once on a first visit; show-it captions here are never spoken.
   return (
+    <WatchFirstGate>
+      <SpeakSteps on={false}>
     <div className="align-drill">
       <ReadAloud as="p" className="intro-gate-title">
         Show what you know!
       </ReadAloud>
       {/* One question at a time: the next appears when this one is answered. */}
-      <CountOnCheck n={1} prompt="What comes after 29?" start={29} praise="30 starts a new ten!" onComplete={mark("after29")} />
+      <CountOnCheck n={1} prompt={numTones("What comes after 29?", { 29: "a" })} start={29} praise="30 starts a new ten!" look={LOOK.newTen} onComplete={mark("after29")} />
       {done.after29 && (
         <Reveal>
-          <CountOnCheck n={2} prompt="Count by ONES. What comes after 20?" start={20} onComplete={onesDone} />
+          <CountOnCheck n={2} prompt={numTones("Count by ONES. What comes after 20?", { 20: "a" })} start={20} look={LOOK.countOn} onComplete={onesDone} />
         </Reveal>
       )}
       {half && (
         <Reveal>
           <CountOnCheck
             n={2}
-            prompt="Now count by TENS. What comes after 20?"
+            prompt={numTones("Now count by TENS. What comes after 20?", { 20: "a" })}
             start={20}
             by={10}
             tone="c"
             praise="One more ten!"
+            look={LOOK.tens}
             onComplete={mark("onesTens")}
           />
         </Reveal>
@@ -66,7 +106,7 @@ function CountingCheckForUnderstanding({ onComplete }: { onComplete?: () => void
         <Reveal>
           <PickCheck
             n={3}
-            prompt="What comes after 49?"
+            prompt={numTones("What comes after 49?", { 49: "a" })}
             picture={<TenGroups value={49} tone="a" labels target={50} targetTone="b" />}
             showPicture={<TenGroups value={50} tone="a" labels countAlong={[49, 50]} targetTone="b" />}
             showText="Watch and listen: 49, 50."
@@ -80,22 +120,66 @@ function CountingCheckForUnderstanding({ onComplete }: { onComplete?: () => void
               "60": "60 is too far. Count on just one.",
             }}
             praise="Yes! 50 starts a new ten!"
+            look={LOOK.newTen}
             onComplete={mark("after49")}
           />
         </Reveal>
       )}
       {done.after49 && (
         <Reveal>
-          <CountOnCheck n={4} prompt="Start at 38. Count on 3 more." start={38} count={3} onComplete={mark("countThree")} />
+          <CountOnCheck n={4} prompt={numTones("Start at 38. Count on 3 more.", { 38: "a" })} start={38} count={3} look={LOOK.newTen} onComplete={mark("countThree")} />
         </Reveal>
       )}
     </div>
+      </SpeakSteps>
+    </WatchFirstGate>
   );
 }
 
 // ============================================================================
 // EXPLORE
 // ============================================================================
+
+/**
+ * The moving picture (Mr. Lee 2026-12-02, approved mockup): a ten-frame with
+ * the start in blue; "Start at 6. Count on." Orange dots fill the empty boxes
+ * (7, 8, 9, 10), then "10! Every box is full." Not the Check's numbers (30,
+ * 21, 50, 41). The Check counts on too ("Start at 38. Count on 3 more.").
+ * Review C1-02 (Mr. Lee 2026-12-02): plus "Start at 57" (a new ten at 60, then
+ * 61) and "Count by tens" (60 → 100), so every idea the Check asks is shown.
+ */
+function WatchCarousel() {
+  // Side by side (Mr. Lee 2026-12-02): "Start at 6" and "Start at 57" (a new ten) next to each
+  // other; "Count by tens" is a tab (a different idea). "Start at 3" is gone: it repeated "Start at 6".
+  return (
+    <ExploreCarousel
+      label="Watch"
+      layout="pair"
+      pairLabel="Count on"
+      examples={[
+        { id: "six", label: "Start at 6", spot: LOOK.countOn.target, say: "Start at 6. Count on: 7, 8, 9, 10. Every box is full.", render: (p) => <CountOnFramePlayer start={6} {...p} /> },
+        {
+          id: "new-ten",
+          label: "Start at 57",
+          spot: LOOK.newTen.target,
+          lookFrom: 2,
+          say: "Start at 57. Count on: 58, 59, 60. A new ten! 61.",
+          render: (p) => <CrossTenPlayer start={57} {...p} />,
+        },
+        { id: "tens", label: "Count by tens", spot: LOOK.tens.target, say: "Start at 60. Count by tens: 70, 80, 90, 100.", render: (p) => <TensPlayer start={60} end={100} {...p} /> },
+      ]}
+    />
+  );
+}
+
+/** "23. That is 2 tens and 3 more." (8 words or fewer). */
+function countLine(n: number): string {
+  const tens = Math.floor(n / 10);
+  const ones = n % 10;
+  if (tens === 0) return `${n}.`;
+  const t = `${tens} ten${tens === 1 ? "" : "s"}`;
+  return ones === 0 ? `${n}. That is ${t}.` : `${n}. That is ${t} and ${ones} more.`;
+}
 
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
@@ -123,6 +207,10 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <WatchCarousel />
+      <ReadAloud as="p" style={{ margin: 0, fontWeight: 700 }}>
+        Now you try.
+      </ReadAloud>
       <div className="control-row" data-readaloud-part>
         <Segmented
           label="Count by"
@@ -171,14 +259,13 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           ))}
         </span>
       </div>
-      {crossedDecade && <p className="feedback good">You just started a brand new ten!</p>}
 
       <TenGroups value={current} tone="a" labels />
       <ReadAloud as="p" className="muted small">
-        {current === 0
-          ? "Start at 0 and press the button to begin counting."
-          : `You've counted up to ${current} — that's ${Math.floor(current / 10)} group${Math.floor(current / 10) === 1 ? "" : "s"} of ten and ${current % 10} more.`}{" "}
-        Notice how every ten dots makes a new bundle — crossing from a number ending in 9 into the next ten (like 29 then 30) always starts a fresh bundle.
+        {/* K English (MK1 anim review E1-08): short sentences, no "bundle". */}
+        {/* E3-28: what to tap before the first tap, in every mode; after that the count line, plus
+            "A new ten!" only when the count just crossed a ten. The 59 → 60 example lives in Watch. */}
+        {trail.length === 1 ? `Start at ${start}. Tap Say the next number.` : `${countLine(current)}${crossedDecade ? " A new ten!" : ""}`}
       </ReadAloud>
       {/* Below the picture, so students explore first, then check. */}
       {(introActive || showCheck) && <CountingCheckForUnderstanding onComplete={onIntroDone} />}
@@ -194,13 +281,21 @@ type Bucket = "onesShort" | "onesLong" | "tens" | "forwardCross";
 const BUCKETS: Bucket[] = ["onesShort", "onesLong", "tens", "forwardCross"];
 
 function countingProblem(targetBucket?: string): Problem {
+  const { problem, tones } = buildCountingProblem(targetBucket);
+  return withNumColors(problem, tones);
+}
+
+/** Wraps a built problem with the colors of its numbers. */
+const colored = (problem: Problem, tones: Record<number, WordTone>) => ({ problem, tones });
+
+function buildCountingProblem(targetBucket?: string): { problem: Problem; tones: Record<number, WordTone> } {
   const bucket = (targetBucket as Bucket | undefined) ?? BUCKETS[randInt(0, BUCKETS.length - 1)];
 
   if (bucket === "onesShort") {
     const n = randInt(3, 19); // at least 2 dots to start: "there are 2"
     const before = n - 1;
     const after = n + 1;
-    return {
+    return colored({
       title: "What comes next?",
       bucket,
       story: `Count the dots: there are ${before}. What number comes right after ${before} when you keep counting?`,
@@ -230,14 +325,14 @@ function countingProblem(targetBucket?: string): Problem {
         },
       ],
       wrapUp: `Counting forward from ${before}: ${before}, ${n}, ${after}.`,
-    };
+    }, { [before]: "a" });
   }
 
   if (bucket === "onesLong") {
     const n = randInt(21, 99);
     const before = n - 1;
     const after = n + 1;
-    return {
+    return colored({
       title: "Keep counting",
       bucket,
       story: `There are ${before} counters, all bundled into groups of ten. What comes right after ${before}?`,
@@ -280,14 +375,14 @@ function countingProblem(targetBucket?: string): Problem {
         },
       ],
       wrapUp: `${before}, ${n}, ${after}.`,
-    };
+    }, { [before]: "a", [n]: "b", [after]: "b" });
   }
 
   if (bucket === "tens") {
     const t = randInt(0, 9);
     const prevVal = t * 10;
     const nextVal = (t + 1) * 10;
-    return {
+    return colored({
       title: "Counting by tens",
       bucket,
       story: `Count by tens: 10, 20, 30, and so on. If you've just said ${prevVal}, what comes next?`,
@@ -327,7 +422,7 @@ function countingProblem(targetBucket?: string): Problem {
         },
       ],
       wrapUp: `Counting by tens: ${prevVal}, ${nextVal}.`,
-    };
+    }, { [prevVal]: "b", [nextVal]: "c" });
   }
 
   // forwardCross — the real difficulty bucket: starting mid-decade and
@@ -402,7 +497,7 @@ function countingProblem(targetBucket?: string): Problem {
     answer: startNum,
   });
 
-  return {
+  return colored({
     title: "Counting forward",
     bucket,
     story: `Start counting at ${startNum}. What comes next?`,
@@ -426,7 +521,7 @@ function countingProblem(targetBucket?: string): Problem {
     },
     steps,
     wrapUp: crossing ? `${startNum}, ${next} — crossing right into a brand new ten!` : `${startNum}, ${next}.`,
-  };
+  }, { [startNum]: "c", [next]: "b" });
 }
 
 export const countingOnAndForward: Unit = {

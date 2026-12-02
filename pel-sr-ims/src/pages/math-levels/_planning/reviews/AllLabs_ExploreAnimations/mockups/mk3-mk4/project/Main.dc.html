@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MK3 and MK4 Explore moving pictures</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#fdf6ec;color:#1f2937}
+a{color:#7c3aed}a:hover{color:#5b21b6}
+.shape{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;transition:left .8s ease,top .8s ease,transform .8s ease,background-color .5s ease,border-color .5s ease,opacity .5s ease,box-shadow .4s ease}
+.tag{position:absolute;font-size:16px;font-weight:800;transition:opacity .4s ease}
+@media (prefers-reduced-motion: reduce){.shape,.tag{transition:none !important}}
+</style>
+</helmet>
+<div style="max-width: 1240px; margin: 0 auto; padding: 32px 24px 48px; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-size: 30px; line-height: 1.2">MK3 and MK4 Explore: moving pictures (mockup)</h1>
+<p style="margin: 0; font-size: 16px; color: #4b5563; max-width: 880px">Steps 5 and 6. Each picture plays on its own about one step a second and loops. In the lab every caption is spoken (counts say only the newest number), Play / Stop and "Look here" work like the other carousels, the Check waits for the first play ("Watch first"), and the student's own controls stay underneath under "Now you try".</p>
+</div>
+<sc-for list="{{sections}}" as="sec" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 24px">{{sec.title}}</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 24px">
+<sc-for list="{{sec.cards}}" as="card" hint-placeholder-count="3">
+<section style="background: #ffffff; border: 2px solid #eadfcf; border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h3 style="margin: 0; font-size: 19px">{{card.title}}</h3>
+<p style="margin: 0; font-size: 13px; color: #6b7280">{{card.today}}</p>
+</div>
+<div style="position: relative; width: 340px; max-width: 100%; height: 160px; margin: 0 auto; overflow: hidden">
+<sc-for list="{{card.shapes}}" as="sh" hint-placeholder-count="8">
+<div class="{{sh.cls}}" style="{{sh.style}}">{{sh.text}}</div>
+</sc-for>
+</div>
+<div style="min-height: 34px; display: flex; align-items: center; justify-content: center; gap: 8px">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path></svg>
+<p style="margin: 0; font-size: 22px; font-weight: 800; text-align: center">{{card.caption}}</p>
+</div>
+<div style="{{card.eqStyle}}">
+<sc-for list="{{card.eq}}" as="p" hint-placeholder-count="3">
+<span style="{{p.style}}">{{p.t}}</span>
+</sc-for>
+</div>
+<p style="margin: 0; min-height: 20px; font-size: 14px; color: #4b5563; text-align: center">{{card.note}}</p>
+<div style="display: flex; justify-content: center">
+<button type="button" onClick="{{card.toggle}}" style="min-height: 44px; min-width: 120px; padding: 8px 18px; border-radius: 12px; border: 2px solid #7c3aed; background: {{card.btnBg}}; color: {{card.btnFg}}; font-size: 16px; font-weight: 700; cursor: pointer">{{card.btnLabel}}</button>
+</div>
+</section>
+</sc-for>
+</div>
+</div>
+</sc-for>
+<p style="margin: 0; font-size: 13px; color: #6b7280">Colors: blue = the first thing, orange = the second, violet = the answer word or how many. Shapes and measures keep each lab's own item colors (red / green in sorting).</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1400}}'>
+var BLUE = '#2563eb', ORANGE = '#ea580c', VIOLET = '#7c3aed', INK = '#1f2937', GREY = '#9ca3af', LINE = '#cbbfae', RED = '#dc2626', GREEN = '#16a34a';
+
+function sh(style, text) { return { cls: 'shape', style: style, text: text || '' }; }
+function tag(style, text) { return { cls: 'tag', style: style, text: text }; }
+function part(t, color) { return { t: t, style: 'color:' + (color || INK) + ';' }; }
+function at(list, s) { return list[Math.min(s, list.length - 1)]; }
+
+/* MK3 Unit 1: the rock drops on, the scale tips. */
+function scale(s) {
+  var cx = 170, cy = 58, L = 110, th = s >= 2 ? -12 : 0, r = th * Math.PI / 180;
+  var lx = cx - L * Math.cos(r), ly = cy - L * Math.sin(r), rx = cx + L * Math.cos(r), ry = cy + L * Math.sin(r);
+  var out = [];
+  out.push(sh('left:' + (cx - 4) + 'px;top:' + cy + 'px;width:8px;height:80px;background:' + GREY + ';'));
+  out.push(sh('left:' + (cx - 40) + 'px;top:136px;width:80px;height:10px;background:' + GREY + ';border-radius:5px;'));
+  out.push(sh('left:' + (cx - L) + 'px;top:' + (cy - 4) + 'px;width:' + 2 * L + 'px;height:8px;background:#6b7280;border-radius:4px;transform:rotate(' + th + 'deg);'));
+  out.push(sh('left:' + (lx - 1) + 'px;top:' + ly + 'px;width:2px;height:24px;background:' + GREY + ';'));
+  out.push(sh('left:' + (rx - 1) + 'px;top:' + ry + 'px;width:2px;height:24px;background:' + GREY + ';'));
+  out.push(sh('left:' + (lx - 34) + 'px;top:' + (ly + 24) + 'px;width:68px;height:10px;background:' + GREY + ';border-radius:5px;'));
+  out.push(sh('left:' + (rx - 34) + 'px;top:' + (ry + 24) + 'px;width:68px;height:10px;background:' + GREY + ';border-radius:5px;'));
+  out.push(sh('left:' + (lx - 22) + 'px;top:' + (s >= 1 ? ly - 10 : -50) + 'px;width:44px;height:34px;background:' + BLUE + ';border-radius:45% 55% 40% 50%;'));
+  out.push(sh('left:' + (rx - 15) + 'px;top:' + (ry - 6) + 'px;width:30px;height:30px;background:' + ORANGE + ';border-radius:4px;'));
+  var caps = ['A rock and a block.', 'Put the rock on.', 'The rock goes down.', 'The rock is heavier.', 'The rock is heavier.', 'The rock is heavier.'];
+  return { shapes: out, caption: at(caps, s), eq: [part('rock', BLUE), part(' is '), part('heavier', VIOLET)], eqOn: s >= 3, note: 'The heavy side goes down.' };
+}
+
+/* MK3 Unit 2: line up the starts; the extras show which is longer. */
+function rods(s) {
+  var out = [], W = 30, a = 6, b = 4, lined = s >= 1;
+  var ax = lined ? 34 : 84, bx = lined ? 34 : 14;
+  out.push(tag('left:4px;top:34px;color:' + BLUE + ';', 'A'));
+  out.push(tag('left:4px;top:94px;color:' + ORANGE + ';', 'B'));
+  out.push(sh('left:33px;top:16px;width:2px;height:120px;background:' + LINE + ';opacity:' + (lined ? 1 : 0) + ';'));
+  for (var i = 0; i < a; i++) {
+    var lab = (s === 3 && i === 4) || (s >= 3 && s <= 4 && i === 4) ? '1' : (s >= 4 && s <= 5 && i === 5) ? '2' : '';
+    if (s >= 3 && s <= 5 && i === 4) lab = '1';
+    out.push(sh('left:' + (ax + i * W) + 'px;top:30px;width:' + (W - 2) + 'px;height:30px;background:' + BLUE + ';border-radius:4px;', lab));
+  }
+  for (var j = 0; j < b; j++) out.push(sh('left:' + (bx + j * W) + 'px;top:90px;width:' + (W - 2) + 'px;height:30px;background:' + ORANGE + ';border-radius:4px;'));
+  out.push(sh('left:' + (34 + b * W - 4) + 'px;top:25px;width:' + ((a - b) * W + 6) + 'px;height:40px;border:3px solid ' + VIOLET + ';border-radius:10px;opacity:' + (s >= 2 && s <= 6 ? 1 : 0) + ';'));
+  var caps = ['Rod A and Rod B.', 'Line up the starts.', 'Look at the extras.', '1.', '2.', 'Rod A is longer.', 'Rod A is longer.', 'Rod A is longer.'];
+  return { shapes: out, caption: at(caps, s), eq: [part('A', BLUE), part(' is '), part('longer', VIOLET)], eqOn: s >= 5, note: 'Start at the same place. Look at the extras.' };
+}
+
+/* MK3 Unit 3: watch me sort, then count each bin. */
+function sort(s) {
+  var kinds = ['r', 'g', 'r', 'r', 'g', 'r', 'g'], out = [], rk = 0, gk = 0;
+  out.push(sh('left:14px;top:92px;width:150px;height:62px;border:2px dashed ' + RED + ';border-radius:12px;'));
+  out.push(sh('left:178px;top:92px;width:150px;height:62px;border:2px dashed ' + GREEN + ';border-radius:12px;'));
+  for (var i = 0; i < kinds.length; i++) {
+    var red = kinds[i] === 'r', moved = s >= i + 1, slot = red ? rk++ : gk++;
+    var x = moved ? (red ? 22 + slot * 34 : 186 + slot * 34) : 16 + i * 45;
+    var y = moved ? 109 : (i % 2 ? 42 : 10);
+    var label = (red && s >= 8) || (!red && s >= 9) ? String(slot + 1) : '';
+    out.push(sh('left:' + x + 'px;top:' + y + 'px;width:28px;height:28px;background:' + (red ? RED : GREEN) + ';border-radius:' + (red ? '50%' : '4px') + ';font-size:14px;', label));
+  }
+  var caps = ['Watch me sort.'];
+  for (var k = 0; k < kinds.length; k++) caps.push(kinds[k] === 'r' ? 'Red.' : 'Green.');
+  caps.push('4 red.', '3 green.', 'Red has more.', 'Red has more.');
+  return { shapes: out, caption: at(caps, s), eq: [part('4', RED), part(' red, '), part('3', GREEN), part(' green')], eqOn: s >= 9, note: 'Sort. Count each group. Then compare.' };
+}
+
+/* MK4 Unit 4: two triangles slide and turn into a square. */
+function compose(s) {
+  var out = [];
+  out.push(sh('left:214px;top:28px;width:104px;height:104px;border:3px ' + (s >= 3 ? 'solid ' + VIOLET : 'dashed ' + GREY) + ';border-radius:2px;'));
+  var in1 = s >= 1, in2 = s >= 2;
+  out.push(sh('left:' + (in1 ? 216 : 4) + 'px;top:' + (in1 ? 30 : 40) + 'px;width:100px;height:100px;background:' + BLUE + ';clip-path:polygon(0 0,100% 0,0 100%);transform:rotate(' + (in1 ? 0 : -90) + 'deg);'));
+  out.push(sh('left:' + (in2 ? 216 : 108) + 'px;top:' + (in2 ? 30 : 40) + 'px;width:100px;height:100px;background:' + ORANGE + ';clip-path:polygon(100% 0,100% 100%,0 100%);transform:rotate(' + (in2 ? 0 : 90) + 'deg);'));
+  var caps = ['2 triangles.', 'Slide one in.', 'Slide the other in.', '2 triangles make a square.', '2 triangles make a square.', '2 triangles make a square.'];
+  return { shapes: out, caption: at(caps, s), eq: [part('2 triangles', BLUE), part(' make a '), part('square', VIOLET)], eqOn: s >= 3, eqSize: 22, note: 'More shapes in the carousel: 2 squares make a rectangle, and more.' };
+}
+
+/* MK4 Unit 3: a dot travels the sides, then the corners are counted. */
+function sides(s) {
+  var x0 = 112, y0 = 22, S = 116, out = [];
+  var bars = [
+    'left:' + x0 + 'px;top:' + (y0 - 3) + 'px;width:' + S + 'px;height:6px;',
+    'left:' + (x0 + S - 3) + 'px;top:' + y0 + 'px;width:6px;height:' + S + 'px;',
+    'left:' + x0 + 'px;top:' + (y0 + S - 3) + 'px;width:' + S + 'px;height:6px;',
+    'left:' + (x0 - 3) + 'px;top:' + y0 + 'px;width:6px;height:' + S + 'px;'
+  ];
+  var labs = [[x0 + S / 2 - 6, y0 - 28], [x0 + S + 10, y0 + S / 2 - 11], [x0 + S / 2 - 6, y0 + S + 4], [x0 - 26, y0 + S / 2 - 11]];
+  for (var i = 0; i < 4; i++) {
+    var lit = s >= i + 1;
+    out.push(sh(bars[i] + 'background:' + (lit ? ORANGE : GREY) + ';border-radius:3px;'));
+    out.push(tag('left:' + labs[i][0] + 'px;top:' + labs[i][1] + 'px;color:' + ORANGE + ';opacity:' + (lit && s <= 5 ? 1 : 0) + ';', String(i + 1)));
+  }
+  var cs = [[x0, y0], [x0 + S, y0], [x0 + S, y0 + S], [x0, y0 + S]];
+  for (var k = 0; k < 4; k++) {
+    var on = s >= 7 + k;
+    out.push(sh('left:' + (cs[k][0] - 12) + 'px;top:' + (cs[k][1] - 12) + 'px;width:24px;height:24px;border-radius:50%;font-size:13px;background:' + (on ? VIOLET : '#ffffff') + ';border:2px solid ' + (on ? VIOLET : GREY) + ';opacity:' + (s >= 6 ? 1 : 0) + ';', on ? String(k + 1) : ''));
+  }
+  var p = cs[Math.min(s, 4) % 4];
+  out.push(sh('left:' + (p[0] - 9) + 'px;top:' + (p[1] - 9) + 'px;width:18px;height:18px;border-radius:50%;background:' + INK + ';opacity:' + (s <= 5 ? 1 : 0) + ';'));
+  var caps = ['Count the sides.', '1.', '2.', '3.', '4.', '4 sides.', 'Count the corners.', '1.', '2.', '3.', '4.', '4 corners.', '4 corners.'];
+  return { shapes: out, caption: at(caps, s), eq: [part('4', ORANGE), part(' sides, '), part('4', VIOLET), part(' corners')], eqOn: s >= 11, eqSize: 24, note: 'A dot walks around, so no side is counted twice.' };
+}
+
+/* MK4 Unit 1: turned, big or small, still a triangle. */
+function same(s) {
+  var tf = ['none', 'rotate(90deg)', 'rotate(90deg)', 'rotate(90deg) scale(1.35)', 'rotate(90deg) scale(1.35)', 'rotate(90deg) scale(.6)', 'rotate(90deg) scale(.6)', 'rotate(90deg) scale(.6)'];
+  var out = [sh('left:120px;top:35px;width:100px;height:90px;background:' + BLUE + ';clip-path:polygon(50% 0,100% 100%,0 100%);transform:' + at(tf, s) + ';')];
+  var caps = ['A triangle.', 'Turn it.', 'Still a triangle.', 'Make it big.', 'Still a triangle.', 'Make it small.', 'Still a triangle.', 'Still a triangle.'];
+  return { shapes: out, caption: at(caps, s), eq: [part('still a '), part('triangle', VIOLET)], eqOn: s === 2 || s === 4 || s >= 6, eqSize: 24, note: 'Next example: a ball moves above, below, beside the box.' };
+}
+
+/* MK4 Unit 2: a face lifts off the cube; the face is flat. */
+function solid(s) {
+  var out = [];
+  out.push(sh('left:50px;top:30px;width:80px;height:25px;background:#93c5fd;transform:skewX(-45deg);transform-origin:bottom left;'));
+  out.push(sh('left:130px;top:55px;width:25px;height:80px;background:#1d4ed8;transform:skewY(-45deg);transform-origin:top left;'));
+  out.push(sh('left:50px;top:55px;width:80px;height:80px;background:' + BLUE + ';box-shadow:' + (s === 1 ? '0 0 0 5px ' + VIOLET : 'none') + ';'));
+  var lifted = s >= 2;
+  out.push(sh('left:' + (lifted ? 230 : 50) + 'px;top:55px;width:80px;height:80px;background:' + ORANGE + ';opacity:' + (lifted ? 1 : 0) + ';', lifted && s >= 3 ? 'square' : ''));
+  out.push(tag('left:252px;top:140px;color:' + ORANGE + ';opacity:' + (s >= 4 ? 1 : 0) + ';', 'flat'));
+  var caps = ['A cube. It is solid.', 'Look at one face.', 'Lift it off.', 'The face is a square.', 'It is flat.', 'The cube is solid.'];
+  return { shapes: out, caption: at(caps, s), eq: [part('solid', BLUE), part(' cube, '), part('flat', ORANGE), part(' face')], eqOn: s >= 4, eqSize: 24, note: 'Next example: a can stamps a flat circle.' };
+}
+
+var CARDS = [
+  { sec: 0, id: 'scale', len: 6, f: scale, title: 'Unit 1 · Describing How Objects Are Measured', today: 'Today: the scale snaps to its tilt.' },
+  { sec: 0, id: 'rods', len: 8, f: rods, title: 'Unit 2 · Comparing Two Objects', today: 'Today: a "Slide together" button.' },
+  { sec: 0, id: 'sort', len: 13, f: sort, title: 'Unit 3 · Classifying and Counting', today: 'Today: tap to sort.' },
+  { sec: 1, id: 'compose', len: 6, f: compose, title: 'Unit 4 · Building and Combining Shapes', today: 'Today: still pieces, a blinking outline.' },
+  { sec: 1, id: 'sides', len: 13, f: sides, title: 'Unit 3 · Sides and Corners', today: 'Today: tap to count.' },
+  { sec: 1, id: 'same', len: 8, f: same, title: 'Unit 1 · Naming Shapes and Positions', today: 'Today: a "Turn it" button.' },
+  { sec: 1, id: 'solid', len: 6, f: solid, title: 'Unit 2 · Flat or Solid', today: 'Today: still pictures.' }
+];
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    var steps = {}, playing = {};
+    CARDS.forEach(function (c) { steps[c.id] = 0; playing[c.id] = true; });
+    this.state = { steps: steps, playing: playing };
+  }
+  componentDidMount() {
+    var self = this;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) {
+      var st = {}, pl = {};
+      CARDS.forEach(function (c) { st[c.id] = c.len - 1; pl[c.id] = false; });
+      this.setState({ steps: st, playing: pl });
+    }
+    this.timer = setInterval(function () {
+      var next = {};
+      CARDS.forEach(function (c) {
+        var cur = self.state.steps[c.id];
+        next[c.id] = self.state.playing[c.id] ? (cur + 1) % c.len : cur;
+      });
+      self.setState({ steps: next });
+    }, 1100);
+  }
+  componentWillUnmount() { clearInterval(this.timer); }
+  toggle(id) {
+    var self = this;
+    return function () {
+      var on = !self.state.playing[id];
+      var pl = Object.assign({}, self.state.playing); pl[id] = on;
+      var st = Object.assign({}, self.state.steps); if (on) st[id] = 0;
+      self.setState({ playing: pl, steps: st });
+    };
+  }
+  renderVals() {
+    var self = this, st = this.state;
+    function card(c) {
+      var v = c.f(st.steps[c.id]), playing = st.playing[c.id];
+      return {
+        title: c.title, today: c.today, shapes: v.shapes, caption: v.caption, eq: v.eq, note: v.note || '',
+        eqStyle: 'display:flex;flex-wrap:wrap;justify-content:center;gap:2px;font-size:' + (v.eqSize || 28) + 'px;font-weight:800;min-height:40px;opacity:' + (v.eqOn ? 1 : 0.15) + ';transition:opacity .4s ease;',
+        btnLabel: playing ? 'Stop' : 'Play', btnBg: playing ? '#ffffff' : VIOLET, btnFg: playing ? VIOLET : '#ffffff',
+        toggle: self.toggle(c.id)
+      };
+    }
+    return {
+      sections: [
+        { title: 'Step 5 · MK3 Measurement and Classifying', cards: CARDS.filter(function (c) { return c.sec === 0; }).map(card) },
+        { title: 'Step 6 · MK4 Shapes', cards: CARDS.filter(function (c) { return c.sec === 1; }).map(card) }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

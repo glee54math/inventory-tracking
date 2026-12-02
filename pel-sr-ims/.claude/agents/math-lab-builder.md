@@ -289,6 +289,18 @@ Scope: all grades; the autoplay carousel is the K–5 default.
     (an equal pair asks "Is one bigger?").
   - **A picture waits only for its own caption.** A CFU show-it never pauses
     for an Explore caption (the kit scopes the wait).
+- **Side-by-side examples (Mr. Lee 2026-12-02, MK1/MK3/MK4 mockup review;
+  all animated labs).** A unit's 2nd Explore example sits to the RIGHT of the
+  1st (like the CFU follow-up column), not behind a tab: `<ExploreCarousel
+  layout="pair" …>` puts the first two examples side by side; they play one
+  after the other (left, then right; one voice at a time), loop as a pair,
+  and wrap under on a narrow screen. The one not playing holds its after
+  picture. A 2nd example must serve a purpose: a different case (a new ten,
+  a teen number, fewer instead of more), never a repeat with other numbers.
+  Tabs stay only for a 3rd+ example that teaches a different idea (a tab for
+  the pair, `pairLabel`, plus one per extra). "Watch first" opens after the
+  left example plays once. Look-here `spot` / `lookFrom` / `moreSpots` work
+  on either side.
 - **"Watch first" (Mr. Lee 2026-12-01, MG1 animation review; K–5).** On a
   unit's first visit the Check for Understanding is greyed ("Watch first.")
   until the FIRST example of the Explore carousel has played once; no wait

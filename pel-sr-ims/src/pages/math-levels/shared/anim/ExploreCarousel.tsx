@@ -50,6 +50,18 @@ import { useWatchFirstSource } from "./watchFirst";
  *   more "Look here" ids on the same example, each with its own start step
  *   (e.g. "who has more" from the start, "count the extras" from the ring).
  * - Buttons use the shared look (lab-base.css); nothing to style per lab.
+ * - `layout="pair"` (opt-in; Mr. Lee 2026-12-02, MK1/MK3/MK4 mockup review;
+ *   all animated labs): the first two examples sit SIDE BY SIDE (the 2nd to
+ *   the right of the 1st, like the CFU follow-up column; they wrap under on
+ *   a narrow screen) instead of behind a tab, so students see more with less
+ *   clicking. They play one after the other (left, then right; one voice at
+ *   a time) and loop as a pair; the one not playing holds its after picture
+ *   (or its before picture until it has played). Examples after the first two
+ *   (a 3rd+ that teaches a different idea) stay as tabs next to a tab for the
+ *   pair (`pairLabel`). "Watch first" opens after the left one plays once.
+ *   A 2nd example must serve a purpose (a different case, not a repeat).
+ *
+ *     <ExploreCarousel layout="pair" pairLabel="6 and 57" examples={[left, right, byTens]} />
  */
 
 export interface CarouselExample {
@@ -73,6 +85,8 @@ export function ExploreCarousel({
   autoplay = true,
   loop = true,
   showTabs = true,
+  layout = "tabs",
+  pairLabel,
   onSeen,
   onChange,
 }: {
@@ -84,6 +98,10 @@ export function ExploreCarousel({
   /** After the last example, start again from the first (else stop). */
   loop?: boolean;
   showTabs?: boolean;
+  /** "pair": the first two examples side by side (see above). Default "tabs". */
+  layout?: "tabs" | "pair";
+  /** The pair's tab label when there are more examples (default "A and B" from the two labels). */
+  pairLabel?: string;
   onSeen?: () => void;
   /** Tells the page which example is showing (e.g. to change a line elsewhere). */
   onChange?: (id: string) => void;
@@ -97,6 +115,10 @@ export function ExploreCarousel({
   const seen = useRef(false);
   const watched = useWatchFirstSource();
   const ex = examples[Math.min(index, examples.length - 1)];
+  const pair = layout === "pair" && examples.length >= 2;
+  const inPair = pair && index < 2;
+  // A tap on the pair's tab plays left then right once (then holds).
+  const pairOnce = useRef(false);
 
   const go = (i: number, look = false, start?: number) => {
     setFromLook(look);
@@ -126,6 +148,12 @@ export function ExploreCarousel({
     played.current.add(ex.id);
     watched();
     if (p.lookOnce) {
+      if (pairOnce.current && index === 0) {
+        // The pair's tab: the right one plays next, then both hold.
+        pairOnce.current = false;
+        return go(1);
+      }
+      pairOnce.current = false;
       markSeen();
       return p.stop();
     }
@@ -140,6 +168,34 @@ export function ExploreCarousel({
     }
     else p.stop();
   };
+
+  const renderOne = (e: CarouselExample, i: number) => {
+    const active = i === index;
+    return (
+      <>
+        {/* Keyed by example and run: each new Play starts from the before picture. The one not
+            playing (pair layout) keeps its after picture once it has played (keepEnd). */}
+        <div key={`${e.id}-${p.run}`}>
+          {e.render({
+            playing: active && p.playing,
+            keepEnd: active ? p.lookOnce : true,
+            onFinished: active ? onFinished : () => {},
+            startAt: active && fromLook ? lookStart : undefined,
+          })}
+        </div>
+        {e.say && (
+          <ReadAloud as="p" className="muted small" data-look-here-key>
+            {e.say}
+          </ReadAloud>
+        )}
+      </>
+    );
+  };
+  const spotWrap = (e: CarouselExample, inner: ReactNode) => (
+    <div key={e.id} {...(e.spot ? lookHereSpot(e.spot) : {})} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      {(e.moreSpots ?? []).reduce<ReactNode>((acc, m) => <div {...lookHereSpot(m.spot)}>{acc}</div>, inner)}
+    </div>
+  );
 
   const body = (
     <>
@@ -157,7 +213,27 @@ export function ExploreCarousel({
   return (
     <div ref={p.rootRef} data-anim-carousel="" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <div className="control-row" data-readaloud-part>
-        {showTabs && examples.length > 1 && (
+        {showTabs && pair && examples.length > 2 && (
+          <Segmented
+            label={label}
+            value={inPair ? "__pair" : ex.id}
+            onChange={(id) => {
+              if (id === "__pair") {
+                pairOnce.current = true;
+                go(0);
+              } else {
+                pairOnce.current = false;
+                go(examples.findIndex((e) => e.id === id));
+              }
+              p.playOnce();
+            }}
+            options={[
+              { id: "__pair", label: pairLabel ?? `${examples[0].label} and ${examples[1].label}` },
+              ...examples.slice(2).map((e) => ({ id: e.id, label: e.label })),
+            ]}
+          />
+        )}
+        {showTabs && !pair && examples.length > 1 && (
           <Segmented
             label={label}
             value={ex.id}
@@ -172,14 +248,41 @@ export function ExploreCarousel({
           playing={p.playing}
           onClick={() => {
             setFromLook(false);
+            pairOnce.current = false;
+            // A pair starts again from its left example.
+            if (!p.playing && inPair && index !== 0) go(0);
             p.toggle();
           }}
         />
       </div>
-      {/* Keyed by example (not run), so a lit "Look here" spot never changes under the highlight. */}
-      <div key={ex.id} {...(ex.spot ? lookHereSpot(ex.spot) : {})} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <SpeakSteps on={p.speak}>{(ex.moreSpots ?? []).reduce<ReactNode>((inner, m) => <div {...lookHereSpot(m.spot)}>{inner}</div>, body)}</SpeakSteps>
-      </div>
+      {inPair ? (
+        // Pair layout: both examples on screen, the 2nd to the right (wraps under when narrow).
+        // Only the one playing talks (its own SpeakSteps), so the idle one never speaks on mount.
+        <div>
+          <div data-anim-pair="" style={{ display: "flex", flexWrap: "wrap", gap: 18, alignItems: "flex-start" }}>
+            {[0, 1].map((i) => (
+              <div
+                key={examples[i].id}
+                style={{
+                  flex: "1 1 300px",
+                  minWidth: 0,
+                  padding: 8,
+                  borderRadius: 14,
+                  border: `2px solid ${i === index && p.playing ? "rgba(124, 58, 237, 0.45)" : "transparent"}`,
+                  transition: "border-color .3s ease",
+                }}
+              >
+                <SpeakSteps on={i === index && p.speak}>{spotWrap(examples[i], renderOne(examples[i], i))}</SpeakSteps>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        /* Keyed by example (not run), so a lit "Look here" spot never changes under the highlight. */
+        <div key={ex.id} {...(ex.spot ? lookHereSpot(ex.spot) : {})} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <SpeakSteps on={p.speak}>{(ex.moreSpots ?? []).reduce<ReactNode>((inner, m) => <div {...lookHereSpot(m.spot)}>{inner}</div>, body)}</SpeakSteps>
+        </div>
+      )}
     </div>
   );
 }

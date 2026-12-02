@@ -5,3 +5,4 @@ export type { TenGroupsProps } from "./TenGroups";
 export { BigDigit } from "./BigDigit";
 export { TwoGroups } from "./TwoGroups";
 export { CountOutCard } from "./CountOutCard";
+export { CountOnFramePlayer, CrossTenPlayer, TensPlayer, NumeralPlayer, CountMovePlayer, CompareGroupsPlayer, OneChangePlayer } from "./MovingPictures";

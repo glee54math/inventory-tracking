@@ -2140,3 +2140,10 @@ input.align-slot.align-slot-input {
   flex-wrap: wrap;
   margin: 0;
 }
+
+/* Check for Understanding: a "middle" follow-up step (KCheck TypeStep place "middle";
+   Mr. Lee 2026-12-02, MK1 Unit 4 check 4). Wide: left | middle | right. Narrow (the
+   columns wrap): the middle column stacks last, after the right column it follows. */
+@media (max-width: 1000px) {
+  .kc-three > .kc-middle { order: 3; }
+}

@@ -32,7 +32,10 @@ function MatchingRows({ countA, countB }: { countA: number; countB: number }) {
   const R = 13;
   const PAD = 20;
   const n = Math.max(countA, countB, 1);
-  const width = PAD * 2 + GAP * (n - 1) + 2 * R;
+  // Chunk by 5, like Practice's copy (MK1 anim review C1-11): a wider gap after every 5th counter.
+  const CH = 10;
+  const cx = (i: number) => PAD + R + i * GAP + Math.floor(i / 5) * CH;
+  const width = PAD * 2 + GAP * (n - 1) + 2 * R + Math.floor((n - 1) / 5) * CH;
   const rowY = [34, 86];
   const colors = [palette.a, palette.b];
   const counts = [countA, countB];
@@ -41,14 +44,14 @@ function MatchingRows({ countA, countB }: { countA: number; countB: number }) {
       {counts.map((count, row) => (
         <g key={row}>
           <text x={PAD} y={rowY[row] - R - 6} fontSize={12} fontWeight={700} fill={colors[row]}>
-            {row === 0 ? "Top row" : "Bottom row"}
+            {row === 0 ? "Group A" : "Group B"}
           </text>
           {Array.from({ length: count }, (_, i) => {
             const matched = i < Math.min(countA, countB);
             return (
               <circle
                 key={i}
-                cx={PAD + R + i * GAP}
+                cx={cx(i)}
                 cy={rowY[row]}
                 r={R}
                 fill={matched ? colors[row] : "none"}
@@ -74,14 +77,14 @@ const randDistinctPair = (min: number, max: number): [number, number] => {
 /** One-to-one matching: which row has more. */
 export const matchingMoreQuestion = (): TestQuestion[] => {
   const [a, b] = randDistinctPair(1, 10);
-  const moreRow = a > b ? "Top row" : "Bottom row";
-  const fewerRow = a > b ? "Bottom row" : "Top row";
+  const moreRow = a > b ? "Group A" : "Group B";
+  const fewerRow = a > b ? "Group B" : "Group A";
   return [
     {
       visual: <MatchingRows countA={a} countB={b} />,
       difficulty: "easy",
       step: choice(
-        { prompt: "Which row has MORE?", hint: "Look for the dotted circles.", explain: `The ${moreRow} has more.` },
+        { prompt: "Which group has MORE?", hint: "Look for the dotted circles.", explain: `${moreRow} has more.` },
         moreRow,
         [fewerRow] // misconception: misreading which row ran out first
       ),
@@ -94,18 +97,19 @@ export const matchingDiffQuestion = (): TestQuestion[] => {
   const [a, b] = randDistinctPair(1, 10);
   const more = Math.max(a, b);
   const fewer = Math.min(a, b);
-  const moreRow = a > b ? "Top row" : "Bottom row";
-  const fewerRow = a > b ? "Bottom row" : "Top row";
+  const moreRow = a > b ? "Group A" : "Group B";
+  const extras = more - fewer;
   return [
     {
       visual: <MatchingRows countA={a} countB={b} />,
       difficulty: "medium",
       step: {
         kind: "number",
-        prompt: `How many MORE does the ${moreRow} have than the ${fewerRow}?`,
-        hint: "Count the dotted circles.",
-        explain: `${more} − ${fewer} = ${more - fewer}.`,
-        answer: more - fewer,
+        // K wording (Mr. Lee 2026-12-02, MK1 anim review E2-14): count the extras, no "than", no − / =.
+        prompt: "Count the dotted circles. How many?",
+        hint: "Start at the first dotted circle.",
+        explain: `${moreRow} has ${extras} extra${extras === 1 ? "" : "s"}.`,
+        answer: extras,
       },
     },
   ];

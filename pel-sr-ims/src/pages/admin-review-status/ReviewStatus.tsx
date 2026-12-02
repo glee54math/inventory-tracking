@@ -18,6 +18,7 @@ import {
     type LabReviewStatus,
     type PointerState,
     type AnimationState,
+    type PairState,
     type ReviewState,
 } from "./labReviewData";
 import "./ReviewStatus.css";
@@ -95,6 +96,22 @@ const ANIMATION_LABEL: Record<AnimationState, string> = {
     unknown: "Not checked",
 };
 
+const PAIR_LABEL: Record<PairState, string> = {
+    done: "Side by side",
+    progress: "In progress",
+    todo: "To do",
+    na: "No examples yet",
+};
+
+/** Side-by-side Explore examples (2nd example to the right of the 1st). The cell's own text is the tooltip. */
+function PairPill({ state, text }: { state: PairState; text: string }) {
+    return (
+        <span className={`rs-pill rs-pair--${state}`} title={text || undefined}>
+            {PAIR_LABEL[state]}
+        </span>
+    );
+}
+
 /** Explore animation status (moving models in the Explore section). The cell's own text is the tooltip. */
 function AnimationPill({ state, text }: { state: AnimationState; text: string }) {
     return (
@@ -106,7 +123,7 @@ function AnimationPill({ state, text }: { state: AnimationState; text: string })
 
 // ---------------------------------------------------------------------------
 
-type Filter = "all" | "not-started" | "partial" | "done" | "pointer" | "animation";
+type Filter = "all" | "not-started" | "partial" | "done" | "pointer" | "animation" | "pair";
 
 const FILTERS: { id: Filter; label: string; test: (s: LabReviewStatus) => boolean }[] = [
     { id: "all", label: "All", test: () => true },
@@ -115,6 +132,7 @@ const FILTERS: { id: Filter; label: string; test: (s: LabReviewStatus) => boolea
     { id: "done", label: "Reviewed", test: (s) => s.review === "done" },
     { id: "pointer", label: "Needs pointer", test: (s) => s.pointer === "todo" || s.pointer === "pilot" },
     { id: "animation", label: "Needs animation", test: (s) => s.animation === "none" || s.animation === "partial" },
+    { id: "pair", label: "Needs side by side", test: (s) => s.pair === "todo" || s.pair === "progress" },
 ];
 
 const OPEN_KEY = "reviewStatusBoardOpen";
@@ -124,10 +142,12 @@ export function ReviewStatusBoard() {
     const [filter, setFilter] = useState<Filter>("all");
 
     const counts = useMemo(() => {
-        const c = { done: 0, partial: 0, "not-started": 0, pointerDone: 0, pointerTotal: 0, animDone: 0 };
+        const c = { done: 0, partial: 0, "not-started": 0, pointerDone: 0, pointerTotal: 0, animDone: 0, pairDone: 0, pairTotal: 0 };
         for (const s of LAB_REVIEW_STATUS) {
             c[s.review]++;
             if (s.animation === "done") c.animDone++;
+            if (s.pair !== "na") c.pairTotal++;
+            if (s.pair === "done") c.pairDone++;
             if (s.pointer !== "na") c.pointerTotal++;
             if (s.pointer === "done") c.pointerDone++;
         }
@@ -184,6 +204,12 @@ export function ReviewStatusBoard() {
                             </b>{" "}
                             Moving models
                         </div>
+                        <div className="rs-stat rs-stat--anim">
+                            <b>
+                                {counts.pairDone}/{counts.pairTotal}
+                            </b>{" "}
+                            Side by side
+                        </div>
                     </div>
 
                     <p className="rs-legend">
@@ -216,6 +242,7 @@ export function ReviewStatusBoard() {
                                     <th>Workflow steps</th>
                                     <th>CFU pointer</th>
                                     <th>Explore animation</th>
+                                    <th>Side-by-side</th>
                                     <th>Notes</th>
                                 </tr>
                             </thead>
@@ -240,12 +267,15 @@ export function ReviewStatusBoard() {
                                         <td>
                                             <AnimationPill state={s.animation} text={s.animationText} />
                                         </td>
+                                        <td>
+                                            <PairPill state={s.pair} text={s.pairText} />
+                                        </td>
                                         <td className="rs-notes">{s.notes}</td>
                                     </tr>
                                 ))}
                                 {rows.length === 0 && (
                                     <tr>
-                                        <td colSpan={6} className="rs-empty">
+                                        <td colSpan={7} className="rs-empty">
                                             No labs here.
                                         </td>
                                     </tr>
@@ -279,6 +309,7 @@ export function LabReviewBadge({ componentFile }: { componentFile: string }) {
             <StepTrack status={s} compact />
             <PointerPill state={s.pointer} />
             <AnimationPill state={s.animation} text={s.animationText} />
+            <PairPill state={s.pair} text={s.pairText} />
         </div>
     );
 }

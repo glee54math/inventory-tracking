@@ -238,6 +238,9 @@ function UnitView({
   // reintroEverySolved (optional) adds periodic re-checks on top of that.
   const solvedSinceIntro = (progress?.solved ?? 0) - (progress?.introDoneAtSolved ?? 0);
   const introNeedsRefresh = !!unit.reintroEverySolved && !!progress?.introDone && solvedSinceIntro >= unit.reintroEverySolved;
+  // "Watch first" (Mr. Lee 2026-12-01, K–5): on a unit's first visit the Check waits until the
+  // Explore carousel's first example has played (per student).
+  const watchStudent = useStudentContext().currentStudent?.id ?? "guest";
   const introSatisfied = !unit.requiresIntro || (!!progress?.introDone && !introNeedsRefresh);
 
   // Once the Check for Understanding is passed, keep it open (with its
@@ -291,7 +294,7 @@ function UnitView({
       {tab === "explore" && (
         <div className="panel" role="tabpanel">
           <ReadAllButton />
-          <ExploreArea resetKey={unit.id}>{introSatisfied && !cfuJustPassed ? <unit.Explore /> : <unit.Explore onIntroDone={handleIntroDone} />}</ExploreArea>
+          <ExploreArea resetKey={unit.id} watchFirst={`MK1:${watchStudent}:${unit.id}`}>{introSatisfied && !cfuJustPassed ? <unit.Explore /> : <unit.Explore onIntroDone={handleIntroDone} />}</ExploreArea>
           <div className="panel-foot" data-readaloud-part>
             {introSatisfied ? (
               <button className="btn primary" onClick={openPractice}>

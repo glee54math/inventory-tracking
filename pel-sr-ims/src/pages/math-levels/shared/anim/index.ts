@@ -11,3 +11,4 @@ export * from "./Frames";
 export * from "./Join";
 export * from "./PartsPlayers";
 export * from "./BaseTenBlocks";
+export * from "./NumeralTrace";

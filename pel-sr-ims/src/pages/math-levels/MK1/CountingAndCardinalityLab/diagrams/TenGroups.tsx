@@ -138,12 +138,21 @@ export interface TenGroupsProps {
    * `targetTone`, e.g. the group of ten a "count by tens" jump just added.
    */
   blinkFrame?: number;
+  /** Optional: the blink outline's color (default `targetTone`). "c" = violet, the "full ten" color (MK1 anim review C2-09). */
+  blinkTone?: "a" | "b" | "c";
   /**
    * Count the full groups of ten one per second: each blinks once in turn, and
    * "1 group of ten", "2 groups of ten"... appears under it (in `targetTone`)
    * and stays. Takes `tens` seconds in all.
    */
   countGroups?: boolean;
+  /**
+   * One dot to show as a big numbered `targetTone` dot (its number on it),
+   * e.g. the number just counted in a moving picture (MK1 anim review C1-02).
+   * Change `calloutKey` to replay its pop.
+   */
+  callout?: number;
+  calloutKey?: string;
 }
 
 /** Plays `countAlong` on a loop by redrawing the picture one number at a time. */
@@ -177,10 +186,11 @@ function TenGroupsView({
   targetTone = "b",
   remove,
   blinkFrame,
+  blinkTone,
   countGroups,
   callout,
   calloutKey = "",
-}: TenGroupsProps & { callout?: number; calloutKey?: string }) {
+}: TenGroupsProps) {
   const v = Math.max(0, Math.min(100, Math.round(value)));
   const tens = Math.floor(v / 10);
   const ones = v % 10;
@@ -228,7 +238,7 @@ function TenGroupsView({
         return (
           <g key={i} className={i === blinkFrame ? "diagram-blink-3" : undefined}>
             {i === blinkFrame && (
-              <rect x={x - 4} y={y - 4} width={FRAME_W + 8} height={FRAME_H + 8} rx={11} style={{ fill: "none", stroke: targetColor, strokeWidth: 4 }} />
+              <rect x={x - 4} y={y - 4} width={FRAME_W + 8} height={FRAME_H + 8} rx={11} style={{ fill: "none", stroke: blinkTone ? toneColor(blinkTone) : targetColor, strokeWidth: 4 }} />
             )}
             <g className={counted ? "diagram-blink-once" : undefined} style={counted ? { animationDelay: `${i}s` } : undefined}>
               <Frame
