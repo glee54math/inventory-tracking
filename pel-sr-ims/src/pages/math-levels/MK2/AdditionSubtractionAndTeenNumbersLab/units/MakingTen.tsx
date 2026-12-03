@@ -80,9 +80,12 @@ const yesNo = [
 
 // The Yes/No pair is false in the first set and true in the second, so a
 // returning student can't tap the same answer from memory.
+// Starts are never 5, 2 or 8 (the Explore pair shows 5 + 5 and 8 + 2; Mr. Lee 2026-12-03 changed
+// the right example to "? + 2 = 10"), so no Check answer is on screen. No start of 1 or 2 (a long
+// count on from a tiny start is not a strategy to model).
 const SETS = [
-  { firsts: [6, 7, 2], pair: [5, 4], twin: [6, 3] },
-  { firsts: [3, 8, 4], pair: [7, 3], twin: [9, 1] },
+  { firsts: [6, 7, 3], pair: [5, 4], twin: [6, 3] },
+  { firsts: [3, 9, 4], pair: [7, 3], twin: [9, 1] },
 ] as const;
 
 /** The show-it line, praise and answer for "Do x and y make 10?". */
@@ -143,17 +146,29 @@ function MakingTenCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
 /**
  * Watch it happen (Mr. Lee 2026-12-01, Explore animation plan Step 3):
  * counters fly from a pile into the empty boxes, one a second, counted on
- * ("Start at 5. Count on: 6, 7 … 10"), then "That is 5 more. 5 and 5 make 10." Starts 5, 9 and 1: not a Check start (6, 7, 2 / 3, 8, 4)
- * or answer (4, 3, 8 / 7, 2, 6), so "Look here" never shows a Check answer.
+ * ("Start at 5. Count on: 6, 7 … 10"), then "That is 5 more. 5 and 5 make 10." Numbers 5, 5 and
+ * 2, 8: not a Check start (6, 7, 3 / 3, 9, 4) or answer (4, 3, 7 / 7, 1, 6), so "Look here" never
+ * shows a Check answer.
  */
 function WatchCarousel() {
   return (
     <ExploreCarousel
       label="Start at"
+      // Side by side: 5 + ? = 10 beside ? + 2 = 10 (Mr. Lee 2026-12-03, replacing "Start at 1"):
+      // start at the number you know, wherever it is written; never model starting at 1.
+      layout="pair"
       examples={[
         { id: "5", label: "5", spot: "u4-fill", say: ab("5 and 5 make 10.", 5, 5), render: (p) => <FillFramePlayer start={5} {...p} /> },
-        { id: "9", label: "9", say: ab("9 and 1 make 10.", 9, 1), render: (p) => <FillFramePlayer start={9} {...p} /> },
-        { id: "1", label: "1", say: ab("1 and 9 make 10.", 1, 9), render: (p) => <FillFramePlayer start={1} {...p} /> },
+        {
+          id: "q2",
+          label: "? + 2",
+          say: (
+            <>
+              Start at the number you know. <Toned tone="b">8</Toned> and <Toned tone="a">2</Toned> make 10.
+            </>
+          ),
+          render: (p) => <FillFramePlayer start={2} unknownFirst {...p} />,
+        },
       ]}
     />
   );
@@ -162,7 +177,8 @@ function WatchCarousel() {
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
-  const [n, setN] = useState(1);
+  // Not 1 (Mr. Lee 2026-12-03: don't model starting at 1); 5 is already shown above, so no Check start.
+  const [n, setN] = useState(5);
   const [revealed, setRevealed] = useState(false);
   const partner = 10 - n;
   const filledB = revealed ? partner : 0;

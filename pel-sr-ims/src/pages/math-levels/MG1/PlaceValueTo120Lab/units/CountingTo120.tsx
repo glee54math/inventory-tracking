@@ -233,6 +233,8 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           "97, 98, 99", 109→110, 117→120). Checks 2 and 4 point at "Next row" (C1-12a). */}
       <ExploreCarousel
         label="Watch"
+        // Side by side (Mr. Lee 2026-12-02): next row beside past 100.
+        layout="pair"
         examples={[
           {
             id: "row",

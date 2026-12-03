@@ -13,7 +13,7 @@ import { HeldControls } from "./ExploreParts";
 import { OwnWay, OwnWayHint } from "./OwnWay";
 import { afterTry } from "./labHelp";
 import { alsoPair, countList, newOwnWayHelp, otherPart } from "./words";
-import { seqTones } from "../../../shared/components/colorWords";
+import { seqTones, Toned } from "../../../shared/components/colorWords";
 
 /**
  * Color-matched words (Mr. Lee 2026-12-01, MK2 anim review C1-08): the first
@@ -186,13 +186,16 @@ function DecomposingCheckForUnderstanding({ onComplete }: { onComplete?: () => v
  * Watch it happen (Mr. Lee 2026-12-02, the approved MK2 mockup): dots on two
  * sides of a line; one dot at a time hops across and changes color, the
  * sentence "8 = 6 + 2" updates and the ways found so far are listed. 8 stops
- * at 5 and 3 and 4 runs to 1 and 3. Not the Check's numbers (7 is 4 and 3,
+ * at 6 and 2 (moves={2}) and 4 runs to 1 and 3, then says what is new about
+ * the 4: "1 and 3 is 3 and 1, turned around." (retrofit review C1-07/C1-08). Not the Check's numbers (7 is 4 and 3,
  * 6 is 3 and 3, 5 is 3 and 2, 7 is 5 and 2, 8 is 4 and 4).
  */
 function WatchCarousel() {
   return (
     <ExploreCarousel
       label="Watch"
+      // Side by side (Mr. Lee 2026-12-02): 8 beside 4.
+      layout="pair"
       examples={[
         {
           id: "eight",
@@ -206,8 +209,20 @@ function WatchCarousel() {
         {
           id: "four",
           label: "4",
-          say: P("4 is 3 and 1. 4 is 2 and 2. 4 is 1 and 3. Many ways make 4!", 3, 1),
-          render: (p) => <MoveDotPlayer total={4} moves={2} {...p} />,
+          // What is new about the 4 (C1-07): the last way is the first one turned around.
+          say: P("4 is 3 and 1. 4 is 2 and 2. 4 is 1 and 3. 1 and 3 is 3 and 1, turned around.", 3, 1),
+          render: (p) => (
+            <MoveDotPlayer
+              total={4}
+              moves={2}
+              closing={
+                <>
+                  <Toned tone="b">1</Toned> and <Toned tone="a">3</Toned> is <Toned tone="a">3</Toned> and <Toned tone="b">1</Toned>, turned around.
+                </>
+              }
+              {...p}
+            />
+          ),
         },
       ]}
     />

@@ -249,15 +249,18 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           (the Explore's own numbers, not the CFU's 36, 17, 10, 60, 43). */}
       <ExploreCarousel
         label="Build a number"
+        // Side by side (Mr. Lee 2026-12-02): 24 beside 70 (0 ones); 14 (a teen: 1 ten) a tab.
+        layout="pair"
+        pairLabel="24 and 70"
         examples={[
           { id: "24", label: "24", spot: "u2-build", say: pvTO("24 is 2 tens and 4 ones. 24 = 20 + 4.", 2, 4), render: (p) => <BuildPlayer tens={2} ones={4} {...p} /> },
-          { id: "14", label: "14", say: pvTO("14 is 1 ten and 4 ones. 14 = 10 + 4.", 1, 4), render: (p) => <BuildPlayer tens={1} ones={4} {...p} /> },
           { id: "70", label: "70", spot: "u2-zero", say: (
               // C3-06: the whole 70 violet like the equation; the tens value 70 blue, 0 ones orange.
               <>
                 {pv("70 is 7 tens and 0 ones.")} {eq([[70, "c"], "=", [70, "a"], "+", [0, "b"], "."])}
               </>
             ), render: (p) => <BuildPlayer tens={7} ones={0} {...p} /> },
+          { id: "14", label: "14", say: pvTO("14 is 1 ten and 4 ones. 14 = 10 + 4.", 1, 4), render: (p) => <BuildPlayer tens={1} ones={4} {...p} /> },
         ]}
       />
       <MakeATen />

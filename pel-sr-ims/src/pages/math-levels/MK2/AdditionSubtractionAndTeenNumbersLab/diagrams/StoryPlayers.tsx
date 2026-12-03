@@ -3,6 +3,7 @@ import { countStepMs } from "../../../shared/anim/countPace";
 import { Equation, TONE, ensureStyle } from "../../../shared/anim/Equation";
 import { list, nums, useSteps } from "../../../shared/anim/timing";
 import { StepSay } from "../../../shared/anim/voice";
+import { FitWidth } from "../../../shared/anim/FitWidth";
 import { palette } from "../../../shared/lib/palette";
 import { Toned } from "../../../shared/components/colorWords";
 
@@ -177,7 +178,7 @@ export function JoinStoryPlayer({
       <div style={{ minHeight: 56 }}>
         {showEq && !before && <Equation terms={[{ n: a, tone: "a" }, "+", { n: b, tone: "b" }, "=", { n: total, tone: "c", unknown: !s.found, found: s.found }]} />}
       </div>
-      <div style={{ overflowX: "auto" }}>
+      <FitWidth width={stageW} height={150}>
         <div role="img" aria-label={`${a} blue ${dots(a)} and ${b} orange ${dots(b)}`} style={{ position: "relative", width: stageW, height: 150 }}>
           {kind === "story" && (
             <span style={{ position: "absolute", left: outsideX - 6, top: 0, fontSize: 13, fontWeight: 700, color: palette.muted }} aria-hidden="true">
@@ -202,7 +203,7 @@ export function JoinStoryPlayer({
             return <Dot key={`b${j}`} x={x} y={y} tone="b" label={!before && j < s.counted ? a + j + 1 : undefined} style={{ opacity: shown ? 1 : 0 }} />;
           })}
         </div>
-      </div>
+      </FitWidth>
       <StepSay style={{ marginTop: 6 }} speak={before ? undefined : s.speak}>
         {before ? steps[0].say : s.say}
       </StepSay>
@@ -231,7 +232,7 @@ const isWay = (total: number, left: number): ReactNode => (
   </>
 );
 
-function moveSteps(total: number, moves: number): MoveStep[] {
+function moveSteps(total: number, moves: number, closing?: ReactNode): MoveStep[] {
   let left = total - 1;
   const out: MoveStep[] = [{ left, lift: false, way: true, say: isWay(total, left), wait: beat(1.8) }];
   for (let m = 0; m < moves && left > 1; m++) {
@@ -239,14 +240,27 @@ function moveSteps(total: number, moves: number): MoveStep[] {
     left -= 1;
     out.push({ left, lift: false, way: true, say: isWay(total, left), wait: beat(1.8) });
   }
-  out.push({ left, lift: false, way: false, say: <>Many ways make {C(total)}!</>, wait: beat(2.2) });
+  out.push({ left, lift: false, way: false, say: closing ?? <>Many ways make {C(total)}!</>, wait: beat(2.2) });
   return out;
 }
 
 /** Breaking a number apart: one dot at a time hops across the line (MK2 Unit 3). */
-export function MoveDotPlayer({ total, moves, playing, keepEnd, onFinished, startAt }: StoryPlayProps & { total: number; moves: number }) {
+export function MoveDotPlayer({
+  total,
+  moves,
+  closing,
+  playing,
+  keepEnd,
+  onFinished,
+  startAt,
+}: StoryPlayProps & {
+  total: number;
+  moves: number;
+  /** Optional last caption saying what is new about this example (retrofit review C1-07). */
+  closing?: ReactNode;
+}) {
   ensureStyle();
-  const steps = moveSteps(total, moves);
+  const steps = moveSteps(total, moves, closing);
   const i = useSteps({ count: steps.length, waitOf: (k) => steps[k].wait, playing, onFinished, keepEnd, reduceJump: true, startAt });
   const before = i < 0;
   const s = steps[Math.max(0, i)];
@@ -271,7 +285,7 @@ export function MoveDotPlayer({ total, moves, playing, keepEnd, onFinished, star
     <div data-tts-skip>
       <Motion />
       <Equation terms={[{ n: total, tone: "c" }, "=", { n: left, tone: "a" }, "+", { n: right, tone: "b" }]} />
-      <div style={{ overflowX: "auto" }}>
+      <FitWidth width={stageW} height={120}>
         <div role="img" aria-label={`${total} is ${left} and ${right}`} style={{ position: "relative", width: stageW, height: 120 }}>
           <div style={{ position: "absolute", left: 0, top: 24, width: trayW, height: 70, border: "2px dashed #cbbfae", borderRadius: 14, boxSizing: "border-box" }} />
           <div style={{ position: "absolute", left: rightX0, top: 24, width: trayW, height: 70, border: "2px dashed #cbbfae", borderRadius: 14, boxSizing: "border-box" }} />
@@ -285,7 +299,7 @@ export function MoveDotPlayer({ total, moves, playing, keepEnd, onFinished, star
             return <Dot key={j} x={x} y={41} tone={onLeft ? "a" : "b"} style={lifted ? { transform: "translateY(-14px)" } : undefined} />;
           })}
         </div>
-      </div>
+      </FitWidth>
       <StepSay style={{ marginTop: 6 }}>{before ? steps[0].say : s.say}</StepSay>
       <p style={{ margin: 0, minHeight: 22, fontSize: 15, color: palette.muted }} aria-hidden="true">
         Ways so far: {ways.join(" · ")}
@@ -377,7 +391,7 @@ export function CompareStepPlayer({ nameA, countA, nameB, countB, playing, keepE
   return (
     <div data-tts-skip>
       <Motion />
-      <div style={{ overflowX: "auto" }}>
+      <FitWidth width={stageW} height={110}>
         <div role="img" aria-label={`${nameA} has ${countA}. ${nameB} has ${countB}.`} style={{ position: "relative", width: stageW, height: 110 }}>
           <span style={{ position: "absolute", left: 0, top: 16, fontWeight: 800, color: TONE.a }} aria-hidden="true">
             {nameA}
@@ -404,7 +418,7 @@ export function CompareStepPlayer({ nameA, countA, nameB, countB, playing, keepE
             />
           )}
         </div>
-      </div>
+      </FitWidth>
       {/* The pair counts are spoken as just the new number (E1-01: not "Line them up. 1."). */}
       <StepSay style={{ marginTop: 8 }} speak={!before && i >= 1 && !done ? `${matched}.` : counting && !last ? (extrasCounted === 1 ? "Count the extras. 1." : `${extrasCounted}.`) : undefined}>
         {say}

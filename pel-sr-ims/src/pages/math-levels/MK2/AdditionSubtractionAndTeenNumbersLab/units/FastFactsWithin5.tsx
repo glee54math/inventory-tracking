@@ -178,6 +178,8 @@ function WatchCarousel() {
   return (
     <ExploreCarousel
       label="Watch"
+      // Side by side (Mr. Lee 2026-12-02): add beside take away.
+      layout="pair"
       examples={[
         {
           id: "add",

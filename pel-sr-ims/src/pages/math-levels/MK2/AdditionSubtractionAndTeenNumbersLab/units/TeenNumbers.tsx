@@ -147,10 +147,11 @@ function WatchCarousel() {
   return (
     <ExploreCarousel
       label="Make"
+      // Side by side (Mr. Lee 2026-12-02): 17 beside 11 (just 1 one). 15 dropped: a repeat.
+      layout="pair"
       examples={[
         { id: "17", label: "17", spot: "u6-count", lookFrom: TEEN_FULL_STEP, say: teenWords("One ten and 7 ones make 17. 10 + 7 = 17."), render: (p) => <TeenBuildPlayer ones={7} {...p} /> },
         { id: "11", label: "11", say: teenWords("One ten and 1 one make 11. 10 + 1 = 11."), render: (p) => <TeenBuildPlayer ones={1} {...p} /> },
-        { id: "15", label: "15", say: teenWords("One ten and 5 ones make 15. 10 + 5 = 15."), render: (p) => <TeenBuildPlayer ones={5} {...p} /> },
       ]}
     />
   );

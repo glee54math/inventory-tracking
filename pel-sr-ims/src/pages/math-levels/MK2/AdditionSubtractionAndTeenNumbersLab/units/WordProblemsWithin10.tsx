@@ -220,12 +220,18 @@ type Scenario = "addTo" | "takeFrom" | "together" | "missingPart" | "compare";
  * and 3 orange together; start at 6, count on: Mr. Lee 2026-12-02, anim2
  * C1-01) and who has more (Ben's row starts spread out and lines up, the rows
  * pair up, the extras are ringed and counted: "Zoe has 3 more."). Not the
- * Check's answers (5, 4, 7, Mia 2, Ana 6).
+ * Check's answers (5, 4, 7, Mia 2), except "Some go" ends "6 are left", Ana's
+ * twin answer (6). That is fine: Ana's "Look here" opens the "Who has more?"
+ * tab, so the pair isn't on screen then (retrofit review C1-08).
  */
 function WatchCarousel() {
   return (
     <ExploreCarousel
       label="Watch"
+      // Side by side (Mr. Lee 2026-12-02): More come beside Some go (add to vs take from);
+      // Two colors and Who has more? stay tabs (different ideas).
+      layout="pair"
+      pairLabel="More come and Some go"
       examples={[
         {
           id: "addto",

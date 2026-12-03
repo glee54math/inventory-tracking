@@ -153,6 +153,10 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           53 and 53 shows "=". */}
       <ExploreCarousel
         label="Compare"
+        // Side by side (Mr. Lee 2026-12-02): tens decide (36, 63) beside ones decide (45, 42);
+        // the same (53, 53) a tab.
+        layout="pair"
+        pairLabel="Tens, then ones"
         examples={[
           { id: "36-63", label: "36 and 63", spot: "u3-tens", say: pvAB("Look at the tens. 63 has more tens. 36 < 63.", 36, 63), render: (p) => <ComparePlayer a={36} b={63} {...p} /> },
           { id: "45-42", label: "45 and 42", spot: "u3-ones", say: pvAB("Same tens. Look at the ones. 45 has more ones. 45 > 42.", 45, 42), render: (p) => <ComparePlayer a={45} b={42} {...p} /> },

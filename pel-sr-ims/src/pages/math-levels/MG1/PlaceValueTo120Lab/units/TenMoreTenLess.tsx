@@ -322,6 +322,9 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           "Add tens" (anim review C1-02): two rows, one stick at a time. */}
       <ExploreCarousel
         label="Watch"
+        // Side by side (Mr. Lee 2026-12-02): 10 more beside 10 less; add / take away tens tabs.
+        layout="pair"
+        pairLabel="10 more and 10 less"
         examples={[
           {
             id: "more",
