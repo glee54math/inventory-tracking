@@ -1,172 +1,143 @@
-import { EqualGroups } from "../diagrams";
-import { randInt } from "../../../shared/lib/math";
-import { choice, type TestQuestion } from "../../../shared/engine/types";
+import { FramePlayer, countersFrame, twoRowsFrame } from "../diagrams/Frames";
+import { pick, randInt, shuffle } from "../../../shared/lib/math";
+import { choice, numberBlank, sentence, type SentenceStep, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 
-// ---------- end-of-unit test: Even Numbers as Equal Addends ----------
-// 10 questions from 10 generators. Self-contained (no import from
-// EvenNumbersAsEqualAddends.tsx, and that file never imports back from
-// here) — same convention as every other *Test.tsx in this app.
+// ---------- end-of-unit test: Equal Addends (2.OA.3) ----------
+// Rebuilt 2026-12-03 (round-0 build). 10 generators. Self-contained: no
+// import from EvenNumbersAsEqualAddends.tsx (and none back). Plain words, grey
+// counters (no colors), and no picture shows the two equal parts.
 
-/** Small even number, find half. */
-export const smallHalfNumberQuestion = (): TestQuestion[] => {
-  const n = randInt(1, 5) * 2; // 2..10
-  const half = n / 2;
+const evens = (a: number, b: number) => Array.from({ length: (b - a) / 2 + 1 }, (_, k) => a + 2 * k);
+
+/** n = ☐ + ☐ with equal addends. Named mistake: two parts that add to n but are not the same. */
+function equalStep(n: number, prompt: string): SentenceStep {
+  const h = n / 2;
+  return {
+    ...sentence({ prompt, hint: "Split each pair.", explain: `${n} = ${h} + ${h}.` }, `${n} = `, numberBlank(h), " + ", numberBlank(h), ""),
+    diagnose: (v: string[]) => {
+      const [a, b] = v.map(Number);
+      return a + b === n && a !== b ? `That makes ${n}. But the parts are not the same.` : null;
+    },
+  };
+}
+
+/** Small even number as equal addends. Pool 4, 6, 8. */
+export const smallEqualAddendsQuestion = (): TestQuestion[] => {
+  const n = pick([4, 6, 8]);
+  return [{ visual: null, difficulty: "easy", step: equalStep(n, `Write ${n} as equal addends.`) }];
+};
+
+/** Larger even number as equal addends. Pool 12, 16, 20. */
+export const largerEqualAddendsQuestion = (): TestQuestion[] => {
+  const n = pick([12, 16, 20]);
+  return [{ visual: null, difficulty: "medium", step: equalStep(n, `Write ${n} as equal addends.`) }];
+};
+
+/** Counters to work from (not paired). Pool 10, 14, 18. */
+export const pictureEqualAddendsQuestion = (): TestQuestion[] => {
+  const n = pick([10, 14, 18]);
   return [
     {
-      visual: <EqualGroups groupA={half} groupB={half} sameColor />,
-      difficulty: "easy",
-      step: { kind: "number", prompt: `What is half of ${n}?`, hint: "Split it into two equal groups.", explain: `Half of ${n} is ${half}.`, answer: half },
+      visual: <FramePlayer frames={countersFrame(n, randInt(1, 100000), "scatter", "g")} run="end" label={`${n} counters`} noSay />,
+      difficulty: "medium",
+      step: equalStep(n, `Here are ${n} counters. Write ${n} as equal addends.`),
     },
   ];
 };
 
-/** Small even number, write the full equal-addends equation. */
-export const smallEqualAddendsRatioQuestion = (): TestQuestion[] => {
-  const n = randInt(1, 5) * 2;
-  const half = n / 2;
+/** "Lee wrote n = a + b." Equal addends? Right 1 time in 3. Distractor: "Yes" when the parts only add up (any two addends count). Pool 6–12. */
+function leeChoice(pool: number[]): TestQuestion[] {
+  const n = pick(pool);
+  const h = n / 2;
+  const right = Math.random() < 1 / 3;
+  const m = right ? 0 : pick(h >= 3 ? [1, 2] : [1]);
+  const [a, b] = Math.random() < 0.5 ? [h - m, h + m] : [h + m, h - m];
   return [
     {
       visual: null,
-      difficulty: "easy",
-      step: { kind: "ratio", prompt: `Write ${n} as two equal addends.`, hint: "Both boxes need the same number.", explain: `${n} = ${half} + ${half}.`, answer: [half, half], labels: ["first addend", "second addend"], tones: "none", frame: [`${n} = `, "+", ""] },
+      difficulty: "medium",
+      step: choice({ prompt: `Lee wrote ${n} = ${a} + ${b}. Are ${a} and ${b} equal addends?`, hint: "Are the parts the same?", explain: right ? "Yes. The parts are the same." : "No. The parts are not the same." }, right ? "Yes" : "No", [right ? "No" : "Yes"]),
     },
   ];
-};
-
-/** Larger even number, find half — hard edge of the bucket (20). */
-export const largerHalfNumberQuestion = (): TestQuestion[] => {
-  const n = randInt(6, 10) * 2; // 12..20
-  const half = n / 2;
+}
+export const leeChoiceSmallQuestion = (): TestQuestion[] => leeChoice([6, 8, 10, 12]);
+/** Same skill, second pool (14–20), with the two rows to look at (grey). */
+export const leeChoiceLargerQuestion = (): TestQuestion[] => {
+  const n = pick([14, 16, 18, 20]);
+  const h = n / 2;
+  const right = Math.random() < 1 / 3;
+  const m = right ? 0 : pick([1, 2]);
+  const a = h - m;
+  const b = h + m;
   return [
     {
-      visual: <EqualGroups groupA={half} groupB={half} sameColor />,
+      visual: <FramePlayer frames={twoRowsFrame(a, b, { grey: true })} run="end" label={`${a} counters on top, ${b} below`} noSay />,
       difficulty: "medium",
-      step: { kind: "number", prompt: `What is half of ${n}?`, hint: "Split it into two equal groups.", explain: `Half of ${n} is ${half}.`, answer: half },
+      step: choice({ prompt: `Lee wrote ${n} = ${a} + ${b}. Are ${a} and ${b} equal addends?`, hint: "Are the rows the same?", explain: right ? "Yes. The parts are the same." : "No. The parts are not the same." }, right ? "Yes" : "No", [right ? "No" : "Yes"]),
     },
   ];
 };
 
-/** Larger even number, write the full equal-addends equation. */
-export const largerEqualAddendsRatioQuestion = (): TestQuestion[] => {
-  const n = randInt(6, 10) * 2;
-  const half = n / 2;
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: { kind: "ratio", prompt: `Write ${n} as two equal addends.`, hint: `Half of ${n} is ${half}.`, explain: `${n} = ${half} + ${half}.`, answer: [half, half], labels: ["first addend", "second addend"], tones: "none", frame: [`${n} = `, "+", ""] },
-    },
-  ];
+/** Fix it: n = a + b is not equal addends; write the equal ones. Pool 10, 12, 16. */
+export const fixItQuestion = (): TestQuestion[] => {
+  const n = pick([10, 12, 16]);
+  const h = n / 2;
+  return [{ visual: null, difficulty: "hard", step: equalStep(n, `Lee wrote ${n} = ${h - 1} + ${h + 1}. ${h - 1} and ${h + 1} are not the same. Fix it.`) }];
 };
 
-/** Invalid equal-addends trap: sums correctly but addends differ. */
-export const invalidEqualAddendsChoiceQuestion = (): TestQuestion[] => {
-  const n = randInt(3, 10) * 2; // 6..20
-  let a = randInt(1, n - 1);
-  while (a === n - a) a = randInt(1, n - 1);
-  const b = n - a;
-  return [
-    {
-      visual: <EqualGroups groupA={a} groupB={b} sameColor={false} />,
-      difficulty: "medium",
-      step: choice(
-        { prompt: `Is ${n} = ${a} + ${b} an example of equal addends?`, hint: `Check whether ${a} and ${b} are the SAME number.`, explain: `${a} ≠ ${b} — this sums correctly but isn't equal addends.` },
-        "No",
-        ["Yes"] // misconception: any addends that sum to the target count as "equal addends"
-      ),
-    },
-  ];
-};
-
-/** Invalid equal-addends trap, fix it: write the real equal-addends form. */
-export const invalidEqualAddendsFixQuestion = (): TestQuestion[] => {
-  const n = randInt(3, 10) * 2;
-  const half = n / 2;
+/** Can n split into equal addends? Odd half the time (the trap: forcing an odd number into two same parts). Pool 5–11. */
+function canSplit(lo: number, hi: number): TestQuestion[] {
+  const n = randInt(lo, hi);
+  const odd = n % 2 === 1;
   return [
     {
       visual: null,
       difficulty: "hard",
-      step: { kind: "ratio", prompt: `Someone wrote an incorrect equal-addends equation for ${n}. Write the CORRECT one.`, hint: `Half of ${n} is ${half}.`, explain: `${n} = ${half} + ${half}.`, answer: [half, half], labels: ["first addend", "second addend"], tones: "none", frame: [`${n} = `, "+", ""] },
+      step: choice({ prompt: `Can ${n} split into equal addends?`, hint: "Pair them up. Is one left over?", explain: odd ? `No. ${n} is odd.` : `Yes. ${n} = ${n / 2} + ${n / 2}.` }, odd ? "No" : "Yes", [odd ? "Yes" : "No"]),
     },
   ];
-};
+}
+export const canSplitSmallQuestion = (): TestQuestion[] => canSplit(5, 11);
+export const canSplitLargerQuestion = (): TestQuestion[] => canSplit(13, 19);
 
-/** Odd number trap: cannot be split into two equal whole-number addends. */
-export const oddNumberImpossibleChoiceQuestion = (): TestQuestion[] => {
-  const m = randInt(1, 9) * 2 + 1; // 3..19
-  const lo = Math.floor(m / 2);
-  const hi = Math.ceil(m / 2);
+/** Which number splits into equal addends? One even, two odd. Distractors: odd numbers (thinks any number splits into two same parts). */
+export const whichNumberQuestion = (): TestQuestion[] => {
+  const e = pick(evens(8, 18));
+  const odds = shuffle([e - 3, e - 1, e + 1, e + 3]).slice(0, 2);
   return [
     {
-      visual: <EqualGroups groupA={lo} groupB={hi} sameColor={false} />,
+      visual: null,
       difficulty: "medium",
-      step: choice(
-        { prompt: `Can ${m} be split into two EQUAL whole-number addends?`, hint: `${m} is odd — try splitting it in half.`, explain: `${m} only splits into ${lo} + ${hi}, which aren't equal.` },
-        "No",
-        ["Yes"]
-      ),
+      step: choice({ prompt: "Which number splits into equal addends?", hint: "Which one is even?", explain: `${e} = ${e / 2} + ${e / 2}.` }, String(e), odds.map(String)),
     },
   ];
 };
 
-/** Odd number trap, name the closest (unequal) split. */
-export const oddNumberClosestSplitQuestion = (): TestQuestion[] => {
-  const m = randInt(1, 9) * 2 + 1;
-  const lo = Math.floor(m / 2);
-  const hi = Math.ceil(m / 2);
+/** An odd number of counters to pair (grey, not paired): how many pairs. Pool 7, 9, 13, 15. */
+export const oddPairsQuestion = (): TestQuestion[] => {
+  const n = pick([7, 9, 13, 15]);
   return [
     {
-      visual: null,
+      visual: <FramePlayer frames={countersFrame(n, randInt(1, 100000), "scatter", "g")} run="end" label={`${n} counters`} noSay />,
       difficulty: "hard",
-      step: { kind: "number", prompt: `${m} is odd. The closest split is ${lo} + ___. What's the other part?`, hint: `${lo} + ${hi} = ${m}.`, explain: `The closest split is ${lo} + ${hi} — still not equal.`, answer: hi },
-    },
-  ];
-};
-
-/** Generalization / true-false trap: NOT every number splits into two
- *  equal whole-number addends. */
-export const everyNumberTrueFalseQuestion = (): TestQuestion[] => {
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: choice(
-        { prompt: "True or false: every whole number can be written as two equal whole-number addends.", hint: "Try it with an odd number like 9.", explain: "False — odd numbers always leave one left over, no matter how you split them." },
-        "False",
-        ["True"] // misconception: assuming equal-addends always works
-      ),
-    },
-  ];
-};
-
-/** Vocabulary trap: what equal addends actually requires. */
-export const whatAreEqualAddendsChoiceQuestion = (): TestQuestion[] => {
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: choice(
-        { prompt: "What makes two addends \"equal addends\" for a number?", hint: "It's not just about summing to the right total.", explain: "Equal addends must be the SAME number as each other AND add up to the target." },
-        "They are the exact SAME number as each other, AND together they add up to the target",
-        ["They add up to the number — any two addends that work"] // misconception: sum alone is enough
-      ),
+      step: { kind: "number", prompt: `Here are ${n} counters. Pair them up. How many pairs can you make?`, hint: "Make pairs of 2.", explain: `${Math.floor(n / 2)} pairs. 1 is left over.`, answer: Math.floor(n / 2) },
     },
   ];
 };
 
 export const evenNumbersAsEqualAddendsTest: Unit["test"] = {
   questions: [
-    smallHalfNumberQuestion,
-    smallEqualAddendsRatioQuestion,
-    largerHalfNumberQuestion,
-    largerEqualAddendsRatioQuestion,
-    invalidEqualAddendsChoiceQuestion,
-    invalidEqualAddendsFixQuestion,
-    oddNumberImpossibleChoiceQuestion,
-    oddNumberClosestSplitQuestion,
-    everyNumberTrueFalseQuestion,
-    whatAreEqualAddendsChoiceQuestion,
+    smallEqualAddendsQuestion,
+    largerEqualAddendsQuestion,
+    pictureEqualAddendsQuestion,
+    leeChoiceSmallQuestion,
+    leeChoiceLargerQuestion,
+    fixItQuestion,
+    canSplitSmallQuestion,
+    canSplitLargerQuestion,
+    whichNumberQuestion,
+    oddPairsQuestion,
   ],
   passScore: 9,
 };

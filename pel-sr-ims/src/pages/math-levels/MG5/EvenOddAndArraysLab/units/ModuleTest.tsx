@@ -1,18 +1,17 @@
 import { moduleStars } from "../../../shared/engine/moduleStars";
 import type { Unit } from "../../../shared/units/types";
-import { smallEvenCountQuestion, smallOddClassifyQuestion, largerEvenClassifyQuestion, scatteredClassifyQuestion, arrangementTrueFalseQuestion } from "./DeterminingOddAndEvenTest";
-import { smallEqualAddendsRatioQuestion, largerEqualAddendsRatioQuestion, invalidEqualAddendsChoiceQuestion, oddNumberImpossibleChoiceQuestion, everyNumberTrueFalseQuestion } from "./EvenNumbersAsEqualAddendsTest";
-import { smallArrayTotalQuestion, largerArrayTotalQuestion, rowsTotalQuestion, orientationSwapTotalQuestion, rowsColsSameTotalTrueFalseQuestion } from "./RectangularArraysFindingTotalTest";
-import { rowGroupCountAndTotalQuestion, colGroupTotalQuestion, reverseTotalQuestion, whichEquationIsRowsChoiceQuestion, bothEquationsSameArrayTrueFalseQuestion } from "./ArraysAsEqualAddendEquationsTest";
+import { smallPairsQuestion, smallClassifyQuestion, largerClassifyQuestion, scatteredClassifyQuestion, mixedUpQuestion } from "./DeterminingOddAndEvenTest";
+import { smallEqualAddendsQuestion, largerEqualAddendsQuestion, leeChoiceSmallQuestion, fixItQuestion, canSplitLargerQuestion } from "./EvenNumbersAsEqualAddendsTest";
+import { smallArrayTotalQuestion, largerArrayTotalQuestion, rowsCountQuestion, sameTotalQuestion } from "./RectangularArraysFindingTotalTest";
+import { rowsEquationQuestion, columnsEquationQuestion, reverseArrayQuestion, leeRightQuestion, totalFromEquationQuestion } from "./ArraysAsEqualAddendEquationsTest";
 
 // ---------- cumulative end-of-module test: Even/Odd & Arrays ----------
-// 20 questions, 5 drawn from each of the 4 units' own *Test.tsx question
-// banks — same reuse pattern as every other lab's own units/ModuleTest.tsx
-// (MG2 Addition & Subtraction Within 20, MK1 Counting and Cardinality, etc.).
+// Rebuilt 2026-12-03 (round-0 build). 20 questions, 5 drawn from each of the
+// 4 units' own *Test.tsx banks (one per skill family: pairs/classify/mix,
+// write/check/fix equal addends and the odd trap, array totals incl. the
+// turned array, row/column equations incl. the flip).
 
-// Hand-maintained rather than computed from the array below (same reasoning
-// as every other lab's own MODULE_TEST_TOTAL) — keep in sync with
-// `questions.length`.
+// Hand-maintained: keep in sync with `questions.length`.
 export const MODULE_TEST_TOTAL = 20;
 
 /** 0–5 stars. The rule for every lab is in shared/engine/moduleStars.ts. */
@@ -20,30 +19,30 @@ export const moduleTestStars = (score: number): number => moduleStars(score, MOD
 
 export const moduleTest: NonNullable<Unit["test"]> = {
   questions: [
-    // Determining Odd and Even
-    smallEvenCountQuestion,
-    smallOddClassifyQuestion,
-    largerEvenClassifyQuestion,
+    // Odd or Even
+    smallPairsQuestion,
+    smallClassifyQuestion,
+    largerClassifyQuestion,
     scatteredClassifyQuestion,
-    arrangementTrueFalseQuestion,
-    // Even Numbers as Equal Addends
-    smallEqualAddendsRatioQuestion,
-    largerEqualAddendsRatioQuestion,
-    invalidEqualAddendsChoiceQuestion,
-    oddNumberImpossibleChoiceQuestion,
-    everyNumberTrueFalseQuestion,
-    // Rectangular Arrays — Finding the Total
+    mixedUpQuestion,
+    // Equal Addends
+    smallEqualAddendsQuestion,
+    largerEqualAddendsQuestion,
+    leeChoiceSmallQuestion,
+    fixItQuestion,
+    canSplitLargerQuestion,
+    // Arrays: How Many in All?
     smallArrayTotalQuestion,
     largerArrayTotalQuestion,
-    rowsTotalQuestion,
-    orientationSwapTotalQuestion,
-    rowsColsSameTotalTrueFalseQuestion,
-    // Arrays as Equal-Addend Equations
-    rowGroupCountAndTotalQuestion,
-    colGroupTotalQuestion,
-    reverseTotalQuestion,
-    whichEquationIsRowsChoiceQuestion,
-    bothEquationsSameArrayTrueFalseQuestion,
+    rowsCountQuestion,
+    // 2 questions (round 1, C1-06): same total? look the same? (turnedTotal dropped to keep 5 per unit)
+    sameTotalQuestion,
+    // Arrays and Equations
+    rowsEquationQuestion,
+    columnsEquationQuestion,
+    reverseArrayQuestion,
+    leeRightQuestion,
+    totalFromEquationQuestion,
   ],
   // Passes at 5 stars.
   passScore: 19,

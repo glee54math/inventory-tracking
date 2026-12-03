@@ -1,181 +1,140 @@
-import { ArrayGrid } from "../diagrams";
-import { randInt } from "../../../shared/lib/math";
-import { choice, type TestQuestion } from "../../../shared/engine/types";
+import type { ReactNode } from "react";
+import { ARRAY_H, FramePlayer, MiniArray, arrayFrame } from "../diagrams/Frames";
+import { randInt, shuffle } from "../../../shared/lib/math";
+import { choice, numberBlank, pictureChoice, sentence, type SentenceStep, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 
-// ---------- end-of-unit test: Arrays as Equal-Addend Equations ----------
-// 10 questions from 10 generators. Self-contained (no import from
-// ArraysAsEqualAddendEquations.tsx, and that file never imports back from
-// here) — same convention as every other *Test.tsx in this app.
+// ---------- end-of-unit test: Arrays and Equations (2.OA.4) ----------
+// Rebuilt 2026-12-03 (round-0 build). 10 generators. Self-contained: no
+// import from ArraysAsEqualAddendEquations.tsx (and none back). Plain grey
+// arrays: no rows lit, no colored words, no number sentence drawn on the
+// picture. Unit 3's Test asks for totals; this Test asks for EQUATIONS.
 
-/** rows !== cols always, so addend-size and addend-count stay genuinely
- *  distinguishable numbers — same reasoning as the unit file's own helper
- *  (duplicated here rather than imported, per this app's *Test.tsx
- *  convention of never importing from the unit file). */
-function randomNonSquareArray(): [number, number] {
-  const rows = randInt(2, 5);
-  let cols = randInt(2, 5);
-  while (cols === rows) cols = randInt(2, 5);
-  return [rows, cols];
+const array = (rows: number, cols: number) => <FramePlayer frames={arrayFrame(rows, cols)} run="end" height={ARRAY_H} label="an array of squares" noSay />;
+const plus = (each: number, n: number) => Array(n).fill(each).join(" + ");
+const distinctPair = (): [number, number] => {
+  const r = randInt(2, 5);
+  let c = randInt(2, 5);
+  while (c === r) c = randInt(2, 5);
+  return [r, c];
+};
+
+/** "☐ + ☐ + … = ☐". Named mistake: the number of rows (or columns) used as the addend. */
+function eqStep(each: number, n: number, prompt: string, hint: string): SentenceStep {
+  const total = each * n;
+  const after = (k: number) => (k < n - 1 ? " + " : " = ");
+  const s = sentence({ prompt, hint, explain: `${plus(each, n)} = ${total}.` }, "", numberBlank(each), after(0), numberBlank(each), after(1));
+  s.more = [...Array.from({ length: n - 2 }, (_, j) => ({ blank: numberBlank(each), after: after(j + 2) })), { blank: numberBlank(total), after: "" }];
+  s.diagnose = (v: string[]) => (v.slice(0, n).every((x) => Number(x) === n) && n !== each ? "Each addend is how many are in one row or column." : null);
+  return s;
 }
 
-/** Add by rows: name the group size. */
-export const rowGroupSizeQuestion = (): TestQuestion[] => {
-  const [rows, cols] = randomNonSquareArray();
-  return [
-    {
-      visual: <ArrayGrid rows={rows} cols={cols} tone="a" groupBy="row" />,
-      difficulty: "easy",
-      step: { kind: "number", prompt: "Adding by rows, what number do you add over and over (the size of ONE row)?", hint: "Each row has the same number of objects.", explain: `Each row has ${cols}.`, answer: cols },
-    },
-  ];
+/** Add the rows: write the equation. */
+export const rowsEquationQuestion = (): TestQuestion[] => {
+  const [r, c] = distinctPair();
+  return [{ visual: array(r, c), difficulty: "medium", step: eqStep(c, r, "Add the rows. Write the equation.", "One addend for each row.") }];
 };
 
-/** Add by rows: name the group count, then the total. */
-export const rowGroupCountAndTotalQuestion = (): TestQuestion[] => {
-  const [rows, cols] = randomNonSquareArray();
-  const total = rows * cols;
-  return [
-    {
-      visual: <ArrayGrid rows={rows} cols={cols} tone="a" groupBy="row" />,
-      difficulty: "medium",
-      step: { kind: "number", prompt: `Each row has ${cols}. How many times do you add ${cols} (how many rows)? Give the TOTAL after adding that many times.`, hint: `Add ${cols} a total of ${rows} times.`, explain: `${Array(rows).fill(cols).join(" + ")} = ${total}.`, answer: total },
-    },
-  ];
+/** Add the columns: write the equation. */
+export const columnsEquationQuestion = (): TestQuestion[] => {
+  const [r, c] = distinctPair();
+  return [{ visual: array(r, c), difficulty: "hard", step: eqStep(r, c, "Add the columns. Write the equation.", "One addend for each column.") }];
 };
 
-/** Add by columns: name the group size. */
-export const colGroupSizeQuestion = (): TestQuestion[] => {
-  const [rows, cols] = randomNonSquareArray();
-  return [
-    {
-      visual: <ArrayGrid rows={rows} cols={cols} tone="b" groupBy="col" />,
-      difficulty: "easy",
-      step: { kind: "number", prompt: "Adding by columns, what number do you add over and over (the size of ONE column)?", hint: "Each column has the same number of objects.", explain: `Each column has ${rows}.`, answer: rows },
-    },
-  ];
+/** Add the rows: what number do you add? (the likely mistake is the number of rows) */
+export const rowAddendQuestion = (): TestQuestion[] => {
+  const [r, c] = distinctPair();
+  return [{ visual: array(r, c), difficulty: "easy", step: { kind: "number", prompt: "Add the rows. What number do you add each time?", hint: "Count one row.", explain: `${c}. Each row has ${c}.`, answer: c } }];
 };
 
-/** Add by columns: total. */
-export const colGroupTotalQuestion = (): TestQuestion[] => {
-  const [rows, cols] = randomNonSquareArray();
-  const total = rows * cols;
-  return [
-    {
-      visual: <ArrayGrid rows={rows} cols={cols} tone="b" groupBy="col" />,
-      difficulty: "medium",
-      step: { kind: "number", prompt: `Each column has ${rows}, and there are ${cols} columns. What's the total?`, hint: `Add ${rows} a total of ${cols} times.`, explain: `${Array(cols).fill(rows).join(" + ")} = ${total}.`, answer: total },
-    },
-  ];
+/** From the equation: how many rows. */
+export const reverseRowsQuestion = (): TestQuestion[] => {
+  const [r, c] = distinctPair();
+  return [{ visual: null, difficulty: "medium", step: { kind: "number", prompt: `Each row has ${c}. The rows make ${plus(c, r)}. How many rows?`, hint: `Count the ${c}s.`, explain: `${r} rows.`, answer: r } }];
 };
 
-/** Reverse direction: given an equation, find the number of groups. */
-export const reverseGroupCountQuestion = (): TestQuestion[] => {
-  const [rows, cols] = randomNonSquareArray();
-  const addend = cols;
-  const count = rows;
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: { kind: "number", prompt: `An array's equation is ${Array(count).fill(addend).join(" + ")}. How many groups of ${addend} are being added?`, hint: "Count the number of terms in the equation.", explain: `There are ${count} groups.`, answer: count },
-    },
-  ];
-};
-
-/** Reverse direction: given an equation, find the total. */
-export const reverseTotalQuestion = (): TestQuestion[] => {
-  const [rows, cols] = randomNonSquareArray();
-  const addend = cols;
-  const count = rows;
-  const total = rows * cols;
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: { kind: "number", prompt: `An array's equation is ${Array(count).fill(addend).join(" + ")}. What's the total?`, hint: `Add ${addend} a total of ${count} times.`, explain: `${Array(count).fill(addend).join(" + ")} = ${total}.`, answer: total },
-    },
-  ];
-};
-
-/** Which equation adds by rows — the addend-size-vs-count flip, head on. */
-export const whichEquationIsRowsChoiceQuestion = (): TestQuestion[] => {
-  const [rows, cols] = randomNonSquareArray();
-  const rowEq = Array(rows).fill(cols).join(" + ");
-  const colEq = Array(cols).fill(rows).join(" + ");
-  return [
-    {
-      visual: <ArrayGrid rows={rows} cols={cols} tone="a" groupBy="row" />,
-      difficulty: "hard",
-      step: choice(
-        { prompt: "Which equation adds this array by ROWS?", hint: `There are ${rows} rows, each of size ${cols}.`, explain: `By rows: ${rowEq}.` },
-        rowEq,
-        [colEq] // misconception: flipping addend size and addend count
-      ),
-    },
-  ];
-};
-
-/** Which equation adds by columns — the complementary flip. */
-export const whichEquationIsColsChoiceQuestion = (): TestQuestion[] => {
-  const [rows, cols] = randomNonSquareArray();
-  const rowEq = Array(rows).fill(cols).join(" + ");
-  const colEq = Array(cols).fill(rows).join(" + ");
-  return [
-    {
-      visual: <ArrayGrid rows={rows} cols={cols} tone="b" groupBy="col" />,
-      difficulty: "hard",
-      step: choice(
-        { prompt: "Which equation adds this array by COLUMNS?", hint: `There are ${cols} columns, each of size ${rows}.`, explain: `By columns: ${colEq}.` },
-        colEq,
-        [rowEq] // misconception: flipping addend size and addend count
-      ),
-    },
-  ];
-};
-
-/** Generalization / true-false trap, exactly as the plan describes. */
-export const bothEquationsSameArrayTrueFalseQuestion = (): TestQuestion[] => {
+/** From the equation: which array (distractors: the flipped array, one row too many or too few). */
+export const reverseArrayQuestion = (): TestQuestion[] => {
+  const [r, c] = distinctPair();
+  const third: [number, number] = r < 5 ? [r + 1, c] : [r - 1, c];
+  const opts = shuffle([
+    { key: "right", r, c },
+    { key: "flip", r: c, c: r },
+    { key: "other", r: third[0], c: third[1] },
+  ]);
+  const shown: [string, ReactNode][] = opts.map((o, k) => {
+    const letter = String.fromCharCode(65 + k);
+    // Spoken / aria label = the letter only (round 1, E1-34); "r rows of c" only in the explain.
+    return [
+      letter,
+      <span key={k} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+        <MiniArray rows={o.r} cols={o.c} label={`Picture ${letter}`} />
+        <b>{letter}</b>
+      </span>,
+    ];
+  });
   return [
     {
       visual: null,
       difficulty: "hard",
-      step: choice(
-        { prompt: "True or false: 3 + 3 + 3 + 3 and 4 + 4 + 4 could BOTH be correct equations for the same array.", hint: "One adds by rows, the other by columns.", explain: "True — a 4-row, 3-column array gives both equations, depending on which way you add it." },
-        "True",
-        ["False"] // misconception: assuming different-looking equations must describe different arrays
-      ),
+      step: pictureChoice({ prompt: `Each row has ${c}. The rows make ${plus(c, r)}. Which array is it?`, hint: "Each addend is one row.", explain: `${r} rows of ${c}.` }, shown, opts.findIndex((o) => o.key === "right")),
     },
   ];
 };
 
-/** Vocabulary trap: what the repeated number vs. the repeat count means. */
-export const repeatedNumberMeaningChoiceQuestion = (): TestQuestion[] => {
+/** "Lee adds the rows. He writes …" Right half the time; wrong = the flip. */
+export const leeRightQuestion = (): TestQuestion[] => {
+  const [r, c] = distinctPair();
+  const right = Math.random() < 0.5;
+  const shown = right ? plus(c, r) : plus(r, r);
   return [
     {
-      visual: null,
+      visual: array(r, c),
       difficulty: "hard",
-      step: choice(
-        { prompt: "In 4 + 4 + 4 + 4 + 4 (five 4's added), what does the number of TERMS (5) tell you?", hint: "The repeated value and how many times it repeats are two different things.", explain: "The number of terms tells you how MANY groups there are — not the size of each group." },
-        "How many groups there are",
-        ["The size of each group"] // misconception: flipping addend size and addend count
-      ),
+      step: choice({ prompt: `Lee adds the rows. He writes ${shown}. Is he right?`, hint: "Count one row. Count the rows.", explain: right ? "Yes." : `No. The rows make ${plus(c, r)}.` }, right ? "Yes" : "No", [right ? "No" : "Yes"]),
     },
   ];
+};
+
+/** From words (no picture): write the equation for the rows. */
+export const wordsEquationQuestion = (): TestQuestion[] => {
+  const [r, c] = distinctPair();
+  return [{ visual: null, difficulty: "hard", step: eqStep(c, r, `An array has ${r} rows. Each row has ${c}. Add the rows. Write the equation.`, "One addend for each row.") }];
+};
+
+/** Total from an equation (no picture). */
+export const totalFromEquationQuestion = (): TestQuestion[] => {
+  const [r, c] = distinctPair();
+  return [{ visual: null, difficulty: "medium", step: { kind: "number", prompt: `The rows of an array make ${plus(c, r)}. How many in all?`, hint: `Skip count by ${c}s.`, explain: `${plus(c, r)} = ${r * c}.`, answer: r * c } }];
+};
+
+/** Add the columns: how many addends (the likely mistake is the number in a column). */
+export const columnsCountQuestion = (): TestQuestion[] => {
+  const [r, c] = distinctPair();
+  return [{ visual: array(r, c), difficulty: "medium", step: { kind: "number", prompt: "Add the columns. How many addends do you write?", hint: "One addend for each column.", explain: `${c}. There are ${c} columns.`, answer: c } }];
+};
+
+/** Which equation adds the rows (distractors: the columns' equation and the flip). */
+export const whichRowsEquationQuestion = (): TestQuestion[] => {
+  const [r, c] = distinctPair();
+  const rowEq = plus(c, r);
+  const colEq = plus(r, c);
+  const flip = plus(r, r) === colEq ? plus(c, c) : plus(r, r);
+  return [{ visual: array(r, c), difficulty: "hard", step: choice({ prompt: "Which equation adds the rows?", hint: "Each addend is one row.", explain: `${rowEq}.` }, rowEq, [colEq, flip]) }];
 };
 
 export const arraysAsEqualAddendEquationsTest: Unit["test"] = {
   questions: [
-    rowGroupSizeQuestion,
-    rowGroupCountAndTotalQuestion,
-    colGroupSizeQuestion,
-    colGroupTotalQuestion,
-    reverseGroupCountQuestion,
-    reverseTotalQuestion,
-    whichEquationIsRowsChoiceQuestion,
-    whichEquationIsColsChoiceQuestion,
-    bothEquationsSameArrayTrueFalseQuestion,
-    repeatedNumberMeaningChoiceQuestion,
+    rowsEquationQuestion,
+    columnsEquationQuestion,
+    rowAddendQuestion,
+    reverseRowsQuestion,
+    reverseArrayQuestion,
+    leeRightQuestion,
+    wordsEquationQuestion,
+    totalFromEquationQuestion,
+    columnsCountQuestion,
+    whichRowsEquationQuestion,
   ],
   passScore: 9,
 };

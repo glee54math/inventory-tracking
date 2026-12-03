@@ -1,148 +1,130 @@
-import { ArrayGrid } from "../diagrams";
-import { randInt, pick } from "../../../shared/lib/math";
+import { ARRAY_H, FramePlayer, TWO_W, arrayFrame, pictureB, twoArraysFrame } from "../diagrams/Frames";
+import { pick, randInt } from "../../../shared/lib/math";
 import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 
-// ---------- end-of-unit test: Rectangular Arrays — Finding the Total ----------
-// 10 questions from 10 generators. Self-contained (no import from
-// RectangularArraysFindingTotal.tsx, and that file never imports back from
-// here) — same convention as every other *Test.tsx in this app.
+// ---------- end-of-unit test: Arrays, How Many in All? (2.OA.4) ----------
+// Rebuilt 2026-12-03 (round-0 build). 10 generators. Self-contained: no
+// import from RectangularArraysFindingTotal.tsx (and none back). Plain grey
+// arrays: no rows lit, no running totals, no colored words. Every answer is a
+// NUMBER (totals); Unit 4's Test asks for equations.
 
-/** Small array, total — the baseline case. */
+const array = (rows: number, cols: number) => <FramePlayer frames={arrayFrame(rows, cols)} run="end" height={ARRAY_H} label={`an array of squares`} noSay />;
+const twoArrays = (r1: number, c1: number, r2: number, c2: number) => <FramePlayer frames={twoArraysFrame(r1, c1, r2, c2)} run="end" width={TWO_W} height={ARRAY_H} label="two arrays, picture A and picture B" noSay />;
+const distinctPair = (): [number, number] => {
+  const r = randInt(2, 5);
+  let c = randInt(2, 5);
+  while (c === r) c = randInt(2, 5);
+  return [r, c];
+};
+
+/** Small array total. Named mistake in Practice: adding rows + columns. [2, 4] in place of [2, 2] (round 1, C1-12). */
 export const smallArrayTotalQuestion = (): TestQuestion[] => {
-  const [rows, cols] = pick([[2, 2], [2, 3], [3, 2]] as const);
-  const total = rows * cols;
-  return [
-    {
-      visual: <ArrayGrid rows={rows} cols={cols} tone="a" groupBy="row" />,
-      difficulty: "easy",
-      step: { kind: "number", prompt: "How many objects are in this array?", hint: `Add ${cols} a total of ${rows} times.`, explain: `${rows} rows of ${cols} = ${total}.`, answer: total },
-    },
-  ];
+  const [r, c] = pick([
+    [2, 4],
+    [2, 3],
+    [3, 2],
+    [3, 3],
+  ]);
+  return [{ visual: array(r, c), difficulty: "easy", step: { kind: "number", prompt: "How many squares in all?", hint: "Add the rows.", explain: `${r * c} in all.`, answer: r * c } }];
 };
 
-/** Small array, add by columns instead. */
-export const smallArrayColumnTotalQuestion = (): TestQuestion[] => {
-  const [rows, cols] = pick([[2, 2], [2, 3], [3, 2]] as const);
-  const total = rows * cols;
-  return [
-    {
-      visual: <ArrayGrid rows={rows} cols={cols} tone="a" groupBy="col" />,
-      difficulty: "easy",
-      step: { kind: "number", prompt: "Add this array by columns. What's the total?", hint: `Add ${rows} a total of ${cols} times.`, explain: `${cols} columns of ${rows} = ${total}.`, answer: total },
-    },
-  ];
-};
-
-/** Larger array, total — hard edge of the bucket (5x5 = 25). */
+/** Larger array total, up to 5 × 5 (a skipped or doubled row is the likely mistake). */
 export const largerArrayTotalQuestion = (): TestQuestion[] => {
-  const [rows, cols] = pick([[4, 5], [5, 4], [5, 5]] as const);
-  const total = rows * cols;
-  return [
-    {
-      visual: <ArrayGrid rows={rows} cols={cols} tone="b" groupBy="row" />,
-      difficulty: "medium",
-      step: { kind: "number", prompt: "How many objects are in this larger array?", hint: "Add row by row, carefully.", explain: `${rows} rows of ${cols} = ${total}.`, answer: total },
-    },
-  ];
+  const [r, c] = pick([
+    [4, 5],
+    [5, 4],
+    [5, 5],
+  ]);
+  return [{ visual: array(r, c), difficulty: "medium", step: { kind: "number", prompt: "How many squares in all?", hint: "Add the rows.", explain: `${r * c} in all.`, answer: r * c } }];
 };
 
-/** Larger array, running partial total (targets double-counting/skipping a row). */
-export const largerArrayPartialTotalQuestion = (): TestQuestion[] => {
-  const [rows, cols] = pick([[4, 5], [5, 5]] as const);
-  const total = rows * cols;
+/** How many rows (rows vs columns: the likely mistake is the number in one row). */
+export const rowsCountQuestion = (): TestQuestion[] => {
+  const [r, c] = distinctPair();
+  return [{ visual: array(r, c), difficulty: "easy", step: { kind: "number", prompt: "How many rows?", hint: "A row goes across.", explain: `${r} rows.`, answer: r } }];
+};
+
+/** How many in each column (the likely mistake is the number in a row). */
+export const eachColumnQuestion = (): TestQuestion[] => {
+  const [r, c] = distinctPair();
+  return [{ visual: array(r, c), difficulty: "medium", step: { kind: "number", prompt: "How many squares in each column?", hint: "A column goes up and down.", explain: `${r} in each column.`, answer: r } }];
+};
+
+/** Add 2 rows (running total). */
+export const twoRowsQuestion = (): TestQuestion[] => {
+  const r = randInt(3, 5);
+  const c = randInt(3, 5);
+  return [{ visual: array(r, c), difficulty: "medium", step: { kind: "number", prompt: "How many squares in the top 2 rows?", hint: "Add one row and one more row.", explain: `${2 * c}.`, answer: 2 * c } }];
+};
+
+/** Picture B is picture A turned: how many in all in B (same total). "Picture A / B" (round 1, E1-02). */
+export const turnedTotalQuestion = (): TestQuestion[] => {
+  const [r, c] = distinctPair();
+  return [{ visual: twoArrays(r, c, c, r), difficulty: "hard", step: { kind: "number", prompt: "Turn picture A. You get picture B. How many squares are in picture B?", hint: "Add the rows of picture B.", explain: `${r * c}. The same as picture A.`, answer: r * c } }];
+};
+
+/**
+ * Which picture has more rows (changes with the numbers). Round 1: no longer
+ * in this unit's 10 (sameTotal now gives 2 questions, and its "Do they look
+ * the same?" asks the same idea); kept for reuse.
+ */
+export const moreRowsQuestion = (): TestQuestion[] => {
+  const [r, c] = distinctPair();
+  const ans = c > r ? "Picture B" : "Picture A";
+  return [{ visual: twoArrays(r, c, c, r), difficulty: "medium", step: choice({ prompt: "Turn picture A. You get picture B. Which picture has more rows?", hint: "Count the rows in each.", explain: `${ans} has more rows.` }, ans, [ans === "Picture A" ? "Picture B" : "Picture A"]) }];
+};
+
+/** Total from words (no picture): rows and how many in each row. Distractor named in Practice: r + c. */
+export const wordsTotalQuestion = (): TestQuestion[] => {
+  const r = randInt(2, 5);
+  const c = randInt(2, 5);
+  return [{ visual: null, difficulty: "hard", step: { kind: "number", prompt: `An array has ${r} rows. Each row has ${c}. How many in all?`, hint: "Add a row for each row.", explain: `${r * c} in all.`, answer: r * c } }];
+};
+
+/** Add the columns: total. */
+export const columnsTotalQuestion = (): TestQuestion[] => {
+  const [r, c] = distinctPair();
+  return [{ visual: array(r, c), difficulty: "medium", step: { kind: "number", prompt: "Add the columns. How many squares in all?", hint: "Add one column at a time.", explain: `${r * c} in all.`, answer: r * c } }];
+};
+
+/**
+ * Two Yes/No questions on one pair of pictures (the builder's "flattened
+ * length must be 10" exception), as in Check 3 and Practice "Turn it".
+ * Round 2 (C2-03 / E2-40): the two grey arrays are on screen (no colors, no
+ * totals), and picture B varies (`pictureB`): A turned (same total: Yes; look
+ * the same: No), a different array (No; No) or the same array (Yes; Yes), so
+ * neither answer is the same every time. Wrong answers: "No" on a turn
+ * (thinks turning changes the total); "Yes" on a turn (thinks the same total
+ * means the same picture).
+ */
+export const sameTotalQuestion = (): TestQuestion[] => {
+  const [r, c] = distinctPair();
+  // Round 3 (C3-02): turned / different / same about a third each on the Test.
+  const b = pictureB(r, c, [1 / 3, 2 / 3]);
+  const byRow = b.kind === "different" && b.sameRows;
+  const tA = r * c;
+  const tB = b.rows * b.cols;
+  const sameTotal = tA === tB;
+  const sameLook = b.kind === "same";
+  const given = `Picture A is ${r} rows of ${c}. Picture B is ${b.rows} rows of ${b.cols}.`;
+  const yn = (right: boolean): [string, string[]] => (right ? ["Yes", ["No"]] : ["No", ["Yes"]]);
   return [
     {
-      visual: <ArrayGrid rows={rows} cols={cols} tone="b" groupBy="row" />,
+      visual: twoArrays(r, c, b.rows, b.cols),
       difficulty: "hard",
-      step: { kind: "number", prompt: `After adding the first 2 rows (each with ${cols}), what's the running total so far?`, hint: `${cols} + ${cols} = ?`, explain: `${cols} + ${cols} = ${cols * 2}. (Full array total: ${total}.)`, answer: cols * 2 },
+      step: choice({ prompt: `${given} Do they have the same total?`, hint: "Find each total.", explain: sameTotal ? `Yes. Both have ${tA}.` : `No. Picture A has ${tA}. Picture B has ${tB}.` }, ...yn(sameTotal)),
     },
-  ];
-};
-
-/** Rows vs. columns — same array, both totals should match. */
-export const rowsTotalQuestion = (): TestQuestion[] => {
-  const rows = randInt(2, 5);
-  const cols = randInt(2, 5);
-  const total = rows * cols;
-  return [
     {
-      visual: <ArrayGrid rows={rows} cols={cols} tone="a" groupBy="row" />,
-      difficulty: "medium",
-      step: { kind: "number", prompt: "Add this array by ROWS. What's the total?", hint: `${rows} rows of ${cols} each.`, explain: `${rows} rows of ${cols} = ${total}.`, answer: total },
-    },
-  ];
-};
-
-/** Rows vs. columns — the matching columns total for the same array. */
-export const colsTotalQuestion = (): TestQuestion[] => {
-  const rows = randInt(2, 5);
-  const cols = randInt(2, 5);
-  const total = rows * cols;
-  return [
-    {
-      visual: <ArrayGrid rows={rows} cols={cols} tone="a" groupBy="col" />,
-      difficulty: "medium",
-      step: { kind: "number", prompt: "Now add the SAME array by COLUMNS. What's the total?", hint: `${cols} columns of ${rows} each.`, explain: `${cols} columns of ${rows} = ${total}.`, answer: total },
-    },
-  ];
-};
-
-/** Rows vs. columns, true/false confirmation that both methods agree. */
-export const rowsColsSameTotalTrueFalseQuestion = (): TestQuestion[] => {
-  return [
-    {
-      visual: null,
+      visual: twoArrays(r, c, b.rows, b.cols),
       difficulty: "medium",
       step: choice(
-        { prompt: "True or false: adding an array by rows and adding the same array by columns always give the same total.", hint: "It's the exact same objects either way.", explain: "True — the total never depends on which direction you add." },
-        "True",
-        ["False"] // misconception: thinking the two methods could disagree
-      ),
-    },
-  ];
-};
-
-/** Orientation swap — the same objects, rotated, should give the same total. */
-export const orientationSwapTotalQuestion = (): TestQuestion[] => {
-  const rows = randInt(2, 5);
-  let cols = randInt(2, 5);
-  while (cols === rows) cols = randInt(2, 5);
-  const total = rows * cols;
-  return [
-    {
-      visual: <ArrayGrid rows={cols} cols={rows} tone="c" groupBy="none" />,
-      difficulty: "hard",
-      step: { kind: "number", prompt: `This array has ${cols} rows of ${rows} — the same objects as ${rows} rows of ${cols}, just rotated. What's the total?`, hint: "Rotating doesn't change how many objects there are.", explain: `Either way, the total is ${total}.`, answer: total },
-    },
-  ];
-};
-
-/** Orientation swap, true/false generalization. */
-export const orientationSwapTrueFalseQuestion = (): TestQuestion[] => {
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: choice(
-        { prompt: "True or false: rotating an array so rows and columns are swapped changes its total.", hint: "It's still the same objects, just turned.", explain: "False — rotating the array never changes how many objects are in it." },
-        "False",
-        ["True"] // misconception: thinking rotation changes the total
-      ),
-    },
-  ];
-};
-
-/** Vocabulary trap: which direction rows and columns run. */
-export const rowsColumnsDirectionChoiceQuestion = (): TestQuestion[] => {
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: choice(
-        { prompt: "In a rectangular array, which direction do ROWS go?", hint: "Rows and columns run in different directions.", explain: "Rows run across (left to right); columns run up and down." },
-        "Across (left to right)",
-        ["Up and down"] // misconception: confusing rows with columns
+        {
+          prompt: `${given} Are they the same picture?`,
+          hint: byRow ? "Count one row of each." : "Count the rows of each.",
+          explain: sameLook ? `Yes. Both are ${r} rows of ${c}.` : byRow ? `No. Picture A has ${c} in each row. Picture B has ${b.cols}.` : `No. Picture A has ${r} rows. Picture B has ${b.rows} rows.`,
+        },
+        ...yn(sameLook)
       ),
     },
   ];
@@ -151,15 +133,15 @@ export const rowsColumnsDirectionChoiceQuestion = (): TestQuestion[] => {
 export const rectangularArraysFindingTotalTest: Unit["test"] = {
   questions: [
     smallArrayTotalQuestion,
-    smallArrayColumnTotalQuestion,
     largerArrayTotalQuestion,
-    largerArrayPartialTotalQuestion,
-    rowsTotalQuestion,
-    colsTotalQuestion,
-    rowsColsSameTotalTrueFalseQuestion,
-    orientationSwapTotalQuestion,
-    orientationSwapTrueFalseQuestion,
-    rowsColumnsDirectionChoiceQuestion,
+    rowsCountQuestion,
+    eachColumnQuestion,
+    twoRowsQuestion,
+    turnedTotalQuestion,
+    wordsTotalQuestion,
+    columnsTotalQuestion,
+    // 2 questions: same total? look the same?
+    sameTotalQuestion,
   ],
   passScore: 9,
 };

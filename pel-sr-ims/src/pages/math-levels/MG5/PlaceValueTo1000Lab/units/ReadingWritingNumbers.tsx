@@ -1,213 +1,301 @@
-import { useEffect, useState, type CSSProperties } from "react";
-import { PlaceValueChart } from "../diagrams";
-import { randInt } from "../../../shared/lib/math";
-import { digitsOf, expandedForm, expandedFormZeroTrap, numberWords, swapHundredsTens, swapTensOnes, valueFromDigits, wordFormZeroTrap } from "../logic";
-import { choice, type Problem } from "../../../shared/engine/types";
+import { useState } from "react";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
+import { countAlongMs } from "../../../shared/anim/countPace";
+import { CheckSequence, PickCheck, TypeCheck, type CheckMode } from "../../../shared/components/KCheck";
 import { Stepper } from "../../../shared/engine/controls";
+import { pick, randInt, shuffle } from "../../../shared/lib/math";
+import { choice, pointing, type Problem, type SentenceStep, type Step, type VisualHelp } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
-import { readingWritingNumbersTest } from "./ReadingWritingNumbersTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
+import { lookHereSpot } from "../../../shared/lib/lookHere";
+import { Blocks3, PlaceValueChart } from "../diagrams";
+import { PartsColored, ThreeWaysPlayer, WordsColored } from "../diagrams/MovingPictures";
+import { BySkip, Digits, T3, TONE_H, hundredsW, onesW, pv, pvN, tensW } from "../diagrams/pvColors";
+import { digitByDigit, digitsOf, expandedForm, numberWords, swapHundredsTens, swapTensOnes, valueFromDigits, wordFormZeroTrap } from "../logic";
+import { readingWritingNumbersTest } from "./ReadingWritingNumbersTest";
 
 // ============================================================================
 // CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
 // ============================================================================
+// Rebuilt 2026-12-03 from the approved mockup (one question at a time). The
+// numbers (168, 506, 706/760, 542) are not the Explore examples (253, 403, 340).
 
-const fieldStyle = (ok: boolean, checked: boolean): CSSProperties => (checked ? { borderColor: ok ? "var(--good)" : "var(--bad)" } : {});
+const LOOK = {
+  threeWays: { target: "u3-threeways", label: "Explore: 253 three ways", say: "Look here. Write what each part is worth." },
+  noTens: { target: "u3-notens", label: "Explore: 403 has no tens", say: "Look here. No tens. We do not say a word for the tens." },
+  noOnes: { target: "u3-noones", label: "Explore: 340 has no ones", say: "Look here. No ones. We do not say a word for the ones." },
+  // Round 2 (C2-23): 403's "4 hundreds. 400." frame (frame 1), for "What is the first part?".
+  hundredsPart: { target: "u3-403-hundreds", label: "Explore: 403, the hundreds part", say: "Look here. 4 hundreds are 400. That is the first part." },
+};
 
-/** Q1 — vocabulary: expanded form of a zero-tens number, with the exact
- *  "wrote a redundant +0 term" mistake as a live wrong choice. */
-function ExpandedZeroQuestion({ onComplete }: { onComplete?: () => void }) {
-  const CORRECT = "400 + 3";
-  const OPTIONS = [CORRECT, "400 + 0 + 3", "40 + 3"];
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === CORRECT;
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
+/** 168 as blocks; the asked part's worth is written once found ("done") or ringed after a miss. */
+const partsPic = (n: number, part: "h" | "t" | "o", known: ("h" | "t" | "o")[]) => (m: CheckMode) => {
+  const { h, t, o } = digitsOf(n);
+  const worth = m === "show" || m === "done" ? [...known, part] : known;
+  return <Blocks3 key={m} h={h} t={t} o={o} ring={m === "wrong" ? part : undefined} count={m === "show" ? { part, along: true } : undefined} worth={worth} />;
+};
 
+/**
+ * A number for "Which words say …?": the voice reads its digits one at a time
+ * ("7, 0, 6"), so the right words are not given away by ear (round 1, E1-08).
+ */
+function SayDigits({ n }: { n: number }) {
   return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>1.</b> What is 403 written in expanded form?
-      </p>
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldStyle(ok, checked)}>
-          <option value="" disabled>
-            choose
-          </option>
-          {OPTIONS.map((o) => (
-            <option key={o} value={o}>
-              {o}
-            </option>
-          ))}
-        </select>
-        <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok
-            ? "Correct — 403 has no tens, so there's no tens term at all. The empty place just disappears from expanded form instead of getting its own '+ 0'."
-            : "Not quite — 403 has 0 tens. An empty place doesn't get its own term in expanded form; it just isn't written."}
-        </ReadAloud>
-      )}
-    </ReadAloud>
+    <span data-tts-say={digitByDigit(n)}>
+      <Digits n={n} />
+    </span>
   );
 }
 
-/** Q2 — the same zero-placeholder trap, in word form this time, so both
- *  representations' version of the mistake live in one CFU pass. */
-function WordZeroQuestion({ onComplete }: { onComplete?: () => void }) {
-  const CORRECT = "four hundred three";
-  const OPTIONS = [CORRECT, "four hundred zero three", "four zero three"];
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === CORRECT;
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-
+/** The words alone, big, while the student writes the number (no blocks that show it; round 1 lane item). */
+function WordsPic({ n }: { n: number }) {
   return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>2.</b> What is 403 written in words?
-      </p>
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldStyle(ok, checked)}>
-          <option value="" disabled>
-            choose
-          </option>
-          {OPTIONS.map((o) => (
-            <option key={o} value={o}>
-              {o}
-            </option>
-          ))}
-        </select>
-        <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok ? "Correct — the empty tens place is silent. You never SAY 'zero' for a missing place." : "Not quite — an empty place is never spoken as its own word. Say the hundreds, then skip straight to the ones."}
-        </ReadAloud>
-      )}
-    </ReadAloud>
-  );
-}
-
-/** Q3 — generalization/true-false trap: expanded form does NOT always have
- *  exactly 3 terms — only as many as there are nonzero places. */
-function ThreeTermsTrapQuestion({ onComplete }: { onComplete?: () => void }) {
-  const CORRECT = "False";
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === CORRECT;
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-
-  return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>3.</b> True or False: Every 3-digit number's expanded form always has exactly three parts added together, one for each digit.
-      </p>
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldStyle(ok, checked)}>
-          <option value="" disabled>
-            choose
-          </option>
-          <option value="True">True</option>
-          <option value="False">False</option>
-        </select>
-        <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok
-            ? "Correct — it's False. 500's expanded form is just '500', one term, since the tens and ones places are both empty."
-            : "Not quite — it's actually False. A number like 500 has only ONE term in expanded form, not three, since there's nothing in the tens or ones places to add."}
-        </ReadAloud>
-      )}
-    </ReadAloud>
-  );
-}
-
-/** Q4 — two fixed fill-in-the-blank word forms, one per zero-placeholder
- *  case (empty ones, then empty tens), with a shared check. */
-function ZeroWordFillInQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [first, setFirst] = useState("");
-  const [second, setSecond] = useState("");
-  const [checked, setChecked] = useState(false);
-  const allFilled = [first, second].every((v) => String(v).trim() !== "");
-  const okFirst = first === "forty";
-  const okSecond = second === "three";
-  const ok = okFirst && okSecond;
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-
-  return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>4.</b> 340 in words is: three hundred{" "}
-        <select className="answer" style={{ width: 110, ...fieldStyle(okFirst, checked) }} value={first} onChange={(e) => setFirst(e.target.value)}>
-          <option value="" disabled>
-            ?
-          </option>
-          {["forty", "four tens", "forty zero"].map((v) => (
-            <option key={v} value={v}>
-              {v}
-            </option>
-          ))}
-        </select>
-        . And 403 in words is: four hundred{" "}
-        <select className="answer" style={{ width: 110, ...fieldStyle(okSecond, checked) }} value={second} onChange={(e) => setSecond(e.target.value)}>
-          <option value="" disabled>
-            ?
-          </option>
-          {["three", "zero three", "thirteen"].map((v) => (
-            <option key={v} value={v}>
-              {v}
-            </option>
-          ))}
-        </select>
-        .
-      </p>
-      <div className="control-row">
-        <button className="btn primary" type="button" disabled={!allFilled} onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && allFilled && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok ? "Correct — the empty place is always silently skipped, whether it's the tens or the ones." : "Not quite — in both numbers, the empty place is simply skipped over, not spoken as 'zero'."}
-        </ReadAloud>
-      )}
+    <ReadAloud as="p" style={{ fontSize: 24, fontWeight: 900, margin: 0 }}>
+      <WordsColored n={n} />
     </ReadAloud>
   );
 }
 
 function ReadingWritingCheck({ onComplete }: { onComplete?: () => void }) {
-  const [done, setDone] = useState({ expanded: false, word: false, threeTerms: false, fillIn: false });
-  const allDone = Object.values(done).every(Boolean);
-  useEffect(() => {
-    if (allDone) onComplete?.();
-  }, [allDone, onComplete]);
-  const mark = (key: keyof typeof done) => () => setDone((d) => (d[key] ? d : { ...d, [key]: true }));
-
   return (
-    <div className="align-drill">
-      <ReadAloud as="p" className="intro-gate-title">Check for understanding: let's make sure empty places make sense before you try practice problems.</ReadAloud>
-      <ExpandedZeroQuestion onComplete={mark("expanded")} />
-      <WordZeroQuestion onComplete={mark("word")} />
-      <ThreeTermsTrapQuestion onComplete={mark("threeTerms")} />
-      <ZeroWordFillInQuestion onComplete={mark("fillIn")} />
-    </div>
+    <CheckSequence
+      onComplete={onComplete}
+      items={[
+        (done) => (
+          <TypeCheck
+            n={1}
+            prompt={pv("The blocks show a number. What are the hundreds worth?")}
+            answer={100}
+            tone={TONE_H}
+            picture={partsPic(168, "h", [])}
+            nudge={pv("1 big square is 1 hundred.")}
+            why={{ 1: pv("There is 1 big square. What is 1 hundred worth?") }}
+            showText={pv("1 hundred is 100.", { nums: { 100: "h" } })}
+            praise={pv("Yes! 1 hundred is 100.", { nums: { 100: "h" } })}
+            look={LOOK.threeWays}
+            then={[
+              {
+                prompt: pv("What are the tens worth?"),
+                answer: 60,
+                tone: "a",
+                picture: partsPic(168, "t", ["h"]),
+                nudge: pv("Count the sticks by tens: 10, 20, 30 …"),
+                why: { 6: pv("There are 6 sticks. Count them by tens."), 600: pv("Sticks are tens, not hundreds.") },
+                showText: pv("Watch: 10, 20, 30, 40, 50, 60. 6 tens are 60.", { nums: { 60: "a" } }),
+                praise: pv("Yes! 6 tens are 60.", { nums: { 60: "a" } }),
+                look: LOOK.threeWays,
+              },
+              {
+                prompt: pv("What are the ones worth?"),
+                answer: 8,
+                tone: "b",
+                picture: partsPic(168, "o", ["h", "t"]),
+                nudge: pv("Count the cubes."),
+                why: {
+                  80: (
+                    <>
+                      {pv("Cubes are ones.")} Count them by <BySkip n={1} />.
+                    </>
+                  ),
+                },
+                showText: pv("Watch: 8 cubes. 8 ones are 8.", { nums: { 8: "b" } }),
+                praise: pv("Yes! 8 ones are 8.", { nums: { 8: "b" } }),
+                look: LOOK.threeWays,
+              },
+              {
+                prompt: (
+                  <>
+                    {pvN("100 + 60 + 8", 168)} = ☐
+                  </>
+                ),
+                answer: 168,
+                tone: "c",
+                picture: (m) => <Blocks3 key={m} h={1} t={6} o={8} worth={["h", "t", "o"]} count={m === "show" ? { part: "all", along: true } : undefined} />,
+                nudge: pv("Write the hundreds, then the tens, then the ones."),
+                why: { 1608: "Write 1 digit for each place.", 186: pv("The tens come before the ones."), 15: "Add what the parts are worth." },
+                showText: pv("100 and 60 and 8 is 168."),
+                praise: (
+                  <>
+                    Yes! <PartsColored n={168} /> = <Digits n={168} />.
+                  </>
+                ),
+                look: LOOK.threeWays,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={2}
+            prompt={
+              <>
+                Write <Digits n={506} /> in parts. What is the first part?
+              </>
+            }
+            answer={500}
+            tone={TONE_H}
+            picture={(m) => <PlaceValueChart value={506} ringPlace={m === "wrong" ? "hundreds" : undefined} showValues={m === "show" || m === "done" ? ["hundreds"] : false} />}
+            nudge={pv("The 5 is in the hundreds place. What are 5 hundreds worth?")}
+            why={{ 5: pv("The 5 is in the hundreds place. What is it worth?"), 50: pv("The 5 is not in the tens place.") }}
+            showText={pv("5 hundreds are 500.", { nums: { 500: "h" } })}
+            praise={pv("Yes! 5 hundreds are 500.", { nums: { 500: "h" } })}
+            look={LOOK.hundredsPart}
+            then={[
+              {
+                prompt: (
+                  <>
+                    <Digits n={506} /> = <T3 tone="h">500</T3> + ☐
+                  </>
+                ),
+                answer: 6,
+                tone: "b",
+                picture: (m) => <PlaceValueChart value={506} ringPlace={m === "wrong" ? "ones" : undefined} showValues={m === "show" || m === "done" ? ["hundreds", "ones"] : ["hundreds"]} />,
+                nudge: pv("No tens. What are the ones worth?"),
+                why: { 60: pv("The 6 is in the ones place."), 0: pv("Write what the ones are worth.") },
+                showText: pv("500 and 6 is 506. No tens, so nothing to add for the tens.", { nums: { 500: "h", 6: "b" } }),
+                praise: pv("Yes! 506 = 500 + 6.", { nums: { 500: "h", 6: "b" } }),
+                look: LOOK.noTens,
+              },
+              {
+                // Round 1 (C1-01): the 2.NBT.1 frame, not "How many tens are in 506?".
+                prompt: (
+                  <>
+                    <Digits n={506} /> = {pv("5 hundreds, ☐ tens and 6 ones.")}
+                  </>
+                ),
+                answer: 0,
+                tone: "a",
+                picture: (m) => <PlaceValueChart value={506} ringPlace={m === "wrong" || m === "show" ? "tens" : undefined} showValues={["hundreds", "ones"]} />,
+                nudge: pv("Look at the tens place."),
+                why: { 6: pv("The 6 is in the ones place. Look at the tens place."), 5: pv("The 5 is in the hundreds place. Look at the tens place.") },
+                showText: pv("The tens place has a 0. 0 tens.", { nums: { 0: "a" } }),
+                praise: pv("Yes! 0 tens. The 0 shows there are no tens.", { nums: { 0: "a" } }),
+                look: LOOK.noTens,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <PickCheck
+            n={3}
+            prompt={
+              <>
+                Which words say <SayDigits n={706} />?
+              </>
+            }
+            picture={<PlaceValueChart value={706} />}
+            showPicture={<ThreeWaysPlayer n={706} words={numberWords(706)} />}
+            options={[
+              { id: "a", label: "seven hundred six" },
+              { id: "b", label: "seven hundred sixty" },
+            ]}
+            answer="a"
+            why={{ b: pv("Sixty is 6 tens. 706 has 0 tens.", { nums: { 0: "a" } }) }}
+            showText={pv("No tens. We say: seven hundred six.")}
+            praise={
+              <>
+                Yes! <WordsColored n={706} />.
+              </>
+            }
+            look={LOOK.noTens}
+            twin={{
+              prompt: (
+                <>
+                  Which words say <SayDigits n={805} />?
+                </>
+              ),
+              picture: <PlaceValueChart value={805} />,
+              showPicture: <ThreeWaysPlayer n={805} words={numberWords(805)} />,
+              options: [
+                { id: "a", label: "eight hundred fifty" },
+                { id: "b", label: "eight hundred five" },
+              ],
+              answer: "b",
+              why: { a: pv("Fifty is 5 tens. 805 has 0 tens.", { nums: { 0: "a" } }) },
+              showText: pv("No tens. We say: eight hundred five."),
+              praise: (
+                <>
+                  Yes! <WordsColored n={805} />.
+                </>
+              ),
+              then: [
+                {
+                  prompt: 'Write "eight hundred fifty" as a number.',
+                  answer: 850,
+                  tone: "c",
+                  picture: (m) => (m === "show" || m === "done" ? <PlaceValueChart value={850} showValues /> : <WordsPic n={850} />),
+                  nudge: pv("Eight hundred is 8 hundreds. Fifty is 5 tens. No ones."),
+                  why: { 805: pv("Fifty is 5 tens, not 5 ones."), 85: pv("Write a 0 for the ones.") },
+                  showText: pv("8 hundreds, 5 tens, 0 ones. 850.", { nums: { 0: "b" } }),
+                  praise: pv("Yes! 850.", { nums: {} }),
+                  look: LOOK.noOnes,
+                },
+              ],
+            }}
+            then={[
+              {
+                prompt: 'Write "seven hundred sixty" as a number.',
+                answer: 760,
+                tone: "c",
+                picture: (m) => (m === "show" || m === "done" ? <PlaceValueChart value={760} showValues /> : <WordsPic n={760} />),
+                nudge: pv("Seven hundred is 7 hundreds. Sixty is 6 tens. No ones."),
+                why: { 706: pv("Sixty is 6 tens, not 6 ones."), 76: pv("Write a 0 for the ones.") },
+                showText: pv("7 hundreds, 6 tens, 0 ones. 760.", { nums: { 0: "b" } }),
+                praise: (
+                  <>
+                    Yes! <WordsColored n={760} /> is <Digits n={760} />.
+                  </>
+                ),
+                look: LOOK.noOnes,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={4}
+            prompt='Write "five hundred forty-two" as a number.'
+            answer={542}
+            tone="c"
+            picture={(m) => (m === "show" ? <ThreeWaysPlayer n={542} words={numberWords(542)} /> : m === "done" ? <PlaceValueChart value={542} /> : <WordsPic n={542} />)}
+            nudge={pv("Five hundred is 5 hundreds. Forty is 4 tens. Two is 2 ones.")}
+            why={{ 50042: "Write 1 digit for each place.", 524: pv("Forty is 4 tens. The tens come before the ones."), 5042: "Write 1 digit for each place." }}
+            showText={pv("5 hundreds, 4 tens, 2 ones. 542.")}
+            praise={
+              <>
+                Yes! <WordsColored n={542} /> is <Digits n={542} />.
+              </>
+            }
+            look={LOOK.threeWays}
+            then={[
+              {
+                prompt: (
+                  <>
+                    <Digits n={542} /> = <T3 tone="h">500</T3> + ☐ + <T3 tone="b">2</T3>
+                  </>
+                ),
+                answer: 40,
+                tone: "a",
+                picture: (m) => <PlaceValueChart value={542} ringPlace={m === "wrong" ? "tens" : undefined} showValues={m === "show" || m === "done" ? true : ["hundreds", "ones"]} />,
+                nudge: pv("The 4 is in the tens place. What are 4 tens worth?"),
+                why: { 4: pv("The 4 is in the tens place. What is it worth?"), 400: pv("The 4 is not in the hundreds place.") },
+                showText: pv("4 tens are 40.", { nums: { 40: "a" } }),
+                praise: (
+                  <>
+                    Yes! <Digits n={542} /> = <PartsColored n={542} />.
+                  </>
+                ),
+                look: LOOK.threeWays,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+      ]}
+    />
   );
 }
 
@@ -215,62 +303,118 @@ function ReadingWritingCheck({ onComplete }: { onComplete?: () => void }) {
 // EXPLORE
 // ============================================================================
 
+/** Moving pictures (approved mockup): 253 three ways beside 403 (no tens); a tab for 340 (no ones). */
+function Watch() {
+  return (
+    <ExploreCarousel
+      label="Watch"
+      layout="pair"
+      pairLabel="253 and 403"
+      examples={[
+        {
+          id: "253",
+          label: "253 three ways",
+          spot: LOOK.threeWays.target,
+          say: (
+            <>
+              <Digits n={253} /> = <PartsColored n={253} />. <PartsColored n={253} /> is expanded form. We say <WordsColored n={253} />.
+            </>
+          ),
+          render: (p) => <ThreeWaysPlayer n={253} words={numberWords(253)} {...p} />,
+        },
+        {
+          id: "403",
+          label: "403: no tens",
+          spot: LOOK.noTens.target,
+          lookFrom: 2,
+          moreSpots: [{ spot: LOOK.hundredsPart.target, lookFrom: 1 }],
+          say: (
+            <>
+              <Digits n={403} /> = <PartsColored n={403} />. {pv("No tens. Nothing to add.")}
+            </>
+          ),
+          render: (p) => <ThreeWaysPlayer n={403} words={numberWords(403)} {...p} />,
+        },
+        {
+          id: "340",
+          label: "340: no ones",
+          spot: LOOK.noOnes.target,
+          lookFrom: 3,
+          say: (
+            <>
+              <Digits n={340} /> = <PartsColored n={340} />. {pv("No ones. Nothing to add.")}
+            </>
+          ),
+          render: (p) => <ThreeWaysPlayer n={340} words={numberWords(340)} {...p} />,
+        },
+      ]}
+    />
+  );
+}
+
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
-  const [h, setH] = useState(3);
-  const [t, setT] = useState(4);
-  const [o, setO] = useState(2);
+  // 279: not a Check or Explore number.
+  const [h, setH] = useState(2);
+  const [t, setT] = useState(7);
+  const [o, setO] = useState(9);
   const n = valueFromDigits(h, t, o);
-  const hasEmptyPlace = t === 0 || o === 0;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div className="control-row" data-readaloud-part>
-        <Stepper label="Hundreds" value={h} min={1} max={9} step={1} onChange={setH} tone="a" />
-        <Stepper label="Tens" value={t} min={0} max={9} step={1} onChange={setT} tone="b" />
-        <Stepper label="Ones" value={o} min={0} max={9} step={1} onChange={setO} tone="c" />
-        {!introActive && (
-          <button
-            type="button"
-            className="btn ghost"
-            style={showCheck ? { background: "var(--good-soft)", borderColor: "var(--good)" } : undefined}
-            onClick={() => setShowCheck((v) => !v)}
-          >
-            Check for Understanding
-          </button>
+      <Watch />
+      <div {...lookHereSpot("u3-try")} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <ReadAloud as="p" style={{ fontWeight: 800, margin: 0 }}>
+          Now you try. Make a number. See it 3 ways.
+        </ReadAloud>
+        <div className="control-row" data-readaloud-part>
+          <Stepper label={<T3 tone="h">Hundreds</T3>} value={h} min={1} max={9} onChange={setH} tone={TONE_H} />
+          <Stepper label="Tens" value={t} min={0} max={9} onChange={setT} tone="a" />
+          <Stepper label="Ones" value={o} min={0} max={9} onChange={setO} tone="b" />
+          {!introActive && (
+            <button
+              type="button"
+              className="btn ghost"
+              style={showCheck ? { background: "var(--good-soft)", borderColor: "var(--good)" } : undefined}
+              onClick={() => setShowCheck((v) => !v)}
+            >
+              Check for Understanding
+            </button>
+          )}
+        </div>
+        <div style={{ maxWidth: 260 }}>
+          <PlaceValueChart value={n} showValues />
+        </div>
+        <ReadAloud as="p" style={{ fontWeight: 800, fontSize: 20, margin: 0 }}>
+          Number: <Digits n={n} />
+        </ReadAloud>
+        <ReadAloud as="p" style={{ fontWeight: 800, fontSize: 20, margin: 0 }}>
+          Parts: <PartsColored n={n} />
+        </ReadAloud>
+        <ReadAloud as="p" style={{ fontWeight: 800, fontSize: 20, margin: 0 }}>
+          Words: <WordsColored n={n} />
+        </ReadAloud>
+        {(t === 0 || o === 0) && (
+          <ReadAloud as="p" className="muted small" style={{ margin: 0 }}>
+            {pv(t === 0 && o === 0 ? "No tens and no ones. Nothing to add. No words for them." : t === 0 ? "No tens. Nothing to add. No word for the tens." : "No ones. Nothing to add. No word for the ones.")}
+          </ReadAloud>
         )}
       </div>
-      <PlaceValueChart value={n} tone="a" highlightPlace={hasEmptyPlace ? (t === 0 ? "tens" : "ones") : undefined} />
-      <div className="control-row" style={{ flexWrap: "wrap" }} data-readaloud-part>
-        <ReadAloud as="p" className="says">
-          Numeral: <b>{n}</b>
-        </ReadAloud>
-        <ReadAloud as="p" className="says">
-          Words: <b>{numberWords(n)}</b>
-        </ReadAloud>
-        <ReadAloud as="p" className="says">
-          Expanded form: <b>{expandedForm(n)}</b>
-        </ReadAloud>
-      </div>
-      {hasEmptyPlace && <p className="muted small">Notice the empty {t === 0 ? "tens" : "ones"} place: it never gets its own word or its own "+ 0" term — it just disappears.</p>}
       {(introActive || showCheck) && <ReadingWritingCheck onComplete={onIntroDone} />}
     </div>
   );
 }
 
 // ============================================================================
-// PROBLEM TYPE — Numeral ⇄ Words ⇄ Expanded Form
+// PRACTICE
 // ============================================================================
 
-export const FORMS_BUCKETS = ["numToWord", "wordToNum", "numToExpanded", "expandedToNum", "zeroPlaceholder"] as const;
+export const FORMS_BUCKETS = ["numToWord", "wordToNum", "numToExpanded", "expandedToNum", "zeroPlace"] as const;
 export type FormsBucket = (typeof FORMS_BUCKETS)[number];
 
-/** A 3-digit number with 3 PAIRWISE DISTINCT nonzero digits — distinctness
- *  drawn directly from the digit choices themselves (pre-transform), so the
- *  digit-swap distractors built from it (swapTensOnes/swapHundredsTens) are
- *  guaranteed to actually differ from the correct answer. */
-function randDistinctDigitsNumber(): number {
+/** 3 different digits, none 0 (so the swapped-digit wrong answers really differ). */
+function distinctDigits(): number {
   const h = randInt(1, 9);
   let t = randInt(1, 9);
   while (t === h) t = randInt(1, 9);
@@ -279,106 +423,171 @@ function randDistinctDigitsNumber(): number {
   return valueFromDigits(h, t, o);
 }
 
-/** A 3-digit number with exactly one empty place (tens or ones, chosen at
- *  random) — the zeroPlaceholder bucket's own case. */
-function randZeroPlaceholderNumber(): number {
+/** One empty place: tens (403) or ones (340). The other digit is 2–9, so no teen words. */
+function oneZero(): number {
   const h = randInt(1, 9);
-  const rest = randInt(1, 9);
-  return Math.random() < 0.5 ? valueFromDigits(h, 0, rest) : valueFromDigits(h, rest, 0);
+  const d = randInt(2, 9);
+  return Math.random() < 0.5 ? valueFromDigits(h, 0, d) : valueFromDigits(h, d, 0);
 }
 
-function distinctFrom(current: number, make: () => number): number {
-  let n2 = make();
-  while (n2 === current) n2 = make();
-  return n2;
+/**
+ * "342 = ☐ + ☐ + ☐" (number blanks only; 2 blanks when a place is 0).
+ * `quiet`: a "Which words say …?" step comes next, so the voice must not say
+ * the number's name (round 2, C2-19). Round 3 (E3-39): it says "this number"
+ * (the story has just said it digit by digit), not "Write 4, 7, 1 in parts."
+ */
+function partsSentence(n: number, quiet = false): SentenceStep {
+  const N = quiet ? (
+    <span data-tts-say="this number">
+      <Digits n={n} />
+    </span>
+  ) : (
+    <Digits n={n} />
+  );
+  const { h, t, o } = digitsOf(n);
+  const terms = [h * 100, t * 10, o].filter((v) => v > 0);
+  // Round 1 (E1-18): the hint fits a number with an empty place.
+  const hint = t === 0 ? "Write the hundreds part, then the ones part. No tens, so no tens part." : o === 0 ? "Write the hundreds part, then the tens part. No ones, so no ones part." : "Write each part: the hundreds, then the tens, then the ones.";
+  const base = {
+    prompt: <>Write {N} in parts.</>,
+    hint: pv(hint),
+    showMe: (
+      <>
+        {N} = {pvN(terms.join(" + "), n)}
+      </>
+    ),
+    explain: (
+      <>
+        {N} = <PartsColored n={n} />.
+      </>
+    ),
+  };
+  const blank = (v: number) => ({ kind: "number" as const, answer: v });
+  if (terms.length === 3)
+    return { ...base, kind: "sentence", parts: [`${n} = `, " + ", " + "], blanks: [blank(terms[0]), blank(terms[1])], more: [{ blank: blank(terms[2]), after: "" }] };
+  return { ...base, kind: "sentence", parts: [`${n} = `, " + ", ""], blanks: [blank(terms[0]), blank(terms[1])] };
+}
+
+/** "Which words say 342?" — the swapped-digit words, or for a 0 place the "zero" mistake. */
+function wordsChoice(n: number): Step {
+  const { t, o } = digitsOf(n);
+  const trap = wordFormZeroTrap(n);
+  const distractors = trap ? [trap, numberWords(t === 0 ? valueFromDigits(digitsOf(n).h, o, 0) : valueFromDigits(digitsOf(n).h, 0, t))] : [numberWords(swapTensOnes(n)), numberWords(swapHundredsTens(n))];
+  return choice(
+    {
+      prompt: (
+        <>
+          Which words say <SayDigits n={n} />?
+        </>
+      ),
+      hint: pv(t === 0 ? "No tens. We do not say a word for the tens." : o === 0 ? "No ones. We do not say a word for the ones." : "Say the hundreds first. Then say the tens and ones."),
+      showMe: (
+        <>
+          We say <WordsColored n={n} />.
+        </>
+      ),
+      explain: (
+        <>
+          <Digits n={n} /> is <WordsColored n={n} />.
+        </>
+      ),
+    },
+    numberWords(n),
+    distractors.filter((d) => d !== numberWords(n))
+  );
+}
+
+/** Type the number for words or parts. */
+function typeNumberStep(n: number, from: "words" | "parts", partsText?: string): Step {
+  const { h, t, o } = digitsOf(n);
+  const hint =
+    from === "words"
+      ? pv(t === 0 ? "Write the hundreds. No tens, so write 0. Then the ones." : o === 0 ? "Write the hundreds, then the tens. No ones, so write 0." : "Write the hundreds, then the tens, then the ones.", { nums: { 0: t === 0 ? "a" : "b" } })
+      : pv(t === 0 ? "Put each part in its place. No tens, so write 0 in the tens place." : o === 0 ? "Put each part in its place. No ones, so write 0 in the ones place." : "Put each part in its place: hundreds, tens, ones.", { nums: { 0: t === 0 ? "a" : "b" } });
+  return {
+    kind: "number",
+    prompt: from === "words" ? <>Write &quot;{numberWords(n)}&quot; as a number.</> : <>{pvN(`${partsText} = `, n)}☐</>,
+    hint,
+    showMe: pv(`${hundredsW(h)}, ${tensW(t)}, ${onesW(o)}. ${n}.`, { nums: { 0: "plain" } }),
+    showMeHoldMs: countAlongMs(3),
+    explain: (
+      <>
+        <Digits n={n} /> = <PartsColored n={n} />.
+      </>
+    ),
+    answer: n,
+    tone: "c",
+    diagnose: (v) => {
+      if (t === 0 && v === h * 10 + o) return "No tens. Write 0 in the tens place.";
+      if (o === 0 && v === h * 10 + t) return "No ones. Write 0 in the ones place.";
+      if (v === h * 100 + t + o * 10 && t !== o && t > 0) return "The tens come before the ones.";
+      const terms = [h * 100, t * 10, o].filter((x) => x > 0);
+      if (String(v) === terms.join("")) return "Write 1 digit for each place.";
+      return null;
+    },
+  };
+}
+
+/** The chart: hidden while the student is writing the number (it would show it), else digits with worth after help. */
+function chartVisual(n: number, hideUntil: number) {
+  return (done: number, help?: VisualHelp) => {
+    const i = help?.step ?? done;
+    if (done < hideUntil && !(help?.showMe && help.step < hideUntil)) return null;
+    const showing = !!help?.showMe && help.step === i;
+    const { t, o } = digitsOf(n);
+    const zero = t === 0 ? "tens" : o === 0 ? "ones" : undefined;
+    return <PlaceValueChart key={showing ? `s${i}` : "p"} value={n} ringPlace={pointing(help, i) ? zero : undefined} showValues={showing || done > i} />;
+  };
 }
 
 export function readingWritingProblem(targetBucket?: string): Problem {
-  const bucket = (targetBucket as FormsBucket) ?? FORMS_BUCKETS[randInt(0, FORMS_BUCKETS.length - 1)];
+  const bucket = (targetBucket as FormsBucket) ?? pick(FORMS_BUCKETS);
+  const n = bucket === "zeroPlace" ? oneZero() : distinctDigits();
+  const wrap = (
+    <>
+      <Digits n={n} /> = <PartsColored n={n} /> = <WordsColored n={n} />.
+    </>
+  );
+  const base = { title: "One number, three ways", bucket, wrapUp: wrap };
 
-  if (bucket === "zeroPlaceholder") {
-    const n = randZeroPlaceholderNumber();
-    const n2 = distinctFrom(n, randZeroPlaceholderNumber);
-    const wordTrap = wordFormZeroTrap(n)!;
-    const expandedTrap = expandedFormZeroTrap(n)!;
-    return {
-      title: "Reading & Writing with an Empty Place",
-      bucket,
-      story: `${n} has an empty place — read and write it carefully.`,
-      visual: () => <PlaceValueChart value={n} tone="a" highlightPlace={digitsOf(n).t === 0 ? "tens" : "ones"} />,
-      steps: [
-        choice(
-          { prompt: `What is ${n} in words?`, hint: "The empty place is silent — skip straight past it.", explain: `${n} in words is "${numberWords(n)}" — the empty place is never spoken.` },
-          numberWords(n),
-          [wordTrap, numberWords(n + 1)]
-        ),
-        choice(
-          { prompt: `What is ${n} in expanded form?`, hint: "The empty place gets no term at all, not even a '+ 0'.", explain: `${n} in expanded form is "${expandedForm(n)}" — no term for the empty place.` },
-          expandedForm(n),
-          [expandedTrap, expandedForm(n + 1)]
-        ),
-        { kind: "number", prompt: `What numeral is "${numberWords(n2)}"?`, hint: "Say the hundreds first, then fill in whichever place was skipped as 0.", explain: `"${numberWords(n2)}" is the numeral ${n2}.`, answer: n2 },
-      ],
-      wrapUp: `${n} = "${numberWords(n)}" = ${expandedForm(n)}. And "${numberWords(n2)}" = ${n2}.`,
-    };
+  if (bucket === "numToWord")
+    // Round 2 (C2-19): the story says the digits one at a time ("Look at 4, 0, 3."), so the words aren't given by ear before "Which words say …?".
+    return { ...base, story: <>Look at <SayDigits n={n} />.</>, visual: chartVisual(n, 0), steps: [wordsChoice(n), partsSentence(n)] };
+  if (bucket === "numToExpanded")
+    return { ...base, story: <>Look at <SayDigits n={n} />.</>, visual: chartVisual(n, 0), steps: [partsSentence(n, true), wordsChoice(n)] };
+  if (bucket === "wordToNum")
+    return { ...base, story: <>Read the words: &quot;{numberWords(n)}&quot;.</>, visual: chartVisual(n, 1), steps: [typeNumberStep(n, "words"), partsSentence(n)] };
+  if (bucket === "expandedToNum") {
+    // A third of the time the parts are out of order (2 + 300 + 40): put each part in its place.
+    const terms = [Math.floor(n / 100) * 100, (Math.floor(n / 10) % 10) * 10, n % 10];
+    const text = Math.random() < 0.34 ? shuffle(terms).join(" + ") : expandedForm(n);
+    return { ...base, story: "Put the parts together.", visual: chartVisual(n, 1), steps: [typeNumberStep(n, "parts", text), wordsChoice(n)] };
   }
-
-  const n = randDistinctDigitsNumber();
-  const n2 = distinctFrom(n, randDistinctDigitsNumber);
-  const wordDistractors = [numberWords(swapTensOnes(n)), numberWords(swapHundredsTens(n))];
-  const expandedDistractors = [expandedForm(swapTensOnes(n)), expandedForm(swapHundredsTens(n))];
-
-  let steps: Problem["steps"];
-  if (bucket === "numToWord") {
-    steps = [
-      choice({ prompt: `What is ${n} in words?`, hint: "Read the hundreds digit, then the tens-and-ones part.", explain: `${n} is "${numberWords(n)}".` }, numberWords(n), wordDistractors),
-      { kind: "number", prompt: `What numeral is "${numberWords(n2)}"?`, hint: "Build the hundreds first, then the rest.", explain: `"${numberWords(n2)}" is the numeral ${n2}.`, answer: n2 },
-      choice({ prompt: `What is ${n} in expanded form?`, hint: "One term per nonzero digit.", explain: `${n} in expanded form is "${expandedForm(n)}".` }, expandedForm(n), expandedDistractors),
-    ];
-  } else if (bucket === "numToExpanded") {
-    steps = [
-      choice({ prompt: `What is ${n} in expanded form?`, hint: "One term per nonzero digit.", explain: `${n} in expanded form is "${expandedForm(n)}".` }, expandedForm(n), expandedDistractors),
-      { kind: "number", prompt: `What numeral has the expanded form "${expandedForm(n2)}"?`, hint: "Add the terms together.", explain: `"${expandedForm(n2)}" is the numeral ${n2}.`, answer: n2 },
-      choice({ prompt: `What is ${n} in words?`, hint: "Read the hundreds digit, then the tens-and-ones part.", explain: `${n} is "${numberWords(n)}".` }, numberWords(n), wordDistractors),
-    ];
-  } else if (bucket === "wordToNum") {
-    steps = [
-      { kind: "number", prompt: `What numeral is "${numberWords(n)}"?`, hint: "Build the hundreds first, then the rest.", explain: `"${numberWords(n)}" is the numeral ${n}.`, answer: n },
-      choice({ prompt: `What is ${n2} in words?`, hint: "Read the hundreds digit, then the tens-and-ones part.", explain: `${n2} is "${numberWords(n2)}".` }, numberWords(n2), [numberWords(swapTensOnes(n2)), numberWords(swapHundredsTens(n2))]),
-      choice({ prompt: `What is ${n2} in expanded form?`, hint: "One term per nonzero digit.", explain: `${n2} in expanded form is "${expandedForm(n2)}".` }, expandedForm(n2), [expandedForm(swapTensOnes(n2)), expandedForm(swapHundredsTens(n2))]),
-    ];
-  } else {
-    steps = [
-      { kind: "number", prompt: `What numeral has the expanded form "${expandedForm(n)}"?`, hint: "Add the terms together.", explain: `"${expandedForm(n)}" is the numeral ${n}.`, answer: n },
-      choice({ prompt: `What is ${n2} in expanded form?`, hint: "One term per nonzero digit.", explain: `${n2} in expanded form is "${expandedForm(n2)}".` }, expandedForm(n2), [expandedForm(swapTensOnes(n2)), expandedForm(swapHundredsTens(n2))]),
-      choice({ prompt: `What is ${n2} in words?`, hint: "Read the hundreds digit, then the tens-and-ones part.", explain: `${n2} is "${numberWords(n2)}".` }, numberWords(n2), [numberWords(swapTensOnes(n2)), numberWords(swapHundredsTens(n2))]),
-    ];
-  }
-
-  return {
-    title: "Numeral, Words, and Expanded Form",
-    bucket,
-    story: `Translate ${n} between its numeral, word, and expanded forms.`,
-    visual: () => <PlaceValueChart value={n} tone="a" />,
-    steps,
-    wrapUp: `${n} = "${numberWords(n)}" = ${expandedForm(n)}.`,
-  };
+  // zeroPlace: words with the "zero" mistake, then parts with nothing for the empty place.
+  return { ...base, story: <>Look at <SayDigits n={n} />. One place has a 0.</>, visual: chartVisual(n, 0), steps: [wordsChoice(n), partsSentence(n)] };
 }
 
 export const readingWritingNumbers: Unit = {
   id: "readingWritingNumbers",
   title: "Reading and Writing Numbers Three Ways",
-  goal: "Write the same number as a numeral, in words, and broken apart by place value — and translate back the other direction too.",
+  goal: "Write a number with digits, in words and in parts.",
   standard: "2.NBT.3",
   keyIdea: (
     <>
-      <p>Every number can be written 3 ways: as a numeral (342), in words ("three hundred forty-two"), or in expanded form (300 + 40 + 2).</p>
-      <p>An empty place (like the tens in 403) is simply skipped in words and expanded form — it never gets its own "zero" word or "+ 0" term.</p>
+      <p>
+        You can write a number 3 ways: <Digits n={253} />, <WordsColored n={253} />, <PartsColored n={253} />.
+      </p>
+      <p>
+        <Digits n={253} /> = <PartsColored n={253} />. <PartsColored n={253} /> is expanded form.
+      </p>
+      <p>
+        {pv("A 0 means no tens or no ones. We do not say a word for it. Nothing to add.")} <Digits n={403} /> = <PartsColored n={403} />.
+      </p>
     </>
   ),
   Explore,
   requiresIntro: true,
-  problems: [{ label: "Numeral, Words, Expanded Form", make: readingWritingProblem, buckets: [...FORMS_BUCKETS] }],
+  problems: [{ label: "Number, Words, Parts", make: readingWritingProblem, buckets: [...FORMS_BUCKETS] }],
   requiredBuckets: [...FORMS_BUCKETS],
   test: readingWritingNumbersTest,
 };

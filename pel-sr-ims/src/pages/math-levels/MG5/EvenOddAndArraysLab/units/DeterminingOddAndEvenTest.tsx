@@ -1,176 +1,166 @@
-import { PairCounters } from "../diagrams";
-import { randInt } from "../../../shared/lib/math";
+import { FramePlayer, countersFrame, nWord } from "../diagrams/Frames";
+import { pick, randInt } from "../../../shared/lib/math";
 import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 
-// ---------- end-of-unit test: Determining Odd and Even ----------
-// 10 questions from 10 generators. Self-contained (no import from
-// DeterminingOddAndEven.tsx, and that file never imports back from here) —
-// same convention as every other *Test.tsx in this app, since an import the
-// other way would be a circular import that throws at module-eval time
-// (silently surfacing as "Level not found").
+// ---------- end-of-unit test: Odd or Even (2.OA.3) ----------
+// Rebuilt 2026-12-03 (round-0 build). 10 generators. Self-contained: no
+// import from DeterminingOddAndEven.tsx (and none back), so no circular import.
+// Plain words (no colored words in a Test). The pictures show the counters
+// NOT paired (the student pairs them), never the pairs or the leftover.
 
-/** Direct count + classify, small even group — the baseline case. */
-export const smallEvenCountQuestion = (): TestQuestion[] => {
-  const count = randInt(1, 5) * 2; // 2,4,...,10
-  const seed = randInt(1, 100000);
+const counters = (n: number, from: "scatter" | "rows") => <FramePlayer frames={countersFrame(n, randInt(1, 100000), from)} run="end" label={`${n} counters`} noSay />;
+const evens = (a: number, b: number) => Array.from({ length: (b - a) / 2 + 1 }, (_, k) => a + 2 * k);
+const word = (n: number) => (n % 2 ? "Odd" : "Even");
+const other = (n: number) => (n % 2 ? "Even" : "Odd");
+
+/** Small group: how many pairs. Pool 3–10. */
+export const smallPairsQuestion = (): TestQuestion[] => {
+  const n = randInt(3, 10);
   return [
     {
-      visual: <PairCounters count={count} arrangement="line" tone="a" seed={seed} showPairs={false} />,
+      visual: counters(n, "rows"),
       difficulty: "easy",
-      step: { kind: "number", prompt: "How many objects are shown?", hint: "Count every object once.", explain: `There are ${count} objects.`, answer: count },
+      step: {
+        kind: "number",
+        prompt: "Pair up the counters. How many pairs can you make?",
+        hint: "Make pairs of 2.",
+        explain: `${nWord(Math.floor(n / 2), "pair")}.`,
+        answer: Math.floor(n / 2),
+      },
     },
   ];
 };
 
-/** Small even group, classify as odd/even. */
-export const smallEvenClassifyQuestion = (): TestQuestion[] => {
-  const count = randInt(1, 5) * 2;
-  const seed = randInt(1, 100000);
+/** Small group: how many left over (0 or 1). Pool 3–10. */
+export const smallLeftoverQuestion = (): TestQuestion[] => {
+  const n = randInt(3, 10);
   return [
     {
-      visual: <PairCounters count={count} arrangement="line" tone="a" seed={seed} showPairs={false} />,
+      visual: counters(n, "rows"),
       difficulty: "easy",
-      step: choice({ prompt: `Is ${count} odd or even?`, hint: "Try pairing them up two at a time.", explain: `${count} pairs up with none left over — it's even.` }, "Even", ["Odd"]),
+      step: { kind: "number", prompt: "Pair up the counters. How many are left over?", hint: "Look for a counter with no partner.", explain: `${n % 2} left over.`, answer: n % 2 },
     },
   ];
 };
 
-/** Small odd group, classify — hard edge of the small-odd bucket (9). */
-export const smallOddClassifyQuestion = (): TestQuestion[] => {
-  const count = randInt(0, 4) * 2 + 1; // 1,3,5,7,9
-  const seed = randInt(1, 100000);
+/** Small group: odd or even. Distractor: the other word (a guess without pairing). Pool 2–10. */
+export const smallClassifyQuestion = (): TestQuestion[] => {
+  const n = randInt(2, 10);
   return [
     {
-      visual: <PairCounters count={count} arrangement="line" tone="a" seed={seed} showPairs={false} />,
+      visual: counters(n, "rows"),
       difficulty: "easy",
-      step: choice({ prompt: `Is ${count} odd or even?`, hint: "One object will be left without a partner.", explain: `${count} leaves exactly one object unpaired — it's odd.` }, "Odd", ["Even"]),
+      step: choice({ prompt: `There are ${n} counters. Is ${n} odd or even?`, hint: "Pair them up.", explain: `${n} is ${word(n).toLowerCase()}.` }, word(n), [other(n)]),
     },
   ];
 };
 
-/** Small odd group, "how many left over" — direct pairing-reasoning check. */
-export const smallOddLeftoverQuestion = (): TestQuestion[] => {
-  const count = randInt(0, 4) * 2 + 1;
-  const seed = randInt(1, 100000);
+/** Larger group (rows of 5): how many pairs. Distractor named in feedback: typing the number of counters. Pool 11–20. */
+export const largerPairsQuestion = (): TestQuestion[] => {
+  const n = randInt(11, 20);
   return [
     {
-      visual: <PairCounters count={count} arrangement="line" tone="a" seed={seed} showPairs={true} />,
+      visual: counters(n, "rows"),
       difficulty: "medium",
-      step: { kind: "number", prompt: `If you pair up all ${count} objects, how many are left without a partner?`, hint: "Odd groups always leave exactly one.", explain: "Exactly 1 is left over.", answer: 1 },
+      step: { kind: "number", prompt: "Pair up the counters. How many pairs can you make?", hint: "Make pairs of 2.", explain: `${nWord(Math.floor(n / 2), "pair")}.`, answer: Math.floor(n / 2) },
     },
   ];
 };
 
-/** Larger even group (grid arrangement) — hard edge of the bucket (20). */
-export const largerEvenClassifyQuestion = (): TestQuestion[] => {
-  const count = randInt(6, 10) * 2; // 12..20
-  const seed = randInt(1, 100000);
+/** Larger group: odd or even. Pool 11–20, odd and even equally. */
+export const largerClassifyQuestion = (): TestQuestion[] => {
+  const n = Math.random() < 0.5 ? pick(evens(12, 20)) : pick(evens(11, 19));
   return [
     {
-      visual: <PairCounters count={count} arrangement="array" tone="b" seed={seed} showPairs={false} />,
+      visual: counters(n, "rows"),
       difficulty: "medium",
-      step: choice({ prompt: `Is ${count} odd or even?`, hint: "Pair them up two at a time — don't rely on guessing from the picture.", explain: `${count} pairs up with none left over — it's even.` }, "Even", ["Odd"]),
+      step: choice({ prompt: `There are ${n} counters. Is ${n} odd or even?`, hint: "Pair them up.", explain: `${n} is ${word(n).toLowerCase()}.` }, word(n), [other(n)]),
     },
   ];
 };
 
-/** Larger odd group (grid arrangement) — hard edge of the bucket (19). */
-export const largerOddCountQuestion = (): TestQuestion[] => {
-  const count = randInt(5, 9) * 2 + 1; // 11..19
-  const seed = randInt(1, 100000);
+/** Larger group: how many left over. Pool 11–20. */
+export const largerLeftoverQuestion = (): TestQuestion[] => {
+  const n = randInt(11, 20);
   return [
     {
-      visual: <PairCounters count={count} arrangement="array" tone="b" seed={seed} showPairs={false} />,
+      visual: counters(n, "rows"),
       difficulty: "medium",
-      step: { kind: "number", prompt: "How many objects are shown?", hint: "Count carefully — don't skip or double-count a row.", explain: `There are ${count} objects.`, answer: count },
+      step: { kind: "number", prompt: "Pair up the counters. How many are left over?", hint: "Look for a counter with no partner.", explain: `${n % 2} left over.`, answer: n % 2 },
     },
   ];
 };
 
-/** The scattered bucket — same reasoning, irregular arrangement. */
+/** Mixed-up counters: odd or even (the arrangement does not decide it). Pool 6–20. */
 export const scatteredClassifyQuestion = (): TestQuestion[] => {
-  const count = randInt(1, 20);
-  const seed = randInt(1, 100000);
-  const isEven = count % 2 === 0;
+  const n = randInt(6, 20);
   return [
     {
-      visual: <PairCounters count={count} arrangement="scatter" tone="c" seed={seed} showPairs={false} />,
+      visual: counters(n, "scatter"),
       difficulty: "medium",
-      step: choice(
-        { prompt: `This group of ${count} is scattered, not lined up. Is it odd or even?`, hint: "The arrangement doesn't matter — only the count does.", explain: `${count} is ${isEven ? "even" : "odd"}, the same as it would be in any other arrangement.` },
-        isEven ? "Even" : "Odd",
-        [isEven ? "Odd" : "Even"]
-      ),
+      step: choice({ prompt: `These ${n} counters are mixed up. Is ${n} odd or even?`, hint: "Pair them up.", explain: `${n} is ${word(n).toLowerCase()}.` }, word(n), [other(n)]),
     },
   ];
 };
 
-/** Generalization / true-false trap: rearranging never changes parity. */
-export const arrangementTrueFalseQuestion = (): TestQuestion[] => {
-  const count = randInt(2, 10) * 2; // an even count, stated plainly
+/**
+ * Mixing them up keeps odd or even. Distractor: the other word (thinks mixing
+ * changes it). No picture. Round 1: the prompt states the counters only
+ * (pairs and what is left over), never the word "odd" or "even".
+ */
+export const mixedUpQuestion = (): TestQuestion[] => {
+  const n = randInt(9, 18);
+  const w = word(n).toLowerCase();
+  // Round 2 (E2-39): two sentences, so "13 … and 1 left over" is not read as 14.
+  const had = n % 2 ? `Sam put ${n} counters in pairs. 1 was left over.` : `Sam put ${n} counters in pairs. None were left over.`;
   return [
     {
       visual: null,
       difficulty: "hard",
-      step: choice(
-        {
-          prompt: `True or false: ${count} counters arranged in a neat line could become an odd number if you scattered them into a messy pile instead.`,
-          hint: "Scattering the objects doesn't change how many there are.",
-          explain: `False — ${count} stays ${count}, and stays even, no matter how it's arranged.`,
-        },
-        "False",
-        ["True"] // misconception: thinking arrangement itself can change parity
-      ),
+      step: choice({ prompt: `${had} He mixed them up. Is ${n} odd or even now?`, hint: "Mixing does not add or take away.", explain: `${n} is still ${w}.` }, word(n), [other(n)]),
     },
   ];
 };
 
-/** Vocabulary trap: what actually proves evenness, not the digit shortcut. */
-export const provesEvenChoiceQuestion = (): TestQuestion[] => {
+/** "Mia says n is even." She is right half the time (the answer button changes). Pool 11–20. */
+export const miaClaimQuestion = (): TestQuestion[] => {
+  const n = randInt(11, 20);
+  const right = Math.random() < 0.5;
+  const says = right ? word(n).toLowerCase() : other(n).toLowerCase();
   return [
     {
-      visual: null,
+      visual: counters(n, Math.random() < 0.5 ? "rows" : "scatter"),
       difficulty: "hard",
-      step: choice(
-        {
-          prompt: "Which of these actually PROVES a group of objects is even?",
-          hint: "The ending-digit pattern is just a shortcut, not the reason itself.",
-          explain: "A number is even because every object can be paired up with none left over — that's the actual reason, not just the last digit.",
-        },
-        "Every object can be paired up with a partner, with none left over",
-        ["It ends in 0, 2, 4, 6, or 8"] // misconception: digit pattern as the definition itself
-      ),
+      step: choice({ prompt: `Mia says ${n} is ${says}. Is she right?`, hint: "Pair them up.", explain: `${n} is ${word(n).toLowerCase()}.` }, right ? "Yes" : "No", [right ? "No" : "Yes"]),
     },
   ];
 };
 
-/** Odd group, typed total — confirms the right count is still reached in
- *  the harder end of the range. */
-export const largerOddLeftoverQuestion = (): TestQuestion[] => {
-  const count = randInt(5, 9) * 2 + 1; // 11..19
-  const seed = randInt(1, 100000);
+/** Mixed-up counters: how many pairs. Pool 6–20. */
+export const scatteredPairsQuestion = (): TestQuestion[] => {
+  const n = randInt(6, 20);
   return [
     {
-      visual: <PairCounters count={count} arrangement="array" tone="b" seed={seed} showPairs={true} />,
+      visual: counters(n, "scatter"),
       difficulty: "hard",
-      step: { kind: "number", prompt: `${count} objects are paired up. How many are left without a partner?`, hint: "Odd groups always leave exactly one.", explain: "Exactly 1 is left over.", answer: 1 },
+      step: { kind: "number", prompt: "These counters are mixed up. How many pairs can you make?", hint: "Make pairs of 2.", explain: `${nWord(Math.floor(n / 2), "pair")}.`, answer: Math.floor(n / 2) },
     },
   ];
 };
 
 export const determiningOddAndEvenTest: Unit["test"] = {
   questions: [
-    smallEvenCountQuestion,
-    smallEvenClassifyQuestion,
-    smallOddClassifyQuestion,
-    smallOddLeftoverQuestion,
-    largerEvenClassifyQuestion,
-    largerOddCountQuestion,
+    smallPairsQuestion,
+    smallLeftoverQuestion,
+    smallClassifyQuestion,
+    largerPairsQuestion,
+    largerClassifyQuestion,
+    largerLeftoverQuestion,
     scatteredClassifyQuestion,
-    arrangementTrueFalseQuestion,
-    provesEvenChoiceQuestion,
-    largerOddLeftoverQuestion,
+    mixedUpQuestion,
+    miaClaimQuestion,
+    scatteredPairsQuestion,
   ],
   passScore: 9,
 };

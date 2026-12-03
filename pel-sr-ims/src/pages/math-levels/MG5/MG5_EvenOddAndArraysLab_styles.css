@@ -5,8 +5,7 @@
    those do (shared/styles/lab-base.css), so this file only holds: this
    lab's own color palette (light + dark), and the handful of rules
    genuinely unique to this lab's content (the gated Check-for-Understanding
-   box, and select.answer — lab-base.css's .answer styling only targets
-   `input.answer`, and this lab's CFU dropdowns are <select>s).
+   box). No <select> anywhere (rebuilt 2026-12-03: taps and typed boxes).
    Import BOTH stylesheets, and add "lab-base" alongside "eoa-lab" on the
    wrapper div. */
 
@@ -63,24 +62,6 @@
 }
 .eoa-lab .feedback.good {
   color: var(--good);
-}
-/* lab-base.css's .answer styling is scoped to `input.answer` only — this
-   lab's Check-for-Understanding dropdowns are <select>s, which that
-   selector doesn't match (same pattern as every other lab's own
-   select.answer rule). */
-.eoa-lab select.answer {
-  padding: 9px 12px;
-  font-size: 16px;
-  font-weight: 600;
-  border: 2px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--card);
-  color: var(--ink);
-}
-.eoa-lab select.answer:focus {
-  border-color: var(--qa);
-  outline: none;
-  box-shadow: 0 0 0 3px var(--qa-soft);
 }
 /* Module test nav/card — same rules as every other lab's own module test
    chrome, since this feature's markup is shared verbatim. */

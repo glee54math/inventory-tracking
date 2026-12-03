@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MG5 Even/Odd & Arrays: moving pictures + one-at-a-time Checks (mockup)</title>
+<style>
+  :root{--blue:#2563eb;--orange:#ea580c;--violet:#7c3aed;--ink:#1f2937;--muted:#6b7280;--line:#eadfcf;--good:#16a34a;--bad:#dc2626;--grey:#9ca3af}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#fdf6ec;color:var(--ink)}
+  .wrap{max-width:1240px;margin:0 auto;padding:28px 20px 60px;display:flex;flex-direction:column;gap:28px}
+  h1{margin:0;font-size:28px} h2{margin:0;font-size:23px} h3{margin:0;font-size:18px}
+  p{margin:0} .muted{color:var(--muted);font-size:14px}
+  .unit{display:flex;flex-direction:column;gap:12px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap}
+  .tab{min-height:40px;padding:6px 16px;border-radius:12px;border:2px solid var(--violet);background:#fff;color:var(--violet);font-weight:700;font-size:15px;cursor:pointer}
+  .tab.on{background:var(--violet);color:#fff}
+  .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:20px}
+  .card{background:#fff;border:2px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+  .card.look{border-color:var(--violet);box-shadow:0 0 0 4px #ddd6fe}
+  .stage{position:relative;width:320px;max-width:100%;height:180px;margin:0 auto;overflow:hidden}
+  .dot{position:absolute;width:22px;height:22px;border-radius:50%;box-sizing:border-box;transition:left .8s ease,top .8s ease,background-color .5s,box-shadow .4s,opacity .5s}
+  .sq{border-radius:5px}
+  .cap{min-height:34px;font-size:21px;font-weight:800;text-align:center;display:flex;align-items:center;justify-content:center;gap:8px}
+  .eq{min-height:34px;font-size:24px;font-weight:800;text-align:center;letter-spacing:.5px}
+  .b{color:var(--blue)} .o{color:var(--orange)} .v{color:var(--violet)}
+  .btn{min-height:44px;min-width:110px;padding:8px 18px;border-radius:12px;border:2px solid var(--violet);background:#fff;color:var(--violet);font-size:16px;font-weight:700;cursor:pointer}
+  .btn.primary{background:var(--violet);color:#fff}
+  .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;align-items:center}
+  .note{font-size:13px;color:var(--muted);text-align:center;min-height:18px}
+  table{border-collapse:collapse;width:100%;background:#fff;font-size:14px}
+  td,th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  th{background:#f6efe3}
+  .decide{background:#fff;border:2px solid var(--violet);border-radius:16px;padding:16px 20px}
+  .decide li{margin:6px 0}
+  /* Check mock */
+  .check{background:#fff;border:2px solid var(--line);border-radius:18px;padding:18px;display:grid;grid-template-columns:minmax(300px,340px) 1fr;gap:20px;align-items:start}
+  @media (max-width:760px){.check{grid-template-columns:1fr}}
+  .qbox{display:flex;flex-direction:column;gap:12px}
+  .q{font-size:22px;font-weight:700}
+  .ans{width:64px;height:52px;font-size:28px;text-align:center;border:3px solid var(--violet);border-radius:10px;background:#f5f3ff}
+  .pad{display:grid;grid-template-columns:repeat(3,56px);gap:6px}
+  .pad button{height:50px;font-size:22px;font-weight:700;border-radius:10px;border:2px solid #c4b5fd;background:#fff;cursor:pointer}
+  .fb{font-size:18px;font-weight:700;min-height:26px}
+  .fb.good{color:var(--good)} .fb.bad{color:var(--bad)}
+  .done{color:var(--muted);font-size:16px}
+  @media (prefers-reduced-motion: reduce){.dot{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <h1>MG5 Even/Odd & Arrays: moving pictures and one-at-a-time Checks (mockup)</h1>
+    <p class="muted" style="font-size:16px;max-width:900px">Each unit's Explore opens on two moving pictures side by side (both move at once; in the lab the voices take turns). A 3rd tab holds a different idea. Each picture plays about one step a second and loops. In the lab every caption is spoken, Play / Stop and "Look here" work like the other carousels, the Check waits for the first play ("Watch first"), and the student's own controls (today's steppers) stay underneath under "Now you try".</p>
+    <div class="row" style="justify-content:flex-start"><label style="font-size:16px;font-weight:700"><input type="checkbox" id="sound"> Read captions out loud (this computer's voice)</label></div>
+  </div>
+
+  <div class="decide">
+    <h3>Decisions for you</h3>
+    <ol>
+      <li><b>Grade-2 look.</b> Number pad on every typed box and short plain feedback (like MG1–MG4), but normal button sizes, not the bigger K–1 sizes. <i>Recommended.</i></li>
+      <li><b>Odd and even come only from pairing.</b> "It ends in 0, 2, 4, 6, 8" is never taught as the reason; one Check question has a student say it, and the student pairs up to check. <i>Recommended.</i></li>
+      <li><b>Arrays add with a running total</b> ("4. 8. 12." and 4 + 4 + 4 = 12), not "skip count by 4s" (skip counting is taught later, in Place Value to 1000). <i>Recommended.</i></li>
+      <li><b>The 16 Check questions</b> in the table at the bottom (10 of 16 typed, every unit at least 2).</li>
+    </ol>
+  </div>
+
+  <div id="units"></div>
+
+  <div class="unit">
+    <h2>Sample Check (Unit 1, question 1), one question at a time</h2>
+    <p class="muted">Try it: type a wrong answer once (hint), twice ("Look here" plays the matching Explore picture), a third time (the picture shows it). A right answer also plays the picture once, then the next step comes up on the right.</p>
+    <div class="check">
+      <div><div class="stage" id="cstage"></div><div class="cap" id="ccap"></div></div>
+      <div class="qbox" id="cq"></div>
+    </div>
+  </div>
+
+  <div class="unit">
+    <h2>All Check questions (proposed)</h2>
+    <table>
+      <tr><th>Unit</th><th>#</th><th>Picture</th><th>Question, then the follow-up steps</th><th>Answer kind</th><th>Look here plays</th></tr>
+      <tr><td rowspan="4">1 Odd or Even</td><td>1</td><td>14 counters, mixed up</td><td>How many pairs? (7) → How many are left over? (0) → Is 14 odd or even?</td><td>typed, typed, pick</td><td>8 is even</td></tr>
+      <tr><td>2</td><td>11 counters in a line</td><td>Pair them up. How many are left over? (1) → Is 11 odd or even?</td><td>typed, pick</td><td>9 is odd</td></tr>
+      <tr><td>3</td><td>12 counters in pairs, then mixed up</td><td>Sam mixed them up. Is it still 12? → Is it still even?</td><td>pick (twin: 10), pick</td><td>Mix them up</td></tr>
+      <tr><td>4</td><td>16 counters</td><td>Mia says "16 is even. It ends in 6." Pair them up. How many are left over? (0) → Is Mia right?</td><td>typed, pick</td><td>8 is even</td></tr>
+      <tr><td rowspan="4">2 Equal Addends</td><td>1</td><td>16 in pairs</td><td>16 = ☐ + ☐ (8, 8; both parts the same)</td><td>typed</td><td>12 = 6 + 6</td></tr>
+      <tr><td>2</td><td>10 as 4 blue + 6 orange</td><td>Is 10 = 4 + 6 equal addends? (No) → 10 = ☐ + ☐ (5, 5)</td><td>pick (twin), typed</td><td>6 + 8 → 7 + 7</td></tr>
+      <tr><td>3</td><td>7 counters</td><td>Can 7 be two equal addends? (No) → Pair them up. How many are left over? (1)</td><td>pick, typed</td><td>9 is odd</td></tr>
+      <tr><td>4</td><td>18 in pairs</td><td>18 = ☐ + ☐ (9, 9)</td><td>typed</td><td>12 = 6 + 6</td></tr>
+      <tr><td rowspan="4">3 Array Total</td><td>1</td><td>2 rows of 3</td><td>How many in each row? (3) → How many rows? (2) → How many in all? (6)</td><td>typed ×3</td><td>Add the rows</td></tr>
+      <tr><td>2</td><td>4 rows of 5</td><td>Add row by row: 5, ☐, ☐, ☐ (10, 15, 20)</td><td>typed</td><td>Add the rows</td></tr>
+      <tr><td>3</td><td>3 rows of 4, then turned to 4 rows of 3</td><td>Turn it. Is the total the same? (Yes) → How many in all? (12)</td><td>pick (twin), typed</td><td>Turn it</td></tr>
+      <tr><td>4</td><td>3 rows of 5, one row lit</td><td>Tap a column. (picture tap)</td><td>tap on picture</td><td>Add the columns</td></tr>
+      <tr><td rowspan="4">4 Equations</td><td>1</td><td>3 rows of 5</td><td>Add the rows: ☐ + ☐ + ☐ = ☐ (5 + 5 + 5 = 15)</td><td>typed</td><td>Rows equation</td></tr>
+      <tr><td>2</td><td>same array</td><td>Add the columns: ☐ + ☐ + ☐ + ☐ + ☐ = 15 (3s)</td><td>typed</td><td>Columns equation</td></tr>
+      <tr><td>3</td><td>4 rows of 3</td><td>Lee wrote 4 + 4 + 4 + 4. Is he right? (No) → How many 4s? (3)</td><td>pick (twin), typed</td><td>Columns equation</td></tr>
+      <tr><td>4</td><td>equation 2 + 2 + 2 + 2</td><td>Pick the array (4 rows of 2 / 2 rows of 2) → How many in all? (8)</td><td>pick (twin), typed</td><td>Build it</td></tr>
+    </table>
+    <p class="muted">Typed answers in 10 of 16 questions (≥ 40% in every unit). Pick questions with two buttons get a "twin" (same idea, other numbers) on the 2nd miss. Check numbers are kept off the Explore examples.</p>
+  </div>
+</div>
+
+<script>
+const BLUE='#2563eb',ORANGE='#ea580c',VIOLET='#7c3aed',GREY='#9ca3af',SOFT='#c7d2fe';
+const sound=document.getElementById('sound');
+function say(t){ if(!sound.checked||!window.speechSynthesis) return; const u=new SpeechSynthesisUtterance(t.replace(/<[^>]+>/g,'').replace(/☐/g,'blank')); u.rate=0.9; speechSynthesis.speak(u); }
+function rng(seed){ let s=seed; return ()=>{ s=(s*9301+49297)%233280; return s/233280; }; }
+function scatter(n,seed){ const r=rng(seed); const cells=[]; for(let y=0;y<4;y++)for(let x=0;x<7;x++)cells.push([x,y]); for(let i=cells.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[cells[i],cells[j]]=[cells[j],cells[i]];} return cells.slice(0,n).map(([x,y])=>({x:14+x*42+r()*12,y:12+y*40+r()*10})); }
+function pairXY(k,top,n){ const sp=n>14?30:34; const gap=k>=5?10:0; const w=Math.ceil(n/2)*sp+(Math.ceil(n/2)>5?10:0); const x0=(320-w)/2+4; return {x:x0+k*sp+gap,y:top?52:92}; }
+// array cell position, rows of r, cols of c
+function cell(r,c,rows,cols,sq){ const sp=34; return {x:(320-cols*sp)/2+c*sp+6,y:(180-rows*sp)/2+r*sp+6}; }
+const S=(t,c)=>`<span class="${c}">${t}</span>`;
+
+// ---------- frame builders ----------
+function pairUp(n,seed,label){
+  const sc=scatter(n,seed), P=Math.floor(n/2), frames=[];
+  const dots=k=>sc.map((p,i)=>{ const pk=Math.floor(i/2); if(pk<k&&pk<P){ const q=pairXY(pk,i%2===0,n); return {id:i,...q,c:BLUE}; } return {id:i,...p,c:BLUE}; });
+  frames.push({d:dots(0),cap:`${n} counters. Let's pair them up.`});
+  for(let k=1;k<=P;k++) frames.push({d:dots(k),cap:k===1?'1 pair.':`${k}.`});
+  const last=dots(P);
+  if(n%2){ const q=pairXY(P,true,n); last[n-1]={id:n-1,x:q.x+14,y:72,c:BLUE,ring:true};
+    frames.push({d:last,cap:`${P} pairs. 1 is left over.`});
+    frames.push({d:last,cap:`${n} is odd.`,eq:`${n} is ${S('odd','v')}`});
+  } else frames.push({d:last,cap:`No one is left over. ${n} is even.`,eq:`${n} is ${S('even','v')}`});
+  return frames;
+}
+function mixUp(){
+  const n=12, pairs=Array.from({length:n},(_,i)=>({id:i,...pairXY(Math.floor(i/2),i%2===0,n),c:BLUE}));
+  const sc=scatter(n,77).map((p,i)=>({id:i,...p,c:BLUE}));
+  const order=[5,0,9,3,11,7,1,10,2,8,4,6];
+  const re=order.map((id,j)=>({id,...pairXY(Math.floor(j/2),j%2===0,n),c:BLUE}));
+  return [{d:pairs,cap:'12 in pairs. Even.'},{d:sc,cap:'Mix them up.'},{d:sc,cap:'Pair them again.'},{d:re,cap:'Still 12. Still even.',eq:`12 is ${S('even','v')}`}];
+}
+function splitEqual(n){
+  const P=Math.floor(n/2), sc=scatter(n,31).map((p,i)=>({id:i,...p,c:GREY}));
+  const pr=Array.from({length:n},(_,i)=>{ if(i===n-1&&n%2){const q=pairXY(P,true,n);return {id:i,x:q.x,y:52,c:GREY};} return {id:i,...pairXY(Math.floor(i/2),i%2===0,n),c:GREY}; });
+  const top=Math.ceil(n/2), bot=Math.floor(n/2);
+  const sp=pr.map(p=>{ const isTop=p.y===52; return {...p,y:isTop?36:120,c:isTop?BLUE:ORANGE}; });
+  const f=[{d:sc,cap:`${n} counters.`},{d:pr,cap:n%2?`Pair them up. 1 is left over.`:`Pair them up. ${P} pairs.`},
+           {d:sp,cap:'Split each pair.',eq:`${S(top,'b')} + ${S(bot,'o')}`}];
+  if(n%2){ f[2].d[n-1].ring=true; f.push({d:sp.map((p,i)=>i===n-1?{...p,ring:true}:p),cap:`${top} and ${bot}. Not the same.`,eq:`${n} = ${S(top,'b')} + ${S(bot,'o')}`});
+           f.push({d:f[3].d,cap:`${n} is odd. No equal addends.`,eq:`${n} = ${S(top,'b')} + ${S(bot,'o')}`}); }
+  else f.push({d:sp,cap:`${top} and ${bot}. The same! Equal addends.`,eq:`${n} = ${S(top,'b')} + ${S(bot,'o')}`});
+  return f;
+}
+function fixSixEight(){
+  const rowPos=(k,top)=>({x:(320-8*32)/2+k*32+(k>=5?8:0),y:top?40:115});
+  const a=[]; for(let k=0;k<6;k++)a.push({id:k,...rowPos(k,true),c:BLUE}); for(let k=0;k<8;k++)a.push({id:6+k,...rowPos(k,false),c:ORANGE});
+  const b=a.map(p=>p.id>=12?{...p,ring:true}:p);
+  const c=a.map(p=>p.id===13?{id:13,...rowPos(6,true),c:BLUE}:p);
+  return [{d:a,cap:'6 + 8 = 14.',eq:`${S(6,'b')} + ${S(8,'o')} = 14`},{d:b,cap:'Not the same. 2 more here.',eq:`${S(6,'b')} + ${S(8,'o')} = 14`},
+          {d:c,cap:'Move 1.',eq:`${S(7,'b')} + ${S(7,'o')} = 14`},{d:c,cap:'7 and 7. The same! Equal addends.',eq:`14 = ${S(7,'b')} + ${S(7,'o')}`}];
+}
+function arrayAdd(rows,cols,by,mode){ // by: 'row'|'col'; mode: 'total'|'eq'
+  const base=(lit)=>{ const d=[]; for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){ const k=by==='row'?r:c; d.push({id:r*cols+c,...cell(r,c,rows,cols),c:k<lit?(by==='row'?BLUE:ORANGE):GREY,sq:true}); } return d; };
+  const n=by==='row'?rows:cols, each=by==='row'?cols:rows, tone=by==='row'?'b':'o', word=by==='row'?'row':'column', words=by==='row'?'rows':'columns';
+  const f=[{d:base(0),cap:`${n} ${words}. ${each} in each ${word}.`}];
+  for(let k=1;k<=n;k++){
+    const parts=Array(k).fill(S(each,tone)).join(' + ');
+    if(mode==='total') f.push({d:base(k),cap:`${k*each}.`,eq:k===1?S(each,tone):`${parts} = ${k*each}`});
+    else f.push({d:base(k),cap:k===1?`This ${word} has ${each}.`:`${each} more.`,eq:parts});
+  }
+  const all=Array(n).fill(S(each,tone)).join(' + ');
+  f.push({d:base(n),cap:mode==='total'?`${rows*cols} in all.`:`${n} ${words} of ${each}. ${rows*cols} in all.`,eq:`${all} = ${S(rows*cols,'v')}`});
+  return f;
+}
+function turnIt(){
+  const a=[],b=[]; for(let r=0;r<2;r++)for(let c=0;c<5;c++){ a.push({id:r*5+c,...cell(r,c,2,5),c:BLUE,sq:true}); b.push({id:r*5+c,...cell(c,r,5,2),c:BLUE,sq:true}); }
+  const bb=b.map(p=>({...p,y:p.y}));
+  return [{d:a,cap:'2 rows of 5. 10 in all.',eq:`${S(5,'b')} + ${S(5,'b')} = 10`},{d:bb,cap:'Turn it.'},{d:bb,cap:'5 rows of 2.',eq:`${S(2,'b')} + ${S(2,'b')} + ${S(2,'b')} + ${S(2,'b')} + ${S(2,'b')}`},{d:bb,cap:'Still 10.',eq:`${S(2,'b')} + ${S(2,'b')} + ${S(2,'b')} + ${S(2,'b')} + ${S(2,'b')} = ${S(10,'v')}`}];
+}
+function buildIt(){
+  const rows=3,cols=5,f=[]; const d=k=>{ const o=[]; for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){ const p=cell(r,c,rows,cols); o.push({id:r*cols+c,x:p.x,y:r<k?p.y:-40,c:BLUE,sq:true,hide:r>=k}); } return o; };
+  const eqTxt=k=>[0,1,2].map(i=>i<k?S(5,'b'):'5').join(' + ');
+  f.push({d:d(0),cap:'5 + 5 + 5. Build it.',eq:'5 + 5 + 5'});
+  f.push({d:d(1),cap:'A row of 5.',eq:eqTxt(1)}); f.push({d:d(2),cap:'5 more.',eq:eqTxt(2)}); f.push({d:d(3),cap:'5 more.',eq:eqTxt(3)});
+  f.push({d:d(3),cap:'3 rows of 5. 15 in all.',eq:`${eqTxt(3)} = ${S(15,'v')}`});
+  return f;
+}
+
+const UNITS=[
+  {title:'Unit 1: Odd or Even',today:'Today: a count stepper, Line / Grid / Scattered, and a Show pairs button over a still picture.',
+   pair:[{t:'8 is even',f:()=>pairUp(8,11)},{t:'9 is odd',f:()=>pairUp(9,23)}],third:{t:'Mix them up',f:mixUp}},
+  {title:'Unit 2: Even Numbers as Equal Addends',today:'Today: a number stepper over a still picture.',
+   pair:[{t:'12 = 6 + 6',f:()=>splitEqual(12)},{t:'9: no equal addends',f:()=>splitEqual(9)}],third:{t:'6 + 8 → 7 + 7',f:fixSixEight}},
+  {title:'Unit 3: Arrays, Finding the Total',today:'Today: Rows and Columns steppers and Add by (Just look / Rows / Columns), still picture.',
+   pair:[{t:'Add the rows',f:()=>arrayAdd(3,4,'row','total')},{t:'Add the columns',f:()=>arrayAdd(3,4,'col','total')}],third:{t:'Turn it',f:turnIt}},
+  {title:'Unit 4: Arrays as Equal-Addend Equations',today:'Today: Rows and Columns steppers and Add by, still picture.',
+   pair:[{t:'Rows equation',f:()=>arrayAdd(4,3,'row','eq')},{t:'Columns equation',f:()=>arrayAdd(4,3,'col','eq')}],third:{t:'Build it',f:buildIt}},
+];
+
+// ---------- player ----------
+function makePlayer(host,title,frames){
+  host.innerHTML=`<h3>${title}</h3><div class="stage"></div><div class="cap"></div><div class="eq"></div><div class="row"><button class="btn primary">Stop</button></div>`;
+  const stage=host.querySelector('.stage'),cap=host.querySelector('.cap'),eq=host.querySelector('.eq'),btn=host.querySelector('button');
+  const els={}; let i=0,timer=null,playing=true;
+  function draw(fr){
+    fr.d.forEach(p=>{ let e=els[p.id]; if(!e){e=document.createElement('div');e.className='dot'+(p.sq?' sq':'');stage.appendChild(e);els[p.id]=e;}
+      e.style.left=p.x+'px'; e.style.top=p.y+'px'; e.style.background=p.c; e.style.opacity=p.hide?0:1;
+      e.style.boxShadow=p.ring?`0 0 0 4px #fff,0 0 0 7px ${VIOLET}`:'none'; });
+    cap.innerHTML=fr.cap||''; eq.innerHTML=fr.eq||''; if(playing) say(fr.cap||'');
+  }
+  function step(){ draw(frames[i]); const last=i===frames.length-1; i=last?0:i+1; timer=setTimeout(step,last?3200:1400); }
+  btn.onclick=()=>{ playing=!playing; btn.textContent=playing?'Stop':'Play'; btn.classList.toggle('primary',playing); clearTimeout(timer); if(playing) step(); };
+  draw(frames[0]); i=1; timer=setTimeout(step,1400);
+  return {host,stop(){clearTimeout(timer);playing=false;},restart(){clearTimeout(timer);playing=true;btn.textContent='Stop';btn.classList.add('primary');i=0;step();}};
+}
+const players={};
+const unitsHost=document.getElementById('units');
+UNITS.forEach((u,ui)=>{
+  const box=document.createElement('div'); box.className='unit';
+  box.innerHTML=`<h2>${u.title}</h2><p class="muted">${u.today}</p><div class="tabs"><button class="tab on">${u.pair[0].t} · ${u.pair[1].t}</button><button class="tab">${u.third.t}</button></div><div class="pair"></div><p class="note">Below this in the lab: "Now you try" with today's controls.</p>`;
+  unitsHost.appendChild(box);
+  const pairEl=box.querySelector('.pair'), tabs=box.querySelectorAll('.tab'); let live=[];
+  function show(which){ live.forEach(p=>p.stop()); pairEl.innerHTML=''; live=[];
+    const list=which===0?u.pair:[u.third];
+    list.forEach((ex,k)=>{ const c=document.createElement('section'); c.className='card'; pairEl.appendChild(c); const p=makePlayer(c,ex.t,ex.f()); live.push(p); players[`${ui}-${which}-${k}`]=p; });
+    tabs.forEach((t,k)=>t.classList.toggle('on',k===which)); }
+  tabs[0].onclick=()=>show(0); tabs[1].onclick=()=>show(1); show(0);
+});
+
+// ---------- sample Check: Unit 1 Q1 ----------
+(function(){
+  const n=14, frames=pairUp(n,57), stage=document.getElementById('cstage'), capEl=document.getElementById('ccap'), q=document.getElementById('cq');
+  const els={};
+  function draw(fr){ fr.d.forEach(p=>{ let e=els[p.id]; if(!e){e=document.createElement('div');e.className='dot';stage.appendChild(e);els[p.id]=e;} e.style.left=p.x+'px';e.style.top=p.y+'px';e.style.background=p.c;e.style.boxShadow=p.ring?`0 0 0 4px #fff,0 0 0 7px ${VIOLET}`:'none';}); capEl.innerHTML=fr.cap||''; }
+  function playShow(done){ let i=1; (function go(){ draw(frames[i]); say(frames[i].cap); if(i<frames.length-1){i++;setTimeout(go,1000);} else if(done) setTimeout(done,900); })(); }
+  draw({d:frames[0].d,cap:''});
+  const steps=[
+    {q:'How many pairs?',a:'7',hint:'Make pairs of 2. Count the pairs.',typed:true},
+    {q:'How many are left over?',a:'0',hint:'Look for a counter with no partner.',typed:true},
+    {q:'Is 14 odd or even?',a:'Even',opts:['Odd','Even'],hint:'No one is left over.'}];
+  let s=0, misses=0, shown=false;
+  function render(fb,cls){
+    const st=steps[s]; const doneHtml=steps.slice(0,s).map(x=>`<p class="done">✓ ${x.q} <b>${x.a}</b></p>`).join('');
+    q.innerHTML=doneHtml+`<p class="q">${st.q}</p>`+(st.typed?`<div class="row" style="justify-content:flex-start"><input class="ans" id="in" readonly><button class="btn primary" id="chk">Check</button></div><div class="pad" id="pad"></div>`
+      :`<div class="row" style="justify-content:flex-start">${st.opts.map(o=>`<button class="btn" data-o="${o}">${o}</button>`).join('')}</div>`)
+      +`<p class="fb ${cls||''}" id="fb">${fb||''}</p><div id="lk"></div>`;
+    if(st.typed){ const pad=document.getElementById('pad'), inp=document.getElementById('in');
+      ['1','2','3','4','5','6','7','8','9','⌫','0',''].forEach(k=>{ const b=document.createElement('button'); b.textContent=k; if(!k)b.style.visibility='hidden'; b.onclick=()=>{ inp.value=k==='⌫'?inp.value.slice(0,-1):(inp.value+k).slice(0,2); }; pad.appendChild(b); });
+      document.getElementById('chk').onclick=()=>check(inp.value); }
+    else q.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>check(b.dataset.o));
+  }
+  function next(){ s++; misses=0; if(s<steps.length) render(); else { q.innerHTML=steps.map(x=>`<p class="done">✓ ${x.q} <b>${x.a}</b></p>`).join('')+`<p class="fb good">7 pairs. No one is left over. 14 is even.</p><p class="muted">Next question comes up here.</p>`; say('14 is even.'); } }
+  function check(v){
+    const st=steps[s];
+    if(v===st.a){ say('Yes!'); if(s===0&&!shown){ shown=true; render('Yes! Watch.','good'); playShow(next); } else { render('Yes!','good'); setTimeout(next,900); } return; }
+    misses++;
+    if(misses===1){ render(st.hint,'bad'); say(st.hint); }
+    else if(misses===2){ render('Not yet. Look here.','bad'); say('Not yet. Look here.'); const lk=document.getElementById('lk'); lk.innerHTML='<button class="btn">▶ Look here</button>'; lk.firstChild.onclick=()=>{ const p=players['0-0-0']; p.host.scrollIntoView({behavior:'smooth',block:'center'}); p.host.classList.add('look'); p.restart(); setTimeout(()=>p.host.classList.remove('look'),9000); }; }
+    else { render('Watch. Then type it.','bad'); if(s===0&&!shown){ shown=true; playShow(); } }
+  }
+  render();
+})();
+</script>
+</body>
+</html>

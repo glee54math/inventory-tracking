@@ -253,7 +253,8 @@ function makingTenProblem(targetBucket?: string): Problem {
   const bucket = (targetBucket as Bucket | undefined) ?? BUCKETS[randInt(0, BUCKETS.length - 1)];
 
   if (bucket === "smallComplement" || bucket === "nearTenComplement" || bucket === "middleComplement") {
-    const n = bucket === "smallComplement" ? randInt(1, 3) : bucket === "nearTenComplement" ? randInt(7, 9) : randInt(4, 6);
+    // Small starts 1–5 (Mr. Lee 2026-12-03; was 1–3), so a long count on from 1 comes up less often.
+    const n = bucket === "smallComplement" ? randInt(1, 5) :bucket === "nearTenComplement" ? randInt(7, 9) : randInt(4, 6);
     const partner = 10 - n;
     // The pick asks about a new number, so it can't repeat the answer just typed.
     let m = randInt(1, 9);

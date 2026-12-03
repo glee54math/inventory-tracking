@@ -1,19 +1,15 @@
 import { moduleStars } from "../../../shared/engine/moduleStars";
 import type { Unit } from "../../../shared/units/types";
-import { plainTensQuestion, zeroTensQuestion, zeroOnesHundredsQuestion, multipleOf100TensQuestion, regroupValueQuestion } from "./HundredsTensOnesTest";
-import { count1Question, skip2ChoiceQuestion, skip5Question, skip10ChoiceQuestion, skip100EndpointQuestion } from "./CountingAndSkipCountingTest";
-import { numToWordQuestion, wordToNumQuestion, numToExpandedQuestion, expandedToNumQuestion, zeroPlaceholderWordQuestion } from "./ReadingWritingNumbersTest";
-import { diffHundredsSymbolQuestion, diffTensQuestion, diffOnesSymbolQuestion, equalTrueFalseQuestion, formCompareWordQuestion } from "./ComparingNumbersTest";
+import { blocksNumberQuestion, blocksZeroTensQuestion, hundredsWorthQuestion, tensToNumberQuestion, onesZeroQuestion } from "./HundredsTensOnesTest";
+import { count1Question, skip5Question, skip10ChoiceQuestion, skip100RandomQuestion, offset5Question } from "./CountingAndSkipCountingTest";
+import { numToWordQuestion, wordToNumQuestion, numToExpandedQuestion, expandedMixedQuestion, zeroPlaceholderWordQuestion } from "./ReadingWritingNumbersTest";
+import { diffHundredsSymbolQuestion, diffTensQuestion, diffOnesSymbolQuestion, formCompareWordQuestion, claimQuestion } from "./ComparingNumbersTest";
 
 // ---------- cumulative end-of-module test: Place Value to 1000 ----------
-// 20 questions, 5 drawn from each of the 4 units' own *Test.tsx question
-// banks — same reuse pattern as MM1 Ratio Lab's and Negative Numbers Lab's
-// units/ModuleTest.tsx files importing individual generators from each
-// unit's own test file rather than writing a fresh bank from scratch.
+// 20 questions, 5 from each unit's own *Test.tsx bank (rebuilt 2026-12-03:
+// 11 typed, 9 tap).
 
-// Hand-maintained rather than computed from the array below (same reasoning
-// as every other lab's own ModuleTest.tsx) — keep in sync if the `questions`
-// array's length is ever edited.
+// Hand-maintained: keep in sync with the `questions` array's length.
 export const MODULE_TEST_TOTAL = 20;
 
 /** 0–5 stars. The rule for every lab is in shared/engine/moduleStars.ts. */
@@ -22,29 +18,29 @@ export const moduleTestStars = (score: number): number => moduleStars(score, MOD
 export const moduleTest: NonNullable<Unit["test"]> = {
   questions: [
     // Hundreds, Tens, and Ones
-    plainTensQuestion,
-    zeroTensQuestion,
-    zeroOnesHundredsQuestion,
-    multipleOf100TensQuestion,
-    regroupValueQuestion,
+    blocksNumberQuestion,
+    blocksZeroTensQuestion,
+    onesZeroQuestion,
+    hundredsWorthQuestion,
+    tensToNumberQuestion,
     // Counting and Skip-Counting to 1000
     count1Question,
-    skip2ChoiceQuestion,
     skip5Question,
+    offset5Question,
+    skip100RandomQuestion,
     skip10ChoiceQuestion,
-    skip100EndpointQuestion,
     // Reading and Writing Numbers Three Ways
-    numToWordQuestion,
     wordToNumQuestion,
     numToExpandedQuestion,
-    expandedToNumQuestion,
+    expandedMixedQuestion,
+    numToWordQuestion,
     zeroPlaceholderWordQuestion,
     // Comparing Three-Digit Numbers
     diffHundredsSymbolQuestion,
     diffTensQuestion,
     diffOnesSymbolQuestion,
-    equalTrueFalseQuestion,
     formCompareWordQuestion,
+    claimQuestion,
   ],
   // Passes at 5 stars.
   passScore: 19,

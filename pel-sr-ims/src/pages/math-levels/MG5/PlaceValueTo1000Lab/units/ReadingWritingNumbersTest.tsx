@@ -1,179 +1,129 @@
-import { randInt } from "../../../shared/lib/math";
+import { randInt, shuffle } from "../../../shared/lib/math";
 import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
-import { digitsOf, expandedForm, expandedFormZeroTrap, numberWords, swapHundredsTens, swapTensOnes, valueFromDigits, wordFormZeroTrap } from "../logic";
+import { digitByDigit, digitsOf, expandedForm, numberWords, swapHundredsTens, swapTensOnes, valueFromDigits, wordFormZeroTrap } from "../logic";
 
 // ---------- end-of-unit test: Reading and Writing Numbers Three Ways ----------
-// 10 single-question generators across all 5 buckets (numToWord, wordToNum,
-// numToExpanded, expandedToNum, zeroPlaceholder). Self-contained (does NOT
-// import from ReadingWritingNumbers.tsx) — only from the sibling logic.ts
-// module.
+// Rebuilt 2026-12-03. 10 questions over all 5 Practice buckets. Self-contained
+// (no import from ReadingWritingNumbers.tsx). No colors, no pictures that give
+// the answer; hints say where to look, never the answer.
 
-function randDistinctDigitsNumber(): number {
+/** "Which words say 706?" with the voice reading the digits one at a time ("7, 0, 6"), so the answer is not given by ear (round 1, E1-08). */
+const whichWords = (n: number) => (
+  <>
+    Which words say <span data-tts-say={digitByDigit(n)}>{n}</span>?
+  </>
+);
+
+function distinctDigits(): number {
   const h = randInt(1, 9);
-  let t = randInt(1, 9);
-  while (t === h) t = randInt(1, 9);
+  let t = randInt(2, 9);
+  while (t === h) t = randInt(2, 9);
   let o = randInt(1, 9);
   while (o === h || o === t) o = randInt(1, 9);
   return valueFromDigits(h, t, o);
 }
 
-function randZeroPlaceholderNumber(): number {
-  const h = randInt(1, 9);
-  const rest = randInt(1, 9);
-  return Math.random() < 0.5 ? valueFromDigits(h, 0, rest) : valueFromDigits(h, rest, 0);
-}
-
-/** numToWord, easy: choice, distractors are the two digit-swap mistakes. */
+/** numToWord, easy: which words say n (tap). */
 export const numToWordQuestion = (): TestQuestion[] => {
-  const n = randDistinctDigitsNumber();
+  const n = distinctDigits();
   return [
     {
       visual: null,
       difficulty: "easy",
-      step: choice(
-        { prompt: `What is ${n} in words?`, hint: "Read the hundreds digit, then the tens-and-ones part.", explain: `${n} is "${numberWords(n)}".` },
-        numberWords(n),
-        [numberWords(swapTensOnes(n)), numberWords(swapHundredsTens(n))] // read the tens/ones in the wrong order; or read the hundreds/tens in the wrong order
-      ),
+      step: choice({ prompt: whichWords(n), hint: "Say the hundreds first.", explain: `${n} is ${numberWords(n)}.` }, numberWords(n), [numberWords(swapTensOnes(n)), numberWords(swapHundredsTens(n))]),
     },
   ];
 };
 
-/** numToWord, medium: a second choice question, same shape, different number. */
-export const numToWordQuestion2 = (): TestQuestion[] => {
-  const n = randDistinctDigitsNumber();
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: choice(
-        { prompt: `What is ${n} in words?`, hint: "Read the hundreds digit, then the tens-and-ones part.", explain: `${n} is "${numberWords(n)}".` },
-        numberWords(n),
-        [numberWords(swapTensOnes(n)), numberWords(swapHundredsTens(n))]
-      ),
-    },
-  ];
-};
-
-/** wordToNum, easy: free-typed, the reverse direction. */
+/** wordToNum, easy: words → number (typed). */
 export const wordToNumQuestion = (): TestQuestion[] => {
-  const n = randDistinctDigitsNumber();
-  return [
-    {
-      visual: null,
-      difficulty: "easy",
-      step: { kind: "number", prompt: `What numeral is "${numberWords(n)}"?`, hint: "Build the hundreds first, then the rest.", explain: `"${numberWords(n)}" is the numeral ${n}.`, answer: n },
-    },
-  ];
+  const n = distinctDigits();
+  return [{ visual: null, difficulty: "easy", step: { kind: "number", prompt: `Write "${numberWords(n)}" as a number.`, hint: "Write the hundreds, then the tens, then the ones.", explain: `${n} is ${numberWords(n)}.`, answer: n } }];
 };
 
-/** wordToNum, medium: a second free-typed question, same shape. */
-export const wordToNumQuestion2 = (): TestQuestion[] => {
-  const n = randDistinctDigitsNumber();
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: { kind: "number", prompt: `What numeral is "${numberWords(n)}"?`, hint: "Build the hundreds first, then the rest.", explain: `"${numberWords(n)}" is the numeral ${n}.`, answer: n },
-    },
-  ];
-};
-
-/** numToExpanded, medium: choice, same digit-swap distractors applied to
- *  expanded form instead of words. */
+/** numToExpanded, medium: the missing part (typed). */
 export const numToExpandedQuestion = (): TestQuestion[] => {
-  const n = randDistinctDigitsNumber();
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: choice(
-        { prompt: `What is ${n} in expanded form?`, hint: "One term per nonzero digit.", explain: `${n} in expanded form is "${expandedForm(n)}".` },
-        expandedForm(n),
-        [expandedForm(swapTensOnes(n)), expandedForm(swapHundredsTens(n))]
-      ),
-    },
-  ];
+  const n = distinctDigits();
+  const { h, t, o } = digitsOf(n);
+  return [{ visual: null, difficulty: "medium", step: { kind: "number", prompt: `${n} = ${h * 100} + ☐ + ${o}`, hint: "What are the tens worth?", explain: `${n} = ${expandedForm(n)}.`, answer: t * 10 } }];
 };
 
-/** expandedToNum, medium: free-typed, the reverse direction. */
+/** expandedToNum, easy: parts in order → number (typed). */
 export const expandedToNumQuestion = (): TestQuestion[] => {
-  const n = randDistinctDigitsNumber();
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: { kind: "number", prompt: `What numeral has the expanded form "${expandedForm(n)}"?`, hint: "Add the terms together.", explain: `"${expandedForm(n)}" is the numeral ${n}.`, answer: n },
-    },
-  ];
+  const n = distinctDigits();
+  return [{ visual: null, difficulty: "easy", step: { kind: "number", prompt: `${expandedForm(n)} = ☐`, hint: "Put each part in its place.", explain: `${expandedForm(n)} = ${n}.`, answer: n } }];
 };
 
-/** expandedToNum, hard: a second free-typed question, same shape. */
-export const expandedToNumQuestion2 = (): TestQuestion[] => {
-  const n = randDistinctDigitsNumber();
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: { kind: "number", prompt: `What numeral has the expanded form "${expandedForm(n)}"?`, hint: "Add the terms together.", explain: `"${expandedForm(n)}" is the numeral ${n}.`, answer: n },
-    },
-  ];
+/** expandedToNum, hard: parts out of order → number (typed). */
+export const expandedMixedQuestion = (): TestQuestion[] => {
+  const n = distinctDigits();
+  const { h, t, o } = digitsOf(n);
+  let terms = shuffle([h * 100, t * 10, o]);
+  while (terms[0] === h * 100) terms = shuffle(terms);
+  return [{ visual: null, difficulty: "hard", step: { kind: "number", prompt: `${terms.join(" + ")} = ☐`, hint: "Find the hundreds part first.", explain: `${terms.join(" + ")} = ${n}.`, answer: n } }];
 };
 
-/** zeroPlaceholder, hard: choice word-form question with the exact spoken-
- *  zero trap as a live distractor. */
+/** zeroPlace, medium: words for a number with 0 tens or 0 ones (tap; the "zero" mistake is a choice). */
 export const zeroPlaceholderWordQuestion = (): TestQuestion[] => {
-  const n = randZeroPlaceholderNumber();
-  const trap = wordFormZeroTrap(n)!;
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: choice(
-        { prompt: `What is ${n} in words?`, hint: "The empty place is silent — skip straight past it.", explain: `${n} in words is "${numberWords(n)}" — the empty place is never spoken.` },
-        numberWords(n),
-        [trap, numberWords(n + 1)] // spoke the placeholder zero as its own word; or read the wrong neighboring number entirely
-      ),
-    },
-  ];
-};
-
-/** zeroPlaceholder, hard: choice expanded-form question with the redundant
- *  "+ 0" trap as a live distractor. */
-export const zeroPlaceholderExpandedQuestion = (): TestQuestion[] => {
-  const n = randZeroPlaceholderNumber();
-  const trap = expandedFormZeroTrap(n)!;
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: choice(
-        { prompt: `What is ${n} in expanded form?`, hint: "The empty place gets no term at all, not even a '+ 0'.", explain: `${n} in expanded form is "${expandedForm(n)}" — no term for the empty place.` },
-        expandedForm(n),
-        [trap, expandedForm(n + 1)] // wrote a redundant "+ 0" term; or used the wrong neighboring number entirely
-      ),
-    },
-  ];
-};
-
-/** zeroPlaceholder, medium: free-typed reverse direction (words -> numeral)
- *  on a zero-placeholder number, confirming the empty place is rebuilt as a
- *  0 digit even though it was never spoken. */
-export const zeroPlaceholderReverseQuestion = (): TestQuestion[] => {
-  const n = randZeroPlaceholderNumber();
-  const { t } = digitsOf(n);
+  const h = randInt(1, 9);
+  const d = randInt(2, 9);
+  const noTens = Math.random() < 0.5;
+  const n = noTens ? valueFromDigits(h, 0, d) : valueFromDigits(h, d, 0);
+  const other = noTens ? valueFromDigits(h, d, 0) : valueFromDigits(h, 0, d);
   return [
     {
       visual: null,
       difficulty: "medium",
-      step: {
-        kind: "number",
-        prompt: `What numeral is "${numberWords(n)}"?`,
-        hint: `Say the hundreds first, then fill in the skipped ${t === 0 ? "tens" : "ones"} place as 0.`,
-        explain: `"${numberWords(n)}" is the numeral ${n}.`,
-        answer: n,
-      },
+      step: choice({ prompt: whichWords(n), hint: "Look at the 0.", explain: `${n} is ${numberWords(n)}.` }, numberWords(n), [wordFormZeroTrap(n)!, numberWords(other)]),
+    },
+  ];
+};
+
+/** zeroPlace, medium: words with no tens → number (typed). */
+export const zeroWordToNumQuestion = (): TestQuestion[] => {
+  const n = valueFromDigits(randInt(1, 9), 0, randInt(1, 9));
+  return [{ visual: null, difficulty: "medium", step: { kind: "number", prompt: `Write "${numberWords(n)}" as a number.`, hint: "How many tens?", explain: `${n} is ${numberWords(n)}.`, answer: n } }];
+};
+
+/** zeroPlace, medium: which parts make a number with 0 tens (tap). */
+export const zeroPartsQuestion = (): TestQuestion[] => {
+  const h = randInt(1, 9);
+  const o = randInt(2, 9);
+  const n = valueFromDigits(h, 0, o);
+  return [
+    {
+      visual: null,
+      difficulty: "medium",
+      step: choice({ prompt: `Which parts make ${n}?`, hint: "How many tens?", explain: `${n} = ${h * 100} + ${o}.` }, `${h * 100} + ${o}`, [`${h * 100} + ${o * 10}`, `${h * 10} + ${o}`]),
+    },
+  ];
+};
+
+/** numToWord, hard: a teen number (514 → "five hundred fourteen"). */
+export const teenWordQuestion = (): TestQuestion[] => {
+  const h = randInt(1, 9);
+  const o = randInt(3, 9);
+  const n = valueFromDigits(h, 1, o);
+  return [
+    {
+      visual: null,
+      difficulty: "hard",
+      step: choice({ prompt: whichWords(n), hint: "Look at the tens and ones together.", explain: `${n} is ${numberWords(n)}.` }, numberWords(n), [numberWords(valueFromDigits(h, o, 1)), numberWords(valueFromDigits(h, o, 0))]),
+    },
+  ];
+};
+
+/** expandedToNum, medium: hundreds and ones only (tap). */
+export const partsToNumChoiceQuestion = (): TestQuestion[] => {
+  const h = randInt(1, 9);
+  const o = randInt(1, 9);
+  const n = valueFromDigits(h, 0, o);
+  return [
+    {
+      visual: null,
+      difficulty: "medium",
+      step: choice({ prompt: `Which number is ${h * 100} + ${o}?`, hint: "How many tens?", explain: `${h * 100} + ${o} = ${n}.` }, String(n), [String(valueFromDigits(h, o, 0)), String(h * 10 + o)]),
     },
   ];
 };
@@ -181,15 +131,15 @@ export const zeroPlaceholderReverseQuestion = (): TestQuestion[] => {
 export const readingWritingNumbersTest: Unit["test"] = {
   questions: [
     numToWordQuestion,
-    numToWordQuestion2,
     wordToNumQuestion,
-    wordToNumQuestion2,
     numToExpandedQuestion,
     expandedToNumQuestion,
-    expandedToNumQuestion2,
     zeroPlaceholderWordQuestion,
-    zeroPlaceholderExpandedQuestion,
-    zeroPlaceholderReverseQuestion,
+    zeroWordToNumQuestion,
+    zeroPartsQuestion,
+    expandedMixedQuestion,
+    teenWordQuestion,
+    partsToNumChoiceQuestion,
   ],
   passScore: 9,
 };

@@ -20,6 +20,29 @@ export const digitsOf = (n: number): Digits => ({
 
 export const valueFromDigits = (h: number, t: number, o: number): number => h * 100 + t * 10 + o;
 
+/** Singular/plural, no color (Tests may use these): "1 hundred" / "3 hundreds". */
+export const hundredsW = (k: number) => `${k} hundred${k === 1 ? "" : "s"}`;
+export const tensW = (k: number) => `${k} ten${k === 1 ? "" : "s"}`;
+export const onesW = (k: number) => `${k} one${k === 1 ? "" : "s"}`;
+/** "is" with 1, "are" otherwise: "1 ten is 10", "3 tens are 30". */
+export const isAre = (k: number) => (k === 1 ? "is" : "are");
+
+/**
+ * The 2.NBT.1 frame with one place blank (round 1, C1-01: never "How many
+ * tens are in 340?" once the lab teaches 14 tens = 140):
+ * "340 = 3 hundreds, 4 tens and ☐ ones."
+ */
+export const placeFrame = (n: number, blank: "h" | "t" | "o"): string => {
+  const { h, t, o } = digitsOf(n);
+  const H = blank === "h" ? "☐ hundreds" : hundredsW(h);
+  const T = blank === "t" ? "☐ tens" : tensW(t);
+  const O = blank === "o" ? "☐ ones" : onesW(o);
+  return `${n} = ${H}, ${T} and ${O}.`;
+};
+
+/** What the voice says for a numeral read one digit at a time: 706 -> "7, 0, 6" (round 1, E1-08). */
+export const digitByDigit = (n: number): string => String(n).split("").join(", ");
+
 const ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
 const TEENS = ["ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
 const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];

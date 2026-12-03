@@ -10,7 +10,7 @@ import { UnitTestView } from "../shared/engine/UnitTest";
 import { UnitPreviewCarousel } from "../shared/components/UnitPreviewCarousel";
 import { MathText, StackedFractions } from "../shared/components/MathText";
 import type { Problem } from "../shared/engine/types";
-import { bagItems, debtItem, useRetryDebts, type BagItem, type RetryDebt } from "../shared/engine/retryDebt";
+import { bagItems, debtItem, useRetryDebts, type BagItem, type RetryDebt, makeUnlike, problemKey } from "../shared/engine/retryDebt";
 import { shuffle } from "../shared/lib/math";
 import { MASTERY_GOAL, isMastered as sharedIsMastered, starCount as sharedStarCount, useModuleProgress, type UnitProgress, type StarOutcome } from "../../../hooks/useModuleProgress";
 import { useStudentContext } from "../../../components/student_portal/StudentContext";
@@ -200,10 +200,12 @@ function UnitView({
       bagRef.current = { key, items: shuffle(bagItems(unit.problems, typeIdx)) };
     }
     const carried = carriedRef.current && debtItem(unit.problems, carriedRef.current);
+    // Never the problem just shown (or, after a reload, the one the help was on).
+    const avoid = carriedRef.current?.avoid ?? (drawRef.current ? problemKey(drawRef.current.problem) : null);
     carriedRef.current = null;
     const item = carried || bagRef.current.items.pop()!;
     lastMakeRef.current = item;
-    const made = item.make();
+    const made = makeUnlike(item.make, avoid);
     drawRef.current = { token, problem: made };
     return made;
     // seed forces drawing a fresh problem from the bag
@@ -226,7 +228,7 @@ function UnitView({
     setOwesRetry(true);
     usedTokenRef.current = drawRef.current?.token ?? null;
     const item = lastMakeRef.current;
-    if (item) onDebt({ type: item.type, bucket: item.bucket, mix: typeIdx === "mix" });
+    if (item) onDebt({ type: item.type, bucket: item.bucket, mix: typeIdx === "mix", avoid: drawRef.current ? problemKey(drawRef.current.problem) : undefined });
   }, [onDebt, typeIdx]);
   const newProblem = () => (owesRetry ? retrySame() : setSeed((s) => s + 1));
   const openPractice = () => {

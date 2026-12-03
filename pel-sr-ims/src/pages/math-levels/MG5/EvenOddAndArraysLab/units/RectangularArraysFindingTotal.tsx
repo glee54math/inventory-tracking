@@ -1,228 +1,314 @@
-import { useEffect, useState } from "react";
-import { ArrayGrid } from "../diagrams";
-import { randInt, pick } from "../../../shared/lib/math";
-import { choice, type Problem } from "../../../shared/engine/types";
+import { useState, type ReactNode } from "react";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
+import { playMs, type Run } from "../../../shared/anim/timing";
+import { CheckSequence, PickCheck, TypeCheck, type CheckMode } from "../../../shared/components/KCheck";
+import { CfuToggle } from "../../../shared/components/CfuQuestion";
+import { Toned } from "../../../shared/components/colorWords";
 import { Segmented, Stepper } from "../../../shared/engine/controls";
-import type { Unit } from "../../../shared/units/types";
-import { rectangularArraysFindingTotalTest } from "./RectangularArraysFindingTotalTest";
+import { choice, pointing, type Problem, type VisualHelp } from "../../../shared/engine/types";
+import { pick, randInt } from "../../../shared/lib/math";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
+import type { Unit } from "../../../shared/units/types";
+import { ARRAY_H, FramePlayer, MiniArray, Ns, TWO_W, arrayAddFrames, arrayFrame, frameWaits, pictureB, turnFrames, twoArraysFrame, type ArrayBy, type Frame } from "../diagrams/Frames";
+import { rectangularArraysFindingTotalTest } from "./RectangularArraysFindingTotalTest";
+
+/*
+ * Unit 3: Arrays, Finding the Total (2.OA.4). Rebuilt 2026-12-03 (round-0
+ * build, from the approved mockup): 3 rows of 4 added by rows (blue, "Skip
+ * count by 4s: 4, 8, 12") | by columns (orange, 3, 6, 9, 12); tab "Turn it":
+ * 3 rows of 4 turns into 4 rows of 3, then side by side: "Same total.
+ * Different picture." (Mr. Lee 2026-12-03, decisions 3 and 4). This unit asks
+ * for TOTALS (numbers); Unit 4 asks for EQUATIONS (plan flag).
+ * Colors: rows blue, columns orange, the total violet; squares not added yet grey.
+ */
+
+const showing = (help: VisualHelp | undefined, step: number) => !!help && help.step === step && help.showMe;
+const runOf = (m: CheckMode): Run => (m === "show" ? "once" : m === "done" ? "end" : "start");
+const A = (t: ReactNode) => <Toned tone="a">{t}</Toned>;
+const B = (t: ReactNode) => <Toned tone="b">{t}</Toned>;
+const V = (t: ReactNode) => <Toned tone="c">{t}</Toned>;
+
+function Pic({ frames, run, label, say = true, width }: { frames: Frame[]; run: Run; label: string; say?: boolean; width?: number }) {
+  return <FramePlayer key={run} frames={frames} run={run} label={label} noSay={!say} width={width} height={ARRAY_H} />;
+}
+const Still = ({ frames, label, width }: { frames: Frame[]; label: string; width?: number }) => <Pic frames={frames} run="end" label={label} say={false} width={width} />;
+const runLabels = (k: number, each: number) => Array.from({ length: k }, (_, j) => (j + 1) * each);
+
+/**
+ * The adding move for a row (or column) of `each` (round 1, C1-11): "Skip
+ * count by 2s / 5s" only for 2s and 5s (grade-2 skip counts, spoken "twos",
+ * "fives"); otherwise "Add 4 for each row: 4, then 4 more …". With `upTo`,
+ * the whole count: "Add 4 for each row: 4, 8, 12."
+ */
+function addEach(each: number, by: ArrayBy, upTo?: number): ReactNode {
+  const w = by === "row" ? A("row") : B("column");
+  const seq = upTo ? `: ${runLabels(upTo, each).join(", ")}.` : null;
+  if (each === 2 || each === 5)
+    return (
+      <>
+        Skip count by <Ns n={each} />
+        {seq ?? "."}
+      </>
+    );
+  return (
+    <>
+      Add {each} for each {w}
+      {seq ?? `: ${each}, then ${each} more …`}
+    </>
+  );
+}
+
+// E1-27: the rows example says the word "array".
+const ROWS = arrayAddFrames(3, 4, "row", "total", { intro: true });
+const COLS = arrayAddFrames(3, 4, "col", "total");
+const TURN = turnFrames(3, 4);
+
+const LOOK = {
+  rows: { target: "u3-rows", label: "Explore: add the rows", say: "Look here. Add one row at a time." },
+  cols: { target: "u3-cols", label: "Explore: add the columns", say: "Look here. A column goes up and down." },
+  turn: { target: "u3-turn", label: "Explore: Turn it", say: "Look here. Count the rows. Then the total." },
+};
 
 // ============================================================================
-// CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
+// CHECK FOR UNDERSTANDING — 4 questions, one at a time (Check numbers are not
+// on any Explore example: Explore uses 3 rows of 4; Q3 uses 2 rows of 5 and
+// 5 rows of 2)
 // ============================================================================
-// Fixed, hand-picked questions targeting the plan's named misconceptions:
-// double-counting or skipping a row/column while reading the grid, and not
-// recognizing that swapping which dimension is called "rows" doesn't change
-// the total.
 
-const fieldOk = (ok: boolean, checked: boolean) => (checked ? { borderColor: ok ? "var(--good)" : "var(--bad)" } : {});
-
-/** Vocabulary question a rote total-counting drill never asks directly:
- *  which direction rows and columns actually run. */
-function RowsAndColumnsDirectionQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [rowDir, setRowDir] = useState("");
-  const [colDir, setColDir] = useState("");
-  const [checked, setChecked] = useState(false);
-  const allFilled = [rowDir, colDir].every((v) => String(v).trim() !== "");
-  const ok1 = rowDir === "across";
-  const ok2 = colDir === "updown";
-  const ok = ok1 && ok2;
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-
+function ArrayTotalCheck({ onComplete }: { onComplete?: () => void }) {
+  // Round 1 (C1-14): Check 1 is 4 rows of 2, so the rows example's "3 rows. 4 in each row." can't be copied in the flipped role.
+  const q1 = arrayAddFrames(4, 2, "row", "total");
+  const q4 = arrayAddFrames(3, 5, "col", "total");
+  const lit45 = (k: number) => arrayFrame(4, 5, { lit: { by: "row", upTo: k }, labels: { by: "row", values: runLabels(k, 5) } });
+  const lit45ask = (k: number) => arrayFrame(4, 5, { lit: { by: "row", upTo: k }, labels: { by: "row", values: runLabels(k - 1, 5) } });
+  const step45 = (k: number) => (m: CheckMode) => <Still frames={m === "show" || m === "done" ? lit45(k) : lit45ask(k)} label={`4 rows of 5, ${k} rows lit`} />;
+  const two = (bands: boolean) => twoArraysFrame(2, 5, 5, 2, { bands, tone: "a" });
+  const twoPic = (bands: boolean) => <Still frames={two(bands)} label="Picture A is 2 rows of 5. Picture B is 5 rows of 2." width={TWO_W} />;
+  const addA = arrayAddFrames(2, 5, "row", "total");
+  const addB = arrayAddFrames(5, 2, "row", "total");
+  const yesNo = [
+    { id: "yes", label: "Yes" },
+    { id: "no", label: "No" },
+  ];
   return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>1.</b> In a rectangular array, which direction do ROWS go, and which direction do COLUMNS go?
-      </p>
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <label>
-          Rows go:{" "}
-          <select className="answer" value={rowDir} onChange={(e) => setRowDir(e.target.value)} style={fieldOk(ok1, checked)}>
-            <option value="" disabled>
-              choose
-            </option>
-            <option value="across">Across (left to right)</option>
-            <option value="updown">Up and down</option>
-          </select>
-        </label>
-        <label>
-          Columns go:{" "}
-          <select className="answer" value={colDir} onChange={(e) => setColDir(e.target.value)} style={fieldOk(ok2, checked)}>
-            <option value="" disabled>
-              choose
-            </option>
-            <option value="across">Across (left to right)</option>
-            <option value="updown">Up and down</option>
-          </select>
-        </label>
-        <button className="btn primary" type="button" disabled={!allFilled} onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && allFilled && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok ? "Correct — rows run across, columns run up and down." : "Not quite — ROWS run across (left to right); COLUMNS run up and down."}
-        </ReadAloud>
-      )}
-    </ReadAloud>
+    <CheckSequence
+      onComplete={onComplete}
+      items={[
+        // 1. Read the array: in each row, rows, in all.
+        (done) => (
+          <TypeCheck
+            n={1}
+            prompt={<>How many squares in each {A("row")}?</>}
+            answer={2}
+            tone="a"
+            picture={(m) => <Still frames={m === "ask" ? arrayFrame(4, 2) : arrayFrame(4, 2, { lit: { by: "row", upTo: 1 } })} label="4 rows of 2" />}
+            nudge={<>A {A("row")} goes across. Count one {A("row")}.</>}
+            why={{ 4: <>That is how many {A("rows")}. Count the squares in one {A("row")}.</>, 8: <>That is all of them. Count one {A("row")}.</> }}
+            showText={<>Count one {A("row")}: 1, 2.</>}
+            praise={<>Yes! 2 in each {A("row")}.</>}
+            look={LOOK.rows}
+            then={[
+              {
+                prompt: <>How many {A("rows")}?</>,
+                answer: 4,
+                tone: "a",
+                picture: () => <Still frames={arrayFrame(4, 2, { band: "row" })} label="4 rows of 2, rows outlined" />,
+                nudge: <>Count the {A("rows")}. Each one goes across.</>,
+                why: { 2: <>That is one {A("row")}. Count the {A("rows")}.</> },
+                showText: <>1, 2, 3, 4. 4 {A("rows")}.</>,
+                praise: <>Yes! 4 {A("rows")}.</>,
+              },
+              {
+                prompt: <>How many in all?</>,
+                answer: 8,
+                tone: "c",
+                picture: (m) => <Pic frames={q1} run={runOf(m)} label="4 rows of 2 added" say={m === "show" || m === "done"} />,
+                nudge: <>Add the {A("rows")}. {addEach(2, "row")}</>,
+                why: { 7: "Count again. Add 2 for each row.", 6: <>Add one more {A("row")}.</>, 2: <>That is one {A("row")}. Add the other {A("rows")}.</> },
+                showText: <>2, 4, 6, 8. {V(8)} in all.</>,
+                praise: <>Yes! {V(8)} in all.</>,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        // 2. Add row by row (running total) up to the cap: 5, 10, 15, 20.
+        (done) => (
+          <TypeCheck
+            n={2}
+            prompt={<>Each {A("row")} has 5. How many in 2 {A("rows")}?</>}
+            answer={10}
+            tone="a"
+            picture={step45(2)}
+            nudge="Add 5 more to 5."
+            why={{ 7: "Add 5 more. Count on from 5.", 2: <>That is how many {A("rows")}. How many squares?</>, 5: <>That is one {A("row")}. Add one more {A("row")}.</> }}
+            showText={
+              <>
+                5, 10. Skip count by <Ns n={5} />.
+              </>
+            }
+            praise={<>Yes! 2 {A("rows")} make 10.</>}
+            look={LOOK.rows}
+            then={[
+              {
+                prompt: <>How many in 3 {A("rows")}?</>,
+                answer: 15,
+                tone: "a",
+                picture: step45(3),
+                nudge: "Add 5 more to 10.",
+                why: { 11: "Add 5, not 1.", 13: "Add 5 more. Count on from 10." },
+                showText: "10, 15.",
+                praise: <>Yes! 3 {A("rows")} make 15.</>,
+              },
+              {
+                // Round 2 (E2-42): "all" only once, as the taught "in all".
+                prompt: <>Add all 4 {A("rows")}. How many in all?</>,
+                answer: 20,
+                tone: "c",
+                picture: step45(4),
+                nudge: "Add 5 more to 15.",
+                why: { 16: "Add 5, not 1.", 19: "Add 5 more. Count on from 15." },
+                showText: <>15, 20. {V(20)} in all.</>,
+                praise: <>Yes! {V(20)} in all.</>,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        // 3. 2 rows of 5 and 5 rows of 2: same total, different picture (Mr. Lee decision 4).
+        // Round 1 (C1-06 / E1-29 / E1-31, decided while Mr. Lee was away): the student
+        // finds BOTH totals, then two Yes/No questions (same total? look the same?).
+        // "Picture A / picture B" so the voice never reads a lone "A" (E1-02).
+        (done) => (
+          <TypeCheck
+            n={3}
+            prompt={<>How many {A("rows")} are in picture A?</>}
+            answer={2}
+            tone="a"
+            picture={(m) => twoPic(m !== "ask")}
+            nudge={<>A {A("row")} goes across. Count the {A("rows")} in picture A.</>}
+            why={{ 5: <>That is how many in one {A("row")}. Count the {A("rows")}.</>, 10: "That is all of them. Count the rows." }}
+            showText={<>Picture A has 2 {A("rows")}.</>}
+            praise={<>Yes! Picture A has 2 {A("rows")}.</>}
+            look={LOOK.turn}
+            then={[
+              {
+                prompt: <>How many {A("rows")} are in picture B?</>,
+                answer: 5,
+                tone: "a",
+                picture: () => twoPic(true),
+                nudge: <>Count the {A("rows")} in picture B, top to bottom.</>,
+                why: { 2: <>That is how many in one {A("row")}. Count the {A("rows")}.</> },
+                showText: <>Picture B has 5 {A("rows")}.</>,
+                praise: <>Yes! Picture B has 5 {A("rows")}.</>,
+              },
+              {
+                prompt: <>How many squares are in each {A("row")} of picture B?</>,
+                answer: 2,
+                tone: "a",
+                nudge: <>Count one {A("row")} of picture B.</>,
+                why: { 5: <>That is how many {A("rows")}. Count the squares in one {A("row")}.</> },
+                showText: <>1, 2. 2 in each {A("row")}.</>,
+                praise: <>Yes! 2 in each {A("row")}.</>,
+              },
+              {
+                prompt: "How many squares are in picture A?",
+                answer: 10,
+                tone: "c",
+                // Round 2 (C2-06): the show-it adds picture A's rows.
+                picture: (m) => (m === "show" || m === "done" ? <Pic frames={addA} run={runOf(m)} label="Picture A: 2 rows of 5, rows added" say={m === "show"} /> : twoPic(true)),
+                nudge: <>Add the {A("rows")} of picture A. {addEach(5, "row")}</>,
+                why: { 7: "Count again. 5 and 5 more.", 2: <>That is how many {A("rows")}. How many squares?</>, 5: <>That is one {A("row")}. Add the other {A("row")}.</> },
+                showText: <>5, 10. {V(10)} in all.</>,
+                praise: <>Yes! Picture A has {V(10)}.</>,
+              },
+              {
+                prompt: "How many squares are in picture B?",
+                answer: 10,
+                tone: "c",
+                picture: (m) => (m === "show" || m === "done" ? <Pic frames={addB} run={runOf(m)} label="Picture B: 5 rows of 2, rows added" say={m === "show"} /> : twoPic(true)),
+                nudge: <>Add the {A("rows")} of picture B. {addEach(2, "row")}</>,
+                why: { 7: "Count again. Add 2 for each row.", 5: <>That is how many {A("rows")}. How many squares?</> },
+                showText: <>2, 4, 6, 8, 10. {V(10)} in all.</>,
+                praise: <>Yes! Picture B has {V(10)}.</>,
+              },
+              {
+                prompt: "Do picture A and picture B have the same total?",
+                answer: "yes",
+                options: yesNo,
+                picture: () => twoPic(true),
+                nudge: "Look at both totals.",
+                why: { no: "Look again at both totals." },
+                showText: <>Both have {V(10)}. Same total.</>,
+                praise: <>Yes! Same total: {V(10)}.</>,
+              },
+              {
+                prompt: "Are picture A and picture B the same picture?",
+                answer: "no",
+                options: yesNo,
+                nudge: <>Look at the {A("rows")}.</>,
+                why: { yes: <>Count the {A("rows")} in each picture.</> },
+                showText: <>Picture A has 2 {A("rows")}. Picture B has 5 {A("rows")}. Different picture.</>,
+                praise: "Yes! Same total. Different picture.",
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        // 4. Which one is a column? Then add the columns.
+        (done) => (
+          <PickCheck
+            n={4}
+            prompt={<>Which one shows a {B("column")}? A, B or C?</>}
+            picture={null}
+            showPicture={<Pic frames={q4.slice(0, 2)} run="once" label="3 rows of 5, one column lit" say={false} />}
+            options={[
+              { id: "row", label: <Choice letter="A"><MiniArray rows={3} cols={5} lit={{ by: "row", index: 1 }} color="c" label="Picture A" /></Choice> },
+              { id: "col", label: <Choice letter="B"><MiniArray rows={3} cols={5} lit={{ by: "col", index: 2 }} color="c" label="Picture B" /></Choice> },
+              { id: "one", label: <Choice letter="C"><MiniArray rows={3} cols={5} lit={{ cell: [1, 2] }} color="c" label="Picture C" /></Choice> },
+            ]}
+            answer="col"
+            why={{ row: <>That goes across. That is a {A("row")}.</>, one: <>That is one square. A {B("column")} goes up and down.</> }}
+            showText={<>A {B("column")} goes up and down.</>}
+            praise={<>Yes! A {B("column")} goes up and down.</>}
+            look={LOOK.cols}
+            then={[
+              {
+                prompt: <>How many squares in each {B("column")}?</>,
+                answer: 3,
+                tone: "b",
+                picture: () => <Still frames={arrayFrame(3, 5, { lit: { by: "col", upTo: 1 } })} label="3 rows of 5, first column lit" />,
+                nudge: <>Count one {B("column")}, top to bottom.</>,
+                why: { 5: <>That is a {A("row")}. Count one {B("column")}.</> },
+                showText: <>1, 2, 3. 3 in each {B("column")}.</>,
+                praise: <>Yes! 3 in each {B("column")}.</>,
+              },
+              {
+                prompt: <>Add the {B("columns")}. How many in all?</>,
+                answer: 15,
+                tone: "c",
+                picture: (m) => <Pic frames={q4} run={runOf(m)} label="3 rows of 5 added by columns" say={m === "show" || m === "done"} />,
+                nudge: addEach(3, "col"),
+                why: { 5: <>That is how many {B("columns")}. How many squares?</>, 12: "Count again. 5 columns of 3." },
+                showText: <>3, 6, 9, 12, 15. {V(15)} in all.</>,
+                praise: <>Yes! {V(15)} in all.</>,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+      ]}
+    />
   );
 }
 
-/** Commonly-conflated adjacent concept: adding by rows and adding by
- *  columns both appear in one question, for the same array. */
-function BothMethodsWorkQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === "both";
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-
+/** A picture choice with its letter under it (the letter is what the voice reads). */
+function Choice({ letter, children }: { letter: string; children: ReactNode }) {
   return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>2.</b> An array has 4 rows and 3 columns. Is the total found by adding 3 four times (3+3+3+3), by adding 4 three times (4+4+4), or by
-        both?
-      </p>
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldOk(ok, checked)}>
-          <option value="" disabled>
-            choose
-          </option>
-          <option value="rows">Only 3+3+3+3</option>
-          <option value="cols">Only 4+4+4</option>
-          <option value="both">Both give the same total</option>
-        </select>
-        <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok
-            ? "Correct — both 3+3+3+3 (adding by rows) and 4+4+4 (adding by columns) total 12. Either way of adding the same array gives the same answer."
-            : "Not quite — BOTH work. Adding by rows (3+3+3+3) and adding by columns (4+4+4) both total 12, since it's the same array either way."}
-        </ReadAloud>
-      )}
-    </ReadAloud>
-  );
-}
-
-/** Generalization / true-false trap: renaming rows/columns never changes
- *  the total. */
-function RenamingDoesNotChangeTotalQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === "false";
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-
-  return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>3.</b> True or false: if you call the rows "columns" and the columns "rows" instead, the array's total changes.
-      </p>
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldOk(ok, checked)}>
-          <option value="" disabled>
-            choose
-          </option>
-          <option value="true">True</option>
-          <option value="false">False</option>
-        </select>
-        <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok
-            ? "Correct — false. Swapping which dimension you call rows vs. columns never changes how many objects are actually in the array."
-            : "Not quite — it's false. The array itself doesn't change just because you swap which dimension you call rows vs. columns."}
-        </ReadAloud>
-      )}
-    </ReadAloud>
-  );
-}
-
-/** Multi-part question targeting double-counting/skipping a row directly:
- *  fill in the running totals row by row. */
-function RunningRowTotalsQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [second, setSecond] = useState("");
-  const [third, setThird] = useState("");
-  const [checked, setChecked] = useState(false);
-  const allFilled = [second, third].every((v) => String(v).trim() !== "");
-  const ok1 = second === "8";
-  const ok2 = third === "12";
-  const ok = ok1 && ok2;
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-
-  return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>4.</b> A 3-row by 4-column array is counted row by row, keeping a running total: after row 1, the total is 4. Fill in the running
-        total after row 2 and after row 3.
-      </p>
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <span>4, </span>
-        <label>
-          After row 2:{" "}
-          <select className="answer" value={second} onChange={(e) => setSecond(e.target.value)} style={fieldOk(ok1, checked)}>
-            <option value="" disabled>
-              choose
-            </option>
-            <option value="7">7</option>
-            <option value="8">8</option>
-            <option value="9">9</option>
-          </select>
-        </label>
-        <label>
-          After row 3:{" "}
-          <select className="answer" value={third} onChange={(e) => setThird(e.target.value)} style={fieldOk(ok2, checked)}>
-            <option value="" disabled>
-              choose
-            </option>
-            <option value="11">11</option>
-            <option value="12">12</option>
-            <option value="13">13</option>
-          </select>
-        </label>
-        <button className="btn primary" type="button" disabled={!allFilled} onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && allFilled && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok
-            ? "Correct — 4, 8, 12. Each new row adds exactly 4 more — skipping or double-counting a row would throw off every total after it."
-            : "Not quite — each row adds exactly 4 more: 4, then 8, then 12. Double-counting or skipping a row changes every total that follows."}
-        </ReadAloud>
-      )}
-    </ReadAloud>
-  );
-}
-
-function ArrayTotalsCheckForUnderstanding({ onComplete }: { onComplete?: () => void }) {
-  const [done, setDone] = useState({ direction: false, both: false, rename: false, running: false });
-  const allDone = Object.values(done).every(Boolean);
-  useEffect(() => {
-    if (allDone) onComplete?.();
-  }, [allDone, onComplete]);
-  const mark = (key: keyof typeof done) => () => setDone((d) => (d[key] ? d : { ...d, [key]: true }));
-
-  return (
-    <div className="align-drill">
-      <ReadAloud as="p" className="intro-gate-title">Check for understanding: let's make sure reading rows and columns carefully makes sense before you try practice problems.</ReadAloud>
-      <RowsAndColumnsDirectionQuestion onComplete={mark("direction")} />
-      <BothMethodsWorkQuestion onComplete={mark("both")} />
-      <RenamingDoesNotChangeTotalQuestion onComplete={mark("rename")} />
-      <RunningRowTotalsQuestion onComplete={mark("running")} />
-    </div>
+    <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 4 }} data-tts-say={letter}>
+      {children}
+      <b>{letter}</b>
+    </span>
   );
 }
 
@@ -230,145 +316,393 @@ function ArrayTotalsCheckForUnderstanding({ onComplete }: { onComplete?: () => v
 // EXPLORE
 // ============================================================================
 
+function WatchArrays() {
+  return (
+    <ExploreCarousel
+      label="Watch"
+      layout="pair"
+      pairLabel="Rows and columns"
+      examples={[
+        {
+          id: "rows",
+          label: "Add the rows",
+          spot: LOOK.rows.target,
+          lookFrom: 1,
+          say: (
+            <>
+              This is an array. 3 rows. 4 in each row. Add 4 for each row. Skip count by <Ns n={4} />: 4, 8, 12. 12 in all.
+            </>
+          ),
+          render: (p) => <FramePlayer frames={ROWS} height={ARRAY_H} label="3 rows of 4, added row by row" {...p} />,
+        },
+        {
+          id: "cols",
+          label: "Add the columns",
+          spot: LOOK.cols.target,
+          say: "A column goes up and down. 4 columns. 3 in each column. 3, 6, 9, 12. 12 in all.",
+          render: (p) => <FramePlayer frames={COLS} height={ARRAY_H} label="3 rows of 4, added column by column" {...p} />,
+        },
+        {
+          id: "turn",
+          label: "Turn it",
+          spot: LOOK.turn.target,
+          say: "3 rows of 4. Turn it. 4 rows of 3. 4 + 4 + 4 = 12. 3 + 3 + 3 + 3 = 12. Same total. Different picture.",
+          render: (p) => <FramePlayer frames={TURN} height={ARRAY_H} label="3 rows of 4 turns into 4 rows of 3" {...p} />,
+        },
+      ]}
+    />
+  );
+}
+
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
-  const [rows, setRows] = useState(4);
+  // Round 2 (C2-04): 2 rows of 3, so the start is not Check 1's 4 rows of 2 turned.
+  const [rows, setRows] = useState(2);
   const [cols, setCols] = useState(3);
-  const [groupBy, setGroupBy] = useState<"row" | "col" | "none">("none");
-
+  const [by, setBy] = useState<ArrayBy>("row");
+  const frames = arrayAddFrames(rows, cols, by, "total");
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div className="control-row" data-readaloud-part>
-        <Stepper label="Rows" value={rows} min={1} max={5} step={1} onChange={setRows} tone="a" />
-        <Stepper label="Columns" value={cols} min={1} max={5} step={1} onChange={setCols} tone="b" />
-        <Segmented
-          label="Add by"
-          value={groupBy}
-          onChange={setGroupBy}
-          options={[
-            { id: "none", label: "Just look" },
-            { id: "row", label: "Rows" },
-            { id: "col", label: "Columns" },
-          ]}
-        />
-        {!introActive && (
-          <button
-            type="button"
-            className="btn ghost"
-            style={showCheck ? { background: "var(--good-soft)", borderColor: "var(--good)" } : undefined}
-            onClick={() => setShowCheck((v) => !v)}
-          >
-            Check for Understanding
-          </button>
-        )}
-      </div>
-
-      <ArrayGrid rows={rows} cols={cols} tone="a" groupBy={groupBy} />
-      <ReadAloud as="p" className="muted small">
-        {groupBy === "row" && `Adding by rows: ${cols} + ${cols}${rows > 2 ? " + ..." : rows === 2 ? "" : ""} (${rows} rows of ${cols}) = ${rows * cols}.`}
-        {groupBy === "col" && `Adding by columns: ${rows} + ${rows}${cols > 2 ? " + ..." : cols === 2 ? "" : ""} (${cols} columns of ${rows}) = ${rows * cols}.`}
-        {groupBy === "none" && `This array has ${rows} rows and ${cols} columns — ${rows * cols} objects total. Try "Rows" or "Columns" above to see how adding by each one works.`}
+      <WatchArrays />
+      <ReadAloud as="p" style={{ margin: 0, fontWeight: 700 }}>
+        Now you try. Make an array. Tap Play.
       </ReadAloud>
-      {/* Below the picture, so students explore first, then check. */}
-      {(introActive || showCheck) && <ArrayTotalsCheckForUnderstanding onComplete={onIntroDone} />}
+      <div className="control-row" data-readaloud-part>
+        {/* Min 2 (round 1, C1-13 / E1-28): no "1 rows", no "skip count by 1s". */}
+        <Stepper label="Rows" value={rows} min={2} max={5} step={1} onChange={setRows} tone="a" />
+        <Stepper label="Columns" value={cols} min={2} max={5} step={1} onChange={setCols} tone="b" />
+      </div>
+      <div className="control-row" data-readaloud-part>
+        <Segmented label="Add" value={by} onChange={setBy} options={[{ id: "row", label: "Add the rows" }, { id: "col", label: "Add the columns" }]} />
+        {!introActive && <CfuToggle on={showCheck} onToggle={() => setShowCheck((v) => !v)} />}
+      </div>
+      <ExploreCarousel
+        key={`${rows}x${cols}${by}`}
+        autoplay={false}
+        loop={false}
+        examples={[{ id: `try${rows}x${cols}${by}`, label: "Try", render: (p) => <FramePlayer frames={frames} height={ARRAY_H} label={`${rows} rows of ${cols}`} {...p} /> }]}
+      />
+      {(introActive || showCheck) && <ArrayTotalCheck onComplete={onIntroDone} />}
     </div>
   );
 }
 
 // ============================================================================
-// PRACTICE
+// PRACTICE — 4 problem types, one per bucket (plan.md). The array is plain
+// grey; rows (blue) / columns (orange) light up only as help.
 // ============================================================================
 
-type Bucket = "smallArray" | "largerArray" | "rowsVsCols" | "orientationSwap";
-const BUCKETS: Bucket[] = ["smallArray", "largerArray", "rowsVsCols", "orientationSwap"];
+const countList = (k: number) => Array.from({ length: k }, (_, j) => j + 1).join(", ");
 
-function arrayTotalProblem(targetBucket?: string): Problem {
-  const bucket = (targetBucket as Bucket | undefined) ?? BUCKETS[randInt(0, BUCKETS.length - 1)];
+function smallArrayProblem(): Problem {
+  // [2, 4] in place of [2, 2] (round 1, C1-12): 2 + 2 = 2 rows of 2 let "rows + columns" pass.
+  const [rows, cols] = pick([
+    [2, 4],
+    [2, 3],
+    [3, 2],
+    [3, 3],
+  ]);
+  const total = rows * cols;
+  const play = arrayAddFrames(rows, cols, "row", "total");
+  return {
+    title: "How many in all?",
+    bucket: "smallArray",
+    story: "Look at the array.",
+    visual: (done, help) => {
+      if (showing(help, 2)) return <Pic frames={play} run="once" label={`${rows} rows of ${cols} added`} />;
+      if (done >= 3) return <Still frames={play.slice(-1)} label={`${rows} rows of ${cols}`} />;
+      if (pointing(help, 2)) return <Still frames={arrayFrame(rows, cols, { lit: { by: "row", upTo: rows - 1 }, labels: { by: "row", values: runLabels(rows - 1, cols) } })} label={`${rows} rows of ${cols}, some rows added`} />;
+      if (pointing(help, 1) || done >= 2) return <Still frames={arrayFrame(rows, cols, { lit: { by: "row", upTo: 1 } })} label={`${rows} rows of ${cols}, one row lit`} />;
+      if (pointing(help, 0) || done >= 1) return <Still frames={arrayFrame(rows, cols, { band: "row" })} label={`${rows} rows of ${cols}, rows outlined`} />;
+      return <Still frames={arrayFrame(rows, cols)} label="an array of squares" />;
+    },
+    steps: [
+      { kind: "number", prompt: <>How many {A("rows")}?</>, hint: <>A {A("row")} goes across. Count the {A("rows")}.</>, showMe: `Count the rows: ${countList(rows)}.`, explain: <>{rows} {A("rows")}.</>, answer: rows, tone: "a", diagnose: (v) => (v === cols && cols !== rows ? "That is how many in one row. Count the rows." : null) },
+      { kind: "number", prompt: <>How many in each {A("row")}?</>, hint: <>Count the squares in one {A("row")}.</>, showMe: `Count one row: ${countList(cols)}.`, explain: <>{cols} in each {A("row")}.</>, answer: cols, tone: "a", diagnose: (v) => (v === rows && cols !== rows ? "That is how many rows. Count one row." : null) },
+      {
+        kind: "number",
+        prompt: "How many in all?",
+        hint: <>Add the {A("rows")}. {addEach(cols, "row")}</>,
+        showMe: addEach(cols, "row", rows),
+        showMeHoldMs: playMs(frameWaits(play)),
+        explain: <>{V(total)} in all.</>,
+        answer: total,
+        tone: "c",
+        diagnose: (v) => (v === rows + cols ? `That adds ${rows} and ${cols}. Add ${cols} for each row.` : null),
+      },
+    ],
+    wrapUp: (
+      <>
+        {rows} {A("rows")} of {cols}. {V(total)} in all.
+      </>
+    ),
+  };
+}
 
-  if (bucket === "smallArray") {
-    const [rows, cols] = pick([[2, 2], [2, 3], [3, 2]] as const);
-    const total = rows * cols;
+/**
+ * Bigger arrays, added row by row. About 1 time in 3 the array is given in
+ * words, as on the Test (round 1, C1-02): "An array has 4 rows. Each row has
+ * 5." The picture comes only as help (after a wrong try, or Show me).
+ */
+function largerArrayProblem(): Problem {
+  const [rows, cols] = pick([
+    [4, 5],
+    [5, 4],
+    [5, 5],
+    [4, 4],
+  ]);
+  const total = rows * cols;
+  const play = arrayAddFrames(rows, cols, "row", "total");
+  const lit = (k: number, labels: number) => arrayFrame(rows, cols, { lit: { by: "row", upTo: k }, labels: { by: "row", values: runLabels(labels, cols) } });
+  const twoStep = { kind: "number" as const, prompt: <>How many in 2 {A("rows")}?</>, hint: <>Add {cols} more to {cols}.</>, showMe: `${cols}, ${2 * cols}.`, explain: <>2 {A("rows")} make {2 * cols}.</>, answer: 2 * cols, tone: "a" as const, diagnose: (v: number) => (v === cols + 1 ? `Add ${cols}, not 1.` : null) };
+  const allStep = {
+    kind: "number" as const,
+    prompt: <>Add all {rows} {A("rows")}. How many in all?</>,
+    hint: <>Keep adding {cols} for each {A("row")}.</>,
+    showMe: addEach(cols, "row", rows),
+    showMeHoldMs: playMs(frameWaits(play)),
+    explain: <>{V(total)} in all.</>,
+    answer: total,
+    tone: "c" as const,
+    diagnose: (v: number) => (v === total - cols ? "Count the rows again. One row is missing." : v === total + cols ? "Count the rows again. That is one row too many." : null),
+  };
+  const wrapUp = (
+    <>
+      {rows} {A("rows")} of {cols}. {V(total)} in all.
+    </>
+  );
+  if (Math.random() < 1 / 3)
     return {
-      title: "Array Total",
-      bucket,
-      story: `How many objects are in this array?`,
-      visual: (done) => <ArrayGrid rows={rows} cols={cols} tone="a" groupBy={done >= 1 ? "row" : "none"} />,
-      steps: [
-        { kind: "number", prompt: `Add by rows. If each row has ${cols}, what's the running total after all ${rows} rows?`, hint: `Add ${cols} a total of ${rows} times.`, explain: `${Array(rows).fill(cols).join(" + ")} = ${total}.`, answer: total },
-        { kind: "number", prompt: `So what's the total number of objects in the array?`, hint: "Same total as the step above.", explain: `The array has ${total} objects.`, answer: total },
-      ],
-      wrapUp: `${rows} rows of ${cols} make ${total} objects total.`,
+      title: "Add row by row",
+      bucket: "largerArray",
+      story: (
+        <>
+          An array has {rows} {A("rows")}. Each {A("row")} has {cols}.
+        </>
+      ),
+      visual: (done, help) => {
+        if (showing(help, 1)) return <Pic frames={play} run="once" label={`${rows} rows of ${cols} added`} />;
+        if (showing(help, 0)) return <Still frames={lit(2, 2)} label="2 rows added" />;
+        if (done >= 2) return <Still frames={lit(rows, rows)} label={`${rows} rows of ${cols}, all added`} />;
+        if (pointing(help, 1)) return <Still frames={lit(2, 2)} label="2 rows added" />;
+        if (done >= 1) return null;
+        if (pointing(help, 0)) return <Still frames={lit(2, 1)} label="2 rows lit" />;
+        return null;
+      },
+      steps: [twoStep, allStep],
+      wrapUp,
     };
-  }
+  return {
+    title: "Add row by row",
+    bucket: "largerArray",
+    story: "Add the rows to find how many in all.",
+    visual: (done, help) => {
+      if (showing(help, 2)) return <Pic frames={play} run="once" label={`${rows} rows of ${cols} added`} />;
+      if (showing(help, 1)) return <Still frames={lit(2, 2)} label="2 rows added" />;
+      if (done >= 3) return <Still frames={lit(rows, rows)} label={`${rows} rows of ${cols}, all added`} />;
+      if (pointing(help, 2)) return <Still frames={lit(rows, rows - 1)} label="rows added, last one to add" />;
+      if (done >= 2) return <Still frames={lit(2, 2)} label="2 rows added" />;
+      if (pointing(help, 1)) return <Still frames={lit(2, 1)} label="2 rows lit" />;
+      if (done >= 1 || pointing(help, 0)) return <Still frames={lit(1, done >= 1 ? 1 : 0)} label="one row lit" />;
+      return <Still frames={arrayFrame(rows, cols)} label="an array of squares" />;
+    },
+    steps: [{ kind: "number", prompt: <>How many in each {A("row")}?</>, hint: <>Count the squares in one {A("row")}.</>, showMe: `Count one row: ${countList(cols)}.`, explain: <>{cols} in each {A("row")}.</>, answer: cols, tone: "a" }, twoStep, allStep],
+    wrapUp,
+  };
+}
 
-  if (bucket === "largerArray") {
-    const [rows, cols] = pick([[4, 5], [5, 4], [5, 5]] as const);
-    const total = rows * cols;
-    return {
-      title: "Array Total",
-      bucket,
-      story: `How many objects are in this larger array?`,
-      visual: (done) => <ArrayGrid rows={rows} cols={cols} tone="b" groupBy={done >= 1 ? "row" : "none"} />,
-      steps: [
-        { kind: "number", prompt: `Add by rows, 2 rows at a time. After the first 2 rows (each with ${cols}), what's the running total?`, hint: `${cols} + ${cols} = ?`, explain: `${cols} + ${cols} = ${cols * 2}.`, answer: cols * 2 },
-        { kind: "number", prompt: `Now add the rest of the rows. What's the total number of objects in the whole array?`, hint: `There are ${rows} rows of ${cols} in all.`, explain: `${rows} rows of ${cols} = ${total}.`, answer: total },
-      ],
-      wrapUp: `${rows} rows of ${cols} make ${total} objects total.`,
-    };
-  }
-
-  if (bucket === "rowsVsCols") {
-    const rows = randInt(2, 5);
-    const cols = randInt(2, 5);
-    const total = rows * cols;
-    return {
-      title: "Array Total — two ways",
-      bucket,
-      story: `Find this array's total by adding ROWS, then check it by adding COLUMNS instead.`,
-      visual: (done) => <ArrayGrid rows={rows} cols={cols} tone="a" groupBy={done === 0 ? "row" : done === 1 ? "col" : "none"} />,
-      steps: [
-        { kind: "number", prompt: `Add by ROWS: what's the total?`, hint: `${rows} rows of ${cols} each.`, explain: `${rows} rows of ${cols} = ${total}.`, answer: total },
-        { kind: "number", prompt: `Now add by COLUMNS instead: what's the total?`, hint: `${cols} columns of ${rows} each.`, explain: `${cols} columns of ${rows} = ${total}.`, answer: total },
-        choice({ prompt: "Do the two methods give the same total?", hint: "It's the exact same array either way.", explain: "Yes — adding by rows or by columns always gives the same total for the same array." }, "Yes", ["No"]),
-      ],
-      wrapUp: `Whether you add by rows or by columns, this array totals ${total}.`,
-    };
-  }
-
-  // orientationSwap — the same number of objects, shown rotated.
+function rowsColsProblem(): Problem {
   const rows = randInt(2, 5);
   let cols = randInt(2, 5);
   while (cols === rows) cols = randInt(2, 5);
   const total = rows * cols;
+  const play = arrayAddFrames(rows, cols, "col", "total");
+  const playRows = arrayAddFrames(rows, cols, "row", "total");
   return {
-    title: "Array Total — rotated",
-    bucket,
-    story: `This array has ${rows} rows of ${cols}. Then the SAME objects are shown rotated, as ${cols} rows of ${rows}.`,
-    visual: (done) => (done < 2 ? <ArrayGrid rows={rows} cols={cols} tone="a" groupBy="none" /> : <ArrayGrid rows={cols} cols={rows} tone="c" groupBy="none" />),
+    title: "Rows and columns",
+    bucket: "rowsVsCols",
+    story: "Look at the array.",
+    visual: (done, help) => {
+      if (showing(help, 3)) return <Pic frames={playRows} run="once" label={`${rows} rows of ${cols} added by rows`} />;
+      if (done >= 4) return <Still frames={playRows.slice(-1)} label={`${rows} rows of ${cols}`} />;
+      // Round 1 (C1-09): the last step adds the rows, banded blue.
+      if (done >= 3 || pointing(help, 3)) return <Still frames={arrayFrame(rows, cols, { band: "row" })} label={`${rows} rows of ${cols}, rows outlined`} />;
+      if (showing(help, 2)) return <Pic frames={play} run="once" label={`${rows} rows of ${cols} added by columns`} />;
+      if (pointing(help, 1) || showing(help, 1) || done >= 2) return <Still frames={arrayFrame(rows, cols, { lit: { by: "col", upTo: 1 } })} label="one column lit" />;
+      if (pointing(help, 0) || showing(help, 0) || done >= 1) return <Still frames={arrayFrame(rows, cols, { lit: { by: "row", upTo: 1 } })} label="one row lit" />;
+      return <Still frames={arrayFrame(rows, cols)} label="an array of squares" />;
+    },
     steps: [
-      { kind: "number", prompt: `This array has ${rows} rows of ${cols}. What's the total?`, hint: `${rows} rows of ${cols} each.`, explain: `${rows} rows of ${cols} = ${total}.`, answer: total },
-      { kind: "number", prompt: `The SAME objects are rearranged as ${cols} rows of ${rows}. What's the total now?`, hint: "Rotating the array doesn't change how many objects there are.", explain: `${cols} rows of ${rows} is still ${total}.`, answer: total },
-      choice({ prompt: "Does flipping which dimension is rows and which is columns change the total?", hint: "Same objects, just turned.", explain: "No — rotating the array never changes the total." }, "No", ["Yes"]),
+      { kind: "number", prompt: <>How many in each {A("row")}?</>, hint: <>A {A("row")} goes across.</>, showMe: `Count one row: ${countList(cols)}.`, explain: <>{cols} in each {A("row")}.</>, answer: cols, tone: "a", diagnose: (v) => (v === rows ? "That is a column. A row goes across." : null) },
+      { kind: "number", prompt: <>How many in each {B("column")}?</>, hint: <>A {B("column")} goes up and down.</>, showMe: `Count one column: ${countList(rows)}.`, explain: <>{rows} in each {B("column")}.</>, answer: rows, tone: "b", diagnose: (v) => (v === cols ? "That is a row. A column goes up and down." : null) },
+      {
+        kind: "number",
+        prompt: <>Add the {B("columns")}. How many in all?</>,
+        hint: addEach(rows, "col"),
+        showMe: addEach(rows, "col", cols),
+        showMeHoldMs: playMs(frameWaits(play)),
+        explain: <>{V(total)} in all.</>,
+        answer: total,
+        tone: "c",
+        diagnose: (v) => (v === rows + cols ? `That adds ${rows} and ${cols}. Add ${rows} for each column.` : null),
+      },
+      {
+        kind: "number",
+        prompt: <>Add the {A("rows")}. How many in all?</>,
+        hint: addEach(cols, "row"),
+        showMe: addEach(cols, "row", rows),
+        showMeHoldMs: playMs(frameWaits(playRows)),
+        explain: <>{V(total)} in all. The same total.</>,
+        answer: total,
+        tone: "c",
+        diagnose: (v) => (v === rows + cols ? `That adds ${rows} and ${cols}. Add ${cols} for each row.` : null),
+      },
     ],
-    wrapUp: `${rows} rows of ${cols}, or ${cols} rows of ${rows} — either way, it's ${total} objects.`,
+    wrapUp: (
+      <>
+        Add the {A("rows")} or the {B("columns")}. Both make {V(total)}.
+      </>
+    ),
   };
+}
+
+/**
+ * Picture A (r rows of c) and picture B. Round 1: "picture A / picture B" so
+ * the voice never reads a lone "A" (E1-02, E1-30, E1-31); each total's Show
+ * me adds the rows of the array asked (C1-03). Round 2 (C2-03): picture B is
+ * picture A turned about half the time (same total, looks different), else a
+ * different array (different total) or the same array again (same total,
+ * looks the same), and the Test's two Yes/No questions are practiced here:
+ * "same total?" and "look the same?". The words are the Test's.
+ */
+function turnedProblem(): Problem {
+  const r = randInt(2, 5);
+  let c = randInt(2, 5);
+  while (c === r) c = randInt(2, 5);
+  const b = pictureB(r, c);
+  const totalA = r * c;
+  const totalB = b.rows * b.cols;
+  const sameTotal = totalA === totalB;
+  const sameLook = b.kind === "same";
+  // Round 3 (C3-04): a different picture B with A's number of rows; then look at one row.
+  const byRow = b.kind === "different" && b.sameRows;
+  const frames = (bands: boolean) => twoArraysFrame(r, c, b.rows, b.cols, { bands });
+  const playA = arrayAddFrames(r, c, "row", "total");
+  const playB = arrayAddFrames(b.rows, b.cols, "row", "total");
+  const label = `Picture A is ${r} rows of ${c}. Picture B is ${b.rows} rows of ${b.cols}.`;
+  const yes = (right: boolean): [string, string[]] => (right ? ["Yes", ["No"]] : ["No", ["Yes"]]);
+  return {
+    // Round 3 (E3-56): B is not always A turned, so the title names both pictures (the bucket label stays "Turn it").
+    title: "Picture A and picture B",
+    bucket: "orientationSwap",
+    story: (
+      <>
+        Picture A is {r} {A("rows")} of {c}. Picture B is {b.rows} {A("rows")} of {b.cols}.
+      </>
+    ),
+    visual: (_done, help) => {
+      if (showing(help, 0)) return <Pic frames={playA} run="once" label={`Picture A: ${r} rows of ${c}, rows added`} />;
+      if (showing(help, 1)) return <Pic frames={playB} run="once" label={`Picture B: ${b.rows} rows of ${b.cols}, rows added`} />;
+      const bands = [0, 1, 2, 3].some((k) => pointing(help, k) || showing(help, k));
+      return <Still frames={frames(bands)} label={label} width={TWO_W} />;
+    },
+    steps: [
+      { kind: "number", prompt: "How many squares are in picture A?", hint: <>Add the {A("rows")} of picture A. {addEach(c, "row")}</>, showMe: addEach(c, "row", r), showMeHoldMs: playMs(frameWaits(playA)), explain: <>Picture A has {V(totalA)}.</>, answer: totalA, tone: "c" },
+      {
+        kind: "number",
+        prompt: "How many squares are in picture B?",
+        hint: <>Add the {A("rows")} of picture B. {addEach(b.cols, "row")}</>,
+        showMe: addEach(b.cols, "row", b.rows),
+        showMeHoldMs: playMs(frameWaits(playB)),
+        // Round 3 (E3-52): never "The same total." here; step 3 asks it.
+        explain: <>Picture B has {V(totalB)}.</>,
+        answer: totalB,
+        tone: "c",
+      },
+      choice(
+        {
+          prompt: "Do picture A and picture B have the same total?",
+          hint: "Look at both totals.",
+          showMe: sameTotal ? <>Both have {V(totalA)}.</> : <>Picture A has {totalA}. Picture B has {totalB}.</>,
+          explain: sameTotal ? <>Yes. Both have {V(totalA)}.</> : <>No. {totalA} and {totalB} are not the same.</>,
+        },
+        ...yes(sameTotal)
+      ),
+      choice(
+        {
+          prompt: "Are picture A and picture B the same picture?",
+          hint: byRow ? <>Count one {A("row")} in each picture.</> : <>Count the {A("rows")} in each picture.</>,
+          showMe: sameLook ? (
+            <>Both are {r} {A("rows")} of {c}.</>
+          ) : byRow ? (
+            <>
+              Picture A has {c} in each {A("row")}. Picture B has {b.cols}.
+            </>
+          ) : (
+            <>
+              Picture A has {r} {A("rows")}. Picture B has {b.rows} {A("rows")}.
+            </>
+          ),
+          explain: sameLook ? (
+            <>Yes. Both are {r} {A("rows")} of {c}. The same picture.</>
+          ) : b.kind === "turned" ? (
+            <>No. Turn picture A. You get picture B. Different picture.</>
+          ) : byRow ? (
+            <>
+              No. Picture A has {c} in each {A("row")}. Picture B has {b.cols}.
+            </>
+          ) : (
+            <>
+              No. Picture A has {r} {A("rows")}. Picture B has {b.rows} {A("rows")}.
+            </>
+          ),
+        },
+        ...yes(sameLook)
+      ),
+    ],
+    wrapUp:
+      b.kind === "turned" ? (
+        <>
+          {r} {A("rows")} of {c} and {c} {A("rows")} of {r}. Same total: {V(totalA)}. Different picture.
+        </>
+      ) : b.kind === "same" ? (
+        <>
+          Both are {r} {A("rows")} of {c}. Same total: {V(totalA)}. Same picture.
+        </>
+      ) : (
+        <>
+          Picture A has {V(totalA)}. Picture B has {V(totalB)}. Different totals.
+        </>
+      ),
+  };
+}
+
+function Preview() {
+  return <FramePlayer frames={arrayFrame(3, 4, { lit: { by: "row", upTo: 3 }, labels: { by: "row", values: [4, 8, 12] } })} run="end" height={ARRAY_H} label="3 rows of 4, added" noSay />;
 }
 
 export const rectangularArraysFindingTotal: Unit = {
   id: "rectangularArraysFindingTotal",
-  title: "Rectangular Arrays — Finding the Total",
-  goal: "Count the total number of objects in a grid arranged in equal rows and columns, by adding.",
+  title: "Arrays: How Many in All?",
+  goal: "Find how many in an array. Add the rows or the columns.",
   standard: "2.OA.4",
   keyIdea: (
     <>
-      <p>A rectangular array's total can be found by adding its rows together, or by adding its columns together — either way gives the same answer.</p>
-      <p>Rotating which dimension you call "rows" and which you call "columns" never changes how many objects are actually there.</p>
+      <p>An array has rows and columns. A row goes across. A column goes up and down.</p>
+      <p>Add the rows or add the columns. You get the same total.</p>
+      <p>3 rows of 4 is 12. 4 rows of 3 is 12. Same total. Different picture.</p>
     </>
   ),
   Explore,
+  preview: Preview,
   requiresIntro: true,
-  problems: [{ label: "Array Totals", make: arrayTotalProblem, buckets: BUCKETS }],
-  requiredBuckets: BUCKETS,
+  problems: [
+    { label: "Small arrays", make: smallArrayProblem, buckets: ["smallArray"] },
+    { label: "Bigger arrays", make: largerArrayProblem, buckets: ["largerArray"] },
+    { label: "Rows and columns", make: rowsColsProblem, buckets: ["rowsVsCols"] },
+    { label: "Turn it", make: turnedProblem, buckets: ["orientationSwap"] },
+  ],
+  requiredBuckets: ["smallArray", "largerArray", "rowsVsCols", "orientationSwap"],
   test: rectangularArraysFindingTotalTest,
 };
