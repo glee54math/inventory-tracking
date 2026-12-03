@@ -9,8 +9,10 @@ import type { Unit } from "../../../shared/units/types";
 import { equalSignAndEquationsTest } from "./EqualSignAndEquationsTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
-import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
-import { PLAY_AFTER_SCROLL_MS, PlayStopButton, usePlayer } from "../../../shared/anim/player";
+import { lookHereSpot } from "../../../shared/lib/lookHere";
+import { PlayStopButton, usePlayer } from "../../../shared/anim/player";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
+import { seqTones } from "../../../shared/components/colorWords";
 
 // ============================================================================
 // PICTURES
@@ -95,9 +97,11 @@ const isItTrue = (eq: string) => <span data-tts-say={`Is ${eq.replace(" = ", " t
 
 /** CFU "Look here" pointers: the Explore spot that teaches each question (shown after its 2nd miss). */
 const LOOK = {
+  // Watch round 1 (C1-04): eq-balance moved to the "No adding needed" tab (9 = 9), a "same" case.
   balance: { target: "eq-balance", label: "Explore: = means the same as", say: "Look here. Both sides are the same." },
   eitherSide: { target: "eq-either-side", label: "Explore: the total can be on either side", say: "Look here. The total can come first." },
-  scale: { target: "eq-scale", label: "Explore: make both sides match", say: "Look here. Add up each side." },
+  // Watch round 1 (C1-04): eq-scale opens 6 + 3 = 5 + 3, a "not the same" case (Q2 is false).
+  scale: { target: "eq-scale", label: "Explore: add up each side", say: "Look here. Add up each side." },
   missing: { target: "eq-missing", label: "Explore: a box can hide a number", say: "Look here. Make both sides the same." },
   // C1-15: the "9 = 9" picture (no adding needed). Not 8 = 8, Q4's own question.
   // C2-06: the line doesn't name Q4's "Yes" answer.
@@ -205,7 +209,9 @@ function EqualSignCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
             why={{ 8: "The first side is 8. What goes with 6 to make 8?", 14: "Make both sides the same." }}
             showText="Watch: 7 + 1 is 8. 6 and 2 more make 8."
             praise="Yes! 7 + 1 = 6 + 2. Both are 8."
-            look={LOOK.scale}
+            // C1-11: a box question opens the box example (7 + 2 = 4 + ☐; its count 1 … 5 passes 2,
+            // the same accepted pass-through as Q5).
+            look={LOOK.missing}
             onComplete={done}
           />
         ),
@@ -297,6 +303,83 @@ function EqualSignCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
 // ============================================================================
 
 
+// Watch (MG2 Watch plan, Mr. Lee 2026-12-03): "Same on both sides?" beside "What goes in the
+// box?", and a tab "No adding needed". What each Look here opens never shows its question's answer:
+//   eq-scale             → left, 6 + 3 = 5 + 3 (Watch round 1, C1-04, Mr. Lee 2026-12-03): FALSE.
+//                          9 and 8: the frames match spot for spot until one is left over, "Not the
+//                          same." (Q2 "6 = 2 + 3" is false too, a different sentence.) 9 and 8 are
+//                          no Unit 6 answer; 3 is Q5's answer, but only as a given number (the
+//                          2026-11-26 shared-number exception).
+//   eq-missing           → right, 7 + 2 = 4 + ☐: count 1 … 5, 5 in the box (Q3 asks 2, Q5 asks 3:
+//                          passed in the count, kept, Mr. Lee 2026-12-03).
+//   eq-same, eq-balance  → the "No adding needed" tab, 9 = 9 (Q4 asks about 8 = 8; Q1 picks 6 = 6;
+//                          the lines don't say "yes"). It plays once after the pair (C1-03).
+// Say lines ask; the pictures give the result (C1-15).
+//   eq-either-side       → Now you try, Flip (Q6 asks 11; its default 6 + 3 = 9).
+
+/** A side's name above its picture. */
+const SideTitle = ({ children }: { children: ReactNode }) => <p style={{ margin: "0 0 4px", fontWeight: 800 }}>{children}</p>;
+
+function EqualWatch() {
+  return (
+    <ExploreCarousel
+      label="Watch"
+      layout="pair"
+      pairLabel="Add up each side"
+      examples={[
+        {
+          id: "same",
+          label: "Same on both sides?",
+          spot: "eq-scale",
+          // Colors as in the picture: the first side green, the other side orange.
+          // E2-03: asked with "the same as", never a false "=" sentence (the voice reads "=" as "equals").
+          say: seqTones("Is 6 + 3 the same as 5 + 3? Add up each side.", [
+            [6, "a"],
+            [3, "a"],
+            [5, "b"],
+            [3, "b"],
+          ]),
+          render: (p) => (
+            <>
+              <SideTitle>Same on both sides?</SideTitle>
+              <TwoSides a={6} b={3} c={5} d={3} box={false} compact={p.compact} fit={p.compact} playing={p.playing} keepEnd={p.keepEnd} onFinished={p.onFinished} startAt={p.startAt} />
+            </>
+          ),
+        },
+        {
+          id: "box",
+          label: "What goes in the box?",
+          spot: "eq-missing",
+          // C1-15: asks; the picture finds the 5 (purple in the picture).
+          say: seqTones("7 + 2 is 9. 4 and how many more make 9?", [
+            [7, "a"],
+            [2, "a"],
+            [4, "b"],
+          ]),
+          render: (p) => (
+            <>
+              <SideTitle>What goes in the box?</SideTitle>
+              <TwoSides a={7} b={2} c={4} d={5} box compact={p.compact} fit={p.compact} playing={p.playing} keepEnd={p.keepEnd} onFinished={p.onFinished} startAt={p.startAt} />
+            </>
+          ),
+        },
+        {
+          id: "no-add",
+          label: "No adding needed",
+          spot: "eq-same",
+          moreSpots: [{ spot: "eq-balance" }],
+          say: seqTones("= means the same as. No adding needed. 9 is the same as 9.", [
+            [9, "a"],
+            [9, "b"],
+          ]),
+          // "9 = 9": one full frame a side, no join (C2-03); only the sign acts.
+          render: (p) => <TwoSides a={9} b={0} c={9} d={0} box={false} hideZero playing={p.playing} keepEnd={p.keepEnd} onFinished={p.onFinished} startAt={p.startAt} />,
+        },
+      ]}
+    />
+  );
+}
+
 /** C1-15: two ready-made sentences that need no adding to judge. */
 type Preset = "same" | "swap" | null;
 
@@ -314,9 +397,12 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   // Box mode: the fourth number is hidden in a box; "Find it" counts on from the third until both sides match.
   const [boxMode, setBoxMode] = useState(false);
   const [found, setFound] = useState(false);
+  // Mr. Lee decision 1 (2026-12-03): no loop. A change plays the picture once, quietly (captions on
+  // screen, not spoken), and holds the end; ▶️ Play (or ▶️ Find it) plays it with the voice.
+  // In box mode a change only puts the box back to "?": Find it is the student's to tap.
   const player = usePlayer();
   const { playing, run } = player;
-  // A new run of "Find it" starts the picture over from the "?" (player.run).
+  const [loud, setLoud] = useState(false);
   // "9 = 9" draws one frame a side (no "+ 0"); any stepper change ends the preset.
   const [preset, setPreset] = useState<Preset>(null);
   const flipRef = useRef<HTMLDivElement>(null);
@@ -327,15 +413,20 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const shownFourth = boxMode ? target : fourth;
   const canBox = third <= firstSide;
 
-  // Any change to the numbers or the mode puts the box back to "?".
-  const restart = () => {
+  // A number change: box mode back to "?" (new run, before picture); otherwise play once quietly.
+  const changed = (box = boxMode) => {
     setFound(false);
-    player.stop();
-    player.bump();
+    setLoud(false);
+    if (box) {
+      player.stop();
+      player.bump();
+    } else player.playOnce();
   };
-  const findIt = () => {
+  const playLoud = () => {
+    if (playing) return player.stop();
     setFound(false);
-    player.play();
+    setLoud(true);
+    player.playOnce();
   };
   const applyPreset = (p: Exclude<Preset, null>) => {
     const [a, b, c, d] = p === "same" ? [9, 0, 9, 0] : [5, 2, 2, 5];
@@ -345,23 +436,16 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
     setFourth(d);
     setBoxMode(false);
     setPreset(p);
-    restart();
+    changed(false);
   };
-
-  useLookHereRequest((id) => {
-    // C1-14: box mode, then Find it plays once after the scroll.
-    if (id === "eq-missing") {
-      setPreset(null);
-      if (!canBox) setThird(firstSide);
-      setBoxMode(true);
-      restart();
-      window.setTimeout(findIt, PLAY_AFTER_SCROLL_MS);
-    }
-    if (id === "eq-same") applyPreset("same");
-  });
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <EqualWatch />
+
+      <ReadAloud as="p" style={{ margin: 0, fontWeight: 700 }}>
+        Now you try.
+      </ReadAloud>
       <div className="control-row" data-readaloud-part>
         {!introActive && (
           <button
@@ -375,8 +459,8 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         )}
       </div>
 
-      <ReadAloud as="p" className="muted small" {...lookHereSpot("eq-balance")}>
-        <span data-look-here-key>= means the same as. Both sides must be the same.</span> Try to make them match.
+      <ReadAloud as="p" className="muted small">
+        = means the same as. Both sides must be the same. Try to make them match.
       </ReadAloud>
       {/* Each side's numbers get their ranges from each other, so a side is at most 20. */}
       <div className="control-row" data-readaloud-part>
@@ -391,7 +475,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
             setPreset(null);
             // Box mode: the third number can't be more than this side.
             if (boxMode && third > v + second) setThird(v + second);
-            restart();
+            changed();
           }}
           tone="a"
         />
@@ -405,7 +489,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
             setSecond(v);
             setPreset(null);
             if (boxMode && third > first + v) setThird(first + v);
-            restart();
+            changed();
           }}
           tone="a"
         />
@@ -421,7 +505,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           onChange={(v) => {
             setThird(v);
             setPreset(null);
-            restart();
+            changed();
           }}
           tone="b"
         />
@@ -435,47 +519,15 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
             onChange={(v) => {
               setFourth(v);
               setPreset(null);
+              changed();
             }}
             tone="b"
           />
         )}
       </div>
-      {/* C2-05: the "box" spot holds the picture that plays and its controls, so Look here rings what moves. */}
-      <div ref={player.rootRef} {...lookHereSpot("eq-missing")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <div {...lookHereSpot("eq-scale")}>
-          {/* The first side and the other side: each joins into one frame (count on from the bigger), then they are
-              compared spot for spot. Loops on its own; in box mode "Find it" plays it once. "9 = 9": one full frame
-              a side, no join (C2-03). */}
-          {/* Box mode: captions read aloud while "Find it" plays (2026-12-01). Otherwise it loops and
-              ExploreArea says each caption once. */}
-          <SpeakSteps on={boxMode ? player.speak : true} mode={boxMode ? "always" : "once"} resetKey={`${first}-${second}-${third}-${fourth}`}>
-          <TwoSides
-            key={boxMode ? `box-${run}-${first}-${second}-${third}` : `sides-${first}-${second}-${third}-${fourth}-${preset ?? ""}`}
-            a={first}
-            b={second}
-            c={third}
-            d={shownFourth}
-            box={boxMode}
-            hideZero={preset === "same"}
-            playing={playing}
-            onFinished={() => {
-              player.stop();
-              setFound(true);
-            }}
-          />
-          </SpeakSteps>
-          {/* Says what to do; the picture finds the answer (C1-06). ≠ is never spoken "does not equal" (C1-16). */}
-          <ReadAloud as="p" className={boxMode && found ? "feedback good" : "feedback"} data-look-here-key>
-            {boxMode
-              ? found
-                ? `Same! ${first} + ${second} = ${third} + ${shownFourth}. Both sides are ${firstSide}.`
-                : `${first} + ${second} = ${third} + ☐. What goes in the box?`
-              : preset === "same"
-                ? "Look at both sides. Are they the same?"
-                : "Add up the first side. Add up the other side. Are they the same?"}
-          </ReadAloud>
-        </div>
+      <div ref={player.rootRef} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <div className="control-row" data-readaloud-part>
+          <PlayStopButton playing={playing} playLabel={boxMode ? "▶️ Find it" : undefined} onClick={playLoud} />
           <button
             type="button"
             className="btn ghost"
@@ -484,21 +536,45 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
               if (boxMode) setFourth(Math.min(fourth, 20 - third)); // keep the fourth number in range
               setPreset(null);
               setBoxMode(!boxMode);
-              restart();
+              changed(!boxMode);
             }}
           >
             {boxMode ? "👀 Show the hidden number" : "🙈 Hide a number in a box"}
           </button>
-          {boxMode && (
-            <PlayStopButton playing={playing} playLabel="▶️ Find it" onClick={() => (playing ? player.stop() : findIt())} />
-          )}
         </div>
-        <ReadAloud as="p" className="muted small" data-look-here-key>
-          A box can hide a number. What number makes both sides the same?
+        {/* The first side and the other side: each joins into one frame (count on from the bigger), then they are
+            compared spot for spot. Plays once per change; "9 = 9": one full frame a side, no join (C2-03).
+            Quiet after a change (captions on screen only); Play / Find it gives it the voice. */}
+        <SpeakSteps on={loud && player.speak}>
+          <TwoSides
+            key={`${boxMode ? "box" : "sides"}-${run}-${first}-${second}-${third}-${fourth}-${preset ?? ""}`}
+            a={first}
+            b={second}
+            c={third}
+            d={shownFourth}
+            box={boxMode}
+            hideZero={preset === "same"}
+            playing={playing}
+            keepEnd
+            onFinished={() => {
+              player.stop();
+              if (boxMode) setFound(true);
+            }}
+          />
+        </SpeakSteps>
+        {/* Says what to do; the picture finds the answer (C1-06). ≠ is never spoken "does not equal" (C1-16). */}
+        <ReadAloud as="p" className={boxMode && found ? "feedback good" : "feedback"}>
+          {boxMode
+            ? found
+              ? `Same! ${first} + ${second} = ${third} + ${shownFourth}. Both sides are ${firstSide}.`
+              : `${first} + ${second} = ${third} + ☐. What goes in the box? Tap Find it.`
+            : preset === "same"
+              ? "Look at both sides. Are they the same?"
+              : "Add up the first side. Add up the other side. Are they the same?"}
         </ReadAloud>
       </div>
       {/* C1-15: sentences that need no adding: 9 = 9 (one frame a side) and 5 + 2 = 2 + 5. The line follows the preset (E2-06). */}
-      <div {...lookHereSpot("eq-same")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <div className="control-row" data-readaloud-part>
           <button type="button" className={preset === "same" ? "btn primary" : "btn ghost"} onClick={() => applyPreset("same")} data-tts-say="9 is the same as 9">
             9 = 9
@@ -507,7 +583,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
             5 + 2 = 2 + 5
           </button>
         </div>
-        <ReadAloud as="p" className="muted small" data-look-here-key>
+        <ReadAloud as="p" className="muted small">
           {preset === "swap" ? "No adding needed. Both sides have 5 and 2." : "No adding needed. 9 is the same as 9."}
         </ReadAloud>
       </div>
@@ -531,7 +607,8 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           The total can come first. Tap Flip.
         </ReadAloud>
       </div>
-      {/* Below the picture, so students explore first, then check. */}
+      {/* Below the pictures, so students watch and try first, then check. On a first visit it waits for
+          the Watch's left example ("Watch first", shared). */}
       {(introActive || showCheck) && <EqualSignCheckForUnderstanding onComplete={onIntroDone} />}
     </div>
   );

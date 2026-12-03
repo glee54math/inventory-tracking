@@ -2,6 +2,10 @@ import { useRef, type ReactNode } from "react";
 import { palette } from "../../../shared/lib/palette";
 import type { Tone } from "./TenFrame";
 import { Big, C, Cells, Equation, GREY, RoleBox, TONE, cellSel, list, nums, playMs, roomFor, StepSay, useHops, useRun, useSteps, type Cell, type EqTerm, type Hop, type Run } from "./AnimKit";
+import { ShrinkToFit } from "../../../shared/anim/FitWidth";
+
+/** `fit`: the row shrinks to the column instead of wrapping (C1-14). */
+const Fit = ({ on, children }: { on: boolean; children: ReactNode }) => (on ? <ShrinkToFit>{children}</ShrinkToFit> : <>{children}</>);
 import { biggerFirst, joinActions, partCells, type JoinPart, type JoinStep } from "./JoinAnimations";
 
 /*
@@ -184,6 +188,9 @@ export function TwoSides({
   run,
   hideZero = false,
   compact = false,
+  keepEnd,
+  startAt,
+  fit = false,
 }: {
   a: number;
   b: number;
@@ -198,8 +205,21 @@ export function TwoSides({
   run?: Run;
   /** A side with one number draws one frame, and the equation leaves out "+ 0". */
   hideZero?: boolean;
-  /** Smaller frames for a CFU card (C2-04). */
+  /** Smaller frames for a CFU card (C2-04) or a side-by-side pair column. */
   compact?: boolean;
+  /**
+   * Explore carousel play (MG2 Watch plan, 2026-12-03): with `playing` AND
+   * `keepEnd` given (the carousel always passes both), either mode — the plain
+   * "Same on both sides?" or box "Find it" — shows its before picture until
+   * playing, plays once at Explore pace, holds the after picture ~2.2 s, then
+   * onFinished(). Without `keepEnd`, box mode's old Find it (hold at once) and
+   * the plain loop work as before.
+   */
+  keepEnd?: boolean;
+  /** Explore carousel: a "Look here" play starts at this step. */
+  startAt?: number;
+  /** A side of a side-by-side pair (Watch round 1, C1-14): one row, shrunk to the column, never wrapped. */
+  fit?: boolean;
 }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const L = a + b;
@@ -219,10 +239,12 @@ export function TwoSides({
   const mini = compact ? 9 : MINI;
   const count = steps.length;
   const waitOf = (k: number) => steps[k].wait;
-  // Explore box mode: Find it (Play once, can replay). Otherwise the loop, or a CFU's `run`.
-  const iBox = useSteps({ count, waitOf, playing: box && run === undefined && !!playing, onFinished, keepEnd: true, reduceJump: true, lead: 300, endHold: 0 });
-  const iRun = useRun({ count, waitOf, run: run ?? (box ? "start" : "loop") });
-  const i = box && run === undefined ? iBox : iRun;
+  // Carousel play (either mode), see `keepEnd`. Else Explore box mode: Find it (Play once, can replay). Otherwise the loop, or a CFU's `run`.
+  const carousel = run === undefined && playing !== undefined && keepEnd !== undefined;
+  const findIt = box && run === undefined && !carousel;
+  const iBox = useSteps({ count, waitOf, playing: findIt && !!playing, onFinished, keepEnd: true, reduceJump: true, lead: 300, endHold: 0 });
+  const iRun = useRun({ count, waitOf, run: run ?? (box ? "start" : "loop"), playing: carousel ? playing : undefined, keepEnd, onFinished, startAt });
+  const i = findIt ? iBox : iRun;
   const step = steps[Math.max(0, i)];
   useHops(stageRef, run === "end" ? undefined : step.hops, i);
   const done = step.done;
@@ -265,7 +287,8 @@ export function TwoSides({
   return (
     <div>
       <Equation terms={terms} label={label} />
-      <div ref={stageRef} style={{ display: "flex", alignItems: "center", gap: compact ? 8 : 14, flexWrap: "wrap", paddingTop: 20 }}>
+      <Fit on={fit}>
+      <div ref={stageRef} style={{ display: "flex", alignItems: "center", gap: compact ? 8 : 14, flexWrap: fit ? "nowrap" : "wrap", paddingTop: 20 }}>
         <RoleBox tone="a" tag="First side" minWidth={compact ? 120 : 170}>
           {!single && minis("L", lParts, step.left)}
           <Cells slot="L" cells={step.L} total={roomFor(Math.max(L, R))} size={frame} column />
@@ -287,6 +310,7 @@ export function TwoSides({
           <Big color={TONE.b}>{step.R.length || done ? step.R.length : "?"}</Big>
         </RoleBox>
       </div>
+      </Fit>
       <StepSay style={{ marginTop: 10 }}>
         {step.say}
       </StepSay>

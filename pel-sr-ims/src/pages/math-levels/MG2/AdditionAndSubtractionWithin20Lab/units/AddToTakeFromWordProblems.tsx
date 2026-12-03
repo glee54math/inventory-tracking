@@ -1,5 +1,5 @@
 import { SpeakSteps } from "../../../shared/anim/voice";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { StoryStrip, TenFrameGroup, FrogStory, MissingPartPlayer, StoryRolesPlayer, TakeAwayHelp, missingPartMs, takeAwayMs, type StoryPart } from "../diagrams";
 import { storySentenceChoices, takeAwayHelp } from "../logic";
 import { randInt, pick } from "../../../shared/lib/math";
@@ -11,6 +11,8 @@ import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
 import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
 import { PlayStopButton, usePlayer } from "../../../shared/anim/player";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
+import { Toned, seqTones } from "../../../shared/components/colorWords";
 
 // ============================================================================
 // CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
@@ -35,7 +37,7 @@ const ROLE_OPTIONS = [
 /** CFU "Look here" pointers: the Explore spot that teaches each question (shown after its 2nd miss). */
 const LOOK = {
   roles: { target: "atf-roles", label: "Explore: start, change, or end", say: "Look here. Which one is missing?" },
-  story: { target: "atf-story", label: "Explore: build your own story", say: "Look here. Begin at the start. Add more." },
+  story: { target: "atf-story", label: "Explore: an Add To story", say: "Look here. Begin at the start. Add more." },
   // Two spots, one per missing part (E2-36): each switches Explore to an Add
   // To story with that part missing, so the line there matches the nudge.
   missingChange: { target: "atf-missing-change", label: "Explore: the change is missing", say: "Look here. Count on to the end." },
@@ -211,9 +213,63 @@ function missingLine(action: "add" | "take", missing: StoryPart, start: number, 
 /** The "What is missing?" carousel order: Play moves on to the next part when one finishes. */
 const MISSING_ORDER: StoryPart[] = ["start", "change", "end"];
 
+/** A Watch side's name above its picture (E1-09: the Look-here labels use these words). */
+const SideTitle = ({ children }: { children: ReactNode }) => <p style={{ margin: "0 0 4px", fontWeight: 800 }}>{children}</p>;
+
+/**
+ * Watch (MG2 Explore Watch plan, Mr. Lee 2026-12-03): an Add To story beside
+ * a Take From story with the same change, so "it went up" and "it went down"
+ * sit side by side. Numbers 8 + 4 = 12 and 12 − 4 = 8 are not a Check answer
+ * (11, 5, 3, 7). "atf-story" (Check 1's follow-up, Sam's 6 + 5) opens the
+ * left, Add To side.
+ * Watch round 1 (2026-12-03): say lines ask "Did it go up / down?" and leave the result to
+ * the picture (C1-15); side names on screen (E1-09). The frog's count passes 11 (kept,
+ * Mr. Lee 2026-12-03, E1-07 / C1-13).
+ */
+function WatchStories() {
+  return (
+    <ExploreCarousel
+      label="Story"
+      layout="pair"
+      examples={[
+        {
+          id: "add",
+          label: "Add To",
+          spot: "atf-story",
+          say: seqTones("Start at 8. Add 4 more. Did it go up or down?", [[8, "a"], [4, "b"]]),
+          render: (p) => (
+            <>
+              <SideTitle>Add To</SideTitle>
+              <FrogStory start={8} change={4} action="add" {...p} />
+            </>
+          ),
+        },
+        {
+          id: "take",
+          label: "Take From",
+          say: seqTones("Start at 12. Take away 4. Did it go up or down?", [[12, "a"], [4, "b"]]),
+          render: (p) => (
+            <>
+              <SideTitle>Take From</SideTitle>
+              <FrogStory start={12} change={4} action="take" {...p} />
+            </>
+          ),
+        },
+      ]}
+    />
+  );
+}
+
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
+  // "Now you try" story (Mr. Lee decision 1, 2026-12-03): no loop. A number change or Switch plays
+  // it once QUIETLY (captions on screen, not spoken) and holds the end; ▶️ Play replays it with the voice.
+  const tryP = usePlayer();
+  const playQuiet = () => {
+    tryP.playOnce();
+    tryP.hush();
+  };
   // 5 + 3 (user decision, MG2 U3 redesign): the start is bigger, so
   // "Switch to Take From" works right away (5 − 3). This replaces 3 + 6 from
   // C3-02, which kept "5" (CFU Q3's answer) out of Q3's "Look here" line;
@@ -251,6 +307,10 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <WatchStories />
+      <ReadAloud as="p" style={{ margin: 0, fontWeight: 700 }}>
+        Now you try.
+      </ReadAloud>
       <div className="control-row" data-readaloud-part>
         {!introActive && (
           <button
@@ -274,6 +334,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           step={1}
           onChange={(v) => {
             setStart(v);
+            playQuiet();
           }}
           tone="a"
         />
@@ -286,6 +347,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           step={1}
           onChange={(v) => {
             setChange(v);
+            playQuiet();
           }}
           tone="b"
         />
@@ -294,17 +356,25 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           disabled={!canSwitch}
           onClick={() => {
             setAction(action === "add" ? "take" : "add");
+            playQuiet();
           }}
         >
           🔄 Switch to {action === "add" ? "Take From" : "Add To"}
         </button>
       </div>
-      <div {...lookHereSpot("atf-story")}>
-        {/* The story acted out in one ten frame, on a loop: counters hop in (the frog counts on)
-            or the frog hops back leaving ✕s; the same box turns from Start into End. */}
-        <FrogStory key={`${action}-${start}-${change}`} start={start} change={change} action={action} />
-        <ReadAloud as="p" className="muted small" data-look-here-key>
-          {action === "add" ? `${start} + ${change} = ${end}. It went up. This is an Add To story.` : `${start} − ${change} = ${end}. It went down. This is a Take From story.`}
+      {/* "atf-story" moved to the Watch's Add To side (2026-12-03); this is the student's own story. */}
+      <div ref={tryP.rootRef} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div className="control-row" data-readaloud-part>
+          <PlayStopButton playing={tryP.playing} onClick={() => (tryP.playing ? tryP.stop() : tryP.playOnce())} />
+        </div>
+        {/* The story acted out in one ten frame: counters hop in (the frog counts on) or the frog hops
+            back leaving ✕s; the same box turns from Start into End. Plays once and holds the End. */}
+        <SpeakSteps on={tryP.speak}>
+          <FrogStory key={`${action}-${start}-${change}-${tryP.run}`} start={start} change={change} action={action} playing={tryP.playing} keepEnd onFinished={tryP.stop} />
+        </SpeakSteps>
+        <ReadAloud as="p" className="muted small">
+          <Toned tone="a">{start}</Toned> {action === "add" ? "+" : "−"} <Toned tone="b">{change}</Toned> = {end}.{" "}
+          {action === "add" ? "It went up. This is an Add To story." : "It went down. This is a Take From story."}
         </ReadAloud>
       </div>
       <ReadAloud as="p" className="muted small" {...lookHereSpot("atf-roles")}>

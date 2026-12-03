@@ -22,11 +22,12 @@ import type { Tone } from "./TenFrame";
 export { TONE, SOFT, GREY, ensureStyle, Equation, Big, Sign, C, sayStyle, type EqTerm } from "../../../shared/anim/Equation";
 export { StepSay } from "../../../shared/anim/voice";
 import { StepSay } from "../../../shared/anim/voice";
-export { reducedMotion, nums, list, useSteps, useRun, playMs, showWait, SHOW_SPEED, SHOW_LEAD, type Run } from "../../../shared/anim/timing";
+export { reducedMotion, nums, list, useSteps, useRun, playMs, showWait, SHOW_SPEED, SHOW_LEAD, type Run, type ExplorePlay } from "../../../shared/anim/timing";
 export { useHops, useFlip, type Hop } from "../../../shared/anim/motion";
 import { TONE, GREY, Equation, Big, Sign, type EqTerm } from "../../../shared/anim/Equation";
 import { useSteps, showWait, SHOW_LEAD } from "../../../shared/anim/timing";
 import { useHops, type Hop } from "../../../shared/anim/motion";
+import { ShrinkToFit } from "../../../shared/anim/FitWidth";
 
 // Ten frames as boxes, role boxes and the "10!" badge moved to shared/anim/Frames.tsx (2026-12-01); re-exported here.
 export { rep, roomFor, Cells, cellSel, RoleBox, TenBadge, type Cell } from "../../../shared/anim/Frames";
@@ -102,6 +103,8 @@ export function MissingBoxesPlayer({
   cellSize = 20,
   gap = 12,
   fast = false,
+  startAt,
+  fit = false,
 }: {
   boxes: MissingBox[];
   /** The sign after each box but the last. */
@@ -128,6 +131,10 @@ export function MissingBoxesPlayer({
   gap?: number;
   /** Show me / CFU show-it speed (SHOW_SPEED), so it matches playMs. Explore's Play stays at full length. */
   fast?: boolean;
+  /** Explore carousel: a "Look here" play jumps to this step after the lead-in. */
+  startAt?: number;
+  /** A side of a side-by-side pair (Watch round 1, C1-14): one row, shrunk to the column, never wrapped. */
+  fit?: boolean;
 }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const i = useSteps({
@@ -137,6 +144,7 @@ export function MissingBoxesPlayer({
     onFinished,
     keepEnd,
     lead: fast ? SHOW_LEAD : undefined,
+    startAt,
   });
   const step = at !== undefined ? steps[at] : (playing || keepEnd) && i >= 0 ? steps[i] : null;
   useHops(stageRef, actIn && at === undefined ? step?.hops : undefined, i);
@@ -182,16 +190,19 @@ export function MissingBoxesPlayer({
     );
   };
 
+  const row = (
+    <div ref={stageRef} style={{ display: "flex", alignItems: "center", gap, flexWrap: fit ? "nowrap" : "wrap", paddingTop: 20 }} role="group" aria-label={groupLabel}>
+      {boxes.map((b, k) => (
+        <FragmentWithSign key={b.key} sign={k < signs.length ? signs[k] : undefined}>
+          {box(b)}
+        </FragmentWithSign>
+      ))}
+    </div>
+  );
   return (
     <div>
       {equation(!!step?.solved)}
-      <div ref={stageRef} style={{ display: "flex", alignItems: "center", gap, flexWrap: "wrap", paddingTop: 20 }} role="group" aria-label={groupLabel}>
-        {boxes.map((b, k) => (
-          <FragmentWithSign key={b.key} sign={k < signs.length ? signs[k] : undefined}>
-            {box(b)}
-          </FragmentWithSign>
-        ))}
-      </div>
+      {fit ? <ShrinkToFit>{row}</ShrinkToFit> : row}
       <StepSay style={{ marginTop: 10 }}>
         {step?.say}
       </StepSay>

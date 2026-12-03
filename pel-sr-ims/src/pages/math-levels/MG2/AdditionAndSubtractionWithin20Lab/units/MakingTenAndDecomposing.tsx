@@ -9,6 +9,10 @@ import { makingTenAndDecomposingTest } from "./MakingTenAndDecomposingTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { CheckSequence, TypeCheck, type CheckMode } from "../../../shared/components/KCheck";
 import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
+import { PlayStopButton, usePlayer } from "../../../shared/anim/player";
+import { SpeakSteps } from "../../../shared/anim/voice";
+import { seqTones } from "../../../shared/components/colorWords";
 
 // ============================================================================
 // CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
@@ -24,11 +28,15 @@ import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
 // plays once (counters hop into the ten, "10!"), and "Get to 10 first" is
 // acted out in one frame (GetToTenPlayer), then the after state stays.
 
-/** CFU "Look here" pointers: the Explore spot that teaches each question (shown after its 2nd miss). */
+/**
+ * CFU "Look here" pointers: the Explore spot that teaches each question (shown after its 2nd miss).
+ * 2026-12-03 Watch: mt-keep and mt-bond open the left Watch example (make 10 to add 7 + 4),
+ * mt-sub the right one (get to 10 to take away 16 − 7); mt-any stays on "Now you try".
+ */
 const LOOK = {
   // Asks, doesn't tell: the answer buttons are plain "6" / "9".
   keep: { target: "mt-keep", label: "Explore: keep the bigger number whole", say: "Look here. Which number is closer to 10?" },
-  bond: { target: "mt-bond", label: "Explore: the number bond and the two number sentences", say: "Look here. Fill the ten first." },
+  bond: { target: "mt-bond", label: "Explore: fill the ten, then add the rest", say: "Look here. Fill the ten first." },
   any: { target: "mt-any", label: "Explore: try new numbers", say: "Look here. Fill the ten. Then add the rest." },
   sub: { target: "mt-sub", label: "Explore: get to 10 first", say: "Look here. Get to 10 first." },
 };
@@ -273,7 +281,8 @@ function MakeTenCheckForUnderstanding({ onComplete }: { onComplete?: () => void 
                 why: { 3: "3 are done. How many more make 5?", 5: "5 is the whole. Find the other part.", 8: "Find the part. 3 and what make 5?" },
                 showText: "Watch: 3 and 2 make 5.",
                 praise: "Yes! 3 and 2 make 5.",
-                // No "Look here": the Explore's 14 − 6 shows a 2 and an 8 (this step's and the total's answers).
+                // Watch round 1 C1-05: the Watch's 16 − 7 (right) shows 16, 6, 10, 1, 9, never 2 or 8.
+                look: LOOK.sub,
               },
               {
                 prompt: "You took away 3. How many more do you take away?",
@@ -289,6 +298,7 @@ function MakeTenCheckForUnderstanding({ onComplete }: { onComplete?: () => void 
                 why: { 3: "You took those 3 already.", 5: "3 are gone already. Take the rest of the 5.", 10: "That is what is left. How many more go away?" },
                 showText: "Watch: take away 2 more from the ten.",
                 praise: "Yes! Take away 2 more.",
+                look: LOOK.sub,
               },
               {
                 prompt: "So 13 − 5 = ?",
@@ -307,6 +317,7 @@ function MakeTenCheckForUnderstanding({ onComplete }: { onComplete?: () => void 
                 why: { 10: "Take away the 2 too.", 18: "Take away. Don't add.", 2: "2 go away. How many are left?" },
                 showText: "Watch: take away 3 to get to 10. Then take away 2 more.",
                 praise: "Yes! 13 − 5 = 8.",
+                look: LOOK.sub,
               },
             ]}
             onComplete={done}
@@ -321,10 +332,133 @@ function MakeTenCheckForUnderstanding({ onComplete }: { onComplete?: () => void 
 // EXPLORE
 // ============================================================================
 
+/**
+ * Watch (MG2 Explore Watch plan, Mr. Lee 2026-12-03): two examples side by side,
+ * both moving, voices take turns (left first), and a 3rd tab for a different idea.
+ *   - Left: make 10 to add, written 4 + 7 (Watch round 1 C1-02, Mr. Lee 2026-12-03): the boxes
+ *     start in written order and swap ("Keep the bigger number whole: 7"), so the kept number
+ *     comes SECOND, as in Check Q1 (6 + 9). 7 needs 3; 4 is 3 and 1; 11. Spoken step captions
+ *     (C1-01). Look heres mt-keep (Q1 "which do you break apart?", answer 6) and mt-bond
+ *     (Q1 total 15, Q2 2 and 14).
+ *   - Right: get to 10 to take away 16 − 7 (take 6, then 1; 9). Look here mt-sub (Q4 and its
+ *     three follow-ups: 3, 2, 2, 8).
+ *   - Tab "Same total": 6 + 7 → 5 + 8 → 4 + 9, the total stays 13 (no Look here). Same way as
+ *     Now you try's "➡️ Move one over" (E1-05). It plays once after the pair (shared carousel, C1-03).
+ * None shows its Look-here question's answer (6, 15, 2, 14 · 3, 2, 8). Say lines give the
+ * strategy, not the result: the picture finds it (C1-15).
+ */
+function WatchCarousel() {
+  return (
+    <ExploreCarousel
+      label="Watch"
+      layout="pair"
+      pairLabel="Add and take away"
+      examples={[
+        {
+          id: "add",
+          label: "Make 10 to add",
+          spot: "mt-keep",
+          moreSpots: [{ spot: "mt-bond" }],
+          // E1-02: says why 7 is kept (the mt-keep question). C1-15: no total here; the picture finds it.
+          // E2-04: same words as the spoken caption ("Break apart 4.").
+          say: seqTones("4 + 7. 7 is closer to 10. Keep 7 whole. Break apart 4.", [
+            [4, "b"],
+            [7, "a"],
+            [7, "a"],
+            [10, "plain"],
+            [7, "a"],
+            [4, "b"],
+          ]),
+          render: (p) => (
+            <>
+              <SideTitle>Make 10 to add</SideTitle>
+              <KeepBreakFrames
+                big={7}
+                small={4}
+                smallFirst
+                captions
+                sum
+                strips={[
+                  <EquationStrip key="ten" tokens={[{ value: 7, tone: "a" }, "+", { value: 3, tone: "b" }, "=", 10]} />,
+                  <EquationStrip key="rest" tokens={[10, "+", { value: 1, tone: "c" }, "=", 11]} />,
+                ]}
+                {...p}
+              />
+            </>
+          ),
+        },
+        {
+          id: "sub",
+          label: "Get to 10 to take away",
+          spot: "mt-sub",
+          // C1-15: the strategy only; the picture's last caption gives 16 − 7 = 9.
+          say: seqTones("16 − 7. Take away 6 to get to 10. Then take away 1 more.", [
+            [16, "c"],
+            [7, "b"],
+            [6, "b"],
+            [10, "plain"],
+            [1, "a"],
+          ]),
+          render: (p) => (
+            <>
+              <SideTitle>Get to 10 to take away</SideTitle>
+              <GetToTenPlayer start={16} take={7} {...p} />
+            </>
+          ),
+        },
+        {
+          id: "same",
+          label: "Same total",
+          // E1-05: the same way as Now you try's "➡️ Move one over" (green gives one to orange).
+          say: seqTones("Move one over. Then one more. 6 + 7 = 4 + 9. The total stays 13.", [
+            [6, "a"],
+            [7, "b"],
+            [4, "a"],
+            [9, "b"],
+            [13, "c"],
+          ]),
+          render: (p) => <SameTotalPlayer a1={6} b1={7} a3={4} {...p} />,
+        },
+      ]}
+    />
+  );
+}
+
+/** A Watch side's name above its picture (E1-09: the Look-here labels use these words). */
+const SideTitle = ({ children }: { children: ReactNode }) => <p style={{ margin: "0 0 4px", fontWeight: 800 }}>{children}</p>;
+
+/**
+ * "Now you try" picture (Mr. Lee decision 1, 2026-12-03): no loop. A number
+ * change plays it once, quietly (captions on screen, not spoken), and holds
+ * the end; ▶️ Play replays it with the voice.
+ */
+function useNowPlay() {
+  const p = usePlayer();
+  // The run whose play has finished: the bond's rest and the two strips show only then (C1-06).
+  const [doneRun, setDoneRun] = useState(-1);
+  return {
+    p,
+    quiet: () => {
+      p.play();
+      p.hush();
+    },
+    done: doneRun === p.run,
+    props: {
+      playing: p.playing,
+      keepEnd: true,
+      onFinished: () => {
+        setDoneRun(p.run);
+        p.stop();
+      },
+    },
+  };
+}
+
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
   const [mode, setMode] = useState<"add" | "subtract" | "same">("add");
+  // Not the Watch's 7 + 4 / 16 − 7. 9 + 4 never shows mt-any's answer (Q3: 12).
   const [a, setA] = useState(9);
   const [b, setB] = useState(4);
   const [start, setStart] = useState(14);
@@ -337,28 +471,46 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   // "Move one over / back" plays one counter hopping between the parts; the Total stays (all6 C1-06).
   const [move, setMove] = useState<MoveOne | null>(null);
   const moveSeq = useRef(0);
+  const now = useNowPlay();
   const moveOne = (dir: 1 | -1) => {
+    now.p.stop();
     moveSeq.current += 1;
     setMove({ id: moveSeq.current, fromGreen: s1 - moved, fromOrange: s2 + moved });
     setMoved((m) => m + dir);
+  };
+  /** A number (or the mode) changed: play the new picture once, quietly. */
+  const change = <T,>(set: (v: T) => void) => (v: T) => {
+    set(v);
+    now.quiet();
   };
 
   const addBreak = makeTenBreakdown(a, b);
   const subBreak = subtractThroughTenBreakdown(start, sub);
   const sameTotal = s1 + s2;
-  // A CFU "Look here" for a spot shown only in the other mode switches to that mode first.
+  // mt-any (Q3 "7 + 5. Make 10. What is the total?") stays here, on "Try new numbers":
+  // switch to adding and play once with the voice. Numbers that make 12 go back to 9 + 4,
+  // so the Look here never shows Q3's answer. The other ids open the Watch above.
   useLookHereRequest((id) => {
-    if (id === "mt-sub") setMode("subtract");
-    else if (id === "mt-keep" || id === "mt-bond" || id === "mt-any") setMode("add");
+    if (id !== "mt-any") return;
+    setMode("add");
+    if (a + b === 12) {
+      setA(9);
+      setB(4);
+    }
+    now.p.playOnceAfterScroll();
   });
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <WatchCarousel />
+      <ReadAloud as="p" style={{ margin: 0, fontWeight: 700 }}>
+        Now you try.
+      </ReadAloud>
       <div className="control-row" data-readaloud-part>
         <Segmented
           label="Show"
           value={mode}
-          onChange={setMode}
+          onChange={change(setMode)}
           options={[
             { id: "add", label: "Making ten" },
             { id: "subtract", label: "Get to 10 first" },
@@ -377,145 +529,182 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         )}
       </div>
 
-      {mode === "add" && (
-        <>
-          <div {...lookHereSpot("mt-any")}>
-            {/* Every pair here makes a ten: the total is 11 or more, so the
-                smaller number always has some left after filling the ten.
-                Each stepper's range comes from the other, so nothing is
-                ever rounded into range. */}
+      <div ref={now.p.rootRef} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        {mode === "add" && (
+          <>
+            <div {...lookHereSpot("mt-any")}>
+              {/* Every pair here makes a ten: the total is 11 or more, so the
+                  smaller number always has some left after filling the ten.
+                  Each stepper's range comes from the other, so nothing is
+                  ever rounded into range. */}
+              <div className="control-row" data-readaloud-part>
+                <Stepper label="Bigger number" value={a} min={Math.max(6, b + 1, 11 - b)} max={9} step={1} onChange={change(setA)} tone="a" />
+                <Stepper label="Smaller number" value={b} min={11 - a} max={a - 1} step={1} onChange={change(setB)} tone="b" />
+              </div>
+              <ReadAloud as="p" className="muted small" data-look-here-key>
+                Try new numbers. Making ten works every time.
+              </ReadAloud>
+            </div>
+            <div>
+              {/* Keep box (solid, big frame) vs Break box (dashed, small frame); the moving part hops into the ten once. */}
+              {/* The equation above, "?" until the ten is made (all6 C1-11). Spoken step captions on ▶️ Play (C1-01). */}
+              <SpeakSteps on={now.p.speak}>
+                <KeepBreakFrames key={`${a}-${b}-${now.p.run}`} big={a} small={b} sum captions {...now.props} />
+              </SpeakSteps>
+              <ReadAloud as="p" className="muted small">
+                Keep the bigger number whole. It is closer to 10. Break apart the smaller number.
+              </ReadAloud>
+            </div>
+            <div>
+              {/* C1-06: the bond's parts are "?" and the two steps wait until the picture has made the ten. */}
+              <div className="control-row" style={{ gap: 32, alignItems: "center" }} data-readaloud-part>
+                <Bond
+                  whole={b}
+                  parts={[
+                    { value: now.done ? addBreak.addToA : null, tone: "b" },
+                    { value: now.done ? addBreak.remainder : null, tone: "c" },
+                  ]}
+                />
+                {now.done && (
+                  <Equations>
+                    <EquationStrip tokens={[{ value: a, tone: "a" }, "+", { value: addBreak.addToA, tone: "b" }, "=", addBreak.ten]} />
+                    <EquationStrip tokens={[addBreak.ten, "+", { value: addBreak.remainder, tone: "c" }, "=", addBreak.total]} />
+                  </Equations>
+                )}
+              </div>
+              <ReadAloud as="p" className="muted small">
+                This is a number bond. The top is the total. The two circles are its parts.
+              </ReadAloud>
+              <ReadAloud as="p" className="muted small">
+                Fill the ten first. Then add the rest.
+              </ReadAloud>
+            </div>
+          </>
+        )}
+        {mode === "subtract" && (
+          <>
+            {/* Every pair here goes past 10: take away more than the ones past 10. */}
             <div className="control-row" data-readaloud-part>
-              <Stepper label="Bigger number" value={a} min={Math.max(6, b + 1, 11 - b)} max={9} step={1} onChange={setA} tone="a" />
-              <Stepper label="Smaller number" value={b} min={11 - a} max={a - 1} step={1} onChange={setB} tone="b" />
+              <Stepper label="Start" value={start} min={11} max={Math.min(19, 9 + sub)} step={1} onChange={change(setStart)} tone="c" />
+              <Stepper label="Take away" value={sub} min={(start % 10) + 1} max={9} step={1} onChange={change(setSub)} tone="b" />
             </div>
-            <ReadAloud as="p" className="muted small" data-look-here-key>
-              Try new numbers. Making ten works every time.
-            </ReadAloud>
-          </div>
-          <div {...lookHereSpot("mt-keep")}>
-            {/* Keep box (solid, big frame) vs Break box (dashed, small frame); the moving part hops into the ten on a loop. */}
-            {/* The equation above, "?" until the ten is made (all6 C1-11). */}
-            <KeepBreakFrames key={`${a}-${b}`} big={a} small={b} sum />
-            <ReadAloud as="p" className="muted small" data-look-here-key>
-              Keep the bigger number whole. It is closer to 10. Break apart the smaller number.
-            </ReadAloud>
-          </div>
-          <div {...lookHereSpot("mt-bond")}>
+            <div>
+              <SpeakSteps on={now.p.speak}>
+                <GetToTenPlayer key={`${start}-${sub}-${now.p.run}`} start={start} take={sub} {...now.props} />
+              </SpeakSteps>
+              <div className="control-row" style={{ gap: 32, alignItems: "center" }} data-readaloud-part>
+                <Bond
+                  whole={sub}
+                  parts={[
+                    { value: now.done ? subBreak.toTen : null, tone: "b" },
+                    { value: now.done ? subBreak.remainder : null, tone: "a" },
+                  ]}
+                />
+                {now.done && (
+                  <Equations>
+                    <EquationStrip tokens={[{ value: start, tone: "c" }, "−", { value: subBreak.toTen, tone: "b" }, "=", subBreak.ten]} />
+                    <EquationStrip tokens={[subBreak.ten, "−", { value: subBreak.remainder, tone: "a" }, "=", subBreak.total]} />
+                  </Equations>
+                )}
+              </div>
+              <ReadAloud as="p" className="muted small">
+                Take away to get to 10 first. Then take away the rest.
+              </ReadAloud>
+            </div>
+          </>
+        )}
+        {mode === "same" && (
+          <>
+            <div className="control-row" data-readaloud-part>
+              <Stepper
+                label="First number"
+                value={s1}
+                min={1}
+                max={Math.min(9, 18 - s2)}
+                step={1}
+                onChange={(v) => {
+                  setS1(v);
+                  setMoved(0);
+                  setMove(null);
+                  now.quiet();
+                }}
+                tone="a"
+              />
+              <Stepper
+                label="Second number"
+                value={s2}
+                min={1}
+                max={Math.min(9, 18 - s1)}
+                step={1}
+                onChange={(v) => {
+                  setS2(v);
+                  setMoved(0);
+                  setMove(null);
+                  now.quiet();
+                }}
+                tone="b"
+              />
+            </div>
+            {/* Part + Part = Total, joining once; a move plays one counter hopping over, then the join plays once, quietly. */}
+            <SpeakSteps on={now.p.speak}>
+              <PutTogetherPicture
+                key={now.p.run}
+                green={s1 - moved}
+                orange={s2 + moved}
+                move={move}
+                onMoveDone={() => {
+                  setMove(null);
+                  now.quiet();
+                }}
+                {...now.props}
+              />
+            </SpeakSteps>
             <div className="control-row" style={{ gap: 32, alignItems: "center" }} data-readaloud-part>
               <Bond
-                whole={b}
+                whole={sameTotal}
                 parts={[
-                  { value: addBreak.addToA, tone: "b" },
-                  { value: addBreak.remainder, tone: "c" },
+                  { value: s1, tone: "a" },
+                  { value: s2, tone: "b" },
                 ]}
               />
-              <Equations>
-                <EquationStrip tokens={[{ value: a, tone: "a" }, "+", { value: addBreak.addToA, tone: "b" }, "=", addBreak.ten]} />
-                <EquationStrip tokens={[addBreak.ten, "+", { value: addBreak.remainder, tone: "c" }, "=", addBreak.total]} />
-              </Equations>
+              <Bond
+                whole={sameTotal}
+                parts={[
+                  { value: s1 - moved, tone: "a" },
+                  { value: s2 + moved, tone: "b" },
+                ]}
+              />
             </div>
+            <div className="control-row" data-readaloud-part>
+              {/* Gray out at the edges instead of rounding: a part stays 1 to 9. */}
+              <button type="button" className="btn primary" disabled={s1 - moved <= 1 || s2 + moved >= 9} onClick={() => moveOne(1)}>
+                ➡️ Move one over
+              </button>
+              <button type="button" className="btn ghost" disabled={s2 + moved <= 1 || s1 - moved >= 9} onClick={() => moveOne(-1)}>
+                ⬅️ Move one back
+              </button>
+            </div>
+            <EquationStrip tokens={[{ value: s1, tone: "a" }, "+", { value: s2, tone: "b" }, "=", { value: s1 - moved, tone: "a" }, "+", { value: s2 + moved, tone: "b" }]} />
             <ReadAloud as="p" className="muted small">
-              This is a number bond. The top is the total. The two circles are its parts.
+              Move one over. The total stays the same.
             </ReadAloud>
-            <ReadAloud as="p" className="muted small" data-look-here-key>
-              Fill the ten first. Then add the rest.
-            </ReadAloud>
-          </div>
-        </>
-      )}
-      {mode === "subtract" && (
-        <>
-          {/* Every pair here goes past 10: take away more than the ones past 10. */}
-          <div className="control-row" data-readaloud-part>
-            <Stepper label="Start" value={start} min={11} max={Math.min(19, 9 + sub)} step={1} onChange={setStart} tone="c" />
-            <Stepper label="Take away" value={sub} min={(start % 10) + 1} max={9} step={1} onChange={setSub} tone="b" />
-          </div>
-          <div {...lookHereSpot("mt-sub")}>
-            {/* Moving, on a loop (all6 C1-06): the same picture as the CFU show-it. */}
-            <GetToTenPlayer key={`${start}-${sub}`} start={start} take={sub} run="loop" />
-            <div className="control-row" style={{ gap: 32, alignItems: "center" }} data-readaloud-part>
-              <Bond
-                whole={sub}
-                parts={[
-                  { value: subBreak.toTen, tone: "b" },
-                  { value: subBreak.remainder, tone: "a" },
-                ]}
-              />
-              <Equations>
-                <EquationStrip tokens={[{ value: start, tone: "c" }, "−", { value: subBreak.toTen, tone: "b" }, "=", subBreak.ten]} />
-                <EquationStrip tokens={[subBreak.ten, "−", { value: subBreak.remainder, tone: "a" }, "=", subBreak.total]} />
-              </Equations>
-            </div>
-            <ReadAloud as="p" className="muted small" data-look-here-key>
-              Take away to get to 10 first. Then take away the rest.
-            </ReadAloud>
-          </div>
-        </>
-      )}
-      {mode === "same" && (
-        <>
-          <div className="control-row" data-readaloud-part>
-            <Stepper
-              label="First number"
-              value={s1}
-              min={1}
-              max={Math.min(9, 18 - s2)}
-              step={1}
-              onChange={(v) => {
-                setS1(v);
-                setMoved(0);
+          </>
+        )}
+        <div className="control-row" data-readaloud-part>
+          <PlayStopButton
+            playing={now.p.playing}
+            onClick={() => {
+              if (now.p.playing) now.p.stop();
+              else {
                 setMove(null);
-              }}
-              tone="a"
-            />
-            <Stepper
-              label="Second number"
-              value={s2}
-              min={1}
-              max={Math.min(9, 18 - s1)}
-              step={1}
-              onChange={(v) => {
-                setS2(v);
-                setMoved(0);
-                setMove(null);
-              }}
-              tone="b"
-            />
-          </div>
-          {/* Part + Part = Total, joining on a loop; a move plays one counter hopping over. */}
-          <PutTogetherPicture green={s1 - moved} orange={s2 + moved} move={move} onMoveDone={() => setMove(null)} />
-          <div className="control-row" style={{ gap: 32, alignItems: "center" }} data-readaloud-part>
-            <Bond
-              whole={sameTotal}
-              parts={[
-                { value: s1, tone: "a" },
-                { value: s2, tone: "b" },
-              ]}
-            />
-            <Bond
-              whole={sameTotal}
-              parts={[
-                { value: s1 - moved, tone: "a" },
-                { value: s2 + moved, tone: "b" },
-              ]}
-            />
-          </div>
-          <div className="control-row" data-readaloud-part>
-            {/* Gray out at the edges instead of rounding: a part stays 1 to 9. */}
-            <button type="button" className="btn primary" disabled={s1 - moved <= 1 || s2 + moved >= 9} onClick={() => moveOne(1)}>
-              ➡️ Move one over
-            </button>
-            <button type="button" className="btn ghost" disabled={s2 + moved <= 1 || s1 - moved >= 9} onClick={() => moveOne(-1)}>
-              ⬅️ Move one back
-            </button>
-          </div>
-          <EquationStrip tokens={[{ value: s1, tone: "a" }, "+", { value: s2, tone: "b" }, "=", { value: s1 - moved, tone: "a" }, "+", { value: s2 + moved, tone: "b" }]} />
-          <ReadAloud as="p" className="muted small">
-            Move one over. The total stays the same.
-          </ReadAloud>
-        </>
-      )}
-      {/* Below the picture, so students explore first, then check. */}
+                now.p.play();
+              }
+            }}
+          />
+        </div>
+      </div>
+      {/* Below the picture, so students explore first, then check. The Check waits on a first visit
+          until the left Watch example has played ("Watch first", shared). */}
       {(introActive || showCheck) && <MakeTenCheckForUnderstanding onComplete={onIntroDone} />}
     </div>
   );

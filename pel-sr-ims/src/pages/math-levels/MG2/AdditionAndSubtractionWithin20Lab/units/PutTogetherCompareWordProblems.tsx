@@ -1,15 +1,12 @@
 import { SpeakSteps } from "../../../shared/anim/voice";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import {
   CompareRows,
   TenFrameGroup,
   PutTogetherPicture,
   CompareLoop,
   CountOnPlayer,
-  MissingBoxesPlayer,
   PartMissingPlayer,
-  Equation,
-  partMissingSteps,
   countOnMs,
   partMissingMs,
   compareMs,
@@ -23,8 +20,10 @@ import type { Unit } from "../../../shared/units/types";
 import { putTogetherCompareWordProblemsTest } from "./PutTogetherCompareWordProblemsTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
-import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
+import { lookHereSpot } from "../../../shared/lib/lookHere";
 import { PlayStopButton, usePlayer } from "../../../shared/anim/player";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
+import { Toned, seqTones, wordTones } from "../../../shared/components/colorWords";
 
 // ============================================================================
 // CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
@@ -202,42 +201,137 @@ function PutTogetherCompareCheckForUnderstanding({ onComplete }: { onComplete?: 
 // ============================================================================
 
 
+/**
+ * Watch (MG2 Explore Watch plan, Mr. Lee 2026-12-03, decision 3): put
+ * together 6 + 7 = 13 beside the same story with a part missing (13 in all,
+ * 6 green, how many orange? 7); a 3rd tab compares Lily's 8 and Ben's 3 (the
+ * gap is 5). None of these is a Check answer (9, 4, 1, 4, 4; Q6 is 9 − 5).
+ * Look here: "ptc-whole" → left, "ptc-part" → right, "ptc-diff" → the Compare
+ * tab. "ptc-ways" stays on "Move one" in Now you try.
+ * Watch round 1 (2026-12-03): the Compare tab now plays once by itself after the
+ * pair's turns (shared carousel, C1-03), and says both "more" and "fewer" (Q4, Q5;
+ * E1-06 / C1-07). The pair's lines say "total" (E1-03) and leave the result to the
+ * picture (C1-15). Side names on screen (E1-09). Part missing fits the column (C1-14).
+ * Counts pass through Check answers (8, 9 on the left; extras 1–5 on Compare): kept,
+ * Mr. Lee 2026-12-03 (E1-07 / C1-13).
+ */
+function WatchParts() {
+  return (
+    <ExploreCarousel
+      label="Watch"
+      layout="pair"
+      pairLabel="Parts and total"
+      examples={[
+        {
+          id: "together",
+          label: "Put together",
+          spot: "ptc-whole",
+          say: seqTones("Start at the bigger number: 7. Count on 6 to find the total.", [[7, "b"], [6, "a"]]),
+          render: (p) => (
+            <>
+              <SideTitle>Put together</SideTitle>
+              <PutTogetherPicture green={6} orange={7} {...p} />
+            </>
+          ),
+        },
+        {
+          id: "part",
+          label: "Part missing",
+          spot: "ptc-part",
+          say: (
+            <>
+              The total is <Toned tone="c">13</Toned>. Take away the <Toned tone="a">6 green</Toned>. The rest are <Toned tone="b">orange</Toned>.
+            </>
+          ),
+          render: (p) => (
+            <>
+              <SideTitle>Part missing</SideTitle>
+              <PartMissingPlayer total={13} part={6} fit={p.compact} {...p} />
+            </>
+          ),
+        },
+        {
+          id: "compare",
+          label: "Compare",
+          spot: "ptc-diff",
+          say: wordTones("Lily has 8. Ben has 3. Match them up. How many more? How many fewer?", { Lily: "a", "8": "a", Ben: "b", "3": "b" }),
+          render: (p) => (
+            <CompareLoop
+              rows={[
+                { label: "Lily", count: 8, tone: "a" },
+                { label: "Ben", count: 3, tone: "b" },
+              ]}
+              mode="gap"
+              sayMoreFewer
+              {...p}
+            />
+          ),
+        },
+      ]}
+    />
+  );
+}
+
+/** A Watch side's name above its picture (E1-09: the Look-here labels use these words). */
+const SideTitle = ({ children }: { children: ReactNode }) => <p style={{ margin: "0 0 4px", fontWeight: 800 }}>{children}</p>;
+
+/**
+ * A "Now you try" picture (Mr. Lee decision 1, 2026-12-03): no loop. `quiet()` (a number change)
+ * plays it once with its captions on screen but not spoken and holds the end; `toggle` is the
+ * ▶️ Play / ⏹️ Stop button, which replays it with the voice.
+ */
+function useTryPlayer() {
+  const p = usePlayer();
+  return {
+    ...p,
+    quiet: () => {
+      p.playOnce();
+      p.hush();
+    },
+    toggle: () => (p.playing ? p.stop() : p.playOnce()),
+  };
+}
+
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
   // Not the CFU's numbers (4 + 5, 9 and 5), so a "Look here" never shows a CFU answer.
-  // 6 + 7: both "Move one" buttons work on first load, and the total passes 10.
-  const [green, setGreen] = useState(6);
-  const [orange, setOrange] = useState(7);
+  // 7 + 8 (C1-16: not the Watch's 6 + 7): both "Move one" buttons work on first load, and the
+  // total passes 10 (15; part 7). No Check answer (9, 4, 1, 4, 4).
+  const [green, setGreen] = useState(7);
+  const [orange, setOrange] = useState(8);
   const total = green + orange;
-  // "Move one over": the picture plays the hop, then goes back to its loop.
+  // "Move one over": the picture plays the hop and holds it (no loop to go back to).
   const [move, setMove] = useState<MoveOne | null>(null);
   const moveSeq = useRef(0);
+  const joinP = useTryPlayer();
+  // "Part missing" for the student's own numbers: Play plays it once and holds the answer; a number
+  // change goes back to the "?" (it doesn't play on its own, so two pictures never move at once).
+  const partP = useTryPlayer();
   const moveOne = (toOrange: boolean) => {
     moveSeq.current += 1;
+    joinP.stop();
+    partP.reset();
     setMove({ id: moveSeq.current, fromGreen: green, fromOrange: orange });
     setGreen(toOrange ? green - 1 : green + 1);
     setOrange(toOrange ? orange + 1 : orange - 1);
   };
-  // "Part missing" with ▶️ Play / ⏹️ Stop: plays once, holds the answer, can replay (C1-13:
-  // the "Total" tab is gone; the loop above already counts the total on).
-  const player = usePlayer();
-  const { playing, run, setPlaying } = player;
+  const setPart = (g: number, o: number) => {
+    setMove(null);
+    partP.reset();
+    setGreen(g);
+    setOrange(o);
+    joinP.quiet();
+  };
 
-  const [lily, setLily] = useState(8);
-  const [ben, setBen] = useState(3);
+  // C1-16: not the Watch's 8 and 3. Gap 5, no Check answer.
+  const [lily, setLily] = useState(7);
+  const [ben, setBen] = useState(2);
   const [say, setSay] = useState<"gap" | "more" | "fewer">("gap");
+  const cmpP = useTryPlayer();
   const lilyBigger = lily >= ben;
   const [bigName, bigN, smallName, smallN] = lilyBigger ? ["Lily", lily, "Ben", ben] : ["Ben", ben, "Lily", lily];
   const diff = bigN - smallN;
-  // The CFU's compare questions point at the gap line. Q2 (a missing part)
-  // at Part missing: after the scroll it plays once (C1-14).
-  useLookHereRequest((id) => {
-    if (id === "ptc-diff") setSay("gap");
-    if (id === "ptc-part") {
-      player.playOnceAfterScroll();
-    }
-  });
 
   // Read-aloud lines say what to do; the picture's own caption finds the answer (C1-06).
   const compareLine =
@@ -251,6 +345,10 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      <WatchParts />
+      <ReadAloud as="p" style={{ margin: 0, fontWeight: 700 }}>
+        Now you try.
+      </ReadAloud>
       <div className="control-row" data-readaloud-part>
         {!introActive && (
           <button
@@ -270,37 +368,27 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         </ReadAloud>
         {/* Each part's range comes from the other, so the total stays at most 20. */}
         <div className="control-row" data-readaloud-part>
-          <Stepper
-            label="Green"
-            value={green}
-            min={0}
-            max={20 - orange}
-            step={1}
-            onChange={(v) => {
-              setMove(null);
-              setPlaying(false);
-              setGreen(v);
-            }}
-            tone="a"
-          />
-          <Stepper
-            label="Orange"
-            value={orange}
-            min={0}
-            max={20 - green}
-            step={1}
-            onChange={(v) => {
-              setMove(null);
-              setPlaying(false);
-              setOrange(v);
-            }}
-            tone="b"
-          />
+          <Stepper label="Green" value={green} min={0} max={20 - orange} step={1} onChange={(v) => setPart(v, orange)} tone="a" />
+          <Stepper label="Orange" value={orange} min={0} max={20 - green} step={1} onChange={(v) => setPart(green, v)} tone="b" />
         </div>
-        <div {...lookHereSpot("ptc-whole")}>
-          {/* On a loop: the bigger part drops into the Total whole, the other counts on (7 … 8, 9, 10, "10!" …). */}
-          <PutTogetherPicture green={green} orange={orange} move={move} onMoveDone={() => setMove(null)} />
-          <ReadAloud as="p" className="muted small" data-look-here-key>
+        <div ref={joinP.rootRef} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div className="control-row" data-readaloud-part>
+            <PlayStopButton
+              playing={joinP.playing}
+              onClick={() => {
+                setMove(null);
+                joinP.toggle();
+              }}
+            />
+          </div>
+          {/* The bigger part drops into the Total, the other counts on (7 … 8, 9, 10, "10!" …); plays once
+              and holds the total. Keyed by the run, so each play starts from the two parts. */}
+          <SpeakSteps on={joinP.speak}>
+            <div key={`join-${joinP.run}`}>
+              <PutTogetherPicture green={green} orange={orange} move={move} onMoveDone={() => undefined} playing={joinP.playing} keepEnd onFinished={joinP.stop} />
+            </div>
+          </SpeakSteps>
+          <ReadAloud as="p" className="muted small">
             {green === orange ? "Put the two parts together. Start at one part. Count on." : "Put the two parts together. Start at the bigger number. Count on."}
           </ReadAloud>
         </div>
@@ -317,34 +405,16 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
             Try other green and orange splits. The total stays the same.
           </ReadAloud>
         </div>
-        <div ref={player.rootRef} {...lookHereSpot("ptc-part")} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div ref={partP.rootRef} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <div className="control-row" data-readaloud-part>
-            <PlayStopButton playing={playing} onClick={player.toggle} />
+            <PlayStopButton playing={partP.playing} onClick={partP.toggle} />
           </div>
           {/* Part missing (C1-07): acted out in the Total frame; the Part box fills from the leftovers.
               Keyed by the run and the numbers, so Play always starts from the "?". */}
-          {/* Step captions read aloud while it plays (2026-12-01). */}
-          <SpeakSteps on={player.speak}>
-          <MissingBoxesPlayer
-            key={`part-${run}-${green}-${orange}`}
-            boxes={[
-              { key: "green", tone: "a", tag: "Part", value: green },
-              { key: "orange", tone: "b", tag: "Part", value: orange },
-              { key: "total", tone: "c", tag: "Total", value: total },
-            ]}
-            signs={["+", "="]}
-            missing="orange"
-            actIn="total"
-            keepEnd
-            steps={partMissingSteps(total, green)}
-            room={total > 10 ? 20 : 10}
-            equation={(solved) => <Equation terms={[{ n: green, tone: "a" }, "+", { n: orange, tone: "b", unknown: !solved, found: solved }, "=", { n: total, tone: "c" }]} />}
-            playing={playing}
-            onFinished={player.stop}
-            groupLabel="Two parts and the total"
-          />
+          <SpeakSteps on={partP.speak}>
+            <PartMissingPlayer key={`part-${partP.run}-${green}-${orange}`} total={total} part={green} playing={partP.playing} keepEnd={partP.lookOnce} onFinished={partP.stop} />
           </SpeakSteps>
-          <ReadAloud as="p" className="muted small" data-look-here-key>
+          <ReadAloud as="p" className="muted small">
             Part missing? Start with the total. Take away the part.
           </ReadAloud>
         </div>
@@ -355,12 +425,37 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           Compare: match them up. Find the extras.
         </ReadAloud>
         <div className="control-row" data-readaloud-part>
-          <Stepper label="Lily" value={lily} min={0} max={20} step={1} onChange={setLily} tone="a" />
-          <Stepper label="Ben" value={ben} min={0} max={20} step={1} onChange={setBen} tone="b" />
+          <Stepper
+            label="Lily"
+            value={lily}
+            min={0}
+            max={20}
+            step={1}
+            onChange={(v) => {
+              setLily(v);
+              cmpP.quiet();
+            }}
+            tone="a"
+          />
+          <Stepper
+            label="Ben"
+            value={ben}
+            min={0}
+            max={20}
+            step={1}
+            onChange={(v) => {
+              setBen(v);
+              cmpP.quiet();
+            }}
+            tone="b"
+          />
           <Segmented
             label="Say it"
             value={say}
-            onChange={setSay}
+            onChange={(v) => {
+              setSay(v);
+              cmpP.quiet();
+            }}
             options={[
               { id: "gap", label: "The gap" },
               { id: "more", label: "More than" },
@@ -368,18 +463,27 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
             ]}
           />
         </div>
-        <div {...lookHereSpot("ptc-diff")}>
-          {/* On a loop. The gap: match, count the extras. More than: the bigger row is the "?" and grows.
-              Fewer than: the smaller row is the "?" and fills under the rest (C1-01). */}
-          <CompareLoop
-            key={`${lily}-${ben}-${say}`}
-            rows={[
-              { label: "Lily", count: lily, tone: "a" },
-              { label: "Ben", count: ben, tone: "b" },
-            ]}
-            mode={say}
-          />
-          <ReadAloud as="p" className="muted small" data-look-here-key>
+        {/* "ptc-diff" moved to the Watch's Compare tab (2026-12-03); these are the student's own rows. */}
+        <div ref={cmpP.rootRef} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div className="control-row" data-readaloud-part>
+            <PlayStopButton playing={cmpP.playing} onClick={cmpP.toggle} />
+          </div>
+          {/* The gap: match, count the extras. More than: the bigger row is the "?" and grows.
+              Fewer than: the smaller row is the "?" and fills under the rest (C1-01). Plays once, holds. */}
+          <SpeakSteps on={cmpP.speak}>
+            <CompareLoop
+              key={`${lily}-${ben}-${say}-${cmpP.run}`}
+              rows={[
+                { label: "Lily", count: lily, tone: "a" },
+                { label: "Ben", count: ben, tone: "b" },
+              ]}
+              mode={say}
+              playing={cmpP.playing}
+              keepEnd
+              onFinished={cmpP.stop}
+            />
+          </SpeakSteps>
+          <ReadAloud as="p" className="muted small">
             {compareLine}
           </ReadAloud>
           {say === "gap" && diff > 0 && (
@@ -389,7 +493,8 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           )}
         </div>
       </div>
-      {/* Below the picture, so students explore first, then check. */}
+      {/* Below the picture, so students explore first, then check. The Check waits on a first visit
+          until the Watch's left example has played ("Watch first", shared). */}
       {(introActive || showCheck) && <PutTogetherCompareCheckForUnderstanding onComplete={onIntroDone} />}
     </div>
   );

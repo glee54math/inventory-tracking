@@ -1,4 +1,9 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
+import { KEEP_VOICE, PlayStopButton, usePlayer } from "../../../shared/anim/player";
+import { SpeakSteps, StepSay } from "../../../shared/anim/voice";
+import { reducedMotion } from "../../../shared/anim/timing";
+import { seqTones } from "../../../shared/components/colorWords";
 import {
   EquationStrip,
   TenFrameGroup,
@@ -103,6 +108,7 @@ const threeItems = (nums: number[]): Quantity[] => nums.map((n, k) => ({ id: "xy
 const LOOK = {
   pair: { target: "flu-pair", label: "Explore: three numbers, add two that make 10", say: "Look here. Find two numbers that make 10." },
   order: { target: "flu-order", label: "Explore: three numbers, any order", say: "Look here. Try a different order." },
+  // `within` and `takeAdd`: no Check question uses them today (C1-10); kept for a future question.
   within: { target: "flu-within", label: "Explore: count on from the bigger number", say: "Look here. Count on from the bigger number." },
   makeTen: { target: "flu-make-ten", label: "Explore: make 10 first", say: "Look here. Make 10 first." },
   takeAdd: { target: "flu-take-add", label: "Explore: to take away, you can add", say: "Look here. Start at 8. Count on." },
@@ -230,6 +236,9 @@ function FluencyCheckForUnderstanding({ onComplete }: { onComplete?: () => void 
             why={{ 6: "6 is already there. How many more make 10?", 10: "10 is the total. How many more does 6 need?", 16: "Don't add 6 and 10. 6 and what make 10?" }}
             showText="Watch: 4 boxes are empty. 6 and 4 make 10."
             praise="Yes! 6 + 4 = 10."
+            // Watch round 1 C1-10: the Past 10 side (8 + 5) fills a ten-frame's empty boxes
+            // ("8 + 2 = 10"); it never shows 4.
+            look={LOOK.makeTen}
             onComplete={done}
           />
         ),
@@ -313,6 +322,248 @@ function FluencyCheckForUnderstanding({ onComplete }: { onComplete?: () => void 
 // EXPLORE
 // ============================================================================
 
+// Watch (MG2 Watch plan, Mr. Lee 2026-12-03, decision 4): two side-by-side rows, adding then
+// taking away. Numbers kept from the old Explore (3 + 5, 8 + 5, 3 + 5 + 7, 13 − 6, 12 − 8):
+// none is a Check fact. What each Look here opens never shows its question's answer:
+//   flu-within   → row 1 left, 3 + 5 = 8 (no Check question uses it today).
+//   flu-make-ten → row 1 right, 8 + 5: shows 8 + 2 = 10, 5 = 2 + 3, 10 + 3 = 13 (Q4 asks 1, 6, 16;
+//                  Q3 asks 4, C1-10).
+//   flu-pair     → row 1 "Three numbers" tab, 3 + 5 + 7: 3 and 7 make 10, 15 (Q1 asks 8 + 2, then 14).
+//   flu-take-ten → row 2 left, 13 − 6: 13 − 3 = 10, 10 − 3 = 7 (Q5 asks 5).
+//   flu-take-add → row 2 right, 12 − 8: count on 1, 2, 3, 4 (no Check question uses it today).
+//   flu-order    → Now you try, "Move the numbers around" (Q2 asks 12, 14, yes; its default 6, 2, 8 makes 16).
+// Watch round 1 (2026-12-03): say lines give the strategy, not the result (C1-15); the
+// Three numbers tab plays once by itself after row 1's pair (shared carousel, C1-03); row 2
+// starts after row 1's whole pass, quietly if the student is already in the Check (C1-09);
+// during a Look here the other row waits at its start (C1-08). Counts passing a Check answer
+// (11–15 on Three numbers) are kept, Mr. Lee 2026-12-03 (E1-07 / C1-13).
+
+/** Row 1 left: within 10, start at the bigger number and count on (3 + 5). */
+const W_PARTS: JoinPart[] = [
+  { n: 3, tone: "a" },
+  { n: 5, tone: "b" },
+];
+/** Row 1 tab: three numbers, the two that make 10 first (3 + 5 + 7: 3 and 7). */
+const W_THREE: Quantity[] = [
+  { id: "x", n: 3, tone: "a" },
+  { id: "y", n: 5, tone: "b" },
+  { id: "z", n: 7, tone: "d" },
+];
+
+/**
+ * Row 1 (adding). `onPassDone`: row 1's whole opening pass is over (both sides' turns, then the
+ * Three numbers tab), so row 2 may start. `paused` / `onLookDone`: a Look here into row 2.
+ */
+function AddingWatch({ onPassDone, paused, onLookDone }: { onPassDone: () => void; paused: boolean; onLookDone: () => void }) {
+  const w = makeTenBreakdown(8, 5);
+  const order = biggerFirst(W_PARTS);
+  return (
+    <ExploreCarousel
+      label="Watch"
+      layout="pair"
+      pairLabel="Two numbers"
+      onPassDone={onPassDone}
+      paused={paused}
+      onLookDone={onLookDone}
+      examples={[
+        {
+          id: "within",
+          label: "Within 10",
+          spot: "flu-within",
+          say: seqTones("3 + 5. Start at the bigger number, 5. Count on 3.", [
+            [3, "a"],
+            [5, "b"],
+            [5, "b"],
+            [3, "a"],
+          ]),
+          render: (p) => (
+            <>
+              <SideTitle>Within 10</SideTitle>
+              <JoinLoop
+                parts={W_PARTS}
+                order={order}
+                tags={W_PARTS.map((_, k) => (k === order[0] ? "Start" : "Count on"))}
+                dashed={W_PARTS.map((_, k) => k !== order[0])}
+                intro={
+                  <>
+                    Add <C tone="a">3</C> and <C tone="b">5</C>.
+                  </>
+                }
+                outro={
+                  <>
+                    <C tone="a">3</C> + <C tone="b">5</C> = <C tone="c">8</C>.
+                  </>
+                }
+                compact={p.compact}
+                playing={p.playing}
+                keepEnd={p.keepEnd}
+                startAt={p.startAt}
+                onFinished={p.onFinished}
+              />
+            </>
+          ),
+        },
+        {
+          id: "past10",
+          label: "Past 10",
+          spot: "flu-make-ten",
+          // The flu-make-ten key line (colors as in the picture). C1-15: no total; the picture finds it.
+          say: seqTones(`8 + 5? Make 10 first. 8 + ${w.addToA} = 10. Then add the ${w.remainder}.`, [
+            [8, "a"],
+            [5, "b"],
+            [8, "a"],
+            [w.addToA, "b"],
+            [w.remainder, "c"],
+          ]),
+          render: (p) => (
+            <>
+              <SideTitle>Past 10</SideTitle>
+              <KeepBreakFrames
+                big={8}
+                small={5}
+                sum
+                strips={[
+                  <EquationStrip key="ten" tokens={[{ value: 8, tone: "a" }, "+", { value: w.addToA, tone: "b" }, "=", 10]} />,
+                  <EquationStrip key="rest" tokens={[10, "+", { value: w.remainder, tone: "c" }, "=", w.total]} />,
+                ]}
+                compact={p.compact}
+                playing={p.playing}
+                keepEnd={p.keepEnd}
+                onFinished={p.onFinished}
+              />
+              {/* Keep / Break apart has no step captions: this one is spoken when it is this side's turn.
+                  E1-10: on screen only "Then add the rest." (the key line below says "Make 10 first"). */}
+              <StepSay speak="8 + 5. Make 10 first. Then add the rest.">Then add the rest.</StepSay>
+            </>
+          ),
+        },
+        {
+          id: "three",
+          label: "Three numbers",
+          spot: "flu-pair",
+          say: (
+            <>
+              <C tone="a">3</C> and <C tone="d">7</C> make 10. Add them first. Then add the <C tone="b">5</C>.
+            </>
+          ),
+          render: (p) => <ThreeNumbersPicture items={W_THREE} pair={makeTenPair([3, 5, 7])} moved={false} {...p} />,
+        },
+      ]}
+    />
+  );
+}
+
+/**
+ * Row 2 (taking away). Plays on its own only once `autoplay` (after row 1's pass), with no
+ * voice if `quiet` (the student is already in the Check); otherwise ▶️ Play.
+ */
+function TakingAwayWatch({ autoplay, quiet, paused, onLookDone }: { autoplay: boolean; quiet: boolean; paused: boolean; onLookDone: () => void }) {
+  return (
+    <ExploreCarousel
+      label="Taking away"
+      layout="pair"
+      autoplay={autoplay}
+      quiet={quiet}
+      paused={paused}
+      onLookDone={onLookDone}
+      examples={[
+        {
+          id: "take-ten",
+          // E1-04: "Get to 10" (the lab's name for this take-away strategy), not "Make 10".
+          label: "Get to 10",
+          spot: "flu-take-ten",
+          // Colors as in the picture: 13 purple, the 3 past 10 orange, the rest of the 6 green, 7 purple.
+          say: (
+            <>
+              Get to 10 first. <C tone="c">13</C> − <C tone="b">3</C> = 10. Then take away <C tone="a">3</C> more.
+            </>
+          ),
+          render: (p) => (
+            <>
+              <SideTitle>Get to 10</SideTitle>
+              <GetToTenPlayer start={13} take={6} restAtOnce {...p} />
+            </>
+          ),
+        },
+        {
+          id: "take-add",
+          label: "How many more?",
+          spot: "flu-take-add",
+          say: seqTones("To take away, you can add. Start at 8. Count on to 12.", [
+            [8, "a"],
+            [12, "c"],
+          ]),
+          render: (p) => (
+            <>
+              <SideTitle>How many more?</SideTitle>
+              <CountUpTo total={12} part={8} {...p} />
+            </>
+          ),
+        },
+      ]}
+    />
+  );
+}
+
+/** A side's name above its picture (Within 10, Past 10, …). */
+const SideTitle = ({ children }: { children: ReactNode }) => <p style={{ margin: "0 0 4px", fontWeight: 800 }}>{children}</p>;
+
+/** A row's name: "Adding", "Taking away". */
+const RowTitle = ({ children }: { children: ReactNode }) => (
+  <ReadAloud as="p" style={{ margin: 0, fontWeight: 800, fontSize: "1.15rem" }}>
+    {children}
+  </ReadAloud>
+);
+
+/** Look-here spots in each Watch row (C1-08: during a Look here the other row waits). */
+const ROW1_SPOTS = ["flu-within", "flu-make-ten", "flu-pair"];
+const ROW2_SPOTS = ["flu-take-ten", "flu-take-add"];
+
+/**
+ * One voice at a time across the two Watch rows (Mr. Lee 2026-12-03): row 2 stays on its start
+ * pictures until row 1's whole spoken pass is over (left, right, then the Three numbers tab:
+ * Watch round 1, C1-03), then plays on its own (left talks, then right; then both loop
+ * quietly). If the student has tapped outside the rows by then (the Check, Now you try), row 2
+ * still starts, but quietly (C1-09), so it never talks while the student works. If the student
+ * used row 2 themselves (its own Play), it stays theirs. During a "Look here" into one row, the
+ * other row waits at its start until the looked-at play ends (C1-08). Reduced motion: no
+ * autoplay anyway. Only row 1 can open "Watch first": row 2 hasn't played by then.
+ */
+function useWatchRows() {
+  const row1Ref = useRef<HTMLDivElement>(null);
+  const row2Ref = useRef<HTMLDivElement>(null);
+  const [go, setGo] = useState<"wait" | "loud" | "quiet">("wait");
+  const [paused, setPaused] = useState<0 | 1 | 2>(0);
+  const held = useRef(false);
+  const ownRow2 = useRef(false);
+  useEffect(() => {
+    const onTap = (e: MouseEvent) => {
+      const t = e.target as Element | null;
+      if (!t || t.closest(KEEP_VOICE)) return;
+      if (row1Ref.current?.contains(t)) return;
+      if (row2Ref.current?.contains(t)) ownRow2.current = true;
+      else held.current = true;
+    };
+    document.addEventListener("click", onTap, true);
+    return () => document.removeEventListener("click", onTap, true);
+  }, []);
+  useLookHereRequest((id) => {
+    if (ROW1_SPOTS.includes(id)) setPaused(2);
+    else if (ROW2_SPOTS.includes(id)) setPaused(1);
+  });
+  return {
+    row1Ref,
+    row2Ref,
+    go,
+    paused,
+    onLookDone: () => setPaused(0),
+    onPassDone: () => {
+      if (ownRow2.current || reducedMotion()) return;
+      setGo(held.current ? "quiet" : "loud");
+    },
+  };
+}
+
 type Mode = "within10" | "within20" | "three";
 const MODES: { id: Mode; label: string }[] = [
   { id: "within10", label: "Within 10" },
@@ -323,35 +574,49 @@ const MODES: { id: Mode; label: string }[] = [
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
+  const rows = useWatchRows();
+  // Now you try: which picture the student is trying. Untried ones glow (shared try-me glow, data-try-sections).
   const [mode, setMode] = useState<Mode>("within10");
-  // Sections not opened yet glow, one at a time (Mr. Lee 2026-12-01: students should watch
-  // Past 10 and Three numbers too). The shared try-me glow does it (data-try-sections, C3-09).
-  const openMode = (m: Mode) => setMode(m);
   // Not the CFU's numbers (6 + 4, 9 + 7, 4 + 8 + 2, 14 − 9), so a "Look here" never shows a CFU answer.
-  const [p, setP] = useState(3);
-  const [q, setQ] = useState(5);
+  // C1-16: not the Watch's 3 + 5, 8 + 5, 3 + 5 + 7 either. 2 + 6 = 8; 8 + 7 = 15 (8 + 2, 7 = 2 + 5);
+  // 6 + 2 + 8 = 16 (flu-order opens it: Q2 asks 12, 14, yes).
+  const [p, setP] = useState(2);
+  const [q, setQ] = useState(6);
   const [big, setBig] = useState(8);
-  const [small, setSmall] = useState(5);
+  const [small, setSmall] = useState(7);
   // Each number keeps its own color when the numbers move around (the third is blue: C1-09).
   const [items, setItems] = useState<Quantity[]>([
-    { id: "x", n: 3, tone: "a" },
-    { id: "y", n: 5, tone: "b" },
-    { id: "z", n: 7, tone: "d" },
+    { id: "x", n: 6, tone: "a" },
+    { id: "y", n: 2, tone: "b" },
+    { id: "z", n: 8, tone: "d" },
   ]);
-  // Just moved around: the picture holds the total while the boxes slide.
-  const [moved, setMoved] = useState(false);
-  // A "Look here" to 12 − 8 starts its loop over, from "Start at 8" (C1-14).
-  const [takeRun, setTakeRun] = useState(0);
+  // Mr. Lee decision 1 (2026-12-03): no loops here. A change plays the picture once, quietly
+  // (captions on screen, not spoken), and holds the end; ▶️ Play replays it with the voice.
+  const player = usePlayer();
+  const [loud, setLoud] = useState(false);
+  const playQuiet = () => {
+    setLoud(false);
+    player.playOnce();
+  };
+  const playLoud = () => {
+    if (player.playing) return player.stop();
+    setLoud(true);
+    player.playOnce();
+  };
+  const play = { playing: player.playing, keepEnd: true, onFinished: () => player.stop() };
+  // C1-17: a new mode plays its picture once, quietly, as in Units 1 and 2 (decision 1).
+  const openMode = (m: Mode) => {
+    setMode(m);
+    playQuiet();
+  };
 
-  // A CFU "Look here" for a spot shown only in another mode switches to that mode first.
+  // "Try a different order" (flu-order) lives in Now you try's Three numbers.
+  // C2-05 (watch round 2): it plays with its voice, after the "Look here" line, like every other Look here.
   useLookHereRequest((id) => {
-    if (id === "flu-pair" || id === "flu-order") openMode("three");
-    else if (id === "flu-within") openMode("within10");
-    else if (id === "flu-make-ten") openMode("within20");
-    else if (id === "flu-take-add" || id === "flu-take-ten") {
-      openMode("within20");
-      setTakeRun((r) => r + 1);
-    }
+    if (id !== "flu-order") return;
+    setMode("three");
+    setLoud(true);
+    player.playOnceAfterScroll();
   });
 
   const pqSmall = Math.min(p, q);
@@ -360,147 +625,122 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const pair = makeTenPair(nums);
   const total = nums[0] + nums[1] + nums[2];
   const setNum = (i: number) => (v: number) => {
-    setMoved(false);
     setItems((xs) => xs.map((x, k) => (k === i ? { ...x, n: v } : x)));
+    playQuiet();
   };
   const others = (i: number) => total - nums[i];
   // Stepper has tones a, b, c; the blue fourth tone wraps it in .tone-d (MG2 stylesheet).
   const toned = (t: Tone, node: ReactNode) => (t === "d" ? <span className="tone-d" style={{ display: "contents" }}>{node}</span> : node);
   const stepTone = (t: Tone) => (t === "d" ? undefined : t);
+  const changed = (set: (v: number) => void) => (v: number) => {
+    set(v);
+    playQuiet();
+  };
 
-  let body: ReactNode;
+  let controls: ReactNode;
+  let picture: ReactNode;
+  let line: ReactNode = null;
   if (mode === "within10") {
     const parts: JoinPart[] = [
       { n: p, tone: "a" },
       { n: q, tone: "b" },
     ];
     const order = biggerFirst(parts);
-    body = (
+    // Within 10: each number's range comes from the other, so the total is at most 10.
+    controls = (
       <>
-        {/* Within 10: each number's range comes from the other, so the total is at most 10. */}
-        <div className="control-row" data-readaloud-part>
-          <Stepper label="First number" value={p} min={0} max={10 - q} step={1} onChange={setP} tone="a" />
-          <Stepper label="Second number" value={q} min={0} max={10 - p} step={1} onChange={setQ} tone="b" />
-        </div>
-        {/* The spot holds the picture and its line (out-of-lane note, u456 round 1). */}
-        <div {...lookHereSpot("flu-within")}>
-          {/* On a loop: the bigger number drops in whole, the smaller counts on (5 … 6, 7, 8). */}
-          <JoinLoop
-            key={`${p}-${q}`}
-            parts={parts}
-            order={order}
-            tags={parts.map((_, k) => (k === order[0] ? "Start" : "Count on"))}
-            dashed={parts.map((_, k) => k !== order[0])}
-            intro={
-              <>
-                Add <C tone="a">{p}</C> and <C tone="b">{q}</C>.
-              </>
-            }
-            outro={
-              pqSmall === 0 ? (
-                <>
-                  <C tone="a">{p}</C> + <C tone="b">{q}</C> = <C tone="c">{p + q}</C>. Adding 0 keeps the number the same.
-                </>
-              ) : (
-                <>
-                  <C tone="a">{p}</C> + <C tone="b">{q}</C> = <C tone="c">{p + q}</C>.
-                </>
-              )
-            }
-          />
-          {/* Says what to do; the picture's caption finds the total (C1-06). Ties have no bigger number (E1-05). */}
-          <ReadAloud as="p" className="muted small" data-look-here-key>
-            {pqSmall === 0 ? "Add 0. The number stays the same." : p === q ? `Start at ${p}. Count on ${q}.` : "Start at the bigger number. Count on."}
-          </ReadAloud>
-        </div>
+        <Stepper label="First number" value={p} min={0} max={10 - q} step={1} onChange={changed(setP)} tone="a" />
+        <Stepper label="Second number" value={q} min={0} max={10 - p} step={1} onChange={changed(setQ)} tone="b" />
       </>
     );
+    // The bigger number drops in whole, the smaller counts on (5 … 6, 7, 8).
+    picture = (
+      <JoinLoop
+        key={`${p}-${q}-${player.run}`}
+        parts={parts}
+        order={order}
+        tags={parts.map((_, k) => (k === order[0] ? "Start" : "Count on"))}
+        dashed={parts.map((_, k) => k !== order[0])}
+        intro={
+          <>
+            Add <C tone="a">{p}</C> and <C tone="b">{q}</C>.
+          </>
+        }
+        outro={
+          pqSmall === 0 ? (
+            <>
+              <C tone="a">{p}</C> + <C tone="b">{q}</C> = <C tone="c">{p + q}</C>. Adding 0 keeps the number the same.
+            </>
+          ) : (
+            <>
+              <C tone="a">{p}</C> + <C tone="b">{q}</C> = <C tone="c">{p + q}</C>.
+            </>
+          )
+        }
+        {...play}
+      />
+    );
+    // Says what to do; the picture's caption finds the total (C1-06). Ties have no bigger number (E1-05).
+    line = pqSmall === 0 ? "Add 0. The number stays the same." : p === q ? `Start at ${p}. Count on ${q}.` : "Start at the bigger number. Count on.";
   } else if (mode === "within20") {
-    body = (
+    // Past 10: the bigger number fills the ten. Ranges come from each other: total 11 to 18.
+    controls = (
       <>
-        {/* Past 10: the bigger number fills the ten. Ranges come from each other: total 11 to 18. */}
-        <div className="control-row" data-readaloud-part>
-          <Stepper label="Bigger number" value={big} min={Math.max(6, small + 1, 11 - small)} max={9} step={1} onChange={setBig} tone="a" />
-          <Stepper label="Smaller number" value={small} min={11 - big} max={big - 1} step={1} onChange={setSmall} tone="b" />
-        </div>
-        <div {...lookHereSpot("flu-make-ten")}>
-          {/* Keep / Break apart (Making Ten's picture) on a loop; the two steps and the total appear in turn. */}
-          <KeepBreakFrames
-            key={`${big}-${small}`}
-            big={big}
-            small={small}
-            sum
-            strips={[
-              <EquationStrip key="ten" tokens={[{ value: big, tone: "a" }, "+", { value: tenBreak.addToA, tone: "b" }, "=", 10]} />,
-              <EquationStrip key="rest" tokens={[10, "+", { value: tenBreak.remainder, tone: "c" }, "=", tenBreak.total]} />,
-            ]}
-          />
-          <ReadAloud as="p" className="muted small" data-look-here-key>
-            Past 10? Make 10 first. Then add the rest.
-          </ReadAloud>
-        </div>
-        {/* Take away past 10 by getting to 10 first, not counting (Mr. Lee 2026-12-01; the CFU's 14 − 9 points here).
-            13 − 6, so it shows neither the CFU's 4 nor its 5. */}
-        <div {...lookHereSpot("flu-take-ten")}>
-          <GetToTenPlayer key={takeRun} start={13} take={6} restAtOnce run="loop" />
-          <ReadAloud as="p" className="muted small" data-look-here-key>
-            Take away past 10? Get to 10 first. 13 − 3 = 10. Then 10 − 3 = 7.
-          </ReadAloud>
-        </div>
-        <div {...lookHereSpot("flu-take-add")}>
-          {/* On a loop: start at 8, count on to 12 with numbered counters 1, 2, 3, 4. */}
-          <CountUpTo key={takeRun} total={12} part={8} />
-          <ReadAloud as="p" className="muted small" data-look-here-key>
-            To take away, you can add. 12 − 8. Start at 8. How many more make 12?
-          </ReadAloud>
-        </div>
+        <Stepper label="Bigger number" value={big} min={Math.max(6, small + 1, 11 - small)} max={9} step={1} onChange={changed(setBig)} tone="a" />
+        <Stepper label="Smaller number" value={small} min={11 - big} max={big - 1} step={1} onChange={changed(setSmall)} tone="b" />
+      </>
+    );
+    picture = (
+      <>
+        <KeepBreakFrames
+          key={`${big}-${small}-${player.run}`}
+          big={big}
+          small={small}
+          sum
+          strips={[
+            <EquationStrip key="ten" tokens={[{ value: big, tone: "a" }, "+", { value: tenBreak.addToA, tone: "b" }, "=", 10]} />,
+            <EquationStrip key="rest" tokens={[10, "+", { value: tenBreak.remainder, tone: "c" }, "=", tenBreak.total]} />,
+          ]}
+          {...play}
+        />
+        {/* Keep / Break apart has no step captions: this one is spoken when ▶️ Play replays it (not the total: the picture finds it). */}
+        <StepSay speak={`${big} + ${small}. Make 10 first. Then add the rest.`}>Past 10? Make 10 first. Then add the rest.</StepSay>
       </>
     );
   } else {
-    body = (
+    // Each number's range comes from the other two, so the total is at most 20.
+    controls = (
       <>
-        {/* Each number's range comes from the other two, so the total is at most 20. */}
-        <div className="control-row" data-readaloud-part>
-          {toned(items[0].tone, <Stepper label="First" value={nums[0]} min={1} max={Math.min(9, 20 - others(0))} step={1} onChange={setNum(0)} tone={stepTone(items[0].tone)} />)}
-          {toned(items[1].tone, <Stepper label="Second" value={nums[1]} min={1} max={Math.min(9, 20 - others(1))} step={1} onChange={setNum(1)} tone={stepTone(items[1].tone)} />)}
-          {toned(items[2].tone, <Stepper label="Third" value={nums[2]} min={1} max={Math.min(9, 20 - others(2))} step={1} onChange={setNum(2)} tone={stepTone(items[2].tone)} />)}
-        </div>
-        <div {...lookHereSpot("flu-pair")}>
-          {/* On a loop: the two that make 10 join first ("10!"), then the third counts on. */}
-          <ThreeNumbersPicture items={items} pair={pair} moved={moved} />
-          <ReadAloud as="p" className="muted small" data-look-here-key>
-            Look for two numbers that make 10. Add them first.
-          </ReadAloud>
-          <ReadAloud as="p" className="muted small">
-            {/* E2-04: name the number left over (it can be in the middle). */}
-            {pair ? `${nums[pair[0]]} and ${nums[pair[1]]} make 10. Then add the ${nums[[0, 1, 2].find((k) => !pair.includes(k))!]}.` : "No two make 10. Add the first two. Then add the last one."}
-          </ReadAloud>
-        </div>
-        <div {...lookHereSpot("flu-order")}>
-          <div className="control-row" data-readaloud-part>
-            <button
-              type="button"
-              className="btn ghost"
-              onClick={() => {
-                setMoved(true);
-                setItems(([x, y, z]) => [z, x, y]);
-              }}
-            >
-              🔀 Move the numbers around
-            </button>
-          </div>
-          <ReadAloud as="p" className="muted small" data-look-here-key>
-            Move the numbers around. The total stays the same.
-          </ReadAloud>
-        </div>
+        {toned(items[0].tone, <Stepper label="First" value={nums[0]} min={1} max={Math.min(9, 20 - others(0))} step={1} onChange={setNum(0)} tone={stepTone(items[0].tone)} />)}
+        {toned(items[1].tone, <Stepper label="Second" value={nums[1]} min={1} max={Math.min(9, 20 - others(1))} step={1} onChange={setNum(1)} tone={stepTone(items[1].tone)} />)}
+        {toned(items[2].tone, <Stepper label="Third" value={nums[2]} min={1} max={Math.min(9, 20 - others(2))} step={1} onChange={setNum(2)} tone={stepTone(items[2].tone)} />)}
       </>
     );
+    // The two that make 10 join first ("10!"), then the third counts on. After a move the boxes slide, then it plays again.
+    // Not keyed by the run (its slide needs the old box places); its inner picture is keyed by `run`,
+    // which is ignored while `playing` is given, so flipping it starts each replay from the before picture.
+    picture = <ThreeNumbersPicture items={items} pair={pair} moved={false} run={player.run % 2 ? "start" : "loop"} {...play} />;
+    // E2-04: name the number left over (it can be in the middle).
+    line = pair ? `${nums[pair[0]]} and ${nums[pair[1]]} make 10. Then add the ${nums[[0, 1, 2].find((k) => !pair.includes(k))!]}.` : "No two make 10. Add the first two. Then add the last one.";
   }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div ref={rows.row1Ref} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <RowTitle>Adding</RowTitle>
+        <AddingWatch onPassDone={rows.onPassDone} paused={rows.paused === 1} onLookDone={rows.onLookDone} />
+      </div>
+      <div ref={rows.row2Ref} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <RowTitle>Taking away</RowTitle>
+        {/* Remounts once when it may start on its own (row 1's pass is done). */}
+        <TakingAwayWatch key={rows.go} autoplay={rows.go !== "wait"} quiet={rows.go === "quiet"} paused={rows.paused === 2} onLookDone={rows.onLookDone} />
+      </div>
+
+      <ReadAloud as="p" style={{ margin: 0, fontWeight: 700 }}>
+        Now you try.
+      </ReadAloud>
       <div className="control-row" data-readaloud-part data-try-sections>
-        <Segmented label="Fact type" value={mode} onChange={openMode} options={MODES} />
+        <Segmented label="Try" value={mode} onChange={openMode} options={MODES} />
         {!introActive && (
           <button
             type="button"
@@ -512,8 +752,42 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           </button>
         )}
       </div>
-      {body}
-      {/* Below the picture, so students explore first, then check. */}
+      <div ref={player.rootRef} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div className="control-row" data-readaloud-part>
+          {controls}
+        </div>
+        <div className="control-row">
+          <PlayStopButton playing={player.playing} onClick={playLoud} />
+        </div>
+        {/* Quiet after a number change (captions on screen only); ▶️ Play gives it the voice. */}
+        <SpeakSteps on={loud && player.speak}>{picture}</SpeakSteps>
+        {line && (
+          <ReadAloud as="p" className="muted small">
+            {line}
+          </ReadAloud>
+        )}
+        {mode === "three" && (
+          <div {...lookHereSpot("flu-order")}>
+            <div className="control-row" data-readaloud-part>
+              <button
+                type="button"
+                className="btn ghost"
+                onClick={() => {
+                  setItems(([x, y, z]) => [z, x, y]);
+                  playQuiet();
+                }}
+              >
+                🔀 Move the numbers around
+              </button>
+            </div>
+            <ReadAloud as="p" className="muted small" data-look-here-key>
+              Move the numbers around. The total stays the same.
+            </ReadAloud>
+          </div>
+        )}
+      </div>
+      {/* Below the pictures, so students watch and try first, then check. On a first visit it waits
+          for row 1's left example ("Watch first", shared). */}
       {(introActive || showCheck) && <FluencyCheckForUnderstanding onComplete={onIntroDone} />}
     </div>
   );

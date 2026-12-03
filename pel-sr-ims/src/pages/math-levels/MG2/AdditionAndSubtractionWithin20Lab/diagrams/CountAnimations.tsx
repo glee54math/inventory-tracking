@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { palette, diagramFont } from "../../../shared/lib/palette";
-import { Big, C, Cells, Equation, RoleBox, Sign, TONE, TenBadge, cellSel, ensureStyle, list, nums, playMs, reducedMotion, rep, roomFor, StepSay, useFlip, useHops, useRun, type Cell, type EqTerm, type Hop, type Run } from "./AnimKit";
+import { Big, C, Cells, Equation, RoleBox, Sign, TONE, TenBadge, cellSel, ensureStyle, list, nums, playMs, reducedMotion, rep, roomFor, StepSay, useFlip, useHops, useRun, type Cell, type EqTerm, type Hop, type Run, type ExplorePlay } from "./AnimKit";
 import { partCells } from "./JoinAnimations";
 import type { Tone } from "./TenFrame";
 
@@ -82,7 +82,8 @@ export function HopLine({
   useLayoutEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const measure = () => setW(Math.max(280, Math.round(el.getBoundingClientRect().width)));
+    // The measured width (C1-14: no 280 floor, which ran past a narrow pair column); 200 is a safety floor.
+    const measure = () => setW(Math.max(200, Math.round(el.getBoundingClientRect().width)));
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(measure);
@@ -236,14 +237,38 @@ export const cobEndMs = playMs([2800]);
  * "end" (the after state), "start" (the ask beat).
  * `at`: hold this beat instead (Explore's "🐸 One hop", a hint picture).
  * `through`: stop at this beat (CFU Q1 shows only "Start at 8").
+ * `playing` (+ keepEnd, onFinished, startAt): Explore carousel play mode
+ * (see ExplorePlay); overrides `run`. `compact`: the ~300 px pair column.
  * `bare` (Tests): the equation and the boxes only — no number line or
  * caption, so the question fits on one iPad screen (the ask beat has no hops).
  */
-export function CountOnBackPlayer({ a, b, action, run, at, through, compact, bare }: { a: number; b: number; action: "add" | "take"; run: Run; at?: number; through?: number; compact?: boolean; bare?: boolean }) {
+export function CountOnBackPlayer({
+  a,
+  b,
+  action,
+  run = "loop",
+  at,
+  through,
+  compact,
+  bare,
+  playing,
+  keepEnd,
+  onFinished,
+  startAt,
+}: {
+  a: number;
+  b: number;
+  action: "add" | "take";
+  run?: Run;
+  at?: number;
+  through?: number;
+  compact?: boolean;
+  bare?: boolean;
+} & ExplorePlay) {
   const add = action === "add";
   const all = cobSteps(a, b, action);
   const steps = through !== undefined ? all.slice(0, through + 1) : all;
-  const ri = useRun({ count: steps.length, run: at !== undefined ? "start" : run, waitOf: (k) => steps[k].wait });
+  const ri = useRun({ count: steps.length, run: at !== undefined ? "start" : run, waitOf: (k) => steps[k].wait, playing: at !== undefined ? undefined : playing, keepEnd, onFinished, startAt });
   const i = at !== undefined ? Math.min(at, steps.length - 1) : Math.max(0, ri);
   const step = steps[i];
   const roles = step.kind !== "ask";

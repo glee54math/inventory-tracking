@@ -29,6 +29,7 @@ import {
   type Hop,
   type MissingStep,
   type Run,
+  type ExplorePlay,
 } from "./AnimKit";
 
 /*
@@ -143,8 +144,24 @@ export interface MoveOne {
   fromOrange: number;
 }
 
-export function PutTogetherPicture({ green, orange, move, onMoveDone }: { green: number; orange: number; move: MoveOne | null; onMoveDone: () => void }) {
-  if (move) return <MoveScene key={move.id} move={move} green={green} orange={orange} onDone={onMoveDone} />;
+/**
+ * `move` / `onMoveDone`: Unit 2/4 "Move one over" (optional). `playing` (+
+ * keepEnd, onFinished, startAt, compact; ExploreCarousel or a "Now you try"
+ * play-once, MG2 Watch plan 2026-12-03): the join plays once at Explore pace
+ * and holds (JoinLoop's carousel play) instead of looping.
+ */
+export function PutTogetherPicture({
+  green,
+  orange,
+  move = null,
+  onMoveDone,
+  playing,
+  keepEnd,
+  onFinished,
+  startAt,
+  compact,
+}: { green: number; orange: number; move?: MoveOne | null; onMoveDone?: () => void } & ExplorePlay) {
+  if (move) return <MoveScene key={move.id} move={move} green={green} orange={orange} onDone={onMoveDone ?? (() => undefined)} />;
   const parts: JoinPart[] = [
     { n: green, tone: "a" },
     { n: orange, tone: "b" },
@@ -164,6 +181,13 @@ export function PutTogetherPicture({ green, orange, move, onMoveDone }: { green:
           <C tone="a">{green}</C> + <C tone="b">{orange}</C> = <C tone="c">{total}</C>. The total is {total}.
         </>
       }
+      playing={playing}
+      keepEnd={keepEnd}
+      onFinished={onFinished}
+      startAt={startAt}
+      compact={compact}
+      bigCell={compact ? 22 : undefined}
+      partCell={compact ? 13 : undefined}
     />
   );
 }
@@ -337,10 +361,26 @@ export const partMissingMs = (total: number, part: number) => playMs(partMissing
  * `run`: "once" plays it (CFU show-it / Show me), "end" shows the after
  * state, "start" the before state. Explore drives MissingBoxesPlayer itself.
  */
-export function PartMissingPlayer({ total, part, run, compact }: { total: number; part: number; run: Run; compact?: boolean }) {
+/**
+ * `playing` (+ keepEnd, onFinished, startAt; ExploreCarousel, MG2 Watch plan
+ * 2026-12-03): overrides `run` — the before state until playing, then one
+ * pass at Explore pace (not SHOW_SPEED), the after state holds, onFinished().
+ */
+export function PartMissingPlayer({
+  total,
+  part,
+  run = "loop",
+  compact,
+  playing,
+  keepEnd,
+  onFinished,
+  startAt,
+  fit,
+}: { total: number; part: number; run?: Run; fit?: boolean } & ExplorePlay) {
   const steps = partMissingSteps(total, part);
   const reduce = reducedMotion();
-  const at = run === "end" || (run === "once" && reduce) ? steps.length - 1 : run === "start" ? 0 : undefined;
+  const explore = playing !== undefined;
+  const at = explore ? undefined : run === "end" || (run === "once" && reduce) ? steps.length - 1 : run === "start" ? 0 : undefined;
   return (
     <MissingBoxesPlayer
       boxes={[
@@ -354,15 +394,17 @@ export function PartMissingPlayer({ total, part, run, compact }: { total: number
       steps={steps}
       room={roomFor(total)}
       equation={(solved) => <Equation terms={[{ n: part, tone: "a" }, "+", { n: total - part, tone: "b", unknown: !solved, found: solved }, "=", { n: total, tone: "c" }]} />}
-      playing={run === "once"}
-      fast
-      keepEnd
+      playing={explore ? !!playing : run === "once"}
+      fast={!explore}
+      keepEnd={explore ? keepEnd : true}
       at={at}
-      onFinished={() => undefined}
+      onFinished={(explore && onFinished) || (() => undefined)}
+      startAt={explore ? startAt : undefined}
       groupLabel="Two parts and the total"
       boxWidth={compact ? 84 : 110}
       cellSize={compact ? 13 : undefined}
       gap={compact ? 6 : undefined}
+      fit={fit}
     />
   );
 }
@@ -380,12 +422,23 @@ export const countUpMs = (total: number, part: number) => playMs(countUpWaits(to
  * numbered orange counters 1, 2, 3 … `form` writes the equation:
  * "sub" 12 − 8 = ?, "add" 8 + ? = 12, "takeBox" 12 − ? = 8.
  */
-export function CountUpTo({ total, part, run = "loop", form = "sub" }: { total: number; part: number; run?: Run; form?: "sub" | "add" | "takeBox" }) {
+/** `playing` (+ keepEnd, onFinished, startAt): Explore carousel play mode (ExplorePlay); overrides `run`. `compact`: smaller boxes for a pair column. */
+export function CountUpTo({
+  total,
+  part,
+  run = "loop",
+  form = "sub",
+  playing,
+  keepEnd,
+  onFinished,
+  startAt,
+  compact,
+}: { total: number; part: number; run?: Run; form?: "sub" | "add" | "takeBox" } & ExplorePlay) {
   const k = total - part;
   const waits = countUpWaits(k);
   // 0 = the start; 1..k = counted on; k + 1 = the answer.
   const last = k + 1;
-  const i = useRun({ count: last + 1, run, waitOf: (q) => waits[q] });
+  const i = useRun({ count: last + 1, run, waitOf: (q) => waits[q], playing, keepEnd, onFinished, startAt });
   const h = Math.min(Math.max(i, 0), k);
   const solved = i >= last;
   const cells: Cell[] = [...rep(part, { tone: "a" }), ...Array.from({ length: k }, (_, j) => (j < h ? { tone: "b" as Tone, t: j + 1, pop: j === h - 1 } : { dash: true, dashTone: "b" as Tone }))];
@@ -414,11 +467,11 @@ export function CountUpTo({ total, part, run = "loop", form = "sub" }: { total: 
     <div>
       <Equation terms={terms} />
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", paddingTop: 20 }}>
-        <RoleBox tone="a" tag="Start" minWidth={150}>
-          <Cells cells={cells} total={roomFor(total)} size={28} column />
+        <RoleBox tone="a" tag="Start" minWidth={compact ? 120 : 150}>
+          <Cells cells={cells} total={roomFor(total)} size={compact ? 20 : 28} column />
           <Big color={h > 0 ? TONE.c : TONE.a}>{part + h}</Big>
         </RoleBox>
-        <RoleBox tone="b" tag="How many more?" dashed={!solved} minWidth={120}>
+        <RoleBox tone="b" tag="How many more?" dashed={!solved} minWidth={compact ? 100 : 120}>
           <div style={{ fontSize: 52, fontWeight: 900, color: solved ? TONE.b : GREY, minHeight: 70, display: "grid", placeItems: "center" }}>
             <span className={solved ? "atf-pop" : undefined}>{solved ? k : h > 0 ? h : "?"}</span>
           </div>
@@ -552,7 +605,7 @@ interface CompareStep {
   solved: boolean;
 }
 
-function compareSteps(rows: [CompareRow, CompareRow], mode: "gap" | "more" | "fewer"): CompareStep[] {
+function compareSteps(rows: [CompareRow, CompareRow], mode: "gap" | "more" | "fewer", sayMoreFewer = false): CompareStep[] {
   const [r0, r1] = rows;
   const bigIdx: 0 | 1 = r0.count >= r1.count ? 0 : 1;
   const smallIdx: 0 | 1 = bigIdx === 0 ? 1 : 0;
@@ -643,7 +696,19 @@ function compareSteps(rows: [CompareRow, CompareRow], mode: "gap" | "more" | "fe
     shown: full,
     match: true,
     ringed: diff > 0 ? { row: bigIdx, from: small.count, labels: nums(0, diff) } : undefined,
-    say: diff === 0 ? <>Same! The gap is 0.</> : <>{diff} {extrasWord(diff)}. The gap is {diff}.</>,
+    say:
+      diff === 0 ? (
+        <>Same! The gap is 0.</>
+      ) : sayMoreFewer ? (
+        // Watch Compare tab (MG2 Watch round 2, E2-02 / C2-04): the result in the words its line asks.
+        <>
+          {diff} {extrasWord(diff)}. <Name r={big} /> has {diff} more. <Name r={small} /> has {diff} fewer.
+        </>
+      ) : (
+        <>
+          {diff} {extrasWord(diff)}. The gap is {diff}.
+        </>
+      ),
     wait: 3000,
     solved: true,
   });
@@ -661,10 +726,24 @@ export const compareMs = (rows: [CompareRow, CompareRow], mode: "gap" | "more" |
  *   - fewer (smaller unknown): the bigger row is known; its extras are
  *     ringed 1, 2, 3 …, the other row fills under the rest; "?" → the smaller amount.
  * `run`: loops in Explore; "once" for CFU show-it / Practice Show me.
+ * `sayMoreFewer` (gap mode, opt-in; Unit 4 Watch Compare tab only, MG2 Watch round 2,
+ * E2-02 / C2-04): the last caption says "5 extras. Lily has 5 more. Ben has 5 fewer."
+ * instead of "The gap is 5." CFU and Show me keep "The gap is 5."
  */
-export function CompareLoop({ rows, mode, run = "loop", scale = 1.6 }: { rows: [CompareRow, CompareRow]; mode: "gap" | "more" | "fewer"; run?: Run; scale?: number }) {
-  const steps = compareSteps(rows, mode);
-  const i = useRun({ count: steps.length, run, waitOf: (q) => steps[q].wait });
+/** `playing` (+ keepEnd, onFinished, startAt): Explore carousel play mode (ExplorePlay); overrides `run`. The rows' SVG already shrinks to its column (`compact` not needed). */
+export function CompareLoop({
+  rows,
+  mode,
+  run = "loop",
+  scale = 1.6,
+  playing,
+  keepEnd,
+  onFinished,
+  startAt,
+  sayMoreFewer,
+}: { rows: [CompareRow, CompareRow]; mode: "gap" | "more" | "fewer"; run?: Run; scale?: number; sayMoreFewer?: boolean } & ExplorePlay) {
+  const steps = compareSteps(rows, mode, sayMoreFewer);
+  const i = useRun({ count: steps.length, run, waitOf: (q) => steps[q].wait, playing, keepEnd, onFinished, startAt });
   const step = steps[Math.max(0, i)];
   const [r0, r1] = rows;
   const big = r0.count >= r1.count ? r0 : r1;
@@ -710,7 +789,21 @@ export interface Quantity {
  * Total stays (`moved` holds the after state first).
  * `first` (CFU / Show me): add these two first (default: the pair, or the first two).
  */
-export function ThreeNumbersPicture({ items, pair, moved, run = "loop", first: firstGiven }: { items: Quantity[]; pair: [number, number] | null; moved: boolean; run?: Run; first?: [number, number] }) {
+/** `playing` (+ keepEnd, onFinished, startAt, compact): Explore carousel play mode (JoinLoop's carousel play); overrides `run`. */
+export function ThreeNumbersPicture({
+  items,
+  pair,
+  moved,
+  run = "loop",
+  first: firstGiven,
+  playing,
+  keepEnd,
+  onFinished,
+  startAt,
+  compact,
+}: { items: Quantity[]; pair: [number, number] | null; moved: boolean; run?: Run; first?: [number, number] } & ExplorePlay) {
+  // Explore play (carousel or play-once) draws at the loop's size; `compact` or a CFU/Show me draws small.
+  const big = (playing !== undefined || run === "loop") && !compact;
   const rootRef = useRef<HTMLDivElement>(null);
   const orderKey = items.map((q) => q.id).join("");
   useFlip(rootRef, orderKey);
@@ -734,11 +827,15 @@ export function ThreeNumbersPicture({ items, pair, moved, run = "loop", first: f
         hi={usePair ? pair : (firstGiven ?? null)}
         flipIds={items.map((q) => q.id)}
         startAfter={moved}
-        bigCell={run === "loop" ? 24 : 15}
-        partCell={run === "loop" ? 16 : 9}
-        compact={run !== "loop"}
-        tight={run !== "loop"}
+        bigCell={big ? 24 : 15}
+        partCell={big ? 16 : 9}
+        compact={!big}
+        tight={!big}
         run={run}
+        playing={playing}
+        keepEnd={keepEnd}
+        onFinished={onFinished}
+        startAt={startAt}
         intro={
           usePair && pair ? (
             <>

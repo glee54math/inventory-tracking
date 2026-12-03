@@ -3,6 +3,7 @@ import { useWatchFirstSource } from "../../../shared/anim/watchFirst";
 import { useEffect, useId, useState } from "react";
 import { AddNinePicture, FillTenPlayer, WayIcon, fillTenMs, fillTenParts, type AddNums, type Milestone, type PointAt, type Way } from "../diagrams";
 import { PlayStopButton, usePlayer } from "../../../shared/anim/player";
+import { reducedMotion } from "../../../shared/anim/timing";
 import { randInt } from "../../../shared/lib/math";
 import { pointing, type CustomStep, type NumberStep, type Problem, type Step, type VisualHelp } from "../../../shared/engine/types";
 import { Segmented, Stepper } from "../../../shared/engine/controls";
@@ -233,52 +234,148 @@ const PROBLEMS: AddNums[] = [
 ];
 const OWN = PROBLEMS.length;
 
-const spotFor = (prob: number, way: Way) => (prob === 0 ? "u7-nonew" : prob === 1 ? "u7-land" : prob === 2 ? (way === "fill" ? "u7-fill" : "u7-ones") : prob === 3 ? "u7-swap" : "u7-own");
+// Side by side (Mr. Lee's side-by-side rule 2026-12-02; Unit 7 retrofit by Claude while he was away,
+// pending his OK): the two ways for the same problem sit next to each other, "Fill the ten" on
+// the left, "Ones first" on the right (his earlier "show both ways on one picture" decision).
+// Both move at once, each with its own Play / Stop; only the voice takes turns: the left talks,
+// then the right starts over and talks. Then the next problem. The problem tabs stay.
+// A "Look here" plays its side once with the voice; the other side waits at its start picture.
+const spotFor = (prob: number, way: Way): string | undefined =>
+  prob === 0 ? (way === "ones" ? "u7-nonew" : undefined) : prob === 1 ? (way === "fill" ? "u7-land" : undefined) : prob === 2 ? (way === "fill" ? "u7-fill" : "u7-ones") : prob === 3 ? (way === "fill" ? "u7-swap" : undefined) : undefined;
+const WAY_LINE: Record<Way, string> = {
+  fill: "Keep the bigger number whole. Fill its ten if you can. Then add the rest.",
+  ones: "Add the ones first. 10 ones make a new ten.",
+};
+const SIDES: Way[] = ["fill", "ones"];
+/**
+ * When the two ways make the same moves, one picture (Mr. Lee 2026-12-03: 34 + 5 and 36 + 4
+ * showed no difference). No new ten: just add the ones ("Ones first"). Landing on a ten: the
+ * ones fill the ten ("Fill the ten"). Only a problem that makes a new ten with ones left over
+ * gets the two ways side by side. Same for "Your numbers".
+ */
+const onlyWay = (n: AddNums): Way | null => {
+  const { newTen, rest } = fillTenParts(n);
+  return !newTen ? "ones" : rest === 0 ? "fill" : null;
+};
+const sideOf = (w: Way): 0 | 1 => (w === "fill" ? 0 : 1);
 
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
   const [prob, setProb] = useState(0);
-  const [way, setWay] = useState<Way>("fill");
-  // Autoplay (K–5 rule 9): it starts on its own; reduced motion shows each tab's after state on Play.
-  // Shared Play / Stop engine (shared/anim/player, 2026-12-01).
-  const player = usePlayer({ autoplay: true });
-  const { playing, lookOnce, run } = player;
+  // Autoplay (K–5 rule 9). One shared Play / Stop engine per side (shared/anim/player).
+  const L = usePlayer({ autoplay: true });
+  const R = usePlayer({ autoplay: true });
+  const players = [L, R];
+  // Whose captions are spoken (0 = left "Fill the ten", 1 = right "Ones first", null = nobody).
+  // The first problem may be a one-picture problem (34 + 5: Ones first talks).
+  const [turn, setTurn] = useState<0 | 1 | null>(() => { const o = onlyWay(PROBLEMS[0]); return o ? sideOf(o) : 0; });
+  const [lookWaiting, setLookWaiting] = useState<0 | 1 | null>(null);
   // "Your numbers": not a CFU number or answer (25 + 9 = 34).
   const [start, setStart] = useState(25);
   const [add, setAdd] = useState(9);
   const nums: AddNums = prob === OWN ? { big: start, add } : PROBLEMS[prob];
+  const only = onlyWay(nums);
+  const shownSides: Way[] = only ? [only] : SIDES;
 
-  // A CFU "Look here" opens the tab that teaches it, then plays it once and holds the end.
+  /** Both sides start over on problem `p` (`n`: its numbers); the left talks first. One way only: just that side. */
+  const startPair = (p: number, n: AddNums = p === OWN ? { big: start, add } : PROBLEMS[p]) => {
+    setProb(p);
+    setLookWaiting(null);
+    const o = onlyWay(n);
+    const sides: (0 | 1)[] = o ? [sideOf(o)] : [0, 1];
+    if (o) players[sideOf(o) === 0 ? 1 : 0].stop();
+    setTurn(sides[0]);
+    for (const s of sides) {
+      if (reducedMotion()) players[s].playOnce();
+      else players[s].play();
+    }
+  };
+
+  // A CFU "Look here" opens the problem, plays the side that teaches it once with the voice,
+  // and holds its end. The other side waits at its start picture (retrofit review C1-04).
   useLookHereRequest((id) => {
     const target: [number, Way] | null =
       id === "u7-nonew" ? [0, "ones"] : id === "u7-land" ? [1, "fill"] : id === "u7-fill" ? [2, "fill"] : id === "u7-ones" ? [2, "ones"] : id === "u7-swap" ? [3, "fill"] : null;
     if (!target) return;
+    const side: 0 | 1 = target[1] === "fill" ? 0 : 1;
     setProb(target[0]);
-    setWay(target[1]);
-    player.playOnceAfterScroll();
+    setTurn(side);
+    players[side].playOnceAfterScroll();
+    const other = players[side === 0 ? 1 : 0];
+    other.stop();
+    other.bump();
+    // A one-picture problem has no other side to wake up afterwards.
+    setLookWaiting(onlyWay(PROBLEMS[target[0]]) ? null : side === 0 ? 1 : 0);
   });
 
-  // "Watch first" (2026-12-01): the first problem played through opens the Check.
+  // "Watch first" (2026-12-01): the left's first pass (or any voiced pass) opens the Check.
   const watched = useWatchFirstSource();
-  const onFinished = () => {
-    watched();
-    if (lookOnce) return player.stop();
-    if (way === "fill") return setWay("ones");
-    setWay("fill");
-    if (prob === OWN) player.stop();
-    else {
+  const onSideFinished = (side: 0 | 1) => {
+    const me = players[side];
+    if (side === 0 || me.lookOnce || turn === side) watched();
+    if (me.lookOnce) {
+      me.stop();
+      if (lookWaiting !== null && lookWaiting !== side) {
+        // The Look-here side is done: the waiting side starts moving again, quietly.
+        const waiting = players[lookWaiting];
+        setLookWaiting(null);
+        if (turn === side) setTurn(null);
+        if (!reducedMotion()) waiting.play();
+        return;
+      }
+      if (side === 0 && turn === 0) {
+        // Reduced motion (a tab played both once): the right's turn to talk.
+        setTurn(1);
+        R.playOnce();
+        return;
+      }
+      if (turn === side) setTurn(null);
+      return;
+    }
+    if (reducedMotion()) me.stop();
+    else me.bump();
+    if (turn === 0 && side === 0 && !only) {
+      // The left's captions are done: the right's turn, started over so voice and motion line up.
+      setTurn(1);
+      if (L.speak) R.play();
+      else if (R.playing) R.bump();
+      return;
+    }
+    // The last side to talk on this problem (the only picture, or the right).
+    if (turn === side && side === (only ? sideOf(only) : 1)) {
+      // Both ways heard for this problem: the next problem (yours: hold).
+      if (prob === OWN) {
+        setTurn(null);
+        L.stop();
+        R.stop();
+        return;
+      }
+      const next = (prob + 1) % PROBLEMS.length;
+      startPair(next);
       // Back to the first problem: one full pass heard, keep moving quietly (spoken captions).
-      if (prob === PROBLEMS.length - 1) player.hush();
-      setProb((p) => (p + 1) % PROBLEMS.length);
+      if (next === 0) {
+        L.hush();
+        R.hush();
+        setTurn(null);
+      }
+      return;
+    }
+    if (turn === side) setTurn(null);
+  };
+  /** A side's own Play / Stop: Play starts that side over and gives it the voice. */
+  const toggleSide = (side: 0 | 1) => {
+    const me = players[side];
+    setLookWaiting(null);
+    if (me.playing) {
+      me.stop();
+      if (turn === side) setTurn(null);
+    } else {
+      setTurn(side);
+      if (reducedMotion()) me.playOnce();
+      else me.play();
     }
   };
-  const pickTab = (p: number, w: Way) => {
-    setProb(p);
-    setWay(w);
-    player.reset();
-  };
-  const spot = spotFor(prob, way);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -295,40 +392,69 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         )}
       </div>
 
-      {/* Keyed by its spot id, so a lit spot never changes id under the highlight. */}
-      <div key={spot} ref={player.rootRef} {...lookHereSpot(spot)} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <div className="control-row" data-readaloud-part>
-          <Segmented
-            label="Problem"
-            value={String(prob)}
-            onChange={(id) => pickTab(Number(id), "fill")}
-            options={[...PROBLEMS.map((p, k) => ({ id: String(k), label: expr(p) })), { id: String(OWN), label: "Your numbers" }]}
-          />
-        </div>
-        <div className="control-row" style={{ alignItems: "center" }} data-readaloud-part>
-          {(["fill", "ones"] as Way[]).map((w) => (
-            <button key={w} type="button" className={way === w ? "btn primary" : "btn ghost"} aria-pressed={way === w} onClick={() => pickTab(prob, w)} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <WayIcon way={w} />
-              <span>{WAY_NAME[w]}</span>
-            </button>
-          ))}
-          <PlayStopButton playing={playing} onClick={player.toggle} />
-        </div>
-        <SpeakSteps on={player.speak}>
-          <FillTenPlayer key={`${prob}-${way}-${run}-${nums.big}-${nums.add}`} nums={nums} way={way} playing={playing} onFinished={onFinished} />
-        </SpeakSteps>
-        {nums.smallFirst && (
-          <ReadAloud as="p" className="muted small" data-look-here-key>
-            Start with the bigger number: {nums.big}.
-          </ReadAloud>
-        )}
-        <ReadAloud as="p" className="muted small" data-look-here-key>
-          {way === "fill" ? "Keep the bigger number whole. Fill its ten if you can. Then add the rest." : "Add the ones first. 10 ones make a new ten."}
-        </ReadAloud>
-        <ReadAloud as="p" className="muted small">
-          {onesLine(nums)}
-        </ReadAloud>
+      <div className="control-row" data-readaloud-part>
+        <Segmented
+          label="Problem"
+          value={String(prob)}
+          onChange={(id) => startPair(Number(id))}
+          options={[...PROBLEMS.map((p, k) => ({ id: String(k), label: expr(p) })), { id: String(OWN), label: "Your numbers" }]}
+        />
       </div>
+      {/* The two ways, side by side (they stack on a narrow screen). The talking side is outlined. */}
+      <div data-anim-pair="" style={{ display: "flex", flexWrap: "wrap", gap: 18, alignItems: "flex-start" }}>
+        {shownSides.map((w) => {
+          const side = sideOf(w);
+          const me = players[side];
+          const talking = turn === side && me.speak;
+          const spot = spotFor(prob, w);
+          return (
+            <div
+              key={`${w}-${spot ?? "none"}`}
+              ref={me.rootRef}
+              {...(spot ? lookHereSpot(spot) : {})}
+              style={{
+                flex: "1 1 300px",
+                minWidth: 0,
+                padding: 8,
+                borderRadius: 14,
+                display: "flex",
+                flexDirection: "column",
+                gap: 10,
+                border: `2px solid ${talking ? "rgba(124, 58, 237, 0.45)" : "transparent"}`,
+                transition: "border-color .3s ease",
+              }}
+            >
+              <div className="control-row" style={{ alignItems: "center" }} data-readaloud-part>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontWeight: 800 }}>
+                  <WayIcon way={w} />
+                  {WAY_NAME[w]}
+                </span>
+                <PlayStopButton playing={me.playing} onClick={() => toggleSide(side)} />
+              </div>
+              <SpeakSteps on={talking}>
+                <FillTenPlayer
+                  key={`${prob}-${w}-${me.run}-${nums.big}-${nums.add}`}
+                  nums={nums}
+                  way={w}
+                  playing={me.playing}
+                  onFinished={() => onSideFinished(side)}
+                />
+              </SpeakSteps>
+              {nums.smallFirst && (
+                <ReadAloud as="p" className="muted small" data-look-here-key>
+                  Start with the bigger number: {nums.big}.
+                </ReadAloud>
+              )}
+              <ReadAloud as="p" className="muted small" data-look-here-key>
+                {only ? (only === "ones" ? "No ten to fill. Both ways are the same here: add the ones." : "The ones fill the ten. Both ways are the same here.") : WAY_LINE[w]}
+              </ReadAloud>
+            </div>
+          );
+        })}
+      </div>
+      <ReadAloud as="p" className="muted small">
+        {onesLine(nums)}
+      </ReadAloud>
 
       {/* The student's own numbers (the "Your numbers" tab). Each range comes from the other: the total stays at most 99. */}
       <div className="control-row" data-readaloud-part>
@@ -340,7 +466,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           step={1}
           onChange={(v) => {
             setStart(v);
-            pickTab(OWN, way);
+            startPair(OWN, { big: v, add });
           }}
           tone="a"
         />
@@ -352,7 +478,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           step={1}
           onChange={(v) => {
             setAdd(v);
-            pickTab(OWN, way);
+            startPair(OWN, { big: start, add: v });
           }}
           tone="b"
         />

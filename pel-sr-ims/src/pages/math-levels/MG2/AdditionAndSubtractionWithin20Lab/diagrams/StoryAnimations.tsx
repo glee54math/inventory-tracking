@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "rea
 import { palette } from "../../../shared/lib/palette";
 import type { Tone } from "./TenFrame";
 import type { StoryPart } from "./StoryStrip";
-import { Big, C, Cells, GREY, MissingBoxesPlayer, TONE, RoleBox, Sign, StoryEquation, list, nums, playMs, reducedMotion, rep, roomFor, StepSay, useRun, useSteps, type Cell, type MissingStep, type Run } from "./AnimKit";
+import { Big, C, Cells, GREY, MissingBoxesPlayer, TONE, RoleBox, Sign, StoryEquation, list, nums, playMs, reducedMotion, rep, roomFor, StepSay, useRun, useSteps, type Cell, type MissingStep, type Run, type ExplorePlay } from "./AnimKit";
 
 /*
  * MG2 U3 "Add To and Take From Stories" Explore pictures.
@@ -24,14 +24,32 @@ import { Big, C, Cells, GREY, MissingBoxesPlayer, TONE, RoleBox, Sign, StoryEqua
 
 const FROG_CELL = 40;
 
-export function FrogStory({ start: s, change: k, action }: { start: number; change: number; action: "add" | "take" }) {
+/**
+ * `run` (default "loop", as before). `playing` (+ keepEnd, onFinished,
+ * startAt; ExploreCarousel / "Now you try" play-once, MG2 Watch plan
+ * 2026-12-03): overrides `run` — the start until playing, then one pass at
+ * Explore pace, the End holds, onFinished(). `compact`: smaller frames for a
+ * side-by-side pair column (~300 px).
+ */
+export function FrogStory({
+  start: s,
+  change: k,
+  action,
+  run = "loop",
+  playing,
+  keepEnd,
+  onFinished,
+  startAt,
+  compact,
+}: { start: number; change: number; action: "add" | "take"; run?: Run } & ExplorePlay) {
   const add = action === "add";
   const e = add ? s + k : s - k;
   const total: 10 | 20 = (add ? e : s) > 10 ? 20 : 10;
   const reduce = reducedMotion();
   // Phase: 0 = the start; 1..k = hops done; k+1 = ✕s fade / frog leaves; k+2 = the End.
   const last = k + 2;
-  const p = useSteps({ count: last + 1, loop: true, waitOf: (q) => (q === 0 ? 1500 : q <= k ? 1000 : q === k + 1 ? 500 : 2800) });
+  const p = Math.max(0, useRun({ count: last + 1, run, waitOf: (q) => (q === 0 ? 1500 : q <= k ? 1000 : q === k + 1 ? 500 : 2800), playing, keepEnd, onFinished, startAt }));
+  const frogCell = compact ? 22 : FROG_CELL;
 
   const h = Math.min(p, k);
   const done = p >= last;
@@ -62,8 +80,8 @@ export function FrogStory({ start: s, change: k, action }: { start: number; chan
     if (!stage || !frog || !cell) return;
     const st = stage.getBoundingClientRect();
     const r = cell.getBoundingClientRect();
-    let x = r.left - st.left + r.width / 2 - 17;
-    const y = r.top - st.top + r.height / 2 - 20;
+    let x = r.left - st.left + r.width / 2 - (compact ? 13 : 17);
+    const y = r.top - st.top + r.height / 2 - (compact ? 15 : 20);
     if (frogIndex < 0) x -= r.width + 10; // before the first box
     frog.getAnimations?.().forEach((a) => a.cancel());
     const to = `translate(${x}px, ${y}px)`;
@@ -123,10 +141,10 @@ export function FrogStory({ start: s, change: k, action }: { start: number; chan
     <div>
       <StoryEquation start={s} change={k} end={e} action={action} unknown={done ? null : "end"} found={done ? "end" : null} />
       <div ref={stageRef} style={{ position: "relative", paddingTop: 20 }}>
-        <div className="control-row" style={{ gap: 18, alignItems: "center" }}>
+        <div className="control-row" style={{ gap: compact ? 8 : 18, alignItems: "center" }}>
           <RoleBox tone="a" tag={done ? "End" : "Start"}>
             <div ref={frameRef}>
-              <Cells cells={cells} total={total} size={FROG_CELL} />
+              <Cells cells={cells} total={total} size={frogCell} column={compact} />
             </div>
             <Big color={palette.a}>{num}</Big>
           </RoleBox>
@@ -134,18 +152,18 @@ export function FrogStory({ start: s, change: k, action }: { start: number; chan
           {/* The tag names the part the questions ask about (all6 E1-16). */}
           <RoleBox tone="b" tag={`Change: ${add ? "+" : "−"} ${k}`}>
             <div ref={sideRef}>
-              <Cells cells={side} total={k > 10 ? 20 : 10} size={22} />
+              <Cells cells={side} total={k > 10 ? 20 : 10} size={compact ? 13 : 22} column={compact} />
             </div>
             <Big color={palette.b}>{k}</Big>
           </RoleBox>
-          <span aria-hidden="true" style={{ fontSize: 44, fontWeight: 900, minWidth: 44, textAlign: "center", color: add ? palette.a : palette.b }}>
+          <span aria-hidden="true" style={{ fontSize: compact ? 30 : 44, fontWeight: 900, minWidth: compact ? (done ? 28 : 0) : 44, textAlign: "center", color: add ? palette.a : palette.b }}>
             {done ? (add ? "⬆" : "⬇") : ""}
           </span>
         </div>
         <div
           ref={frogRef}
           aria-hidden="true"
-          style={{ position: "absolute", left: 0, top: 0, fontSize: 34, lineHeight: 1, pointerEvents: "none", zIndex: 5, opacity: frogOn ? 1 : 0, transition: "opacity .4s", filter: "drop-shadow(0 2px 2px rgba(0,0,0,.25))" }}
+          style={{ position: "absolute", left: 0, top: 0, fontSize: compact ? 26 : 34, lineHeight: 1, pointerEvents: "none", zIndex: 5, opacity: frogOn ? 1 : 0, transition: "opacity .4s", filter: "drop-shadow(0 2px 2px rgba(0,0,0,.25))" }}
         >
           🐸
         </div>
@@ -220,11 +238,14 @@ export function MissingPartPlayer({
   keepEnd,
   run,
   compact,
+  startAt,
 }: {
   start: number;
   change: number;
   action: "add" | "take";
   missing: StoryPart;
+  /** Explore carousel: a "Look here" play starts at this step. */
+  startAt?: number;
   playing?: boolean;
   /** Called after the answer has been shown for a moment (the carousel moves on). */
   onFinished?: () => void;
@@ -260,6 +281,7 @@ export function MissingPartPlayer({
       onFinished={onFinished ?? (() => undefined)}
       keepEnd={run ? true : keepEnd}
       fast={!!run}
+      startAt={run ? undefined : startAt}
       at={run === "end" || (run === "once" && reducedMotion()) ? steps.length - 1 : run === "start" ? 0 : undefined}
       groupLabel="The story: start, change, end"
       // "− Take away — missing!" is the longest tag: with `run`, the missing box is wide enough to hold it.

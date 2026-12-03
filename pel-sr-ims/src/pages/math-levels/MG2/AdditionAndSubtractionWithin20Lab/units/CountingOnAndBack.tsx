@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState, type ReactNode } from "react";
 import { CountOnBackPlayer, COB, cobAt, cobLastHop, countOnBackMs, cobEndMs, type Run } from "../diagrams";
 import { randInt } from "../../../shared/lib/math";
 import { choice, numberBlank, pointing, type Problem, type SentenceStep, type VisualHelp } from "../../../shared/engine/types";
@@ -7,12 +7,15 @@ import type { Unit } from "../../../shared/units/types";
 import { countingOnAndBackTest } from "./CountingOnAndBackTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { CheckSequence, TypeCheck, type CheckMode } from "../../../shared/components/KCheck";
-import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
-import { PLAY_AFTER_SCROLL_MS } from "../../../shared/anim/player";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
+import { PlayStopButton, usePlayer } from "../../../shared/anim/player";
+import { SpeakSteps } from "../../../shared/anim/voice";
+import { seqTones } from "../../../shared/components/colorWords";
 
 /*
  * Unit 1 pictures (MG2 all6 round 1, curriculum §4a): one moving model
- * everywhere — CountOnBackPlayer (diagrams/CountAnimations). Explore loops it;
+ * everywhere — CountOnBackPlayer (diagrams/CountAnimations). Explore's Watch
+ * plays it side by side (count on | count back); "Now you try" plays it once;
  * CFU show-it and Practice Show me play it once (faster, SHOW_SPEED); the
  * finished picture holds its after state; Test pictures show the ask beat only.
  * Count back takes away 2–5 only (user decision 2026-11-28).
@@ -35,9 +38,13 @@ function Pic({ a, b, action, run = "start", at, through, compact = true }: { a: 
 // back. Each question has a "Look here" pointer after its 2nd wrong try;
 // "show it" (the picture played once) comes on the 3rd.
 
-/** CFU "Look here" pointers: the Explore spot that teaches each question (shown after its 2nd miss). */
+/**
+ * CFU "Look here" pointers: the Explore spot that teaches each question (shown after its 2nd miss).
+ * All five open a Watch example (2026-12-03): cob-keep / cob-count / cob-bigger the left one
+ * (count on 4 + 9), cob-back / cob-back-rule the right one (count back 11 − 5).
+ */
 const LOOK = {
-  start: { target: "cob-keep", label: "Explore: start at the number you have", say: "Look here. Start at the number you have." },
+  start: { target: "cob-keep", label: "Explore: don't start at 1", say: "Look here. Don't go back to 1. Start at a number you have." },
   many: { target: "cob-count", label: "Explore: count on", say: "Look here. Count on one at a time." },
   bigger: { target: "cob-bigger", label: "Explore: start at the bigger number", say: "Look here. Start at the bigger number." },
   back: { target: "cob-back", label: "Explore: count back", say: "Look here. Count back one at a time." },
@@ -184,25 +191,103 @@ function CountingCheckForUnderstanding({ onComplete }: { onComplete?: () => void
 // EXPLORE
 // ============================================================================
 
+/**
+ * Watch (MG2 Explore Watch plan, Mr. Lee 2026-12-03): two examples side by side,
+ * both moving, voices take turns (left first). Left: count on 4 + 9 (the boxes
+ * swap: start at 9; 10, 11, 12, 13). Right: count back 11 − 5 (10, 9, 8, 7, 6).
+ * Look heres: cob-bigger (from the ask beat, so the swap shows), cob-keep and
+ * cob-count (from the Start beat) on the left; cob-back and cob-back-rule (from
+ * the Start beat) on the right. Neither example ends on a Check answer
+ * (8, 11, 7, 10, 9, 4, 12): the left ends on 13 after 4 hops, the right on 6
+ * after 5 hops. (The counts pass 10 and 11, and 9, on the way: kept, Mr. Lee 2026-12-03,
+ * E1-07 / C1-13.) Watch round 1: say lines give the strategy, not the counts or the end
+ * number (C1-15); the step captions say the numbers. Side names on screen (E1-09).
+ */
+function WatchCarousel() {
+  return (
+    <ExploreCarousel
+      label="Watch"
+      layout="pair"
+      examples={[
+        {
+          id: "on",
+          label: "Count on",
+          spot: "cob-bigger",
+          moreSpots: [
+            { spot: "cob-keep", lookFrom: COB.start },
+            { spot: "cob-count", lookFrom: COB.start },
+          ],
+          say: seqTones("4 + 9. Start at the bigger number, 9. Count on 4.", [
+            [4, "b"],
+            [9, "a"],
+            [9, "a"],
+            [4, "b"],
+          ]),
+          render: (p) => (
+            <>
+              <SideTitle>Count on</SideTitle>
+              <CountOnBackPlayer a={4} b={9} action="add" {...p} />
+            </>
+          ),
+        },
+        {
+          id: "back",
+          label: "Count back",
+          spot: "cob-back",
+          lookFrom: COB.start,
+          moreSpots: [{ spot: "cob-back-rule", lookFrom: COB.start }],
+          say: seqTones("11 − 5. Start at 11. Count back 5.", [
+            [11, "a"],
+            [5, "b"],
+            [11, "a"],
+            [5, "b"],
+          ]),
+          render: (p) => (
+            <>
+              <SideTitle>Count back</SideTitle>
+              <CountOnBackPlayer a={11} b={5} action="take" {...p} />
+            </>
+          ),
+        },
+      ]}
+    />
+  );
+}
+
+/** A Watch side's name above its picture (E1-09: the Look-here labels use these words). */
+const SideTitle = ({ children }: { children: ReactNode }) => <p style={{ margin: "0 0 4px", fontWeight: 800 }}>{children}</p>;
+
+/**
+ * "Now you try" picture (Mr. Lee decision 1, 2026-12-03): no loop. A number
+ * change plays it once, quietly (captions on screen, not spoken), and holds
+ * the end; ▶️ Play replays it with the voice.
+ */
+function useNowPlay() {
+  const p = usePlayer();
+  return {
+    p,
+    quiet: () => {
+      p.play();
+      p.hush();
+    },
+    props: { playing: p.playing, keepEnd: true, onFinished: () => p.stop() },
+  };
+}
 
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
   const [mode, setMode] = useState<"on" | "back">("on");
-  // 6 + 3 and 11 − 4: no CFU answer, count back crosses 10, and every control works on first load.
+  // 6 + 3 and 11 − 4: count back crosses 10, and every control works on first load. They end on 9
+  // (Q3's answer) and 7 (Q2's), but no Look here opens Now you try and they show only after a tap
+  // (C1-18; 11 − 5, the only other choice, is the Watch's own example).
   const [onA, setOnA] = useState(6);
   const [onB, setOnB] = useState(3);
   const [backA, setBackA] = useState(11);
   const [backB, setBackB] = useState(4);
-  // "🐸 One hop": the student drives (hops done so far); null = the picture loops on its own.
+  // "🐸 One hop": the student drives (hops done so far); null = the picture plays on its own.
   const [manual, setManual] = useState<number | null>(null);
-  // The spot a CFU "Look here" asked for (its line, numbers and play), or null.
-  const [spot, setSpot] = useState<string | null>(null);
-  // A "Look here" plays its numbers once and holds the end; null = loop.
-  const [lookRun, setLookRun] = useState<Run | null>(null);
-  const [replay, setReplay] = useState(0);
-  const timer = useRef(0);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const now = useNowPlay();
 
   const add = mode === "on";
   const action: Action = add ? "add" : "take";
@@ -215,59 +300,13 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   // Swap: the other order must still fit the steppers (count on 1–10).
   const canSwap = add && onA !== onB && onA >= 1 && onA <= 10;
 
+  /** Numbers (or the mode) changed: play the new picture once, quietly. */
   const fresh = () => {
-    window.clearTimeout(timer.current);
     setManual(null);
-    setLookRun(null);
-    setSpot(null);
-  };
-  const playOnce = () => {
-    window.clearTimeout(timer.current);
-    setManual(null);
-    setLookRun("start");
-    setReplay((r) => r + 1);
-    timer.current = window.setTimeout(() => {
-      setLookRun("once");
-      setReplay((r) => r + 1);
-    }, PLAY_AFTER_SCROLL_MS);
+    now.quiet();
   };
 
-  // A CFU "Look here" switches to its mode and numbers. None of them shows its question's answer:
-  // cob-keep holds "Start at 6"; cob-bigger plays 2 + 9 (Q3 is 3 + 7); cob-back plays 11 − 4 (Q4 lands on 9);
-  // cob-back-rule plays 11 − 5 (Q5's answer is 4 hops).
-  useLookHereRequest((id) => {
-    if (id === "cob-keep" || id === "cob-count") {
-      window.clearTimeout(timer.current);
-      setMode("on");
-      setSpot(id);
-      setLookRun(null);
-      setManual(id === "cob-keep" ? 0 : null);
-    } else if (id === "cob-bigger") {
-      setMode("on");
-      setOnA(2);
-      setOnB(9);
-      setSpot(id);
-      playOnce();
-    } else if (id === "cob-back" || id === "cob-back-rule") {
-      setMode("back");
-      setBackA(11);
-      setBackB(id === "cob-back" ? 4 : 5);
-      setSpot(id);
-      playOnce();
-    }
-  });
-
-  const spotId = add ? (spot === "cob-keep" || spot === "cob-bigger" ? spot : "cob-count") : spot === "cob-back-rule" ? spot : "cob-back";
-  const spotLine =
-    spotId === "cob-keep"
-      ? `Start at ${big}. Don't go back to 1.`
-      : spotId === "cob-bigger"
-        ? `Start at the bigger number: ${big}. Count on ${n}.`
-        : spotId === "cob-back-rule"
-          ? "One hop for each one you take away."
-          : add
-            ? "Start at the bigger number. Count on one at a time."
-            : "Start at the number you have. Count back one at a time.";
+  const line = add ? "Start at the bigger number. Count on one at a time." : "Start at the number you have. Count back one at a time.";
   // From the state, not a list of numbers said (builder: counts come from real values).
   const hopLine =
     manual !== null && manual > 0
@@ -276,6 +315,10 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <WatchCarousel />
+      <ReadAloud as="p" style={{ margin: 0, fontWeight: 700 }}>
+        Now you try.
+      </ReadAloud>
       <div className="control-row" data-readaloud-part>
         <Segmented
           label="Show"
@@ -372,41 +415,48 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         )}
       </div>
 
-      {/* Keyed by its spot id, so a lit spot never changes id under the highlight. */}
-      <div key={spotId} {...lookHereSpot(spotId)} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <CountOnBackPlayer
-          key={`${mode}-${a}-${b}-${lookRun ?? "loop"}-${replay}`}
-          a={a}
-          b={b}
-          action={action}
-          run={lookRun ?? "loop"}
-          at={manual !== null ? cobAt(a, b, action, manual) : undefined}
-        />
-        <ReadAloud as="p" className="muted small" style={{ margin: 0 }} data-look-here-key>
-          {hopLine ?? spotLine}
+      <div ref={now.p.rootRef} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <SpeakSteps on={now.p.speak}>
+          {/* `at` (One hop) wins over play mode. Keyed by run: each play starts from the before picture. */}
+          <CountOnBackPlayer
+            key={`${mode}-${a}-${b}-${now.p.run}`}
+            a={a}
+            b={b}
+            action={action}
+            at={manual !== null ? cobAt(a, b, action, manual) : undefined}
+            {...now.props}
+          />
+        </SpeakSteps>
+        <ReadAloud as="p" className="muted small" style={{ margin: 0 }}>
+          {hopLine ?? line}
         </ReadAloud>
         <div className="control-row" style={{ alignItems: "center" }} data-readaloud-part>
+          <PlayStopButton
+            playing={now.p.playing && manual === null}
+            onClick={() => {
+              if (now.p.playing && manual === null) now.p.stop();
+              else {
+                setManual(null);
+                now.p.play();
+              }
+            }}
+          />
           {/* Grays out once every hop is done (the End shows). */}
           <button
             type="button"
             className="btn ghost"
             disabled={n === 0 || (manual !== null && manual >= n)}
             onClick={() => {
-              window.clearTimeout(timer.current);
-              setLookRun(null);
+              now.p.stop();
               setManual((m) => (m ?? 0) + 1);
             }}
           >
             🐸 One hop
           </button>
-          {manual !== null && (
-            <button type="button" className="btn ghost" onClick={fresh}>
-              🔁 Watch again
-            </button>
-          )}
         </div>
       </div>
-      {/* Below the picture, so students explore first, then check. */}
+      {/* Below the picture, so students explore first, then check. The Check waits on a first visit
+          until the left Watch example has played ("Watch first", shared). */}
       {(introActive || showCheck) && <CountingCheckForUnderstanding onComplete={onIntroDone} />}
     </div>
   );

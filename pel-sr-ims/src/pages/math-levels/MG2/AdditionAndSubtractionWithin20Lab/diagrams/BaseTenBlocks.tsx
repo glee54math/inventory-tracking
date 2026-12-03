@@ -503,7 +503,7 @@ function fillTenScenes(n: AddNums, way: Way): Scene[] {
       // strip and the "= 40" caption wait for the end (the total step asks it).
       push({ m: "filled", ten: true, chain: rest > 0 ? 2 : 0, say: rest > 0 ? `${big} + ${take} = ${tenUp}!` : "10!", wait: 1600 });
       push({ place: slideToStick(), say: "A full ten is a new ten.", wait: 1300 });
-      push({ m: "newTen", gone: tenIds, sticks: tens + 1, newStick: true, ten: false, gapMarks: false, zeroA: rest === 0, say: `${tenUp}!`, wait: 1200 });
+      push({ m: "newTen", gone: tenIds, sticks: tens + 1, newStick: true, ten: false, gapMarks: false, zeroA: rest === 0, chain: 2, say: `${tenUp}!`, wait: 1200 });
       hops(take, rest, "A", 0, `Then add the rest: ${rest}.`);
       push({ m: "end", chain: 5, solved: true, end: true, say: rest > 0 ? `${tenUp} + ${rest} = ${total}.` : `${tensW(tens + 1)} and 0 ones is ${total}.`, wait: 2600 });
     } else {
@@ -697,6 +697,10 @@ export function FillTenPlayer({
   };
   const live = ids.filter((id) => !sc.gone.includes(id) && sc.place[id]);
   const inA = live.filter((id) => sc.place[id].at === "A").length;
+  const onesInFrames = live.filter((id) => sc.place[id].at === "A" || sc.place[id].at === "B").length;
+  const onesSliding = live.some((id) => sc.place[id].at === "stick");
+  /** Fill the ten: the added counters now in the kept frame (the ten's part, or after the new ten, the rest). */
+  const addedInA = live.filter((id) => id[0] === "a" && sc.place[id].at === "A").length;
   const inX = (k: number) => live.some((id) => sc.place[id].at === "X" && sc.place[id].i === k);
   const ring = (x: number, y: number, w: number, h: number) => (
     <rect x={x - 5} y={y - 5} width={w + 10} height={h + 10} rx={10} fill="none" style={{ stroke: palette.c }} strokeWidth={3.5} strokeDasharray="7 4" />
@@ -730,8 +734,17 @@ export function FillTenPlayer({
         <g data-mv="boxK" data-x={kx} data-y={0} style={{ transform: `translate(${kx}px, 0px)` }}>
           <rect x={0} y={BOX_TOP} width={keepW} height={KEEP_H} rx={16} style={{ fill: palette.aSoft, stroke: palette.a }} strokeWidth={4} />
           {tagPill(12, BOX_TOP, sc.end ? "End" : "🔒 Keep", sc.end ? 54 : 84, palette.a)}
-          <text x={keepW / 2} y={BOX_TOP + KEEP_H - 12} textAnchor="middle" fontSize={34} fontWeight={900} style={{ fill: palette.a }}>
-            {sc.end ? total : nums.big}
+          {/* Fill the ten (Mr. Lee 2026-12-03): once the ten is full, the box's number is the new ten
+              (30, black), so "24 + 6" above it doesn't sit over a stale 24. The end shows the total. */}
+          <text
+            x={keepW / 2}
+            y={BOX_TOP + KEEP_H - 12}
+            textAnchor="middle"
+            fontSize={34}
+            fontWeight={900}
+            style={{ fill: !sc.end && way === "fill" && (sc.ten || sc.newStick) ? palette.ink : palette.a }}
+          >
+            {sc.end ? total : way === "fill" && (sc.ten || sc.newStick) ? p.tenUp : nums.big}
           </text>
           {/* Sticks: the kept tens, then the new ten (green with an orange edge: it came from the ones). */}
           {Array.from({ length: sticksNow }, (_, k) => {
@@ -755,6 +768,27 @@ export function FillTenPlayer({
               style={{ fill: palette.ink, transformBox: "fill-box", transformOrigin: "center" }}
             >
               {sticksNow * 10}
+            </text>
+          )}
+          {/* Ones first (Mr. Lee 2026-12-03): the Keep box reads "30 + 13": the tens under the sticks,
+              the ones (counted as they hop in) under the frames. Hidden while 10 ones slide into a stick. */}
+          {way === "ones" && sc.tensLabel && sticksNow > 0 && !onesSliding && (
+            <>
+              <text x={BOX_PAD + sticksW + 8} y={IN_TOP + CONTENT_H + 16} textAnchor="middle" fontSize={18} fontWeight={900} style={{ fill: palette.muted }}>
+                +
+              </text>
+              <text x={fa.x + FW / 2} y={IN_TOP + CONTENT_H + 16} textAnchor="middle" fontSize={18} fontWeight={900} style={{ fill: palette.ink }}>
+                {onesInFrames}
+              </text>
+            </>
+          )}
+          {/* Fill the ten (Mr. Lee 2026-12-03, like Ones first): the Keep box reads "38 + 2" as the
+              ten fills, then "40 + 3" as the rest come in. Colors match the counters. */}
+          {way === "fill" && addedInA > 0 && !onesSliding && (
+            <text x={keepW / 2} y={IN_TOP + CONTENT_H + 16} textAnchor="middle" fontSize={18} fontWeight={900}>
+              <tspan style={{ fill: sc.newStick ? palette.ink : palette.a }}>{sc.newStick ? p.tenUp : nums.big}</tspan>
+              <tspan style={{ fill: palette.muted }}> + </tspan>
+              <tspan style={{ fill: sc.newStick ? palette.c : palette.b }}>{addedInA}</tspan>
             </text>
           )}
           {pointAt === "sticks" && sticksNow > 0 && ring(BOX_PAD, IN_TOP, sticksNow * STEP_X - 8, ROD_H)}
@@ -916,7 +950,9 @@ export function chainRows(n: AddNums, way: Way): ChainRow[] {
   const T = tens * 10;
   const end: ChainRow = { stage: 5, toks: [total] };
   if (way === "fill") {
-    if (!newTen || rest === 0) return [end];
+    if (!newTen) return [end];
+    // Landing on a ten (Mr. Lee 2026-12-03): 36 + 4 = 30 + 10 = 40, shown when the new stick forms.
+    if (rest === 0) return [{ stage: 2, toks: [{ v: T, tone: "a" }, "+", 10] }, end];
     return [
       { stage: 1, toks: [{ v: n.big, tone: "a" }, "+", { v: take, tone: "b" }, "+", { v: rest, tone: "c" }] },
       { stage: 2, toks: [tenUp, "+", { v: rest, tone: "c" }] },
