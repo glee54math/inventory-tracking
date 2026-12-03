@@ -12,6 +12,13 @@ import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
 import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
 import { helping, shapeDistractors, showing, shownStep, visibleTurn } from "./labParts";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
+import { ChangePlayer, PositionPlayer } from "../diagrams/MovingPictures";
+import { wordTones, type WordTone } from "../../../shared/components/colorWords";
+
+/** Parts in their picture colors (Mr. Lee 2026-12-02: color the parts; anim review C1-13): the ball blue, the box orange, sides orange, corners violet. Shape names plain. Never in the Test. */
+const BB: Record<string, WordTone> = { ball: "a", balls: "a", box: "b", sides: "b", side: "b", corners: "c", corner: "c" };
+const bb = (t: string) => wordTones(t, BB);
 
 // ============================================================================
 // CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
@@ -30,6 +37,14 @@ const LOOK = {
   sqrect: { target: "u1-sqrect", label: "Explore: square or rectangle", say: "Look here. A square's sides are all the same." },
   hidden: { target: "u1-pos-scene", label: "Explore: in front of", say: "Look here. Is part of it hidden?" },
   upDown: { target: "u1-pos", label: "Explore: where is the ball", say: "Look here. Tap a word. Watch the ball." },
+  // The moving pictures (Mr. Lee 2026-12-02, approved mockup): a rectangle tilts, grows,
+  // shrinks (never Q1's square or its twin's triangle; anim review C1-04; Q2's Look here
+  // starts at "Make it big."), and a ball moves round a box (Q4's starts at "in front of"; the last line
+  // names no position, so no Q4 / Q5 choice).
+  watchTurn: { target: "u1-watch-turn", label: "Explore: turn a shape", say: "Look here. Turn it. Is it the same?" },
+  watchSize: { target: "u1-watch-size", label: "Explore: big or small", say: "Look here. Big or small, same shape." },
+  watchHidden: { target: "u1-watch-hidden", label: "Explore: in front of, behind", say: "Look here. Is part of it hidden?" },
+  watchPos: { target: "u1-watch-pos", label: "Explore: where is the ball", say: "Look here. Watch the ball move." },
 };
 
 /** A row of shapes. `numberKind` numbers that kind's shapes 1, 2, 3 (the
@@ -88,7 +103,7 @@ function NamingCheckForUnderstanding({ onComplete }: { onComplete?: () => void }
             answer="same"
             why={{ new: "Turning does not change it. Look again." }}
             praise="Yes! It is still a square."
-            look={LOOK.turn}
+            look={LOOK.watchTurn}
             twin={{
               prompt: "This triangle got turned. Is it a triangle, or a new shape?",
               picture: glyph("triangle", 110),
@@ -116,7 +131,7 @@ function NamingCheckForUnderstanding({ onComplete }: { onComplete?: () => void }
             why={{ 1: "Small ones and turned ones count too.", 2: "Look for a turned one too." }}
             showText="Big, small, and upside down. 1, 2, 3."
             praise="Yes! 3 triangles."
-            look={LOOK.size}
+            look={LOOK.watchSize}
             onComplete={done}
           />
         ),
@@ -138,20 +153,20 @@ function NamingCheckForUnderstanding({ onComplete }: { onComplete?: () => void }
         (done) => (
           <PickCheck
             n={4}
-            prompt="Where is the ball? Beside, or in front?"
+            prompt={bb("Where is the ball? Beside, or in front?")}
             picture={scene("inFrontOf")}
             showPicture={scene("inFrontOf", "right", true)}
-            showText="Look: the ball hides part of the box. The ball is in front of the box."
+            showText={bb("Look: the ball hides part of the box. The ball is in front of the box.")}
             options={[
               { id: "beside", label: "Beside the box" },
               { id: "inFrontOf", label: "In front of the box" },
             ]}
             answer="inFrontOf"
             why={{ beside: "Something is hidden. Look again." }}
-            praise="Yes! The ball is in front of the box."
-            look={LOOK.hidden}
+            praise={bb("Yes! The ball is in front of the box.")}
+            look={LOOK.watchHidden}
             twin={{
-              prompt: "Where is the ball? Beside, or behind?",
+              prompt: bb("Where is the ball? Beside, or behind?"),
               picture: scene("behind", "left"),
               showPicture: scene("behind", "left", true),
               options: [
@@ -160,8 +175,8 @@ function NamingCheckForUnderstanding({ onComplete }: { onComplete?: () => void }
               ],
               answer: "behind",
               why: { beside: "Something is hidden. Look again." },
-              showText: "Look: the box hides part of the ball. The ball is behind the box.",
-              praise: "Yes! The ball is behind the box.",
+              showText: bb("Look: the box hides part of the ball. The ball is behind the box."),
+              praise: bb("Yes! The ball is behind the box."),
             }}
             onComplete={done}
           />
@@ -169,20 +184,20 @@ function NamingCheckForUnderstanding({ onComplete }: { onComplete?: () => void }
         (done) => (
           <PickCheck
             n={5}
-            prompt="Where is the ball? Above, or below?"
+            prompt={bb("Where is the ball? Above, or below?")}
             picture={scene("below")}
             showPicture={scene("below", "right", true)}
-            showText="Look: the ball is under the box. The ball is below the box."
+            showText={bb("Look: the ball is under the box. The ball is below the box.")}
             options={[
               { id: "above", label: "Above the box" },
               { id: "below", label: "Below the box" },
             ]}
             answer="below"
             why={{ above: "Above means on top. Look again." }}
-            praise="Yes! The ball is below the box."
-            look={LOOK.upDown}
+            praise={bb("Yes! The ball is below the box.")}
+            look={LOOK.watchPos}
             twin={{
-              prompt: "Where is the ball? Above, or beside?",
+              prompt: bb("Where is the ball? Above, or beside?"),
               picture: scene("beside", "left"),
               showPicture: scene("beside", "left", true),
               options: [
@@ -191,8 +206,8 @@ function NamingCheckForUnderstanding({ onComplete }: { onComplete?: () => void }
               ],
               answer: "beside",
               why: { above: "Above means on top. Look again." },
-              showText: "Look: the ball is next to the box. It is beside the box.",
-              praise: "Yes! The ball is beside the box.",
+              showText: bb("Look: the ball is next to the box. It is beside the box."),
+              praise: bb("Yes! The ball is beside the box."),
             }}
             onComplete={done}
           />
@@ -221,19 +236,19 @@ function SidesAndCornersLine() {
   return (
     <div {...lookHereSpot("u1-parts")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <ReadAloud as="p" className="muted small">
-        Sides are straight. Corners are where sides meet.
+        {bb("Sides are straight. Corners are where sides meet.")}
       </ReadAloud>
       <div className="control-row" data-readaloud-part style={{ alignItems: "flex-start" }}>
         <div style={{ width: 170 }}>
           <ShapeCountable key={`s${round}`} kind="square" tone="a" tapWhat="sides" onTapCount={setSides} label="a square: tap its sides" />
           <ReadAloud as="p" className="feedback good" style={{ textAlign: "center", minHeight: 24 }}>
-            {sides < 4 ? "Tap each side." : "A square has 4 sides."}
+            {bb(sides < 4 ? "Tap each side." : "A square has 4 sides.")}
           </ReadAloud>
         </div>
         <div style={{ width: 170 }}>
           <ShapeCountable key={`c${round}`} kind="square" tone="a" tapWhat="corners" onTapCount={setCorners} label="a square: tap its corners" />
           <ReadAloud as="p" className="feedback good" style={{ textAlign: "center", minHeight: 24 }}>
-            {corners < 4 ? "Tap each corner." : "It has 4 corners."}
+            {bb(corners < 4 ? "Tap each corner." : "It has 4 corners.")}
           </ReadAloud>
         </div>
       </div>
@@ -250,6 +265,38 @@ function SidesAndCornersLine() {
         </button>
       </div>
     </div>
+  );
+}
+
+/**
+ * The moving pictures (Mr. Lee 2026-12-02, approved mockup; side by side): a
+ * rectangle tilts, grows and shrinks ("Still a rectangle."); beside it, a ball moves
+ * above, below, beside, in front of and behind a box.
+ */
+function WatchShapes() {
+  return (
+    <ExploreCarousel
+      label="Watch"
+      layout="pair"
+      examples={[
+        {
+          id: "change",
+          label: "Turn and size",
+          spot: LOOK.watchTurn.target,
+          moreSpots: [{ spot: LOOK.watchSize.target, lookFrom: 3 }],
+          say: "Turned, big, or small. It is the same shape.",
+          render: (p) => <ChangePlayer {...p} />,
+        },
+        {
+          id: "position",
+          label: "Where is the ball?",
+          spot: LOOK.watchPos.target,
+          moreSpots: [{ spot: LOOK.watchHidden.target, lookFrom: 3 }],
+          say: "The ball moves. Where is it now?",
+          render: (p) => <PositionPlayer {...p} />,
+        },
+      ]}
+    />
   );
 }
 
@@ -285,6 +332,10 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      <WatchShapes />
+      <ReadAloud as="p" style={{ margin: 0, fontWeight: 700 }}>
+        Now you try.
+      </ReadAloud>
       <div {...lookHereSpot("u1-turn")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <ReadAloud as="p" className="muted small">
           Pick a shape. Turn it. Make it big or small.
@@ -363,13 +414,13 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           </div>
         </div>
         <ReadAloud as="p" className="feedback good">
-          <span data-look-here-key>A square's 4 sides are all the same.</span> A rectangle has 2 long sides.
+          <span data-look-here-key>{bb("A square's 4 sides are all the same.")}</span> {bb("A rectangle has 2 long sides.")}
         </ReadAloud>
       </div>
 
       <div {...lookHereSpot("u1-pos")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <ReadAloud as="p" className="muted small">
-          Tap a word. See where the ball goes.
+          {bb("Tap a word. See where the ball goes.")}
         </ReadAloud>
         <div className="control-row" data-readaloud-part>
           <Segmented label="Where is the ball?" value={relation} onChange={pickRelation} options={RELATIONS.map((r) => ({ id: r, label: RELATION_LABELS[r] }))} />
@@ -378,10 +429,10 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           <PositionScene relation={relation} side={side} />
         </div>
         <ReadAloud as="p" className="feedback good">
-          <span data-look-here-key>The ball is {RELATION_LABELS[relation].toLowerCase()} the box.</span>
+          <span data-look-here-key>{bb(`The ball is ${RELATION_LABELS[relation].toLowerCase()} the box.`)}</span>
           {relation === "beside" && " Beside means next to."}
-          {relation === "inFrontOf" && " The ball hides part of the box."}
-          {relation === "behind" && " The box hides part of the ball."}
+          {relation === "inFrontOf" && <> {bb("The ball hides part of the box.")}</>}
+          {relation === "behind" && <> {bb("The box hides part of the ball.")}</>}
         </ReadAloud>
       </div>
       {/* Below the picture, so students explore first, then check. */}
@@ -401,11 +452,11 @@ const BUCKETS: Bucket[] = ["standardOrientation", "rotatedOrResized", "realObjec
 function cornersStep(n: number, what: string): Step {
   return {
     kind: "number",
-    prompt: `How many corners does ${what} have?`,
-    hint: n === 0 ? "Look all the way around. Is there a corner?" : "Count the dots. Count each one once.",
+    prompt: bb(`How many corners does ${what} have?`),
+    hint: bb(n === 0 ? "Look all the way around. Is there a corner?" : "Count the dots. Count each one once."),
     showMe: countAlongText(n, "corners"),
     showMeHoldMs: n === 0 ? 2600 : countAlongMs(n),
-    explain: n === 0 ? "It is round. It has no corners." : `It has ${n} corners.`,
+    explain: bb(n === 0 ? "It is round. It has no corners." : `It has ${n} corners.`),
     answer: n,
   };
 }
@@ -581,28 +632,28 @@ function positionProblem(targetBucket?: string): Problem {
       return <PositionScene relation={relation} side={side} help={helping(help, 0) || showing(help, 0)} ringBox={helping(help, 1) || showing(help, 1)} />;
     },
     steps: [
-      choice({ prompt: "Where is the ball?", hint: POSITION_HINT[relation], showMe: POSITION_SHOW[relation], explain: `The ball is ${lowerRel(relation)} the box.` }, correct, distractors),
+      choice({ prompt: bb("Where is the ball?"), hint: bb(POSITION_HINT[relation]), showMe: bb(POSITION_SHOW[relation]), explain: bb(`The ball is ${lowerRel(relation)} the box.`) }, correct, distractors),
       choice(
         {
-          prompt: `The ball is ${lowerRel(relation)} the box. Where is the box?`,
-          hint: "Look at the box.",
-          showMe: `Look at the box. It is ${lowerRel(reciprocal)} the ball.`,
-          explain: `The box is ${lowerRel(reciprocal)} the ball.`,
+          prompt: bb(`The ball is ${lowerRel(relation)} the box. Where is the box?`),
+          hint: bb("Look at the box."),
+          showMe: bb(`Look at the box. It is ${lowerRel(reciprocal)} the ball.`),
+          explain: bb(`The box is ${lowerRel(reciprocal)} the ball.`),
         },
         theBall(boxRight),
         boxWrong.map(theBall)
       ),
       {
         kind: "number",
-        prompt: `More balls! How many balls are ${many.ask} the box?`,
-        hint: many.ask === "above" ? "Look up high, over the box." : many.ask === "below" ? "Look down low, under the box." : "Look next to the box.",
+        prompt: bb(`More balls! How many balls are ${many.ask} the box?`),
+        hint: bb(many.ask === "above" ? "Look up high, over the box." : many.ask === "below" ? "Look down low, under the box." : "Look next to the box."),
         showMe: countAlongText(many.count, balls),
         showMeHoldMs: countAlongMs(many.count),
-        explain: manyLine,
+        explain: bb(manyLine),
         answer: many.count,
       },
     ],
-    wrapUp: manyLine,
+    wrapUp: bb(manyLine),
   };
 }
 

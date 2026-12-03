@@ -23,6 +23,13 @@ import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
 import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
 import { countUp, helping, showing, shownStep } from "./labParts";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
+import { CircleWalkPlayer, WalkPlayer } from "../diagrams/MovingPictures";
+import { wordTones, type WordTone } from "../../../shared/components/colorWords";
+
+/** Sides orange, corners violet, in the words as in the pictures (Mr. Lee 2026-12-02: color the parts; anim review C1-08, C1-13). Never in the Test. */
+const SC: Record<string, WordTone> = { sides: "b", side: "b", Sides: "b", corners: "c", corner: "c", Corners: "c" };
+const sc = (t: string) => wordTones(t, SC);
 
 type Tone = "a" | "b" | "c";
 type What = "sides" | "corners";
@@ -73,14 +80,21 @@ const LOOK = {
   tap: { target: "u3-tap", label: "Explore: tap to count", say: "Look here. Tap each one. Count." },
   circle: { target: "u3-circle", label: "Explore: the circle", say: "Look here. Is there a corner?" },
   compare: { target: "u3-compare", label: "Explore: two shapes", say: "Look here. Count the sides of each." },
+  // The moving dot (Mr. Lee 2026-12-02, approved mockup): a hexagon (never Q1's square or
+  // Q2's triangle) and a circle whose last line never says how many corners (Q3's answer).
+  sides: { target: "u3-watch-sides", label: "Explore: count the sides", say: "Look here. Count each side once." },
+  corners: { target: "u3-watch-corners", label: "Explore: count the corners", say: "Look here. Count each corner once." },
+  round: { target: "u3-watch-circle", label: "Explore: the circle", say: "Look here. Is there a corner?" },
 };
+/** The hexagon walk's first corner step (the dot walks 6 sides first). */
+const CORNERS_FROM = 8;
 
 const countQuestion = (n: number, kind: BuildableKind, rotation: number, what: What, done: () => void) => {
   const total = shapeAttributes(kind)[what];
   return (
     <TypeCheck
       n={n}
-      prompt={`How many ${what} does this ${kind} have?`}
+      prompt={sc(`How many ${what} does this ${kind} have?`)}
       answer={total}
       tone="a"
       picture={(m) => (
@@ -88,10 +102,10 @@ const countQuestion = (n: number, kind: BuildableKind, rotation: number, what: W
           <ShapeCountable kind={kind} rotation={rotation} tone="a" tapWhat={what} countAlong={m === "show" || m === "done" ? what : undefined} />
         </div>
       )}
-      nudge={`Tap each ${one(what)}. Count each one once.`}
+      nudge={sc(`Tap each ${one(what)}. Count each one once.`)}
       showText={`Watch and listen: ${countUp(total)}.`}
-      praise={`Yes! A ${kind} has ${total} ${what}.`}
-      look={LOOK.tap}
+      praise={sc(`Yes! A ${kind} has ${total} ${what}.`)}
+      look={what === "sides" ? LOOK.sides : LOOK.corners}
       onComplete={done}
     />
   );
@@ -122,7 +136,7 @@ function SidesAndCornersCheckForUnderstanding({ onComplete }: { onComplete?: () 
         (done) => (
           <TypeCheck
             n={3}
-            prompt="How many corners does a circle have?"
+            prompt={sc("How many corners does a circle have?")}
             answer={0}
             tone="a"
             picture={(m) => (
@@ -130,18 +144,18 @@ function SidesAndCornersCheckForUnderstanding({ onComplete }: { onComplete?: () 
                 <ShapeGlyph kind="circle" tone="a" label="a round shape" traceDot={m !== "ask"} bigZero={m === "show" || m === "done"} />
               </div>
             )}
-            nudge="Look all the way around. Is there a corner?"
+            nudge={sc("Look all the way around. Is there a corner?")}
             why={{ 1: "A circle is round all the way. Look again." }}
-            showText="Watch the dot go around. No corner. 0 corners."
-            praise="Yes! A circle has 0 corners."
-            look={LOOK.circle}
+            showText={sc("Watch the dot go around. No corner. 0 corners.")}
+            praise={sc("Yes! A circle has 0 corners.")}
+            look={LOOK.round}
             onComplete={done}
           />
         ),
         (done) => (
           <PickCheck
             n={4}
-            prompt="A square and a rectangle. Do they have the same number of sides?"
+            prompt={sc("A square and a rectangle. Do they have the same number of sides?")}
             picture={pairPicture(sq, rect)}
             showPicture={pairPicture(sq, rect, true)}
             showText="Count the square: 1, 2, 3, 4. Count the rectangle: 1, 2, 3, 4. Both have 4."
@@ -150,11 +164,11 @@ function SidesAndCornersCheckForUnderstanding({ onComplete }: { onComplete?: () 
               { id: "no", label: "No" },
             ]}
             answer="yes"
-            why={{ no: "Count the sides of each one." }}
-            praise="Yes! Both have 4 sides."
+            why={{ no: sc("Count the sides of each one.") }}
+            praise={sc("Yes! Both have 4 sides.")}
             look={LOOK.compare}
             twin={{
-              prompt: "Two triangles. Do they have the same number of sides?",
+              prompt: sc("Two triangles. Do they have the same number of sides?"),
               picture: pairPicture(triA, triB),
               showPicture: pairPicture(triA, triB, true),
               options: [
@@ -162,9 +176,9 @@ function SidesAndCornersCheckForUnderstanding({ onComplete }: { onComplete?: () 
                 { id: "no", label: "No" },
               ],
               answer: "yes",
-              why: { no: "Count the sides of each one." },
+              why: { no: sc("Count the sides of each one.") },
               showText: "Count this one: 1, 2, 3. Count that one: 1, 2, 3. Both have 3.",
-              praise: "Yes! Both have 3 sides.",
+              praise: sc("Yes! Both have 3 sides."),
             }}
             onComplete={done}
           />
@@ -186,6 +200,38 @@ const SAME_PICKS: { id: string; label: string; kind: BuildableKind; variant: Tri
   { id: "triThin", label: "Triangle 2", kind: "triangle", variant: "thin" },
   { id: "hexagon", label: "Hexagon", kind: "hexagon", variant: "plain" },
 ];
+
+/**
+ * The moving dot (Mr. Lee 2026-12-02, approved mockup; side by side): a dot walks
+ * a hexagon, numbering each side, then each corner; beside it, a dot goes round a
+ * circle: "It is round all the way."
+ */
+function WatchWalk() {
+  return (
+    <ExploreCarousel
+      label="Watch"
+      layout="pair"
+      examples={[
+        {
+          id: "hexagon",
+          label: "Hexagon",
+          spot: LOOK.sides.target,
+          lookFrom: 1,
+          moreSpots: [{ spot: LOOK.corners.target, lookFrom: CORNERS_FROM }],
+          say: "A dot walks around. Count each side once. Then count each corner.",
+          render: (p) => <WalkPlayer {...p} />,
+        },
+        {
+          id: "circle",
+          label: "Circle",
+          spot: LOOK.round.target,
+          say: "A dot goes around the circle. The circle is round all the way.",
+          render: (p) => <CircleWalkPlayer {...p} />,
+        },
+      ]}
+    />
+  );
+}
 
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
@@ -224,9 +270,13 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      <WatchWalk />
+      <ReadAloud as="p" style={{ margin: 0, fontWeight: 700 }}>
+        Now you try.
+      </ReadAloud>
       <div {...lookHereSpot("u3-tap")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <ReadAloud as="p" className="muted small">
-          <span data-look-here-key>Tap each side. Then tap each corner.</span>
+          <span data-look-here-key>{sc("Tap each side. Then tap each corner.")}</span>
         </ReadAloud>
         <div className="control-row" data-readaloud-part>
           <Segmented label="Shape" value={kind} onChange={pickKind} options={[...BUILDABLE_KINDS, "circle" as const].map((k) => ({ id: k, label: SHAPE_LABELS[k] }))} />
@@ -253,18 +303,18 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         </div>
         {kind === "circle" ? (
           <ReadAloud as="p" className="feedback good" {...lookHereSpot("u3-circle")}>
-            <span data-look-here-key>Watch the dot go around. Is there a corner?</span> It is round all the way.
+            <span data-look-here-key>Watch the dot go around. Is there a corner?</span> The circle is round all the way.
           </ReadAloud>
         ) : (
           <ReadAloud as="p" className="feedback good">
-            Sides: {countedSides.length}. Corners: {countedCorners.length}.{all ? " You tapped every one!" : ""}
+            {sc(`Sides: ${countedSides.length}. Corners: ${countedCorners.length}.${all ? " You tapped every one!" : ""}`)}
           </ReadAloud>
         )}
       </div>
 
       <div {...lookHereSpot("u3-same")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <ReadAloud as="p" className="muted small">
-          Are all the sides the same? Line them up.
+          {sc("Are all the sides the same? Line them up.")}
         </ReadAloud>
         <div className="control-row" data-readaloud-part>
           <Segmented label="Shape" value={sameId} onChange={setSameId} options={SAME_PICKS.map((p) => ({ id: p.id, label: p.label }))} />
@@ -278,7 +328,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           </div>
         </div>
         <ReadAloud as="p" className="feedback good">
-          {sidesLookEqual(samePick.kind, samePick.variant) ? "All the sides are the same." : "The sides are not all the same."}
+          {sc(sidesLookEqual(samePick.kind, samePick.variant) ? "All the sides are the same." : "The sides are not all the same.")}
         </ReadAloud>
       </div>
 
@@ -308,12 +358,12 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           ))}
         </div>
         <ReadAloud as="p" className="feedback good">
-          <span data-look-here-key>{more ? `The ${more} has more sides.` : "They have the same number of sides."}</span>
+          <span data-look-here-key>{sc(more ? `The ${more} has more sides.` : "They have the same number of sides.")}</span>
         </ReadAloud>
         {more && (
           <div style={{ maxWidth: 260 }}>
             <ReadAloud as="p" className="muted small">
-              Line up the sides. See the extra ones.
+              {sc("Line up the sides. See the extra ones.")}
             </ReadAloud>
             <SideRows a={{ sides: attrA.sides, tone: "a", kind: kindA }} b={{ sides: attrB.sides, tone: "b", kind: kindB }} ring />
           </div>
@@ -338,11 +388,11 @@ function countStep(d: Drawn, what: What, prompt: string): Step {
   const round = d.kind === "circle";
   return {
     kind: "number",
-    prompt,
-    hint: round ? `Look all the way around. Is there a ${what === "sides" ? "straight side" : "corner"}?` : `Tap each ${one(what)}. Count each one once.`,
+    prompt: sc(prompt),
+    hint: sc(round ? `Look all the way around. Is there a ${what === "sides" ? "straight side" : "corner"}?` : `Tap each ${one(what)}. Count each one once.`),
     showMe: countAlongText(n, what),
     showMeHoldMs: round ? 2600 : countAlongMs(n),
-    explain: round ? `A circle has no ${what}.` : `It has ${n} ${what}.`,
+    explain: sc(round ? `A circle has no ${what}.` : `It has ${n} ${what}.`),
     answer: n,
   };
 }
@@ -362,7 +412,8 @@ const SAME_NO: { kind: BuildableKind; variant: TriangleVariant }[] = [
 
 function sidesAndCornersProblem(targetBucket?: string): Problem {
   const bucket = (targetBucket as Bucket | undefined) ?? pick(BUCKETS);
-  const tone: Tone = pick(["a", "b", "c"] as const);
+  // Not violet: violet is the corners' color (anim review C1-08).
+  const tone: Tone = pick(["a", "b"] as const);
 
   if (bucket === "countSides" || bucket === "countCorners") {
     // Step 2 counts a DIFFERENT shape (review C1-27: it used to repeat step 1's number).
@@ -387,7 +438,7 @@ function sidesAndCornersProblem(targetBucket?: string): Problem {
         );
       },
       steps: [countStep(first, primary, `How many ${primary} does this ${a} have?`), countStep(second, secondary, `Now this ${b}. How many ${secondary}?`)],
-      wrapUp: `The ${a} has ${shapeAttributes(first.kind)[primary]} ${primary}. The ${b} has ${shapeAttributes(second.kind)[secondary]} ${secondary}.`,
+      wrapUp: sc(`The ${a} has ${shapeAttributes(first.kind)[primary]} ${primary}. The ${b} has ${shapeAttributes(second.kind)[secondary]} ${secondary}.`),
     };
   }
 
@@ -421,17 +472,17 @@ function sidesAndCornersProblem(targetBucket?: string): Problem {
       steps: [
         choice(
           {
-            prompt: "Are all the sides the same?",
-            hint: "Look at each side. Is one longer?",
+            prompt: sc("Are all the sides the same?"),
+            hint: sc("Look at each side. Is one longer?"),
             showMe: equal ? "Line them up. They all come out the same." : "Line them up. They do not come out the same.",
-            explain: `This ${label}'s sides are ${equal ? "all the same" : "not all the same"}.`,
+            explain: sc(`This ${label}'s sides are ${equal ? "all the same" : "not all the same"}.`),
           },
           equal ? "Yes" : "No",
           [equal ? "No" : "Yes"]
         ),
         countStep(d, "sides", "How many sides does it have?"),
       ],
-      wrapUp: `This ${label} has ${n} sides. They are ${equal ? "all the same" : "not all the same"}.`,
+      wrapUp: sc(`This ${label} has ${n} sides. They are ${equal ? "all the same" : "not all the same"}.`),
     };
   }
 
@@ -524,19 +575,19 @@ function sidesAndCornersProblem(targetBucket?: string): Problem {
     steps: [
       choice(
         {
-          prompt: `Which has more ${what}? Or are they the same?`,
-          hint: `Count the ${what} of each one.`,
+          prompt: sc(`Which has more ${what}? Or are they the same?`),
+          hint: sc(`Count the ${what} of each one.`),
           showMe: countBoth(a, b),
           showMeHoldMs: countAlongMs(a + 1 + b),
           // No counts here: step 2 asks for one (review C1-05).
-          explain: same ? `They have the same number of ${what}.` : `The ${more} has more ${what}.`,
+          explain: sc(same ? `They have the same number of ${what}.` : `The ${more} has more ${what}.`),
         },
         answer,
         [SHAPE_LABELS[kindA], SHAPE_LABELS[kindB], "The same"].filter((c) => c !== answer)
       ),
       step2,
     ],
-    wrapUp: same ? `They both have ${a} ${what}.` : `The ${more} has more ${what}.`,
+    wrapUp: sc(same ? `They both have ${a} ${what}.` : `The ${more} has more ${what}.`),
   };
 }
 

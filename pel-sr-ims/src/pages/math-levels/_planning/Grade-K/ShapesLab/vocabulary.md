@@ -93,3 +93,17 @@ Home: "Squares, circles, and cubes!" / "Name shapes. Flat or solid? Count sides.
 2. **"Box"** is an orange box in the Unit 1 scenes, next to MK2/MG2's ten-frame "boxes". Picture-supported, low risk.
 3. **"Flat (2D)" / "Solid (3D)"** stay on buttons and prompts (user decision); the voice reads "Flat 2D". "2D/3D" is not taught as a word beyond the labels.
 4. **"Diamond"** is used only as a name some people give a turned square (Explore line), and as a wrong choice.
+
+## Explore moving pictures (2026-12-02, Mr. Lee's approved mockup)
+
+| Phrase (spoken) | Where | Notes |
+|---|---|---|
+| "Triangles." "Turn one. Slide it in." "Turn the other one. Slide it in." "The triangles join." "Count the outside sides: 1 … 4" "2 triangles make a rectangle." | U4 Watch, left | not Q2's square; the outside count is how Q2's help tells the new shape (anim C1-11); *join* is the unit's one word (E1-08) |
+| "Small squares." "Count the small squares: 1 … 4" "The small squares join." "4 small squares make a big square." | U4 Watch, right | the count is found, not said first (C1-10, E1-06); not Q3's 3 |
+| "Count the sides." "1." "2." … "6 sides." "Count the corners." "1." … "6 corners." | U3 Watch, left (hexagon) | the first count step says only "1." (E1-09); not Q1's square / Q2's triangle |
+| "Watch the dot go around." "Is there a corner?" "The circle is round all the way." | U3 Watch, right (circle) | the dot glides, no stops (C1-07); names the circle, not "it" (E1-10); never says how many corners (Q3) |
+| "A rectangle." "Turn it." "Still a rectangle." "Make it big." "Make it small." | U1 Watch, left | tilted 45° (C1-04); not Q1's square or its twin's triangle |
+| "The ball is above / below / beside the box." "The ball is in front of the box. The ball hides part of the box." "The ball is behind the box. The box hides part of the ball." "Where is the ball now? You say it." | U1 Watch, right | the last line names no position (E1-12, E1-13) |
+| "A cube. It is solid." "Look at the front." "Lift it off." "The front is a square." "The square is flat, like a drawing." | U2 Watch, left | *front*, not *face* (Mr. Lee 2026-12-02, E1-01); says *solid* and *flat* (E1-03) |
+| "A can. It is solid." "Press it on the paper." "Lift it up." "A circle!" "The circle is flat, like a drawing." | U2 Watch, right | the mark is shown face-on, a true circle (C1-01) |
+| *slide (in)*, *turn*, *lift (off / up)*, *press*, *paper*, *dot*, *join*, *outside* | U1–U4 Watch | words the moving pictures use; each said with its motion (E1-14) |

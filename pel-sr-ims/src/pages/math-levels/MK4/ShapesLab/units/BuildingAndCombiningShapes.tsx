@@ -13,6 +13,18 @@ import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { CheckSequence, PickCheck, TypeCheck, type CheckMode } from "../../../shared/components/KCheck";
 import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
 import { countUp, helping, showing, shownStep } from "./labParts";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
+import { ComposePlayer } from "../diagrams/MovingPictures";
+import { wordTones, type WordTone } from "../../../shared/components/colorWords";
+
+/**
+ * Parts in their picture colors (Mr. Lee 2026-12-02: color the parts; anim
+ * review C1-13): the pieces and sticks in the picture's tone, sides orange,
+ * corners violet. Shape names plain. Never in the Test.
+ */
+const partTones = (tone: WordTone) => (t: string) =>
+  wordTones(t, { sticks: tone, stick: tone, triangles: tone, squares: tone, pieces: tone, piece: tone, sides: "b", side: "b", corners: "c", corner: "c" });
+const cfu = partTones("a");
 
 // Unit 4 is real building (review C1-29, user decision 2026-11-25): only the
 // clay balls are shown and the student joins them with sticks, then checks
@@ -38,7 +50,12 @@ const CUBE_BALL_R = 9;
 
 const LOOK = {
   sticks: { target: "u4-sticks", label: "Explore: build with sticks", say: "Look here. Each stick is one side." },
-  compose: { target: "u4-compose", label: "Explore: make a big shape", say: "Look here. Put the pieces together." },
+  compose: { target: "u4-compose", label: "Explore: make a big shape", say: "Look here. Join the pieces." },
+  // The moving pieces (Mr. Lee 2026-12-02, approved mockup): Q2 opens 2 triangles → a
+  // rectangle (never Q2's square; its last line names no Q2 choice), Q3 opens 4 squares →
+  // a square, counted 1 … 4 (never Q3's 3).
+  watchTri: { target: "u4-watch-tri", label: "Explore: watch the triangles join", say: "Look here. Watch the pieces join." },
+  watchSq: { target: "u4-watch-sq", label: "Explore: count the small squares", say: "Look here. Count each small square." },
   cube: { target: "u4-cube", label: "Explore: build a cube", say: "Look here. Count the clay balls." },
   meet: { target: "u4-cube", label: "Explore: build a cube", say: "Look here. Sticks meet at each ball." },
   strip: { target: "u4-strip", label: "Explore: fill the strip", say: "Look here. Fill it more than one way." },
@@ -88,13 +105,13 @@ function BuildingCheckForUnderstanding({ onComplete }: { onComplete?: () => void
         (done) => (
           <TypeCheck
             n={1}
-            prompt="How many sticks make a triangle?"
+            prompt={cfu("How many sticks make a triangle?")}
             answer={3}
             tone="a"
             picture={(m) => box(<BuiltShape kind="triangle" countAlong={m === "show" || m === "done"} />)}
-            nudge="Each stick is one side. Count the sides."
-            showText="Watch and listen: one stick for each side. 1, 2, 3."
-            praise="Yes! 3 sticks, one for each side."
+            nudge={cfu("Each stick is one side. Count the sides.")}
+            showText={cfu("Watch and listen: one stick for each side. 1, 2, 3.")}
+            praise={cfu("Yes! 3 sticks, one for each side.")}
             look={LOOK.sticks}
             onComplete={done}
           />
@@ -102,7 +119,7 @@ function BuildingCheckForUnderstanding({ onComplete }: { onComplete?: () => void
         (done) => (
           <PickCheck
             n={2}
-            prompt="Two triangles join. Square, triangle, or circle?"
+            prompt={cfu("Two triangles join. Square, triangle, or circle?")}
             picture={box(<ComposePicture recipe={toSquare} filled={2} tone="a" />)}
             showPicture={box(<ShapeCountable kind="square" tone="a" countAlong="sides" />)}
             showText="Look at the outside: 1, 2, 3, 4. It is a square."
@@ -112,23 +129,23 @@ function BuildingCheckForUnderstanding({ onComplete }: { onComplete?: () => void
               { id: "circle", label: "Circle" },
             ]}
             answer="square"
-            why={{ triangle: "Count the outside sides. Look again.", circle: "A circle is round. This is not." }}
-            praise="Yes! Two triangles make a square."
-            look={LOOK.compose}
+            why={{ triangle: cfu("Count the outside sides. Look again."), circle: "A circle is round. This is not." }}
+            praise={cfu("Yes! Two triangles make a square.")}
+            look={LOOK.watchTri}
             onComplete={done}
           />
         ),
         (done) => (
           <TypeCheck
             n={3}
-            prompt="How many squares make this rectangle?"
+            prompt={cfu("How many squares make this rectangle?")}
             answer={3}
             tone="a"
             picture={(m) => box(<ComposePicture recipe={three} filled={3} tone="a" numbered={m === "show" || m === "done"} />)}
-            nudge="Count each small square inside."
+            nudge={cfu("Count each small square inside.")}
             showText="Watch and listen: 1, 2, 3."
-            praise="Yes! 3 squares make the rectangle."
-            look={LOOK.compose}
+            praise={cfu("Yes! 3 squares make the rectangle.")}
+            look={LOOK.watchSq}
             onComplete={done}
           />
         ),
@@ -149,14 +166,14 @@ function BuildingCheckForUnderstanding({ onComplete }: { onComplete?: () => void
         (done) => (
           <TypeCheck
             n={5}
-            prompt="How many sticks meet at this ball?"
+            prompt={cfu("How many sticks meet at this ball?")}
             answer={3}
             tone="a"
             picture={(m) => box(<CubeFramePreview presentEdges={allEdges} tone="a" ringBall={0} litBall={m === "show" || m === "done" ? 0 : undefined} />)}
-            nudge="Count the sticks that touch this ball."
-            why={{ 2: "One more goes to the back. Look again.", 4: "Count only the sticks at this ball." }}
+            nudge={cfu("Count the sticks that touch this ball.")}
+            why={{ 2: "One more goes to the back. Look again.", 4: cfu("Count only the sticks at this ball.") }}
             showText="One goes across, one goes down, one goes back. 1, 2, 3."
-            praise="Yes! 3 sticks meet there. It is a corner."
+            praise={cfu("Yes! 3 sticks meet there. It is a corner.")}
             look={LOOK.meet}
             onComplete={done}
           />
@@ -249,6 +266,37 @@ function StripFiller({ length, onFull, said, onEdit }: { length: number; onFull:
   );
 }
 
+/**
+ * The moving pieces (Mr. Lee 2026-12-02, approved mockup; side by side): pieces
+ * slide and turn into a big shape. Left: 2 triangles make a rectangle (not Q2's
+ * square). Right: 4 squares make a square, counted (not Q3's 3).
+ */
+function WatchCompose() {
+  return (
+    <ExploreCarousel
+      label="Watch"
+      layout="pair"
+      examples={[
+        {
+          id: "tri",
+          label: "2 triangles",
+          spot: LOOK.watchTri.target,
+          say: "Two triangles join. They make a big shape.",
+          render: (p) => <ComposePlayer recipe={recipeById("trianglesToRectangle")} {...p} />,
+        },
+        {
+          id: "sq",
+          label: "4 squares",
+          spot: LOOK.watchSq.target,
+          lookFrom: 1,
+          say: "Four small squares join. Count each one.",
+          render: (p) => <ComposePlayer recipe={recipeById("squares4ToSquare")} {...p} />,
+        },
+      ]}
+    />
+  );
+}
+
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
@@ -273,9 +321,13 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      <WatchCompose />
+      <ReadAloud as="p" style={{ margin: 0, fontWeight: 700 }}>
+        Now you try.
+      </ReadAloud>
       <div {...lookHereSpot("u4-sticks")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <ReadAloud as="p" className="muted small">
-          <span data-look-here-key>Tap two clay balls. A stick joins them.</span> Each stick is one side.
+          <span data-look-here-key>{cfu("Tap two clay balls. A stick joins them.")}</span> {cfu("Each stick is one side.")}
         </ReadAloud>
         <div className="control-row" data-readaloud-part>
           <Segmented
@@ -312,7 +364,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 
       <div {...lookHereSpot("u4-cube")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <ReadAloud as="p" className="muted small">
-          <span data-look-here-key>Build a cube. Join the clay balls.</span> Each clay ball is a corner.
+          <span data-look-here-key>Build a cube. Join the clay balls.</span> {cfu("Each clay ball is a corner.")}
         </ReadAloud>
         {/* A cube to copy beside the builder, as the flat builder shows its shape (review C2-05). */}
         <div className="control-row" style={{ alignItems: "flex-start" }}>
@@ -327,7 +379,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 
       <div {...lookHereSpot("u4-compose")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <ReadAloud as="p" className="muted small">
-          <span data-look-here-key>Put shapes together. Make a big shape.</span>
+          <span data-look-here-key>Join shapes. Make a big shape.</span>
         </ReadAloud>
         <div className="control-row" data-readaloud-part>
           <Segmented
@@ -397,7 +449,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 
       <div {...lookHereSpot("u4-gap")} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <ReadAloud as="p" className="muted small">
-          <span data-look-here-key>The pieces must touch. With a gap, it is not one shape.</span>
+          <span data-look-here-key>{cfu("The pieces must touch. With a gap, it is not one shape.")}</span>
         </ReadAloud>
         <div className="control-row" data-readaloud-part style={{ alignItems: "flex-end" }}>
           <div style={{ width: 150 }}>
@@ -449,10 +501,10 @@ function closedPick(kind: BuildableKind, tone: Tone): Step {
   const spoken: [string, ReactNode][] = opts.map((o, i) => [`the ${ORDINAL[i]} picture`, o[1]]);
   return pictureChoice(
     {
-      prompt: gapAsk ? `Which ${label} has no gap? Tap it.` : `Which ${label} has no extra stick? Tap it.`,
-      hint: gapAsk ? "Look for a missing stick." : "Look for an extra stick.",
-      showMe: gapAsk ? "Two have a missing stick. This one is closed." : "Two have an extra stick. This one has none.",
-      explain: gapAsk ? "This one has no gap." : "This one has no extra stick.",
+      prompt: partTones(tone)(gapAsk ? `Which ${label} has no gap? Tap it.` : `Which ${label} has no extra stick? Tap it.`),
+      hint: partTones(tone)(gapAsk ? "Look for a missing stick." : "Look for an extra stick."),
+      showMe: partTones(tone)(gapAsk ? "Two have a missing stick. This one is closed." : "Two have an extra stick. This one has none."),
+      explain: partTones(tone)(gapAsk ? "This one has no gap." : "This one has no extra stick."),
     },
     spoken,
     right
@@ -469,7 +521,7 @@ function cubePick(tone: Tone): Step {
     [false, <CubeFramePreview key="m2" presentEdges={all.filter((e) => e !== m2)} tone={tone} />],
   ]);
   return pictureChoice(
-    { prompt: "Which cube has every stick? Tap it.", hint: "Look for a missing stick.", showMe: "Two are missing a stick. This one has every stick.", explain: "This one has every stick." },
+    { prompt: partTones(tone)("Which cube has every stick? Tap it."), hint: partTones(tone)("Look for a missing stick."), showMe: partTones(tone)("Two are missing a stick. This one has every stick."), explain: partTones(tone)("This one has every stick.") },
     pics.map((p, i) => [`the ${ORDINAL[i]} cube`, <div key={i} style={{ width: 110 }}>{p[1]}</div>]),
     pics.findIndex((p) => p[0])
   );
@@ -477,7 +529,10 @@ function cubePick(tone: Tone): Step {
 
 function buildingAndCombiningProblem(targetBucket?: string): Problem {
   const bucket = (targetBucket as Bucket | undefined) ?? pick(BUCKETS);
-  const tone: Tone = pick(["a", "b", "c"] as const);
+  // Sticks are always blue so a counted stick (orange = a side) shows; pieces may be blue or
+  // orange. Never violet: violet means corners in MK4 (anim review C2-01 / E2-18).
+  const tone: Tone = bucket === "build2D" || bucket === "build3D" ? "a" : pick(["a", "b"] as const);
+  const pt = partTones(tone);
 
   if (bucket === "build2D") {
     const kind = pick(BUILDABLE_KINDS);
@@ -508,10 +563,10 @@ function buildingAndCombiningProblem(targetBucket?: string): Problem {
           (onDone, onWrong, onEdit) => <JoinBuilder balls={balls} needed={needed} onDone={onDone} onWrong={onWrong} onEdit={onEdit} tone={tone} doneText="You built it!" />,
           "Built"
         ),
-        { kind: "number", prompt: "How many sticks did you use?", hint: "Count each stick once.", showMe: countAlongText(n, "sticks"), showMeHoldMs: countAlongMs(n), explain: `You used ${n} sticks.`, answer: n },
+        { kind: "number", prompt: pt("How many sticks did you use?"), hint: pt("Count each stick once."), showMe: countAlongText(n, "sticks"), showMeHoldMs: countAlongMs(n), explain: pt(`You used ${n} sticks.`), answer: n },
         closedPick(kind, tone),
       ],
-      wrapUp: `You built a ${label} with ${n} sticks.`,
+      wrapUp: pt(`You built a ${label} with ${n} sticks.`),
     };
   }
 
@@ -549,11 +604,11 @@ function buildingAndCombiningProblem(targetBucket?: string): Problem {
         ),
         {
           kind: "number",
-          prompt: askBalls ? "How many clay balls does it have?" : "How many sticks did you use?",
-          hint: askBalls ? "Count each clay ball once. Some are in the back." : "Count each stick once.",
+          prompt: pt(askBalls ? "How many clay balls does it have?" : "How many sticks did you use?"),
+          hint: pt(askBalls ? "Count each clay ball once. Some are in the back." : "Count each stick once."),
           showMe: countAlongText(n, askBalls ? "clay balls" : "sticks"),
           showMeHoldMs: countAlongMs(n),
-          explain: askBalls ? `It has ${n} clay balls.` : `You used ${n} sticks.`,
+          explain: pt(askBalls ? `It has ${n} clay balls.` : `You used ${n} sticks.`),
           answer: n,
         },
         cubePick(tone),
@@ -581,7 +636,7 @@ function buildingAndCombiningProblem(targetBucket?: string): Problem {
       steps: [
         customStep(
           {
-            prompt: `Put the ${recipe.pieceWord} in.`,
+            prompt: pt(`Put the ${recipe.pieceWord} in.`),
             hint: "Tap a piece. Then tap a spot.",
             showMe: "Each piece fits one spot. Turn it to fit.",
             showMeHoldMs: 1500,
@@ -604,16 +659,16 @@ function buildingAndCombiningProblem(targetBucket?: string): Problem {
         ),
         {
           kind: "number",
-          prompt: `How many ${recipe.pieceWord} make this ${result}?`,
-          hint: "Count each piece once.",
+          prompt: pt(`How many ${recipe.pieceWord} make this ${result}?`),
+          hint: pt("Count each piece once."),
           showMe: countAlongText(pieces, recipe.pieceWord),
           showMeHoldMs: countAlongMs(pieces),
-          explain: `${pieces} ${recipe.pieceWord} make it.`,
+          explain: pt(`${pieces} ${recipe.pieceWord} make it.`),
           answer: pieces,
         },
         choice({ prompt: "Do these make one shape?", hint: "Look where they meet.", showMe: gap ? "Look: there is a gap. Not one shape." : "Look: they touch. It is one shape.", explain: gap ? "No. There is a gap." : "Yes. They touch." }, gap ? "No" : "Yes", [gap ? "Yes" : "No"]),
       ],
-      wrapUp: `The ${recipe.pieceWord} make a ${result}.`,
+      wrapUp: pt(`The ${recipe.pieceWord} make a ${result}.`),
     };
   }
 
@@ -726,7 +781,7 @@ function Preview() {
 export const buildingAndCombiningShapes: Unit = {
   id: "buildingAndCombiningShapes",
   title: "Build Shapes",
-  goal: "Build shapes with sticks. Put shapes together.",
+  goal: "Build shapes with sticks. Join shapes.",
   standard: "K.G.5, K.G.6",
   keyIdea: (
     <>

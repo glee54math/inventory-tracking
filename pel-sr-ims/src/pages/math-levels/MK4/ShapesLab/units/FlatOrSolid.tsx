@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { reducedMotion } from "../../../shared/anim/timing";
 import { ShapeGlyph, SHAPE_KINDS, SHAPE_LABELS, type ShapeKind } from "../diagrams/Shape2D";
 import { SolidGlyph, SOLID_KINDS, SOLID_LABELS, SOLID_CLUE, type SolidKind } from "../diagrams/Solid3D";
 import { CanEndTraced, SolidThingPicture, SOLID_THINGS, SOLID_THING_SHAPE, SOLID_THING_NAME, type SolidThing } from "../diagrams/RealObjects";
@@ -11,6 +12,8 @@ import { flatOrSolidTest } from "./FlatOrSolidTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
 import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
+import { FacePlayer, StampPlayer } from "../diagrams/MovingPictures";
 import { helping, showing, shownStep } from "./labParts";
 
 // Unit 2 teaches the idea, not a drawing cue (review C1-23): a flat shape is
@@ -234,14 +237,91 @@ function FlatOrSolidCheckForUnderstanding({ onComplete }: { onComplete?: () => v
 
 const EXPLORE_ROW: RowItem[] = [{ solid: "cone" }, { flat: "triangle", alt: true }, { solid: "cube", alt: true }, { solid: "sphere" }, { solid: "cylinder" }];
 
+/**
+ * The moving pictures (Mr. Lee 2026-12-02, approved mockup; side by side): a
+ * cube's front lifts off as a flat square; a can presses on paper and its mark
+ * is a flat circle. No CFU "Look here" opens them: the cube / square and the
+ * circle are CFU items (Q1's twin, Q4), so the pointers stay on the triangle /
+ * cone spot (Mr. Lee 2026-12-02: keep + fix, no Look here on them). One blue
+ * and plain words, like the rest of Unit 2 (C1-08; anim review C1-02, C1-13).
+ */
+function WatchFlat() {
+  return (
+    <ExploreCarousel
+      label="Watch"
+      layout="pair"
+      examples={[
+        {
+          id: "face",
+          label: "The front",
+          say: "A cube is solid. Its front is flat, like a drawing.",
+          render: (p) => <FacePlayer {...p} />,
+        },
+        {
+          id: "stamp",
+          label: "A stamp",
+          say: "Press a can on paper. Lift it. See the flat shape?",
+          render: (p) => <StampPlayer {...p} />,
+        },
+      ]}
+    />
+  );
+}
+
+/**
+ * Linked picks (Mr. Lee 2026-12-03): each flat shape brings its look-alike solid
+ * (square / rectangle → cube, circle → sphere, triangle → cone); a hexagon keeps
+ * the solid already picked. Picking a solid brings its flat shape back (a
+ * cylinder's ends are circles).
+ */
+const FLAT_TO_SOLID: Partial<Record<ShapeKind, SolidKind>> = { square: "cube", rectangle: "cube", circle: "sphere", triangle: "cone" };
+const SOLID_TO_FLAT: Record<SolidKind, ShapeKind> = { cube: "square", sphere: "circle", cone: "triangle", cylinder: "circle" };
+/** The idle cycle: one linked pair about every 3.5 s until the student taps (then it waits 15 s). */
+const IDLE_PAIRS: [ShapeKind, SolidKind][] = [
+  ["triangle", "cone"],
+  ["square", "cube"],
+  ["circle", "sphere"],
+  ["rectangle", "cube"],
+  ["hexagon", "cube"],
+  ["circle", "cylinder"],
+];
+const IDLE_STEP_MS = 3500;
+const IDLE_AFTER_TAP_MS = 15000;
+
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
   const [flatKind, setFlatKind] = useState<ShapeKind>("triangle");
   const [solidKind, setSolidKind] = useState<SolidKind>("cone");
+  const lastTap = useRef(0);
+  const idleIdx = useRef(0);
+  useEffect(() => {
+    if (reducedMotion()) return;
+    const t = window.setInterval(() => {
+      if (Date.now() - lastTap.current < IDLE_AFTER_TAP_MS) return;
+      idleIdx.current = (idleIdx.current + 1) % IDLE_PAIRS.length;
+      const [f, s] = IDLE_PAIRS[idleIdx.current];
+      setFlatKind(f);
+      setSolidKind(s);
+    }, IDLE_STEP_MS);
+    return () => window.clearInterval(t);
+  }, []);
+  const pickFlat = (k: ShapeKind) => {
+    lastTap.current = Date.now();
+    setFlatKind(k);
+    const s = FLAT_TO_SOLID[k];
+    if (s) setSolidKind(s);
+  };
+  const pickSolid = (k: SolidKind) => {
+    lastTap.current = Date.now();
+    setSolidKind(k);
+    setFlatKind(SOLID_TO_FLAT[k]);
+  };
   useLookHereRequest((id) => {
     // Never a CFU answer: not the circle/sphere or square/cube pairs, not the cylinder.
     if (id === "u2-pair" || id === "u2-solid") {
+      lastTap.current = Date.now();
+      idleIdx.current = 0;
       setFlatKind("triangle");
       setSolidKind("cone");
     }
@@ -249,12 +329,16 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      <WatchFlat />
+      <ReadAloud as="p" style={{ margin: 0, fontWeight: 700 }}>
+        Now you try.
+      </ReadAloud>
       <ReadAloud as="p" className="muted small">
         Pick a flat shape. Pick a solid shape.
       </ReadAloud>
       <div className="control-row" data-readaloud-part>
-        <Segmented label="Flat (2D) shape" value={flatKind} onChange={setFlatKind} options={SHAPE_KINDS.map((k) => ({ id: k, label: SHAPE_LABELS[k] }))} />
-        <Segmented label="Solid (3D) shape" value={solidKind} onChange={setSolidKind} options={SOLID_KINDS.map((k) => ({ id: k, label: SOLID_LABELS[k] }))} />
+        <Segmented label="Flat (2D) shape" value={flatKind} onChange={pickFlat} options={SHAPE_KINDS.map((k) => ({ id: k, label: SHAPE_LABELS[k] }))} />
+        <Segmented label="Solid (3D) shape" value={solidKind} onChange={pickSolid} options={SOLID_KINDS.map((k) => ({ id: k, label: SOLID_LABELS[k] }))} />
         {!introActive && (
           <button
             type="button"
@@ -269,7 +353,8 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
       <div {...lookHereSpot("u2-pair")} className="control-row" data-readaloud-part style={{ alignItems: "flex-start" }}>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
           <OnPaper>
-            <ShapeGlyph kind={flatKind} tone="a" label="a flat shape" />
+            {/* orange like the flat shape lifted off in the moving pictures (Mr. Lee 2026-12-03) */}
+            <ShapeGlyph kind={flatKind} tone="b" label="a flat shape" />
           </OnPaper>
           <ReadAloud as="p" className="feedback good" style={{ textAlign: "center", margin: 0 }}>
             {SHAPE_LABELS[flatKind]}. Flat (2D).

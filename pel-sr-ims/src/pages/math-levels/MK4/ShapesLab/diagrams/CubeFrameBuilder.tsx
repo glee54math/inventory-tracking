@@ -86,7 +86,7 @@ export function CubeFramePreview({
         const [x1, y1] = CUBE_VERTICES[a];
         const [x2, y2] = CUBE_VERTICES[b];
         const lit = litBall !== undefined && (a === litBall || b === litBall);
-        return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={k < sticksShown || lit ? palette.c : color} strokeWidth={lit ? 10 : 7} strokeLinecap="round" />;
+        return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={k < sticksShown || lit ? palette.b : color} strokeWidth={lit ? 10 : 7} strokeLinecap="round" />;
       })}
       {ringBall !== undefined && <circle cx={CUBE_VERTICES[ringBall][0]} cy={CUBE_VERTICES[ringBall][1]} r={17} fill="none" stroke={palette.c} strokeWidth={4} />}
       {CUBE_VERTICES.map((p, i) => (

@@ -88,7 +88,7 @@ export function JoinBoard({
       ))}
       {sticks.map(([a, b], k) => (
         <g key={key([a, b])} style={onStick ? { cursor: "pointer" } : undefined} onClick={onStick ? () => onStick(k) : undefined}>
-          <line x1={balls[a][0]} y1={balls[a][1]} x2={balls[b][0]} y2={balls[b][1]} stroke={k < shown ? palette.c : color} strokeWidth={8} strokeLinecap="round" />
+          <line x1={balls[a][0]} y1={balls[a][1]} x2={balls[b][0]} y2={balls[b][1]} stroke={k < shown ? palette.b : color} strokeWidth={8} strokeLinecap="round" />
           {onStick && <line x1={balls[a][0]} y1={balls[a][1]} x2={balls[b][0]} y2={balls[b][1]} stroke="transparent" strokeWidth={20} />}
         </g>
       ))}
@@ -136,6 +136,7 @@ export function JoinBuilder({
   doneText = "You built it!",
   guide = false,
   maxWidth,
+  judge,
 }: {
   balls: [number, number][];
   needed: Stick[];
@@ -152,6 +153,10 @@ export function JoinBuilder({
   doneText?: string;
   /** Help: show the needed sticks as faint dashes. */
   guide?: boolean;
+  /** Optional (MG4, anim review round 3 C3-53; MK4 doesn't pass it): judge the
+   *  sticks first. "ok" = right, a string = the wrong reason, null = the usual
+   *  check against `needed`. */
+  judge?: (sticks: Stick[]) => "ok" | string | null;
 }) {
   const [sticks, setSticks] = useState<Stick[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
@@ -175,7 +180,15 @@ export function JoinBuilder({
     setSticks((all) => all.filter((_, j) => j !== k));
   };
   const check = () => {
-    const r = checkBuild(needed, sticks);
+    const j = sticks.length > 0 ? judge?.(sticks) : null;
+    if (typeof j === "string" && j !== "ok") {
+      if (onWrong) {
+        setSaid(null);
+        onWrong(j);
+      } else setSaid({ text: j, good: false, n: (said?.n ?? 0) + 1 });
+      return;
+    }
+    const r = j === "ok" ? "ok" : checkBuild(needed, sticks);
     if (r === "ok") {
       setDone(true);
       setSaid({ text: doneText, good: true, n: (said?.n ?? 0) + 1 });
