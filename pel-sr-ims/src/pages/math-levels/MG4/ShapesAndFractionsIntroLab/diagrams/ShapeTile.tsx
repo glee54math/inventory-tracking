@@ -23,22 +23,8 @@ export const SHAPE_NAMES: Record<ShapeKind, string> = {
   quarterCircle: "quarter-circle",
 };
 
-/**
- * What ACTUALLY makes each shape that shape — number/kind of sides only,
- * never anything about how big it is, what color it is, or which way it's
- * turned. Unit 1's Explore readout, CFU wording, Practice prompts/
- * explanations, and the Test bank all pull from this one table so the
- * "defining attribute" wording is identical everywhere a student sees it.
- */
-export const DEFINING_ATTRIBUTE: Record<ShapeKind, string> = {
-  triangle: "3 straight sides",
-  square: "4 straight sides that are all the same length, with 4 square corners",
-  rectangle: "4 straight sides with 4 square corners (2 long sides and 2 short sides)",
-  trapezoid: "4 straight sides, with one pair of sides running the same direction (parallel)",
-  circle: "one round, curved edge — no straight sides and no corners",
-  halfCircle: "one curved edge and one straight edge",
-  quarterCircle: "one curved edge and two straight edges that meet in a square corner",
-};
+// DEFINING_ATTRIBUTE removed (anim review round 2, E2-47): unused in MG4 and its wording
+// (square corners, parallel, dash asides) is not grade-1 English.
 
 /**
  * A small, deliberately plain-named palette ("red", "blue", "green", ...)
@@ -48,6 +34,8 @@ export const DEFINING_ATTRIBUTE: Record<ShapeKind, string> = {
  * and would be the wrong colors to reach for here.
  */
 export const SHAPE_COLORS = ["#d64545", "#3157D5", "#4c8c2b", "#8a4fd8", "#e39a1e"] as const;
+/** The lab's red (a real red, so "red" in a sentence matches the picture; anim review C1-14 / E1-32). */
+export const RED = SHAPE_COLORS[0];
 export const SHAPE_COLOR_NAMES = ["red", "blue", "green", "purple", "orange"] as const;
 
 /** Raw outline for one shape kind, centered on the origin at the given half-size `s`,
@@ -71,6 +59,33 @@ function outline(kind: ShapeKind, s: number): { points?: string; path?: string }
       // Square corner at the origin, straight edges along +x and -y.
       return { path: `M 0 0 L ${s} 0 A ${s} ${s} 0 0 1 0 ${-s} Z` };
   }
+}
+
+/**
+ * How far a shape can reach from its center, as a multiple of its half-size,
+ * at ANY turn (anim review C1-05, 2026-12-02: shapes were cut off by their
+ * boxes). Square √2, rectangle √(1.4² + 0.7²), trapezoid √(0.95² + 0.6²),
+ * triangle √(0.87² + 0.55²).
+ */
+export const TILE_EXTENT: Record<ShapeKind, number> = {
+  triangle: 1.03,
+  square: Math.SQRT2,
+  rectangle: 1.566,
+  trapezoid: 1.124,
+  circle: 1,
+  halfCircle: 1,
+  quarterCircle: 1,
+};
+
+/**
+ * The biggest half-size that keeps a shape inside a box of half-width `half`
+ * at any turn (stroke and a 3 px margin included). `frac` (0–1) picks a
+ * smaller size: 1 is the biggest, 0.6 is 60% of it. Every Unit 1 picture
+ * sizes its shapes with this, so nothing is ever clipped.
+ */
+export function fitSize(kind: ShapeKind, half: number, frac = 1): number {
+  const max = (half - 4.5) / TILE_EXTENT[kind];
+  return Math.max(6, Math.floor(max * Math.min(1, Math.max(0.3, frac))));
 }
 
 export interface ShapeTileProps {

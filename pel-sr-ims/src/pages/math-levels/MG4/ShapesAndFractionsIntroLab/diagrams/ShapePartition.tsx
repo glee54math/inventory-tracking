@@ -44,6 +44,11 @@ interface Piece {
   points?: string;
   path?: string;
   fill: string;
+  /** Where a number goes (help pictures); a wedge sets it, polygons use their center. */
+  lx?: number;
+  ly?: number;
+  /** Share of the whole (for ringing the biggest part). */
+  area?: number;
 }
 
 const toRad = (deg: number) => (deg * Math.PI) / 180;
@@ -66,8 +71,9 @@ function circleWedges(cx: number, cy: number, r: number, fractions: number[], st
     const p1 = pt(angle + sweepDeg);
     const largeArc = sweepDeg > 180 ? 1 : 0;
     const path = `M ${cx} ${cy} L ${p0.x} ${p0.y} A ${r} ${r} 0 ${largeArc} 1 ${p1.x} ${p1.y} Z`;
+    const mid = angle + sweepDeg / 2;
     angle += sweepDeg;
-    return { path, fill: PIECE_FILLS[i % PIECE_FILLS.length] };
+    return { path, fill: PIECE_FILLS[i % PIECE_FILLS.length], lx: cx + r * 0.55 * Math.cos(toRad(mid)), ly: cy + r * 0.55 * Math.sin(toRad(mid)), area: frac };
   });
 }
 
@@ -148,9 +154,29 @@ export interface ShapePartitionProps {
   width?: number;
   height?: number;
   label?: string;
+  /** Help pictures (Practice, after a miss / Show me; 2026-12-02): number each part. */
+  numbered?: boolean;
+  /** Help pictures: ring the biggest part (shows the parts are not the same size). */
+  ringBig?: boolean;
+  /** Help pictures: ring this part (e.g. one half, one fourth). */
+  highlight?: number;
+  /** Help pictures: ring several parts (e.g. the 2 fourths that cover a half; anim review round 3, C2-46). */
+  highlights?: number[];
 }
 
-export function ShapePartition({ shape, pattern, cutStyle = "plus", orientation, unequalFractions, width = 130, height = 130, label }: ShapePartitionProps) {
+/** Polygon area (shoelace) and center, for help labels. */
+function polyInfo(points: string): { cx: number; cy: number; area: number } {
+  const p = points.split(" ").map((q) => q.split(",").map(Number));
+  let a = 0;
+  for (let k = 0; k < p.length; k++) {
+    const [x1, y1] = p[k];
+    const [x2, y2] = p[(k + 1) % p.length];
+    a += x1 * y2 - x2 * y1;
+  }
+  return { cx: p.reduce((t, q) => t + q[0], 0) / p.length, cy: p.reduce((t, q) => t + q[1], 0) / p.length, area: Math.abs(a) / 2 };
+}
+
+export function ShapePartition({ shape, pattern, cutStyle = "plus", orientation, unequalFractions, width = 130, height = 130, label, numbered = false, ringBig = false, highlight, highlights }: ShapePartitionProps) {
   const meta = PARTITION_META[pattern];
   const pad = 8;
   let pieces: Piece[];
@@ -176,15 +202,21 @@ export function ShapePartition({ shape, pattern, cutStyle = "plus", orientation,
     pieces = squarePieces(x, y, size, pattern, cutStyle, pattern === "halves-unequal" ? (vhOrientation === "diag" ? "v" : vhOrientation) : vhOrientation, unequal);
   }
 
+  const info = pieces.map((p) => (p.points ? polyInfo(p.points) : { cx: p.lx ?? 0, cy: p.ly ?? 0, area: p.area ?? 0 }));
+  const biggest = info.reduce((best, q, k) => (q.area > info[best].area ? k : best), 0);
+  const ringed = (i: number) => (ringBig && i === biggest) || highlight === i || !!highlights?.includes(i);
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} width={width} style={{ maxWidth: "100%" }} role="img" aria-label={label ?? `A ${shape} cut into ${meta.pieceCount} ${meta.equal ? "equal" : "unequal"} pieces`}>
-      {pieces.map((p, i) =>
-        p.points ? (
-          <polygon key={i} points={p.points} style={{ fill: p.fill, stroke: palette.ink, strokeWidth: 2 }} />
-        ) : (
-          <path key={i} d={p.path} style={{ fill: p.fill, stroke: palette.ink, strokeWidth: 2 }} />
-        )
-      )}
+    <svg viewBox={`0 0 ${width} ${height}`} width={width} style={{ maxWidth: "100%" }} role="img" aria-label={label ?? `A ${shape} cut into parts`}>
+      {pieces.map((p, i) => {
+        const style = { fill: p.fill, stroke: ringed(i) ? palette.c : palette.ink, strokeWidth: ringed(i) ? 5 : 2 };
+        return p.points ? <polygon key={i} points={p.points} style={style} /> : <path key={i} d={p.path} style={style} />;
+      })}
+      {numbered &&
+        info.map((q, i) => (
+          <text key={`n${i}`} x={q.cx} y={q.cy + 6} textAnchor="middle" fontSize={17} fontWeight={800} style={{ fill: palette.ink }}>
+            {i + 1}
+          </text>
+        ))}
     </svg>
   );
 }

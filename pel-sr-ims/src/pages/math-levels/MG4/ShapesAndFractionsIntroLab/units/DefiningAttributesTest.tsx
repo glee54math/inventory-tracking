@@ -1,242 +1,300 @@
-import { ShapeCanvas, ShapeTile, DEFINING_ATTRIBUTE, SHAPE_NAMES, SHAPE_COLORS, SHAPE_COLOR_NAMES, type ShapeKind } from "../diagrams/ShapeTile";
+import { ShapeCanvas, ShapeTile, SHAPE_NAMES, SHAPE_COLORS, SHAPE_COLOR_NAMES, fitSize, type ShapeKind } from "../diagrams/ShapeTile";
+import { palette } from "../../../shared/lib/palette";
 import { randInt, pick, shuffle } from "../../../shared/lib/math";
 import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 
-// ---------- end-of-unit test: Defining Attributes of Shapes ----------
-// 10 single-question generators across the 4 Practice buckets (defining,
-// nondefining-trap, sort, build) plus 2 pure true/false generalization
-// checks — self-contained (not importing from DefiningAttributes.tsx),
-// same independence convention as every other *Test.tsx in this app.
-// Individual generators are exported so ModuleTest.tsx can draw a
-// cumulative sample from this unit's own question shapes.
+// ---------- end-of-unit test: What Makes a Shape (grade-1 English, 2026-12-02) ----------
+// 10 single-question generators across the 4 Practice buckets. Self-contained
+// (not importing from DefiningAttributes.tsx), same independence convention as
+// every other *Test.tsx in this app. Exported so ModuleTest.tsx can reuse them.
+// Round 1 (anim review): every shape fits its box at any turn (C1-05); a
+// square is never "not a rectangle" (C1-06); "closed" is tested (C1-09); no NOT
+// questions or rule questions without a picture (C1-01, E1-11, E1-13); no
+// prompt names its own answer (C1-10, E1-08); answers vary.
 
 const CATEGORIES: ShapeKind[] = ["triangle", "square", "rectangle", "circle"];
 const ROTATIONS = [0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 210, 240, 270, 300, 330];
 
 const SHORT_ATTRIBUTE: Record<ShapeKind, string> = {
   triangle: "It has 3 straight sides.",
-  square: "It has 4 equal-length straight sides and 4 square corners.",
-  rectangle: "It has 4 straight sides and 4 square corners.",
-  trapezoid: "It has 4 straight sides, with one pair running the same direction.",
-  circle: "It has one curved edge and no straight sides.",
-  halfCircle: "It has one curved edge and one straight edge.",
-  quarterCircle: "It has one curved edge and two straight edges meeting in a square corner.",
+  square: "4 straight sides, all the same.",
+  rectangle: "4 straight sides. 2 long, 2 short.",
+  trapezoid: "4 straight sides.",
+  circle: "It is round. No straight sides.",
+  halfCircle: "One round side. One straight side.",
+  quarterCircle: "One round side. 2 straight sides.",
 };
 
 const randomColorIdx = () => randInt(0, SHAPE_COLORS.length - 1);
+const sizeIn = (kind: ShapeKind, half: number) => fitSize(kind, half, randInt(62, 100) / 100);
+const LETTERS = ["A", "B", "C", "D", "E"];
 
-/** Q1 — vocabulary: what makes a shown shape that category. */
+/** An open or bent triangle (not closed / a side not straight); label names no answer. */
+function OddTriangle({ kind, size, fill }: { kind: "open" | "bent"; size: number; fill: string }) {
+  const ink = palette.ink;
+  return (
+    <svg viewBox="0 0 100 100" width={size} style={{ maxWidth: "100%" }} role="img" aria-label="a shape">
+      {kind === "bent" ? (
+        <path d="M 50,12 L 88,82 Q 50 104 12,82 Z" style={{ fill, stroke: ink, strokeWidth: 2.5, strokeLinejoin: "round" }} />
+      ) : (
+        <>
+          <polyline points="88,82 12,82 50,12" style={{ fill: "none", stroke: ink, strokeWidth: 2.5, strokeLinejoin: "round" }} />
+          <line x1={62} y1={10} x2={88} y2={82} style={{ stroke: ink, strokeWidth: 2.5 }} />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/** Q1 — what makes a shown shape that kind. */
 export const definingVocabQuestion = (difficulty: "easy" | "medium"): TestQuestion[] => {
   const kind = pick(CATEGORIES);
   const rotation = pick(ROTATIONS);
-  const size = randInt(26, 54);
   const colorIdx = randomColorIdx();
   return [
     {
       visual: (
-        <ShapeCanvas width={120} height={110} label={`A ${SHAPE_COLOR_NAMES[colorIdx]} ${SHAPE_NAMES[kind]}`}>
-          <ShapeTile kind={kind} cx={60} cy={55} size={size} rotation={rotation} color={SHAPE_COLORS[colorIdx]} />
+        <ShapeCanvas width={120} height={120} label={`A ${SHAPE_COLOR_NAMES[colorIdx]} ${SHAPE_NAMES[kind]}`}>
+          <ShapeTile kind={kind} cx={60} cy={60} size={sizeIn(kind, 60)} rotation={rotation} color={SHAPE_COLORS[colorIdx]} />
         </ShapeCanvas>
       ),
       difficulty,
       step: choice(
         {
-          prompt: `What makes this shape a ${SHAPE_NAMES[kind]}?`,
-          hint: `Think about what's true of every ${SHAPE_NAMES[kind]}.`,
+          prompt: `What makes it a ${SHAPE_NAMES[kind]}?`,
+          hint: `Every ${SHAPE_NAMES[kind]} has this. Big or small. Any color.`,
           explain: SHORT_ATTRIBUTE[kind],
         },
         SHORT_ATTRIBUTE[kind],
-        [`It's ${SHAPE_COLOR_NAMES[colorIdx]}.`, "It's this exact size."]
+        [`It is ${SHAPE_COLOR_NAMES[colorIdx]}.`, "It is this size."]
       ),
     },
   ];
 };
 
-/** Q2 — invariance: the same category shown two very different ways. */
+/** Q2 — a small shape and a big turned one: both the kind, or only the small one (E1-12: no "Shape 1/2" labels). */
 export const definingInvarianceQuestion = (difficulty: "easy" | "medium" | "hard"): TestQuestion[] => {
   const kind = pick(CATEGORIES);
+  const both = Math.random() < 0.5;
+  // The big one's kind when it isn't the same (never a square for a rectangle: C1-06).
+  const bigKind: ShapeKind = both ? kind : pick(CATEGORIES.filter((k) => k !== kind && !(kind === "rectangle" && k === "square")));
   const c1 = randomColorIdx();
   let c2 = randomColorIdx();
   while (c2 === c1) c2 = randomColorIdx();
+  const name = SHAPE_NAMES[kind];
   return [
     {
       visual: (
-        <div style={{ display: "flex", gap: 14 }}>
-          <ShapeCanvas width={90} height={90} label={`Shape 1: a small ${SHAPE_NAMES[kind]}`}>
-            <ShapeTile kind={kind} cx={45} cy={48} size={26} rotation={0} color={SHAPE_COLORS[c1]} />
+        <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
+          <ShapeCanvas width={90} height={90} label="a small shape">
+            <ShapeTile kind={kind} cx={45} cy={45} size={fitSize(kind, 45, 0.7)} rotation={0} color={SHAPE_COLORS[c1]} />
           </ShapeCanvas>
-          <ShapeCanvas width={120} height={120} label={`Shape 2: a large ${SHAPE_NAMES[kind]}, rotated`}>
-            <ShapeTile kind={kind} cx={60} cy={60} size={48} rotation={125} color={SHAPE_COLORS[c2]} />
+          <ShapeCanvas width={130} height={130} label="a big shape, turned">
+            <ShapeTile kind={bigKind} cx={65} cy={65} size={fitSize(bigKind, 65)} rotation={125} color={SHAPE_COLORS[c2]} />
           </ShapeCanvas>
         </div>
       ),
       difficulty,
       step: choice(
         {
-          prompt: "Which statement is true about Shape 1 and Shape 2?",
-          hint: "Check each one's defining attribute, not its size/color/turn.",
-          explain: `Both have ${DEFINING_ATTRIBUTE[kind]}, so both are ${SHAPE_NAMES[kind]}s.`,
+          prompt: `Look at both shapes. Which ones are ${name}s?`,
+          hint: "Look at the sides. Not the size, color, or turn.",
+          explain: both ? `Both are ${name}s. Size, color, and turn do not change the shape.` : `Only the small one is a ${name}. The big one is a ${SHAPE_NAMES[bigKind]}.`,
         },
-        `Both shapes are ${SHAPE_NAMES[kind]}s.`,
-        [`Only Shape 1 is a ${SHAPE_NAMES[kind]}.`, `Only Shape 2 is a ${SHAPE_NAMES[kind]}.`]
+        both ? "Both" : "Only the small one",
+        both ? ["Only the small one", "Only the big one"] : ["Both", "Only the big one"]
       ),
     },
   ];
 };
 
-/** Q3 — non-defining claim trap. */
+/** Q3 — is Sam right? His words never decide it: a side reason can be wrong too (C1-07). */
 export const nonDefiningClaimQuestion = (difficulty: "easy" | "medium"): TestQuestion[] => {
-  const kind = pick(CATEGORIES);
   const colorIdx = randomColorIdx();
+  const color = SHAPE_COLOR_NAMES[colorIdx];
   const rotation = pick(ROTATIONS.filter((r) => r !== 0));
+  type Case = { pic: "tile" | "open" | "bent"; kind: ShapeKind; claim: string; right: boolean; why: string };
+  const cases: Case[] = [
+    { pic: "tile", kind: "triangle", claim: "This is not a triangle. It is turned.", right: false, why: "It has 3 straight sides. Turning does not change it." },
+    { pic: "open", kind: "triangle", claim: "This is a triangle. It has 3 sides.", right: false, why: "It has a gap. It is not closed." },
+    // Right claims are positive, so "Yes" never means "it is not" (anim review round 2, E2-40).
+    { pic: "tile", kind: "square", claim: "This is a square. It has 4 sides, all the same.", right: true, why: "It has 4 sides, all the same. It is a square." },
+    { pic: "bent", kind: "triangle", claim: "This is a triangle.", right: false, why: "One side is bent. It is not a triangle." },
+    { pic: "tile", kind: "triangle", claim: "This is a triangle. It has 3 straight sides.", right: true, why: "It has 3 straight sides. It is closed. It is a triangle." },
+    { pic: "tile", kind: "circle", claim: "This is a circle. It is round.", right: true, why: "It is round. It has no straight sides. It is a circle." },
+    { pic: "tile", kind: "rectangle", claim: `This is not a rectangle. It is ${color}, and it is turned.`, right: false, why: "Color and turn do not change the shape." },
+    { pic: "tile", kind: "circle", claim: `This is not a circle. It is ${color}.`, right: false, why: "It is round. Color does not change it." },    // Turn and color words appear in right claims too, so no one word decides it (C3-51).
+    { pic: "tile", kind: "triangle", claim: "This is a triangle. It is turned.", right: true, why: "It has 3 straight sides. Turned, it is still a triangle." },
+    { pic: "tile", kind: "circle", claim: `This is a circle. It is ${color}.`, right: true, why: "It is round. It is a circle. Color does not change it." },
+    { pic: "tile", kind: "rectangle", claim: `This is a square. It is ${color}.`, right: false, why: "It has 2 long sides and 2 short sides. It is a rectangle. Color does not make it a square." },
+  ];
+  const c = pick(cases);
   return [
     {
-      visual: (
-        <ShapeCanvas width={130} height={110} label={`A ${SHAPE_COLOR_NAMES[colorIdx]} ${SHAPE_NAMES[kind]}, turned`}>
-          <ShapeTile kind={kind} cx={65} cy={55} size={44} rotation={rotation} color={SHAPE_COLORS[colorIdx]} />
-        </ShapeCanvas>
-      ),
+      visual:
+        c.pic === "tile" ? (
+          <ShapeCanvas width={130} height={130} label="a shape">
+            <ShapeTile kind={c.kind} cx={65} cy={65} size={sizeIn(c.kind, 65)} rotation={rotation} color={SHAPE_COLORS[colorIdx]} />
+          </ShapeCanvas>
+        ) : (
+          <OddTriangle kind={c.pic} size={120} fill={c.pic === "open" ? "none" : SHAPE_COLORS[colorIdx]} />
+        ),
       difficulty,
       step: choice(
         {
-          prompt: `Someone says: "This isn't a real ${SHAPE_NAMES[kind]} — it's ${SHAPE_COLOR_NAMES[colorIdx]} and turned sideways." Are they right?`,
-          hint: "Color and orientation never change what shape something is.",
-          explain: "Color and orientation are not defining attributes.",
+          prompt: `Sam says: "${c.claim}" Is Sam right?`,
+          hint: "Look at the picture, not Sam's words. Look at each side.",
+          explain: c.right ? `Yes. ${c.why}` : `No. ${c.why}`,
         },
-        "No — color and orientation don't change what shape it is.",
-        [`Yes — a ${SHAPE_NAMES[kind]} has to be a certain color.`, `Yes — a ${SHAPE_NAMES[kind]} has to point a certain way.`]
+        c.right ? "Yes" : "No",
+        [c.right ? "No" : "Yes"]
       ),
     },
   ];
 };
 
-/** Q4 — which attribute listed is non-defining. */
+/** Q4 — what can change and it stays the same shape (positive; E1-11, C1-12). The answer varies: color, size, or turn. */
 export const nonDefiningWhichTrueQuestion = (difficulty: "medium" | "hard"): TestQuestion[] => {
-  const kind = pick(CATEGORIES);
+  const kind = pick(CATEGORIES.filter((k) => k !== "circle"));
   const colorIdx = randomColorIdx();
+  const can = pick(["Its color", "Its size", "Its turn"]);
   return [
     {
       visual: (
-        <ShapeCanvas width={110} height={100} label={`A ${SHAPE_COLOR_NAMES[colorIdx]} ${SHAPE_NAMES[kind]}`}>
-          <ShapeTile kind={kind} cx={55} cy={50} size={38} rotation={pick(ROTATIONS)} color={SHAPE_COLORS[colorIdx]} />
+        <ShapeCanvas width={120} height={120} label={`A ${SHAPE_COLOR_NAMES[colorIdx]} ${SHAPE_NAMES[kind]}`}>
+          <ShapeTile kind={kind} cx={60} cy={60} size={sizeIn(kind, 60)} rotation={pick(ROTATIONS)} color={SHAPE_COLORS[colorIdx]} />
         </ShapeCanvas>
       ),
       difficulty,
       step: choice(
         {
-          prompt: `Which of these describes the shape, but does NOT make it a ${SHAPE_NAMES[kind]}?`,
-          hint: "One of these is true of the picture but isn't part of the definition.",
-          explain: `${SHORT_ATTRIBUTE[kind]} is what makes it a ${SHAPE_NAMES[kind]} — color is just how it looks.`,
+          prompt: `This ${SHAPE_NAMES[kind]} can change one thing. It stays a ${SHAPE_NAMES[kind]}. Which one?`,
+          hint: "The sides make the shape.",
+          explain: `${can} can change. The sides stay the same. It is still a ${SHAPE_NAMES[kind]}.`,
         },
-        `It's ${SHAPE_COLOR_NAMES[colorIdx]}.`,
-        [SHORT_ATTRIBUTE[kind], "Its sides are straight."]
+        can,
+        ["Its sides", "Its corners"]
       ),
     },
   ];
 };
 
-/** Q5 — true/false: rotating/resizing a square. */
-export const rotatedSquareTrueFalseQuestion = (): TestQuestion[] => [
-  {
-    visual: (
-      <div style={{ display: "flex", gap: 14 }}>
-        <ShapeCanvas width={80} height={80} label="A small upright square">
-          <ShapeTile kind="square" cx={40} cy={40} size={24} rotation={0} color={SHAPE_COLORS[1]} />
-        </ShapeCanvas>
-        <ShapeCanvas width={120} height={120} label="A larger square turned like a diamond">
-          <ShapeTile kind="square" cx={60} cy={60} size={44} rotation={45} color={SHAPE_COLORS[4]} />
-        </ShapeCanvas>
-      </div>
-    ),
-    difficulty: "medium",
-    step: choice(
-      {
-        prompt: "True or False: a shape stops being a square if you make it bigger or turn it sideways.",
-        hint: "Both shapes above have 4 equal sides and 4 square corners.",
-        explain: "False — both are still squares. Size and orientation are never defining attributes.",
-      },
-      "False",
-      ["True"]
-    ),
-  },
-];
+/** Q5 — a small shape got bigger and turned: what shape is it now? (C1-10: the prompt names no shape; the answer varies.) */
+export const rotatedSquareTrueFalseQuestion = (): TestQuestion[] => {
+  const kind = pick(["square", "rectangle", "triangle"] as ShapeKind[]);
+  const answer = `A ${SHAPE_NAMES[kind]}`;
+  // A square is a rectangle too, so "A rectangle" is never a wrong choice for a square (C1-06).
+  const options = shuffle(["A square", "A rectangle", "A triangle", "A circle"].filter((o) => o !== answer && !(kind === "square" && o === "A rectangle"))).slice(0, 2);
+  return [
+    {
+      visual: (
+        <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
+          <ShapeCanvas width={80} height={80} label="a small shape">
+            <ShapeTile kind={kind} cx={40} cy={40} size={fitSize(kind, 40, 0.8)} rotation={0} color={SHAPE_COLORS[1]} />
+          </ShapeCanvas>
+          <ShapeCanvas width={130} height={130} label="a bigger shape, turned">
+            <ShapeTile kind={kind} cx={65} cy={65} size={fitSize(kind, 65)} rotation={45} color={SHAPE_COLORS[4]} />
+          </ShapeCanvas>
+        </div>
+      ),
+      difficulty: "medium",
+      step: choice(
+        {
+          prompt: "The small shape got bigger and turned. What shape is it now?",
+          hint: "Look at the sides. Turning and size do not change them.",
+          explain: `${answer}. Size and turn do not change the shape.`,
+        },
+        answer,
+        options
+      ),
+    },
+  ];
+};
 
-/** Q6 — sort: count how many match the target category. */
-export const sortCountQuestion = (difficulty: "easy" | "medium"): TestQuestion[] => {
-  const targetKind = pick(CATEGORIES);
-  const otherKind = pick(CATEGORIES.filter((k) => k !== targetKind));
-  const oddPosition = randInt(0, 4);
-  const pieces = Array.from({ length: 5 }, (_, i) => ({
-    kind: i === oddPosition ? otherKind : targetKind,
+type SortPiece = { kind: ShapeKind | "open" | "bent"; rotation: number; colorIdx: number };
+function SortRow({ pieces, box }: { pieces: SortPiece[]; box: number }) {
+  return (
+    <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+      {pieces.map((p, i) => (
+        <div key={i} style={{ textAlign: "center" }}>
+          {p.kind === "open" || p.kind === "bent" ? (
+            <OddTriangle kind={p.kind} size={box} fill={p.kind === "open" ? "none" : SHAPE_COLORS[p.colorIdx]} />
+          ) : (
+            <ShapeCanvas width={box} height={box} label={`Shape ${LETTERS[i]}`}>
+              <ShapeTile kind={p.kind} cx={box / 2} cy={box / 2} size={sizeIn(p.kind, box / 2)} rotation={p.rotation} color={SHAPE_COLORS[p.colorIdx]} />
+            </ShapeCanvas>
+          )}
+          <div>
+            <b>{LETTERS[i]}</b>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Pieces for a sort: the target kind, one other kind, and (sometimes) a second odd one. */
+function sortPieces(targetKind: ShapeKind) {
+  const okOther = (k: ShapeKind) => k !== targetKind && !(targetKind === "rectangle" && k === "square");
+  const otherKind = pick(CATEGORIES.filter(okOther));
+  // A triangle sort always hides an open or bent one, so "closed" is tested (C2-44); the second
+  // odd shape comes only half the time, so the count is 3 or 4 (anim review round 3, C3-52).
+  const twoOdd = Math.random() < 0.5;
+  const slots = shuffle([0, 1, 2, 3, 4]);
+  const otherAt = slots[0];
+  const secondAt = twoOdd ? slots[1] : -1;
+  const tri = targetKind === "triangle";
+  const nearMiss: SortPiece["kind"] = pick(["open", "bent"] as const);
+  const secondKind: SortPiece["kind"] = tri ? nearMiss : pick(CATEGORIES.filter((k) => okOther(k) && k !== otherKind));
+  // Triangle sort with one odd shape: that one is the open / bent triangle.
+  const firstKind: SortPiece["kind"] = tri && !twoOdd ? nearMiss : otherKind;
+  const pieces: SortPiece[] = Array.from({ length: 5 }, (_, i) => ({
+    kind: i === otherAt ? firstKind : i === secondAt ? secondKind : targetKind,
     rotation: pick(ROTATIONS),
-    size: randInt(24, 48),
     colorIdx: randomColorIdx(),
   }));
-  const letters = ["A", "B", "C", "D", "E"];
+  return { pieces, otherKind, otherAt, secondAt, count: twoOdd ? 3 : 4 };
+}
+
+/** Q6 — sort: count how many match the target kind (triangle sorts can hide an open or bent one: C1-09). */
+export const sortCountQuestion = (difficulty: "easy" | "medium"): TestQuestion[] => {
+  // Triangle 1 time in 2, so most sittings test "closed" (C2-44).
+  const targetKind: ShapeKind = Math.random() < 0.5 ? "triangle" : pick(CATEGORIES.filter((k) => k !== "triangle"));
+  const s = sortPieces(targetKind);
   return [
     {
-      visual: (
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          {pieces.map((p, i) => (
-            <div key={i} style={{ textAlign: "center" }}>
-              <ShapeCanvas width={74} height={74} label={`Shape ${letters[i]}: a ${SHAPE_NAMES[p.kind]}`}>
-                <ShapeTile kind={p.kind} cx={37} cy={37} size={p.size} rotation={p.rotation} color={SHAPE_COLORS[p.colorIdx]} />
-              </ShapeCanvas>
-              <b>{letters[i]}</b>
-            </div>
-          ))}
-        </div>
-      ),
+      visual: <SortRow pieces={s.pieces} box={78} />,
       difficulty,
       step: {
         kind: "number",
-        prompt: `How many of these 5 shapes are ${SHAPE_NAMES[targetKind]}s?`,
-        hint: "Check sides and corners, not size or color.",
-        explain: `4 of the 5 are ${SHAPE_NAMES[targetKind]}s; only one (a ${SHAPE_NAMES[otherKind]}) is a different category.`,
-        answer: 4,
+        prompt: `How many are ${SHAPE_NAMES[targetKind]}s?`,
+        hint: "Look at the sides. Not the size or color.",
+        explain: `${s.count} are ${SHAPE_NAMES[targetKind]}s.`,
+        answer: s.count,
       },
     },
   ];
 };
 
-/** Q7 — sort: identify the odd-one-out letter. */
+/** Q7 — sort: find the one of another kind (positive; E1-11). */
 export const sortOddOneOutQuestion = (difficulty: "medium" | "hard"): TestQuestion[] => {
   const targetKind = pick(CATEGORIES);
-  const otherKind = pick(CATEGORIES.filter((k) => k !== targetKind));
-  const oddPosition = randInt(0, 4);
-  const pieces = Array.from({ length: 5 }, (_, i) => ({
-    kind: i === oddPosition ? otherKind : targetKind,
-    rotation: pick(ROTATIONS),
-    size: randInt(24, 48),
-    colorIdx: randomColorIdx(),
-  }));
-  const letters = ["A", "B", "C", "D", "E"];
-  const targetLetters = letters.filter((_, i) => i !== oddPosition);
-  const [decoy1, decoy2] = shuffle(targetLetters).slice(0, 2);
+  const s = sortPieces(targetKind);
+  const decoys = shuffle(LETTERS.filter((_, i) => i !== s.otherAt)).slice(0, 2);
   return [
     {
-      visual: (
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          {pieces.map((p, i) => (
-            <div key={i} style={{ textAlign: "center" }}>
-              <ShapeCanvas width={74} height={74} label={`Shape ${letters[i]}: a ${SHAPE_NAMES[p.kind]}`}>
-                <ShapeTile kind={p.kind} cx={37} cy={37} size={p.size} rotation={p.rotation} color={SHAPE_COLORS[p.colorIdx]} />
-              </ShapeCanvas>
-              <b>{letters[i]}</b>
-            </div>
-          ))}
-        </div>
-      ),
+      visual: <SortRow pieces={s.pieces} box={78} />,
       difficulty,
       step: choice(
         {
-          prompt: `Which letter is NOT a ${SHAPE_NAMES[targetKind]}?`,
-          hint: `Some of the real ${SHAPE_NAMES[targetKind]}s look very different from each other.`,
-          explain: `Shape ${letters[oddPosition]} is a ${SHAPE_NAMES[otherKind]} — the rest just look different because of size/color/turn.`,
+          // "Which one is a rectangle?" among squares would make the squares right too (C1-06), so a rectangle is named by its sides.
+          prompt: s.otherKind === "rectangle" ? "Which one has 2 long sides and 2 short sides?" : `Which one is a ${SHAPE_NAMES[s.otherKind]}?`,
+          hint: "Check the sides of each one.",
+          explain: `Shape ${LETTERS[s.otherAt]} is a ${SHAPE_NAMES[s.otherKind]}.`,
         },
-        letters[oddPosition],
-        [decoy1, decoy2]
+        LETTERS[s.otherAt],
+        decoys
       ),
     },
   ];
@@ -244,21 +302,25 @@ export const sortOddOneOutQuestion = (difficulty: "medium" | "hard"): TestQuesti
 
 type BuildTarget = "square" | "rectangle" | "triangle";
 const BUILD_DESCRIPTIONS: Record<BuildTarget, string> = {
-  square: "4 straight sides, all the same length",
-  rectangle: "4 straight sides, with 2 sides longer than the other 2",
+  // One form for each (E2-43); no untaught "length".
+  square: "4 sides, all the same",
+  rectangle: "2 long sides and 2 short sides",
   triangle: "3 straight sides",
 };
 const BUILD_CANDIDATES: Record<BuildTarget, ShapeKind[]> = {
-  square: ["square", "rectangle", "triangle", "trapezoid"],
-  rectangle: ["rectangle", "square", "triangle", "trapezoid"],
+  // No trapezoid next to a square or a rectangle: the lab has no words for why it is neither (round 2).
+  square: ["square", "rectangle", "triangle", "circle"],
+  // A square does not have "2 long sides and 2 short sides", so it is a fair wrong choice here.
+  rectangle: ["rectangle", "square", "triangle", "circle"],
   triangle: ["triangle", "square", "rectangle", "trapezoid"],
 };
 
-/** Q8 — build: pick the candidate matching a description. */
+/** Q8 — pick the shape that matches a description. */
 export const buildMatchQuestion = (difficulty: "medium" | "hard"): TestQuestion[] => {
   const target = pick(["square", "rectangle", "triangle"] as BuildTarget[]);
   const candidateKinds = shuffle(BUILD_CANDIDATES[target]);
-  const candidates = candidateKinds.map((k) => ({ kind: k, rotation: pick(ROTATIONS), size: randInt(28, 52), colorIdx: randomColorIdx() }));
+  const box = 84;
+  const candidates = candidateKinds.map((k) => ({ kind: k, rotation: pick(ROTATIONS), size: sizeIn(k, box / 2), colorIdx: randomColorIdx() }));
   const letters = ["A", "B", "C", "D"];
   const correctIdx = candidateKinds.indexOf(target);
   const wrongLetters = letters.filter((_, i) => i !== correctIdx);
@@ -268,10 +330,12 @@ export const buildMatchQuestion = (difficulty: "medium" | "hard"): TestQuestion[
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           {candidates.map((c, i) => (
             <div key={i} style={{ textAlign: "center" }}>
-              <ShapeCanvas width={84} height={84} label={`Shape ${letters[i]}: a ${SHAPE_NAMES[c.kind]}`}>
-                <ShapeTile kind={c.kind} cx={42} cy={42} size={c.size} rotation={c.rotation} color={SHAPE_COLORS[c.colorIdx]} />
+              <ShapeCanvas width={box} height={box} label={`Shape ${letters[i]}`}>
+                <ShapeTile kind={c.kind} cx={box / 2} cy={box / 2} size={c.size} rotation={c.rotation} color={SHAPE_COLORS[c.colorIdx]} />
               </ShapeCanvas>
-              <b>{letters[i]}</b>
+              <div>
+                <b>{letters[i]}</b>
+              </div>
             </div>
           ))}
         </div>
@@ -279,9 +343,9 @@ export const buildMatchQuestion = (difficulty: "medium" | "hard"): TestQuestion[
       difficulty,
       step: choice(
         {
-          prompt: `Which shape (A-D) has: ${BUILD_DESCRIPTIONS[target]} — no matter its size, color, or turn?`,
-          hint: "Check sides and corners on each one.",
-          explain: `Shape ${letters[correctIdx]} is a ${SHAPE_NAMES[target]}: ${DEFINING_ATTRIBUTE[target]}.`,
+          prompt: `Which shape has ${BUILD_DESCRIPTIONS[target]}?`,
+          hint: "Count the sides. Then look at how long they are.",
+          explain: `Shape ${letters[correctIdx]} is a ${SHAPE_NAMES[target]}.`,
         },
         letters[correctIdx],
         shuffle(wrongLetters).slice(0, 2)
@@ -290,47 +354,67 @@ export const buildMatchQuestion = (difficulty: "medium" | "hard"): TestQuestion[
   ];
 };
 
-/** Q9 — build: why a close-but-wrong near-miss doesn't count. */
+/** Q9 — Mia wants one shape and draws the other: what is wrong? (E1-11; the answer varies with the pair.) */
 export const buildWhyNotQuestion = (): TestQuestion[] => {
   const colorIdx = randomColorIdx();
   const rotation = pick(ROTATIONS);
+  const wantsRectangle = Math.random() < 0.5;
+  const drawn: ShapeKind = wantsRectangle ? "square" : "rectangle";
+  const wrong = wantsRectangle ? "Its 4 sides are all the same." : "It has 2 long sides and 2 short sides.";
   return [
     {
       visual: (
-        <ShapeCanvas width={110} height={100} label={`A ${SHAPE_COLOR_NAMES[colorIdx]} square`}>
-          <ShapeTile kind="square" cx={55} cy={50} size={38} rotation={rotation} color={SHAPE_COLORS[colorIdx]} />
+        <ShapeCanvas width={120} height={120} label={`A ${SHAPE_COLOR_NAMES[colorIdx]} shape`}>
+          <ShapeTile kind={drawn} cx={60} cy={60} size={sizeIn(drawn, 60)} rotation={rotation} color={SHAPE_COLORS[colorIdx]} />
         </ShapeCanvas>
       ),
       difficulty: "hard",
       step: choice(
         {
-          prompt: "Mia wanted a shape with 4 straight sides and 2 sides longer than the other 2 (a rectangle). She drew the square above instead. What's wrong with it?",
-          hint: "Check the side lengths, not the color or the number of sides.",
-          explain: "A square's 4 sides are all equal — none are longer than the others, so it doesn't match a rectangle's description.",
+          prompt: wantsRectangle ? "Mia wants 2 long sides and 2 short sides. She draws this. What is wrong?" : "Mia wants 4 sides, all the same. She draws this. What is wrong?",
+          hint: "Look at how long the sides are.",
+          explain: wantsRectangle ? "This is a square. It has 4 sides, all the same." : "This is a rectangle. It has 2 long sides and 2 short sides.",
         },
-        "All 4 of its sides are the same length, so none are longer than the others.",
-        [`It's ${SHAPE_COLOR_NAMES[colorIdx]}.`, "It's turned the wrong way."]
+        wrong,
+        [`It is ${SHAPE_COLOR_NAMES[colorIdx]}.`, "It is turned."]
       ),
     },
   ];
 };
 
-/** Q10 — generalization true/false. */
-export const colorGeneralizationQuestion = (): TestQuestion[] => [
-  {
-    visual: null,
-    difficulty: "medium",
-    step: choice(
-      {
-        prompt: "True or False: if two shapes are different colors, they must be different kinds of shapes.",
-        hint: "Color never decides what shape something is.",
-        explain: "False — two shapes can be totally different colors and still be the exact same kind of shape.",
-      },
-      "False",
-      ["True"]
-    ),
-  },
-];
+/** Q10 — two shapes in two colors: the same shape or not? (A picture, not a rule question: C1-01, E1-13.) */
+export const colorGeneralizationQuestion = (): TestQuestion[] => {
+  const kind = pick(CATEGORIES);
+  const same = Math.random() < 0.5;
+  const kind2: ShapeKind = same ? kind : pick(CATEGORIES.filter((k) => k !== kind && !(kind === "rectangle" && k === "square") && !(kind === "square" && k === "rectangle")));
+  const c1 = randomColorIdx();
+  let c2 = randomColorIdx();
+  while (c2 === c1) c2 = randomColorIdx();
+  return [
+    {
+      visual: (
+        <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
+          <ShapeCanvas width={110} height={110} label={`a ${SHAPE_COLOR_NAMES[c1]} shape`}>
+            <ShapeTile kind={kind} cx={55} cy={55} size={fitSize(kind, 55, 0.75)} rotation={pick(ROTATIONS)} color={SHAPE_COLORS[c1]} />
+          </ShapeCanvas>
+          <ShapeCanvas width={110} height={110} label={`a ${SHAPE_COLOR_NAMES[c2]} shape`}>
+            <ShapeTile kind={kind2} cx={55} cy={55} size={fitSize(kind2, 55)} rotation={pick(ROTATIONS)} color={SHAPE_COLORS[c2]} />
+          </ShapeCanvas>
+        </div>
+      ),
+      difficulty: "medium",
+      step: choice(
+        {
+          prompt: `One is ${SHAPE_COLOR_NAMES[c1]}. One is ${SHAPE_COLOR_NAMES[c2]}. Are they the same shape?`,
+          hint: "Look at the sides. Color does not make the shape.",
+          explain: same ? `Yes. Both are ${SHAPE_NAMES[kind]}s.` : `No. One is a ${SHAPE_NAMES[kind]}. One is a ${SHAPE_NAMES[kind2]}.`,
+        },
+        same ? "Yes" : "No",
+        [same ? "No" : "Yes"]
+      ),
+    },
+  ];
+};
 
 export const definingAttributesTest: Unit["test"] = {
   questions: [

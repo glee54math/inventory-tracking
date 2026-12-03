@@ -1,8 +1,8 @@
 import { moduleStars } from "../../../shared/engine/moduleStars";
 import type { Unit } from "../../../shared/units/types";
-import { definingVocabQuestion, nonDefiningClaimQuestion, rotatedSquareTrueFalseQuestion, sortOddOneOutQuestion, buildMatchQuestion } from "./DefiningAttributesTest";
-import { sameRepeatedPiecesQuestion, differentComboSameOrDifferentQuestion, decomposeQuestion, twoPathsTrueFalseQuestion, solidWhichTwoQuestion } from "./ComposingShapesTest";
-import { halvesEqualNameQuestion, halvesUnequalQuestion, fourthsPatternVarietyQuestion, compareSizeQuestion, countVsEqualTrapQuestion } from "./PartitioningShapesTest";
+import { definingVocabQuestion, nonDefiningClaimQuestion, rotatedSquareTrueFalseQuestion, sortOddOneOutQuestion, sortCountQuestion } from "./DefiningAttributesTest";
+import { sameRepeatedPiecesQuestion, composeDecomposeVocabQuestion, decomposeQuestion, twoPathsTrueFalseQuestion, solidWhichTwoQuestion } from "./ComposingShapesTest";
+import { compareWhyQuestion, halvesUnequalQuestion, fourthsPatternVarietyQuestion, compareSizeQuestion, countVsEqualTrapQuestion } from "./PartitioningShapesTest";
 
 // ---------- cumulative end-of-module test: Shapes And Fractions Intro ----------
 // 15 questions, 5 drawn from each of the 3 units' own *Test.tsx question
@@ -28,15 +28,16 @@ export const moduleTest: NonNullable<Unit["test"]> = {
     () => nonDefiningClaimQuestion("medium"),
     rotatedSquareTrueFalseQuestion,
     () => sortOddOneOutQuestion("hard"),
-    () => buildMatchQuestion("hard"),
+    // One typed question per unit (anim review C1-03, 2026-12-02).
+    () => sortCountQuestion("medium"),
     // Composing Shapes
     () => sameRepeatedPiecesQuestion("medium"),
-    () => differentComboSameOrDifferentQuestion("medium"),
+    composeDecomposeVocabQuestion,
     () => decomposeQuestion("hard"),
     twoPathsTrueFalseQuestion,
     () => solidWhichTwoQuestion("hard"),
     // Partitioning Into Halves and Fourths
-    () => halvesEqualNameQuestion("medium"),
+    () => compareWhyQuestion("medium"),
     () => halvesUnequalQuestion("hard"),
     fourthsPatternVarietyQuestion,
     () => compareSizeQuestion("medium"),
