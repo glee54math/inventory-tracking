@@ -12,3 +12,8 @@ export * from "./Join";
 export * from "./PartsPlayers";
 export * from "./BaseTenBlocks";
 export * from "./NumeralTrace";
+export { LengthBars, StandingRod, type LengthBarSpec, type LengthBarsProps, type Tone as LengthTone } from "./LengthBars";
+export * from "./SortedBins";
+export * from "./MeasurePlayers";
+export * from "./ClockPlayer";
+export * from "./FitWidth";

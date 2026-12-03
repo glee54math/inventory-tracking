@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Segmented } from "../engine/controls";
 import { ReadAloud } from "../tts/ReadAloud";
 import { lookHereSpot, useLookHereRequest } from "../lib/lookHere";
@@ -69,8 +69,43 @@ import { reducedMotion } from "./timing";
  *   first" opens after the left one plays once (or a Look-here play of
  *   either). Reduced motion: no autoplay; each Play shows that picture's
  *   after picture.
+ *   Exception, during a "Look here" (side-by-side retrofit review C1-04;
+ *   Claude 2026-12-02 while Mr. Lee was away — pending his OK): the OTHER
+ *   picture stops at its start (before) picture while the looked-at side plays,
+ *   so the student watches the one picture the arrow points to and the silent
+ *   side can't show a Check answer at that moment. When the looked-at side
+ *   finishes, the other starts moving again, quietly.
+ *   Each side's render gets `compact: true` (a column about 300 px wide), and
+ *   fixed-size stages use <FitWidth> (shared/anim/FitWidth.tsx) so they shrink
+ *   to the column instead of running off the edge.
+ *   Extra tabs play once on their own (Mr. Lee 2026-12-03, MG2 Watch round 1
+ *   C1-03; all labs, only pair layouts with more than 2 examples): after the
+ *   pair's spoken turns (left, then right), the carousel opens each extra tab
+ *   in order and plays it once with its voice, then goes back to the pair and
+ *   both sides loop quietly (the one spoken pass). Only while the pair is
+ *   still in its spoken pass (MG2 Watch round 2, C2-01; Claude 2026-12-03,
+ *   easy to undo): if the student has tapped outside the carousel (e.g. into
+ *   the Check), the carousel stays on the pair and never switches tabs above
+ *   where they are working; a tap outside during a tab skips the rest and goes
+ *   back to the pair. While a tab plays, the carousel keeps at least its
+ *   height from before (min-height), so nothing below it moves up. This
+ *   happens once per visit; a Look here, a tab tap or a side's Play before or
+ *   during it ends it and works as before. "Watch first" is unchanged (the
+ *   left's first pass opens the Check).
  *
  *     <ExploreCarousel layout="pair" pairLabel="6 and 57" examples={[left, right, byTens]} />
+ *
+ * - `onPassDone` (optional; MG2 Unit 5's two rows): called once, when the
+ *   opening pass is over (the pair's turns and the extra tabs, or a tabs
+ *   carousel's first loop), or when the first play the student started (a
+ *   Look here, a tab, a side's Play) ends. Use it to start a second carousel
+ *   after this one's voice is done.
+ * - `quiet` (optional): autoplay with no spoken turns (both sides move, no
+ *   voice) until the student taps Play, a tab or a Look here.
+ * - `paused` (optional): while true, every picture stops at its before
+ *   picture (e.g. a Look here into ANOTHER carousel on the page; MG2 Unit 5
+ *   C1-08). When it turns false, pictures that were moving start again,
+ *   quietly. `onLookDone`: called when a Look-here (or tab) play ends.
  */
 
 export interface CarouselExample {
@@ -85,7 +120,11 @@ export interface CarouselExample {
   lookFrom?: number;
   /** Optional: more "Look here" ids on this example, each with its own start step. */
   moreSpots?: { spot: string; lookFrom?: number }[];
-  render: (p: { playing: boolean; keepEnd: boolean; onFinished: () => void; startAt?: number }) => ReactNode;
+  /**
+   * `compact` is true for a side of a side-by-side pair (a column about 300 px
+   * wide): players that have a smaller size use it (2026-12-02 retrofit review C1-06).
+   */
+  render: (p: { playing: boolean; keepEnd: boolean; onFinished: () => void; startAt?: number; compact?: boolean }) => ReactNode;
 }
 
 export function ExploreCarousel({
@@ -98,6 +137,10 @@ export function ExploreCarousel({
   pairLabel,
   onSeen,
   onChange,
+  onPassDone,
+  quiet = false,
+  paused = false,
+  onLookDone,
 }: {
   examples: CarouselExample[];
   /** The tabs' name (read aloud). */
@@ -114,6 +157,14 @@ export function ExploreCarousel({
   onSeen?: () => void;
   /** Tells the page which example is showing (e.g. to change a line elsewhere). */
   onChange?: (id: string) => void;
+  /** Called once when the opening pass (or the student's first play) is over (see above). */
+  onPassDone?: () => void;
+  /** Autoplay without the spoken turns (see above). */
+  quiet?: boolean;
+  /** Hold every picture at its before picture while true (see above). */
+  paused?: boolean;
+  /** Called when a Look-here or tab play ends. */
+  onLookDone?: () => void;
 }) {
   const [index, setIndex] = useState(0);
   // While the current play came from a "Look here": the step it starts at (`lookFrom`).
@@ -134,10 +185,30 @@ export function ExploreCarousel({
   // Reduced motion: the pair tab played both sides once; the left's end hands the voice to the
   // right (MK3 anim review round 3, C3-26).
   const pairTabOnce = useRef(false);
+  // During a pair Look-here: the side waiting at its start, to restart when the looked-at side ends (C1-04).
+  const lookWaiting = useRef<0 | 1 | null>(null);
   const seen = useRef(false);
   const watched = useWatchFirstSource();
   const ex = examples[Math.min(index, examples.length - 1)];
   const inPair = pair && index < 2;
+  // Extra tabs' play-once after the pair's turns (C1-03): the tabs still to play while it runs
+  // (null when not running), whether it has run (or the student took over), and its voice.
+  const tourLeft = useRef<number[] | null>(null);
+  const tourDone = useRef(false);
+  const passFired = useRef(false);
+  // While the extra tabs play once: the carousel's height before the tour, held as its min-height
+  // so the Check and number pad below never move up (MG2 Watch round 2, C2-01).
+  const [holdHeight, setHoldHeight] = useState<number | null>(null);
+
+  // `quiet`: autoplay with no voice (the turns still pass, silently).
+  useEffect(() => {
+    if (!quiet) return;
+    L.hush();
+    R.hush();
+    p.hush();
+    // Once, on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const go = (i: number, look = false, start?: number) => {
     setFromLook(look);
@@ -150,6 +221,85 @@ export function ExploreCarousel({
     seen.current = true;
     onSeen?.();
   };
+  /** The opening pass (or the student's first play) is over. */
+  const passDone = () => {
+    if (passFired.current) return;
+    passFired.current = true;
+    onPassDone?.();
+  };
+  /** The student took over (Look here, tab, a side's Play): no extra-tab play-once now. */
+  const endTourByHand = () => {
+    tourLeft.current = null;
+    tourDone.current = true;
+    setHoldHeight(null);
+  };
+  /** Open extra tab `list[0]` and play it once, with its voice. */
+  const playTourTab = (list: number[]) => {
+    const [i, ...more] = list;
+    tourLeft.current = more;
+    go(i);
+    p.play();
+  };
+  /**
+   * After the pair's spoken turns: each extra tab plays once, then back to the pair (C1-03).
+   * Only while the pair is still talking (C2-01 b): the caller checks that.
+   */
+  const startTour = () => {
+    tourDone.current = true;
+    const h = p.rootRef.current?.offsetHeight;
+    if (h) setHoldHeight(h);
+    L.stop();
+    R.stop();
+    setTurn(null);
+    playTourTab(examples.slice(2).map((_, k) => k + 2));
+  };
+  /** The last extra tab is done (or the student tapped outside during it): back to the pair, both looping quietly. */
+  const endTour = () => {
+    tourLeft.current = null;
+    setHoldHeight(null);
+    go(0);
+    p.stop();
+    setSideLook(null);
+    setTurn(null);
+    L.play();
+    R.play();
+    passDone();
+  };
+
+  // `paused` (C1-08): stop at the before pictures; when it ends, what was moving moves again, quietly.
+  const wasMoving = useRef(false);
+  const lastPaused = useRef(paused);
+  useEffect(() => {
+    if (lastPaused.current === paused) return;
+    lastPaused.current = paused;
+    if (paused) {
+      wasMoving.current = L.playing || R.playing || p.playing;
+      tourLeft.current = null;
+      tourDone.current = true;
+      setHoldHeight(null);
+      lookWaiting.current = null;
+      L.stop();
+      R.stop();
+      p.stop();
+      L.bump();
+      R.bump();
+      p.bump();
+      setTurn(null);
+      setSideLook(null);
+    } else if (wasMoving.current && !reducedMotion()) {
+      wasMoving.current = false;
+      if (pair) {
+        go(0);
+        L.play();
+        R.play();
+      } else {
+        p.play();
+        p.hush();
+      }
+    }
+    // Only when `paused` changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paused]);
 
   useLookHereRequest((id) => {
     let i = examples.findIndex((e) => e.spot === id);
@@ -159,8 +309,11 @@ export function ExploreCarousel({
       if (i < 0) return;
       start = examples[i].moreSpots!.find((m) => m.spot === id)!.lookFrom;
     }
+    endTourByHand();
     if (pair && i < 2) {
-      // Pair: that side plays once from `lookFrom` with the voice; the other keeps moving quietly.
+      // Pair: that side plays once from `lookFrom` with the voice. The other side waits at its
+      // start (before) picture until the looked-at side finishes (retrofit review C1-04), so the
+      // silent side can't show a Check answer at the Look-here moment.
       const side = i as 0 | 1;
       pairTabOnce.current = false;
       go(0);
@@ -168,10 +321,10 @@ export function ExploreCarousel({
       setTurn(side);
       p.stop();
       (side === 0 ? L : R).playOnceAfterScroll();
-      // Both move: if the other side was stopped (e.g. after a 3rd tab), start it again, quietly
-      // (the turn is the looked-at side). Not with reduced motion (MK3 anim review round 2, C2-20).
       const other = side === 0 ? R : L;
-      if (!other.playing && !reducedMotion()) other.play();
+      other.stop();
+      other.bump();
+      lookWaiting.current = side === 0 ? 1 : 0;
       return;
     }
     go(i, true, start);
@@ -188,6 +341,16 @@ export function ExploreCarousel({
     if (me.lookOnce) {
       // A Look-here (or tab) play: hold the end; the voice is done for now.
       me.stop();
+      onLookDone?.();
+      if (lookWaiting.current !== null && lookWaiting.current !== side) {
+        // The Look-here side is done: the waiting side starts moving again, quietly (C1-04).
+        const waiting = lookWaiting.current === 0 ? L : R;
+        lookWaiting.current = null;
+        if (turn === side) setTurn(null);
+        if (!reducedMotion()) waiting.play();
+        passDone();
+        return;
+      }
       if (side === 0 && turn === 0 && pairTabOnce.current) {
         // Reduced motion, back on the pair tab: the right's turn to talk (C3-26).
         pairTabOnce.current = false;
@@ -196,6 +359,7 @@ export function ExploreCarousel({
         return;
       }
       if (turn === side) setTurn(null);
+      passDone();
       return;
     }
     // Reduced motion: show the after picture once and hold it, never a before/after loop (C2-17).
@@ -208,16 +372,30 @@ export function ExploreCarousel({
       setTurn(1);
       if (L.speak) R.play();
       else if (R.playing) R.bump();
-    } else if (turn === side) setTurn(null);
+    } else if (turn === side) {
+      // The right's turn is over: each extra tab plays once with its voice, then back to the pair
+      // (Mr. Lee 2026-12-03, C1-03). Only if the right was still talking (C2-01 b): once the
+      // student has tapped outside (e.g. into the Check), the carousel stays on the pair, so the
+      // picture above them never switches on its own. Not with reduced motion.
+      if (side === 1 && !tourDone.current && examples.length > 2 && autoplay && !reducedMotion() && R.speak) startTour();
+      else {
+        if (side === 1) tourDone.current = true;
+        setTurn(null);
+        passDone();
+      }
+    }
   };
   /** A side's own Play / Stop: Play starts that side over and gives it the voice. */
   const toggleSide = (side: 0 | 1) => {
     const me = side === 0 ? L : R;
     pairTabOnce.current = false;
+    lookWaiting.current = null;
+    endTourByHand();
     if (sideLook?.side === side) setSideLook(null);
     if (me.playing) {
       me.stop();
       if (turn === side) setTurn(null);
+      passDone();
     } else {
       setTurn(side);
       // Reduced motion: one play that holds its after picture (C2-17).
@@ -231,9 +409,18 @@ export function ExploreCarousel({
     watched();
     if (p.lookOnce) {
       markSeen();
+      onLookDone?.();
+      passDone();
       return p.stop();
     }
     if (played.current.size >= examples.length) markSeen();
+    if (tourLeft.current !== null) {
+      // Pair layout, extra tabs playing once after the pair's turns (C1-03). If the student tapped
+      // outside during a tab (it went quiet), skip the rest and go back to the pair (C2-01 b).
+      if (tourLeft.current.length && p.speak) playTourTab(tourLeft.current);
+      else endTour();
+      return;
+    }
     if (index < examples.length - 1) go(index + 1);
     else if (loop) {
       // Back to the first (a new run, so a one-example carousel starts over too).
@@ -241,7 +428,11 @@ export function ExploreCarousel({
       go(0);
       p.bump();
       p.hush();
-    } else p.stop();
+      passDone();
+    } else {
+      p.stop();
+      passDone();
+    }
   };
 
   const renderSide = (side: 0 | 1) => {
@@ -260,6 +451,7 @@ export function ExploreCarousel({
             keepEnd: me.lookOnce,
             onFinished: () => onSideFinished(side),
             startAt: look,
+            compact: true,
           })}
         </div>
         {e.say && (
@@ -302,7 +494,11 @@ export function ExploreCarousel({
   );
 
   return (
-    <div ref={p.rootRef} data-anim-carousel="" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+    <div
+      ref={p.rootRef}
+      data-anim-carousel=""
+      style={{ display: "flex", flexDirection: "column", gap: 10, minHeight: holdHeight ?? undefined }}
+    >
       {(!inPair || (showTabs && examples.length > 2)) && (
         <div className="control-row" data-readaloud-part>
           {showTabs && pair && examples.length > 2 && (
@@ -310,11 +506,13 @@ export function ExploreCarousel({
               label={label}
               value={inPair ? "__pair" : ex.id}
               onChange={(id) => {
+                endTourByHand();
                 if (id === "__pair") {
                   // Back to the pair: both start over, the left talks first.
                   go(0);
                   setSideLook(null);
                   setTurn(0);
+                  lookWaiting.current = null;
                   if (reducedMotion()) {
                     pairTabOnce.current = true;
                     L.playOnce();
@@ -356,6 +554,11 @@ export function ExploreCarousel({
               playing={p.playing}
               onClick={() => {
                 setFromLook(false);
+                if (tourLeft.current !== null) {
+                  // Stop during the extra tabs' play-once: the student took over.
+                  endTourByHand();
+                  passDone();
+                }
                 // Reduced motion: one play that holds its after picture, no loop (C2-17).
                 if (!p.playing && reducedMotion()) p.playOnce();
                 else p.toggle();

@@ -129,11 +129,15 @@ interface FillStep {
   wait: number;
 }
 
-function fillSteps(start: number, tone: Tone, addTone: Tone): FillStep[] {
+function fillSteps(start: number, tone: Tone, addTone: Tone, unknownFirst = false): FillStep[] {
   const need = 10 - start;
   // The start's last dot carries its number, so "Start at 5" points at it.
   const base: Cell[] = Array.from({ length: start }, (_, j) => ({ tone, t: j === start - 1 ? start : undefined }));
-  const out: FillStep[] = [{ frame: base, pile: need, hops: [], ten: false, found: false, say: `${start} ${start === 1 ? "dot" : "dots"}. ${start} and how many make 10?`, wait: beat(2) }];
+  // "? + 2 = 10" (Mr. Lee 2026-12-03, MK2 Unit 4): start at the number you know, wherever it is written.
+  const first = unknownFirst
+    ? `${start} ${start === 1 ? "dot" : "dots"}. How many and ${start} make 10? Start at the number you know: ${start}.`
+    : `${start} ${start === 1 ? "dot" : "dots"}. ${start} and how many make 10?`;
+  const out: FillStep[] = [{ frame: base, pile: need, hops: [], ten: false, found: false, say: first, wait: beat(unknownFirst ? 3.2 : 2) }];
   for (let k = 1; k <= need; k++) {
     const last = k === need;
     out.push({
@@ -153,22 +157,37 @@ function fillSteps(start: number, tone: Tone, addTone: Tone): FillStep[] {
   // The answer is said last, so the last number heard is the answer (MK2 anim C2-02), and the
   // dots it names are ringed as it is said (C2-09).
   const full = out[out.length - 1].frame.map((c, j) => (j >= start ? { ...c, ring: true } : c));
-  out.push({ frame: full, pile: 0, hops: [], ten: true, found: true, say: `${start} and ${need} make 10. That is ${need} more.`, wait: beat(2.8) });
+  out.push({
+    frame: full,
+    pile: 0,
+    hops: [],
+    ten: true,
+    found: true,
+    say: unknownFirst ? `That is ${need} more. ${need} and ${start} make 10.` : `${start} and ${need} make 10. That is ${need} more.`,
+    wait: beat(2.8),
+  });
   return out;
 }
 
-/** start + ? = 10: counters fly from a pile into the empty boxes, one a second, counted on from the start. */
-export function FillFramePlayer({ start, tone = "a", addTone = "b", playing, keepEnd, onFinished }: PlayProps & { start: number; tone?: Tone; addTone?: Tone }) {
+/**
+ * start + ? = 10: counters fly from a pile into the empty boxes, one a second, counted on from the start.
+ * `unknownFirst`: written "? + start = 10" (the unknown first); still counted on from the known start.
+ */
+export function FillFramePlayer({ start, tone = "a", addTone = "b", unknownFirst = false, playing, keepEnd, onFinished }: PlayProps & { start: number; tone?: Tone; addTone?: Tone; unknownFirst?: boolean }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const need = 10 - start;
-  const steps = fillSteps(start, tone, addTone);
+  const steps = fillSteps(start, tone, addTone, unknownFirst);
   const i = useSteps({ count: steps.length, waitOf: (k) => steps[k].wait, playing, onFinished, keepEnd, reduceJump: true });
   const step = steps[Math.max(0, i)];
   useHops(stageRef, i > 0 ? step.hops : undefined, i);
   return (
     <div data-tts-skip>
       {/* "7 + ? = 10": the partner stays a "?" until the frame is full. */}
-      <Equation terms={[{ n: start, tone }, "+", { n: need, tone: addTone, unknown: !step.found, found: step.found }, "=", { n: 10, tone: "c" }]} />
+      {unknownFirst ? (
+        <Equation terms={[{ n: need, tone: addTone, unknown: !step.found, found: step.found }, "+", { n: start, tone }, "=", { n: 10, tone: "c" }]} />
+      ) : (
+        <Equation terms={[{ n: start, tone }, "+", { n: need, tone: addTone, unknown: !step.found, found: step.found }, "=", { n: 10, tone: "c" }]} />
+      )}
       <div ref={stageRef} style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap", paddingTop: 20 }}>
         <RoleBox tone={tone} tag={null} minWidth={180} badge={step.ten ? <TenBadge tone="c" /> : null}>
           <Cells slot="ft-f" cells={step.frame} total={10} size={30} dots />

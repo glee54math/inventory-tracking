@@ -233,6 +233,7 @@ export function JoinLoop({
   playing,
   keepEnd,
   onFinished,
+  startAt,
 }: {
   parts: JoinPart[];
   /** order[0] drops in whole (the bigger number); the rest count on, in this order. */
@@ -266,19 +267,22 @@ export function JoinLoop({
   /**
    * Carousel play (ExploreCarousel, 2026-12-01): with `onFinished`, the
    * picture waits on its before step until `playing`, plays once, holds the
-   * after step and calls `onFinished`; `run` is ignored.
+   * after step and calls `onFinished`; `run` is ignored. `playing` given
+   * without `onFinished` (a "Now you try" play-once, MG2 2026-12-03) is the
+   * same play. `startAt`: a "Look here" play starts at that step.
    */
   playing?: boolean;
   keepEnd?: boolean;
   onFinished?: () => void;
+  startAt?: number;
 }) {
   const total = parts.reduce((s, p) => s + p.n, 0);
   const stageRef = useRef<HTMLDivElement>(null);
   const steps = joinSteps(parts, order, tenBadge, restWhole);
-  const carousel = !!onFinished;
+  const carousel = !!onFinished || playing !== undefined;
   // Both hooks always run; only one is live (a "start" run and a stopped play never tick).
   const ran = useRun({ count: steps.length, run: carousel ? "start" : run, waitOf: (k) => steps[k].wait, initial: startAfter ? steps.length - 1 : 0 });
-  const played = useSteps({ count: steps.length, waitOf: (k) => steps[k].wait, playing: carousel && !!playing, onFinished, keepEnd, reduceJump: true });
+  const played = useSteps({ count: steps.length, waitOf: (k) => steps[k].wait, playing: carousel && !!playing, onFinished, keepEnd, reduceJump: true, startAt });
   const i = carousel ? played : ran;
   const step = steps[Math.max(0, i)];
   useHops(stageRef, carousel ? (i > 0 ? step.hops : undefined) : run === "end" || run === "start" ? undefined : step.hops, i);

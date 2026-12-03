@@ -343,6 +343,8 @@ export const check = (s: Step, inputs: string[], opts: { early?: boolean; tries?
   const [x, y] = s.answer;
   if (numbersMatch(a, x) && numbersMatch(b, y)) return { ok: true, msg: "" };
   if (s.equivalent && b !== 0 && numbersMatch(a / b, x / y)) return { ok: true, msg: "" };
+  const named = s.diagnose?.(a, b);
+  if (named) return { ok: false, msg: named };
   if (numbersMatch(a, y) && numbersMatch(b, x)) return { ok: false, msg: "Order matters in a ratio. Your numbers are switched." };
   if (!s.equivalent && b !== 0 && numbersMatch(a / b, x / y)) {
     return {

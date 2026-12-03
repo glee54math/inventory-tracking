@@ -217,6 +217,14 @@ export interface RatioStep extends BaseStep {
    * which doesn't explain WHY the equivalent answer doesn't count.
    */
   equivalentHint?: string;
+  /**
+   * Optional (MG3 round 3 C3-07, 2026-12-02): a short reason for a specific
+   * wrong pair, checked before the built-in ratio messages ("switched",
+   * "equivalent", "count each quantity"), which make no sense for a two-box
+   * step that isn't a ratio (e.g. a clock time). Return null to fall through.
+   * Leaving it out changes nothing.
+   */
+  diagnose?: (a: number, b: number) => string | null;
   /** Small labels under the two boxes, e.g. ["wings", "beaks"]. Also reused by
    *  non-ratio two-value steps, e.g. ["quotient", "remainder"]. */
   labels?: [string, string];

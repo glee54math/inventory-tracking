@@ -534,6 +534,8 @@ function useFollowUps(then: TypeStep[], tone: Tone, boxRef: RefObject<HTMLDivEle
               onView={setView}
               onDone={() => {
                 const next = i + 1;
+                // The next step starts at its "ask" picture, not the last step's "show it" (MG2 U7 Check 2, step 3).
+                setView({ mode: "ask", wrong: 0 });
                 setK(next);
                 if (next >= then.length) doneRef.current?.();
               }}

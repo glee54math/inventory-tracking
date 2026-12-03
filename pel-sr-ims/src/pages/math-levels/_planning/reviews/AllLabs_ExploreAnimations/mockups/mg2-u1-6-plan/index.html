@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MG2 Units 1–6: Explore moving pictures plan</title>
+<style>
+  :root { --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb; --bg:#fffaf2; --card:#fff; --a:#1f8a5b; --b:#d9620b; --c:#7c3aed; --soft:#f3f4f6; --pick:#fef3c7; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width: 1040px; margin: 0 auto; padding: 28px 20px 60px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 21px; margin: 36px 0 10px; }
+  h3 { font-size: 17px; margin: 0 0 6px; }
+  p { margin: 6px 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin: 12px 0; }
+  .a { color: var(--a); font-weight: 700; } .b { color: var(--b); font-weight: 700; } .c { color: var(--c); font-weight: 700; }
+  /* layout sketch */
+  .sketch { border: 2px dashed #cbd5e1; border-radius: 14px; padding: 12px; background: #fbfdff; }
+  .sk-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .sk-box { flex: 1 1 260px; min-width: 0; border: 2px solid #c4b5fd; border-radius: 12px; padding: 10px; background:#fff; }
+  .sk-box.quiet { border-color: var(--line); }
+  .pill { display:inline-block; padding: 2px 10px; border-radius: 999px; background: var(--soft); font-size: 13px; margin-right: 6px; }
+  .pill.on { background: #fff; border: 1px solid #cbd5e1; font-weight: 700; }
+  .btn { display:inline-block; padding: 3px 10px; border: 1px solid #94a3b8; border-radius: 10px; font-size: 13px; background:#fff; }
+  .pic { height: 64px; border-radius: 8px; background: repeating-linear-gradient(45deg,#eef2ff,#eef2ff 8px,#f8fafc 8px,#f8fafc 16px); display:flex; align-items:center; justify-content:center; color:#475569; font-size: 13px; margin: 8px 0; text-align:center; padding: 0 6px; }
+  .sec-label { font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 10px 0 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { background: var(--soft); font-size: 13px; }
+  td code, p code { font-size: 13px; background: var(--soft); padding: 1px 5px; border-radius: 5px; }
+  .decide { background: var(--pick); border: 1px solid #fcd34d; }
+  .decide ol { margin: 6px 0 0 18px; padding: 0; }
+  .decide li { margin: 8px 0; }
+  .rec { font-weight: 700; }
+  .steps li { margin: 6px 0; }
+  .tag { font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background:#ede9fe; color:#5b21b6; margin-left: 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>MG2 Units 1–6: Explore moving pictures plan</h1>
+  <p class="muted">Add, Take Away, and Make 10 · plan for Mr. Lee's OK · 2026-12-03 · nothing built yet</p>
+
+  <div class="card">
+    <h3>What changes, in one line</h3>
+    <p>Units 1–6 already have moving pictures, but each sits behind its own mode buttons and loops on its own. Each unit gets the layout MK1–MK4, MG1 and Unit 7 now use: a <b>Watch</b> area at the top with <b>two examples side by side</b>. Each example has its own Play / Stop, and the voices take turns. Under it is a <b>Now you try</b> area with today's number steppers and buttons.</p>
+    <p class="small muted">The pictures themselves stay the same (frog hops, Keep / Break apart frames, join, compare rows, two sides of =). Only where they sit and how they play changes. Unit 7 is already done.</p>
+  </div>
+
+  <h2>The layout (every unit)</h2>
+  <div class="sketch">
+    <div class="sec-label">Watch</div>
+    <div><span class="pill on">Pair</span><span class="pill">3rd idea (only if needed)</span></div>
+    <div class="sk-row" style="margin-top:8px">
+      <div class="sk-box">
+        <b>Left example</b> <span class="btn">⏹️ Stop</span>
+        <div class="pic">moving picture · speaks first</div>
+        <div class="small muted">one-line takeaway (read aloud)</div>
+      </div>
+      <div class="sk-box quiet">
+        <b>Right example</b> <span class="btn">⏹️ Stop</span>
+        <div class="pic">moving picture · moves now, speaks second</div>
+        <div class="small muted">one-line takeaway</div>
+      </div>
+    </div>
+    <div class="sec-label" style="margin-top:14px">Now you try</div>
+    <div class="small">Today's steppers / Swap / One hop / Move one over / Hide a number buttons, with the same picture. <b>Changing a number plays it once and holds the end</b> (see decision 1).</div>
+    <div class="sec-label" style="margin-top:14px">Check for Understanding</div>
+    <div class="small">Unchanged. It waits until the left example has played once ("Watch first"). Each "Look here" plays only its own example, and the other one waits at its start (as you OK'd today).</div>
+  </div>
+
+  <h2>Per unit: the two examples side by side</h2>
+  <p class="small muted">The numbers were checked against every Check question in the unit. An example never shows the answer to a question whose "Look here" points at it.</p>
+  <table>
+    <thead><tr><th style="width:17%">Unit</th><th style="width:27%">Left (speaks first)</th><th style="width:27%">Right</th><th>3rd tab · Look here changes</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>1 Counting On and Back</b><br><span class="small muted">today: Count on / Count back buttons</span></td>
+        <td><b>Count on</b>: <span class="a">4</span> + <span class="b">9</span>. Start at the bigger number, 9 (the boxes swap), then 10, 11, 12, <b>13</b>.</td>
+        <td><b>Count back</b>: <span class="a">11</span> − <span class="b">5</span>. One hop back for each one taken away: 10, 9, 8, 7, <b>6</b>.</td>
+        <td>No 3rd tab. "Start where you are", "Count on" and "Start at the bigger number" point to the left; "Count back" and "One hop for each" point to the right. The 🐸 One hop and Swap buttons stay in Now you try.</td>
+      </tr>
+      <tr>
+        <td><b>2 Making Ten</b><br><span class="small muted">today: Making ten / Get to 10 first / Same total</span></td>
+        <td><b>Make 10 to add</b>: <span class="a">7</span> + <span class="b">4</span>. Keep 7 whole; 7 needs 3; 4 is 3 and 1; 10 + 1 = <b>11</b>. (Keep / Break apart frames)</td>
+        <td><b>Get to 10 to take away</b>: <span class="c">16</span> − <span class="b">7</span>. Take away 6 to get to 10, then 1 more: <b>9</b>.</td>
+        <td><b>3rd tab: Same total</b> (move one over; the total stays). The add questions point left and 13 − 5 points right. 7 + 4 and 16 − 7 replace today's 9 + 4 and 14 − 6, which showed Check answers 1 and 8.</td>
+      </tr>
+      <tr>
+        <td><b>3 Add To / Take From Stories</b><br><span class="small muted">today: frog story + What is missing? Start / Change / End</span></td>
+        <td><b>Change missing</b>: <span class="a">8</span> + ? = <span class="c">12</span>. Start at 8, count on to 12: <b>4</b>.</td>
+        <td><b>Start missing</b>: ? + <span class="b">5</span> = <span class="c">13</span>. Go back from the end, take away 5: <b>8</b>.</td>
+        <td><b>3rd tab: Some go away</b>: the frog story 12 − 4 = 8 ("It went down. Take From."). The Check's change and start questions point to the matching side. The frog story with your own numbers stays in Now you try.</td>
+      </tr>
+      <tr>
+        <td><b>4 Put Together / Compare Stories</b><br><span class="small muted">today: put together, part missing, compare rows</span></td>
+        <td><b>Put together</b>: <span class="a">6</span> green and <span class="b">7</span> orange. Start at the bigger part and count on: <b>13</b> in all.</td>
+        <td><b>Compare</b>: Lily <span class="a">8</span>, Ben <span class="b">3</span>. The rows line up and match; count the extras: Lily has <b>5</b> more.</td>
+        <td><b>3rd tab: Part missing</b>: 13 in all, 6 green; how many orange? 7. Today's Look here spots stay. The compare questions point to the right side.</td>
+      </tr>
+      <tr>
+        <td><b>5 Fast Facts to 20</b><br><span class="small muted">today: Within 10 / Past 10 / Three numbers</span></td>
+        <td><b>Past 10: make 10</b>: <span class="a">7</span> + <span class="b">6</span>. 7 + 3 = 10; 10 + 3 = <b>13</b>.</td>
+        <td><b>Take away past 10: get to 10</b>: <span class="c">13</span> − <span class="b">6</span>. 13 − 3 = 10; 10 − 3 = <b>7</b>.</td>
+        <td><b>3rd tab: Three numbers</b> (3 + 5 + 7: 3 and 7 make 10 first). <b>4th tab: Take away by adding</b> (12 − 8: start at 8, count on). "Within 10" moves to Now you try only (it is Unit 1's count on). 7 + 6 replaces 8 + 5, which showed "8 + 2", a Check answer.</td>
+      </tr>
+      <tr>
+        <td><b>6 Equal Sign</b><br><span class="small muted">today: two sides, hide a number, 9 = 9, flip</span></td>
+        <td><b>Same on both sides?</b> <span class="a">6 + 3</span> = <span class="b">5 + 4</span>. Each side joins into one frame and the frames match spot for spot: both are 9. True.</td>
+        <td><b>What goes in the box?</b> <span class="a">7 + 2</span> = <span class="b">4 + ☐</span>. Count on from 4 until both sides match: <b>5</b>.</td>
+        <td><b>3rd tab: No adding needed</b>: 5 + 2 = 2 + 5 and 9 = 9. The "same" and "box" questions point to the matching side. Flip (= on either side) stays in Now you try.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Decisions I need from you</h2>
+  <div class="card decide">
+    <ol>
+      <li><b>Now you try pictures: stop looping?</b> Today they loop on their own. With the Watch area moving above, two areas would move at once.<br>
+        <span class="rec">Recommend:</span> a number change plays it once (quietly, captions on screen) and holds the end; a ▶️ Play button replays it with the voice. <span class="muted">Other choice: keep them looping, silent.</span></li>
+      <li><b>Unit 3: which pair?</b> The unit has two ideas: up vs down (Add To / Take From) and what is missing (start / change / end).<br>
+        <span class="rec">Recommend:</span> pair = <b>Change missing | Start missing</b> (the hard part, where the Check points), 3rd tab = Some go away. <span class="muted">Other choice: pair = Add To (went up) | Take From (went down), with the missing-part tabs in Now you try.</span></li>
+      <li><b>Unit 4: which pair?</b><br>
+        <span class="rec">Recommend:</span> <b>Put together | Compare</b> (the unit's two story kinds), 3rd tab = Part missing. <span class="muted">Other choice: Put together | Part missing, with Compare as the 3rd tab.</span></li>
+      <li><b>Unit 5: four tabs is a lot.</b><br>
+        <span class="rec">Recommend:</span> keep 3rd = Three numbers and 4th = Take away by adding (both have Check "Look here" spots). <span class="muted">Other choice: move Take away by adding to Now you try.</span></li>
+      <li><b>Mockup first?</b> The pictures already exist in the lab, so I would build it and send screenshots of each unit for you to check. <span class="muted">Other choice: an HTML mockup of one unit before building.</span></li>
+    </ol>
+  </div>
+
+  <h2>How it gets built</h2>
+  <ol class="steps">
+    <li><b>Shared piece (me):</b> MG2's players today run on "loop / once / end". Add one small option to the shared timing (<code>useRun</code>) so each player can also run in the Watch area: play once, hold the end, say it's done. Players that are wide (compare rows, Keep / Break apart) get a smaller size for a half-width column (<code>FitWidth</code>).</li>
+    <li><b>Build:</b> one helper per two units, run in parallel (Units 1–2, 3–4, 5–6). Each follows the builder rules (spoken steps, only the newest number said, Watch first, "Look here" waits, color-matched words, never a Check answer on screen).</li>
+    <li><b>Review:</b> curriculum checker + English checker, scoped to the Explore areas and the Look-here spots, up to 3 rounds, then fixes.</li>
+    <li><b>Check:</b> type check + build, then screenshots of each unit's Watch area at iPad width (to catch pictures that stack instead of sitting side by side).</li>
+    <li><b>Wrap-up:</b> status board (Explore animation + Side-by-side columns for MG2), glossary, and a summary of picks for your OK.</li>
+  </ol>
+  <p class="small muted">Not changed: Practice, Tests, the Check questions (except where a Look here now points to a Watch side), and Unit 7.</p>
+</main>
+</body>
+</html>

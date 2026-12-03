@@ -307,6 +307,23 @@ Scope: all grades; the autoplay carousel is the K–5 default.
   the pair, `pairLabel`, plus one per extra). "Watch first" opens after the
   left example plays once. Look-here `spot` / `lookFrom` / `moreSpots` work
   on either side.
+  Added from the MK2/MG1 side-by-side retrofit review (Claude 2026-12-02
+  while Mr. Lee away — pending his OK; all animated labs):
+  - **A pair picture must fit about 300 px.** Each side is a column about
+    300 px wide on an iPad. Draw fixed-size stages inside `<FitWidth width
+    height>` (shared/anim/FitWidth.tsx) so they shrink to the column, and use
+    a player's `compact` size (the carousel passes `compact: true` to a pair
+    side's render). Never rely on sideways scrolling.
+  - **Check every Check answer against both sides** and the lines under
+    them, not just the side a Look here opens: both pictures are on screen
+    at once.
+  - **The other picture waits during a Look here.** When a Look here plays
+    one side, the other side stops at its start picture and starts moving
+    again (quietly) when the looked-at side finishes (the carousel does this).
+  - **Check the Practice groups before calling an example a repeat.** A
+    turnaround can still be its own case (1 + 9 is a small start with a long
+    count on; 9 + 1 is near ten): keep the example a Practice group or a Check
+    needs.
 - **"Watch first" (Mr. Lee 2026-12-01, MG1 animation review; K–5).** On a
   unit's first visit the Check for Understanding is greyed ("Watch first.")
   until the FIRST example of the Explore carousel has played once; no wait

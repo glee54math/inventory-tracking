@@ -155,20 +155,67 @@ const SHOW_MIN_MS = 380;
 export const showWait = (w: number) => Math.max(SHOW_MIN_MS, Math.round(w * SHOW_SPEED));
 export const SHOW_LEAD = Math.round(900 * SHOW_SPEED);
 
-export function useRun({ count, waitOf, run, initial }: { count: number; waitOf: (i: number) => number; run: Run; initial?: number }): number {
+/**
+ * The props an ExploreCarousel render passes to a player (MG2 Watch plan,
+ * 2026-12-03; all labs). `playing` given: play once at Explore pace, hold the
+ * after picture, call onFinished; not playing: the before picture. `compact`:
+ * a side of a side-by-side pair (about 300 px wide).
+ */
+export interface ExplorePlay {
+  playing?: boolean;
+  keepEnd?: boolean;
+  onFinished?: () => void;
+  startAt?: number;
+  compact?: boolean;
+}
+
+export function useRun({
+  count,
+  waitOf,
+  run,
+  initial,
+  playing,
+  onFinished,
+  keepEnd,
+  startAt,
+  endHold = 2200,
+}: {
+  count: number;
+  waitOf: (i: number) => number;
+  run: Run;
+  initial?: number;
+  /**
+   * Explore play mode (ExploreCarousel / a "Now you try" replay; MG2 Watch
+   * plan 2026-12-03, all grades). When given (true or false) it overrides
+   * `run`: false shows the before picture (-1), true plays once at the normal
+   * Explore pace (not SHOW_SPEED), holds the after picture `endHold` ms, then
+   * calls onFinished() once. `keepEnd` keeps the after picture when stopped;
+   * `startAt` skips to that step after the lead-in (a "Look here" play).
+   * Omit `playing` and `run` works exactly as before.
+   */
+  playing?: boolean;
+  onFinished?: () => void;
+  keepEnd?: boolean;
+  startAt?: number;
+  endHold?: number;
+}): number {
   const reduce = reducedMotion();
-  const once = run === "once";
+  const explore = playing !== undefined;
+  const once = !explore && run === "once";
   const i = useSteps({
     count,
     waitOf: once ? (k) => showWait(waitOf(k)) : waitOf,
-    loop: run === "loop",
-    playing: once,
-    keepEnd: true,
+    loop: !explore && run === "loop",
+    playing: explore ? playing : once,
+    onFinished: explore ? onFinished : undefined,
+    keepEnd: explore ? !!keepEnd : true,
     reduceJump: true,
-    endHold: 0,
+    endHold: explore ? endHold : 0,
     initial,
+    startAt: explore ? startAt : undefined,
     lead: once ? SHOW_LEAD : undefined,
   });
+  if (explore) return i;
   if (run === "end" || (run === "once" && reduce)) return count - 1;
   if (run === "start") return 0;
   return i;
