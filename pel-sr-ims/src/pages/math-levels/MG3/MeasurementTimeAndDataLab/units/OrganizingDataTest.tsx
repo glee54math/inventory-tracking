@@ -1,9 +1,14 @@
-import { DataChart, MixedScatter, type Category, type MixedItem } from "../diagrams";
+import { MixedScatter, PictureGraph, type GraphRow, type MixedItem } from "../diagrams";
 import { randInt, shuffle } from "../../../shared/lib/math";
-import { choice, type TestQuestion } from "../../../shared/engine/types";
+import { type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 
-// ---------- end-of-unit test: Organizing and Interpreting Data ----------
+// ---------- end-of-unit test: Sort and Read Picture Graphs ----------
+// Words (MG3 round 1, 2026-12-02): "picture graph", "row", "match up", "extras"
+// (not chart / category / difference); short sentences; plain (no colors).
+// Round 3 (2026-12-02): drawn with Practice's picture graph (C3-09); "how many
+// more / fewer" and "in all" are typed like Practice, so no size rule ("tap the
+// smallest / the biggest") can answer them (C3-05).
 // 10 single-question generators, self-contained (not imported from
 // OrganizingData.tsx). Exported individually so ModuleTest.tsx can draw a
 // cumulative sample from this unit's own question shapes.
@@ -15,7 +20,7 @@ interface Theme {
 const THEMES: Theme[] = [
   { cats: [{ label: "Apples", glyph: "🍎" }, { label: "Bananas", glyph: "🍌" }, { label: "Grapes", glyph: "🍇" }] },
   { cats: [{ label: "Cats", glyph: "🐱" }, { label: "Dogs", glyph: "🐶" }, { label: "Birds", glyph: "🐦" }] },
-  { cats: [{ label: "Circles", glyph: "🔵" }, { label: "Squares", glyph: "🟧" }, { label: "Stars", glyph: "⭐" }] },
+  { cats: [{ label: "Circles", glyph: "🔵" }, { label: "Squares", glyph: "🟧" }, { label: "Hearts", glyph: "❤️" }] },
 ];
 const randomTheme = () => THEMES[randInt(0, THEMES.length - 1)];
 
@@ -32,7 +37,7 @@ export const sortRawQuestion = (difficulty: "easy" | "medium"): TestQuestion[] =
     {
       visual: <MixedScatter items={items} seed={seed} />,
       difficulty,
-      step: { kind: "number", prompt: `How many ${cat.label.toLowerCase()} (${cat.glyph}) are in this mixed group?`, hint: "Look only for that one type, ignoring the others.", explain: `There are ${counts[askIdx]} ${cat.label.toLowerCase()}.`, answer: counts[askIdx] },
+      step: { kind: "number", prompt: `How many ${cat.glyph} ${cat.label.toLowerCase()}?`, hint: "Look for just that one kind.", explain: `There are ${counts[askIdx]} ${cat.label.toLowerCase()}.`, answer: counts[askIdx] },
     },
   ];
 };
@@ -43,7 +48,7 @@ export const read2CatQuestion = (difficulty: "easy" | "medium"): TestQuestion[] 
   const [catA, catB] = shuffle(theme.cats).slice(0, 2);
   const countA = randInt(2, 9);
   const countB = randInt(2, 9);
-  const categories: Category[] = [
+  const rows: GraphRow[] = [
     { label: catA.label, glyph: catA.glyph, count: countA, tone: "a" },
     { label: catB.label, glyph: catB.glyph, count: countB, tone: "b" },
   ];
@@ -52,88 +57,60 @@ export const read2CatQuestion = (difficulty: "easy" | "medium"): TestQuestion[] 
   const askCount = askFirst ? countA : countB;
   return [
     {
-      visual: <DataChart categories={categories} />,
+      visual: <PictureGraph rows={rows} />,
       difficulty,
-      step: { kind: "number", prompt: `How many ${askCat.label.toLowerCase()} are there?`, hint: "Count the icons in that row.", explain: `There are ${askCount} ${askCat.label.toLowerCase()}.`, answer: askCount },
+      step: { kind: "number", prompt: `How many ${askCat.label.toLowerCase()}?`, hint: "Count the pictures in that row.", explain: `There are ${askCount} ${askCat.label.toLowerCase()}.`, answer: askCount },
     },
   ];
 };
 
-/** "How many more/fewer" on a 3-category chart — distractor #1 targets the
- *  named misconception directly: the bigger category's raw count by itself,
- *  exactly what a student who just restates one number (instead of
- *  subtracting) would pick. Distractor #2 is the SUM of the two counts (a
- *  plausible "I added instead of subtracted" slip) rather than the smaller
- *  category's raw count — the smaller count can coincidentally equal the
- *  true difference (e.g. big=6, small=3, diff=3), which would collide with
- *  the correct answer; the sum can never equal the difference, since that
- *  would require the smaller count to be 0, which is outside this
- *  question's range (2-9). */
+/** "How many more/fewer" on a 3-row picture graph, typed (round 3 C3-05). */
 export const howManyMoreQuestion = (phrasing: "more" | "fewer"): TestQuestion[] => {
   const theme = randomTheme();
   let counts = [randInt(2, 9), randInt(2, 9), randInt(2, 9)];
   while (counts[0] === counts[1]) counts = [randInt(2, 9), randInt(2, 9), randInt(2, 9)];
-  const categories: Category[] = theme.cats.map((c, i) => ({ label: c.label, glyph: c.glyph, count: counts[i], tone: (["a", "b", "c"] as const)[i] }));
+  const rows: GraphRow[] = theme.cats.map((c, i) => ({ label: c.label, glyph: c.glyph, count: counts[i], tone: (["a", "b", "c"] as const)[i] }));
   const [bigIdx, smallIdx] = counts[0] > counts[1] ? [0, 1] : [1, 0];
   const diff = counts[bigIdx] - counts[smallIdx];
-  const sum = counts[bigIdx] + counts[smallIdx];
   const bigCat = theme.cats[bigIdx];
   const smallCat = theme.cats[smallIdx];
   const prompt =
     phrasing === "more"
-      ? `How many MORE ${bigCat.label.toLowerCase()} are there than ${smallCat.label.toLowerCase()}?`
-      : `How many FEWER ${smallCat.label.toLowerCase()} are there than ${bigCat.label.toLowerCase()}?`;
+      ? `How many more ${bigCat.label.toLowerCase()} than ${smallCat.label.toLowerCase()}?`
+      : `How many fewer ${smallCat.label.toLowerCase()} than ${bigCat.label.toLowerCase()}?`;
   return [
     {
-      visual: <DataChart categories={categories} />,
+      visual: <PictureGraph rows={rows} />,
       difficulty: "hard",
-      step: choice(
-        {
-          prompt,
-          hint: "Find the DIFFERENCE between the two counts — don't just restate one of them.",
-          explain: `${counts[bigIdx]} − ${counts[smallIdx]} = ${diff}.`,
-        },
-        String(diff),
-        [String(counts[bigIdx]), String(sum)]
-      ),
+      step: {
+        kind: "number",
+        prompt,
+        hint: "Match them up. Count only the extras.",
+        explain: `${diff === 1 ? "1 is extra." : `${diff} are extras.`} The answer is ${diff}.`,
+        answer: diff,
+      },
     },
   ];
 };
 
-/** Combined total across all 3 categories — distractor #1 is the sum of
- *  only the two LARGEST categories (total minus the smallest — "I forgot
- *  the smallest category"), distractor #2 is the sum of only the two
- *  SMALLEST categories (total minus the largest — "I forgot the biggest
- *  category"), the two most plausible versions of the named "forgot a
- *  category" misconception. Both are always strictly less than the true
- *  total (each omits a category whose count is at least 1) so neither can
- *  collide with the correct answer, and the two distractors can only ever
- *  collide with EACH OTHER when all three counts are equal — guarded
- *  against by the while-loop below, the same rejection-sampling technique
- *  used for the half-hour/transitive-comparison generators elsewhere in
- *  this lab. */
+/** "In all" across the 3 rows of a picture graph, typed (round 3 C3-05). */
 export const combinedTotalQuestion = (): TestQuestion[] => {
   const theme = randomTheme();
   let counts = [randInt(1, 6), randInt(1, 6), randInt(1, 6)];
   while (counts[0] === counts[1] && counts[1] === counts[2]) counts = [randInt(1, 6), randInt(1, 6), randInt(1, 6)];
-  const categories: Category[] = theme.cats.map((c, i) => ({ label: c.label, glyph: c.glyph, count: counts[i], tone: (["a", "b", "c"] as const)[i] }));
+  const rows: GraphRow[] = theme.cats.map((c, i) => ({ label: c.label, glyph: c.glyph, count: counts[i], tone: (["a", "b", "c"] as const)[i] }));
   const total = counts[0] + counts[1] + counts[2];
-  const sorted = [...counts].sort((a, b) => a - b); // [min, mid, max]
-  const omitMin = sorted[1] + sorted[2]; // the two largest — "forgot the smallest category"
-  const omitMax = sorted[0] + sorted[1]; // the two smallest — "forgot the biggest category"
   return [
     {
-      visual: <DataChart categories={categories} />,
+      visual: <PictureGraph rows={rows} />,
       difficulty: "hard",
-      step: choice(
-        {
-          prompt: "How many are there IN ALL — every category combined?",
-          hint: "Add up all three counts, not just two of them.",
-          explain: `${counts[0]} + ${counts[1]} + ${counts[2]} = ${total}.`,
-        },
-        String(total),
-        [String(omitMin), String(omitMax)]
-      ),
+      step: {
+        kind: "number",
+        prompt: "How many in all?",
+        hint: "Count the first row. Then count on.",
+        explain: `${counts[0]} + ${counts[1]} + ${counts[2]} = ${total}.`,
+        answer: total,
+      },
     },
   ];
 };

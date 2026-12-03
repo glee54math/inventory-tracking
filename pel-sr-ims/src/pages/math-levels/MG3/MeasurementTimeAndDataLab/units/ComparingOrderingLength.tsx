@@ -1,7 +1,12 @@
-import { useEffect, useState } from "react";
-import { LengthBars, type LengthItem } from "../diagrams";
+import { useState } from "react";
+import { BarsStage, LengthBars, LineUpPlayer, StringPlayer, type BarSpec, type LengthItem } from "../diagrams";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
+import { LengthBars as BlockRods, type LengthBarSpec } from "../../../shared/anim/LengthBars";
+import { RodsPlayer } from "../../../shared/anim/MeasurePlayers";
+import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
+import { Toned } from "../../../shared/components/colorWords";
 import { randInt, shuffle } from "../../../shared/lib/math";
-import { choice, type Problem } from "../../../shared/engine/types";
+import { choice, pointing, type Problem } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 import { comparingOrderingLengthTest } from "./ComparingOrderingLengthTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
@@ -25,209 +30,195 @@ function pickThreeObjects() {
   return shuffle(OBJECTS).slice(0, 3);
 }
 
-const fieldOk = (ok: boolean, checked: boolean) => (checked ? { borderColor: ok ? "var(--good)" : "var(--bad)" } : {});
-
 // ============================================================================
 // CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
 // ============================================================================
 
-/** Vocabulary + the commonly-conflated pair, in one question: shorter/longer
- *  are opposite directions of the SAME comparison, not two independent facts. */
-function OppositeTermsQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === "true";
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
+// Rebuilt 2026-12-02 (Step 8, built while Mr. Lee was away): K–1 design, one
+// question at a time, 2 of 5 typed (number pad). Help ladder: hint → "Look
+// here" on the 2nd miss → show it on the 3rd; two-button picks have a twin.
+// Round 1 (2026-12-02, decided while Mr. Lee was away): Explore uses things the
+// Check never uses (spoon / paintbrush / scarf, bat / flashlight: C1-01); the
+// Q2 twin keeps the "sticks out" trap (C1-02); the typed questions find a
+// number on block rods ("how many blocks longer?", C1-03); Q4's ends line up so
+// the string is needed (C1-04); choices are said in the prompt (E1-01).
 
-  return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>1.</b> The red ribbon is <b>shorter</b> than the blue ribbon.
-      </p>
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <label>
-          True or false: that also means the blue ribbon is <b>longer</b> than the red ribbon.{" "}
-          <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldOk(ok, checked)}>
-            <option value="" disabled>
-              choose
-            </option>
-            <option value="true">True</option>
-            <option value="false">False</option>
-          </select>
-        </label>
-        <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok
-            ? "Correct — \"shorter than\" and \"longer than\" are two ways of saying the exact same comparison, just from each ribbon's own point of view."
-            : "Not quite — if one object is shorter than another, the other one is always longer than it. They're the same comparison, said from each side."}
-        </ReadAloud>
-      )}
-    </ReadAloud>
-  );
-}
+const LOOK = {
+  order: { target: "u1-order", label: "Explore: shortest to longest", say: "Look here. Line them up. Then look at the ends." },
+  lineup: { target: "u1-lineup", label: "Explore: line up the starts", say: "Look here. Line up the starts first." },
+  string: { target: "u1-string", label: "Explore: use a string", say: "Look here. Use the string to compare." },
+  longer: { target: "u1-longer", label: "Explore: how many longer", say: "Look here. Line up the starts. Count the extras." },
+};
 
-/** The misaligned-start misconception, explicit. */
-function MisalignedStartQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === "pencil";
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-  const items: LengthItem[] = [
-    { id: "pencil", label: "✏️ Pencil", length: 9, start: 0, tone: "a" },
-    { id: "crayon", label: "🖍️ Crayon", length: 5, start: 7, tone: "b" },
+const bar = (id: string, name: string, glyph: string | undefined, len: number, start: number, tone: "a" | "b" | "c", ring = false): BarSpec => ({ id, name, glyph, len, start, tone, ring });
+
+/** A Check picture; `align` slides every start to the line (the show-it), `ring` rings one bar. */
+const stage = (bars: BarSpec[], opts: { align?: boolean; ring?: string } = {}) => (
+  <BarsStage maxUnits={12} bars={bars.map((b) => ({ ...b, start: opts.align ? 0 : b.start, ring: b.id === opts.ring }))} />
+);
+
+const Q1 = [bar("feather", "Feather", "🪶", 5, 0, "a"), bar("toothbrush", "Toothbrush", "🪥", 8, 0, "b"), bar("key", "Key", "🔑", 3, 0, "c")];
+const Q2 = [bar("marker", "Marker", "🖊️", 8, 0, "a"), bar("feather", "Feather", "🪶", 4, 6, "b")];
+// The twin still has the trap: the shorter crayon starts late and sticks out (round 1 C1-02).
+const Q2T = [bar("crayon", "Crayon", "🖍️", 5, 6, "a"), bar("ribbon", "Ribbon", "🎀", 9, 0, "b")];
+
+/** Two block rods (shared, as in MK3): a number found by lining up and counting the extras. */
+const rods = (a: number, offA: number, b: number, offB: number, opts: { align?: boolean; extras?: boolean } = {}) => {
+  const from = Math.min(a, b);
+  const bars: LengthBarSpec[] = [
+    { blocks: a, tone: "a", label: "Rod A", startOffset: offA, extraFrom: opts.extras && a > b ? from : undefined },
+    { blocks: b, tone: "b", label: "Rod B", startOffset: offB, extraFrom: opts.extras && b > a ? from : undefined },
   ];
-
   return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>2.</b> These two were NOT lined up at the same starting point before this picture was taken.
-      </p>
-      <LengthBars items={items} />
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <label>
-          Which one is actually longer?{" "}
-          <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldOk(ok, checked)}>
-            <option value="" disabled>
-              choose
-            </option>
-            <option value="pencil">The pencil</option>
-            <option value="crayon">The crayon — its end sticks out furthest right</option>
-          </select>
-        </label>
-        <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok
-            ? "Correct — the crayon's far end sticks out further right, but that's only because it STARTED further right too. The pencil stretches farther from its own start to its own end, so the pencil is the longer one."
-            : "Not quite — the crayon's end sticks out furthest right, but it also started further right. Compare how far each one stretches from its OWN start to its OWN end, not where it ends up on the page."}
-        </ReadAloud>
-      )}
-    </ReadAloud>
+    <div style={{ maxWidth: 380 }}>
+      <BlockRods bars={bars} max={Math.max(a, b)} alignStarts={opts.align} />
+    </div>
   );
-}
+};
+const rodA = <Toned tone="a">Rod A</Toned>;
+const rodB = <Toned tone="b">Rod B</Toned>;
 
-/** Transitive reasoning, with an explicit "how do you know" justification —
- *  A and B are never shown touching or side by side. */
-function TransitiveReasoningQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState("");
-  const [whyPicked, setWhyPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const allFilled = [picked, whyPicked].every((v) => String(v).trim() !== "");
-  const pickedOk = picked === "longer";
-  const whyOk = whyPicked === "transitive";
-  const ok = pickedOk && whyOk;
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
+const nameOpt = (b: BarSpec) => ({ id: b.id, label: <Toned tone={b.tone}>{b.name}</Toned> });
 
-  return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>3.</b> The marker is longer than the key. The key is longer than the feather. The marker and the feather are never shown next to each other.
-      </p>
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <label>
-          Is the marker longer or shorter than the feather?{" "}
-          <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldOk(pickedOk, checked)}>
-            <option value="" disabled>
-              choose
-            </option>
-            <option value="longer">Longer</option>
-            <option value="shorter">Shorter</option>
-            <option value="cant">Can't tell — they were never shown together</option>
-          </select>
-        </label>
-        <label>
-          How do you know, since they're not touching?{" "}
-          <select className="answer" value={whyPicked} onChange={(e) => setWhyPicked(e.target.value)} style={fieldOk(whyOk, checked)}>
-            <option value="" disabled>
-              choose
-            </option>
-            <option value="transitive">Marker &gt; key, and key &gt; feather, so marker must be &gt; feather</option>
-            <option value="guess">A good guess, since markers are usually long</option>
-          </select>
-        </label>
-        <button className="btn primary" type="button" disabled={!allFilled} onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && allFilled && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok
-            ? "Correct — you never need to see two objects side by side if you already know how each one compares to a third object in between. Marker > key and key > feather chain together: marker > feather."
-            : "Not quite — chain the two facts together: the marker beats the key, and the key beats the feather, so the marker must beat the feather too. That's true every time, not a guess."}
-        </ReadAloud>
-      )}
-    </ReadAloud>
-  );
-}
-
-/** Generalization / true-false trap: restates the misaligned-start
- *  misconception as a general rule, to check it wasn't just memorized for
- *  the one pencil/crayon example above. */
-function FarEdgeGeneralizationQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === "false";
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-
-  return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>4.</b> True or false: whenever one object's far end sticks out further than another's, it's always the longer object.
-      </p>
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldOk(ok, checked)}>
-          <option value="" disabled>
-            choose
-          </option>
-          <option value="true">True</option>
-          <option value="false">False</option>
-        </select>
-        <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok
-            ? "Correct — that's only true when both objects start at the same place. If they don't, the one sticking out furthest might just have started further ahead, like the crayon above."
-            : "Not quite — think back to the pencil and crayon: the crayon stuck out furthest right, but only because it started further right too. Starting point matters."}
-        </ReadAloud>
-      )}
-    </ReadAloud>
-  );
-}
+/** Two separate pictures for "compare with a string": first + string, then string + second. */
+/** `shift`: the second picture starts this many units right, so its thing ends where the first one ends (round 1 C1-04: you can't tell by looking). */
+const viaString = (first: BarSpec, second: BarSpec, str: BarSpec, shift = 0) => (
+  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+    <BarsStage maxUnits={12} bars={[{ ...first, start: 0 }, { ...str, start: 0 }]} />
+    <BarsStage maxUnits={12} bars={[{ ...str, start: shift }, { ...second, start: shift }]} />
+  </div>
+);
+const STR = bar("string", "String", "🧵", 6, 0, "c");
+const STR4 = bar("string", "String", "🧵", 8, 0, "c");
+const STR4T = bar("string", "String", "🧵", 7, 0, "c");
 
 function LengthCheckForUnderstanding({ onComplete }: { onComplete?: () => void }) {
-  const [done, setDone] = useState({ opposite: false, misaligned: false, transitive: false, generalization: false });
-  const allDone = Object.values(done).every(Boolean);
-  useEffect(() => {
-    if (allDone) onComplete?.();
-  }, [allDone, onComplete]);
-  const mark = (key: keyof typeof done) => () => setDone((d) => (d[key] ? d : { ...d, [key]: true }));
-
   return (
-    <div className="align-drill">
-      <ReadAloud as="p" className="intro-gate-title">Check for understanding: let's make sure comparing lengths makes sense before you try practice problems.</ReadAloud>
-      <OppositeTermsQuestion onComplete={mark("opposite")} />
-      <MisalignedStartQuestion onComplete={mark("misaligned")} />
-      <TransitiveReasoningQuestion onComplete={mark("transitive")} />
-      <FarEdgeGeneralizationQuestion onComplete={mark("generalization")} />
-    </div>
+    <CheckSequence
+      onComplete={onComplete}
+      items={[
+        (done) => (
+          <PickCheck
+            n={1}
+            prompt="Which one is longest? Feather, toothbrush or key?"
+            picture={stage(Q1)}
+            showPicture={stage(Q1, { ring: "toothbrush" })}
+            options={Q1.map(nameOpt)}
+            answer="toothbrush"
+            why={{ feather: "Not yet. Look at where each one ends.", key: "The key is the shortest." }}
+            showText="They all start at the line. The toothbrush goes the furthest. It is longest."
+            praise="Yes! The toothbrush is longest."
+            look={LOOK.order}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <PickCheck
+            n={2}
+            prompt="They start in different places. Which is longer, the marker or the feather?"
+            picture={stage(Q2)}
+            showPicture={stage(Q2, { align: true, ring: "marker" })}
+            options={Q2.map(nameOpt)}
+            answer="marker"
+            why={{ feather: "Not yet. Line up the starts first." }}
+            showText="Watch: line up the starts. The marker is longer."
+            praise="Yes! The marker is longer."
+            look={LOOK.lineup}
+            twin={{
+              prompt: "Try these. Which is longer, the crayon or the ribbon?",
+              picture: stage(Q2T),
+              showPicture: stage(Q2T, { align: true, ring: "ribbon" }),
+              options: Q2T.map(nameOpt),
+              answer: "ribbon",
+              why: { crayon: "It sticks out, but it starts late. Line up the starts first." },
+              showText: "Watch: line up the starts. The ribbon is longer.",
+              praise: "Yes! The ribbon is longer.",
+            }}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={3}
+            prompt={
+              <>
+                {rodA} and {rodB} start in different places. How many blocks longer is {rodA}?
+              </>
+            }
+            answer={3}
+            tone="a"
+            // Glance at the ends: 1 apart. Lined up: 3 extras (round 1 C1-03). After a miss the rods slide together (C1-05).
+            picture={(m) => rods(7, 0, 4, 2, { align: m !== "ask", extras: m === "show" || m === "done" })}
+            // Round 2 E2-30 / E2-33: after a miss the rods have already lined up, so the help says "Look".
+            nudge="Look. Now the starts line up. Count only the extra blocks."
+            why={{ 1: "The starts did not line up. Look now. Count the extras.", 7: "That is all of Rod A. Count only the extra blocks.", 4: "That is Rod B. Count only the extra blocks." }}
+            showText="Line up the starts. The extras: 1, 2, 3. Rod A is 3 blocks longer."
+            praise="Yes! Rod A is 3 blocks longer."
+            look={LOOK.longer}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <PickCheck
+            n={4}
+            prompt={
+              <>
+                The ribbon is longer than the <Toned tone="c">string</Toned>. The <Toned tone="c">string</Toned> is longer than the key. Which is longer, the ribbon or the key?
+              </>
+            }
+            picture={viaString(bar("ribbon", "Ribbon", "🎀", 9, 0, "a"), bar("key", "Key", "🔑", 7, 0, "b"), STR4, 2)}
+            showPicture={viaString(bar("ribbon", "Ribbon", "🎀", 9, 0, "a", true), bar("key", "Key", "🔑", 7, 0, "b"), STR4, 2)}
+            options={[
+              { id: "ribbon", label: <Toned tone="a">Ribbon</Toned> },
+              { id: "key", label: <Toned tone="b">Key</Toned> },
+            ]}
+            answer="ribbon"
+            why={{ key: "Not yet. Compare each one to the string." }}
+            showText="The ribbon is longer than the string. The string is longer than the key. So the ribbon is longer."
+            praise="Yes! The ribbon is longer than the key."
+            look={LOOK.string}
+            twin={{
+              prompt: (
+                <>
+                  The pencil is longer than the <Toned tone="c">string</Toned>. The <Toned tone="c">string</Toned> is longer than the crayon. Which is shorter, the pencil or the crayon?
+                </>
+              ),
+              picture: viaString(bar("pencil", "Pencil", "✏️", 8, 0, "a"), bar("crayon", "Crayon", "🖍️", 6, 0, "b"), STR4T, 2),
+              showPicture: viaString(bar("pencil", "Pencil", "✏️", 8, 0, "a"), bar("crayon", "Crayon", "🖍️", 6, 0, "b", true), STR4T, 2),
+              options: [
+                { id: "pencil", label: <Toned tone="a">Pencil</Toned> },
+                { id: "crayon", label: <Toned tone="b">Crayon</Toned> },
+              ],
+              answer: "crayon",
+              why: { pencil: "The pencil is longer than the string. Look for the shorter one." },
+              showText: "The pencil is longer than the string. The string is longer than the crayon. So the crayon is shorter.",
+              praise: "Yes! The crayon is shorter.",
+            }}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={5}
+            prompt={
+              <>
+                Their ends line up. How many blocks longer is {rodB}?
+              </>
+            }
+            answer={4}
+            tone="b"
+            // Glance at the ends: the same. Lined up: 4 extras (round 1 C1-03).
+            picture={(m) => rods(5, 4, 9, 0, { align: m !== "ask", extras: m === "show" || m === "done" })}
+            nudge="Look. Now the starts line up. Count only the extra blocks."
+            why={{ 0: "The ends line up, but the starts do not. Look now. Count the extras.", 9: "That is all of Rod B. Count only the extras.", 5: "That is Rod A. Count only the extras." }}
+            showText="Line up the starts. The extras: 1, 2, 3, 4. Rod B is 4 blocks longer."
+            praise="Yes! Rod B is 4 blocks longer."
+            look={LOOK.longer}
+            onComplete={done}
+          />
+        ),
+      ]}
+    />
   );
 }
 
@@ -239,6 +230,53 @@ function randomTrio(): { id: string; label: string; length: number }[] {
   const objs = pickThreeObjects();
   const lengths = shuffle([randInt(3, 5), randInt(6, 8), randInt(9, 11)]);
   return objs.map((o, i) => ({ id: o.name, label: `${o.glyph} ${o.name}`, length: lengths[i] }));
+}
+
+/**
+ * The moving pictures (2026-12-02, built while Mr. Lee was away; side by side):
+ * the "looks longest" trap (the crayon starts late and sticks out; line up the
+ * starts, then put them in order), and comparing with a string (carrot >
+ * string, string > marker, so carrot > marker). Not the CFU's things.
+ */
+const TRAP = [bar("spoon", "Spoon", "🥄", 4, 7, "a"), bar("paintbrush", "Brush", "🖌️", 7, 1, "b"), bar("scarf", "Scarf", "🧣", 10, 0, "c")];
+
+function WatchLength() {
+  return (
+    <ExploreCarousel
+      label="Watch"
+      layout="pair"
+      pairLabel="Line them up · Use a string"
+      examples={[
+        {
+          id: "lineup",
+          label: "Line them up",
+          spot: LOOK.lineup.target,
+          lookFrom: 1,
+          moreSpots: [{ spot: LOOK.order.target, lookFrom: 2 }],
+          say: "Line up the starts. Then put them in order: shortest to longest.",
+          render: (p) => <LineUpPlayer bars={TRAP} {...p} />,
+        },
+        {
+          id: "string",
+          label: "Use a string",
+          spot: LOOK.string.target,
+          lookFrom: 1,
+          say: "Use a string. Compare each thing to the string.",
+          render: (p) => <StringPlayer a={bar("bat", "Bat", "🏏", 9, 0, "a")} b={bar("flashlight", "Flashlight", "🔦", 4, 5, "b")} string={STR} {...p} />,
+        },
+        // A 3rd idea, so a tab (round 1, decided while Mr. Lee was away): how many longer, on MK3's
+        // block rods (7 and 5: 2 extras; the Check's answers are 3 and 4).
+        {
+          id: "longer",
+          label: "How many longer",
+          spot: LOOK.longer.target,
+          lookFrom: 1,
+          say: "Line up the starts. Count the extras. Rod A is 2 blocks longer.",
+          render: (p) => <RodsPlayer a={7} b={5} offB={3} {...p} />,
+        },
+      ]}
+    />
+  );
 }
 
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
@@ -269,9 +307,13 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <WatchLength />
+      <ReadAloud as="p" style={{ margin: 0, fontWeight: 700 }}>
+        Now you try.
+      </ReadAloud>
       <div className="control-row" data-readaloud-part>
         <button className="btn ghost" onClick={newTrio}>
-          New objects
+          New things
         </button>
         {!introActive && (
           <button
@@ -285,7 +327,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         )}
       </div>
 
-      <ReadAloud as="p" className="muted small">Drag the handle (⠿) on each row to put the three objects in order, shortest to longest, top to bottom.</ReadAloud>
+      <ReadAloud as="p" className="muted small">Drag the rows. Put the shortest on top. Put the longest on the bottom.</ReadAloud>
       <LengthBars items={items} draggableReorder onReorder={setOrder} />
       <div className="control-row" data-readaloud-part>
         <button className="btn primary" onClick={() => setChecked(true)}>
@@ -294,15 +336,9 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
       </div>
       {checked && (
         <ReadAloud as="p" className={`feedback ${isCorrectOrder ? "good" : "bad"}`} role="alert">
-          {isCorrectOrder
-            ? "That's shortest to longest! Notice all three start at the same left edge — that's what makes comparing them by eye fair."
-            : "Not yet — drag rows up or down to put the shortest object on top and the longest on the bottom."}
+          {isCorrectOrder ? "Yes! Shortest to longest. They all start at the same line." : "Not yet. Put the shortest on top."}
         </ReadAloud>
       )}
-      <ReadAloud as="p" className="muted small">
-        Try dragging again after clicking "New objects" a few times — the actual lengths change, but they always start lined up at the same left edge
-        here, which is what makes comparing them fair just by looking.
-      </ReadAloud>
       {/* Below the picture, so students explore first, then check. */}
       {(introActive || showCheck) && <LengthCheckForUnderstanding onComplete={onIntroDone} />}
     </div>
@@ -316,67 +352,87 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 type Bucket = "alignedOrder3" | "misalignedOrder3" | "indirectTransitive" | "indirectCounterToGlance";
 const BUCKETS: Bucket[] = ["alignedOrder3", "misalignedOrder3", "indirectTransitive", "indirectCounterToGlance"];
 
+// Practice text (round 1, 2026-12-02, decided while Mr. Lee was away): grade-1
+// English, the thing names colored like their bars, no "why" questions, and a
+// typed step ("how many blocks longer?") so a clean solve can't be guessed
+// (C1-19). Tests stay plain.
+const TONE3 = ["a", "b", "c"] as const;
+const named = (label: string, tone: "a" | "b" | "c") => <Toned tone={tone}>{label}</Toned>;
+
 function alignedOrderProblem(): Problem {
   const trio = randomTrio();
   const sorted = [...trio].sort((a, b) => a.length - b.length);
-  const items: LengthItem[] = trio.map((t, i) => ({ id: t.id, label: t.label, length: t.length, start: 0, tone: (["a", "b", "c"] as const)[i] }));
+  const items: LengthItem[] = trio.map((t, i) => ({ id: t.id, label: t.label, length: t.length, start: 0, tone: TONE3[i] }));
   const names = trio.map((t) => t.label);
 
   return {
-    title: "Order three objects by length",
+    title: "Put three in order",
     bucket: "alignedOrder3",
-    story: "All three objects are lined up at the same starting point. Order them from shortest to longest.",
+    story: "They all start at the same line.",
     visual: () => <LengthBars items={items} />,
     steps: [
-      choice({ prompt: "Which one is the SHORTEST?", hint: "Look for the bar that stretches the least far.", explain: `${sorted[0].label} is the shortest.` }, sorted[0].label, names.filter((n) => n !== sorted[0].label)),
-      choice({ prompt: "Which one is the LONGEST?", hint: "Look for the bar that stretches the farthest.", explain: `${sorted[2].label} is the longest.` }, sorted[2].label, names.filter((n) => n !== sorted[2].label)),
+      choice({ prompt: "Which one is shortest?", hint: "Look at where each one ends.", showMe: "They start at the same line. Look at the ends. The one that ends first is shortest.", explain: `The ${sorted[0].id.toLowerCase()} is shortest.` }, sorted[0].label, names.filter((n) => n !== sorted[0].label)),
+      choice({ prompt: "Which one is longest?", hint: "Look for the one that goes the furthest.", showMe: "Look at the ends. The one that goes furthest is longest.", explain: `The ${sorted[2].id.toLowerCase()} is longest.` }, sorted[2].label, names.filter((n) => n !== sorted[2].label)),
     ],
-    wrapUp: `Shortest to longest: ${sorted.map((s) => s.label).join(" → ")}.`,
+    wrapUp: `Shortest to longest: ${sorted.map((s) => s.id.toLowerCase()).join(", ")}.`,
   };
 }
 
 function misalignedOrderProblem(): Problem {
   const objs = pickThreeObjects();
-  const shortLen = randInt(3, 5);
-  const midLen = randInt(6, 8);
-  const longLen = randInt(9, 11);
-  // The trap: the SHORT object starts further right than the long object
-  // ends, so its far-right edge sticks out past the long object's — even
-  // though it's genuinely shorter. The long object starts at 0, so its own
-  // true length is fully exposed to compare against.
-  const longStart = 0;
-  const shortStart = longStart + longLen + randInt(1, 3) - shortLen; // guarantees short's end > long's end
+  const shortLen = randInt(3, 4);
+  const midLen = randInt(5, 6);
+  const longLen = randInt(7, 9);
+  // The trap: the SHORT one starts late, so its end sticks out past the long
+  // one's end, though it is shorter. Drawn as block rods (shared, as in MK3), so
+  // "how many blocks longer?" can be counted after the starts line up.
+  const shortStart = longLen + randInt(1, 2) - shortLen;
   const midStart = randInt(0, 2);
   const [longObj, midObj, shortObj] = objs;
-  const items: LengthItem[] = shuffle([
-    { id: longObj.name, label: `${longObj.glyph} ${longObj.name}`, length: longLen, start: longStart, tone: "a" as const },
-    { id: midObj.name, label: `${midObj.glyph} ${midObj.name}`, length: midLen, start: midStart, tone: "b" as const },
-    { id: shortObj.name, label: `${shortObj.glyph} ${shortObj.name}`, length: shortLen, start: Math.max(0, shortStart), tone: "c" as const },
+  const rows = shuffle([
+    { obj: longObj, blocks: longLen, start: 0 },
+    { obj: midObj, blocks: midLen, start: midStart },
+    { obj: shortObj, blocks: shortLen, start: shortStart },
   ]);
+  const toneOf = (name: string) => TONE3[rows.findIndex((r) => r.obj.name === name)];
+  const barsFor = (extras: boolean): LengthBarSpec[] =>
+    rows.map((r, i) => ({ blocks: r.blocks, tone: TONE3[i], label: `${r.obj.glyph} ${r.obj.name}`, startOffset: r.start, extraFrom: extras && r.obj === longObj ? shortLen : undefined }));
   const longLabel = `${longObj.glyph} ${longObj.name}`;
   const shortLabel = `${shortObj.glyph} ${shortObj.name}`;
   const midLabel = `${midObj.glyph} ${midObj.name}`;
   const names = [longLabel, midLabel, shortLabel];
+  const diff = longLen - shortLen;
 
   return {
-    title: "Order three objects — not lined up the same way",
+    title: "Put three in order: different starts",
     bucket: "misalignedOrder3",
-    story: "These three were NOT lined up at the same starting point. Look carefully at how far each one actually stretches, not just where it ends up.",
-    visual: () => <LengthBars items={items} />,
+    story: "They start in different places. Look at where each one starts.",
+    // Round 2 C2-03: after a wrong try (or a hint / Show me) the rods line up;
+    // on step 3's Show me the long rod's extras are ringed and counted.
+    visual: (done, help) => (
+      <BlockRods
+        bars={barsFor(done >= 3 || (!!help?.showMe && help.step === 2))}
+        max={longLen}
+        alignStarts={done >= 2 || pointing(help, 0) || pointing(help, 1) || pointing(help, 2)}
+      />
+    ),
     steps: [
-      choice({ prompt: "Which one is the SHORTEST?", hint: "Don't just look at the far-right edge — look at how far each bar stretches from its OWN start.", explain: `${shortLabel} is the shortest, even though its far end isn't the leftmost one shown.` }, shortLabel, names.filter((n) => n !== shortLabel)),
-      choice({ prompt: "Which one is the LONGEST?", hint: "The one that sticks out furthest right isn't necessarily the longest — check where each one STARTS too.", explain: `${longLabel} is the longest, even though its bar doesn't reach the furthest right.` }, longLabel, names.filter((n) => n !== longLabel)),
-      choice(
-        {
-          prompt: `How can ${longLabel} be the longest if ${shortLabel}'s bar reaches further to the right?`,
-          hint: "Think about where each bar started, not just where it ended up.",
-          explain: `${shortLabel} started further to the right, so it reached a further point without actually stretching as far. Length is about how far an object stretches from its OWN start to its OWN end.`,
-        },
-        "It started further left, so it stretches farther from its own start to its own end",
-        ["Its color looks bigger", "It's drawn closer to the top of the picture"]
-      ),
+      choice({ prompt: "Which one is shortest?", hint: "One sticks out, but it starts late. Count its blocks.", showMe: "Line up the starts. Now look at the ends.", explain: `The ${shortObj.name.toLowerCase()} is shortest. It starts late.` }, shortLabel, names.filter((n) => n !== shortLabel)),
+      choice({ prompt: "Which one is longest?", hint: "Do not just look at the ends. Count the blocks.", showMe: "Line up the starts. Now look at the ends.", explain: `The ${longObj.name.toLowerCase()} is longest.` }, longLabel, names.filter((n) => n !== longLabel)),
+      {
+        kind: "number",
+        prompt: (
+          <>
+            How many blocks longer is the {named(longObj.name.toLowerCase(), toneOf(longObj.name))} than the {named(shortObj.name.toLowerCase(), toneOf(shortObj.name))}?
+          </>
+        ),
+        hint: "Look. Now the starts line up. Count only the extra blocks.",
+        showMe: `Count the extras: ${Array.from({ length: diff }, (_, k) => k + 1).join(", ")}.`,
+        explain: `${longLen} blocks and ${shortLen} blocks. ${diff} extra blocks.`,
+        answer: diff,
+      },
     ],
-    wrapUp: `Even though they don't start in the same place, ${longLabel} truly stretches the farthest, and ${shortLabel} truly stretches the least.`,
+    wrapUp: `The ${longObj.name.toLowerCase()} is ${diff} blocks longer than the ${shortObj.name.toLowerCase()}.`,
   };
 }
 
@@ -393,14 +449,10 @@ function indirectProblem(sameScale: boolean, bucket: Bucket): Problem {
   const bLabel = `${b.glyph} ${b.name}`;
 
   // Row 1 (A vs C) and Row 2 (C vs B) are two SEPARATE LengthBars calls.
-  // sameScale=true (indirectTransitive): both rows share one unitPx, so a
-  // naive cross-row pixel comparison happens to agree with the correct
-  // transitive answer anyway — this bucket is just the baseline reasoning
-  // skill. sameScale=false (indirectCounterToGlance): each row is scaled to
-  // its OWN taller object independently, so C's bar looks a different size
-  // in each picture — a student eyeballing pixel sizes across the two
-  // separate pictures gets misled, and must fall back on the stated facts
-  // instead, which is the entire point of this harder bucket.
+  // sameScale=true (indirectTransitive): both rows share one unitPx.
+  // sameScale=false (indirectCounterToGlance): each row is scaled to its OWN
+  // taller object, so C's bar looks a different size in each picture — the
+  // student must use the two facts, not the picture sizes.
   const row1Max = Math.max(aLen, cLen);
   const row2Max = Math.max(cLen, bLen);
   const targetPx = 190;
@@ -415,20 +467,28 @@ function indirectProblem(sameScale: boolean, bucket: Bucket): Problem {
     { id: c.name, label: cLabel, length: cLen, tone: "c" },
     { id: b.name, label: bLabel, length: bLen, tone: "b" },
   ];
-
-  const whyChoices = sameScale
-    ? [`${aLabel} > ${cLabel} and ${cLabel} > ${bLabel}, so ${aLabel} must be > ${bLabel}`, `${aLabel}'s picture looks bigger overall`, `${bLabel} was listed last`]
-    : [
-        `${aLabel} > ${cLabel} and ${cLabel} > ${bLabel}, so ${aLabel} must be > ${bLabel}`,
-        `${bLabel}'s bar looks just as big as ${aLabel}'s bar in its own picture`,
-        `${bLabel} was listed last`,
-      ];
-  const correctWhy = whyChoices[0];
+  const A = named(a.name.toLowerCase(), "a");
+  const B = named(b.name.toLowerCase(), "b");
+  const C = named(c.name.toLowerCase(), "c");
+  // Round 3 C3-06 (2026-12-02): half the time ask about the short one
+  // ("Is the B longer or shorter than the A?" → shorter), so "longer" is not
+  // always the answer. The story and pictures stay the same.
+  const askShort = randInt(0, 1) === 1;
+  const [p, q] = askShort ? [b, a] : [a, b];
+  const P = askShort ? B : A;
+  const Q = askShort ? A : B;
+  const pn = p.name.toLowerCase();
+  const qn = q.name.toLowerCase();
+  const word = askShort ? "shorter" : "longer";
 
   return {
-    title: "Compare two objects using a third",
+    title: "Compare with a third thing",
     bucket,
-    story: `${aLabel} and ${bLabel} are never shown next to each other. Here's what we know instead: how ${aLabel} compares to ${cLabel}, and how ${cLabel} compares to ${bLabel}.`,
+    story: (
+      <>
+        The {A} is longer than the {C}. The {C} is longer than the {B}.
+      </>
+    ),
     visual: () => (
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <LengthBars items={row1} unitPx={row1UnitPx} />
@@ -437,17 +497,24 @@ function indirectProblem(sameScale: boolean, bucket: Bucket): Problem {
     ),
     steps: [
       choice(
-        { prompt: `Is ${aLabel} longer or shorter than ${bLabel}?`, hint: `${aLabel} beats ${cLabel}, and ${cLabel} beats ${bLabel} — chain the two facts together.`, explain: `${aLabel} is longer than ${bLabel}.` },
-        `${aLabel} is longer than ${bLabel}`,
-        [`${aLabel} is shorter than ${bLabel}`, "Can't tell — they were never shown together"]
-      ),
-      choice(
-        { prompt: `How do you know, since ${aLabel} and ${bLabel} are never shown side by side?`, hint: "Use the two facts you were told, not how big either picture looks.", explain: `${correctWhy}.` },
-        correctWhy,
-        whyChoices.slice(1)
+        {
+          prompt: (
+            <>
+              Is the {P} longer or shorter than the {Q}?
+            </>
+          ),
+          hint: (
+            <>
+              Use the {C}. The {A} is longer than the {C}. The {C} is longer than the {B}.
+            </>
+          ),
+          explain: `The ${pn} is ${word} than the ${qn}.`,
+        },
+        `The ${pn} is ${word}`,
+        [`The ${pn} is ${askShort ? "longer" : "shorter"}`, "We can't tell"]
       ),
     ],
-    wrapUp: `${aLabel} > ${cLabel} and ${cLabel} > ${bLabel}, so ${aLabel} > ${bLabel} — even without ever seeing ${aLabel} and ${bLabel} side by side.`,
+    wrapUp: `The ${a.name.toLowerCase()} is longer than the ${c.name.toLowerCase()}. The ${c.name.toLowerCase()} is longer than the ${b.name.toLowerCase()}. So the ${pn} is ${word} than the ${qn}.`,
   };
 }
 
@@ -468,13 +535,15 @@ function lengthProblem(targetBucket?: string): Problem {
 
 export const comparingOrderingLength: Unit = {
   id: "comparingOrderingLength",
-  title: "Comparing and Ordering Length",
-  goal: "Put three objects in order from shortest to longest, and compare two objects' lengths using a third object as a go-between when they can't be placed side by side.",
+  title: "Compare Lengths",
+  goal: "Put three things in order by length. Compare two things with a third thing.",
   standard: "1.MD.1",
   keyIdea: (
     <>
-      <p>To order objects by length, compare how far each one stretches from its OWN start to its OWN end — not just where it ends up on the page.</p>
-      <p>You can compare two objects you've never seen together, as long as you know how each one compares to a third object in between.</p>
+      <p>Line up the starts. Then look at the ends.</p>
+      <p>
+        Two things far apart? Use a <Toned tone="c">string</Toned>. Compare each one to the <Toned tone="c">string</Toned>.
+      </p>
     </>
   ),
   Explore,

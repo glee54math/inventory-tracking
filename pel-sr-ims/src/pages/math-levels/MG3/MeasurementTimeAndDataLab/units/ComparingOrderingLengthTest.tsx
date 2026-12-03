@@ -1,9 +1,13 @@
 import { LengthBars, type LengthItem } from "../diagrams";
+import { LengthBars as BlockRods, type LengthBarSpec } from "../../../shared/anim/LengthBars";
 import { randInt, shuffle } from "../../../shared/lib/math";
 import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 
-// ---------- end-of-unit test: Comparing and Ordering Length ----------
+// ---------- end-of-unit test: Compare Lengths ----------
+// Words (MG3 round 1, 2026-12-02): short grade-1 sentences, no capital-letter
+// stress words, no ">" between names (the voice reads it "is greater than");
+// plain (no colors).
 // 10 single-question generators, self-contained (not imported from
 // ComparingOrderingLength.tsx) the same way every other *Test.tsx file in
 // this app is independent of its unit's Explore/Practice source. Exported
@@ -37,7 +41,7 @@ export const alignedOrderQuestion = (ask: "shortest" | "longest", difficulty: "e
       visual: <LengthBars items={items} />,
       difficulty,
       step: choice(
-        { prompt: `Which one is the ${ask.toUpperCase()}?`, hint: "All three start at the same place — compare how far each one stretches.", explain: `${target.label} is the ${ask}.` },
+        { prompt: `Which one is ${ask}?`, hint: "They all start at the same line. Look at the ends.", explain: `The ${target.id.toLowerCase()} is ${ask}.` },
         target.label,
         others
       ),
@@ -46,35 +50,38 @@ export const alignedOrderQuestion = (ask: "shortest" | "longest", difficulty: "e
 };
 
 /** The misaligned-start trap: the shortest object's far edge sticks out
- *  past the longest object's far edge. */
+ *  past the longest object's far edge. Drawn with the same block rods as
+ *  Practice and the Check (round 2 C2-06, decided while Mr. Lee was away: the
+ *  Test keeps a pick, no "how many blocks longer?" question). Plain, no colors. */
 export const misalignedOrderQuestion = (ask: "shortest" | "longest"): TestQuestion[] => {
   const objs = pickThree();
-  const shortLen = randInt(3, 5);
-  const longLen = randInt(9, 11);
-  const midLen = randInt(6, 8);
+  const shortLen = randInt(3, 4);
+  const longLen = randInt(7, 9);
+  const midLen = randInt(5, 6);
   const [longObj, midObj, shortObj] = objs;
-  const longStart = 0;
-  const shortStart = longStart + longLen + randInt(1, 3) - shortLen;
+  const shortStart = longLen + randInt(1, 2) - shortLen;
   const midStart = randInt(0, 2);
-  const items: LengthItem[] = shuffle([
-    { id: longObj.name, label: `${longObj.glyph} ${longObj.name}`, length: longLen, start: longStart, tone: "a" as const },
-    { id: midObj.name, label: `${midObj.glyph} ${midObj.name}`, length: midLen, start: midStart, tone: "b" as const },
-    { id: shortObj.name, label: `${shortObj.glyph} ${shortObj.name}`, length: shortLen, start: shortStart, tone: "c" as const },
+  const rows = shuffle([
+    { obj: longObj, blocks: longLen, start: 0 },
+    { obj: midObj, blocks: midLen, start: midStart },
+    { obj: shortObj, blocks: shortLen, start: shortStart },
   ]);
+  const bars: LengthBarSpec[] = rows.map((r, i) => ({ blocks: r.blocks, tone: (["a", "b", "c"] as const)[i], label: `${r.obj.glyph} ${r.obj.name}`, startOffset: r.start }));
   const longLabel = `${longObj.glyph} ${longObj.name}`;
   const shortLabel = `${shortObj.glyph} ${shortObj.name}`;
   const midLabel = `${midObj.glyph} ${midObj.name}`;
   const target = ask === "shortest" ? shortLabel : longLabel;
+  const targetName = (ask === "shortest" ? shortObj : longObj).name.toLowerCase();
   const others = [longLabel, midLabel, shortLabel].filter((l) => l !== target);
   return [
     {
-      visual: <LengthBars items={items} />,
+      visual: <BlockRods bars={bars} max={longLen} />,
       difficulty: "hard",
       step: choice(
         {
-          prompt: `These three do NOT start at the same place. Which one is the ${ask.toUpperCase()}?`,
-          hint: "Don't just look at which bar reaches furthest right — check where each one starts, too.",
-          explain: `${target} is the ${ask}, even though that's not just "whichever bar's edge is furthest right or left."`,
+          prompt: `They start in different places. Which one is ${ask}?`,
+          hint: "Look at where each one starts. Count the blocks.",
+          explain: `The ${targetName} is ${ask}. Look at where it starts.`,
         },
         target,
         others
@@ -93,6 +100,11 @@ export const indirectComparisonQuestion = (counterToGlance: boolean): TestQuesti
   const aLabel = `${a.glyph} ${a.name}`;
   const cLabel = `${c.glyph} ${c.name}`;
   const bLabel = `${b.glyph} ${b.name}`;
+  const [an, bn, cn] = [a.name.toLowerCase(), b.name.toLowerCase(), c.name.toLowerCase()];
+  // Round 3 C3-06: half the time ask about the short one, so "longer" is not always the answer.
+  const askShort = randInt(0, 1) === 1;
+  const [pn, qn] = askShort ? [bn, an] : [an, bn];
+  const word = askShort ? "shorter" : "longer";
   const row1Max = Math.max(aLen, cLen);
   const row2Max = Math.max(cLen, bLen);
   const targetPx = 190;
@@ -117,12 +129,12 @@ export const indirectComparisonQuestion = (counterToGlance: boolean): TestQuesti
       difficulty: counterToGlance ? "hard" : "medium",
       step: choice(
         {
-          prompt: `${aLabel} and ${bLabel} are never shown next to each other. Based on the two pictures, is ${aLabel} longer or shorter than ${bLabel}?`,
-          hint: `${aLabel} beats ${cLabel}, and ${cLabel} beats ${bLabel} — chain the two facts together instead of comparing the two pictures by eye.`,
-          explain: `${aLabel} > ${cLabel} and ${cLabel} > ${bLabel}, so ${aLabel} > ${bLabel}.`,
+          prompt: `The ${an} is longer than the ${cn}. The ${cn} is longer than the ${bn}. Is the ${pn} longer or shorter than the ${qn}?`,
+          hint: `Use the ${cn}. Compare each one to the ${cn}.`,
+          explain: `The ${an} is longer than the ${cn}. The ${cn} is longer than the ${bn}. So the ${pn} is ${word} than the ${qn}.`,
         },
-        `${aLabel} is longer than ${bLabel}`,
-        [`${aLabel} is shorter than ${bLabel}`, "Can't tell — they were never shown together"]
+        `The ${pn} is ${word}`,
+        [`The ${pn} is ${askShort ? "longer" : "shorter"}`, "We can't tell"]
       ),
     },
   ];

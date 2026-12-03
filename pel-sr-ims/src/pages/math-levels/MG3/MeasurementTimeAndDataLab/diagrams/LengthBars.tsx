@@ -54,7 +54,7 @@ export function LengthBars({ items, unitPx = 24, maxUnits, draggableReorder, onR
   const dragId = useRef<string | null>(null);
 
   return (
-    <div className="length-bars" role="img" aria-label={items.map((it) => `${it.label}: ${it.length} units`).join(", ")} style={{ fontFamily: diagramFont }}>
+    <div className="length-bars" role="img" aria-label={items.map((it) => `${it.label}: ${it.length} long`).join(", ")} style={{ fontFamily: diagramFont }}>
       {items.map((it) => (
         <div
           key={it.id}

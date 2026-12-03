@@ -1,7 +1,10 @@
-import { useEffect, useState } from "react";
-import { DataChart, MixedScatter, type Category, type MixedItem } from "../diagrams";
+import { useState } from "react";
+import { DataChart, GraphSortPlayer, MixedScatter, MorePlayer, PictureGraph, type GraphRow, type MixedItem } from "../diagrams";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
+import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
+import { Toned } from "../../../shared/components/colorWords";
 import { randInt, shuffle } from "../../../shared/lib/math";
-import { type Problem } from "../../../shared/engine/types";
+import { pointing, type Problem } from "../../../shared/engine/types";
 import { Stepper } from "../../../shared/engine/controls";
 import type { Unit } from "../../../shared/units/types";
 import { organizingDataTest } from "./OrganizingDataTest";
@@ -14,200 +17,116 @@ interface Theme {
 const THEMES: Theme[] = [
   { cats: [{ label: "Apples", glyph: "🍎" }, { label: "Bananas", glyph: "🍌" }, { label: "Grapes", glyph: "🍇" }] },
   { cats: [{ label: "Cats", glyph: "🐱" }, { label: "Dogs", glyph: "🐶" }, { label: "Birds", glyph: "🐦" }] },
-  { cats: [{ label: "Circles", glyph: "🔵" }, { label: "Squares", glyph: "🟧" }, { label: "Stars", glyph: "⭐" }] },
+  { cats: [{ label: "Circles", glyph: "🔵" }, { label: "Squares", glyph: "🟧" }, { label: "Hearts", glyph: "❤️" }] },
 ];
 
 const randomTheme = () => THEMES[randInt(0, THEMES.length - 1)];
-const fieldOk = (ok: boolean, checked: boolean) => (checked ? { borderColor: ok ? "var(--good)" : "var(--bad)" } : {});
-
 // ============================================================================
 // CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
 // ============================================================================
 
-const CFU_THEME = THEMES[0]; // Apples/Bananas/Grapes — fixed across the CFU so every question refers back to the same chart.
-const CFU_COUNTS = [5, 3, 2]; // Apples=5, Bananas=3, Grapes=2
+// Rebuilt 2026-12-02 (Step 8, built while Mr. Lee was away): K–1 design, one
+// question at a time, 3 of 4 typed (number pad). Help ladder: hint → "Look
+// here" on the 2nd miss → show it on the 3rd. One fixed chart (apples 6,
+// bananas 3, grapes 2); its answers (3, 4, 1, 11, grapes) are not Explore's
+// (cats 6, dogs 1, birds 2: 5 more, 9 in all; round 2 E1-24, shorter sort).
 
-function cfuChart(): Category[] {
-  return CFU_THEME.cats.map((c, i) => ({ label: c.label, glyph: c.glyph, count: CFU_COUNTS[i], tone: (["a", "b", "c"] as const)[i] }));
-}
+const LOOK = {
+  rows: { target: "u4-rows", label: "Explore: count each row", say: "Look here. Count each row." },
+  more: { target: "u4-more", label: "Explore: how many more", say: "Look here. Match them up. Count the extras." },
+  all: { target: "u4-all", label: "Explore: in all", say: "Look here. Count the first row. Then count on." },
+};
 
-/** Vocabulary: what one row of a picture graph actually represents. */
-function RowMeaningQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === "oneEach";
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-
-  return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>1.</b> Here's a picture graph sorting a basket of fruit into categories.
-      </p>
-      <DataChart categories={cfuChart()} />
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <label>
-          What does each icon in the Apples row represent?{" "}
-          <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldOk(ok, checked)}>
-            <option value="" disabled>
-              choose
-            </option>
-            <option value="oneEach">One actual apple — one icon for every apple in the basket</option>
-            <option value="group">A whole group of apples, however many that is</option>
-          </select>
-        </label>
-        <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok ? "Correct — every icon stands for exactly one real apple, so counting the icons in a row tells you exactly how many apples there are." : "Not quite — each icon stands for ONE apple, not a whole group. Counting the icons in a row gives you the exact count for that category."}
-        </ReadAloud>
-      )}
-    </ReadAloud>
-  );
-}
-
-/** REQUIRED: the "how many more" misconception, explicit — answering with
- *  one category's raw count instead of the actual difference. */
-function HowManyMoreQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === "2";
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-
-  return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>2.</b> Using the same chart: how many MORE apples are there than grapes?
-      </p>
-      <DataChart categories={cfuChart()} />
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <label>
-          Jada answers "5". Is she right? How many more apples are there than grapes, really?{" "}
-          <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldOk(ok, checked)}>
-            <option value="" disabled>
-              choose
-            </option>
-            <option value="5">5 — that's how many apples there are</option>
-            <option value="2">2 — the difference between 5 apples and 2 grapes</option>
-          </select>
-        </label>
-        <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok
-            ? "Correct — Jada just restated how many apples there are. \"How many MORE\" asks for the DIFFERENCE: 5 apples take away 2 grapes leaves 2."
-            : "Not quite — Jada answered with the apple count alone, which is a common mix-up. \"How many more\" means the DIFFERENCE between the two counts: 5 − 2 = 2."}
-        </ReadAloud>
-      )}
-    </ReadAloud>
-  );
-}
-
-/** REQUIRED: the 3-category combined-total question, making sure the
- *  student doesn't just look at two of the three categories. */
-function CombinedTotalQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === "10";
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-
-  return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>3.</b> Using the same chart again: how many pieces of fruit are there IN ALL — apples, bananas, AND grapes combined?
-      </p>
-      <DataChart categories={cfuChart()} />
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <label>
-          Total, all three categories together:{" "}
-          <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldOk(ok, checked)}>
-            <option value="" disabled>
-              choose
-            </option>
-            <option value="8">8 — just apples and bananas</option>
-            <option value="10">10 — apples, bananas, AND grapes</option>
-          </select>
-        </label>
-        <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok
-            ? "Correct — 5 apples + 3 bananas + 2 grapes = 10. A combined total question like this needs EVERY category added in, not just the first two you look at."
-            : "Not quite — 8 only counts apples and bananas. Don't forget the grapes: 5 + 3 + 2 = 10 altogether."}
-        </ReadAloud>
-      )}
-    </ReadAloud>
-  );
-}
-
-/** Generalization / true-false trap restating the "how many more" shortcut
- *  misconception as a general rule. */
-function ShortcutTrapQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === "false";
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-
-  return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>4.</b> True or false: to answer a "how many more" question, you only ever need to look at the bigger category's count.
-      </p>
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldOk(ok, checked)}>
-          <option value="" disabled>
-            choose
-          </option>
-          <option value="true">True</option>
-          <option value="false">False</option>
-        </select>
-        <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok
-            ? "Correct — \"how many more\" always needs BOTH counts, subtracted. The bigger category's count alone (like Jada's \"5\") is never the full answer."
-            : "Not quite — remember Jada's apples-and-grapes answer. You always need both counts and the difference between them, not just the bigger one."}
-        </ReadAloud>
-      )}
-    </ReadAloud>
-  );
-}
+const FRUIT: GraphRow[] = [
+  { label: "Apples", glyph: "🍎", count: 6, tone: "a" },
+  { label: "Bananas", glyph: "🍌", count: 3, tone: "b" },
+  { label: "Grapes", glyph: "🍇", count: 2, tone: "c" },
+];
+const fruit = (k: number) => <Toned tone={FRUIT[k].tone}>{FRUIT[k].label.toLowerCase()}</Toned>;
 
 function DataCheckForUnderstanding({ onComplete }: { onComplete?: () => void }) {
-  const [done, setDone] = useState({ row: false, howManyMore: false, total: false, trap: false });
-  const allDone = Object.values(done).every(Boolean);
-  useEffect(() => {
-    if (allDone) onComplete?.();
-  }, [allDone, onComplete]);
-  const mark = (key: keyof typeof done) => () => setDone((d) => (d[key] ? d : { ...d, [key]: true }));
-
   return (
-    <div className="align-drill">
-      <ReadAloud as="p" className="intro-gate-title">Check for understanding: let's make sure reading a chart makes sense before you try practice problems.</ReadAloud>
-      <RowMeaningQuestion onComplete={mark("row")} />
-      <HowManyMoreQuestion onComplete={mark("howManyMore")} />
-      <CombinedTotalQuestion onComplete={mark("total")} />
-      <ShortcutTrapQuestion onComplete={mark("trap")} />
-    </div>
+    <CheckSequence
+      onComplete={onComplete}
+      items={[
+        (done) => (
+          <TypeCheck
+            n={1}
+            prompt={<>How many {fruit(1)}?</>}
+            answer={3}
+            tone="b"
+            picture={(m) => <PictureGraph rows={FRUIT} numbered={m === "show" || m === "done" ? [0, 3, 0] : undefined} />}
+            nudge="Find the bananas row. Count its pictures."
+            why={{ 6: "That is the apples row.", 2: "That is the grapes row." }}
+            showText="Count the bananas: 1, 2, 3. There are 3."
+            praise="Yes! 3 bananas."
+            look={LOOK.rows}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={2}
+            prompt={<>How many more {fruit(0)} than {fruit(2)}?</>}
+            answer={4}
+            tone="c"
+            picture={(m) => <PictureGraph rows={FRUIT} ring={m === "ask" ? undefined : { row: 0, from: 2, to: 6 }} />}
+            nudge="Match them up. Count only the extra apples."
+            why={{ 6: "That is all the apples. Count only the extras.", 2: "That is the grapes. Count the extra apples.", 8: "Don't add. Count the extras." }}
+            showText="2 apples match the 2 grapes. The extras: 1, 2, 3, 4. 4 more apples."
+            praise="Yes! 4 more apples than grapes."
+            look={LOOK.more}
+            // "Fewer" (round 1 C1-16). Round 2 C2-08: it asks about a different pair
+            // (grapes and bananas), so its answer (1) is not the 4 just praised.
+            then={[
+              {
+                prompt: <>How many fewer {fruit(2)} than {fruit(1)}?</>,
+                answer: 1,
+                tone: "c",
+                picture: (m) => <PictureGraph rows={FRUIT} ring={m === "ask" ? undefined : { row: 1, from: 2, to: 3, numbered: m === "show" || m === "done" ? 1 : 0 }} />,
+                nudge: "Match up the grapes and the bananas. Count the extras.",
+                why: { 2: "That is all the grapes. Count the extra bananas.", 3: "That is all the bananas. Count only the extras.", 4: "That was apples and grapes. Look at grapes and bananas." },
+                showText: "2 bananas match the 2 grapes. 1 banana is extra. 1 fewer grape.",
+                praise: "Yes! 1 fewer grape than bananas.",
+                look: LOOK.more,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={3}
+            prompt="How many in all?"
+            answer={11}
+            tone="c"
+            // The labels count on across the rows, like the voice (round 1 C1-14): 1–6, then 7, 8, 9, then 10, 11.
+            picture={(m) => <PictureGraph rows={FRUIT} numbered={m === "show" || m === "done" ? [6, 3, 2] : undefined} numberFrom={[0, 6, 9]} />}
+            nudge="Count every row. Start at 6. Count on."
+            why={{ 6: "That is just the apples. Count every row.", 9: "Count the grapes too.", 8: "Count the bananas too." }}
+            showText="6 apples. Count on: 7, 8, 9. Then 10, 11. 11 in all."
+            praise="Yes! 11 in all."
+            look={LOOK.all}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <PickCheck
+            n={4}
+            prompt="Which row has the fewest? Apples, bananas or grapes?"
+            picture={<PictureGraph rows={FRUIT} />}
+            showPicture={<PictureGraph rows={FRUIT} numbered={[6, 3, 2]} />}
+            options={FRUIT.map((r) => ({ id: r.label, label: <Toned tone={r.tone}>{r.label}</Toned> }))}
+            answer="Grapes"
+            why={{ Apples: "The apples row has the most.", Bananas: "Not yet. Count each row. Find the smallest number." }}
+            showText="Apples 6. Bananas 3. Grapes 2. The grapes row has the fewest."
+            praise="Yes! The grapes row has the fewest."
+            look={LOOK.rows}
+            onComplete={done}
+          />
+        ),
+      ]}
+    />
   );
 }
 
@@ -215,11 +134,52 @@ function DataCheckForUnderstanding({ onComplete }: { onComplete?: () => void }) 
 // EXPLORE
 // ============================================================================
 
+/**
+ * The moving pictures (2026-12-02, built while Mr. Lee was away; side by side):
+ * "Watch me sort" (pets go into a picture graph one at a time, then each row
+ * is counted: cats 7, dogs 2, birds 5), and "how many more" on the same graph
+ * (the extras are counted: 5 more cats than dogs; then 14 in all). Not the
+ * CFU's chart.
+ */
+// Round 2 (E1-24, decided while Mr. Lee was away): 9 pets, not 14, so the pair
+// talks for about half as long. Its answers (5 more, 5 fewer, 9 in all) are not
+// the Check's answers (3, 4, 1, 11); row sizes are givens, not answers.
+const PETS: GraphRow[] = [
+  { label: "Cats", glyph: "🐱", count: 6, tone: "a" },
+  { label: "Dogs", glyph: "🐶", count: 1, tone: "b" },
+  { label: "Birds", glyph: "🐦", count: 2, tone: "c" },
+];
+const PET_ORDER = [0, 2, 0, 1, 0, 0, 2, 0, 0];
+const SORT_COUNT_FROM = 1 + PET_ORDER.length;
+
+function WatchData() {
+  return (
+    <ExploreCarousel
+      label="Watch"
+      layout="pair"
+      examples={[
+        { id: "sort", label: "Sort", spot: LOOK.rows.target, lookFrom: SORT_COUNT_FROM, say: "Put each one in its row. Count each row.", render: (p) => <GraphSortPlayer rows={PETS} order={PET_ORDER} {...p} /> },
+        {
+          id: "more",
+          label: "How many more",
+          spot: LOOK.more.target,
+          lookFrom: 1,
+          // "6 cats." starts the count-on: question, match up, the extras, more, fewer (round 1 C1-14 / C1-16).
+          moreSpots: [{ spot: LOOK.all.target, lookFrom: 2 + (PETS[0].count - PETS[1].count) + 2 }],
+          say: "Match up two rows. Count the extras. Then count them all.",
+          render: (p) => <MorePlayer rows={PETS} more={0} less={1} allWord="pets" {...p} />,
+        },
+      ]}
+    />
+  );
+}
+
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
   const [theme, setTheme] = useState<Theme>(THEMES[2]);
-  const [counts, setCounts] = useState<number[]>([4, 3, 2]);
+  // Not the Check's answers (3, 4, 11) and not "fewest last" (round 1 C1-17).
+  const [counts, setCounts] = useState<number[]>([5, 1, 6]);
   const [sorted, setSorted] = useState<number[]>([]);
   const [showChart, setShowChart] = useState(false);
 
@@ -232,18 +192,21 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
     setShowChart(false);
   };
 
-  // The raw, scattered, uncategorized items the student sorts by clicking —
-  // directly previews what a category chart is built FROM.
   const rawItems: MixedItem[] = shuffle(
     theme.cats.flatMap((c, ci) => Array.from({ length: counts[ci] }, () => ({ glyph: c.glyph, tone: (["a", "b", "c"] as const)[ci] })))
   );
   const total = counts.reduce((s, n) => s + n, 0);
+  const tones = ["a", "b", "c"] as const;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <WatchData />
+      <ReadAloud as="p" style={{ margin: 0, fontWeight: 700 }}>
+        Now you try.
+      </ReadAloud>
       <div className="control-row" data-readaloud-part>
         <button className="btn ghost" onClick={newRound}>
-          New mixed group
+          New group
         </button>
         {!introActive && (
           <button
@@ -259,35 +222,40 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 
       {!showChart ? (
         <>
-          <ReadAloud as="p" className="muted small">Click each item below to sort it — watch the tally for its category go up.</ReadAloud>
+          <ReadAloud as="p" className="muted small">Tap each one to sort it.</ReadAloud>
           <MixedScatter items={rawItems} seed={counts[0] * 97 + counts[1] * 13 + counts[2]} sortedIndices={sorted} onToggle={(i) => setSorted((s) => (s.includes(i) ? s : [...s, i]))} />
           <div className="control-row" data-readaloud-part>
-            {theme.cats.map((c) => {
+            {theme.cats.map((c, ci) => {
               const sortedCount = sorted.filter((i) => rawItems[i].glyph === c.glyph).length;
               return (
                 <span key={c.label} className="data-tally">
-                  {c.glyph} {c.label}: {sortedCount}
+                  {c.glyph} <Toned tone={tones[ci]}>{c.label}</Toned>: {sortedCount}
                 </span>
               );
             })}
           </div>
           {sorted.length === rawItems.length && (
             <button className="btn primary" style={{ width: "fit-content" }} onClick={() => setShowChart(true)}>
-              Show as a chart
+              Show the picture graph
             </button>
           )}
         </>
       ) : (
         <>
-          <ReadAloud as="p" className="muted small">Sorted into a chart — one row per category, one icon per item.</ReadAloud>
-          <DataChart categories={theme.cats.map((c, i) => ({ label: c.label, glyph: c.glyph, count: counts[i], tone: (["a", "b", "c"] as const)[i] }))} />
+          <ReadAloud as="p" className="muted small">One row for each group. One picture for each thing.</ReadAloud>
+          <DataChart categories={theme.cats.map((c, i) => ({ label: c.label, glyph: c.glyph, count: counts[i], tone: tones[i] }))} />
           <div className="control-row" data-readaloud-part>
             {theme.cats.map((c, i) => (
-              <Stepper key={c.label} label={c.label} value={counts[i]} min={0} max={9} onChange={(v) => setCounts((arr) => arr.map((x, j) => (j === i ? v : x)))} tone={(["a", "b", "c"] as const)[i]} />
+              <Stepper key={c.label} label={c.label} value={counts[i]} min={0} max={9} onChange={(v) => setCounts((arr) => arr.map((x, j) => (j === i ? v : x)))} tone={tones[i]} />
             ))}
           </div>
           <ReadAloud as="p" className="feedback good">
-            {theme.cats.map((c, i) => `${c.label}: ${counts[i]}`).join(", ")} — {total} in all.
+            {theme.cats.map((c, i) => (
+              <span key={c.label}>
+                <Toned tone={tones[i]}>{c.label}</Toned> {counts[i]}.{" "}
+              </span>
+            ))}
+            <Toned tone="c">{total} in all.</Toned>
           </ReadAloud>
           <button className="btn ghost" style={{ width: "fit-content" }} onClick={() => setShowChart(false)}>
             Back to sorting
@@ -307,24 +275,43 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 type Bucket = "sortRaw" | "read2CatHowMany" | "read3CatHowManyMore" | "read3CatTotal";
 const BUCKETS: Bucket[] = ["sortRaw", "read2CatHowMany", "read3CatHowManyMore", "read3CatTotal"];
 
+// Practice words are colored like their rows (round 1, decided while Mr. Lee was away; Tests stay plain).
+const TONES = ["a", "b", "c"] as const;
+const word = (label: string, tone: "a" | "b" | "c") => <Toned tone={tone}>{label.toLowerCase()}</Toned>;
+
 function sortRawProblem(): Problem {
   const theme = randomTheme();
   const counts = [randInt(2, 5), randInt(2, 5), randInt(2, 5)];
   const items: MixedItem[] = shuffle(theme.cats.flatMap((c, ci) => Array.from({ length: counts[ci] }, () => ({ glyph: c.glyph, tone: (["a", "b", "c"] as const)[ci] }))));
   const seed = counts[0] * 41 + counts[1] * 11 + counts[2] * 3 + theme.cats[0].glyph.codePointAt(0)!;
   return {
-    title: "Sort the mixed group",
+    title: "Sort and count",
     bucket: "sortRaw",
-    story: "Before you can chart this group, sort it by type and count each category.",
-    visual: () => <MixedScatter items={items} seed={seed} />,
+    story: "Count each kind.",
+    // Round 3 C3-08 (2026-12-02): after a miss the other kinds go grey; Show me
+    // numbers the kind being counted.
+    visual: (done, help) => {
+      const i = Math.min(done, 2);
+      const tone = TONES[i];
+      const other = items.flatMap((it, k) => (it.tone !== tone ? [k] : []));
+      const mine = items.flatMap((it, k) => (it.tone === tone ? [k] : []));
+      const stuck = done < 3 && pointing(help, i);
+      const show = done < 3 && !!help?.showMe && help.step === i;
+      return <MixedScatter items={items} seed={seed} sortedIndices={stuck || show ? other : undefined} numberIndices={show ? mine : undefined} />;
+    },
     steps: theme.cats.map((c, i) => ({
       kind: "number" as const,
-      prompt: `How many ${c.label.toLowerCase()} (${c.glyph}) are in this group?`,
-      hint: "Look only for that one type, ignoring the others.",
+      prompt: (
+        <>
+          How many {c.glyph} <Toned tone={TONES[i]}>{c.label.toLowerCase()}</Toned>?
+        </>
+      ),
+      hint: "Look for just that one kind.",
+      showMe: `Find each one. Count: ${Array.from({ length: counts[i] }, (_, k) => k + 1).join(", ")}.`,
       explain: `There are ${counts[i]} ${c.label.toLowerCase()}.`,
       answer: counts[i],
     })),
-    wrapUp: `Sorted: ${theme.cats.map((c, i) => `${c.label} ${counts[i]}`).join(", ")}.`,
+    wrapUp: `${theme.cats.map((c, i) => `${c.label} ${counts[i]}`).join(". ")}.`,
   };
 }
 
@@ -333,84 +320,139 @@ function read2CatProblem(): Problem {
   const [catA, catB] = shuffle(theme.cats).slice(0, 2);
   const countA = randInt(2, 9);
   const countB = randInt(2, 9);
-  const categories: Category[] = [
+  const rows: GraphRow[] = [
     { label: catA.label, glyph: catA.glyph, count: countA, tone: "a" },
     { label: catB.label, glyph: catB.glyph, count: countB, tone: "b" },
   ];
   const askFirst = Math.random() < 0.5;
   const [askCat, askCount] = askFirst ? [catA, countA] : [catB, countB];
   const [otherCat, otherCount] = askFirst ? [catB, countB] : [catA, countA];
+  const askRow = askFirst ? 0 : 1;
+  const otherRow = 1 - askRow;
   return {
-    title: "Read the chart — 2 categories",
+    title: "Read the picture graph",
     bucket: "read2CatHowMany",
-    story: "This chart has 2 categories.",
-    visual: () => <DataChart categories={categories} />,
+    story: "Look at the picture graph. It has 2 rows.",
+    // Round 3 C3-08 (2026-12-02): the picture graph Explore uses; after a miss
+    // the row being asked is numbered as far as its first one, Show me numbers it all.
+    visual: (done, help) => {
+      const row = done === 0 ? askRow : otherRow;
+      const n = row === askRow ? askCount : otherCount;
+      const numbered = [0, 0];
+      if (done >= 1) numbered[askRow] = askCount;
+      if (done >= 2) numbered[otherRow] = otherCount;
+      if (done < 2 && !!help?.showMe && help.step === done) numbered[row] = n;
+      else if (done < 2 && pointing(help, done)) numbered[row] = Math.max(numbered[row], 1);
+      return <PictureGraph rows={rows} numbered={numbered} />;
+    },
     steps: [
-      { kind: "number", prompt: `How many ${askCat.label.toLowerCase()} are there?`, hint: "Count the icons in that row.", explain: `There are ${askCount} ${askCat.label.toLowerCase()}.`, answer: askCount },
-      { kind: "number", prompt: `How many ${otherCat.label.toLowerCase()} are there?`, hint: "Count the icons in that row.", explain: `There are ${otherCount} ${otherCat.label.toLowerCase()}.`, answer: otherCount },
+      { kind: "number", prompt: <>How many {word(askCat.label, askFirst ? "a" : "b")}?</>, hint: "Count the pictures in that row.", showMe: `Count that row: ${Array.from({ length: askCount }, (_, k) => k + 1).join(", ")}.`, explain: `There are ${askCount} ${askCat.label.toLowerCase()}.`, answer: askCount },
+      { kind: "number", prompt: <>How many {word(otherCat.label, askFirst ? "b" : "a")}?</>, hint: "Count the pictures in that row.", showMe: `Count that row: ${Array.from({ length: otherCount }, (_, k) => k + 1).join(", ")}.`, explain: `There are ${otherCount} ${otherCat.label.toLowerCase()}.`, answer: otherCount },
     ],
-    wrapUp: `${catA.label}: ${countA}, ${catB.label}: ${countB}.`,
+    wrapUp: `${catA.label} ${countA}. ${catB.label} ${countB}.`,
   };
 }
 
+// Singular names for "1 more apple" (round 2 E2-29).
+const ONE: Record<string, string> = { apples: "apple", bananas: "banana", grapes: "grape", cats: "cat", dogs: "dog", birds: "bird", circles: "circle", squares: "square", hearts: "heart" };
+const nameFor = (label: string, n: number) => (n === 1 ? (ONE[label.toLowerCase()] ?? label.toLowerCase()) : label.toLowerCase());
+const extrasLine = (n: number) => (n === 1 ? "1 is extra." : `${n} are extras.`);
+
+/**
+ * How many more, then how many fewer about a DIFFERENT pair (round 2 C2-08), on
+ * the picture graph. After a wrong try the extras are ringed; Show me numbers
+ * them (C2-03).
+ */
 function read3CatHowManyMoreProblem(): Problem {
   const theme = randomTheme();
   let counts = [randInt(2, 9), randInt(2, 9), randInt(2, 9)];
-  // Guarantee the two compared categories aren't tied, so "how many more"
-  // always has a nonzero, unambiguous answer.
-  while (counts[0] === counts[1]) counts = [randInt(2, 9), randInt(2, 9), randInt(2, 9)];
-  const categories: Category[] = theme.cats.map((c, i) => ({ label: c.label, glyph: c.glyph, count: counts[i], tone: (["a", "b", "c"] as const)[i] }));
+  // The two compared rows aren't tied, the third row differs from at least one
+  // of them, and the "fewer" answer isn't the "more" answer just typed (round 3 C3-10).
+  const fewerDiff = (c: number[]) => {
+    const big = c[0] > c[1] ? 0 : 1;
+    const small = 1 - big;
+    const other = c[2] !== c[big] ? big : small;
+    return Math.abs(c[2] - c[other]);
+  };
+  while (counts[0] === counts[1] || (counts[2] === counts[0] && counts[2] === counts[1]) || fewerDiff(counts) === Math.abs(counts[0] - counts[1])) counts = [randInt(2, 9), randInt(2, 9), randInt(2, 9)];
+  const rows: GraphRow[] = theme.cats.map((c, i) => ({ label: c.label, glyph: c.glyph, count: counts[i], tone: TONES[i] }));
   const [bigIdx, smallIdx] = counts[0] > counts[1] ? [0, 1] : [1, 0];
   const diff = counts[bigIdx] - counts[smallIdx];
   const bigCat = theme.cats[bigIdx];
   const smallCat = theme.cats[smallIdx];
+  // Fewer: the third row against whichever of the first two it differs from (prefer the big one).
+  const otherIdx = counts[2] !== counts[bigIdx] ? bigIdx : smallIdx;
+  const [fBig, fSmall] = counts[2] > counts[otherIdx] ? [2, otherIdx] : [otherIdx, 2];
+  const fDiff = counts[fBig] - counts[fSmall];
+  const ringFor = (big: number, small: number, numbered: boolean) => ({ row: big, from: counts[small], to: counts[big], numbered: numbered ? counts[big] - counts[small] : 0 });
   return {
-    title: "Read the chart — how many more?",
+    title: "How many more?",
     bucket: "read3CatHowManyMore",
-    story: "This chart has 3 categories.",
-    visual: () => <DataChart categories={categories} />,
+    story: "Look at the picture graph.",
+    visual: (done, help) => {
+      const show = !!help?.showMe;
+      if (done >= 2 || pointing(help, 1)) return <PictureGraph rows={rows} ring={ringFor(fBig, fSmall, done >= 2 || (show && help?.step === 1))} />;
+      if (done >= 1 || pointing(help, 0)) return <PictureGraph rows={rows} ring={ringFor(bigIdx, smallIdx, done >= 1 || (show && help?.step === 0))} />;
+      return <PictureGraph rows={rows} />;
+    },
     steps: [
       {
         kind: "number",
-        prompt: `How many MORE ${bigCat.label.toLowerCase()} are there than ${smallCat.label.toLowerCase()}?`,
-        hint: `Don't just answer with how many ${bigCat.label.toLowerCase()} there are — find the DIFFERENCE between the two counts.`,
-        explain: `${counts[bigIdx]} ${bigCat.label.toLowerCase()} minus ${counts[smallIdx]} ${smallCat.label.toLowerCase()} is ${diff}.`,
+        prompt: (
+          <>
+            How many more {word(bigCat.label, TONES[bigIdx])} than {word(smallCat.label, TONES[smallIdx])}?
+          </>
+        ),
+        hint: "Match them up. Count only the extras.",
+        showMe: `Match them up. Count the extras: ${Array.from({ length: diff }, (_, k) => k + 1).join(", ")}.`,
+        explain: `${counts[smallIdx]} ${bigCat.label.toLowerCase()} match the ${smallCat.label.toLowerCase()}. ${extrasLine(diff)} ${diff} more.`,
         answer: diff,
       },
       {
         kind: "number",
-        prompt: `How many FEWER ${smallCat.label.toLowerCase()} are there than ${bigCat.label.toLowerCase()}?`,
-        hint: "This is the same difference, just asked from the other side.",
-        explain: `It's still a difference of ${diff}.`,
-        answer: diff,
+        prompt: (
+          <>
+            How many fewer {word(theme.cats[fSmall].label, TONES[fSmall])} than {word(theme.cats[fBig].label, TONES[fBig])}?
+          </>
+        ),
+        hint: "Match up these two rows. Count the extras.",
+        showMe: `Match them up. Count the extras: ${Array.from({ length: fDiff }, (_, k) => k + 1).join(", ")}.`,
+        explain: `${extrasLine(fDiff)} ${fDiff} fewer.`,
+        answer: fDiff,
       },
     ],
-    wrapUp: `${bigCat.label} has ${diff} more than ${smallCat.label}.`,
+    wrapUp: `${diff} more ${nameFor(bigCat.label, diff)} than ${smallCat.label.toLowerCase()}.`,
   };
 }
 
+/** In all, counted on across the rows; Show me numbers the rows counting on (round 2 C2-03). */
 function read3CatTotalProblem(): Problem {
   const theme = randomTheme();
   const counts = [randInt(1, 6), randInt(1, 6), randInt(1, 6)];
-  const categories: Category[] = theme.cats.map((c, i) => ({ label: c.label, glyph: c.glyph, count: counts[i], tone: (["a", "b", "c"] as const)[i] }));
+  const rows: GraphRow[] = theme.cats.map((c, i) => ({ label: c.label, glyph: c.glyph, count: counts[i], tone: TONES[i] }));
   const total = counts.reduce((s, n) => s + n, 0);
+  const first = theme.cats[0];
   return {
-    title: "Read the chart — total",
+    title: "How many in all?",
     bucket: "read3CatTotal",
-    story: "This chart has 3 categories.",
-    visual: () => <DataChart categories={categories} />,
+    story: "Look at the picture graph.",
+    visual: (done, help) => (
+      <PictureGraph rows={rows} numbered={done >= 1 || (!!help?.showMe && help.step === 0) ? counts : pointing(help, 0) ? [counts[0], 0, 0] : undefined} numberFrom={[0, counts[0], counts[0] + counts[1]]} />
+    ),
     steps: [
       {
         kind: "number",
-        prompt: "How many are there IN ALL — every category combined?",
-        hint: "Add up all three counts, not just the first two.",
+        prompt: "How many in all?",
+        hint: `Count every row. Start at ${counts[0]}. Count on.`,
+        showMe: `${counts[0]}. Count on: ${Array.from({ length: total - counts[0] }, (_, k) => counts[0] + k + 1).join(", ")}. ${total} in all.`,
         explain: `${counts[0]} + ${counts[1]} + ${counts[2]} = ${total}.`,
         answer: total,
       },
       {
         kind: "number",
-        prompt: `If 2 more ${theme.cats[0].label.toLowerCase()} were added, what would the new total be?`,
-        hint: "Add 2 to the total you just found.",
+        // Round 2 E2-41: works for every theme.
+        prompt: <>Add 2 more {word(first.label, "a")}. How many in all now?</>,
+        hint: `Start at ${total}. Count on 2.`,
         explain: `${total} + 2 = ${total + 2}.`,
         answer: total + 2,
       },
@@ -429,19 +471,21 @@ function dataProblem(targetBucket?: string): Problem {
 
 export const organizingData: Unit = {
   id: "organizingData",
-  title: "Organizing and Interpreting Data",
-  goal: "Sort information into up to 3 categories, show it in a simple chart, and answer questions about which category has more, less, or the combined total.",
+  title: "Sort and Read Picture Graphs",
+  goal: "Sort things into groups. Read a picture graph. Find how many more and how many in all.",
   standard: "1.MD.4",
   keyIdea: (
     <>
-      <p>A picture graph sorts items into categories, with one icon per item — counting a row's icons tells you exactly how many are in that category.</p>
-      <p>"How many more" always means the DIFFERENCE between two counts, never just the bigger count by itself — and a combined total needs EVERY category added in.</p>
+      <p>One row for each group. Count a row to find how many.</p>
+      <p>
+        How many more? Match up two rows. Count only the extras. How many in all? Count the first row. Then count on.
+      </p>
     </>
   ),
   Explore,
   requiresIntro: true,
   // Reasoned through per-chart each time — not a memorized fact.
-  problems: [{ label: "Sort & Read Charts", make: dataProblem, buckets: BUCKETS }],
+  problems: [{ label: "Sort and Read Picture Graphs", make: dataProblem, buckets: BUCKETS }],
   requiredBuckets: BUCKETS,
   test: organizingDataTest,
 };

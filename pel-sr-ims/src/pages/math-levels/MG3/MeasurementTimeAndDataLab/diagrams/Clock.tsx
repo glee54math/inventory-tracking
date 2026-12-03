@@ -1,50 +1,11 @@
 import { useRef } from "react";
 import { palette, diagramFont } from "../../../shared/lib/palette";
 
-/** hour is always 1-12 (12-hour clock face); half=false means :00, half=true
- *  means :30 — the only two minute positions this lab's standard (1.MD.3,
- *  hour/half-hour) ever covers. */
-export interface ClockTime {
-  hour: number;
-  half: boolean;
-}
+import { clockAngles, clockLabel, type ClockTime } from "../../../shared/anim/ClockPlayer";
 
-/**
- * THE single function both the clock face's hand angles AND every graded
- * "what time is it" / "set the hands to..." answer are derived from. Never
- * compute an hour-hand angle anywhere else, and never derive a "correct
- * time" from anything other than a ClockTime value rendered through this
- * same function — that's the one way this diagram and its own grading could
- * silently disagree (an explicitly called-out recurring bug pattern in this
- * codebase). The minute hand only ever points at 12 (0°) or 6 (180°); the
- * hour hand sits exactly at its number (hour*30°) for :00, or exactly
- * halfway to the next number (+15°) for :30 — never anywhere else, which is
- * also what makes a dragged angle unambiguously snap back to a valid
- * ClockTime in `angleToClockTime` below.
- */
-export function clockAngles(t: ClockTime): { hourAngle: number; minuteAngle: number } {
-  // hour=12 sits at the top (0deg, pointing straight at the "12" tick);
-  // hour=1..11 sit at hour*30deg (hour=1 at the "1" tick, 30deg clockwise
-  // from the top, and so on) — i.e. hour12 is just `hour % 12`, NOT
-  // `hour - 1`. An earlier version of this function used a `(hour - 1) %
-  // 12` offset, which silently rendered every hour's hand ONE tick
-  // counter-clockwise from where it belonged (e.g. "1:00" drawn pointing at
-  // the 12, "12:00" drawn pointing at the 11) — caught by this lab's own
-  // brute-force verification script cross-checking this function against
-  // angleToClockTime's inverse below, which was already written against the
-  // CORRECT `hour % 12` convention.
-  const hour12 = t.hour % 12; // 0-11; 12 o'clock -> 0
-  const hourAngle = hour12 * 30 + (t.half ? 15 : 0);
-  const minuteAngle = t.half ? 180 : 0;
-  return { hourAngle, minuteAngle };
-}
-
-/** "4:00" / "4:30" — the canonical digital label for a ClockTime, used both
- *  for display and (via string compare or [hour,minute] pairs elsewhere) as
- *  the source of every test/practice question's correct answer text. */
-export function clockLabel(t: ClockTime): string {
-  return `${t.hour}:${t.half ? "30" : "00"}`;
-}
+// ClockTime, clockAngles and clockLabel moved to shared/anim/ClockPlayer.tsx (2026-12-02, Step 8)
+// so the moving clock and every graded clock use the ONE angle function. Re-exported here.
+export { clockAngles, clockLabel, type ClockTime };
 
 /** Inverse of clockAngles' hour-hand angle: snaps a raw dragged angle
  *  (0-359.999) to the nearest valid hour-hand position (every 15°) and
@@ -72,6 +33,9 @@ export interface ClockProps {
    *  a time for the student to READ, where dragging would let them just
    *  move the answer instead of reading it). */
   onChange?: (t: ClockTime) => void;
+  /** Explore / Check pictures (2026-12-02): short hand blue, long hand orange, like the
+   *  moving clock and the colored words. Practice/Test keep the plain look. */
+  colored?: boolean;
 }
 
 const R = 72;
@@ -82,10 +46,11 @@ const SIZE = (R + 10) * 2;
 /** An analog clock face: 12 numbered ticks, an hour hand and a minute hand
  *  whose angles come from `clockAngles` (see its doc comment — this is the
  *  one and only place those angles are ever computed). */
-export function Clock({ time, size = SIZE, tone = "a", onChange }: ClockProps) {
+export function Clock({ time, size = SIZE, tone = "a", onChange, colored }: ClockProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const { hourAngle, minuteAngle } = clockAngles(time);
-  const fill = tone === "b" ? palette.b : tone === "c" ? palette.c : palette.a;
+  const fill = colored ? palette.a : tone === "b" ? palette.b : tone === "c" ? palette.c : palette.a;
+  const minuteFill = colored ? palette.b : palette.muted;
   const draggable = !!onChange;
 
   const angleFromPointer = (clientX: number, clientY: number): number => {
@@ -123,7 +88,7 @@ export function Clock({ time, size = SIZE, tone = "a", onChange }: ClockProps) {
       width={size}
       height={size}
       role="img"
-      aria-label={`Analog clock showing ${clockLabel(time)}${draggable ? " — drag the hour hand to change the time" : ""}`}
+      aria-label={`A clock showing ${clockLabel(time)}${draggable ? ". Drag the short hand to change the time." : ""}`}
       style={{ display: "block", fontFamily: diagramFont, touchAction: draggable ? "none" : undefined }}
     >
       <circle cx={CX} cy={CY} r={R} fill={palette.paper} stroke={palette.line} strokeWidth={3} />
@@ -140,7 +105,7 @@ export function Clock({ time, size = SIZE, tone = "a", onChange }: ClockProps) {
           </g>
         );
       })}
-      <line x1={CX} y1={CY} x2={minuteEnd.x} y2={minuteEnd.y} stroke={palette.muted} strokeWidth={2.5} strokeLinecap="round" />
+      <line x1={CX} y1={CY} x2={minuteEnd.x} y2={minuteEnd.y} stroke={minuteFill} strokeWidth={colored ? 3 : 2.5} strokeLinecap="round" />
       <line x1={CX} y1={CY} x2={hourEnd.x} y2={hourEnd.y} stroke={fill} strokeWidth={4.5} strokeLinecap="round" />
       {draggable && (
         <circle
@@ -154,7 +119,7 @@ export function Clock({ time, size = SIZE, tone = "a", onChange }: ClockProps) {
         />
       )}
       <circle cx={CX} cy={CY} r={5} fill={palette.ink} />
-      {draggable && <title>Drag the thick hour hand to set the time.</title>}
+      {draggable && <title>Drag the short hand to set the time.</title>}
     </svg>
   );
 }

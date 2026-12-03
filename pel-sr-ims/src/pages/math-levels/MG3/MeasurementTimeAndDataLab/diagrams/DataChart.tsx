@@ -12,6 +12,9 @@ const ROW_H = 40;
 const ICON = 26;
 const LABEL_W = 92;
 const PAD = 10;
+/** Rows of 5 (2026-12-02, all labs): a small gap after every 5th picture. */
+const FIVE_GAP = 8;
+const iconAt = (i: number) => LABEL_W + PAD + i * ICON + Math.floor(i / 5) * FIVE_GAP;
 
 /** A simple picture graph: one row per category, with `count` copies of
  *  that category's glyph laid left to right — the concrete, countable
@@ -21,7 +24,7 @@ const PAD = 10;
  *  questions ask the student to compute exactly. */
 export function DataChart({ categories, maxCount }: { categories: Category[]; maxCount?: number }) {
   const cap = maxCount ?? Math.max(...categories.map((c) => c.count), 1);
-  const width = LABEL_W + PAD * 2 + cap * ICON;
+  const width = iconAt(cap) + PAD;
   const height = categories.length * ROW_H + PAD;
 
   return (
@@ -40,7 +43,7 @@ export function DataChart({ categories, maxCount }: { categories: Category[]; ma
             </text>
             <line x1={LABEL_W} y1={y} x2={width} y2={y} stroke={palette.line} strokeWidth={1} />
             {Array.from({ length: c.count }, (_, i) => (
-              <text key={i} x={LABEL_W + PAD + i * ICON + ICON / 2} y={y + 8} textAnchor="middle" fontSize={ICON * 0.8}>
+              <text key={i} x={iconAt(i) + ICON / 2} y={y + 8} textAnchor="middle" fontSize={ICON * 0.8}>
                 {c.glyph}
               </text>
             ))}
@@ -87,7 +90,10 @@ const SCATTER_R = 16;
  *  CounterGroup click-to-count mode): each item can be clicked exactly once
  *  to send it to its own category's tally, fading once sorted. A static
  *  display (Practice/Test visuals) omits both. */
-export function MixedScatter({ items, seed, sortedIndices, onToggle }: { items: MixedItem[]; seed: number; sortedIndices?: number[]; onToggle?: (index: number) => void }) {
+/* `numberIndices` (MG3 round 3 C3-08, 2026-12-02): Practice Show me numbers
+ * these items 1, 2, … in order (the kind being counted); with `sortedIndices`
+ * greying the other kinds after a miss. */
+export function MixedScatter({ items, seed, sortedIndices, onToggle, numberIndices }: { items: MixedItem[]; seed: number; sortedIndices?: number[]; onToggle?: (index: number) => void; numberIndices?: number[] }) {
   const rand = mulberry32(seed);
   const pts: { x: number; y: number }[] = [];
   let attempts = 0;
@@ -124,6 +130,11 @@ export function MixedScatter({ items, seed, sortedIndices, onToggle }: { items: 
           </text>
         );
       })}
+      {numberIndices?.map((idx, k) => (
+        <text key={`n${idx}`} x={pts[idx].x + SCATTER_R * 0.9} y={pts[idx].y + SCATTER_R * 1.2} textAnchor="middle" fontSize={13} fontWeight={800} fill={palette.paper} stroke={palette.ink} strokeWidth={3} paintOrder="stroke">
+          {k + 1}
+        </text>
+      ))}
     </svg>
   );
 }

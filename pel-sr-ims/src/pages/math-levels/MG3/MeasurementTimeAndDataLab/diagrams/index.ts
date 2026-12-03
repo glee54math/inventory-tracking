@@ -6,3 +6,5 @@ export { Clock, clockAngles, clockLabel, angleToClockTime } from "./Clock";
 export type { ClockTime, ClockProps } from "./Clock";
 export { DataChart, MixedScatter } from "./DataChart";
 export type { Category, MixedItem } from "./DataChart";
+export { BarsStage, LineUpPlayer, StringPlayer, TileRow, FixedTiles, TilesPlayer, PictureGraph, GraphSortPlayer, MorePlayer } from "./MovingPictures";
+export type { BarSpec, GraphRow } from "./MovingPictures";

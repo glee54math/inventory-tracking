@@ -1,9 +1,11 @@
-import { UnitRuler, tileLayout } from "../diagrams";
+import { FixedTiles, TileRow, tileLayout } from "../diagrams";
 import { randInt } from "../../../shared/lib/math";
 import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 
-// ---------- end-of-unit test: Measuring Length with Units ----------
+// ---------- end-of-unit test: Measure with Tiles ----------
+// Words (MG3 round 1, 2026-12-02): "tiles", "end to end", "on top" (not unit
+// tiles / overlap / classmate); short sentences; plain (no colors).
 // 10 single-question generators, self-contained (not imported from
 // MeasuringWithUnits.tsx). Exported individually so ModuleTest.tsx can draw
 // a cumulative sample from this unit's own question shapes.
@@ -19,43 +21,62 @@ export const cleanCountQuestion = (range: "short" | "wide"): TestQuestion[] => {
   const length = range === "short" ? randInt(3, 6) : randInt(7, 12);
   return [
     {
-      visual: <UnitRuler length={length} mode="clean" tone="a" />,
+      // Round 3 C3-09: the same tile picture as Practice, not numbered (the count is the answer).
+      visual: <TileRow len={length} mode="clean" count={length} tone="a" />,
       difficulty: range === "short" ? "easy" : "medium",
-      step: { kind: "number", prompt: "These unit tiles are laid end to end with no gaps or overlaps. How many units long is the ribbon?", hint: "Count each tile exactly once.", explain: `There are ${length} tiles, so the ribbon is ${length} units long.`, answer: length },
+      step: { kind: "number", prompt: "The tiles are end to end. How many tiles long is the ribbon?", hint: "Count each tile one time.", explain: `There are ${length} tiles. The ribbon is ${length} tiles long.`, answer: length },
     },
   ];
 };
+
+/** 2 tiles off when the ribbon is 7 or more, so the mistake is easy to see
+ *  (round 3 C3-03, 2026-12-02). */
+const miscountFor = (length: number) => (length >= 7 ? 2 : randInt(1, 2));
+
+const IS_RIGHT = { yes: "Yes. It is right.", gaps: "No. There are gaps.", overlap: "No. Tiles are on top." };
+
+/** "Is Sam right?" pick, drawn with Practice's tile picture (round 3 C3-09,
+ *  2026-12-02). 1 time in 3 Sam is right, so "Yes" is sometimes the answer. */
+function isCorrectQuestion(mode: "gaps" | "overlap"): TestQuestion[] {
+  const length = randInt(5, 10);
+  const samRight = randInt(1, 3) === 1;
+  const shown = samRight ? length : tileLayout(length, mode === "gaps" ? "gapped" : "overlap", miscountFor(length)).tilesShown;
+  const right = samRight ? IS_RIGHT.yes : IS_RIGHT[mode];
+  return [
+    {
+      visual: <TileRow len={length} mode={samRight ? "clean" : mode} count={shown} numbered={shown} tone={mode === "gaps" ? "b" : "c"} />,
+      difficulty: "medium",
+      step: choice(
+        {
+          prompt: `Sam counted ${shown} tiles. Is the ribbon ${shown} tiles long?`,
+          hint: "Look at the tiles. Are there gaps? Are some on top?",
+          explain: samRight ? "Yes. The tiles are end to end. Sam is right." : mode === "gaps" ? "No. There are gaps. The count is wrong." : "No. Some tiles are on top. The count is wrong.",
+        },
+        right,
+        Object.values(IS_RIGHT).filter((c) => c !== right)
+      ),
+    },
+  ];
+}
 
 /** Gapped flaw: fewer tiles counted than the true length. Distractor
  *  targets the exact named misconception: just reporting the tiles-shown
  *  count instead of recognizing the gaps invalidate it. */
 export const gappedMistakeQuestion = (ask: "trueLength" | "isCorrect"): TestQuestion[] => {
+  if (ask === "isCorrect") return isCorrectQuestion("gaps");
   const length = randInt(5, 10);
-  const miscount = randInt(1, 2);
-  const { tilesShown } = tileLayout(length, "gapped", miscount);
-  const visual = <UnitRuler length={length} mode="gapped" miscount={miscount} tone="b" />;
-  if (ask === "isCorrect") {
-    return [
-      {
-        visual,
-        difficulty: "medium",
-        step: choice(
-          { prompt: `A classmate laid tiles like this and counted ${tilesShown}. Is that the ribbon's real length?`, hint: "Look at the spaces between the tiles.", explain: "No — there are gaps between the tiles, so the count is wrong." },
-          "No — there are gaps between the tiles",
-          ["Yes, that's correct", "No — the tiles overlap"]
-        ),
-      },
-    ];
-  }
+  const { tilesShown } = tileLayout(length, "gapped", miscountFor(length));
+  // Round 2 C2-01: the end-to-end row is drawn under Sam's tiles (not numbered),
+  // so the true length can be counted from the picture.
   return [
     {
-      visual,
+      visual: <FixedTiles len={length} mode="gaps" count={tilesShown} showFixed tone="b" />,
       difficulty: "hard",
       step: {
         kind: "number",
-        prompt: `A classmate laid tiles like this (with gaps) and counted ${tilesShown} tiles. How many tiles would it actually take, laid correctly with no gaps or overlaps?`,
-        hint: "The gaps wasted room real tiles would have filled — the ribbon needs MORE tiles than were shown, not the same number.",
-        explain: `Laid correctly, this ribbon takes ${length} tiles — more than the ${tilesShown} shown, since the gaps wasted room.`,
+        prompt: `These tiles have gaps. Sam counted ${tilesShown}. End to end, how many tiles long is the ribbon?`,
+        hint: "Count the tiles that are end to end.",
+        explain: `End to end, the ribbon is ${length} tiles long. That is more than ${tilesShown}.`,
         answer: length,
       },
     },
@@ -64,32 +85,18 @@ export const gappedMistakeQuestion = (ask: "trueLength" | "isCorrect"): TestQues
 
 /** Overlap flaw: more tiles counted than the true length. */
 export const overlapMistakeQuestion = (ask: "trueLength" | "isCorrect"): TestQuestion[] => {
+  if (ask === "isCorrect") return isCorrectQuestion("overlap");
   const length = randInt(5, 10);
-  const miscount = randInt(1, 2);
-  const { tilesShown } = tileLayout(length, "overlap", miscount);
-  const visual = <UnitRuler length={length} mode="overlap" miscount={miscount} tone="c" />;
-  if (ask === "isCorrect") {
-    return [
-      {
-        visual,
-        difficulty: "medium",
-        step: choice(
-          { prompt: `A classmate laid tiles like this and counted ${tilesShown}. Is that the ribbon's real length?`, hint: "Look for tiles covering part of another tile.", explain: "No — the tiles overlap each other, so the count is wrong." },
-          "No — the tiles overlap each other",
-          ["Yes, that's correct", "No — there are gaps between them"]
-        ),
-      },
-    ];
-  }
+  const { tilesShown } = tileLayout(length, "overlap", miscountFor(length));
   return [
     {
-      visual,
+      visual: <FixedTiles len={length} mode="overlap" count={tilesShown} showFixed tone="c" />,
       difficulty: "hard",
       step: {
         kind: "number",
-        prompt: `A classmate laid tiles like this (overlapping) and counted ${tilesShown} tiles. How many tiles would it actually take, laid correctly with no gaps or overlaps?`,
-        hint: "The overlaps covered some ground twice — the ribbon needs FEWER tiles than were shown, not the same number.",
-        explain: `Laid correctly, this ribbon takes only ${length} tiles — fewer than the ${tilesShown} shown, since the overlaps double-covered ground.`,
+        prompt: `Some tiles are on top. Sam counted ${tilesShown}. End to end, how many tiles long is the ribbon?`,
+        hint: "Count the tiles that are end to end.",
+        explain: `End to end, the ribbon is ${length} tiles long. That is less than ${tilesShown}.`,
         answer: length,
       },
     },

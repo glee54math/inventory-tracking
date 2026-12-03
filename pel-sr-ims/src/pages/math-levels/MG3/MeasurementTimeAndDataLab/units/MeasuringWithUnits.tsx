@@ -1,234 +1,227 @@
-import { useEffect, useState } from "react";
-import { UnitRuler, tileLayout, type TileMode } from "../diagrams";
+import { useState, type ReactNode } from "react";
+import { FixedTiles, TileRow, TilesPlayer, UnitRuler, tileLayout, type TileMode } from "../diagrams";
+import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
+import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
+import { Toned } from "../../../shared/components/colorWords";
 import { randInt } from "../../../shared/lib/math";
-import { choice, type Problem } from "../../../shared/engine/types";
+import { choice, pointing, type Problem } from "../../../shared/engine/types";
 import { Segmented, Stepper } from "../../../shared/engine/controls";
 import type { Unit } from "../../../shared/units/types";
 import { measuringWithUnitsTest } from "./MeasuringWithUnitsTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 
-const fieldOk = (ok: boolean, checked: boolean) => (checked ? { borderColor: ok ? "var(--good)" : "var(--bad)" } : {});
-
 // ============================================================================
 // CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
 // ============================================================================
 
-/** Vocabulary: what "no gaps or overlaps" actually means. */
-function VocabQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === "touching";
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
+// Rebuilt 2026-12-02 (Step 8, built while Mr. Lee was away): K–1 design, one
+// question at a time, 2 of 4 typed (number pad), plus a typed finish-the-problem
+// step. Help ladder: hint → "Look here" on the 2nd miss → show it on the 3rd;
+// the Yes / No pick has a twin. Round 1 (2026-12-02, decided while Mr. Lee was
+// away): no "count the marks" (a ribbon N tiles long has N − 1 marks, C1-07 /
+// E1-16); the student counts tiles after they slide together or pull apart, as
+// in Explore. Lengths (4, 9, 11; twin 3) are not Explore's (7, 5 → 8, 9 → 6).
 
-  return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>1.</b> To measure length with unit tiles, you lay them end to end "with no gaps or overlaps."
-      </p>
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <label>
-          What does that mean?{" "}
-          <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldOk(ok, checked)}>
-            <option value="" disabled>
-              choose
-            </option>
-            <option value="touching">Each tile touches the next one exactly, with no space between and none covering another</option>
-            <option value="anywhere">The tiles can be placed anywhere, as long as you count them all</option>
-          </select>
-        </label>
-        <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok
-            ? "Correct — each tile's edge must exactly touch the next tile's edge: no empty space between them, and no tile covering part of another."
-            : "Not quite — \"no gaps or overlaps\" means each tile's edge exactly touches the next one: no empty space between tiles, and no tile covering part of another."}
-        </ReadAloud>
-      )}
-    </ReadAloud>
-  );
-}
+const LOOK = {
+  count: { target: "u2-count", label: "Explore: no gaps", say: "Look here. Lay the tiles end to end. Count them." },
+  gaps: { target: "u2-gaps", label: "Explore: gaps", say: "Look here. Gaps make the count wrong." },
+  overlap: { target: "u2-overlap", label: "Explore: on top", say: "Look here. Tiles on top make the count wrong." },
+};
 
-/** The gapped example: fewer tiles than the true length, because the gaps
- *  ate up room real tiles would have filled. */
-function GappedExampleQuestion({ onComplete }: { onComplete?: () => void }) {
-  const length = 7;
-  const { tilesShown } = tileLayout(length, "gapped", 2);
-  const [correctPick, setCorrectPick] = useState("");
-  const [whyPick, setWhyPick] = useState("");
-  const [checked, setChecked] = useState(false);
-  const allFilled = [correctPick, whyPick].every((v) => String(v).trim() !== "");
-  const correctOk = correctPick === "wrong";
-  const whyOk = whyPick === "gaps";
-  const ok = correctOk && whyOk;
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-
-  return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>2.</b> Priya laid tiles on this ribbon and counted {tilesShown} tiles.
-      </p>
-      <UnitRuler length={length} mode="gapped" miscount={2} tone="b" />
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <label>
-          Is {tilesShown} the real length of the ribbon?{" "}
-          <select className="answer" value={correctPick} onChange={(e) => setCorrectPick(e.target.value)} style={fieldOk(correctOk, checked)}>
-            <option value="" disabled>
-              choose
-            </option>
-            <option value="right">Yes, that's correct</option>
-            <option value="wrong">No, that's wrong</option>
-          </select>
-        </label>
-        <label>
-          Why?{" "}
-          <select className="answer" value={whyPick} onChange={(e) => setWhyPick(e.target.value)} style={fieldOk(whyOk, checked)}>
-            <option value="" disabled>
-              choose
-            </option>
-            <option value="gaps">There are gaps between the tiles, so it actually takes {length} tiles laid correctly</option>
-            <option value="overlap">The tiles overlap each other</option>
-          </select>
-        </label>
-        <button className="btn primary" type="button" disabled={!allFilled} onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && allFilled && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok
-            ? `Correct — the gaps between Priya's tiles took up room that real tiles would have filled. Laid correctly with no gaps, it actually takes ${length} tiles.`
-            : `Not quite — look at the spaces between Priya's tiles. Those gaps are "wasted" room — laid correctly with no gaps, this ribbon actually takes ${length} tiles, not ${tilesShown}.`}
-        </ReadAloud>
-      )}
-    </ReadAloud>
-  );
-}
-
-/** The overlapping example: more tiles than the true length, because each
- *  overlap wasted some of its own coverage. */
-function OverlapExampleQuestion({ onComplete }: { onComplete?: () => void }) {
-  const length = 6;
-  const { tilesShown } = tileLayout(length, "overlap", 2);
-  const [correctPick, setCorrectPick] = useState("");
-  const [whyPick, setWhyPick] = useState("");
-  const [checked, setChecked] = useState(false);
-  const allFilled = [correctPick, whyPick].every((v) => String(v).trim() !== "");
-  const correctOk = correctPick === "wrong";
-  const whyOk = whyPick === "overlap";
-  const ok = correctOk && whyOk;
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-
-  return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>3.</b> Deshawn laid tiles on this ribbon and counted {tilesShown} tiles.
-      </p>
-      <UnitRuler length={length} mode="overlap" miscount={2} tone="c" />
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <label>
-          Is {tilesShown} the real length of the ribbon?{" "}
-          <select className="answer" value={correctPick} onChange={(e) => setCorrectPick(e.target.value)} style={fieldOk(correctOk, checked)}>
-            <option value="" disabled>
-              choose
-            </option>
-            <option value="right">Yes, that's correct</option>
-            <option value="wrong">No, that's wrong</option>
-          </select>
-        </label>
-        <label>
-          Why?{" "}
-          <select className="answer" value={whyPick} onChange={(e) => setWhyPick(e.target.value)} style={fieldOk(whyOk, checked)}>
-            <option value="" disabled>
-              choose
-            </option>
-            <option value="gaps">There are gaps between the tiles</option>
-            <option value="overlap">The tiles overlap each other, so it actually takes only {length} tiles laid correctly</option>
-          </select>
-        </label>
-        <button className="btn primary" type="button" disabled={!allFilled} onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && allFilled && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok
-            ? `Correct — Deshawn's tiles overlap, so some tiles cover ground another tile already covered. Laid correctly with no overlaps, it actually takes ${length} tiles.`
-            : `Not quite — look closely: Deshawn's tiles overlap each other, covering some of the same ground twice. Laid correctly, this ribbon actually takes only ${length} tiles, not ${tilesShown}.`}
-        </ReadAloud>
-      )}
-    </ReadAloud>
-  );
-}
-
-/** Generalization / true-false trap. */
-function CountTrapQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === "false";
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-
-  return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>4.</b> True or false: as long as you count every tile you see, that number is always the correct length — even if the tiles have gaps or
-        overlap.
-      </p>
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldOk(ok, checked)}>
-          <option value="" disabled>
-            choose
-          </option>
-          <option value="true">True</option>
-          <option value="false">False</option>
-        </select>
-        <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok
-            ? "Correct — the count only tells you the real length when the tiles are laid with no gaps and no overlaps. Gaps or overlaps always throw the count off."
-            : "Not quite — remember Priya's gapped tiles and Deshawn's overlapping tiles. Both counts looked like real numbers, but both were wrong, because of the gaps/overlaps."}
-        </ReadAloud>
-      )}
-    </ReadAloud>
-  );
-}
+const tiles = <Toned tone="b">tiles</Toned>;
+const ribbon = <Toned tone="a">ribbon</Toned>;
+const small = (node: ReactNode) => <div style={{ width: 170 }}>{node}</div>;
 
 function MeasuringCheckForUnderstanding({ onComplete }: { onComplete?: () => void }) {
-  const [done, setDone] = useState({ vocab: false, gapped: false, overlap: false, trap: false });
-  const allDone = Object.values(done).every(Boolean);
-  useEffect(() => {
-    if (allDone) onComplete?.();
-  }, [allDone, onComplete]);
-  const mark = (key: keyof typeof done) => () => setDone((d) => (d[key] ? d : { ...d, [key]: true }));
-
   return (
-    <div className="align-drill">
-      <ReadAloud as="p" className="intro-gate-title">Check for understanding: let's make sure measuring with unit tiles makes sense before you try practice problems.</ReadAloud>
-      <VocabQuestion onComplete={mark("vocab")} />
-      <GappedExampleQuestion onComplete={mark("gapped")} />
-      <OverlapExampleQuestion onComplete={mark("overlap")} />
-      <CountTrapQuestion onComplete={mark("trap")} />
-    </div>
+    <CheckSequence
+      onComplete={onComplete}
+      items={[
+        (done) => (
+          <TypeCheck
+            n={1}
+            prompt={<>No gaps. How many {tiles} long is the {ribbon}?</>}
+            answer={4}
+            tone="b"
+            picture={(m) => <TileRow len={4} mode="clean" count={4} numbered={m === "show" || m === "done" ? 4 : 0} />}
+            nudge="Count the tiles. Touch each one once."
+            why={{ 3: "Count every tile. Touch each one once.", 5: "Count each tile one time." }}
+            showText="Watch and listen: 1, 2, 3, 4. The ribbon is 4 tiles long."
+            praise="Yes! The ribbon is 4 tiles long."
+            look={LOOK.count}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <PickCheck
+            n={2}
+            prompt={<>These {tiles} have gaps. Is the {ribbon} 6 tiles long?</>}
+            picture={<TileRow len={9} mode="gaps" count={6} numbered={6} />}
+            showPicture={<TileRow len={9} mode="gaps" count={6} numbered={6} ringGaps />}
+            options={[
+              { id: "yes", label: "Yes" },
+              { id: "no", label: "No" },
+            ]}
+            answer="no"
+            why={{ yes: "Not yet. Look closely at the tiles." }}
+            showText="Look at the gaps. More tiles fit. 6 is not right."
+            praise="Yes! The gaps make the count wrong."
+            look={LOOK.gaps}
+            then={[
+              {
+                // Round 2 E2-30: the picture already shows them together.
+                prompt: <>Now the {tiles} touch. How many {tiles} long is the {ribbon}?</>,
+                answer: 9,
+                tone: "a",
+                picture: (m) => <TileRow len={9} mode="clean" count={9} numbered={m === "show" || m === "done" ? 9 : 0} />,
+                nudge: "Count the tiles. Touch each one once.",
+                why: { 6: "That count had gaps. Count the tiles now.", 8: "Count every tile, to the end.", 10: "Count each tile one time." },
+                showText: "No gaps. 1, 2, 3, 4, 5, 6, 7, 8, 9. It is 9 tiles long.",
+                praise: "Yes! 9 tiles long.",
+                look: LOOK.gaps,
+              },
+            ]}
+            // Round 3 C3-04 (2026-12-02): the twin keeps a typed recount of the FIRST
+            // ribbon, fixed, so the student who believed the wrong count still sees
+            // the tiles slide together and counts them (its own list, round 1 C1-08).
+            twin={{
+              prompt: <>Now these {tiles}. Is the {ribbon} 3 tiles long?</>,
+              picture: <TileRow len={3} mode="clean" count={3} numbered={3} />,
+              showPicture: <TileRow len={3} mode="clean" count={3} numbered={3} />,
+              options: [
+                { id: "yes", label: "Yes" },
+                { id: "no", label: "No" },
+              ],
+              answer: "yes",
+              why: { no: "Look: the tiles touch. No gaps. None on top." },
+              showText: "The tiles touch. No gaps. None on top. 3 is right.",
+              praise: "Yes! 3 is right.",
+              then: [
+                {
+                  prompt: <>Look at the first {ribbon} again. Now the {tiles} touch. How many {tiles} long is it?</>,
+                  answer: 9,
+                  tone: "a",
+                  picture: (m) => <TileRow len={9} mode="clean" count={9} numbered={m === "show" || m === "done" ? 9 : 0} />,
+                  nudge: "Count the tiles. Touch each one once.",
+                  why: { 6: "That count had gaps. Count the tiles now.", 3: "That was the short ribbon. Count these tiles.", 8: "Count every tile, to the end.", 10: "Count each tile one time." },
+                  showText: "No gaps. 1, 2, 3, 4, 5, 6, 7, 8, 9. It is 9 tiles long.",
+                  praise: "Yes! 9 tiles long.",
+                  look: LOOK.gaps,
+                },
+              ],
+            }}
+            onComplete={done}
+          />
+        ),
+        // Round 2 (C2-02, decided while Mr. Lee was away): the first try is a
+        // Yes / No pick on the pile ("Is it 13?"), then a typed follow-up on the
+        // pulled-apart row, which is on screen from the start (the 2 extras
+        // lifted away), so the count can be found before any miss.
+        (done) => (
+          <PickCheck
+            n={3}
+            prompt={<>These {tiles} go on top of each other. Is the {ribbon} 13 tiles long?</>}
+            picture={<TileRow len={11} mode="overlap" count={13} numbered={13} />}
+            showPicture={<TileRow len={11} mode="clean" count={13} numbered={0} hideFrom={11} hiddenStep={30} />}
+            options={[
+              { id: "yes", label: "Yes" },
+              { id: "no", label: "No" },
+            ]}
+            answer="no"
+            why={{ yes: "Not yet. Look closely at the tiles." }}
+            showText="Some tiles are on top. Pull them apart. 13 is not right."
+            praise="Yes! The tiles on top make the count wrong."
+            look={LOOK.overlap}
+            then={[
+              {
+                prompt: <>End to end, how many {tiles} long is the {ribbon}?</>,
+                answer: 11,
+                tone: "a",
+                picture: (m) => <TileRow len={11} mode="clean" count={13} numbered={m === "show" || m === "done" ? 11 : 0} hideFrom={11} hiddenStep={30} />,
+                nudge: "Count the tiles that touch. Touch each one once.",
+                why: { 13: "Those 2 went on top. Count the tiles end to end.", 10: "Count every tile, to the end.", 12: "Count each tile one time." },
+                showText: "End to end: 1 to 11. The ribbon is 11 tiles long.",
+                praise: "Yes! The ribbon is 11 tiles long.",
+                look: LOOK.overlap,
+              },
+            ]}
+            twin={{
+              prompt: <>Now these {tiles}. Is the {ribbon} 5 tiles long?</>,
+              picture: <TileRow len={5} mode="clean" count={5} numbered={5} />,
+              showPicture: <TileRow len={5} mode="clean" count={5} numbered={5} />,
+              options: [
+                { id: "yes", label: "Yes" },
+                { id: "no", label: "No" },
+              ],
+              answer: "yes",
+              why: { no: "Look: the tiles touch. No gaps. None on top." },
+              showText: "The tiles touch. No gaps. None on top. 5 is right.",
+              praise: "Yes! 5 is right.",
+              then: [
+                {
+                  prompt: <>Look at the first {ribbon} again. The {tiles} are pulled apart. End to end, how many {tiles} long is it?</>,
+                  answer: 11,
+                  tone: "a",
+                  picture: (m) => <TileRow len={11} mode="clean" count={13} numbered={m === "show" || m === "done" ? 11 : 0} hideFrom={11} hiddenStep={30} />,
+                  nudge: "Count the tiles that touch. Touch each one once.",
+                  why: { 13: "Those 2 went on top. Count the tiles end to end.", 5: "That was the short ribbon. Count these tiles.", 10: "Count every tile, to the end.", 12: "Count each tile one time." },
+                  showText: "End to end: 1 to 11. The ribbon is 11 tiles long.",
+                  praise: "Yes! The ribbon is 11 tiles long.",
+                  look: LOOK.overlap,
+                },
+              ],
+            }}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <PickCheck
+            n={4}
+            prompt="Which one has the tiles end to end?"
+            picture={null}
+            showPicture={small(<TileRow len={5} mode="clean" count={5} />)}
+            options={[
+              { id: "gaps", label: small(<TileRow len={5} mode="gaps" count={4} />) },
+              { id: "clean", label: small(<TileRow len={5} mode="clean" count={5} />) },
+              { id: "overlap", label: small(<TileRow len={5} mode="overlap" count={7} />) },
+            ]}
+            answer="clean"
+            why={{ gaps: "That one has gaps.", overlap: "Those tiles go on top of each other." }}
+            showText="This one: the tiles touch. No gaps. None on top."
+            praise="Yes! End to end. No gaps. None on top."
+            look={LOOK.count}
+            onComplete={done}
+          />
+        ),
+      ]}
+    />
   );
 }
 
 // ============================================================================
 // EXPLORE
 // ============================================================================
+
+/**
+ * The moving pictures (2026-12-02, built while Mr. Lee was away; side by side):
+ * tiles laid end to end and counted (7), and tiles with gaps (5, then they
+ * slide together and more fit: 8). A 3rd tab, a different idea: tiles on top
+ * of each other (9, pulled apart: 6). Not the CFU's lengths.
+ */
+function WatchTiles() {
+  return (
+    <ExploreCarousel
+      label="Watch"
+      layout="pair"
+      pairLabel="No gaps · Gaps"
+      examples={[
+        { id: "clean", label: "No gaps", spot: LOOK.count.target, say: "Lay the tiles end to end. Count them.", render: (p) => <TilesPlayer len={7} mode="clean" {...p} /> },
+        { id: "gaps", label: "Gaps", spot: LOOK.gaps.target, say: "Gaps make the count too small. Slide them together.", render: (p) => <TilesPlayer len={8} mode="gaps" wrong={5} {...p} /> },
+        { id: "overlap", label: "On top", spot: LOOK.overlap.target, say: "Tiles on top make the count too big. Pull them apart.", render: (p) => <TilesPlayer len={6} mode="overlap" wrong={9} {...p} /> },
+      ]}
+    />
+  );
+}
 
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
@@ -239,14 +232,13 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <WatchTiles />
+      <ReadAloud as="p" style={{ margin: 0, fontWeight: 700 }}>
+        Now you try.
+      </ReadAloud>
       <div className="control-row" data-readaloud-part>
-        <Stepper label="Ribbon length (units)" value={length} min={3} max={12} step={1} onChange={setLength} tone="a" />
-        <Segmented
-          label="How the tiles were laid"
-          value={mode}
-          onChange={setMode}
-          options={[{ id: "clean", label: "No gaps or overlaps" }, { id: "gapped", label: "With gaps" }, { id: "overlap", label: "Overlapping" }]}
-        />
+        <Stepper label="Ribbon length" value={length} min={3} max={12} step={1} onChange={setLength} tone="a" />
+        <Segmented label="The tiles" value={mode} onChange={setMode} options={[{ id: "clean", label: "No gaps" }, { id: "gapped", label: "Gaps" }, { id: "overlap", label: "On top" }]} />
         {!introActive && (
           <button
             type="button"
@@ -261,13 +253,20 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 
       <UnitRuler length={length} mode={mode} miscount={2} tone="a" />
       <ReadAloud as="p" className="feedback good" style={{ minHeight: 24 }}>
-        {mode === "clean"
-          ? `Laid correctly, this ribbon is ${length} units long — the tile count matches the real length.`
-          : mode === "gapped"
-          ? `These gapped tiles only show ${tilesShown} of them, but the ribbon is still really ${length} units long — the gaps used up room real tiles would have filled.`
-          : `These overlapping tiles show ${tilesShown} of them, but the ribbon is still really ${length} units long — the overlaps covered the same ground more than once.`}
+        {mode === "clean" ? (
+          <>
+            No gaps. {length} {tiles}. The {ribbon} is {length} {tiles} long.
+          </>
+        ) : mode === "gapped" ? (
+          <>
+            Gaps! Only {tilesShown} {tiles}. But the {ribbon} is {length} {tiles} long.
+          </>
+        ) : (
+          <>
+            On top! {tilesShown} {tiles}. But the {ribbon} is {length} {tiles} long.
+          </>
+        )}
       </ReadAloud>
-      <ReadAloud as="p" className="muted small">Switch between "No gaps or overlaps," "With gaps," and "Overlapping" to see how the tile count changes even though the ribbon itself never does.</ReadAloud>
       {/* Below the picture, so students explore first, then check. */}
       {(introActive || showCheck) && <MeasuringCheckForUnderstanding onComplete={onIntroDone} />}
     </div>
@@ -281,48 +280,109 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 type Bucket = "cleanBasic" | "cleanWide" | "gapped" | "overlap";
 const BUCKETS: Bucket[] = ["cleanBasic", "cleanWide", "gapped", "overlap"];
 
-function cleanProblem(bucket: "cleanBasic" | "cleanWide"): Problem {
-  const length = bucket === "cleanBasic" ? randInt(3, 6) : randInt(7, 12);
+const MISTAKE_CHOICES = { gaps: "Yes, gaps", overlap: "Yes, tiles on top", none: "No, Sam is right." };
+
+/**
+ * Round 3 C3-02 (2026-12-02): the "Sam is right" case comes from the clean
+ * (wide) bucket, 1 time in 3, so the gaps and on-top stars always need a
+ * mistake fixed. Same neutral title and first step as the flawed problems
+ * (C3-01), so "No, Sam is right." stays a real answer there too. Sam's tiles
+ * are numbered only after step 1 (the student checks the count).
+ */
+function samRightProblem(length: number): Problem {
   return {
-    title: "How many unit tiles long?",
-    bucket,
-    story: "These unit tiles are laid end to end with no gaps or overlaps.",
-    visual: () => <UnitRuler length={length} mode="clean" tone="a" />,
+    title: "Did Sam count right?",
+    bucket: "cleanWide",
+    story: `Sam put down these tiles. Sam counted ${length}.`,
+    visual: (done, help) => <TileRow len={length} mode="clean" count={length} numbered={done >= 1 || (!!help?.showMe && help.step === 1) ? length : 0} tone="a" />,
     steps: [
-      { kind: "number", prompt: "How many unit tiles long is this ribbon?", hint: "Count each tile exactly once.", explain: `There are ${length} tiles, laid with no gaps or overlaps, so this ribbon is ${length} units long.`, answer: length },
-      { kind: "number", prompt: "If one more tile were added to the end, how long would the ribbon be?", hint: "One more than the total.", explain: `One more than ${length} is ${length + 1}.`, answer: length + 1 },
+      choice(
+        {
+          prompt: "Did Sam make a mistake?",
+          hint: "Look at the tiles. Are there gaps? Are some on top?",
+          showMe: "The tiles touch. No gaps. None on top.",
+          explain: "No. The tiles are end to end.",
+        },
+        MISTAKE_CHOICES.none,
+        [MISTAKE_CHOICES.gaps, MISTAKE_CHOICES.overlap]
+      ),
+      { kind: "number", prompt: <>How many {tiles} long is the {ribbon}?</>, hint: "Count each tile one time.", showMe: `Count: 1 to ${length}.`, explain: `Sam is right. The ribbon is ${length} tiles long.`, answer: length },
     ],
-    wrapUp: `This ribbon is ${length} units long.`,
+    wrapUp: `Sam is right. The ribbon is ${length} tiles long.`,
   };
 }
 
+function cleanProblem(bucket: "cleanBasic" | "cleanWide"): Problem {
+  const length = bucket === "cleanBasic" ? randInt(3, 6) : randInt(7, 12);
+  if (bucket === "cleanWide" && randInt(1, 3) === 1) return samRightProblem(length);
+  return {
+    title: "How many tiles long?",
+    bucket,
+    story: "The tiles are end to end. No gaps. None on top.",
+    // Round 2 C2-03: Show me numbers the tiles.
+    visual: (done, help) => <TileRow len={length} mode="clean" count={length} numbered={done >= 1 || (help?.showMe && help.step === 0) ? length : 0} tone="a" />,
+    // Round 2 E2-28 (decided while Mr. Lee was away): the "Add 1 more tile" step is
+    // gone (not 1.MD.2, and its wording marked right thinking wrong).
+    steps: [
+      { kind: "number", prompt: <>How many {tiles} long is the {ribbon}?</>, hint: "Count each tile one time.", showMe: `Count: 1 to ${length}.`, explain: `There are ${length} tiles. The ribbon is ${length} tiles long.`, answer: length },
+    ],
+    wrapUp: `The ribbon is ${length} tiles long.`,
+  };
+}
+
+/**
+ * Find the mistake: "Did Sam make a mistake?" first (Yes, gaps / Yes, tiles on
+ * top / No, Sam is right), then "End to end, how many tiles long?" with the
+ * end-to-end row drawn under Sam's tiles, so the count can be found from the
+ * picture (round 2 C2-01). After a miss on step 1 the gaps or the tiles on top
+ * are ringed (C2-03, C3-03). Round 3 (2026-12-02): one neutral title that names
+ * no answer (C3-01 / E3-44); these buckets always have a mistake ("Sam is right"
+ * comes from the clean bucket, C3-02); 2 tiles off when the ribbon is 7 or more,
+ * so the mistake is easy to see (C3-03).
+ */
 function flawedProblem(mode: "gapped" | "overlap"): Problem {
   const length = randInt(5, 10);
-  const miscount = randInt(1, 2);
-  const { tilesShown } = tileLayout(length, mode, miscount);
-  const mistakeChoices =
-    mode === "gapped"
-      ? ["There are gaps between the tiles", "The tiles overlap each other", "Nothing's wrong"]
-      : ["The tiles overlap each other", "There are gaps between the tiles", "Nothing's wrong"];
+  const miscount = length >= 7 ? 2 : randInt(1, 2);
+  const shown = tileLayout(length, mode, miscount).tilesShown;
+  const rowMode = mode === "gapped" ? "gaps" : "overlap";
+  const right = mode === "gapped" ? MISTAKE_CHOICES.gaps : MISTAKE_CHOICES.overlap;
+  const others = [MISTAKE_CHOICES.gaps, MISTAKE_CHOICES.overlap, MISTAKE_CHOICES.none].filter((c) => c !== right);
   return {
-    title: mode === "gapped" ? "Spot the mistake — gaps" : "Spot the mistake — overlap",
+    title: "Did Sam count right?",
     bucket: mode,
-    story: `A classmate measured this ribbon with unit tiles and counted ${tilesShown}.`,
-    visual: () => <UnitRuler length={length} mode={mode} miscount={miscount} tone={mode === "gapped" ? "b" : "c"} />,
+    story: `Sam put down these tiles. Sam counted ${shown}.`,
+    visual: (done, help) => (
+      <FixedTiles
+        len={length}
+        mode={rowMode}
+        count={shown}
+        showFixed={done >= 1}
+        numberFixed={done >= 2 || (!!help?.showMe && help.step === 1)}
+        ring={pointing(help, 0) || done >= 1}
+        tone={mode === "gapped" ? "b" : "c"}
+      />
+    ),
     steps: [
       choice(
-        { prompt: "Is that measurement correct?", hint: "Look closely at how the tiles are laid, not just the count.", explain: "No — the tiles aren't laid with no gaps or overlaps, so the count is wrong." },
-        "No, that's wrong",
-        ["Yes, that's correct"]
+        {
+          prompt: "Did Sam make a mistake?",
+          hint: "Look at the tiles. Are there gaps? Are some on top?",
+          showMe: mode === "gapped" ? "Look between the tiles. There are gaps." : "Look. Some tiles are on top.",
+          explain: mode === "gapped" ? "Yes. There are gaps." : "Yes. Some tiles are on top.",
+        },
+        right,
+        others
       ),
-      choice(
-        { prompt: "What's the mistake?", hint: "Look at the spaces between tiles, or where tiles cover each other.", explain: mode === "gapped" ? "There are gaps between the tiles." : "The tiles overlap each other." },
-        mistakeChoices[0],
-        mistakeChoices.slice(1)
-      ),
-      { kind: "number", prompt: "How many unit tiles would it actually take, laid correctly with no gaps or overlaps?", hint: "The ribbon itself didn't change size — only how it was measured did.", explain: `Laid correctly, this ribbon takes exactly ${length} tiles.`, answer: length },
+      {
+        kind: "number",
+        prompt: <>End to end, how many {tiles} long is the {ribbon}?</>,
+        hint: mode === "gapped" ? "Gaps make the count too small. Count the tiles in the bottom row." : "Tiles on top make the count too big. Count the tiles in the bottom row.",
+        showMe: `Count the tiles end to end: 1 to ${length}.`,
+        explain: `End to end, the ribbon is ${length} tiles long.`,
+        answer: length,
+      },
     ],
-    wrapUp: `This ribbon is really ${length} units long, no matter how the tiles were (mis)laid.`,
+    wrapUp: `The ribbon is ${length} tiles long.`,
   };
 }
 
@@ -334,13 +394,15 @@ function measuringProblem(targetBucket?: string): Problem {
 
 export const measuringWithUnits: Unit = {
   id: "measuringWithUnits",
-  title: "Measuring Length with Units",
-  goal: "Measure length by laying same-size units end to end with no gaps or overlaps, and count the units to find the length.",
+  title: "Measure with Tiles",
+  goal: "Measure length with tiles. Lay them end to end. Count them.",
   standard: "1.MD.2",
   keyIdea: (
     <>
-      <p>Unit tiles must be laid end to end, with no gaps and no overlaps, to give a correct length — the number of tiles IS the length.</p>
-      <p>Gaps waste room real tiles would fill (undercounting); overlaps cover the same ground twice (overcounting). Either one makes the count wrong.</p>
+      <p>
+        Lay the <Toned tone="b">tiles</Toned> end to end. No gaps. None on top. Count the <Toned tone="b">tiles</Toned>. That is the length.
+      </p>
+      <p>Gaps make the count too small. Tiles on top make it too big.</p>
     </>
   ),
   Explore,

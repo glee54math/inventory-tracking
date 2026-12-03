@@ -4,7 +4,9 @@ import { randInt } from "../../../shared/lib/math";
 import { choice, customStep, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 
-// ---------- end-of-unit test: Telling and Writing Time ----------
+// ---------- end-of-unit test: Tell Time ----------
+// Words (MG3 round 1, 2026-12-02): "short hand / long hand" as in Explore and the
+// Check (not hour / minute hand); plain, no colors (Tests stay plain).
 // 10 single-question generators, self-contained (not imported from
 // TellingTime.tsx). Exported individually so ModuleTest.tsx can draw a
 // cumulative sample from this unit's own question shapes.
@@ -40,7 +42,7 @@ function SetClockHandsStep({ target, onDone }: { target: ClockTime; onDone: () =
       </div>
       {checked && !ok && (
         <p className="feedback bad" role="alert">
-          Not yet — drag the thick hour hand until the clock shows {clockLabel(target)}.
+          Not yet. Drag the short hand. Make the clock show {clockLabel(target)}.
         </p>
       )}
     </div>
@@ -59,7 +61,7 @@ export const exactHourReadQuestion = (difficulty: "easy" | "medium"): TestQuesti
       visual: <Clock time={t} tone="a" />,
       difficulty,
       step: choice(
-        { prompt: "What time does this clock show?", hint: "The minute hand points straight up at 12 for an exact hour.", explain: `This clock shows ${clockLabel(t)}.` },
+        { prompt: "What time is it?", hint: "Look at the long hand. On 12 is o'clock.", explain: `It is ${clockLabel(t)}.` },
         clockLabel(t),
         [clockLabel({ hour, half: true }), clockLabel({ hour: wrongHour, half: false })]
       ),
@@ -79,9 +81,9 @@ export const exactHalfHourReadQuestion = (difficulty: "medium" | "hard"): TestQu
       difficulty,
       step: choice(
         {
-          prompt: "What time does this clock show?",
-          hint: "At half past, the hour hand is exactly halfway between two numbers — read it as the EARLIER one, the hour it hasn't finished yet.",
-          explain: `This clock shows ${clockLabel(t)} — the hour hand hasn't reached ${nextHour} yet, even though it's close.`,
+          prompt: "What time is it?",
+          hint: "The short hand is between two numbers. The hour is the number it just passed.",
+          explain: `It is ${clockLabel(t)}. The short hand is not on ${nextHour} yet.`,
         },
         clockLabel(t),
         [clockLabel({ hour: nextHour, half: true }), clockLabel({ hour, half: false })]
@@ -101,9 +103,9 @@ export const matchHandsQuestion = (half: boolean): TestQuestion[] => {
       difficulty: half ? "hard" : "medium",
       step: customStep(
         {
-          prompt: `The digital time is ${clockLabel(t)}. Drag the hour hand until the clock matches.`,
-          hint: half ? "Half past: the hour hand sits exactly halfway between two numbers, and the minute hand goes to 6." : "An exact hour: the hour hand points right at the number, and the minute hand goes to 12.",
-          explain: `The hour hand goes to ${half ? `halfway between ${hour} and ${hour === 12 ? 1 : hour + 1}` : hour}, and the minute hand goes to ${half ? 6 : 12}.`,
+          prompt: `Make the clock show ${clockLabel(t)}. Drag the short hand.`,
+          hint: half ? "Half past: the short hand goes between two numbers. The long hand goes to 6." : "O'clock: the short hand goes on the number. The long hand goes to 12.",
+          explain: half ? `The short hand goes between ${hour} and ${hour === 12 ? 1 : hour + 1}. The long hand goes to 6.` : `The short hand goes on ${hour}. The long hand goes to 12.`,
         },
         (onDone) => <SetClockHandsStep target={t} onDone={onDone} />,
         clockLabel(t)

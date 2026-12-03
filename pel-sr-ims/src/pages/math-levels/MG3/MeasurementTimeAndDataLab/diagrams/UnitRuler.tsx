@@ -96,7 +96,7 @@ export function UnitRuler({ length, mode, miscount = 1, tone = "a" }: UnitRulerP
     <svg
       viewBox={`0 0 ${width} ${height}`}
       role="img"
-      aria-label={`An object ${length} units long, with ${tilesShown} tiles laid ${mode === "clean" ? "end to end with no gaps or overlaps" : mode === "gapped" ? "with gaps between them" : "overlapping each other"}`}
+      aria-label={`A ribbon ${length} tiles long, with ${tilesShown} tiles ${mode === "clean" ? "end to end" : mode === "gapped" ? "with gaps" : "on top of each other"}`}
       style={{ display: "block", width: "100%", maxWidth: width, height: "auto", fontFamily: diagramFont }}
     >
       <rect x={PAD} y={OBJECT_Y + 8} width={totalSpan} height={28} rx={6} fill={fill} opacity={0.22} stroke={fill} strokeWidth={2} />
