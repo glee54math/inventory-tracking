@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { FixedTiles, TileRow, TilesPlayer, UnitRuler, tileLayout, type TileMode } from "../diagrams";
+import { FixedTiles, TileRow, TilesPlayer, tileLayout, type TileMode } from "../diagrams";
+import { binCountAlongMs, useCountAlong } from "../../../shared/anim/SortedBins";
 import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
 import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
 import { Toned } from "../../../shared/components/colorWords";
@@ -65,7 +66,8 @@ function MeasuringCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
             answer="no"
             why={{ yes: "Not yet. Look closely at the tiles." }}
             showText="Look at the gaps. More tiles fit. 6 is not right."
-            praise="Yes! The gaps make the count wrong."
+            // Round 1 E1-07: "Right!" after a correct No (a listener hears "Yes" as the answer).
+            praise="Right! The gaps make the count wrong."
             look={LOOK.gaps}
             then={[
               {
@@ -130,7 +132,7 @@ function MeasuringCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
             answer="no"
             why={{ yes: "Not yet. Look closely at the tiles." }}
             showText="Some tiles are on top. Pull them apart. 13 is not right."
-            praise="Yes! The tiles on top make the count wrong."
+            praise="Right! The tiles on top make the count wrong."
             look={LOOK.overlap}
             then={[
               {
@@ -159,7 +161,7 @@ function MeasuringCheckForUnderstanding({ onComplete }: { onComplete?: () => voi
               praise: "Yes! 5 is right.",
               then: [
                 {
-                  prompt: <>Look at the first {ribbon} again. The {tiles} are pulled apart. End to end, how many {tiles} long is it?</>,
+                  prompt: <>Look at the first {ribbon} again. Now none are on top. End to end, how many {tiles} long is it?</>,
                   answer: 11,
                   tone: "a",
                   picture: (m) => <TileRow len={11} mode="clean" count={13} numbered={m === "show" || m === "done" ? 11 : 0} hideFrom={11} hiddenStep={30} />,
@@ -229,6 +231,8 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const [length, setLength] = useState(6);
   const [mode, setMode] = useState<TileMode>("clean");
   const { tilesShown } = tileLayout(length, mode, 2);
+  // Round 1 C1-19 (2026-12-03): drawn with TileRow, like the rest of the unit.
+  const rowMode = mode === "clean" ? "clean" : mode === "gapped" ? "gaps" : "overlap";
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -251,7 +255,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         )}
       </div>
 
-      <UnitRuler length={length} mode={mode} miscount={2} tone="a" />
+      <TileRow len={length} mode={rowMode} count={tilesShown} numbered={tilesShown} tone="a" />
       <ReadAloud as="p" className="feedback good" style={{ minHeight: 24 }}>
         {mode === "clean" ? (
           <>
@@ -277,6 +281,24 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 // PROBLEM TYPES
 // ============================================================================
 
+/**
+ * Show me counts the tiles one a second, with the voice (round 1 C1-10,
+ * 2026-12-03). `counting` starts the count; `all` numbers every tile at once
+ * (the step is done).
+ */
+function CountTiles({ len, counting, all, tone }: { len: number; counting: boolean; all: boolean; tone: "a" | "b" | "c" }) {
+  const shown = useCountAlong(counting, len);
+  return <TileRow len={len} mode="clean" count={len} numbered={counting ? shown : all ? len : 0} tone={tone} />;
+}
+function CountFixedTiles({ len, mode, count, counting, all, tone }: { len: number; mode: "gaps" | "overlap"; count: number; counting: boolean; all: boolean; tone: "a" | "b" | "c" }) {
+  const shown = useCountAlong(counting, len);
+  return <FixedTiles len={len} mode={mode} count={count} showFixed numberFixed={all} fixedNumbered={counting ? shown : undefined} ring tone={tone} />;
+}
+/** "Count: 1, 2, 3." for a Show me line. */
+const countLine = (n: number) => `Count: ${Array.from({ length: n }, (_, k) => k + 1).join(", ")}.`;
+/** Hold "Got it" until the count-along has played (about 1 s a tile, plus the lead-in). */
+const countHold = (n: number) => binCountAlongMs(n) + 300;
+
 type Bucket = "cleanBasic" | "cleanWide" | "gapped" | "overlap";
 const BUCKETS: Bucket[] = ["cleanBasic", "cleanWide", "gapped", "overlap"];
 
@@ -294,7 +316,7 @@ function samRightProblem(length: number): Problem {
     title: "Did Sam count right?",
     bucket: "cleanWide",
     story: `Sam put down these tiles. Sam counted ${length}.`,
-    visual: (done, help) => <TileRow len={length} mode="clean" count={length} numbered={done >= 1 || (!!help?.showMe && help.step === 1) ? length : 0} tone="a" />,
+    visual: (done, help) => <CountTiles len={length} counting={!!help?.showMe && help.step === 1} all={done >= 2} tone="a" />,
     steps: [
       choice(
         {
@@ -306,7 +328,7 @@ function samRightProblem(length: number): Problem {
         MISTAKE_CHOICES.none,
         [MISTAKE_CHOICES.gaps, MISTAKE_CHOICES.overlap]
       ),
-      { kind: "number", prompt: <>How many {tiles} long is the {ribbon}?</>, hint: "Count each tile one time.", showMe: `Count: 1 to ${length}.`, explain: `Sam is right. The ribbon is ${length} tiles long.`, answer: length },
+      { kind: "number", prompt: <>How many {tiles} long is the {ribbon}?</>, hint: "Count each tile one time.", showMe: countLine(length), showMeHoldMs: countHold(length), explain: `Sam is right. The ribbon is ${length} tiles long.`, answer: length },
     ],
     wrapUp: `Sam is right. The ribbon is ${length} tiles long.`,
   };
@@ -314,17 +336,20 @@ function samRightProblem(length: number): Problem {
 
 function cleanProblem(bucket: "cleanBasic" | "cleanWide"): Problem {
   const length = bucket === "cleanBasic" ? randInt(3, 6) : randInt(7, 12);
-  if (bucket === "cleanWide" && randInt(1, 3) === 1) return samRightProblem(length);
+  // Round 1 C1-11 (2026-12-03): every wide problem is "Did Sam count right?" with Sam right,
+  // so "Try one like it" after it is the same kind (the basic bucket keeps the plain count).
+  if (bucket === "cleanWide") return samRightProblem(length);
   return {
     title: "How many tiles long?",
     bucket,
     story: "The tiles are end to end. No gaps. None on top.",
     // Round 2 C2-03: Show me numbers the tiles.
-    visual: (done, help) => <TileRow len={length} mode="clean" count={length} numbered={done >= 1 || (help?.showMe && help.step === 0) ? length : 0} tone="a" />,
+    // Show me counts the tiles one a second (round 1 C1-10).
+    visual: (done, help) => <CountTiles len={length} counting={!!help?.showMe && help.step === 0} all={done >= 1} tone="a" />,
     // Round 2 E2-28 (decided while Mr. Lee was away): the "Add 1 more tile" step is
     // gone (not 1.MD.2, and its wording marked right thinking wrong).
     steps: [
-      { kind: "number", prompt: <>How many {tiles} long is the {ribbon}?</>, hint: "Count each tile one time.", showMe: `Count: 1 to ${length}.`, explain: `There are ${length} tiles. The ribbon is ${length} tiles long.`, answer: length },
+      { kind: "number", prompt: <>How many {tiles} long is the {ribbon}?</>, hint: "Count each tile one time.", showMe: countLine(length), showMeHoldMs: countHold(length), explain: `There are ${length} tiles. The ribbon is ${length} tiles long.`, answer: length },
     ],
     wrapUp: `The ribbon is ${length} tiles long.`,
   };
@@ -351,17 +376,13 @@ function flawedProblem(mode: "gapped" | "overlap"): Problem {
     title: "Did Sam count right?",
     bucket: mode,
     story: `Sam put down these tiles. Sam counted ${shown}.`,
-    visual: (done, help) => (
-      <FixedTiles
-        len={length}
-        mode={rowMode}
-        count={shown}
-        showFixed={done >= 1}
-        numberFixed={done >= 2 || (!!help?.showMe && help.step === 1)}
-        ring={pointing(help, 0) || done >= 1}
-        tone={mode === "gapped" ? "b" : "c"}
-      />
-    ),
+    visual: (done, help) =>
+      !!help?.showMe && help.step === 1 ? (
+        // Show me counts the end-to-end row one a second (round 1 C1-10).
+        <CountFixedTiles len={length} mode={rowMode} count={shown} counting all={false} tone={mode === "gapped" ? "b" : "c"} />
+      ) : (
+        <FixedTiles len={length} mode={rowMode} count={shown} showFixed={done >= 1} numberFixed={done >= 2} ring={pointing(help, 0) || done >= 1} tone={mode === "gapped" ? "b" : "c"} />
+      ),
     steps: [
       choice(
         {
@@ -377,7 +398,8 @@ function flawedProblem(mode: "gapped" | "overlap"): Problem {
         kind: "number",
         prompt: <>End to end, how many {tiles} long is the {ribbon}?</>,
         hint: mode === "gapped" ? "Gaps make the count too small. Count the tiles in the bottom row." : "Tiles on top make the count too big. Count the tiles in the bottom row.",
-        showMe: `Count the tiles end to end: 1 to ${length}.`,
+        showMe: `Count the tiles end to end: ${Array.from({ length }, (_, k) => k + 1).join(", ")}.`,
+        showMeHoldMs: countHold(length),
         explain: `End to end, the ribbon is ${length} tiles long.`,
         answer: length,
       },

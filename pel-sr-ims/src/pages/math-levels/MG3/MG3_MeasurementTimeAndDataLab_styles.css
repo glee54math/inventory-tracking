@@ -98,6 +98,12 @@
 .mtd-lab .length-row.draggable {
   cursor: grab;
 }
+/* Round 1 C1-17: a tapped row waits for the tap that says where it goes. */
+.mtd-lab .length-row.picked {
+  outline: 3px solid var(--qc);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
 .mtd-lab .length-label {
   min-width: 110px;
   font-weight: 700;

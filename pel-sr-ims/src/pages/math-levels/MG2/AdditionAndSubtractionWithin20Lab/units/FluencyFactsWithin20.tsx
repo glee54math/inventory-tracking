@@ -599,7 +599,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
     player.playOnce();
   };
   const playLoud = () => {
-    if (player.playing) return player.stop();
+    if (player.playing) return player.pause();
     setLoud(true);
     player.playOnce();
   };

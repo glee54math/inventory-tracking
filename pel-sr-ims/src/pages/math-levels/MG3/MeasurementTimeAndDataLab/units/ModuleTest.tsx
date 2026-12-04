@@ -2,7 +2,7 @@ import { moduleStars } from "../../../shared/engine/moduleStars";
 import type { Unit } from "../../../shared/units/types";
 import { alignedOrderQuestion, misalignedOrderQuestion, indirectComparisonQuestion } from "./ComparingOrderingLengthTest";
 import { cleanCountQuestion, gappedMistakeQuestion, overlapMistakeQuestion } from "./MeasuringWithUnitsTest";
-import { exactHourReadQuestion, exactHalfHourReadQuestion, matchHandsQuestion } from "./TellingTimeTest";
+import { exactHourReadQuestion, exactHalfHourReadQuestion, whichClockQuestion } from "./TellingTimeTest";
 import { sortRawQuestion, read2CatQuestion, howManyMoreQuestion, combinedTotalQuestion } from "./OrganizingDataTest";
 
 // ---------- cumulative end-of-module test: Measurement, Time & Data ----------
@@ -33,9 +33,10 @@ export const moduleTest: NonNullable<Unit["test"]> = {
     // Comparing and Ordering Length
     () => alignedOrderQuestion("shortest", "easy"),
     () => alignedOrderQuestion("longest", "medium"),
-    () => misalignedOrderQuestion("shortest"),
-    () => indirectComparisonQuestion(false),
-    () => indirectComparisonQuestion(true),
+    () => misalignedOrderQuestion(Math.random() < 0.5 ? "shortest" : "longest"), // round 2 C2-24
+    // Round 1 C1-04: words only; each call has its own "longest thing" pool, so they never match.
+    () => indirectComparisonQuestion(0),
+    () => indirectComparisonQuestion(2),
     // Measuring Length with Units
     () => cleanCountQuestion("short"),
     () => cleanCountQuestion("wide"),
@@ -44,10 +45,11 @@ export const moduleTest: NonNullable<Unit["test"]> = {
     () => overlapMistakeQuestion("trueLength"),
     // Telling and Writing Time
     () => exactHourReadQuestion("easy"),
-    () => exactHalfHourReadQuestion("medium"),
-    () => exactHalfHourReadQuestion("hard"),
-    () => matchHandsQuestion(false),
-    () => matchHandsQuestion(true),
+    // Round 1 C1-07: the two half-past reads use hours 1–6 and 7–12. C1-01: "Which clock shows …?" picks.
+    () => exactHalfHourReadQuestion("medium", 1, 6),
+    () => exactHalfHourReadQuestion("hard", 7, 12),
+    () => whichClockQuestion(false),
+    () => whichClockQuestion(true),
     // Organizing and Interpreting Data
     () => sortRawQuestion("easy"),
     () => read2CatQuestion("medium"),

@@ -25,6 +25,8 @@ picture, and avoid using the everyday meaning in the same lab.
 | multiple, prime | many; best | multiple of a number; only 1 and itself | 4 |
 | ones | "the ones that…" (those) | single units | 1 — in a tens-and-ones lab, never use *ones* as a pronoun ("even the ones whose names…"); say "those numbers" or name them |
 | cross out | strike through (a picture action) | "cross out of the teens" = go below 10 | 1 |
+| what comes after N | next in a list | N + 1; in a skip count say "Count by 10s. What comes after 200?" (from MG5 Place Value, 2026-12-03) | K–3 |
+| across | over to the other side | in array labs, along a row only (from MG5 Even/Odd, 2026-12-03) | 2–3 |
 | say | speak aloud ("Say 3 numbers") | suppose ("Say 3 are green"); in K–1 use only "speak aloud" | K–2 |
 | fewer (as a label) | "fewer stories" = not as many stories | compare word ("How many fewer?"); don't use it as a label adjective | K–2 |
 | mixed | a mix of problem types (a practice-mode label) | mixed number | 4–5 |
@@ -148,6 +150,23 @@ to say), and pronouns must match them.
   button (from MK4, 2026-11-26; all grades).
 - "3²" → "3 squared"; "10³" → "10 cubed" or "10 to the third power".
 - "30s" → "thirties". "a.m." → "A M".
+- **Digit plurals need a spoken word** ("2s" → "twos", "5s" → "fives", "100s"
+  → "hundreds"); `mathSpeech.ts` does this for 0s–9s, 100s, 1000s (from MG5
+  Even/Odd + Place Value, 2026-12-03; all grades).
+- **A capital letter as a name** is spoken oddly ("A" can be heard as the
+  word "a"): write "Picture A"; a picture button's label is the letter only
+  (from MG5 Even/Odd, 2026-12-03; all grades).
+- **Brackets are silent.** "(the tens)" is read as if it were part of the
+  sentence; make the bracketed words their own sentence (from MG5 Place
+  Value, 2026-12-03; all grades).
+- **Put an equation in its own sentence:** "This is an equation. 3 + 3 = 6."
+  (from MG5 Even/Odd, 2026-12-03; all grades).
+- **A number word split into colored spans** ("three hundred | forty-two")
+  needs `data-tts-say` with the whole phrase, or the voice pauses at each
+  span (from MG5 Place Value, 2026-12-03; all grades).
+- **Digit-by-digit voice is for naming a number, not using it:** read "3, 4,
+  2" once, then call it "this number" (from MG5 Place Value, 2026-12-03;
+  read-aloud labs).
 - Teen numbers: say them, but show the ten and the ones.
 
 ## 9. Keyword teaching

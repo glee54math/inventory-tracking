@@ -1,4 +1,4 @@
-import { CompositeShape, LoosePiece, COMPOSITE_TARGET_NAME, COMPOSITE_PIECES_LABEL, COMPOSITE_FAMILY, COMPOSITE_PIECE, COMPOSITE_PAIR, ALL_COMPOSITES, TWO_PIECE, PIECE_PLURAL, outsideSides, type CompositeKind, type PieceKind } from "../diagrams/CompositeShape";
+import { CompositeShape, LoosePiece, COMPOSITE_TARGET_NAME, COMPOSITE_PIECES_LABEL, COMPOSITE_FAMILY, COMPOSITE_PIECE, COMPOSITE_PAIR, ALL_COMPOSITES, TWO_PIECE, PIECE_PLURAL, outsideSides, buildMatch, type CompositeKind, type PieceKind } from "../diagrams/CompositeShape";
 import { SolidTower, SOLID_NAMES, type SolidKind } from "../diagrams/SolidIcon";
 import { pick, shuffle } from "../../../shared/lib/math";
 import { choice, type TestQuestion } from "../../../shared/engine/types";
@@ -17,8 +17,9 @@ import type { Unit } from "../../../shared/units/types";
 const TWO_SAME: CompositeKind[] = ALL_COMPOSITES.filter((k) => COMPOSITE_FAMILY[k] === "same-repeated");
 const MANY_SAME: CompositeKind[] = ALL_COMPOSITES.filter((k) => COMPOSITE_FAMILY[k] === "same-many");
 const DIFFERENT_COMBO: CompositeKind[] = ALL_COMPOSITES.filter((k) => COMPOSITE_FAMILY[k] === "different-combo");
-const ALL_SOLID_KINDS: SolidKind[] = ["cube", "cone", "cylinder", "sphere"];
-const BOTTOM_SOLIDS: SolidKind[] = ["cube", "cylinder"];
+// The rectangular prism joins the solids (round 1 review C1-13).
+const ALL_SOLID_KINDS: SolidKind[] = ["cube", "cone", "cylinder", "sphere", "prism"];
+const BOTTOM_SOLIDS: SolidKind[] = ["cube", "cylinder", "prism"];
 
 // Round 2 (anim review C2-43): Q4 and Q5 never reuse the made shape Q1 or Q3
 // drew in this sitting (Q1's answer would give theirs away). Q1 / Q3 leave
@@ -30,11 +31,45 @@ const fresh = (pool: CompositeKind[]) => {
   return pick(left.length ? left : pool);
 };
 
-const distinctLabels = (kind: CompositeKind, pool: CompositeKind[]) =>
-  shuffle(pool.filter((k) => COMPOSITE_PIECES_LABEL[k] !== COMPOSITE_PIECES_LABEL[kind]))
+/** The 2 pieces of a made shape (2-piece shapes and the half circles). */
+const piecesOf = (k: CompositeKind): string[] => (COMPOSITE_PAIR[k] ? [...COMPOSITE_PAIR[k]!] : COMPOSITE_PIECE[k] ? Array(COMPOSITE_PIECE[k]!.n).fill(COMPOSITE_PIECE[k]!.kind) : []);
+/**
+ * A square is a rectangle too (the lab's rule, C1-06), so a label is TRUE for a made shape when it
+ * names its pieces with any square called a rectangle: "2 rectangles" for 2 squares, "A rectangle
+ * and a triangle" for the house (round 1 review C1-08). Such a label is never a wrong choice.
+ */
+export const trueUnderSquareRule = (right: CompositeKind, other: CompositeKind): boolean => {
+  const a = piecesOf(right);
+  const b = piecesOf(other);
+  if (a.length !== b.length || a.length !== 2) return false;
+  const fits = (want: string, got: string) => want === got || (want === "square" && got === "rectangle");
+  return (fits(a[0], b[0]) && fits(a[1], b[1])) || (fits(a[0], b[1]) && fits(a[1], b[0]));
+};
+const isDifferent = (k: CompositeKind) => COMPOSITE_FAMILY[k] === "different-combo";
+
+/** True when the pair this made shape is built from would also fill `kind`'s outline (the Practice build accepts it). */
+const alsoFills = (kind: CompositeKind, other: CompositeKind): boolean => {
+  const pair = COMPOSITE_PAIR[other];
+  return !!pair && !!buildMatch(kind, pair[0], pair[1]);
+};
+/** Wrong-label pool for Q1 / Q3: the 2-part shapes plus the 2 half circles (a "2 same shapes" label that never fills a straight outline). */
+const LABEL_POOL: CompositeKind[] = [...TWO_PIECE, "circle-from-2-halves"];
+
+/**
+ * 2 wrong labels, each false for `kind` (C1-08). For a made shape of 2 different shapes, one wrong
+ * label also names 2 different shapes, so the answer is never the only such button (C1-11); for 2
+ * same shapes, one wrong label also names 2 same shapes. Round 3 review C3-01: no wrong label is a
+ * pair the Practice build accepts for this outline (2 triangles also make the squares rectangle).
+ */
+const distinctLabels = (kind: CompositeKind, pool: CompositeKind[]) => {
+  const ok = shuffle(pool.filter((k) => COMPOSITE_PIECES_LABEL[k] !== COMPOSITE_PIECES_LABEL[kind] && !trueUnderSquareRule(kind, k) && !alsoFills(kind, k)));
+  const firstPick = isDifferent(kind) ? ok.find(isDifferent) : ok.find((k) => !isDifferent(k));
+  const ordered = firstPick ? [firstPick, ...ok.filter((k) => k !== firstPick)] : ok;
+  return ordered
     .map((k) => COMPOSITE_PIECES_LABEL[k])
     .filter((l, i, a) => a.indexOf(l) === i)
     .slice(0, 2);
+};
 
 /** Q1 — 2 same pieces: which two shapes make it. */
 export const sameRepeatedPiecesQuestion = (difficulty: "easy" | "medium"): TestQuestion[] => {
@@ -48,12 +83,13 @@ export const sameRepeatedPiecesQuestion = (difficulty: "easy" | "medium"): TestQ
       difficulty,
       step: choice(
         {
-          prompt: `Which two shapes make this ${target}?`,
-          hint: "Look at the line inside. It shows the 2 parts.",
-          explain: `${COMPOSITE_PIECES_LABEL[kind]} make this ${target}.`,
+          // Round 3 review C3-01: ask about the parts drawn, not "what can make it" (2 ways can).
+          prompt: `Look at the line inside. What are the 2 parts?`,
+          hint: kind === "circle-from-2-halves" ? "Look at one part. It is half of a circle." : "Look at one part. Count its sides. Then look at the other part.",
+          explain: `The parts are ${COMPOSITE_PIECES_LABEL[kind][0].toLowerCase()}${COMPOSITE_PIECES_LABEL[kind].slice(1)}.`,
         },
         COMPOSITE_PIECES_LABEL[kind],
-        distinctLabels(kind, TWO_PIECE)
+        distinctLabels(kind, LABEL_POOL)
       ),
     },
   ];
@@ -93,12 +129,13 @@ export const differentComboPiecesQuestion = (difficulty: "medium" | "hard"): Tes
       difficulty,
       step: choice(
         {
-          prompt: `Which two shapes make this ${target}?`,
-          hint: "Look at the line inside. It shows the 2 parts.",
-          explain: `${COMPOSITE_PIECES_LABEL[kind]} make this ${target}.`,
+          // Round 3 review C3-01: ask about the parts drawn, not "what can make it" (2 ways can).
+          prompt: `Look at the line inside. What are the 2 parts?`,
+          hint: kind === "circle-from-2-halves" ? "Look at one part. It is half of a circle." : "Look at one part. Count its sides. Then look at the other part.",
+          explain: `The parts are ${COMPOSITE_PIECES_LABEL[kind][0].toLowerCase()}${COMPOSITE_PIECES_LABEL[kind].slice(1)}.`,
         },
         COMPOSITE_PIECES_LABEL[kind],
-        distinctLabels(kind, TWO_PIECE)
+        distinctLabels(kind, LABEL_POOL)
       ),
     },
   ];
@@ -106,7 +143,9 @@ export const differentComboPiecesQuestion = (difficulty: "medium" | "hard"): Tes
 
 /** Q4 — are the 2 parts the same shape? (Any 2-piece shape, so Yes and No both happen.) */
 export const differentComboSameOrDifferentQuestion = (difficulty: "easy" | "medium"): TestQuestion[] => {
-  const kind = fresh(TWO_PIECE);
+  // No square and rectangle here: "Are the 2 parts the same shape?" is arguable when a square is a
+  // rectangle too (round 1 review C1-08).
+  const kind = fresh(TWO_PIECE.filter((k) => k !== "rect-from-square-rectangle"));
   usedThisSitting.add(kind);
   const same = COMPOSITE_FAMILY[kind] === "same-repeated";
   return [
@@ -117,7 +156,7 @@ export const differentComboSameOrDifferentQuestion = (difficulty: "easy" | "medi
         {
           prompt: "Are the 2 parts the same shape?",
           hint: "Look at one part. Then look at the other part.",
-          explain: same ? "Yes. Both parts are the same shape." : `No. ${COMPOSITE_PIECES_LABEL[kind]}.`,
+          explain: same ? "Yes. Both parts are the same shape." : `No. ${COMPOSITE_PIECES_LABEL[kind]}. They are not the same.`,
         },
         same ? "Yes" : "No",
         [same ? "No" : "Yes"]
@@ -156,8 +195,9 @@ export const decomposeQuestion = (difficulty: "easy" | "medium" | "hard"): TestQ
       step: choice(
         {
           prompt: `Can these 2 shapes make the ${target}?`,
-          hint: "Can they fill it with no gaps?",
-          explain: yes ? `Yes. ${COMPOSITE_PIECES_LABEL[kind]} make the ${target}.` : `No. ${COMPOSITE_PIECES_LABEL[kind]} make the ${target}.`,
+          // A statement, not the question again; "No." names the shapes on screen first (round 1 review E1-11).
+          hint: "Put them on the shape. Look for gaps.",
+          explain: yes ? `Yes. ${COMPOSITE_PIECES_LABEL[kind]} make the ${target}.` : `No. These 2 do not fit. ${COMPOSITE_PIECES_LABEL[kind]} make the ${target}.`,
         },
         yes ? "Yes" : "No",
         [yes ? "No" : "Yes"]
@@ -217,7 +257,8 @@ export const rotatedCompositeTrueFalseQuestion = (): TestQuestion[] => {
       difficulty: "hard",
       step: choice(
         {
-          prompt: "This one is turned. Is it the same shape?",
+          // Which one is turned is said, not "This one" (round 1 review E1-12).
+          prompt: "Look at both. One is turned. Are they the same shape?",
           hint: "Turning does not change the sides. Look at the sides.",
           explain: same ? "Yes. It is only turned. It is the same shape." : `No. It is a different shape. It has 4 outside sides. The ${firstName} has 5.`,
         },
@@ -228,10 +269,16 @@ export const rotatedCompositeTrueFalseQuestion = (): TestQuestion[] => {
   ];
 };
 
+// Round 1 review C1-12: Q9 never draws Q8's tower in the same sitting (Q8's answer would be half of
+// Q9's). Q8 leaves its tower here; Q9 reads and clears it. Run alone (Module Test), Q9 avoids nothing.
+let lastTower: string | null = null;
+const towerKey = (b: SolidKind, t: SolidKind) => `${b}|${t}`;
+
 /** Q8 — which solid is on top. */
 export const solidCountQuestion = (difficulty: "easy" | "medium"): TestQuestion[] => {
   const b = pick(BOTTOM_SOLIDS);
   const t = pick(ALL_SOLID_KINDS.filter((k) => k !== b));
+  lastTower = towerKey(b, t);
   return [
     {
       visual: <SolidTower solids={[b, t]} />,
@@ -251,8 +298,13 @@ export const solidCountQuestion = (difficulty: "easy" | "medium"): TestQuestion[
 
 /** Q9 — which two solids make the tower. */
 export const solidWhichTwoQuestion = (difficulty: "medium" | "hard"): TestQuestion[] => {
-  const b = pick(BOTTOM_SOLIDS);
-  const t = pick(ALL_SOLID_KINDS.filter((k) => k !== b));
+  let b = pick(BOTTOM_SOLIDS);
+  let t = pick(ALL_SOLID_KINDS.filter((k) => k !== b));
+  for (let i = 0; i < 30 && lastTower === towerKey(b, t); i++) {
+    b = pick(BOTTOM_SOLIDS);
+    t = pick(ALL_SOLID_KINDS.filter((k) => k !== b));
+  }
+  lastTower = null;
   const correctLabel = `A ${SOLID_NAMES[b]} and a ${SOLID_NAMES[t]}`;
   const seenSets = new Set<string>([[b, t].sort().join("|")]);
   const otherPairs = shuffle(ALL_SOLID_KINDS.flatMap((a) => ALL_SOLID_KINDS.filter((x) => x !== a).map((x) => [a, x] as [SolidKind, SolidKind]))).filter(([a, x]) => {

@@ -1,206 +1,280 @@
-import { useEffect, useState } from "react";
-import { PlaceValueColumns } from "../diagrams";
-import { buildAddColumns, regroupCount, type ColumnBreakdown } from "../logic";
-import { randInt } from "../../../shared/lib/math";
-import type { Problem } from "../../../shared/engine/types";
-import { Stepper, Segmented } from "../../../shared/engine/controls";
+import { useState } from "react";
+import { StepCarousel, StepPlay } from "../../../shared/anim/StepFramePlayer";
+import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
+import { Segmented, Stepper } from "../../../shared/engine/controls";
+import { pick, shuffle } from "../../../shared/lib/math";
+import { choice, type NumberStep, type Problem, type Step } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
-import { addingFourTwoDigitNumbersTest } from "./AddingFourTwoDigitNumbersTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
-import { StuckBox, useCfuPointers, type ExploreTarget } from "../../../shared/components/CfuPointers";
 import { lookHereSpot } from "../../../shared/lib/lookHere";
+import { ShowPlay, StillFrame, addFrames, checkPic, inRows, ofKind, planVisual, showMs, wordFirst, type StepPlan } from "../diagrams/Moves";
+import { DigitsSum, T3, pv } from "../diagrams/easColors";
+import { drawFindTen, drawMany, drawTwo, onesFactHint, onesFactWhy, onesW, placeSums, tensW, type PlaceSums } from "../logic";
+import { addingFourTwoDigitNumbersTest } from "./AddingFourTwoDigitNumbersTest";
 
 // ============================================================================
-// CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
+// Unit 3: Adding Two-Digit Numbers, 2 to 4 numbers (2.NBT.5, 2.NBT.6).
+// Rebuilt 2026-12-03 from the approved mockup. Mr. Lee's decisions: starts with
+// two 2-digit numbers (38 + 25; 2.NBT.5 was not taught before this lab), then
+// 3 and 4 numbers. Method: put the tens together, put the ones together, 10 ones
+// make a new ten; written work "Tens: 30 + 20 = 50. Ones: 8 + 5 = 13. 50 + 13 = 63."
+// No carry / column words. Sums stay at 99 or less (2.NBT.6 does not need more;
+// adding into the hundreds is Unit 4).
 // ============================================================================
-// Fixed, hand-picked questions. Target (per the approved plan): the real
-// misconception that when stacking MORE than two numbers, each column can
-// still only ever carry a single extra "1" — so a ones-column sum like 27
-// (carry 2) gets silently mishandled as if it were a normal single-digit carry.
 
-// Where in Explore each CFU idea is taught (2nd wrong Check → "Look here first").
+const EX_TWO = [38, 25];
+const EX_THREE = [16, 27, 19];
+const EX_FOUR = [23, 15, 17, 25];
+const exThree = addFrames(EX_THREE);
+const exTwo = addFrames(EX_TWO, { F: 36 });
+
 const LOOK = {
-  carry: { target: "f2d-carry", label: "Explore — write one digit, carry the tens" },
-  more: { target: "f2d-more", label: "Explore — when the carry can be more than 1" },
-} satisfies Record<string, ExploreTarget>;
+  two: { target: "u3-two", label: "Explore: 38 + 25", say: "Look here. Add the tens. Add the ones. 10 ones make a new ten." },
+  twoT: { target: "u3-two-t", label: "Explore: 38 + 25", say: "Look here. Put the tens together." },
+  twoO: { target: "u3-two-o", label: "Explore: 38 + 25", say: "Look here. Put the ones together." },
+  twoEnd: { target: "u3-two-end", label: "Explore: 38 + 25", say: "Look here. 10 ones make a new ten." },
+  threeT: { target: "u3-three-t", label: "Explore: 16 + 27 + 19", say: "Look here. Put the tens together." },
+  threeO: { target: "u3-three-o", label: "Explore: 16 + 27 + 19", say: "Look here. Put the ones together." },
+  three: { target: "u3-three", label: "Explore: 16 + 27 + 19", say: "Look here. Put the tens together. Then the ones." },
+  // Straight to "Put the ones together. 22 ones." then the two new tens.
+  newTens: { target: "u3-newtens", label: "Explore: 22 ones make 2 new tens", say: "Look here. 10 ones make a new ten. 10 more ones make another." },
+  // Round 1 (E1-09): "ones" is never a pronoun.
+  findTen: { target: "u3-findten", label: "Explore: find a ten first", say: "Look here. Find two of the ones that make 10." },
+};
 
-const fieldOk = (ok: boolean, checked: boolean) => (checked ? { borderColor: ok ? "var(--good)" : "var(--bad)" } : {});
+const tensPrompt = (s: PlaceSums) => (
+  <>
+    Add the <T3 tone="a">tens</T3>: <T3 tone="a">{s.tv.join(" + ")}</T3> = ☐
+  </>
+);
+const onesPrompt = (s: PlaceSums, order?: number[]) => (
+  <>
+    Add the <T3 tone="b">ones</T3>: <T3 tone="b">{(order ?? s.ov).join(" + ")}</T3> = ☐
+  </>
+);
 
-function DigitVsCarryQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [digit, setDigit] = useState("");
-  const [carry, setCarry] = useState("");
-  const [checked, setChecked] = useState(false);
-  const allFilled = [digit, carry].every((v) => String(v).trim() !== "");
-  const ok = digit === "7" && carry === "2";
-  const ptr = useCfuPointers([{ key: "q", to: LOOK.carry }], { done: checked && ok, rightNow: () => checked && ok });
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
+// ============================================================================
+// CHECK FOR UNDERSTANDING (mockup table, Unit 3). One question at a time; every
+// question types the place sums. Numbers (47 + 36, 28 + 14 + 35, 18 + 26 + 29,
+// 34 + 12 + 16 + 25) are not the Explore examples.
+// ============================================================================
+
+function AddingCheck({ onComplete }: { onComplete?: () => void }) {
+  const q1 = addFrames([47, 36]);
+  const q2 = addFrames([28, 14, 35]);
+  const q3 = addFrames([18, 26, 29]);
+  const q4 = addFrames([34, 12, 16, 25], { pairs: [[0, 2]] });
+  const q4pair = q4.at.tens + 2; // after "4 and 6 make 10. A new ten."
+  const s1 = placeSums([47, 36]);
+  const s2 = placeSums([28, 14, 35]);
+  const s3 = placeSums([18, 26, 29]);
   return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>1.</b> The ones column of 8 + 9 + 4 + 6 adds up to 27. What digit do you write below the line, and what do you carry to the tens column?
-      </p>
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <span>Write:</span>
-        <select className="answer" value={digit} onChange={(e) => setDigit(e.target.value)} style={fieldOk(digit === "7", checked)}>
-          <option value="" disabled>
-            ?
-          </option>
-          <option value="27">27</option>
-          <option value="7">7</option>
-          <option value="2">2</option>
-        </select>
-        <span>Carry:</span>
-        <select className="answer" value={carry} onChange={(e) => setCarry(e.target.value)} style={fieldOk(carry === "2", checked)}>
-          <option value="" disabled>
-            ?
-          </option>
-          <option value="1">1</option>
-          <option value="2">2</option>
-          <option value="7">7</option>
-        </select>
-        <button className="btn primary" type="button" disabled={!allFilled} onClick={() => { ptr.record(() => ok, `${digit}|${carry}`); setChecked(true); }}>
-          Check Answer
-        </button>
-      </div>
-      {checked && allFilled && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok
-            ? "Correct — 27 means you write the 7 and carry the 2 (two whole tens) into the tens column."
-            : "Not quite. 27 is how many tens and how many ones? Only one digit fits below the line."}
-        </ReadAloud>
-      )}
-      <StuckBox {...ptr} />
-    </ReadAloud>
-  );
-}
-
-function CarryAlwaysOneTrueFalseQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === "false";
-  const ptr = useCfuPointers([{ key: "q", to: LOOK.more }], { done: checked && ok, rightNow: () => checked && ok });
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-  return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>2.</b> True or false: when adding two-digit numbers, the carry into the next column can never be more than 1.
-      </p>
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldOk(ok, checked)}>
-          <option value="" disabled>
-            choose
-          </option>
-          <option value="true">True</option>
-          <option value="false">False</option>
-        </select>
-        <button className="btn primary" type="button" onClick={() => { ptr.record(() => ok, picked); setChecked(true); }}>
-          Check Answer
-        </button>
-      </div>
-      {checked && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok
-            ? "Correct — false. That's true when you only add TWO numbers (max carry is 1), but adding three or four numbers can push a column's sum past 20, 30, even higher — carrying 2 or 3."
-            : "Not quite. Add 9 + 9 + 9 in one column. How many tens is that?"}
-        </ReadAloud>
-      )}
-      <StuckBox {...ptr} />
-    </ReadAloud>
-  );
-}
-
-function WhyItMattersQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === "wrong";
-  const ptr = useCfuPointers([{ key: "q", to: LOOK.carry }], { done: checked && ok, rightNow: () => checked && ok });
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-  return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>3.</b> Adding 48 + 37 + 26, the ones column is 8 + 7 + 6 = 21. A student writes 1 below the line and carries only 1 (instead of carrying 2) into the tens column. Does their final answer come out right or wrong?
-      </p>
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldOk(ok, checked)}>
-          <option value="" disabled>
-            choose
-          </option>
-          <option value="right">Right — the digit below the line is correct, so it still works out</option>
-          <option value="wrong">Wrong — carrying only 1 loses one of the tens, so the total comes out 10 too small</option>
-        </select>
-        <button className="btn primary" type="button" onClick={() => { ptr.record(() => ok, picked); setChecked(true); }}>
-          Check Answer
-        </button>
-      </div>
-      {checked && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok
-            ? "Correct — 48 + 37 + 26 = 111, but carrying only 1 instead of 2 gives 101, which is 10 too small. The digit you write down can be right while the carry is still wrong."
-            : "Not quite. 21 is 2 tens and 1 one. If only 1 ten is carried, where did the other ten go?"}
-        </ReadAloud>
-      )}
-      <StuckBox {...ptr} />
-    </ReadAloud>
-  );
-}
-
-function WhichDigitToWriteQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === "3";
-  const ptr = useCfuPointers([{ key: "q", to: LOOK.carry }], { done: checked && ok, rightNow: () => checked && ok });
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-  return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>4.</b> If a column's digits add up to 23, which single digit goes below the line in THAT column?
-      </p>
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldOk(ok, checked)}>
-          <option value="" disabled>
-            choose
-          </option>
-          <option value="23">23</option>
-          <option value="2">2</option>
-          <option value="3">3</option>
-        </select>
-        <button className="btn primary" type="button" onClick={() => { ptr.record(() => ok, picked); setChecked(true); }}>
-          Check Answer
-        </button>
-      </div>
-      {checked && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok ? "Correct — only the 3 (the ones digit of 23) goes below the line in this column; the 2 is what carries to the NEXT column." : "Not quite. 23 is 2 tens and 3 ones. Which part stays in this column, and which part moves on?"}
-        </ReadAloud>
-      )}
-      <StuckBox {...ptr} />
-    </ReadAloud>
-  );
-}
-
-function FourAddendsCheckForUnderstanding({ onComplete }: { onComplete?: () => void }) {
-  const [done, setDone] = useState({ digitCarry: false, trueFalse: false, whyMatters: false, whichDigit: false });
-  const allDone = Object.values(done).every(Boolean);
-  useEffect(() => {
-    if (allDone) onComplete?.();
-  }, [allDone, onComplete]);
-  const mark = (key: keyof typeof done) => () => setDone((d) => (d[key] ? d : { ...d, [key]: true }));
-  return (
-    <div className="align-drill">
-      <ReadAloud as="p" className="intro-gate-title">Check for understanding: let's make sure these ideas are clear before you try practice problems.</ReadAloud>
-      <DigitVsCarryQuestion onComplete={mark("digitCarry")} />
-      <CarryAlwaysOneTrueFalseQuestion onComplete={mark("trueFalse")} />
-      <WhyItMattersQuestion onComplete={mark("whyMatters")} />
-      <WhichDigitToWriteQuestion onComplete={mark("whichDigit")} />
-    </div>
+    <CheckSequence
+      onComplete={onComplete}
+      items={[
+        (done) => (
+          <TypeCheck
+            n={1}
+            prompt={
+              <>
+                <DigitsSum nums={[47, 36]} />. {tensPrompt(s1)}
+              </>
+            }
+            answer={70}
+            tone="a"
+            picture={checkPic(q1.frames, q1.at.start, q1.at.tens, inRows("stick"))}
+            nudge={pv("Count the sticks by 10s.")}
+            why={{ 7: pv("That is 7 tens. What are 7 tens worth?"), 13: pv("Add the tens, not the ones.") }}
+            showText={pv("Watch: put the tens together. 7 tens is 70.")}
+            praise="Yes! 40 + 30 = 70."
+            look={LOOK.twoT}
+            then={[
+              {
+                prompt: onesPrompt(s1),
+                answer: 13,
+                tone: "b",
+                picture: checkPic(q1.frames, q1.at.tens, q1.at.ones, inRows("cube")),
+                // Round 1 (C1-12): make a ten (MG2's words), not "count on 6".
+                nudge: onesFactHint(7, 6),
+                why: { 12: onesFactWhy(7, 6), 14: onesFactWhy(7, 6) },
+                showText: pv("Watch: put the ones together. 13 ones."),
+                praise: "Yes! 7 + 6 = 13.",
+                look: LOOK.twoO,
+              },
+              {
+                prompt: "70 + 13 = ☐",
+                answer: 83,
+                tone: "c",
+                picture: checkPic(q1.frames, q1.at.ones, q1.at.end, ofKind("cube")),
+                nudge: pv("13 ones is 1 ten and 3 ones. 70 and 1 more ten is 80."),
+                why: { 73: "Count the new ten too.", 713: pv("You wrote 7, then 13. 10 ones make a new ten.") },
+                showText: pv("Watch: 10 ones make a new ten. 8 tens, 3 ones. 83."),
+                praise: "Yes! 47 + 36 = 83.",
+                look: LOOK.twoEnd,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={2}
+            prompt={
+              <>
+                <DigitsSum nums={[28, 14, 35]} />. {tensPrompt(s2)}
+              </>
+            }
+            answer={60}
+            tone="a"
+            picture={checkPic(q2.frames, q2.at.start, q2.at.tens, inRows("stick"))}
+            nudge={pv("Count all the sticks by 10s.")}
+            why={{ 6: pv("That is 6 tens. What are 6 tens worth?"), 50: pv("Count the sticks in every row.") }}
+            showText={pv("Watch: put the tens together. 6 tens is 60.")}
+            praise="Yes! 20 + 10 + 30 = 60."
+            look={LOOK.threeT}
+            then={[
+              {
+                prompt: onesPrompt(s2),
+                answer: 17,
+                tone: "b",
+                picture: checkPic(q2.frames, q2.at.tens, q2.at.ones, inRows("cube")),
+                nudge: "8 + 4 is 12. Then add 5.",
+                why: { 12: "Add the 5 too.", 13: "Add all three: 8, 4 and 5." },
+                showText: pv("Watch: put the ones together. 17 ones."),
+                praise: "Yes! 8 + 4 + 5 = 17.",
+                look: LOOK.threeO,
+              },
+              {
+                prompt: (
+                  <>
+                    <DigitsSum nums={[28, 14, 35]} /> = ☐
+                  </>
+                ),
+                answer: 77,
+                tone: "c",
+                picture: checkPic(q2.frames, q2.at.ones, q2.at.end, ofKind("cube")),
+                nudge: pv("60 and 17. 10 ones make a new ten."),
+                why: { 67: "Count the new ten too.", 617: pv("You wrote 6, then 17. 10 ones make a new ten.") },
+                showText: pv("Watch: 10 ones make a new ten. 7 tens, 7 ones. 77."),
+                praise: "Yes! 28 + 14 + 35 = 77.",
+                look: LOOK.three,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={3}
+            prompt={
+              <>
+                <DigitsSum nums={[18, 26, 29]} />. {tensPrompt(s3)}
+              </>
+            }
+            answer={50}
+            tone="a"
+            picture={checkPic(q3.frames, q3.at.start, q3.at.tens, inRows("stick"))}
+            nudge={pv("Count all the sticks by 10s.")}
+            why={{ 5: pv("That is 5 tens. What are 5 tens worth?") }}
+            showText={pv("Watch: put the tens together. 5 tens is 50.")}
+            praise="Yes! 10 + 20 + 20 = 50."
+            look={LOOK.threeT}
+            then={[
+              {
+                prompt: onesPrompt(s3),
+                answer: 23,
+                tone: "b",
+                picture: checkPic(q3.frames, q3.at.tens, q3.at.ones, inRows("cube")),
+                nudge: "8 + 6 is 14. Then add 9.",
+                why: { 14: "Add the 9 too.", 22: "8 + 6 is 14. 14 + 9. Count again." },
+                showText: pv("Watch: put the ones together. 23 ones."),
+                praise: "Yes! 8 + 6 + 9 = 23.",
+                look: LOOK.threeO,
+              },
+              {
+                prompt: pv("23 ones make ☐ new tens and 3 ones."),
+                answer: 2,
+                tone: "c",
+                picture: checkPic(q3.frames, q3.at.ones, q3.at.newTens, ofKind("cube")),
+                // Round 2 (E2-09): no "each 10 ones".
+                nudge: pv("10 ones make a new ten. Then 10 more ones make another."),
+                why: { 1: pv("23 ones is more than 20. Make another ten."), 3: pv("3 ones are left. How many tens did the rest make?"), 20: "Count the new tens: 1, 2 …" },
+                showText: pv("Watch: 10 ones make a new ten. 10 more ones make another. 2 new tens."),
+                praise: pv("Yes! 2 new tens and 3 ones."),
+                look: LOOK.newTens,
+              },
+              {
+                prompt: (
+                  <>
+                    <DigitsSum nums={[18, 26, 29]} /> = ☐
+                  </>
+                ),
+                answer: 73,
+                tone: "c",
+                picture: checkPic(q3.frames, q3.at.newTens, q3.at.end),
+                nudge: pv("5 tens and 2 new tens. Then 3 ones."),
+                why: { 63: "There are 2 new tens. Count both.", 53: "Count the 2 new tens too.", 523: pv("You wrote 5, then 23. 10 ones make a new ten.") },
+                showText: pv("Watch: 7 tens, 3 ones. 73."),
+                praise: "Yes! 18 + 26 + 29 = 73.",
+                look: LOOK.newTens,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <PickCheck
+            n={4}
+            prompt={
+              <>
+                <DigitsSum nums={[34, 12, 16, 25]} />. Look at the <T3 tone="b">ones</T3>. Which two make 10?
+              </>
+            }
+            picture={(m) => <StillFrame frames={q4.frames} k={q4.at.start} ring={m === "wrong" ? inRows("cube") : undefined} />}
+            showPicture={<ShowPlay frames={q4.frames} from={q4.at.start} to={q4pair} />}
+            options={[
+              { id: "4-6", label: <T3 tone="b">4 and 6</T3> },
+              { id: "2-5", label: <T3 tone="b">2 and 5</T3> },
+              { id: "4-2", label: <T3 tone="b">4 and 2</T3> },
+            ]}
+            answer="4-6"
+            why={{ "2-5": "2 + 5 is 7, not 10.", "4-2": "4 + 2 is 6, not 10." }}
+            showText={pv("Watch: 4 and 6 make 10. A new ten.")}
+            praise="Yes! 4 + 6 = 10."
+            look={LOOK.findTen}
+            then={[
+              {
+                prompt: onesPrompt(placeSums([34, 12, 16, 25]), [4, 6, 2, 5]),
+                answer: 17,
+                tone: "b",
+                picture: checkPic(q4.frames, q4pair, q4.at.ones, inRows("cube")),
+                nudge: "4 and 6 make 10. Then add 2 and 5.",
+                why: { 10: "Add the 2 and the 5 too.", 7: "Add the 10 too." },
+                showText: pv("Watch: 10 and 7 more. 17 ones."),
+                praise: "Yes! 10 + 2 + 5 = 17.",
+                look: LOOK.findTen,
+              },
+              {
+                prompt: (
+                  <>
+                    <DigitsSum nums={[34, 12, 16, 25]} /> = ☐
+                  </>
+                ),
+                answer: 87,
+                tone: "c",
+                picture: checkPic(q4.frames, q4.at.ones, q4.at.end),
+                nudge: pv("Count the sticks by 10s. Then the cubes."),
+                why: { 77: "Count the new ten too.", 717: pv("You wrote 7, then 17. 10 ones make a new ten.") },
+                showText: pv("Watch: 8 tens, 7 ones. 87."),
+                praise: "Yes! 34 + 12 + 16 + 25 = 87.",
+                look: LOOK.findTen,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+      ]}
+    />
   );
 }
 
@@ -208,45 +282,119 @@ function FourAddendsCheckForUnderstanding({ onComplete }: { onComplete?: () => v
 // EXPLORE
 // ============================================================================
 
+function Watch() {
+  return (
+    <StepCarousel
+      label="Watch"
+      layout="pair"
+      pairLabel="38 + 25 and 16 + 27 + 19"
+      examples={[
+        {
+          id: "two",
+          label: "38 + 25",
+          spot: LOOK.two.target,
+          frames: exTwo.frames,
+          moreSpots: [
+            { spot: LOOK.twoT.target, lookFrom: exTwo.at.tens },
+            { spot: LOOK.twoO.target, lookFrom: exTwo.at.ones },
+            { spot: LOOK.twoEnd.target, lookFrom: exTwo.at.ones + 1 },
+          ],
+        },
+        {
+          id: "three",
+          label: "16 + 27 + 19",
+          spot: LOOK.three.target,
+          moreSpots: [
+            { spot: LOOK.threeT.target, lookFrom: exThree.at.tens },
+            { spot: LOOK.threeO.target, lookFrom: exThree.at.ones },
+            { spot: LOOK.newTens.target, lookFrom: exThree.at.ones },
+          ],
+          // Round 1 (E1-11): every step, ending with the decided "40 + 22 = 62".
+          frames: exThree.frames,
+        },
+        {
+          id: "findTen",
+          label: "Find a ten first",
+          spot: LOOK.findTen.target,
+          // Round 2 (E2-06): "ones" is a place, never a pronoun (E1-09's words); said once.
+          frames: addFrames(EX_FOUR, { F: 26, pairs: [[0, 2], [1, 3]], start: "23 + 15 + 17 + 25. Look at the ones. Find two that make 10." }).frames,
+        },
+      ]}
+    />
+  );
+}
+
+const TRY_DEFAULTS = [45, 29, 13, 11];
+
+function TryIt() {
+  // 45 + 29 = 74 (a new ten); not a Check answer. 4 numbers: 98 (≤ 99).
+  const [count, setCount] = useState<"2" | "3" | "4">("2");
+  const [vals, setVals] = useState<number[]>(TRY_DEFAULTS);
+  const [run, setRun] = useState(0);
+  const k = Number(count);
+  const nums = vals.slice(0, k);
+  const sum = nums.reduce((a, b) => a + b, 0);
+  const s = placeSums(nums);
+  const { frames } = addFrames(nums, { F: k === 4 ? 26 : 30 });
+  const setVal = (i: number, v: number) => {
+    setVals((old) => old.map((x, j) => (j === i ? v : x)));
+    setRun(0);
+  };
+  return (
+    <div {...lookHereSpot("u3-try")} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <ReadAloud as="p" style={{ fontWeight: 800, margin: 0 }}>
+        Now you try. Pick 2, 3 or 4 numbers. Then tap Watch.
+      </ReadAloud>
+      <div className="control-row" data-readaloud-part>
+        <Segmented
+          label="How many numbers"
+          value={count}
+          onChange={(v) => {
+            setCount(v);
+            setVals(TRY_DEFAULTS);
+            setRun(0);
+          }}
+          options={[
+            { id: "2", label: "2" },
+            { id: "3", label: "3" },
+            { id: "4", label: "4" },
+          ]}
+        />
+      </div>
+      <div className="control-row" data-readaloud-part>
+        {nums.map((v, i) => (
+          // The sum stays at 99 or less: each number's top is 99 minus the others.
+          <Stepper key={i} label={`Number ${i + 1}`} value={v} min={10} max={Math.min(99, 99 - (sum - v))} onChange={(x) => setVal(i, x)} tone="c" />
+        ))}
+        <button type="button" className="btn primary" onClick={() => setRun((r) => r + 1)}>
+          ▶️ Watch
+        </button>
+      </div>
+      <div style={{ maxWidth: 480 }}>{run ? <StepPlay key={run} frames={frames} /> : <StillFrame frames={frames} k={0} work={false} />}</div>
+      {run > 0 && (
+        <ReadAloud as="p" style={{ fontWeight: 800, fontSize: 19, margin: 0 }}>
+          <T3 tone="a">Tens: {s.tSum}.</T3> <T3 tone="b">Ones: {s.oSum}.</T3> {nums.join(" + ")} = {s.total}.
+        </ReadAloud>
+      )}
+    </div>
+  );
+}
+
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
-  const [count, setCount] = useState<2 | 3 | 4>(3);
-  // Defaults differ from the CFU numbers (8 + 9 + 4 + 6, 48 + 37 + 26). 3 addends: ones add to 22.
-  const [vals, setVals] = useState([56, 29, 47, 38]);
-
-  const addends = vals.slice(0, count);
-  const breakdown: ColumnBreakdown = buildAddColumns(addends, 3);
-
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div className="control-row" data-readaloud-part>
-        <Segmented label="How many addends" value={String(count)} onChange={(v) => setCount(Number(v) as 2 | 3 | 4)} options={[{ id: "2", label: "2" }, { id: "3", label: "3" }, { id: "4", label: "4" }]} />
-        {!introActive && (
+      <Watch />
+      <TryIt />
+      {!introActive && (
+        <div className="control-row">
           <button type="button" className="btn ghost" style={showCheck ? { background: "var(--good-soft)", borderColor: "var(--good)" } : undefined} onClick={() => setShowCheck((v) => !v)}>
             Check for Understanding
           </button>
-        )}
-      </div>
-
-      <div className="control-row" data-readaloud-part>
-        {addends.map((v, i) => (
-          <Stepper key={i} label={`Addend ${i + 1}`} value={v} min={10} max={99} step={1} onChange={(nv) => setVals((all) => all.map((x, k) => (k === i ? nv : x)))} tone={i === 0 ? "a" : i === 1 ? "b" : "c"} />
-        ))}
-      </div>
-      <PlaceValueColumns breakdown={breakdown} revealCols={breakdown.numCols} />
-      <ReadAloud as="p" {...lookHereSpot("f2d-carry")}>
-        <span data-look-here-key>A column sum like 34 is 3 tens and 4 ones. Write only the ones digit below the line. Carry ALL the tens to the next column.</span>
-      </ReadAloud>
-      <ReadAloud as="p" {...lookHereSpot("f2d-more")}>
-        <span data-look-here-key>With 2 numbers, a column adds to 18 or less, so the carry is never more than 1. With 3 or 4 numbers, a column can add to 20 or more, so the carry can be 2 or 3.</span>
-      </ReadAloud>
-      <ReadAloud as="p" className="muted small">
-        Ones column: {breakdown.digitsByOperand.map((d) => d[0]).join(" + ")} = {breakdown.digitsByOperand.reduce((s, d) => s + d[0], 0)} → write {breakdown.resultDigits[0]}, carry {breakdown.carry[0]}.{" "}
-        {breakdown.carry[0] > 1 ? "Notice the carry here is MORE than 1 — that only happens with three or four addends." : "With just two addends, the carry here can never be more than 1."}
-      </ReadAloud>
-      {/* Below the picture, so students explore first, then check. */}
-      {(introActive || showCheck) && <FourAddendsCheckForUnderstanding onComplete={onIntroDone} />}
+        </div>
+      )}
+      {(introActive || showCheck) && <AddingCheck onComplete={onIntroDone} />}
     </div>
   );
 }
@@ -255,110 +403,225 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 // PRACTICE
 // ============================================================================
 
-type Bucket = "twoAddendsNoRegroup" | "twoAddendsOneRegroup" | "threeOrFourAddendsSingleCarry" | "threeOrFourAddendsDoubleCarry";
-const BUCKETS: Bucket[] = ["twoAddendsNoRegroup", "twoAddendsOneRegroup", "threeOrFourAddendsSingleCarry", "threeOrFourAddendsDoubleCarry"];
+export const ADD_BUCKETS = ["two", "twoNewTen", "three", "four", "manyOnes", "findTen"] as const;
+export type AddBucket = (typeof ADD_BUCKETS)[number];
 
-function makeProblem(addends: number[], bucket: Bucket): Problem {
-  const breakdown = buildAddColumns(addends, 3);
-  const label = addends.length === 2 ? "Two addends" : `${addends.length} addends`;
+function tensStep(s: PlaceSums): NumberStep {
+  const t = s.tSum / 10;
   return {
-    title: `Adding ${label}`,
-    bucket,
-    story: `Add: ${addends.join(" + ")}`,
-    visual: (done) => <PlaceValueColumns breakdown={breakdown} revealCols={done} />,
-    steps: [
-      {
-        kind: "ratio",
-        prompt: `Add the ones column: ${breakdown.digitsByOperand.map((d) => d[0]).join(" + ")} = ${breakdown.digitsByOperand.reduce((s, d) => s + d[0], 0)}. What digit do you write, and what do you carry to the tens column?`,
-        hint: "The digit you write is the ones digit of that sum; the carry is everything else (it could be more than 1!).",
-        explain: `Write ${breakdown.resultDigits[0]}, carry ${breakdown.carry[0]}.`,
-        answer: [breakdown.resultDigits[0], breakdown.carry[0]],
-        labels: ["ones digit", "carry to tens"],
-        tones: "none",
-      },
-      {
-        kind: "ratio",
-        prompt: `Now the tens column (plus the carry): ${breakdown.digitsByOperand.map((d) => d[1]).join(" + ")}${breakdown.carry[0] > 0 ? ` + ${breakdown.carry[0]} carried` : ""} = ${breakdown.digitsByOperand.reduce((s, d) => s + d[1], 0) + breakdown.carry[0]}. What digit do you write, and what do you carry to the hundreds column?`,
-        hint: "Don't forget to add in whatever you carried from the ones column.",
-        explain: `Write ${breakdown.resultDigits[1]}, carry ${breakdown.carry[1]}.`,
-        answer: [breakdown.resultDigits[1], breakdown.carry[1]],
-        labels: ["tens digit", "carry to hundreds"],
-        tones: "none",
-      },
-      { kind: "number", prompt: `What is the total, ${addends.join(" + ")}?`, hint: "Put the digits you found together.", explain: `${addends.join(" + ")} = ${breakdown.total}.`, answer: breakdown.total },
-    ],
-    wrapUp: `${addends.join(" + ")} = ${breakdown.total}.`,
+    kind: "number",
+    prompt: tensPrompt(s),
+    hint: pv("Count the sticks by 10s."),
+    showMe: pv(`Put the tens together. ${tensW(t)} is ${s.tSum}.`),
+    explain: <T3 tone="a">Tens: {s.tv.join(" + ")} = {s.tSum}.</T3>,
+    answer: s.tSum,
+    tone: "a",
+    diagnose: (v) => (v === t ? `You typed ${t}. Count the tens by 10s.` : v === s.oSum ? "Add the tens, not the ones." : null),
   };
 }
 
-function twoAddendsNoRegroupProblem(): Problem {
-  let a = 0;
-  let b = 0;
-  let breakdown: ColumnBreakdown;
-  do {
-    a = randInt(10, 89);
-    b = randInt(10, 89);
-    breakdown = buildAddColumns([a, b], 3);
-  } while (breakdown.carry[0] !== 0 || breakdown.carry[1] !== 0);
-  return makeProblem([a, b], "twoAddendsNoRegroup");
+function onesStep(s: PlaceSums, order?: number[]): NumberStep {
+  const two = s.ov.length === 2;
+  const big = Math.max(...s.ov);
+  const small = Math.min(...s.ov);
+  return {
+    kind: "number",
+    prompt: onesPrompt(s, order),
+    // Round 1 (C1-12): over 10, make a ten (MG2's words).
+    // Round 2 (E2-14): name the pair that makes 10 (the step above found it).
+    hint: two ? onesFactHint(big, small) : order ? `${order[0]} + ${order[1]} is 10. Then add the rest.` : "Add two at a time. Look for a 10.",
+    showMe: pv(`Put the ones together. ${onesW(s.oSum)}.`),
+    explain: <T3 tone="b">Ones: {(order ?? s.ov).join(" + ")} = {s.oSum}.</T3>,
+    answer: s.oSum,
+    tone: "b",
+    diagnose: (v) => (v === s.tSum ? "Add the ones, not the tens." : null),
+  };
 }
 
-function twoAddendsOneRegroupProblem(): Problem {
-  let a = 0;
-  let b = 0;
-  let breakdown: ColumnBreakdown;
-  do {
-    a = randInt(10, 99);
-    b = randInt(10, 99);
-    breakdown = buildAddColumns([a, b], 3);
-  } while (regroupCount(breakdown) !== 1);
-  return makeProblem([a, b], "twoAddendsOneRegroup");
+function newTensStep(s: PlaceSums): NumberStep {
+  return {
+    kind: "number",
+    // Round 1 (C1-14): the Check's frame ("23 ones make ☐ new tens and 3 ones.").
+    // Round 2 (E2-10): no "and 0 ones" (20 or 30 ones).
+    prompt: pv(s.oSum % 10 ? `${s.oSum} ones make ☐ new tens and ${onesW(s.oSum % 10)}.` : `${s.oSum} ones make ☐ new tens.`),
+    // Round 2 (E2-09): no "each 10 ones".
+    hint: pv("10 ones make a new ten. Then 10 more ones make another."),
+    showMe: pv(`10 ones make a new ten. ${s.newTens === 2 ? "10 more ones make another." : "10 more make another, and another."} ${s.newTens} new tens.`),
+    explain: pv(s.oSum % 10 ? `${s.oSum} ones = ${s.newTens} tens and ${onesW(s.oSum % 10)}.` : `${s.oSum} ones = ${s.newTens} tens.`),
+    answer: s.newTens,
+    tone: "c",
+    // Round 1 (E1-10): true at every value (20 ones too).
+    diagnose: (v) => (v === 1 ? `${onesW(s.oSum - 10)} are still left. Make another ten.` : v === s.oSum % 10 ? "That is the ones. How many new tens?" : null),
+  };
 }
 
-function threeOrFourAddendsSingleCarryProblem(): Problem {
-  const n = randInt(0, 1) === 0 ? 3 : 4;
-  let addends: number[] = [];
-  let breakdown: ColumnBreakdown;
-  do {
-    addends = Array.from({ length: n }, () => randInt(10, 89));
-    breakdown = buildAddColumns(addends, 3);
-  } while (breakdown.carry[0] > 1);
-  return makeProblem(addends, "threeOrFourAddendsSingleCarry");
+function totalStep(s: PlaceSums): NumberStep {
+  const left = s.oSum % 10;
+  return {
+    kind: "number",
+    prompt: (
+      <>
+        So <DigitsSum nums={s.nums} /> = ?
+      </>
+    ),
+    // Round 1 (E1-13): "50 and 8 more ones."
+    hint: s.oSum >= 10 ? pv(`${s.tSum} and ${s.oSum}. 10 ones make a new ten.`) : pv(`${s.tSum} and ${s.oSum} more ${s.oSum === 1 ? "one" : "ones"}.`),
+    showMe: pv(`${s.tSum} + ${s.oSum} = ${s.total}.`),
+    explain: `${s.tSum} + ${s.oSum} = ${s.total}.`,
+    answer: s.total,
+    tone: "c",
+    diagnose: (v) => {
+      if (s.oSum >= 10 && v === s.tSum + left) return s.newTens > 1 ? "Count the new tens too." : "Count the new ten too.";
+      // Round 1 (E1-02): say what was written, not "side by side".
+      if (s.oSum >= 10 && v === Number(`${s.tSum / 10}${s.oSum}`)) return `You wrote ${s.tSum / 10}, then ${s.oSum}. 10 ones make a new ten.`;
+      if (s.newTens > 1 && v === s.total - 10) return "There is more than 1 new ten. Count them all.";
+      if (v === s.tSum) return "Add the ones too.";
+      return null;
+    },
+  };
 }
 
-function threeOrFourAddendsDoubleCarryProblem(): Problem {
-  const n = randInt(0, 1) === 0 ? 3 : 4;
-  let addends: number[] = [];
-  let breakdown: ColumnBreakdown;
-  do {
-    addends = Array.from({ length: n }, () => randInt(10, 99));
-    breakdown = buildAddColumns(addends, 3);
-  } while (breakdown.carry[0] < 2);
-  return makeProblem(addends, "threeOrFourAddendsDoubleCarry");
+function addProblem(bucket: Exclude<AddBucket, "findTen">): Problem {
+  const nums =
+    bucket === "two"
+      ? drawTwo(false)
+      : bucket === "twoNewTen"
+        ? drawTwo(true)
+        : bucket === "three"
+          ? drawMany(3, "teen")
+          : bucket === "four"
+            ? drawMany(4, pick(["under", "teen"] as const))
+            : drawMany(pick([3, 4] as const), "many");
+  const s = placeSums(nums);
+  const { frames, at } = addFrames(nums, { F: nums.length === 4 ? 26 : 30 });
+  const plan: StepPlan[] = [
+    { from: at.start, to: at.tens, ring: inRows("stick") },
+    { from: at.tens, to: at.ones, ring: inRows("cube") },
+  ];
+  const steps: NumberStep[] = [tensStep(s), onesStep(s)];
+  if (bucket === "manyOnes") {
+    plan.push({ from: at.ones, to: at.newTens, ring: ofKind("cube") });
+    steps.push(newTensStep(s));
+    plan.push({ from: at.newTens, to: at.end });
+  } else plan.push({ from: at.ones, to: at.end, ring: ofKind("cube") });
+  steps.push(totalStep(s));
+  steps.forEach((st, i) => (st.showMeHoldMs = showMs(frames, plan[i].from, plan[i].to)));
+  // Round 1 (C1-02): half the draws are words only at first, as in the Test; the blocks come in as help.
+  const bare = Math.random() < 0.5;
+  return {
+    // Round 1 (E1-13): digits, as in "Add 3 numbers".
+    title: `Add ${nums.length} numbers`,
+    bucket,
+    story: (
+      <>
+        Add: <DigitsSum nums={nums} />
+      </>
+    ),
+    visual: bare ? wordFirst(planVisual(frames, plan), steps.length) : planVisual(frames, plan),
+    steps,
+    wrapUp: (
+      <>
+        <T3 tone="a">Tens: {s.tSum}.</T3> <T3 tone="b">Ones: {s.oSum}.</T3> {s.tSum} + {s.oSum} = {s.total}.
+      </>
+    ),
+  };
 }
 
-function addFourProblem(targetBucket?: string): Problem {
-  const bucket = (targetBucket as Bucket | undefined) ?? BUCKETS[randInt(0, BUCKETS.length - 1)];
-  if (bucket === "twoAddendsNoRegroup") return twoAddendsNoRegroupProblem();
-  if (bucket === "twoAddendsOneRegroup") return twoAddendsOneRegroupProblem();
-  if (bucket === "threeOrFourAddendsSingleCarry") return threeOrFourAddendsSingleCarryProblem();
-  return threeOrFourAddendsDoubleCarryProblem();
+/** Find a ten first: pick the two ones that make 10, then add the ones and the total. */
+function findTenProblem(): Problem {
+  const { nums, pair } = drawFindTen();
+  const s = placeSums(nums);
+  const [i, j] = pair;
+  const { frames, at } = addFrames(nums, { F: 26, pairs: [pair] });
+  const pairDone = at.tens + 2;
+  const rest = s.ov.filter((_, k) => k !== i && k !== j);
+  // Wrong pairs: other pairs of ones (none makes 10); one key per value pair.
+  const label = (a: number, b: number) => `${a} and ${b}`;
+  const rightLabel = label(s.ov[i], s.ov[j]);
+  const wrongs: string[] = [];
+  const seen = new Set([[s.ov[i], s.ov[j]].sort().join("-")]);
+  for (const [x, y] of shuffle([
+    [0, 1],
+    [0, 2],
+    [0, 3],
+    [1, 2],
+    [1, 3],
+    [2, 3],
+  ])) {
+    const key = [s.ov[x], s.ov[y]].sort().join("-");
+    if (seen.has(key) || s.ov[x] + s.ov[y] === 10) continue;
+    seen.add(key);
+    wrongs.push(label(s.ov[x], s.ov[y]));
+    if (wrongs.length === 2) break;
+  }
+  const order = [s.ov[i], s.ov[j], ...rest];
+  const plan: StepPlan[] = [
+    { from: at.start, to: pairDone, ring: inRows("cube") },
+    { from: pairDone, to: at.ones, ring: inRows("cube") },
+    { from: at.ones, to: at.end },
+  ];
+  const pickStep: Step = choice(
+    {
+      // Round 1 (E1-09): "ones" is never a pronoun.
+      prompt: pv("Look at the ones. Which two make 10?"),
+      hint: pv("Look at the ones. Add two at a time."),
+      showMe: pv(`${s.ov[i]} and ${s.ov[j]} make 10. A new ten.`),
+      showMeHoldMs: showMs(frames, plan[0].from, plan[0].to),
+      explain: `${s.ov[i]} + ${s.ov[j]} = 10.`,
+    },
+    rightLabel,
+    wrongs
+  );
+  const ones = onesStep(s, order);
+  const total = totalStep(s);
+  ones.showMeHoldMs = showMs(frames, plan[1].from, plan[1].to);
+  total.showMeHoldMs = showMs(frames, plan[2].from, plan[2].to);
+  const bare = Math.random() < 0.5; // Round 1 (C1-02), as above.
+  return {
+    title: "Find a ten first",
+    bucket: "findTen",
+    story: (
+      <>
+        Add: <DigitsSum nums={nums} />
+      </>
+    ),
+    visual: bare ? wordFirst(planVisual(frames, plan), 3) : planVisual(frames, plan),
+    steps: [pickStep, ones, total],
+    wrapUp: (
+      <>
+        <T3 tone="b">
+          {s.ov[i]} + {s.ov[j]} = 10.
+        </T3>{" "}
+        {s.tSum} + {s.oSum} = {s.total}.
+      </>
+    ),
+  };
+}
+
+export function addingProblem(targetBucket?: string): Problem {
+  const bucket = (targetBucket as AddBucket) ?? pick(ADD_BUCKETS);
+  if (bucket === "findTen") return findTenProblem();
+  return addProblem(bucket);
 }
 
 export const addingFourTwoDigitNumbers: Unit = {
   id: "addingFourTwoDigitNumbers",
-  title: "Adding Up to Four Two-Digit Numbers",
-  goal: "Add three or four two-digit numbers together, carrying correctly even when the ones column adds up past 20.",
-  standard: "2.NBT.6",
+  title: "Adding Two-Digit Numbers",
+  // Round 1 (E1-13): not "4 two-digit" (two numbers in a row).
+  goal: "Add 2, 3 or 4 numbers like 38. Add the tens. Add the ones. Put them together.",
+  standard: "2.NBT.5, 2.NBT.6",
   keyIdea: (
     <>
-      <p>Stack the numbers and add one column at a time, just like with two addends — the only new part is that a column's sum can carry MORE than 1 when you're adding three or four numbers.</p>
-      <p>A column sum of 27 means: write 7, carry 2 — not just 1.</p>
+      <p>{pv("Put the tens together. Put the ones together. 10 ones make a new ten.")}</p>
+      <p>
+        <T3 tone="a">Tens: 30 + 20 = 50.</T3> <T3 tone="b">Ones: 8 + 5 = 13.</T3> 50 + 13 = 63.
+      </p>
+      <p>{pv("23 ones make 2 new tens and 3 ones.")}</p>
     </>
   ),
   Explore,
   requiresIntro: true,
-  problems: [{ label: "Adding Several Numbers", make: addFourProblem, buckets: BUCKETS }],
-  requiredBuckets: BUCKETS,
+  problems: [{ label: "Adding Two-Digit Numbers", make: addingProblem, buckets: [...ADD_BUCKETS] }],
+  requiredBuckets: [...ADD_BUCKETS],
   test: addingFourTwoDigitNumbersTest,
 };

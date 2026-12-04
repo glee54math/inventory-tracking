@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MG5 Extending Add &amp; Subtract: 21 rule proposals, shown in the lab</title>
+<style>
+  :root { --h:#15803d; --t:#1d5fb8; --o:#b8410f; --v:#7c3aed; --ink:#1e293b; --mute:#64748b; --line:#cbd5e1;
+          --bad:#dc2626; --badbg:#fef2f2; --ok:#16a34a; --okbg:#f0fdf4; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; color:var(--ink); background:#eef1f7; }
+  header.top { background:#1e293b; color:#fff; padding:18px 28px; }
+  header.top h1 { margin:0 0 6px; font-size:22px; }
+  header.top p { margin:4px 0; color:#cbd5e1; font-size:14px; max-width:1100px; }
+  nav.toc { display:flex; flex-wrap:wrap; gap:6px; padding:12px 28px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  nav.toc a { font-size:13px; text-decoration:none; color:var(--ink); border:1px solid var(--line); border-radius:999px; padding:3px 10px; background:#f8fafc; }
+  nav.toc a.add { background:#dcfce7; border-color:#86efac; } nav.toc a.skip { background:#fee2e2; border-color:#fca5a5; }
+  nav.toc .grp { font-size:12px; color:var(--mute); align-self:center; margin:0 4px 0 10px; }
+  main { padding:18px 28px 80px; max-width:1240px; }
+  .rule { background:#fff; border:1px solid var(--line); border-radius:14px; margin:0 0 22px; overflow:hidden; }
+  .rule > .head { display:flex; gap:14px; padding:14px 18px; border-bottom:1px solid var(--line); background:#f8fafc; }
+  .num { flex:none; width:38px; height:38px; border-radius:50%; background:#334155; color:#fff; display:grid; place-items:center; font-weight:700; font-size:17px; }
+  .head h2 { margin:0 0 4px; font-size:17px; line-height:1.35; }
+  .tags { font-size:12.5px; color:var(--mute); }
+  .tags b { color:var(--ink); font-weight:600; }
+  .meta { display:grid; grid-template-columns:120px 1fr; gap:4px 12px; padding:10px 18px; font-size:13.5px; border-bottom:1px dashed var(--line); }
+  .meta dt { color:var(--mute); font-weight:600; } .meta dd { margin:0; }
+  .meta code { background:#f1f5f9; padding:0 4px; border-radius:4px; font-size:12.5px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:14px 18px; }
+  @media (max-width:900px){ .pair { grid-template-columns:1fr; } }
+  .pane > .lab { font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; margin:0 0 6px; }
+  .pane.before > .lab { color:var(--bad); } .pane.after > .lab { color:var(--ok); }
+  .pane > .note { font-size:13px; margin:8px 2px 0; line-height:1.45; }
+  .pane.before > .note { color:#991b1b; } .pane.after > .note { color:#166534; }
+  /* the lab screen */
+  .screen { border-radius:12px; padding:12px; border:2px solid var(--line);
+            background:#f3f5fa; background-image:linear-gradient(#e7ebf3 1px,transparent 1px),linear-gradient(90deg,#e7ebf3 1px,transparent 1px); background-size:22px 22px; }
+  .before .screen { border-color:#fca5a5; } .after .screen { border-color:#86efac; }
+  .picbox { border:2px dashed #c7cde0; border-radius:12px; min-height:80px; padding:10px 12px; margin-bottom:8px; background:rgba(255,255,255,.35); }
+  .picbox.empty { min-height:90px; display:grid; place-items:center; color:#94a3b8; font-size:13px; font-style:italic; }
+  .ttl { font-size:12px; color:var(--mute); font-weight:600; margin:2px 2px; }
+  .story { font-size:15.5px; margin:2px 2px 8px; }
+  .card { background:#fff; border:2px solid #2f6fd0; border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  .card.done { border-color:#cbd5e1; opacity:.92; }
+  .q { display:flex; gap:10px; align-items:flex-start; font-size:15px; font-weight:500; }
+  .q .n { flex:none; width:24px; height:24px; border-radius:50%; background:#2f6fd0; color:#fff; font-size:12.5px; display:grid; place-items:center; font-weight:700; margin-top:1px; }
+  .card.done .q .n { background:#94a3b8; }
+  .choices { margin:8px 0 0 34px; display:grid; gap:6px; }
+  .ch { border:2px solid #cbd5e1; border-radius:9px; padding:7px 12px; font-size:14.5px; background:#fff; }
+  .ch.pick-ok { border-color:var(--ok); background:var(--okbg); }
+  .ch.pick-bad { border-color:var(--bad); background:var(--badbg); }
+  .ch.flag { outline:3px solid #f59e0b; outline-offset:2px; }
+  .typed { margin:8px 0 0 34px; display:inline-block; min-width:64px; border:2px solid #cbd5e1; border-radius:8px; padding:4px 10px; font-size:16px; font-weight:600; background:#fff; }
+  .typed.ok { border-color:var(--ok); background:var(--okbg); } .typed.bad { border-color:var(--bad); background:var(--badbg); }
+  .fb { margin:8px 0 0 34px; font-size:14px; padding:6px 10px; border-radius:8px; }
+  .fb.ok { background:var(--okbg); color:#166534; } .fb.bad { background:var(--badbg); color:#991b1b; } .fb.hint { background:#eff6ff; color:#1e3a8a; }
+  .fb .spk { font-size:12px; opacity:.7; margin-right:4px; }
+  .wrap { background:#fff; border-left:4px solid #2f6fd0; border-radius:6px; padding:6px 10px; font-size:14.5px; margin-bottom:8px; }
+  .meter { display:flex; gap:5px; margin-top:6px; }
+  .meter i { flex:1; height:6px; border-radius:3px; background:#dfe4ee; }
+  .meter i.on { background:#2f6fd0; }
+  .meter-cap { font-size:12px; color:var(--mute); margin-top:3px; }
+  .hl { background:#fef08a; border-radius:3px; padding:0 2px; }
+  .x { color:var(--bad); font-weight:700; } .y { color:var(--ok); font-weight:700; }
+  .h { color:var(--h); font-weight:700; } .t { color:var(--t); font-weight:700; } .o { color:var(--o); font-weight:700; }
+  /* blocks */
+  .blocks { display:flex; flex-wrap:wrap; gap:4px; align-items:flex-start; }
+  .flat { width:34px; height:34px; border:1px solid #166534; border-radius:2px; background-color:#22a35a;
+          background-image:linear-gradient(rgba(255,255,255,.28) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.28) 1px,transparent 1px); background-size:3.4px 3.4px; }
+  .rod { width:8px; height:34px; border:1px solid #1e3a8a; border-radius:2px; background-color:#2f6fd0;
+         background-image:linear-gradient(rgba(255,255,255,.45) 1px,transparent 1px); background-size:8px 3.4px; }
+  .cubes { display:flex; gap:2px; } .cubecol { display:flex; flex-direction:column; gap:2px; }
+  .cube { width:8px; height:8px; border-radius:2px; background:#d9731f; border:1px solid #9a3412; }
+  .gap { width:10px; }
+  .ring { outline:3px solid var(--v); outline-offset:2px; border-radius:4px; }
+  .dashed { opacity:.35; outline:2px dashed var(--t); outline-offset:1px; }
+  .cap { font-weight:700; font-size:15px; margin-top:6px; }
+  /* home mock */
+  .home h3 { margin:0 0 4px; font-size:18px; } .home p { margin:0 0 8px; font-size:14px; }
+  .unit { background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:6px 10px; margin-bottom:5px; font-size:14px; }
+  /* bars */
+  .bars { display:grid; gap:6px; font-size:13px; }
+  .bar { display:grid; grid-template-columns:190px 1fr 46px; gap:8px; align-items:center; }
+  .bar .track { background:#e2e8f0; border-radius:4px; height:14px; overflow:hidden; }
+  .bar .fill { height:100%; background:#2f6fd0; } .bar .fill.r { background:var(--bad); }
+  .stars { display:grid; gap:6px; }
+  .grp { display:flex; justify-content:space-between; background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:6px 10px; font-size:14px; }
+  .shots { padding:0 18px 14px; display:flex; flex-wrap:wrap; gap:14px; }
+  .shots figure { margin:0; max-width:420px; }
+  .shots img { width:100%; border:1px solid var(--line); border-radius:8px; display:block; cursor:zoom-in; background:#fff; }
+  .shots figcaption { font-size:12.5px; color:var(--mute); margin-top:4px; }
+  .why { padding:10px 18px; font-size:14px; background:#fffbeb; border-top:1px solid #fde68a; }
+  .decide { display:flex; gap:10px; align-items:center; padding:10px 18px; border-top:1px solid var(--line); font-size:14px; flex-wrap:wrap; }
+  .decide label { border:1px solid var(--line); border-radius:999px; padding:4px 12px; cursor:pointer; }
+  .decide input[type=radio] { margin-right:5px; }
+  .decide input[type=text] { flex:1; min-width:220px; border:1px solid var(--line); border-radius:8px; padding:5px 8px; font:inherit; }
+  .group-h { margin:26px 0 12px; font-size:19px; }
+  #answers { position:fixed; bottom:0; left:0; right:0; background:#1e293b; color:#fff; padding:10px 28px; font-size:13.5px; display:flex; gap:12px; align-items:center; z-index:6; }
+  #answers code { flex:1; background:#0f172a; padding:6px 10px; border-radius:6px; white-space:pre-wrap; color:#e2e8f0; }
+  #answers button { background:#22c55e; color:#06240f; border:0; border-radius:8px; padding:7px 14px; font-weight:700; cursor:pointer; }
+  dialog { border:0; padding:0; background:transparent; } dialog img { max-width:92vw; max-height:90vh; border-radius:8px; }
+  dialog::backdrop { background:rgba(15,23,42,.8); }
+  svg text { font-family:"Segoe UI",system-ui,sans-serif; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>MG5 Extending Add &amp; Subtract: 21 rule proposals, shown where they happened</h1>
+  <p>For each proposal: the rule, where it happened in the lab (click path and file), how often, what students saw <b style="color:#fca5a5">before</b> the fix, and what they see <b style="color:#86efac">now</b>.</p>
+  <p>The "before" screens are rebuilt in the lab's look with the exact words and numbers from the review reports, because the code is already fixed. Where a real review screenshot exists, it is shown under the pair (click to enlarge). Unit numbers are today's: Unit 1 Add or Subtract 10 or 100 · Unit 2 Adding Two-Digit Numbers · Unit 3 Within 1000 · Unit 4 Why It Works.</p>
+  <p>Pick Add / Skip / Change on each one; the bar at the bottom builds the answer to paste back to Claude.</p>
+</header>
+<nav class="toc" id="toc"></nav>
+<main id="main"></main>
+<div id="answers"><span>Your answers:</span><code id="ans">Nothing picked yet.</code><button id="copy">Copy</button></div>
+<dialog id="zoom"><img id="zoomImg" alt=""></dialog>
+
+<script>
+/* ---------- picture helpers ---------- */
+const H = n => `<span class="h">${n}</span>`, T = n => `<span class="t">${n}</span>`, O = n => `<span class="o">${n}</span>`;
+function cubes(n, cls = "") {
+  let cols = "", left = n;
+  while (left > 0) { const k = Math.min(5, left); cols += `<div class="cubecol">${'<i class="cube"></i>'.repeat(k)}</div>`; left -= k; }
+  return `<div class="cubes ${cls}">${cols}</div>`;
+}
+function blocks({ h = 0, t = 0, o = 0, ringT = 0, ringH = 0, ringO = 0, dashT = 0, oneRing = 0 } = {}) {
+  let s = '<div class="blocks">';
+  for (let i = 0; i < h; i++) s += `<i class="flat ${i >= h - ringH ? "ring" : ""}"></i>`;
+  if (h) s += '<i class="gap"></i>';
+  for (let i = 0; i < t; i++) s += `<i class="rod ${i >= t - ringT ? "ring" : ""}"></i>`;
+  for (let i = 0; i < dashT; i++) s += `<i class="rod dashed"></i>`;
+  if (t || dashT) s += '<i class="gap"></i>';
+  if (oneRing) { s += cubes(oneRing, "ring") + '<i class="gap"></i>' + cubes(o - oneRing); }
+  else if (o) s += cubes(o, ringO ? "ring" : "");
+  return s + "</div>";
+}
+function numberLine(a, b, val, label, ringEnd) {
+  const x = v => 30 + (v - a) / (b - a) * 340;
+  let ticks = "";
+  for (let v = a; v <= b; v += 10) ticks += `<line x1="${x(v)}" x2="${x(v)}" y1="34" y2="${v % 50 === 0 ? 46 : 41}" stroke="#94a3b8"/>`;
+  const ring = ringEnd ? `<circle cx="${x(ringEnd)}" cy="40" r="13" fill="none" stroke="#7c3aed" stroke-width="3"/>` : "";
+  return `<svg viewBox="0 0 400 74" width="100%" style="max-width:400px">
+    <line x1="30" x2="370" y1="40" y2="40" stroke="#475569" stroke-width="2"/>${ticks}
+    <line x1="${x((a + b) / 2)}" x2="${x((a + b) / 2)}" y1="26" y2="52" stroke="#f59e0b" stroke-dasharray="3 2"/>
+    <text x="${x(a)}" y="66" text-anchor="middle" font-size="14" font-weight="700" fill="#15803d">${a}</text>
+    <text x="${x(b)}" y="66" text-anchor="middle" font-size="14" font-weight="700" fill="#15803d">${b}</text>
+    <text x="${x((a + b) / 2)}" y="20" text-anchor="middle" font-size="11" fill="#b45309">half way</text>
+    <circle cx="${x(val)}" cy="40" r="6" fill="#dc2626"/>
+    <text x="${x(val)}" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#dc2626">${label}</text>${ring}</svg>`;
+}
+/* ---------- screen builder ---------- */
+function screen(o) {
+  let s = '<div class="screen">';
+  if (o.home) s += o.home;
+  if (o.pic === "empty") s += `<div class="picbox empty">${o.emptyText || "empty dashed box: the picture is held back"}</div>`;
+  else if (o.pic) s += `<div class="picbox">${o.pic}</div>`;
+  if (o.title) s += `<div class="ttl">${o.title}</div>`;
+  if (o.story) s += `<div class="story">${o.story}</div>`;
+  (o.steps || []).forEach(st => {
+    s += `<div class="card ${st.done ? "done" : ""}"><div class="q"><span class="n">${st.n}</span><span>${st.q}</span></div>`;
+    if (st.ch) s += `<div class="choices">${st.ch.map((c, i) => `<div class="ch ${st.pick === i ? (st.bad ? "pick-bad" : "pick-ok") : ""} ${(st.flag || []).includes(i) ? "flag" : ""}">${c}</div>`).join("")}</div>`;
+    if (st.typed !== undefined) s += `<div class="typed ${st.bad ? "bad" : "ok"}">${st.typed}</div>`;
+    (st.fb || []).forEach(f => s += `<div class="fb ${f[0]}"><span class="spk">${f[0] === "hint" ? "💡" : "🔊"}</span>${f[1]}</div>`);
+    s += "</div>";
+  });
+  if (o.wrap) s += `<div class="wrap">🔊 ${o.wrap}</div>`;
+  if (o.extra) s += o.extra;
+  if (o.meter) { const [n, on] = o.meter; s += `<div class="meter">${Array.from({ length: n }, (_, i) => `<i class="${i < on ? "on" : ""}"></i>`).join("")}</div>`;
+    if (o.meterCap) s += `<div class="meter-cap">${o.meterCap}</div>`; }
+  return s + "</div>";
+}
+const SHOT = "../screenshots/";
+
+/* ---------- the 21 proposals ---------- */
+const R = [
+/* ============ BUILDER ============ */
+{ n:1, group:"Builder rules", rule:"A story's claimed or wrong answer stays inside the lab's number range (grade 2: 0–1000). The brute-force script flags any number outside it.",
+  scope:"All grades", src:"C1-01 + E1-15 (round 1, Major)",
+  where:"Unit 3 Within 1000 → Practice → \"Does it make sense?\" (also Unit 3 Test and Module Test)",
+  file:"<code>AddSubtractWithin1000.tsx:707</code>, <code>AddSubtractWithin1000Test.tsx:123</code> (now <code>logic.ts drawJudge</code>)",
+  often:"16% of these stories showed a number over 999; 0.27% showed a negative number (200,000 draws).",
+  before: screen({ title:"Does it make sense?", story:"Sam adds 578 + 418. Sam gets <span class='hl'>1296</span>.",
+    steps:[{ n:1, q:"Does it make sense?", ch:["Yes","No"] }] }),
+  bnote:"A 2nd grader can't read 1296, and \"over 1000\" gives away <i>No</i> without any estimating. Another draw: \"Ben got <span class='hl'>−98</span>.\"",
+  after: screen({ title:"Does it make sense?", story:"Sam adds 378 + 218. Sam gets 896.",
+    steps:[{ n:1, q:"Does it make sense?", ch:["Yes","No"] }] }),
+  anote:"Every claimed answer is 100–999 and the true sum is at most 999, so the student must estimate (about 400 + 200 = 600).",
+  why:"Numbers the student can't read turn an estimating question into a giveaway." },
+
+{ n:2, group:"Builder rules", rule:"A decision step's answer changes across a Practice group: each answer is right 25–60% of the time.",
+  scope:"All grades (extends the approved Even/Odd rule, which covers Tests, to Practice and Check steps)", src:"C1-03 + E1-23 (round 1, Major)",
+  where:"Unit 3 Within 1000 → Practice → Take away within 1000; Unit 4 Why It Works → Practice → Same amount?",
+  file:"<code>AddSubtractWithin1000.tsx:619–650</code>, <code>ExplainingStrategies.tsx:443–446</code>",
+  often:"1000 of 1000 draws gave the same answer for each of these steps.",
+  before: screen({ pic:blocks({h:4,t:0,o:3}), title:"Take away within 1000", story:"403 − 127",
+    steps:[{ n:2, q:"What do you break first?", ch:["a ten","a hundred","nothing"], flag:[1] }],
+    extra:`<div class="bars"><div class="bar"><span>"a hundred" right</span><span class="track"><span class="fill r" style="width:100%;display:block"></span></span><b>100%</b></div>
+           <div class="bar"><span>"Enough tens?" → No</span><span class="track"><span class="fill r" style="width:100%;display:block"></span></span><b>100%</b></div>
+           <div class="bar"><span>"Did it change?" → No</span><span class="track"><span class="fill r" style="width:100%;display:block"></span></span><b>100%</b></div></div>` }),
+  bnote:"Students learn \"this question → this button\" instead of looking at the blocks.",
+  after: screen({ pic:blocks({h:2,t:4,o:5}), title:"Take away within 1000", story:"245 − 114",
+    steps:[{ n:1, q:`Take away ${O("4 ones")}. Do you need to break something first?`, ch:["Yes, a hundred","Yes, a ten","No"] }],
+    extra:`<div class="bars"><div class="bar"><span>No</span><span class="track"><span class="fill" style="width:25%;display:block"></span></span><b>25%</b></div>
+           <div class="bar"><span>Yes, a ten</span><span class="track"><span class="fill" style="width:50%;display:block"></span></span><b>50%</b></div>
+           <div class="bar"><span>Yes, a hundred</span><span class="track"><span class="fill" style="width:25%;display:block"></span></span><b>25%</b></div></div>` }),
+  anote:"Problems are drawn from four kinds (no break / break a ten / break a hundred / both), so every answer happens.",
+  shots:[["r2-u4-practice-sub3-break-first-820.png","Real screen (round 2): the new question and its three answers"]],
+  why:"If a step always has the same answer, the button teaches nothing." },
+
+{ n:3, group:"Builder rules", rule:"When two wrong-answer messages match the same number, use the one that fits what the student already did in earlier steps.",
+  scope:"All labs with wrong-answer messages", src:"C1-06 (round 1)",
+  where:"Unit 3 Within 1000 → Check for Understanding → question 2 (62 − 27)",
+  file:"<code>AddSubtractWithin1000.tsx:111</code>",
+  often:"Every time a student types 45 on this question (the most likely mistake).",
+  before: screen({ pic:blocks({t:5,o:12}), title:"Check · question 2", story:"62 − 27",
+    steps:[{ n:2, q:`Ones: 12 − 7 = ☐`, typed:"5", done:true, fb:[["ok","Yes!"]] },
+           { n:3, q:"62 − 27 = ☐", typed:"45", bad:true, fb:[["bad","Do not flip them."]] }] }),
+  bnote:"45 can come from two mistakes: flipping 7 − 2, or forgetting the ten was broken. The student just did 12 − 7 correctly, so they did <b>not</b> flip; the app named the wrong mistake.",
+  after: screen({ pic:blocks({t:5,o:12}), title:"Check · question 2", story:"62 − 27",
+    steps:[{ n:2, q:`Ones: 12 − 7 = ☐`, typed:"5", done:true, fb:[["ok","Yes!"]] },
+           { n:3, q:"62 − 27 = ☐", typed:"45", bad:true, fb:[["bad","You broke a ten. There is 1 less ten now."]] }] }),
+  anote:"The message matches the step the student actually got wrong.",
+  why:"Feedback about a mistake the student didn't make confuses them more than no feedback." },
+
+{ n:4, group:"Builder rules", rule:"Once MG2 has taught make-a-ten, hints for sums over 10 use make-a-ten, not \"count on\".",
+  scope:"Grades 1–3", src:"C1-12 (round 1); wording E2-08 (round 2)",
+  where:"Unit 2 Adding Two-Digit Numbers → Check question 1 and Practice (ones step); Unit 3 Check question 1; Unit 4 Check question 2",
+  file:"<code>AddingFourTwoDigitNumbers.tsx:90, :413</code>, <code>AddSubtractWithin1000.tsx:159, :475</code>, <code>ExplainingStrategies.tsx:109, :563</code>",
+  often:"Every ones sum over 10 in Units 2–4.",
+  before: screen({ pic:blocks({t:5,o:13}), title:"Adding Two-Digit Numbers", story:`${T(3)}${O(7)} + ${T(2)}${O(6)}`,
+    steps:[{ n:2, q:`Ones: ${O(7)} + ${O(6)} = ☐`, typed:"12", bad:true, fb:[["hint","Start at 7. Count on 6."]] }] }),
+  bnote:"Counting on 6 is slow and error-prone; MG2 already taught the faster way.",
+  after: screen({ pic:blocks({t:5,o:13}), title:"Adding Two-Digit Numbers", story:`${T(3)}${O(7)} + ${T(2)}${O(6)}`,
+    steps:[{ n:2, q:`Ones: ${O(7)} + ${O(6)} = ☐`, typed:"12", bad:true, fb:[["hint","Keep 7 whole. Make 10 first. Then add the rest."]] }] }),
+  anote:"The same words MG2 uses, so the strategy carries over.",
+  why:"Show the efficient strategy the student has already learned." },
+
+{ n:5, group:"Builder rules", rule:"A problem's number of steps never depends on its answer (the step counter shows the count before the student answers).",
+  scope:"All grades", src:"C2-01 (round 2, Major)",
+  where:"Unit 3 Within 1000 → Practice → Take away within 100 / within 1000; Unit 4 → Practice → \"Is she right?\"",
+  file:"Step counter: <code>shared/engine/StepProblem.tsx:683–686</code>; lab: <code>AddSubtractWithin1000.tsx</code>, <code>ExplainingStrategies.tsx</code>",
+  often:"100% of draws in these groups (4,000 draws each).",
+  before: `<div style="display:grid;gap:10px">` +
+    screen({ title:"Take away within 100", story:"87 − 62", steps:[{ n:1, q:"Are there enough ones to take away 2?", ch:["Yes","No"] }], meter:[3,1], meterCap:"3 bars → the answer is always <b>Yes</b>" }) +
+    screen({ title:"Take away within 100", story:"82 − 67", steps:[{ n:1, q:"Are there enough ones to take away 7?", ch:["Yes","No"] }], meter:[4,1], meterCap:"4 bars → the answer is always <b>No</b>" }) + "</div>",
+  bnote:"A \"No\" answer added a step, so a student could count the bars under the question and know the answer before thinking.",
+  after: screen({ title:"Take away within 1000", story:"245 − 114", steps:[{ n:1, q:`Take away ${O("4 ones")}. Do you need to break something first?`, ch:["Yes, a hundred","Yes, a ten","No"] }], meter:[6,1], meterCap:"Every problem in the group has 6 bars, whatever the answer" }),
+  anote:"Fixed inside this lab by giving every problem the same number of steps. The open shared decision (count only finished steps) would fix it in every lab.",
+  shots:[["r3-u4-zerotens-six-steps.png","Round 3: both zero-tens kinds at 6 steps"]],
+  why:"The screen itself must not answer the question." },
+
+{ n:6, group:"Builder rules", rule:"A \"Yes\" estimate claim follows the lab's own estimating rule, and no claim lands on the half-way line.",
+  scope:"Grades 2–4", src:"C2-02 (round 2, Major)",
+  where:"Unit 3 Within 1000 → Practice → \"Does it make sense?\" (also Unit 3 Test and Module Test)",
+  file:"<code>logic.ts:343–354</code> (<code>drawJudge</code>), <code>AddSubtractWithin1000.tsx:857</code>",
+  often:"About 1 in 4 \"Yes\" claims (26%).",
+  before: screen({ pic:numberLine(500,600,531,"531"), title:"Does it make sense?", story:"Ana adds 362 + 169. She gets 531. She says it is about 600.",
+    steps:[{ n:1, q:"Does it make sense?", ch:["Yes","No"], pick:0, fb:[["ok","Yes. 531 is close to 600."]] }] }),
+  bnote:"The lab teaches that 531 is close to <b>500</b> (the nearer hundred), then marks \"close to 600\" right. Other draws sat on the half-way line (849, 853).",
+  after: screen({ pic:numberLine(500,600,581,"581",600), title:"Does it make sense?", story:"Ana adds 362 + 219. She gets 581. She says it is about 600.",
+    steps:[{ n:1, q:"Does it make sense?", ch:["Yes","No"], pick:0, fb:[["ok","Right! 581 is close to 600."]] }] }),
+  anote:"Totals have tens 0–3 or 6–9, so the nearer hundred is always clear, and \"Yes\" always matches the taught rule.",
+  shots:[["r1-u4-estimate-help-820.png","Real estimate screen (round 1): the number line help"],["r2-u4-toobig-toosmall-frames.png","Round 2: the \"Too big? Too small?\" Explore frames"]],
+  why:"A question can't contradict what the lab just taught." },
+
+{ n:7, group:"Builder rules", rule:"A tap question's right answer isn't always the biggest (or smallest) choice.",
+  scope:"All grades", src:"C2-07 (round 2)",
+  where:"Unit 2 Adding Two-Digit Numbers → Unit Test question 10; Module Test question 10",
+  file:"<code>AddingFourTwoDigitNumbersTest.tsx:113–125</code> (<code>totalChoiceQuestion</code>)",
+  often:"4,000 of 4,000 draws: the right answer was the biggest.",
+  before: screen({ title:"Unit Test · question 10", story:"18 + 26 + 29 = ?",
+    steps:[{ n:10, q:"Tap the total.", ch:["53","63","73 ✓ always the biggest"], flag:[2] }] }),
+  bnote:"Both wrong choices came from forgetting new tens, so they were always smaller. \"Tap the biggest\" scored 100%.",
+  after: screen({ title:"Unit Test · question 10", story:"18 + 26 + 29 = ?",
+    steps:[{ n:10, q:"Tap the total.", ch:["63","73 ✓","83"] }] }),
+  anote:"Half the time one wrong choice is too big (one new ten too many), so the right answer moves between biggest, middle and smallest.",
+  why:"A pattern in the choices lets students score without doing the math." },
+
+{ n:8, group:"Builder rules", rule:"On words-first Practice problems, once help brings the picture in, it stays for the rest of the problem.",
+  scope:"All grades", src:"C2-03 (round 2)",
+  where:"Unit 3 Within 1000 → Practice → any words-first problem (picture held back until help)",
+  file:"<code>diagrams/Moves.tsx:901–907</code> (<code>wordFirst</code>)",
+  often:"100% of words-first problems with more than one step.",
+  before: `<div style="display:grid;gap:10px">` +
+    screen({ pic:blocks({h:9,t:1,o:2,ringO:1}) + `<div class="cap">Take away 477.</div>`, title:"Step 1, after a miss: the picture comes in", story:"912 − 477", steps:[{ n:1, q:"Are there enough ones to take away 7?", ch:["Yes","No"], pick:1 }] }) +
+    screen({ pic:"empty", emptyText:"Step 2: the picture is gone again", title:"Step 2", story:"912 − 477", steps:[{ n:2, q:"Break a ten. How many ones are there now?", typed:"&nbsp;" }] }) + "</div>",
+  bnote:"The student who needed the blocks lost them at the next step and had to miss again to get them back.",
+  after: screen({ pic:blocks({h:9,t:1,o:12}) + `<div class="cap">Take away 477.</div>`, title:"Step 2: the picture stays", story:"912 − 477", steps:[{ n:2, q:"Break a ten. How many ones are there now?", typed:"&nbsp;" }] }),
+  anote:"Once shown, the picture stays until the problem ends.",
+  shots:[["r2-u4-wordfirst-picture-stays.png","Real screens (round 2): words only → picture after a miss → still there on step 2"]],
+  why:"Help a student earned shouldn't vanish on the next step." },
+
+{ n:9, group:"Builder rules", rule:"A Practice group's star comes only from problems that actually contain that group's skill.",
+  scope:"All grades", src:"C2-04 (round 2)",
+  where:"Unit 3 Within 1000 → Practice → \"Break a hundred\" group (stars on the unit page)",
+  file:"<code>AddSubtractWithin1000.tsx:667, :798–808</code>",
+  often:"About half of that group's problems had nothing to break.",
+  before: screen({ pic:blocks({h:4,t:7,o:8}), title:"Break a hundred", story:"478 − 125",
+    steps:[{ n:1, q:"Are there enough tens to take away 2 tens?", ch:["Yes","No"], pick:0 }],
+    extra:`<div class="stars"><div class="grp"><span>Break a hundred</span><span>⭐ earned</span></div></div>` }),
+  bnote:"Nothing was broken here, yet solving it counted toward the \"Break a hundred\" star, so a student could earn that star without ever breaking a hundred.",
+  after: screen({ pic:blocks({h:4,t:7,o:8}), title:"Take away within 1000", story:"478 − 125",
+    steps:[{ n:1, q:"Are there enough tens to take away 2 tens?", ch:["Yes","No"], pick:0 }],
+    extra:`<div class="stars"><div class="grp"><span>Take away within 1000</span><span>⭐ earned</span></div><div class="grp"><span>Break a hundred</span><span>only from problems that break a hundred</span></div></div>` }),
+  anote:"No-break problems credit the plain take-away group instead.",
+  why:"A star should mean the student did that skill (honest stars)." },
+
+{ n:10, group:"Builder rules", rule:"When a \"judge someone's work\" question can go either way, the wrap-up and the last picture fit every answer and say whose work they are about.",
+  scope:"All grades (pairs with #21: same screen)", src:"C3-01 + E3-02 (round 3, Major)",
+  where:"Unit 4 Why It Works → Practice → \"Same amount?\"",
+  file:"<code>ExplainingStrategies.tsx:486–524</code>, <code>Moves.tsx:734, :749</code>",
+  often:"About 1 \"Same amount?\" problem in 4.",
+  before: screen({ pic:blocks({t:7,o:1}) + `<div class="cap">7 tens, 1 one. <span class="hl">Still 71. The same amount.</span></div>`, title:"Same amount?", story:`${T("6 tens")}, ${O("11 ones")}.`,
+    steps:[{ n:3, q:"Leo makes a new ten. He gets 8 tens and 1 one. Did the amount change?", ch:["Yes","No"], pick:0, fb:[["ok","Yes. It is 81 now, not 71."]] }],
+    wrap:"<span class='hl'>Still 71. The same amount.</span>" }),
+  bnote:"The student is told \"Yes, it changed\" is right, and then the voice and picture say \"the same amount\", without saying that one line is about Leo's mistake and the other about the right trade.",
+  after: screen({ pic:blocks({t:7,o:1}) + `<div class="cap">6 tens, 11 ones = 71<br>7 tens, 1 one = 71</div>`, title:"Same amount?", story:`${T("6 tens")}, ${O("11 ones")}.`,
+    steps:[{ n:3, q:"Leo makes a new ten. He writes 8 tens and 1 one. Is he right?", ch:["Yes","No"], pick:1, fb:[["ok","No. 8 tens and 1 one is 81, not 71."]] }],
+    wrap:"Leo made a mistake. A new ten keeps the amount: 71." }),
+  anote:"The wrap-up names whose work it means and is true for this answer.",
+  shots:[["r3-u5-trade-claim.png","Round 3 check: wrong claim and right claim, with matching wrap-ups"]],
+  why:"The last thing the student hears must not contradict the answer they were just praised for." },
+
+{ n:11, group:"Builder rules", rule:"Two decision steps in one problem are checked together by script; neither may predict the other.",
+  scope:"All grades", src:"C3-02 (round 3)",
+  where:"Unit 3 Within 1000 → Practice → Take away within 1000 (6-step problems)",
+  file:"<code>AddSubtractWithin1000.tsx</code> sub3 mix",
+  often:"The first answer predicted the second in 85% of problems (6,000 draws).",
+  before: screen({ title:"Take away within 1000: two decisions", story:"Step 1 \"Break something first?\" → Step 4 \"Enough tens?\"",
+    extra:`<div class="bars">
+      <div class="bar"><span>No → then Yes</span><span class="track"><span class="fill r" style="width:100%;display:block"></span></span><b>100%</b></div>
+      <div class="bar"><span>Yes, a ten → then No</span><span class="track"><span class="fill r" style="width:74%;display:block"></span></span><b>74%</b></div>
+      <div class="bar"><span>Explore's case (ten, then enough)</span><span class="track"><span class="fill" style="width:15%;display:block"></span></span><b>15%</b></div></div>` }),
+  bnote:"Each step alone looked mixed, but once a student answered step 1, step 4's answer was nearly certain. The case shown in Explore came up only 15% of the time.",
+  after: screen({ title:"Take away within 1000: four kinds, equal shares", story:"",
+    extra:`<div class="bars">
+      <div class="bar"><span>No break at all</span><span class="track"><span class="fill" style="width:25%;display:block"></span></span><b>25%</b></div>
+      <div class="bar"><span>Break a ten only</span><span class="track"><span class="fill" style="width:25%;display:block"></span></span><b>25%</b></div>
+      <div class="bar"><span>Break a hundred only</span><span class="track"><span class="fill" style="width:25%;display:block"></span></span><b>25%</b></div>
+      <div class="bar"><span>Break a ten, then a hundred</span><span class="track"><span class="fill" style="width:25%;display:block"></span></span><b>25%</b></div></div>` }),
+  anote:"Every pair of answers happens, so step 1 says nothing about step 4.",
+  shots:[["r3-u4-sub3-four-kinds.png","Round 3 check: the four kinds with their 6 steps"]],
+  why:"Two steps can each look mixed while together they still give the answer away." },
+
+/* ============ ENGLISH ============ */
+{ n:12, group:"English rules", rule:"Name a written mistake by what was written, not with an idiom (\"side by side\", \"flip\").",
+  scope:"All grades · goes in traps §1", src:"E1-02, E1-14 (round 1)",
+  where:"Units 2, 3, 4 → Check and Practice feedback for the \"713\" mistake (7 tens and 13 ones)",
+  file:"<code>AddingFourTwoDigitNumbers.tsx:102, :149, :207, :258, :451</code>; <code>AddSubtractWithin1000.tsx:175, :514</code>; <code>ExplainingStrategies.tsx:57 …:577</code>",
+  often:"15 places.",
+  before: screen({ pic:blocks({t:6,o:13}), title:"Adding Two-Digit Numbers", story:"46 + 27",
+    steps:[{ n:3, q:"46 + 27 = ☐", typed:"613", bad:true, fb:[["bad","That puts 6 tens and 13 ones <span class='hl'>side by side</span>. 10 ones make a new ten."]] }] }),
+  bnote:"\"Side by side\" is an idiom, and the blocks really are side by side in the picture. Take-away feedback also said \"Do not <span class='hl'>flip</span> them\", a word the lab never taught.",
+  after: screen({ pic:blocks({t:6,o:13}), title:"Adding Two-Digit Numbers", story:"46 + 27",
+    steps:[{ n:3, q:"46 + 27 = ☐", typed:"613", bad:true, fb:[["bad","You wrote 6, then 13. 10 ones make a new ten."]] }] }),
+  anote:"Says exactly what the student wrote. Take-away: \"Not 7 − 2. Break a ten. Then 12 − 7.\"",
+  why:"A student can check \"You wrote 6, then 13\" against their own answer; an idiom they can't." },
+
+{ n:13, group:"English rules", rule:"When the right answer is No, praise starts \"Right!\", not \"Yes!\".",
+  scope:"Read-aloud labs · goes in checklist §3", src:"E1-03 (round 1)",
+  where:"Unit 3 Check question 2; Unit 4 Check question 1 step 3 and question 2 step 4",
+  file:"<code>AddSubtractWithin1000.tsx:194, :206</code>; <code>ExplainingStrategies.tsx:81, :91, :144, :153</code>",
+  often:"6 Check lines.",
+  before: screen({ pic:blocks({t:5,o:2}), title:"Check · question 2", story:"52 − 7",
+    steps:[{ n:1, q:"Are there enough ones to take away 7?", ch:["Yes","No"], pick:1, fb:[["ok","<span class='hl'>Yes!</span> Only 2 ones. Not enough."]] }] }),
+  bnote:"Heard aloud right after tapping <b>No</b>, \"Yes!\" sounds like the opposite answer. Unit 4 even said \"Yes! Not right.\"",
+  after: screen({ pic:blocks({t:5,o:2}), title:"Check · question 2", story:"52 − 7",
+    steps:[{ n:1, q:"Are there enough ones to take away 7?", ch:["Yes","No"], pick:1, fb:[["ok","Right! Only 2 ones. Not enough."]] }] }),
+  anote:"Same fix Even/Odd used (\"Right! Still 14.\").",
+  why:"Spoken praise must not contradict the button the student pressed." },
+
+{ n:14, group:"English rules", rule:"After a trade, ask \"Did the amount change?\", not \"Did the number change?\".",
+  scope:"K–3 · goes in traps §1", src:"E1-23 (round 1, Major)",
+  where:"Unit 4 Why It Works → Check question 1 step 3; Practice → \"Same amount?\"",
+  file:"<code>ExplainingStrategies.tsx:74, :85, :446</code>",
+  often:"Check question 1, and half of the Practice trade problems.",
+  before: screen({ pic:blocks({t:3,o:4}), title:"Check · question 1", story:`${T("2 tens")}, ${O("14 ones")}. Make a new ten.`,
+    steps:[{ n:2, q:"How many tens are there now?", typed:"3", done:true, fb:[["ok","Yes!"]] },
+           { n:3, q:"Did the <span class='hl'>number</span> change?", ch:["Yes","No"] }] }),
+  bnote:"The step just before changed the <i>number of tens</i> (2 → 3). A student who understands can answer Yes for that reason and be marked wrong.",
+  after: screen({ pic:blocks({t:3,o:4}), title:"Check · question 1", story:`${T("2 tens")}, ${O("14 ones")}. Make a new ten.`,
+    steps:[{ n:2, q:"How many tens are there now?", typed:"3", done:true, fb:[["ok","Yes!"]] },
+           { n:3, q:"Did the amount change?", ch:["Yes","No"], pick:1, fb:[["ok","Right! Still 34. The same amount."]] }] }),
+  anote:"\"Amount\" can only mean the whole value.",
+  why:"\"Number\" has a second meaning on the same screen." },
+
+{ n:15, group:"English rules", rule:"<i>Take away</i> is the app's word through MG5; teach <i>subtract</i> once before putting it in a title.",
+  scope:"Grade 2 · goes in grade-2.md · depends on your open titles decision", src:"E1-01 (round 1)",
+  where:"Home screen of the lab; Unit 1 and Unit 3 titles; back button",
+  file:"<code>MG5_ExtendingAdditionAndSubtractionLab.tsx:88–89, :422, :477</code>; <code>MentalMathTenHundred.tsx:539</code>; <code>AddSubtractWithin1000.tsx:775</code>",
+  often:"Home line, lab title, 2 unit titles (inside the lab every line says <i>take away</i>).",
+  before: screen({ home:`<div class="home"><h3>Adding and <span class="hl">Subtracting</span> to 1000</h3><p>Add and take away 10 or 100. Add 2, 3 or 4 numbers. Add and <span class="hl">subtract</span> to 1000.</p>
+      <div class="unit">Add or <span class="hl">Subtract</span> 10 or 100</div><div class="unit">Adding Two-Digit Numbers</div><div class="unit">Adding and <span class="hl">Subtracting</span> Within 1000</div><div class="unit">Why It Works</div></div>` }),
+  bnote:"Two words for one idea in one line; MG2 is \"Add, Take Away, and Make 10\" and no lab teaches <i>subtract</i>.",
+  after: screen({ home:`<div class="home"><h3>Adding and Subtracting to 1000 <span style="font-size:12px;color:#b45309">(title waits for you)</span></h3><p>Add and take away 10 or 100. Add 2, 3 or 4 numbers. Add and take away to 1000.</p>
+      <div class="unit">Option A: keep the titles, and teach once: "Take away is also called subtract."</div><div class="unit">Option B: "Add or Take Away 10 or 100" · "Adding and Taking Away to 1000"</div></div>` }),
+  anote:"The Home line and Practice titles are already fixed. The titles wait for your decision.",
+  why:"One word per idea, and never an untaught word in a title." },
+
+{ n:16, group:"English rules", rule:"Generated \"there is / there are\" matches its count, including zero (\"There are no tens\").",
+  scope:"All grades · goes in checklist §3", src:"E2-03 (round 2)",
+  where:"Unit 1 → Practice → − 10 across a hundred; Unit 3 → Practice → take-away feedback",
+  file:"<code>MentalMathTenHundred.tsx:435</code>; <code>AddSubtractWithin1000.tsx:66–67</code>",
+  often:"About 1 in 10 of those feedback lines (made by the code, so easy to miss in review).",
+  before: screen({ pic:blocks({h:1,t:10,o:3,ringT:10}), title:"Take away 10", story:"203 − 10",
+    steps:[{ n:2, q:"How many hundreds are there now?", typed:"2", bad:true, fb:[["bad","You broke a hundred. <span class='hl'>Now there are 1 hundred.</span>"]] }] }),
+  bnote:"The verb doesn't agree with 1. Take-away feedback also said \"<span class='hl'>Now there are 0 tens.</span>\", which is hard to say and hear.",
+  after: screen({ pic:blocks({h:1,t:10,o:3,ringT:10}), title:"Take away 10", story:"203 − 10",
+    steps:[{ n:2, q:"How many hundreds are there now?", typed:"2", bad:true, fb:[["bad","You broke a hundred. Now there is 1 hundred."]] }] }),
+  anote:"One helper writes all of these lines: \"Now there is 1 hundred.\" / \"There are no tens.\"",
+  why:"Lines the code fills in need grammar for 1 and for 0." },
+
+{ n:17, group:"English rules", rule:"If \"nothing\" can be the answer, ask \"Do you need to ___ first?\", not \"What do you ___ first?\".",
+  scope:"All grades · goes in checklist §3", src:"E2-02 (round 2, Major)",
+  where:"Unit 3 Within 1000 → Practice → Take away within 1000; Check question 3",
+  file:"<code>AddSubtractWithin1000.tsx:616–632, :262</code>",
+  often:"The answer was \"nothing\" in 114 of 300 draws.",
+  before: screen({ pic:blocks({h:2,t:4,o:8}), title:"Take away within 1000", story:"248 − 117",
+    steps:[{ n:1, q:"Take away 7 ones. <span class='hl'>What do you break first?</span>", ch:["a ten","a hundred","nothing ✓"], fb:[["hint","Show me: 8 ones. Enough. Break nothing."]] }] }),
+  bnote:"\"What … first\" assumes something must be broken, which pushes a student who sees 8 ones are enough toward \"a ten\".",
+  after: screen({ pic:blocks({h:2,t:4,o:8}), title:"Take away within 1000", story:"248 − 117",
+    steps:[{ n:1, q:`Take away ${O("7 ones")}. Do you need to break something first?`, ch:["Yes, a hundred","Yes, a ten","No"], pick:2, fb:[["ok","No. There are enough ones."]] }] }),
+  anote:"The same wording works for all three answers.",
+  shots:[["r2-u4-practice-sub3-break-first-820.png","Real screen (round 2): the new question"]],
+  why:"A loaded question hints at a wrong answer." },
+
+{ n:18, group:"English rules", rule:"Two choices that differ only by a verb can both be argued for; tie each choice to something the student can check in the numbers.",
+  scope:"All grades · goes in checklist §3 (False distractors)", src:"E2-01 + C2-05 (round 2, the review's only Blocker)",
+  where:"Unit 4 Why It Works → Practice → \"Is it right?\"; Unit 4 Test",
+  file:"<code>ExplainingStrategies.tsx:636–650</code>, <code>ExplainingStrategiesTest.tsx:160–183</code>",
+  often:"Every wrong claim in this group.",
+  before: screen({ pic:blocks({t:6,o:13}), title:"Is it right?", story:"Mia adds 46 + 27. Mia got 613.",
+    steps:[{ n:1, q:"Is she right?", ch:["Yes","No"], pick:1, done:true },
+           { n:2, q:"What did Mia forget?", ch:["To make a new ten","To count the new ten","To add the tens"], flag:[0,1] }] }),
+  bnote:"\"Make\" vs \"count\" the new ten: either fits either mistake, so a student who knew the math could pick the other and be marked wrong.",
+  after: screen({ pic:blocks({t:6,o:12}) + `<div class="cap t">Tens: 10 + 50 = 60</div>`, title:"Is it right?", story:"Mia adds 18 + 54.",
+    steps:[{ n:1, q:"What went wrong?", ch:["Her answer is 10 too small.","She did not add the tens.","She wrote 12 for the ones."] }] }),
+  anote:"Each choice can be checked against the numbers on screen.",
+  shots:[["r2-u5-what-went-wrong-820.png","Real screen (round 2): \"What went wrong?\""]],
+  why:"A wrong choice must be clearly wrong, not just a different reading." },
+
+{ n:19, group:"English rules", rule:"\"14 ones make a new ten\" is loose; say \"14 ones is 1 ten and 4 ones\".",
+  scope:"K–3 · goes in traps §1", src:"E2-13 (round 2)",
+  where:"Unit 4 Why It Works → Watch, Key Idea, Check question 4, Practice Show me",
+  file:"<code>ExplainingStrategies.tsx:25, :240, :297, :643, :683</code>",
+  often:"5 places.",
+  before: screen({ pic:blocks({t:4,o:14,ringO:1}), title:"Look here", story:"",
+    steps:[{ n:"👉", q:"Look here. <span class='hl'>14 ones make a new ten.</span>" }] }),
+  bnote:"Only 10 of the 14 ones make the ten. It sat beside the exact \"23 ones make 2 new tens and 3 ones\".",
+  after: screen({ pic:blocks({t:4,o:14,oneRing:10}), title:"Look here", story:"",
+    steps:[{ n:"👉", q:"Look here. 10 of the ones make a new ten." }], wrap:"14 ones is 1 ten and 4 ones." }),
+  anote:"The ring covers only the 10 that become the ten.",
+  why:"Loose wording breaks the lab's own rule sentence: 10 ones make a new ten." },
+
+{ n:20, group:"English rules", rule:"Don't ask \"How many … now?\" when nothing changed; name the step that happened.",
+  scope:"All grades · goes in checklist §3", src:"E3-01 (round 3, Major)",
+  where:"Unit 3 Within 1000 → Practice → Take away within 100 / within 1000 (the counting steps)",
+  file:"<code>AddSubtractWithin1000.tsx:704–713, :738–756</code>",
+  often:"About half of all take-away problems (whenever nothing was broken).",
+  before: screen({ pic:blocks({t:8,o:7}), title:"Take away within 100", story:"87 − 62",
+    steps:[{ n:1, q:"Are there enough ones to take away 2?", ch:["Yes","No"], pick:0, done:true },
+           { n:2, q:"How many ones are there <span class='hl'>now</span>?", typed:"5", bad:true, fb:[["bad","Not 5."]] }] }),
+  bnote:"\"Now\" sounds like something happened, so students type the take-away result (7 − 2 = 5) instead of the 7 ones on screen.",
+  after: screen({ pic:blocks({t:8,o:7}), title:"Take away within 100", story:"87 − 62",
+    steps:[{ n:1, q:"Are there enough ones to take away 2?", ch:["Yes","No"], pick:0, done:true },
+           { n:2, q:"No need to break. How many ones are there?", typed:"5", bad:true, fb:[["bad","Do not take away yet. Count the ones."]] }] }),
+  anote:"When a ten <i>was</i> broken, it says \"Break a ten. How many ones are there now?\"",
+  why:"\"Now\" means a change; when nothing changed, it misleads." },
+
+{ n:21, group:"English rules", rule:"A claim to judge is worded as a claim (\"She writes …\"), and the wrap-up is true for both answers.",
+  scope:"All grades · goes in checklist §3 (pairs with #10: same screen)", src:"E3-02 + C3-01 (round 3, Major)",
+  where:"Unit 4 Why It Works → Practice → \"Same amount?\"",
+  file:"<code>ExplainingStrategies.tsx:485–492, :524</code>",
+  often:"About 1 \"Same amount?\" problem in 4.",
+  before: screen({ pic:blocks({t:5,o:14}), title:"Same amount?", story:`${T("5 tens")}, ${O("14 ones")}.`,
+    steps:[{ n:3, q:"Ana <span class='hl'>makes a new ten</span>. She <span class='hl'>gets</span> 6 tens and 4 ones. Did the amount change?", ch:["Yes","No"] }] }),
+  bnote:"The question states as a fact that Ana made a new ten, and the unit teaches that a new ten keeps the amount. So a student who learned that answers No and is marked wrong. \"Gets\" means \"her answer is\" elsewhere in the unit.",
+  after: screen({ pic:blocks({t:5,o:14}), title:"Same amount?", story:`${T("5 tens")}, ${O("14 ones")}.`,
+    steps:[{ n:3, q:"Ana makes a new ten. She writes 6 tens and 4 ones. Is she right?", ch:["Yes","No"], pick:0, fb:[["ok","Yes. Still 64."]] }] }),
+  anote:"\"She writes …\" is clearly something to check, not a fact.",
+  shots:[["r2-u5-trade-amount-change-820.png","Real screen BEFORE the fix (round 2): \"Ana makes a new ten. She gets 6 tens and 4 ones. Did the amount change?\""],["r3-u5-trade-claim.png","Round 3: the claim wording and both wrap-ups"]],
+  why:"A question can't state as fact the thing the student is asked to judge." },
+];
+
+/* ---------- render ---------- */
+const main = document.getElementById("main"), toc = document.getElementById("toc");
+let lastGroup = "";
+R.forEach(r => {
+  if (r.group !== lastGroup) {
+    main.insertAdjacentHTML("beforeend", `<h2 class="group-h">${r.group} (${r.group.startsWith("Builder") ? "math-lab-builder.md" : "english-for-math files"})</h2>`);
+    toc.insertAdjacentHTML("beforeend", `<span class="grp">${r.group.split(" ")[0]}</span>`);
+    lastGroup = r.group;
+  }
+  toc.insertAdjacentHTML("beforeend", `<a href="#r${r.n}" id="toc${r.n}">${r.n}</a>`);
+  const shots = (r.shots || []).map(([f, c]) => `<figure><img src="${SHOT}${f}" alt="${c}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join("");
+  main.insertAdjacentHTML("beforeend", `
+  <section class="rule" id="r${r.n}">
+    <div class="head"><div class="num">${r.n}</div><div><h2>${r.rule}</h2>
+      <div class="tags"><b>Grades:</b> ${r.scope} · <b>Found by:</b> ${r.src}</div></div></div>
+    <dl class="meta"><dt>Where in the app</dt><dd>${r.where}</dd><dt>File</dt><dd>${r.file}</dd><dt>How often</dt><dd>${r.often}</dd></dl>
+    <div class="pair">
+      <div class="pane before"><p class="lab">✗ What students saw (before the fix)</p>${r.before}<p class="note">${r.bnote}</p></div>
+      <div class="pane after"><p class="lab">✓ What they see now</p>${r.after}<p class="note">${r.anote}</p></div>
+    </div>
+    ${shots ? `<div class="shots">${shots}</div>` : ""}
+    <div class="why"><b>Why a rule:</b> ${r.why}</div>
+    <div class="decide" data-n="${r.n}"><b>Your call:</b>
+      <label><input type="radio" name="d${r.n}" value="add">Add</label>
+      <label><input type="radio" name="d${r.n}" value="skip">Skip</label>
+      <label><input type="radio" name="d${r.n}" value="change">Change</label>
+      <input type="text" placeholder="Change it how? (optional note)"></div>
+  </section>`);
+});
+function update() {
+  const add = [], skip = [], change = [];
+  document.querySelectorAll(".decide").forEach(d => {
+    const n = d.dataset.n, v = (d.querySelector("input:checked") || {}).value, note = d.querySelector("input[type=text]").value.trim();
+    const t = document.getElementById("toc" + n); t.className = v === "add" ? "add" : v === "skip" ? "skip" : "";
+    if (v === "add") add.push(n); else if (v === "skip") skip.push(n);
+    if (v === "change" || note) change.push(`${n}: ${note || "(change)"}`);
+  });
+  const parts = [];
+  if (add.length) parts.push(`Extending rules: Add ${add.join(", ")}`);
+  if (skip.length) parts.push(`Skip ${skip.join(", ")}`);
+  if (change.length) parts.push(`Change ${change.join("; ")}`);
+  document.getElementById("ans").textContent = parts.length ? parts.join(". ") + "." : "Nothing picked yet.";
+}
+main.addEventListener("input", update);
+document.getElementById("copy").onclick = () => navigator.clipboard.writeText(document.getElementById("ans").textContent);
+const dlg = document.getElementById("zoom");
+main.addEventListener("click", e => { if (e.target.matches(".shots img")) { document.getElementById("zoomImg").src = e.target.src; dlg.showModal(); } });
+dlg.addEventListener("click", () => dlg.close());
+</script>
+<script src="/_kit/answers.js"></script>
+<script>
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: "MG5 Extending Add & Subtract: 21 rule proposals",
+  collect: () => { const o = {}; document.querySelectorAll(".decide").forEach(d => { o[d.dataset.n] = { choice: (d.querySelector("input:checked") || {}).value || null, note: d.querySelector("input[type=text]").value.trim() }; }); return o; },
+  apply: a => { document.querySelectorAll(".decide").forEach(d => { const v = a[d.dataset.n]; if (!v) return; const r = v.choice && d.querySelector(`input[value="${v.choice}"]`); if (r) r.checked = true; d.querySelector("input[type=text]").value = v.note || ""; }); update(); },
+  summary: () => document.getElementById("ans").textContent,
+});
+</script>
+</body>
+</html>

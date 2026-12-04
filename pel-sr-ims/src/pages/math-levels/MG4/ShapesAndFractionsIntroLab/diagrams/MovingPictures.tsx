@@ -98,9 +98,8 @@ export function CutMatchPlayer({ equal, playing, keepEnd, onFinished, startAt }:
     ) : s === 1 ? (
       equal ? "Cut it down the middle." : "Cut it. Not in the middle."
     ) : s === 2 ? (
-      <>
-        Pull the <Toned tone="a">parts</Toned> apart.
-      </>
+      // Plain ink: the 2 parts are blue and orange (round 1 review E1-23).
+      "Pull the 2 parts apart."
     ) : s === 3 ? (
       <>
         Put one <Toned tone="b">part</Toned> on the other <Toned tone="a">part</Toned>.
@@ -197,7 +196,7 @@ export function SmallerPlayer({ playing, keepEnd, onFinished, startAt }: PlayPro
       </>
     ) : s === 8 ? (
       <>
-        Put on one more <Toned tone="b">fourth</Toned>. 2 <Toned tone="b">fourths</Toned> cover the <Toned tone="a">half</Toned>.
+        Put one more <Toned tone="b">fourth</Toned> on the <Toned tone="a">half</Toned>. 2 <Toned tone="b">fourths</Toned> cover the <Toned tone="a">half</Toned>.
       </>
     ) : (
       "More parts make smaller parts."
@@ -246,19 +245,32 @@ export function SmallerPlayer({ playing, keepEnd, onFinished, startAt }: PlayPro
 // Unit 2: TowerPlayer
 // ---------------------------------------------------------------------------
 
-/** A cylinder; a cone comes down and sits on it: "A cylinder and a cone make a tower." */
+/**
+ * A rectangular prism; a cone comes down and sits on it: "A rectangular prism
+ * and a cone make a tower." Round 2 review C2-02 / E2-25: the prism is new in
+ * 1st grade (cube, cone, cylinder, sphere came from MK4), so it is named here
+ * by voice, alone on screen, before Practice and the Tests ask for it. (Was a
+ * cylinder; the CFU's tower question still uses the cylinder.)
+ */
 export function TowerPlayer({ playing, keepEnd, onFinished, startAt }: PlayProps) {
-  // 0 "A cylinder."  1 "A cone comes down."  2 "The cone sits on top."  3 the line.
+  // 0 "A rectangular prism."  1 "A cone comes down."  2 "The cone sits on top."  3 the line.
   const count = 4;
   const i = useSteps({ count, waitOf: (k) => (k === 3 ? beat(2.8) : beat(1.8)), playing, onFinished, keepEnd, reduceJump: true, startAt });
   const before = i < 0;
   const s = before ? 0 : i;
   const down = s >= 1;
-  const cx = 150;
+  const cx = 142;
+  // The prism: a long low box. Front face, top face, right side face.
+  const fx = cx - 60;
+  const fy = 124;
+  const fw = 120;
+  const fh = 52;
+  const dx = 18;
+  const dy = 14;
   const say: ReactNode =
     before || s === 0 ? (
       <>
-        A <Toned tone="a">cylinder</Toned>.
+        A <Toned tone="a">rectangular prism</Toned>.
       </>
     ) : s === 1 ? (
       <>
@@ -270,22 +282,23 @@ export function TowerPlayer({ playing, keepEnd, onFinished, startAt }: PlayProps
       </>
     ) : (
       <>
-        A <Toned tone="a">cylinder</Toned> and a <Toned tone="b">cone</Toned> make a tower.
+        A <Toned tone="a">rectangular prism</Toned> and a <Toned tone="b">cone</Toned> make a tower.
       </>
     );
+  const st = { fill: palette.aSoft, stroke: ink, strokeWidth: 2.5, strokeLinejoin: "round" as const };
+  const tcx = cx + dx / 2;
+  const tcy = fy - dy / 2;
   return (
     <div data-tts-skip>
       <style>{MOTION_CSS}</style>
-      <svg viewBox="0 0 300 200" role="img" aria-label="a cone on top of a cylinder" style={svgStyle(320)}>
-        {/* cylinder */}
-        <rect x={cx - 40} y={110} width={80} height={70} style={{ fill: palette.aSoft, stroke: "none" }} />
-        <line x1={cx - 40} y1={110} x2={cx - 40} y2={180} style={{ stroke: ink, strokeWidth: 2.5 }} />
-        <line x1={cx + 40} y1={110} x2={cx + 40} y2={180} style={{ stroke: ink, strokeWidth: 2.5 }} />
-        <path d={`M ${cx - 40} 180 A 40 10 0 0 0 ${cx + 40} 180`} style={{ fill: palette.aSoft, stroke: ink, strokeWidth: 2.5 }} />
-        <ellipse cx={cx} cy={110} rx={40} ry={10} style={{ fill: palette.aSoft, stroke: ink, strokeWidth: 2.5 }} />
-        {/* cone, comes down onto the cylinder */}
-        <g className="mk4-mv" style={{ transform: `translate(0px, ${down ? 0 : -96}px)`, opacity: down ? 1 : 0.9 }}>
-          <path d={`M ${cx - 38} 108 L ${cx} 36 L ${cx + 38} 108 A 38 9 0 0 1 ${cx - 38} 108 Z`} style={{ fill: palette.bSoft, stroke: ink, strokeWidth: 2.5 }} />
+      <svg viewBox="0 0 300 200" role="img" aria-label="a cone on top of a rectangular prism" style={svgStyle(320)}>
+        {/* rectangular prism */}
+        <polygon points={`${fx},${fy} ${fx + dx},${fy - dy} ${fx + fw + dx},${fy - dy} ${fx + fw},${fy}`} style={st} />
+        <polygon points={`${fx + fw},${fy} ${fx + fw + dx},${fy - dy} ${fx + fw + dx},${fy + fh - dy} ${fx + fw},${fy + fh}`} style={{ ...st, fill: palette.aSoft, opacity: 0.85 }} />
+        <rect x={fx} y={fy} width={fw} height={fh} style={st} />
+        {/* cone, comes down onto the prism's top */}
+        <g className="mk4-mv" style={{ transform: `translate(0px, ${down ? 0 : -125}px)`, opacity: down ? 1 : 0.9 }}>
+          <path d={`M ${tcx - 34} ${tcy} L ${tcx} ${tcy - 74} L ${tcx + 34} ${tcy} A 34 6 0 0 1 ${tcx - 34} ${tcy} Z`} style={{ fill: palette.bSoft, stroke: ink, strokeWidth: 2.5 }} />
         </g>
       </svg>
       <StepSay style={{ marginTop: 6 }}>{say}</StepSay>
@@ -589,8 +602,9 @@ export function HalfCirclesPlayer({ playing, keepEnd, onFinished, startAt }: Pla
   // 0 "A half circle."  1 "Another half circle."  2 slide together.  3 "2 half circles make a circle."
   // 4 "Now 4 parts."  5 slide together.  6–9 count "1." … "4." (round 3, C3-59)
   // 10 "4 of these parts make a circle too." (E3-52)
-  const count = 11;
-  const i = useSteps({ count, waitOf: (k) => (k === 3 || k === 10 ? beat(2.8) : k >= 6 && k <= 9 ? beat(1) : beat(1.8)), playing, onFinished, keepEnd, reduceJump: true, startAt });
+  // 11 the top 2 parts are ringed: "2 of these parts make a half circle." (round 1 review C1-09: Practice asks it)
+  const count = 12;
+  const i = useSteps({ count, waitOf: (k) => (k === 3 || k >= 10 ? beat(2.8) : k >= 6 && k <= 9 ? beat(1) : beat(1.8)), playing, onFinished, keepEnd, reduceJump: true, startAt });
   const before = i < 0;
   const s = before ? 0 : i;
   const halves = s <= 3;
@@ -614,8 +628,10 @@ export function HalfCirclesPlayer({ playing, keepEnd, onFinished, startAt }: Pla
       "They slide together."
     ) : s <= 9 ? (
       `${s - 5}.`
-    ) : (
+    ) : s === 10 ? (
       "4 of these parts make a circle too."
+    ) : (
+      "2 of these parts make a half circle."
     );
   return (
     <div data-tts-skip>
@@ -632,16 +648,25 @@ export function HalfCirclesPlayer({ playing, keepEnd, onFinished, startAt }: Pla
             {s === 3 && <circle cx={HC.cx} cy={HC.cy} r={HC.r + 6} className="mk4-fade" style={{ fill: "none", stroke: palette.c, strokeWidth: 4 }} />}
           </>
         ) : (
-          QUARTERS.map((q, k) => (
+          <>
+          {QUARTERS.map((q, k) => (
             <g key={k} className="mk4-mv" style={{ transform: `translate(${joined ? 0 : q.off[0]}px, ${joined ? 0 : q.off[1]}px)` }}>
               <path d={q.d} style={{ fill: k % 2 ? palette.bSoft : palette.aSoft, stroke: ink, strokeWidth: 2.5 }} />
-              {s >= 6 + k && (
+              {s >= 6 + k && s <= 10 && (
                 <text x={q.at[0]} y={q.at[1]} textAnchor="middle" fontSize={16} fontWeight={800} style={{ fill: ink }}>
                   {k + 1}
                 </text>
               )}
             </g>
-          ))
+          ))}
+          {s === 11 && (
+            <path
+              d={`M ${HC.cx - HC.r - 5} ${HC.cy} A ${HC.r + 5} ${HC.r + 5} 0 0 1 ${HC.cx + HC.r + 5} ${HC.cy} Z`}
+              className="mk4-fade"
+              style={{ fill: "none", stroke: palette.c, strokeWidth: 4, strokeLinejoin: "round" }}
+            />
+          )}
+          </>
         )}
       </svg>
       <StepSay style={{ marginTop: 6 }}>{say}</StepSay>

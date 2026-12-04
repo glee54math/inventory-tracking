@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { palette } from "../../../shared/lib/palette";
+import { useCountAlong } from "../../../shared/anim/shapeCountAlong";
 
 // ============================================================================
 // Basic 2D shape tiles — the first consumer of a "draw a basic 2D piece"
@@ -103,21 +104,69 @@ export interface ShapeTileProps {
   color?: string;
   opacity?: number;
   label?: string;
+  /**
+   * Help (round 1 review C1-03): count the straight sides along, one per
+   * second: each side lights orange and gets its number. A circle's round
+   * edge is traced orange instead (no number).
+   */
+  countSides?: boolean;
+  /** Help, Show me only: a big "0" in a circle (it has no straight sides). */
+  zeroMark?: boolean;
 }
 
 /** One basic shape, drawn as a <g> so it can be composed with siblings inside
  *  a shared <svg> (see ShapeCanvas and the composite helpers in ComposingShapes.tsx). */
-export function ShapeTile({ kind, cx = 0, cy = 0, size = 40, rotation = 0, color, opacity = 1, label }: ShapeTileProps) {
+export function ShapeTile({ kind, cx = 0, cy = 0, size = 40, rotation = 0, color, opacity = 1, label, countSides = false, zeroMark = false }: ShapeTileProps) {
   const fill = color ?? palette.a;
   const o = outline(kind, size);
+  // Corners in the drawing's own coordinates (turned and moved), so the side numbers stay upright.
+  const rad = (rotation * Math.PI) / 180;
+  const corners: [number, number][] = (o.points ?? "")
+    .split(" ")
+    .filter(Boolean)
+    .map((q) => {
+      const [x, y] = q.split(",").map(Number);
+      return [cx + x * Math.cos(rad) - y * Math.sin(rad), cy + x * Math.sin(rad) + y * Math.cos(rad)];
+    });
+  const n = corners.length;
+  const lit = useCountAlong(countSides && n > 0, n);
+  const traced = useCountAlong(countSides && n === 0, 1);
   return (
-    <g transform={`translate(${cx}, ${cy}) rotate(${rotation})`} opacity={opacity}>
-      {o.points ? (
-        <polygon points={o.points} style={{ fill, stroke: palette.ink, strokeWidth: 2.5 }} aria-label={label} />
-      ) : (
-        <path d={o.path} style={{ fill, stroke: palette.ink, strokeWidth: 2.5 }} aria-label={label} />
+    <>
+      <g transform={`translate(${cx}, ${cy}) rotate(${rotation})`} opacity={opacity}>
+        {o.points ? (
+          <polygon points={o.points} style={{ fill, stroke: palette.ink, strokeWidth: 2.5 }} aria-label={label} />
+        ) : (
+          <path d={o.path} style={{ fill, stroke: palette.ink, strokeWidth: 2.5 }} aria-label={label} />
+        )}
+        {countSides && n === 0 && traced > 0 && <path d={o.path} style={{ fill: "none", stroke: palette.b, strokeWidth: 5, strokeDasharray: "7 5" }} />}
+      </g>
+      {countSides &&
+        corners.map((a, k) => {
+          if (k >= lit) return null;
+          const b = corners[(k + 1) % n];
+          const [mx, my] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+          // The number sits just inside the side, so a tight box never cuts it off.
+          const dx = cx - mx;
+          const dy = cy - my;
+          const len = Math.hypot(dx, dy) || 1;
+          // A small shape has no room inside: its numbers sit just outside the side instead, so they do not pile up.
+          const pull = len < 20 ? -12 : Math.min(13, len * 0.6);
+          return (
+            <g key={k}>
+              <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} style={{ stroke: palette.b, strokeWidth: 6, strokeLinecap: "round" }} />
+              <text x={mx + (dx / len) * pull} y={my + (dy / len) * pull + 5} textAnchor="middle" fontSize={15} fontWeight={800} style={{ fill: palette.b }}>
+                {k + 1}
+              </text>
+            </g>
+          );
+        })}
+      {zeroMark && n === 0 && (
+        <text x={cx} y={cy + 10} textAnchor="middle" fontSize={30} fontWeight={800} style={{ fill: palette.b }}>
+          0
+        </text>
       )}
-    </g>
+    </>
   );
 }
 

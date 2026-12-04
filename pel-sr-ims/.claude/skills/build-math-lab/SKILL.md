@@ -214,6 +214,26 @@ the agreed change — sorted Blocker → Polish.
    recommendation; add only the ones they approve, to
    `.claude/agents/math-lab-builder.md` or the matching file in
    `.claude/reference/english-for-math/`.
+   **Show each proposal as a picture** (Mr. Lee, 2026-12-04, from MG5
+   Extending; every lab and grade): with the list, make an HTML page
+   `{review folder}/rules-mockup/index.html`. Model it on
+   `_planning/reviews/MG5_ExtendingAdditionAndSubtractionLab/rules-mockup/`.
+   Each rule gets a card with:
+   - the rule, its grade range and the findings it came from;
+   - where it happened (app click path, file:line) and how often;
+   - a "what students saw" screen next to a "what they see now" screen, in
+     the lab's look, using the exact words and numbers from the reports;
+   - any real review screenshot of that spot;
+   - one "why a rule" line;
+   - Add / Skip / Change buttons that build the answer to paste back.
+   Check it with a headless Edge screenshot before you share it.
+   **Saving answers (every mockup; Mr. Lee, 2026-12-04):** load
+   `<script src="/_kit/answers.js"></script>` and call
+   `MockupAnswers.init({ mockup, collect, apply, summary })`. Run
+   `node scripts/mockup-kit/server.mjs` from `pel-sr-ims` in the background
+   and give the link `http://localhost:5178/<review folder>/<mockup folder>/`.
+   Every choice and note saves itself to `answers.json` next to the page.
+   Read that file instead of asking Mr. Lee to paste his answers.
 2. **Summary.** Write `{review folder}/summary.md` and give the user a short
    version: rounds run, what was found and fixed per round, what was
    skipped and why, anything still open, and the review folder path.

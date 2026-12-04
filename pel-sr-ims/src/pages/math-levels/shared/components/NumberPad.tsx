@@ -12,7 +12,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type Poi
  *
  * Boxes using either set inputMode="none" (see numberPadProps() in engine/audience.tsx).
  */
-const MAX_DIGITS = 3;
+/** 4 since 2026-12-03 (MG5: 1000, and the "1100" skip-count mistake). Each box may still limit itself. */
+const MAX_DIGITS = 4;
 
 /** Set a React-controlled input's value so React's onChange still fires. */
 function setNativeValue(el: HTMLInputElement, value: string) {

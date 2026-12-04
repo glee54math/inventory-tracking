@@ -1,55 +1,60 @@
-/* Scoped under .eas-lab (the wrapper div in
-   MG5_ExtendingAdditionAndSubtractionLab.tsx) instead of :root/html/body,
-   since this file is imported into one page of a much larger app, not a
-   standalone site — same reasoning as every other lab's own _styles.css.
-   This lab reuses the SAME shared engine chrome those do
-   (shared/styles/lab-base.css), so this file only holds: this lab's own
-   color palette (light + dark), and the handful of rules genuinely unique
-   to this lab's content (the gated Check-for-Understanding box, and
-   select.answer — lab-base.css's .answer styling only targets
-   `input.answer`, and this lab's CFU dropdowns are <select>s).
-   Import BOTH stylesheets, and add "lab-base" alongside "eas-lab" on the
-   wrapper div. */
-
+/* Scoped under .eas-lab (the wrapper div in MG5_ExtendingAdditionAndSubtractionLab.tsx).
+   Rebuilt 2026-12-03 from MG5 Place Value to 1000's stylesheet (same palette, so the
+   two labs' blocks look the same): hundreds green (tone "h", --qh), tens blue (--qa),
+   ones orange (--qb), violet (--qc) for pieces that move, are new or are broken apart.
+   Shared button/tone rules live in shared/styles/lab-base.css; this file only holds the
+   lab's colors (light + dark) and its own chrome. */
 .eas-lab {
-  --bg: #eef6fb;
+  --bg: #f2f6fb;
   --card: #ffffff;
-  --ink: #1b2a33;
-  --muted: #5d7480;
-  --line: #c7dde8;
-  --grid: #dcedf5;
-  --qa: #1f8f7a;
-  --qa-soft: #d7f0e9;
-  --qa-text: #146a59;
-  --qb: #d8832a;
-  --qb-soft: #fbe6cc;
-  --qb-text: #a35f16;
-  --qc: #7b53d6;
-  --qc-soft: #e6ddfa;
-  --qc-text: #5a39ab;
-  --good: #249966;
-  --good-soft: #ddf3e6;
-  --bad: #d4495b;
-  --bad-soft: #fbe3e7;
+  --ink: #1b2540;
+  --muted: #5d6782;
+  --line: #c9d0e2;
+  --grid: #e6edf6;
+  --qa: #2a6fbb;
+  --qa-soft: #d9e9fb;
+  --qa-text: #1f548a;
+  --qb: #c2410c;
+  --qb-soft: #fbe3d4;
+  --qb-text: #9a3408;
+  --qc: #7b4fd8;
+  --qc-soft: #e9e0fa;
+  --qc-text: #6334b8;
+  /* Hundreds are green (Mr. Lee 2026-12-03, MG5 Place Value look): tone "h", lab-local. */
+  --qh: #16a34a;
+  --qh-soft: #dcfce7;
+  --qh-text: #15803d;
+  --good: #1f8f5f;
+  --good-soft: #d7f2e4;
+  --bad: #c93848;
+  --bad-soft: #fbe1e4;
+  --item-red: #c4432e;
+  --item-red-soft: #f6ddd6;
+  --item-red-text: #9a3420;
+  --item-green: #4c8c2b;
+  --item-green-soft: #e1edd4;
+  --item-green-text: #386b1f;
+  --item-yellow: #d4a72c;
+  --item-yellow-soft: #fbf1d1;
+  --item-yellow-text: #8c6b14;
   --on-q: #ffffff;
-  --radius-lg: 20px;
-  --radius-sm: 12px;
+  --radius-lg: 18px;
+  --radius-sm: 10px;
   --font: "Segoe UI", system-ui, -apple-system, sans-serif;
   box-sizing: border-box;
   font-family: var(--font);
-  font-size: 17px;
+  font-size: 16px;
   line-height: 1.55;
   color: var(--ink);
   background-color: var(--bg);
-  background-image: radial-gradient(circle, var(--grid) 1.5px, transparent 1.5px);
-  background-size: 24px 24px;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 28px 28px;
   -webkit-font-smoothing: antialiased;
 }
 /* .align-drill/.align-stack-wrap/.intro-gate-title aren't in lab-base.css —
-   they're the box chrome AlignDecimalsDrill (MG11) introduced for a
-   mandatory gated exercise, reused by every lab's Check-for-Understanding
-   gate since (RealWorldNegatives.tsx, ComparingOrdering.tsx, MG2's units,
-   and every unit in this lab). */
+   they're the box chrome AlignDecimalsDrill (MG11) introduced for a mandatory
+   gated exercise, reused here (and by every gated unit's CFU in this lab)
+   the same way MM1_NegativeNumbersLab reuses them for its own PreCheck. */
 .eas-lab .align-drill {
   padding: 16px 18px;
   border-radius: var(--radius-sm);
@@ -65,27 +70,9 @@
 .eas-lab .feedback.good {
   color: var(--good);
 }
-/* lab-base.css's .answer styling is scoped to `input.answer` only — this
-   lab's Check-for-Understanding dropdowns are <select>s, which that
-   selector doesn't match (same pattern as MG2_AdditionAndSubtractionWithin20Lab_styles.css,
-   MG9_IntroToFractionsLab_styles.css and MM1_NegativeNumbersLab_styles.css's
-   own select.answer rule). */
-.eas-lab select.answer {
-  padding: 9px 12px;
-  font-size: 16px;
-  font-weight: 600;
-  border: 2px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--card);
-  color: var(--ink);
-}
-.eas-lab select.answer:focus {
-  border-color: var(--qa);
-  outline: none;
-  box-shadow: 0 0 0 3px var(--qa-soft);
-}
-/* Module test nav/card — same rules as every other lab's own module test
-   chrome, since this feature's markup is shared verbatim. */
+/* Hundreds tone "h" (green): the rules live in shared lab-base.css since
+   2026-12-03; this lab only sets the --qh colors above (light and dark). */
+/* Module test nav/card — same rules as every other lab's own module test chrome. */
 .eas-lab .module-test-nav {
   display: flex;
   flex-direction: column;
@@ -127,47 +114,87 @@
 }
 @media (prefers-color-scheme: dark) {
   .eas-lab:not([data-theme="light"]) {
-    --bg: #101c22;
-    --card: #182830;
-    --ink: #e8f4f8;
-    --muted: #9fc0cc;
-    --line: #2c4652;
-    --grid: #1c303a;
-    --qa: #52d6b8;
-    --qa-soft: #1c3a33;
-    --qa-text: #9aefd9;
-    --qb: #f0a85c;
-    --qb-soft: #4a3214;
-    --qb-text: #f7c48e;
-    --qc: #b49bf0;
-    --qc-soft: #352a54;
-    --qc-text: #d6c6fa;
-    --good: #5fd49c;
-    --good-soft: #1b3f30;
-    --bad: #ff7b8a;
-    --bad-soft: #492230;
-    --on-q: #0f1620;
+    --bg: #121a26;
+    --card: #1b2636;
+    --ink: #e8eefa;
+    --muted: #9bacc4;
+    --line: #34435e;
+    --grid: #202c3e;
+    --qa: #7cb3ff;
+    --qa-soft: #243a58;
+    --qa-text: #a8d0ff;
+    --qb: #f2976a;
+    --qb-soft: #4a3018;
+    --qb-text: #f5b38f;
+    --qc: #b696f5;
+    --qc-soft: #382a5c;
+    --qc-text: #c7a8fa;
+    --qh: #4ade80;
+    --qh-soft: #14361f;
+    --qh-text: #86efac;
+    --good: #4cc98f;
+    --good-soft: #173d2e;
+    --bad: #ff6b7a;
+    --bad-soft: #45202a;
+    --item-red: #e8775e;
+    --item-red-soft: #4a2a22;
+    --item-red-text: #f2a68f;
+    --item-green: #7fc44b;
+    --item-green-soft: #243318;
+    --item-green-text: #a3db7a;
+    --item-yellow: #e8c455;
+    --item-yellow-soft: #4a3c14;
+    --item-yellow-text: #f2d98a;
+    --on-q: #0e1626;
   }
 }
 .eas-lab[data-theme="dark"] {
-  --bg: #101c22;
-  --card: #182830;
-  --ink: #e8f4f8;
-  --muted: #9fc0cc;
-  --line: #2c4652;
-  --grid: #1c303a;
-  --qa: #52d6b8;
-  --qa-soft: #1c3a33;
-  --qa-text: #9aefd9;
-  --qb: #f0a85c;
-  --qb-soft: #4a3214;
-  --qb-text: #f7c48e;
-  --qc: #b49bf0;
-  --qc-soft: #352a54;
-  --qc-text: #d6c6fa;
-  --good: #5fd49c;
-  --good-soft: #1b3f30;
-  --bad: #ff7b8a;
-  --bad-soft: #492230;
-  --on-q: #0f1620;
+  --bg: #121a26;
+  --card: #1b2636;
+  --ink: #e8eefa;
+  --muted: #9bacc4;
+  --line: #34435e;
+  --grid: #202c3e;
+  --qa: #7cb3ff;
+  --qa-soft: #243a58;
+  --qa-text: #a8d0ff;
+  --qb: #f2976a;
+  --qb-soft: #4a3018;
+  --qb-text: #f5b38f;
+  --qc: #b696f5;
+  --qc-soft: #382a5c;
+  --qc-text: #c7a8fa;
+  --qh: #4ade80;
+  --qh-soft: #14361f;
+  --qh-text: #86efac;
+  --good: #4cc98f;
+  --good-soft: #173d2e;
+  --bad: #ff6b7a;
+  --bad-soft: #45202a;
+  --item-red: #e8775e;
+  --item-red-soft: #4a2a22;
+  --item-red-text: #f2a68f;
+  --item-green: #7fc44b;
+  --item-green-soft: #243318;
+  --item-green-text: #a3db7a;
+  --item-yellow: #e8c455;
+  --item-yellow-soft: #4a3c14;
+  --item-yellow-text: #f2d98a;
+  --on-q: #0e1626;
+}
+/* Unit 1 (Fast Facts to 20) still uses <select> in its Check (not rebuilt yet; Mr. Lee
+   is deciding whether to keep the unit), so its select.answer rule stays. */
+.eas-lab select.answer {
+  padding: 9px 12px;
+  font-size: 16px;
+  font-weight: 600;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--ink);
+}
+.eas-lab select.answer:focus {
+  border-color: var(--qa);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--qa-soft);
 }

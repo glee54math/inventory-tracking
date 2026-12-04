@@ -1,4 +1,5 @@
 import { palette } from "../../../shared/lib/palette";
+import { useCountAlong } from "../../../shared/anim/shapeCountAlong";
 
 // ============================================================================
 // Partitioning a circle or square into equal (or deliberately UNequal) shares.
@@ -162,6 +163,8 @@ export interface ShapePartitionProps {
   highlight?: number;
   /** Help pictures: ring several parts (e.g. the 2 fourths that cover a half; anim review round 3, C2-46). */
   highlights?: number[];
+  /** Help (round 1 review C1-17): with `numbered`, the numbers appear one per second, as they are said. */
+  countAlong?: boolean;
 }
 
 /** Polygon area (shoelace) and center, for help labels. */
@@ -176,7 +179,7 @@ function polyInfo(points: string): { cx: number; cy: number; area: number } {
   return { cx: p.reduce((t, q) => t + q[0], 0) / p.length, cy: p.reduce((t, q) => t + q[1], 0) / p.length, area: Math.abs(a) / 2 };
 }
 
-export function ShapePartition({ shape, pattern, cutStyle = "plus", orientation, unequalFractions, width = 130, height = 130, label, numbered = false, ringBig = false, highlight, highlights }: ShapePartitionProps) {
+export function ShapePartition({ shape, pattern, cutStyle = "plus", orientation, unequalFractions, width = 130, height = 130, label, numbered = false, ringBig = false, highlight, highlights, countAlong = false }: ShapePartitionProps) {
   const meta = PARTITION_META[pattern];
   const pad = 8;
   let pieces: Piece[];
@@ -204,6 +207,8 @@ export function ShapePartition({ shape, pattern, cutStyle = "plus", orientation,
 
   const info = pieces.map((p) => (p.points ? polyInfo(p.points) : { cx: p.lx ?? 0, cy: p.ly ?? 0, area: p.area ?? 0 }));
   const biggest = info.reduce((best, q, k) => (q.area > info[best].area ? k : best), 0);
+  const counted = useCountAlong(numbered && countAlong, pieces.length);
+  const upTo = countAlong ? counted : pieces.length;
   const ringed = (i: number) => (ringBig && i === biggest) || highlight === i || !!highlights?.includes(i);
   return (
     <svg viewBox={`0 0 ${width} ${height}`} width={width} style={{ maxWidth: "100%" }} role="img" aria-label={label ?? `A ${shape} cut into parts`}>
@@ -212,11 +217,13 @@ export function ShapePartition({ shape, pattern, cutStyle = "plus", orientation,
         return p.points ? <polygon key={i} points={p.points} style={style} /> : <path key={i} d={p.path} style={style} />;
       })}
       {numbered &&
-        info.map((q, i) => (
-          <text key={`n${i}`} x={q.cx} y={q.cy + 6} textAnchor="middle" fontSize={17} fontWeight={800} style={{ fill: palette.ink }}>
-            {i + 1}
-          </text>
-        ))}
+        info.map((q, i) =>
+          i < upTo ? (
+            <text key={`n${i}`} x={q.cx} y={q.cy + 6} textAnchor="middle" fontSize={17} fontWeight={800} style={{ fill: palette.ink }}>
+              {i + 1}
+            </text>
+          ) : null
+        )}
     </svg>
   );
 }

@@ -1,4 +1,6 @@
 import { palette } from "../../../shared/lib/palette";
+import { useCountAlong } from "../../../shared/anim/shapeCountAlong";
+import type { ShapeKind } from "./ShapeTile";
 
 // ============================================================================
 // Unit 2's made shapes: basic pieces drawn together as one bigger shape.
@@ -262,6 +264,24 @@ function build(kind: CompositeKind, w: number, h: number): Built {
 /** How many outside sides the made shape has. */
 export const outsideSides = (kind: CompositeKind) => build(kind, 150, 120).outline.length;
 
+/** Convex hull (monotone chain), for ringing a group of pieces as one. */
+function hull(points: P[]): P[] {
+  const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (p.length < 3) return p;
+  const cross = (o: P, a: P, b: P) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower: P[] = [];
+  for (const q of p) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], q) <= 0) lower.pop();
+    lower.push(q);
+  }
+  const upper: P[] = [];
+  for (const q of [...p].reverse()) {
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], q) <= 0) upper.pop();
+    upper.push(q);
+  }
+  return [...lower.slice(0, -1), ...upper.slice(0, -1)];
+}
+
 const ptsAttr = (p: P[]) => p.map((q) => q.join(",")).join(" ");
 const centerOf = (p: P[]): P => [p.reduce((t, q) => t + q[0], 0) / p.length, p.reduce((t, q) => t + q[1], 0) / p.length];
 
@@ -274,6 +294,11 @@ export function CompositeShape({
   thick = false,
   outside = false,
   noInside = false,
+  countAlong = false,
+  dashInside = false,
+  ringPieces,
+  numberOnly,
+  ghost,
 }: {
   kind: CompositeKind;
   width?: number;
@@ -287,28 +312,61 @@ export function CompositeShape({
   outside?: boolean;
   /** Draw only the outline (no inside lines): "Can these 2 shapes make it?". */
   noInside?: boolean;
+  /** Help (round 1 review C1-17): the numbers (`numbered`, `outside`, `numberOnly`) appear one per second, as they are said. */
+  countAlong?: boolean;
+  /** Help (round 1 review C1-18), with `noInside`: the inside lines dashed and the parts lightly numbered. */
+  dashInside?: boolean;
+  /** Help (round 1 review C1-09): ring these pieces as one group (e.g. the top half of the circle). */
+  ringPieces?: number[];
+  /** Help (C1-09): number only these pieces, 1, 2, … in this order. */
+  numberOnly?: number[];
+  /** Help (round 1 review C1-07): another made shape's outline, dashed violet, laid over this one. */
+  ghost?: CompositeKind;
 }) {
   const { pieces, outline } = build(kind, width, height);
   const [ox, oy] = centerOf(outline);
+  const numberList = numberOnly ?? (numbered ? pieces.map((_, i) => i) : []);
+  const countN = outside ? outline.length : numberList.length;
+  const counted = useCountAlong(countAlong && countN > 0, countN);
+  const upTo = countAlong ? counted : countN;
+  // The group ring: one outline around the ringed pieces together (their convex hull: the top half of the circle).
+  const ringPts = ringPieces ? hull(ringPieces.flatMap((i) => pieces[i]?.pts ?? [])) : undefined;
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} width={width} style={{ maxWidth: "100%" }} role="img" aria-label={label}>
+    // A 14px margin so outside-side numbers (drawn 13px beyond each side) are never cut off (round 1 fix: the house's bottom "4").
+    <svg viewBox={`-14 -14 ${width + 28} ${height + 28}`} width={width + 28} style={{ maxWidth: "100%" }} role="img" aria-label={label}>
       {noInside ? (
-        <polygon points={ptsAttr(outline)} style={{ fill: palette.aSoft, stroke: palette.ink, strokeWidth: 2.5 }} />
+        <>
+          <polygon points={ptsAttr(outline)} style={{ fill: palette.aSoft, stroke: palette.ink, strokeWidth: 2.5 }} />
+          {dashInside &&
+            pieces.map((p, i) => <polygon key={`d${i}`} points={ptsAttr(p.pts)} style={{ fill: "none", stroke: palette.ink, strokeWidth: 2, strokeDasharray: "6 5", opacity: 0.8 }} />)}
+          {dashInside &&
+            pieces.map((p, i) => {
+              const [x, y] = centerOf(p.pts);
+              return (
+                <text key={`dn${i}`} x={x} y={y + 6} textAnchor="middle" fontSize={16} fontWeight={700} style={{ fill: palette.ink, opacity: 0.55 }}>
+                  {i + 1}
+                </text>
+              );
+            })}
+        </>
       ) : (
         pieces.map((p, i) => <polygon key={i} points={ptsAttr(p.pts)} style={{ fill: p.fill, stroke: palette.ink, strokeWidth: numbered || thick ? 4 : 2.5 }} />)
       )}
-      {numbered &&
-        !noInside &&
-        pieces.map((p, i) => {
-          const [x, y] = centerOf(p.pts);
+      {ringPts && ringPts.length > 0 && <polygon points={ptsAttr(ringPts)} style={{ fill: "none", stroke: palette.c, strokeWidth: 5, strokeLinejoin: "round" }} />}
+      {!noInside &&
+        !outside &&
+        numberList.map((pi, k) => {
+          if (k >= upTo || !pieces[pi]) return null;
+          const [x, y] = centerOf(pieces[pi].pts);
           return (
-            <text key={`n${i}`} x={x} y={y + 6} textAnchor="middle" fontSize={17} fontWeight={800} style={{ fill: palette.ink }}>
-              {i + 1}
+            <text key={`n${pi}`} x={x} y={y + 6} textAnchor="middle" fontSize={17} fontWeight={800} style={{ fill: palette.ink }}>
+              {k + 1}
             </text>
           );
         })}
       {outside &&
         outline.map((a, k) => {
+          if (k >= upTo) return null;
           const b = outline[(k + 1) % outline.length];
           const [mx, my] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
           const dx = mx - ox;
@@ -323,6 +381,7 @@ export function CompositeShape({
             </g>
           );
         })}
+      {ghost && <polygon points={ptsAttr(build(ghost, width, height).outline)} style={{ fill: "none", stroke: palette.c, strokeWidth: 4, strokeDasharray: "8 5" }} />}
     </svg>
   );
 }
@@ -354,3 +413,44 @@ export function LoosePiece({ kind, size = 60 }: { kind: PieceKind | "circle" | "
     </svg>
   );
 }
+
+// ---------------------------------------------------------------------------
+// The build table (moved here in round 3 so the Unit 2 Test can use it without
+// importing the Practice unit; round 2 review C2-01, round 3 C3-01). EVERY pair
+// that really fills the outline counts, a square counting as a rectangle.
+// ---------------------------------------------------------------------------
+
+/** Two tray shapes, in either order. */
+export type BuildPair = [ShapeKind, ShapeKind];
+type Pair = BuildPair;
+const samePair = (a: [string, string], b: [string, string]): boolean => (a[0] === b[0] && a[1] === b[1]) || (a[0] === b[1] && a[1] === b[0]);
+const TT: Pair = ["triangle", "triangle"];
+const RR: Pair = ["rectangle", "rectangle"];
+const SS: Pair = ["square", "square"];
+const SR: Pair = ["square", "rectangle"];
+const BUILD_FITS: Partial<Record<CompositeKind, Pair[]>> = {
+  "rect-from-squares": [SS, TT, RR, SR],
+  "rect-from-triangles": [SS, TT, RR, SR],
+  "rect-from-square-rectangle": [SR, TT, RR],
+  "rect-from-rectangles": [RR, TT, SR],
+  "square-from-triangles": [TT, RR],
+  "square-from-rectangles": [TT, RR],
+  "house-square-triangle": [["square", "triangle"], ["rectangle", "triangle"]],
+  "tallhouse-rectangle-triangle": [["rectangle", "triangle"]],
+};
+/** Made shapes with the same outline, so the picture can show the student's own parts. */
+const SAME_OUTLINE: CompositeKind[][] = [
+  ["rect-from-squares", "rect-from-triangles"],
+  ["square-from-triangles", "square-from-rectangles"],
+];
+/**
+ * The picture to draw after a build: the target's outline with the student's
+ * parts when that drawing exists, else the target itself. Undefined when the
+ * 2 shapes do not fit.
+ */
+export const buildMatch = (target: CompositeKind, a: ShapeKind, b: ShapeKind): CompositeKind | undefined => {
+  const fits = BUILD_FITS[target] ?? (COMPOSITE_PAIR[target] ? [COMPOSITE_PAIR[target] as Pair] : []);
+  if (!fits.some((p) => samePair([a, b], p))) return undefined;
+  const group = SAME_OUTLINE.find((g) => g.includes(target)) ?? [target];
+  return group.find((k) => COMPOSITE_PAIR[k] && samePair([a, b], COMPOSITE_PAIR[k]!)) ?? target;
+};

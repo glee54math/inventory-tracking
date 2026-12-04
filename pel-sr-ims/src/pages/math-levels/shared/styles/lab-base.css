@@ -70,6 +70,14 @@
   font-weight: 700;
 }
 
+/* Hundreds tone "h" (green; MG5 Place Value to 1000, moved to shared 2026-12-03;
+   grades 2+ labs with hundreds). A lab that uses it may set --qh / --qh-soft /
+   --qh-text (and dark values); the fallbacks are the light colors. */
+.lab-base .qh-text {
+  color: var(--qh-text, #15803d);
+  font-weight: 700;
+}
+
 .lab-base .muted {
   color: var(--muted);
 }
@@ -849,6 +857,21 @@
   border-color: var(--qc);
   background: var(--qc-soft);
   box-shadow: 0 0 0 3px var(--qc-soft);
+}
+
+.lab-base input.answer.qh,
+.lab-base input.answer.qh:focus {
+  border-color: var(--qh, #16a34a);
+  background: var(--qh-soft, #dcfce7);
+  box-shadow: 0 0 0 3px var(--qh-soft, #dcfce7);
+}
+
+.lab-base .tone-h .stepper-ctl {
+  border-color: var(--qh, #16a34a);
+}
+
+.lab-base .tone-h .stepper-ctl output {
+  color: var(--qh-text, #15803d);
 }
 
 .lab-base .ratio-box {

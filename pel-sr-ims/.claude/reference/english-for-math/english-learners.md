@@ -27,6 +27,9 @@ math.
   triangle/triángulo, perimeter/perímetro, area/área,
   equivalent/equivalente, symmetry/simetría.* Prefer the cognate when there's
   a choice ("equal" over "the same as" once both are taught).
+- **Name the example a pointer is about.** A Look here line about a
+  different example than the question names it: "In 342, the 3 is …" (from
+  MG5 Place Value, 2026-12-03; all grades).
 - **The voice.** Spoken English is usually ahead of reading English for
   English learners too.
 

@@ -65,12 +65,22 @@ export function Clock({ time, size = SIZE, tone = "a", onChange, colored }: Cloc
     return deg;
   };
 
-  const onPointerDown = draggable ? (e: React.PointerEvent) => e.currentTarget.setPointerCapture(e.pointerId) : undefined;
+  // Round 1 C1-16 (2026-12-03): a touch or drag ANYWHERE on the face moves the
+  // short hand (a K finger covered the old 28 px handle near the long hand).
+  const moveTo = (clientX: number, clientY: number) => {
+    const next = angleToClockTime(angleFromPointer(clientX, clientY));
+    if (next.hour !== time.hour || next.half !== time.half) onChange!(next);
+  };
+  const onPointerDown = draggable
+    ? (e: React.PointerEvent) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        moveTo(e.clientX, e.clientY);
+      }
+    : undefined;
   const onPointerMove = draggable
     ? (e: React.PointerEvent) => {
         if (e.buttons !== 1) return;
-        const next = angleToClockTime(angleFromPointer(e.clientX, e.clientY));
-        if (next.hour !== time.hour || next.half !== time.half) onChange!(next);
+        moveTo(e.clientX, e.clientY);
       }
     : undefined;
 
@@ -89,7 +99,9 @@ export function Clock({ time, size = SIZE, tone = "a", onChange, colored }: Cloc
       height={size}
       role="img"
       aria-label={`A clock showing ${clockLabel(time)}${draggable ? ". Drag the short hand to change the time." : ""}`}
-      style={{ display: "block", fontFamily: diagramFont, touchAction: draggable ? "none" : undefined }}
+      style={{ display: "block", fontFamily: diagramFont, touchAction: draggable ? "none" : undefined, cursor: draggable ? "grab" : undefined }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
     >
       <circle cx={CX} cy={CY} r={R} fill={palette.paper} stroke={palette.line} strokeWidth={3} />
       {Array.from({ length: 12 }, (_, i) => {
@@ -108,15 +120,8 @@ export function Clock({ time, size = SIZE, tone = "a", onChange, colored }: Cloc
       <line x1={CX} y1={CY} x2={minuteEnd.x} y2={minuteEnd.y} stroke={minuteFill} strokeWidth={colored ? 3 : 2.5} strokeLinecap="round" />
       <line x1={CX} y1={CY} x2={hourEnd.x} y2={hourEnd.y} stroke={fill} strokeWidth={4.5} strokeLinecap="round" />
       {draggable && (
-        <circle
-          cx={hourEnd.x}
-          cy={hourEnd.y}
-          r={14}
-          fill="transparent"
-          style={{ cursor: "grab", touchAction: "none" }}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-        />
+        // A soft grab circle at the short hand's tip (the whole face takes the drag).
+        <circle cx={hourEnd.x} cy={hourEnd.y} r={11} fill={fill} opacity={0.18} />
       )}
       <circle cx={CX} cy={CY} r={5} fill={palette.ink} />
       {draggable && <title>Drag the short hand to set the time.</title>}

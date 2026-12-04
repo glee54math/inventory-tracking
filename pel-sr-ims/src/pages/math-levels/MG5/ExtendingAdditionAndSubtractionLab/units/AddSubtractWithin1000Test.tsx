@@ -1,191 +1,139 @@
-import { PlaceValueColumns } from "../diagrams";
-import { buildAddColumns, buildSubColumns, borrowsThroughZero, regroupCount, type ColumnBreakdown } from "../logic";
-import { randInt } from "../../../shared/lib/math";
+import { pick } from "../../../shared/lib/math";
 import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
+import { StillFrame, addFrames, takeFrames } from "../diagrams/Moves";
+import { clearNumber, closeTo, drawAdd3, drawJudge, drawSub2, drawSub3, hundredsW, onesW, placeSums, takePlan, tensW } from "../logic";
 
 // ---------- end-of-unit test: Adding and Subtracting Within 1000 ----------
-// 10 questions from 10 generators. Self-contained (no import from
-// AddSubtractWithin1000.tsx, and that file never imports back from here).
+// Rebuilt 2026-12-03. 10 questions over all 7 Practice buckets (add3, add3Both,
+// sub2, sub3, sub3BreakHundred, sub3ZeroTens, estimate). Self-contained (no
+// import from AddSubtractWithin1000.tsx). No color words; grey blocks (`plain`).
 
-export const addNoRegroupNumberQuestion = (): TestQuestion[] => {
-  let a = 0;
-  let b = 0;
-  let breakdown: ColumnBreakdown;
-  do {
-    a = randInt(100, 800);
-    b = randInt(100, 199);
-    breakdown = buildAddColumns([a, b], 3);
-  } while (regroupCount(breakdown) !== 0 || breakdown.total >= 1000);
+const addBlocks = (nums: number[]) => <StillFrame frames={addFrames(nums, { plain: true }).frames} k={0} work={false} plain />;
+const takeBlocks = (a: number, b: number) => <StillFrame frames={takeFrames(a, b, { plain: true }).frames} k={0} work={false} plain />;
+
+const addQ = (nums: number[], difficulty: TestQuestion["difficulty"], picture: boolean): TestQuestion[] => {
+  const s = placeSums(nums);
   return [
     {
-      visual: <PlaceValueColumns breakdown={breakdown} revealCols={breakdown.numCols} />,
-      difficulty: "easy",
-      step: { kind: "number", prompt: `What is ${a} + ${b}?`, hint: "No regrouping needed.", explain: `${a} + ${b} = ${breakdown.total}.`, answer: breakdown.total },
+      visual: picture ? addBlocks(nums) : null,
+      difficulty,
+      step: {
+        kind: "number",
+        prompt: `${nums.join(" + ")} = ?`,
+        hint: "Add the hundreds, the tens and the ones.",
+        explain: `${s.hSum} + ${s.tSum} + ${s.oSum} = ${s.total}.`,
+        answer: s.total,
+      },
     },
   ];
 };
 
-export const addSingleRegroupNumberQuestion = (): TestQuestion[] => {
-  let a = 0;
-  let b = 0;
-  let breakdown: ColumnBreakdown;
-  do {
-    a = randInt(100, 800);
-    b = randInt(100, 199);
-    breakdown = buildAddColumns([a, b], 3);
-  } while (regroupCount(breakdown) !== 1 || breakdown.total >= 1000);
-  return [
-    {
-      visual: <PlaceValueColumns breakdown={breakdown} revealCols={breakdown.numCols} />,
-      difficulty: "medium",
-      step: { kind: "number", prompt: `What is ${a} + ${b}?`, hint: "One column regroups into the next.", explain: `${a} + ${b} = ${breakdown.total}.`, answer: breakdown.total },
-    },
-  ];
+const takeQ = (a: number, b: number, difficulty: TestQuestion["difficulty"], picture: boolean): TestQuestion[] => [
+  {
+    visual: picture ? takeBlocks(a, b) : null,
+    difficulty,
+    // Round 1 (E1-22): you take away in a place, not the place.
+    // Round 2 (E2-04): true for the no-tens question too (403 − 158; Module Test Q18).
+    step: { kind: "number", prompt: `${a} − ${b} = ?`, hint: "Ones first. Not enough? Break a ten. No tens? Break a hundred.", explain: `${a} − ${b} = ${a - b}.`, answer: a - b },
+  },
+];
+
+/** add3, easy: no new ten or hundred (blocks). */
+export const addNoneQuestion = () => addQ(drawAdd3("none"), "easy", true);
+/** add3, medium: a new ten or a new hundred (no picture). */
+export const addOneQuestion = () => addQ(drawAdd3("one"), "medium", false);
+/** add3Both, hard: a new ten and a new hundred (no picture). */
+export const addBothQuestion = () => addQ(drawAdd3("both"), "hard", false);
+/** sub2, easy/medium: 2-digit take away, break a ten (blocks). */
+export const sub2Question = () => {
+  const [a, b] = drawSub2(true);
+  return takeQ(a, b, "medium", true);
+};
+/** sub3, medium: break a ten or no break (no picture). */
+export const sub3Question = () => {
+  const [a, b] = drawSub3(pick(["breakTen", "noBreak"] as const));
+  return takeQ(a, b, "medium", false);
+};
+/** sub3BreakHundred, hard (blocks). */
+export const sub3BreakHundredQuestion = () => {
+  const [a, b] = drawSub3("breakHundred");
+  return takeQ(a, b, "hard", true);
+};
+/** sub3ZeroTens, hard (403 − 158; no picture). */
+export const sub3ZeroTensQuestion = () => {
+  const [a, b] = drawSub3("zeroTens");
+  return takeQ(a, b, "hard", false);
 };
 
-export const addDoubleRegroupNumberQuestion = (): TestQuestion[] => {
-  let a = 0;
-  let b = 0;
-  let breakdown: ColumnBreakdown;
-  do {
-    a = randInt(100, 700);
-    b = randInt(100, 299);
-    breakdown = buildAddColumns([a, b], 3);
-  } while (regroupCount(breakdown) !== 2 || breakdown.total >= 1000);
-  return [
-    {
-      visual: <PlaceValueColumns breakdown={breakdown} revealCols={breakdown.numCols} />,
-      difficulty: "hard",
-      step: { kind: "number", prompt: `What is ${a} + ${b}?`, hint: "Both the ones and tens columns regroup here.", explain: `${a} + ${b} = ${breakdown.total}.`, answer: breakdown.total },
-    },
-  ];
-};
-
-export const subNoRegroupNumberQuestion = (): TestQuestion[] => {
-  let a = 0;
-  let b = 0;
-  let breakdown: ColumnBreakdown;
-  do {
-    a = randInt(200, 899);
-    b = randInt(100, a - 1);
-    breakdown = buildSubColumns(a, b, 3);
-  } while (breakdown.carry[0] !== 0 || breakdown.carry[1] !== 0);
-  return [
-    {
-      visual: <PlaceValueColumns breakdown={breakdown} revealCols={breakdown.numCols} />,
-      difficulty: "easy",
-      step: { kind: "number", prompt: `What is ${a} − ${b}?`, hint: "No borrowing needed.", explain: `${a} − ${b} = ${breakdown.total}.`, answer: breakdown.total },
-    },
-  ];
-};
-
-export const subSingleBorrowNumberQuestion = (): TestQuestion[] => {
-  let a = 0;
-  let b = 0;
-  let breakdown: ColumnBreakdown;
-  do {
-    a = randInt(200, 899);
-    b = randInt(100, a - 1);
-    breakdown = buildSubColumns(a, b, 3);
-  } while (breakdown.carry[0] + breakdown.carry[1] !== 1);
-  return [
-    {
-      visual: <PlaceValueColumns breakdown={breakdown} revealCols={breakdown.numCols} />,
-      difficulty: "medium",
-      step: { kind: "number", prompt: `What is ${a} − ${b}?`, hint: "One place borrows from the next.", explain: `${a} − ${b} = ${breakdown.total}.`, answer: breakdown.total },
-    },
-  ];
-};
-
-export const subBorrowThroughZeroNumberQuestion = (): TestQuestion[] => {
-  let a = 0;
-  let b = 0;
-  let breakdown: ColumnBreakdown;
-  do {
-    const hundreds = randInt(2, 9);
-    const ones = randInt(0, 9);
-    a = hundreds * 100 + ones;
-    b = randInt(100, a - 1);
-    breakdown = buildSubColumns(a, b, 3);
-  } while (!borrowsThroughZero(breakdown));
-  return [
-    {
-      visual: <PlaceValueColumns breakdown={breakdown} revealCols={breakdown.numCols} />,
-      difficulty: "hard",
-      step: { kind: "number", prompt: `What is ${a} − ${b}?`, hint: "The tens place is 0 — borrow from the hundreds place first.", explain: `${a} − ${b} = ${breakdown.total}.`, answer: breakdown.total },
-    },
-  ];
-};
-
-/** Misconception distractor: believing a 0 in the tens place means you
- *  simply can't subtract there at all. */
-export const borrowThroughZeroChoiceQuestion = (): TestQuestion[] => {
-  const hundreds = randInt(3, 9);
-  const b3 = randInt(100, hundreds * 100 - 1);
+/** sub2 / sub3: are there enough ones (tap, Yes/No half each). */
+export const enoughOnesQuestion = (): TestQuestion[] => {
+  const short = Math.random() < 0.5;
+  const [a, b] = Math.random() < 0.5 ? drawSub2(short) : drawSub3(short ? "breakTen" : "noBreak");
+  const p = takePlan(a, b);
   return [
     {
       visual: null,
-      difficulty: "hard",
+      difficulty: "easy",
       step: choice(
-        { prompt: `${hundreds}00 − ${b3}: the tens digit is 0. What do you do first?`, hint: "The tens place has nothing to lend yet.", explain: "Borrow a hundred from the hundreds place first — that gives the tens place something to work with (and then lend to the ones place)." },
-        "Borrow a hundred from the hundreds place",
-        ["You can't subtract — a 0 in the tens place means it's stuck", "Skip the tens place and borrow straight from the ones place"]
+        // Round 1 (E1-19 + E1-12): Place Value's frame, not "How many ones does 62 have?" (62 has 62 ones).
+        {
+          prompt: `${a} − ${b}. Are there enough ones to take away ${p.B.o}?`,
+          // Round 2 (E2-11): Place Value's frame as a thought (nothing is written on a tap question).
+          hint: a >= 100 ? `${a} = ☐ hundreds, ☐ tens and ☐ ones. Look at the ones.` : `${a} = ☐ tens and ☐ ones. Look at the ones.`,
+          explain: `${a} = ${a >= 100 ? `${hundredsW(p.A.h)}, ` : ""}${tensW(p.A.t)} and ${onesW(p.A.o)}.`,
+        },
+        short ? "No" : "Yes",
+        [short ? "Yes" : "No"]
       ),
     },
   ];
 };
 
-/** Round-then-estimate, same robust construction as Practice's own estimate
- *  bucket (see AddSubtractWithin1000.tsx's comment on the 50/100 margin). */
-export const estimateReasonableChoiceQuestion = (): TestQuestion[] => {
-  const a = randInt(2, 6) * 100 + randInt(-20, 20);
-  const b = randInt(2, 3) * 100 + randInt(-20, 20);
-  const total = a + b;
-  const roundA = Math.round(a / 100) * 100;
-  const roundB = Math.round(b / 100) * 100;
-  const estimate = roundA + roundB;
-  const giveWrong = Math.random() < 0.5;
-  const shown = giveWrong ? total - 100 : total;
-  const reasonable = Math.abs(shown - estimate) <= 50;
+// Round 1 (C1-14): the unused tensAfterBreakQuestion was deleted.
+
+/** estimate: two numbers close to hundreds; the estimate (typed). */
+const drawAbout = () => {
+  for (;;) {
+    const a = clearNumber(101, 699);
+    const b = clearNumber(101, 899);
+    if (a + b > 999 || closeTo(a) + closeTo(b) > 1000 || a + b === closeTo(a) + closeTo(b)) continue;
+    return [a, b];
+  }
+};
+export const estimateQuestion = (): TestQuestion[] => {
+  const [a, b] = drawAbout();
+  const est = closeTo(a) + closeTo(b);
   return [
     {
       visual: null,
       difficulty: "medium",
-      step: choice(
-        { prompt: `${a} + ${b} rounds to about ${roundA} + ${roundB} = ${estimate}. A computed answer is ${shown}. Is that reasonable?`, hint: "Compare the computed answer to your estimate.", explain: reasonable ? `${shown} is close to the estimate ${estimate}, so it's reasonable.` : `${shown} is far from the estimate ${estimate} — that's a sign of a mistake (the real total is ${total}).` },
-        reasonable ? "Yes, that's reasonable" : "No, that's not reasonable",
-        [reasonable ? "No, that's not reasonable" : "Yes, that's reasonable"]
-      ),
+      // Round 1 (E1-20): no hidden relative clause; the question comes last.
+      step: {
+        kind: "number",
+        prompt: `${a} + ${b}. Each number is close to a hundred. Add those hundreds. About how much?`,
+        hint: `Which hundred is ${a} close to?`,
+        explain: `${a} is close to ${closeTo(a)}. ${b} is close to ${closeTo(b)}. About ${est}.`,
+        answer: est,
+      },
     },
   ];
 };
 
-export const estimateValueNumberQuestion = (): TestQuestion[] => {
-  const a = randInt(2, 6) * 100 + randInt(-20, 20);
-  const b = randInt(2, 3) * 100 + randInt(-20, 20);
-  const roundA = Math.round(a / 100) * 100;
-  const roundB = Math.round(b / 100) * 100;
-  const estimate = roundA + roundB;
-  return [
-    {
-      visual: null,
-      difficulty: "easy",
-      step: { kind: "number", prompt: `Round ${a} and ${b} to the nearest hundred, then add. What's the estimate?`, hint: "Round each number first.", explain: `${roundA} + ${roundB} = ${estimate}.`, answer: estimate },
-    },
-  ];
-};
-
-/** Generalization trap, restated from the CFU with fresh numbers. */
-export const zeroCannotSubtractTrueFalseQuestion = (): TestQuestion[] => {
+/** estimate: does an answer make sense (tap; Yes / too big / too small, a third each). Round 1 (C1-01): the claim stays 100–999. */
+export const makesSenseQuestion = (): TestQuestion[] => {
+  const { a, b, verdict, said } = drawJudge();
+  const est = closeTo(a) + closeTo(b);
+  const label = { yes: "Yes", big: "No. It is too big.", small: "No. It is too small." };
+  const name = pick(["Mia", "Sam", "Ana", "Ben"]);
   return [
     {
       visual: null,
       difficulty: "hard",
       step: choice(
-        { prompt: "True or false: if a number's tens digit is 0, subtraction is impossible there.", hint: "Borrowing from the hundreds place fixes this.", explain: "False — borrow a hundred from the hundreds place first, and the tens place has 10 tens to work with." },
-        "False",
-        ["True"]
+        { prompt: `${name} adds ${a} + ${b}. ${name} gets ${said}. Does it make sense?`, hint: "About how much should it be?", explain: `About ${est}. ${a} + ${b} = ${a + b}.` },
+        label[verdict],
+        Object.values(label).filter((l) => l !== label[verdict])
       ),
     },
   ];
@@ -193,16 +141,17 @@ export const zeroCannotSubtractTrueFalseQuestion = (): TestQuestion[] => {
 
 export const addSubtractWithin1000Test: Unit["test"] = {
   questions: [
-    addNoRegroupNumberQuestion,
-    addSingleRegroupNumberQuestion,
-    addDoubleRegroupNumberQuestion,
-    subNoRegroupNumberQuestion,
-    subSingleBorrowNumberQuestion,
-    subBorrowThroughZeroNumberQuestion,
-    borrowThroughZeroChoiceQuestion,
-    estimateReasonableChoiceQuestion,
-    estimateValueNumberQuestion,
-    zeroCannotSubtractTrueFalseQuestion,
+    addNoneQuestion,
+    sub2Question,
+    enoughOnesQuestion,
+    addOneQuestion,
+    sub3Question,
+    estimateQuestion,
+    addBothQuestion,
+    sub3BreakHundredQuestion,
+    sub3ZeroTensQuestion,
+    makesSenseQuestion,
   ],
   passScore: 9,
 };
+

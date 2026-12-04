@@ -1,107 +1,116 @@
-import { PlaceValueBoxes } from "../diagrams";
-import { tenHundredShift } from "../logic";
-import { randInt } from "../../../shared/lib/math";
+import { pick } from "../../../shared/lib/math";
 import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
+import { StillFrame, shiftFrames } from "../diagrams/Moves";
+import { drawShift, hundredsAfter, hundredsW, type ShiftKind } from "../logic";
 
-// ---------- end-of-unit test: Mental Math — Add or Subtract 10 or 100 ----------
-// 10 questions from 10 generators. Self-contained (no import from
-// MentalMathTenHundred.tsx, and that file never imports back from here).
+// ---------- end-of-unit test: Add or Subtract 10 or 100 ----------
+// Rebuilt 2026-12-03. Round 1 (E1-08): two hints made specific. 10 questions over all 8 Practice buckets. Self-contained
+// (no import from MentalMathTenHundred.tsx). No color words; grey blocks
+// (StillFrame `plain`); hints only say where to look.
 
-const shiftQ = (n: number, delta: 10 | -10 | 100 | -100, difficulty: "easy" | "medium" | "hard", hint: string): TestQuestion => {
-  const shift = tenHundredShift(n, delta);
-  const op = delta > 0 ? "+" : "−";
-  return {
-    visual: <PlaceValueBoxes shift={shift} showAfter={false} />,
-    difficulty,
-    step: { kind: "number", prompt: `What is ${n} ${op} ${Math.abs(delta)}?`, hint, explain: `${n} ${op} ${Math.abs(delta)} = ${shift.result}.`, answer: shift.result },
-  };
+const sign = (d: number) => (d > 0 ? "+" : "−");
+const eqText = (n: number, d: number) => `${n} ${sign(d)} ${Math.abs(d)}`;
+
+/** The starting blocks, grey (what the question gives). */
+const blocks = (n: number, d: 10 | -10 | 100 | -100) => <StillFrame frames={shiftFrames(n, d, { plain: true }).frames} k={0} work={false} plain />;
+
+const shiftQ = (kind: ShiftKind, difficulty: TestQuestion["difficulty"], hint: string, picture = true): TestQuestion[] => {
+  const { n, d } = drawShift(kind);
+  return [
+    {
+      visual: picture ? blocks(n, d) : null,
+      difficulty,
+      step: { kind: "number", prompt: `${eqText(n, d)} = ?`, hint, explain: `${eqText(n, d)} = ${n + d}.`, answer: n + d },
+    },
+  ];
 };
 
-export const plus10SameHundredNumberQuestion = (): TestQuestion[] => {
-  const base = randInt(1, 9) * 100;
-  const n = base + randInt(0, 88);
-  return [shiftQ(n, 10, "easy", "The tens digit stays 9 or under here.")];
-};
+/** plus10, easy. */
+export const plus10Question = () => shiftQ("plus10", "easy", "Which place gets 1 more?");
+/** plus10Cross, medium (395 + 10). */
+export const plus10CrossQuestion = () => shiftQ("plus10Cross", "medium", "Count the tens. What do 10 tens make?");
+/** minus10, easy (no picture). */
+export const minus10Question = () => shiftQ("minus10", "easy", "Which place gets 1 less?", false);
+/** minus10Cross, medium (604 − 10). */
+export const minus10CrossQuestion = () => shiftQ("minus10Cross", "medium", "Are there any tens?");
+/** plus100, easy (no picture). */
+export const plus100Question = () => shiftQ("plus100", "easy", "Which place gets 1 more?", false);
+/** minus100, easy. */
+export const minus100Question = () => shiftQ("minus100", "easy", "Which place gets 1 less?");
+/** edge, hard (900 + 100, 1000 − 100, 1xy − 100). */
+export const edgeQuestion = () => shiftQ("edge", "hard", "Count the hundreds.");
 
-export const plus10CrossHundredNumberQuestion = (): TestQuestion[] => {
-  const base = randInt(1, 8) * 100;
-  const n = base + randInt(91, 99);
-  return [shiftQ(n, 10, "medium", "Ten tens make a new hundred.")];
-};
-
-export const minus10SameHundredNumberQuestion = (): TestQuestion[] => {
-  const base = randInt(1, 9) * 100;
-  const n = base + randInt(10, 99);
-  return [shiftQ(n, -10, "easy", "The tens digit is 1 or more here, so there's enough to subtract directly.")];
-};
-
-export const minus10CrossHundredNumberQuestion = (): TestQuestion[] => {
-  const base = randInt(1, 9) * 100;
-  const n = base + randInt(0, 9);
-  return [shiftQ(n, -10, "medium", "The tens digit is 0 — borrow from the hundreds place.")];
-};
-
-export const plus100NoBoundaryNumberQuestion = (): TestQuestion[] => {
-  const n = randInt(1, 8) * 100 + randInt(0, 99);
-  return [shiftQ(n, 100, "easy", "Only the hundreds digit changes here.")];
-};
-
-export const minus100NoBoundaryNumberQuestion = (): TestQuestion[] => {
-  const n = randInt(2, 9) * 100 + randInt(0, 99);
-  return [shiftQ(n, -100, "easy", "Only the hundreds digit changes here.")];
-};
-
-export const plus100AtEdgeNumberQuestion = (): TestQuestion[] => [shiftQ(900, 100, "hard", "Ten hundreds make a new thousand.")];
-
-export const minus100AtEdgeNumberQuestion = (): TestQuestion[] => [shiftQ(100, -100, "hard", "What's 1 hundred, minus 1 hundred?")];
-
-/** Misconception distractor: adjusting only the tens digit without letting
- *  the change ripple into the hundreds digit. */
-export const rippleChoiceQuestion = (): TestQuestion[] => {
-  const base = randInt(1, 8) * 100;
-  const n = base + randInt(91, 99);
-  const shift = tenHundredShift(n, 10);
+/** plus/minus 10 or 100 (no crossing): which place changes (tap; tens or hundreds, half each). */
+export const placeChangesQuestion = (): TestQuestion[] => {
+  const kind = pick(["plus10", "minus10", "plus100", "minus100"] as const);
+  const { n, d } = drawShift(kind);
+  const ans = Math.abs(d) === 10 ? "tens" : "hundreds";
   return [
     {
       visual: null,
-      difficulty: "hard",
+      difficulty: "easy",
+      // Distractor "ones": thinks any small change is in the ones.
+      step: choice({ prompt: `${eqText(n, d)}. Which place changes?`, hint: "Look at the number you add or take away.", explain: `${eqText(n, d)} = ${n + d}. The ${ans} change.` }, ans, ["hundreds", "tens", "ones"].filter((w) => w !== ans)),
+    },
+  ];
+};
+
+const NAMES = [
+  ["Sam", "he"],
+  ["Mia", "she"],
+  ["Ben", "he"],
+  ["Ana", "she"],
+] as const;
+
+/** claim, medium: "Mia says 486 + 100 = 496. Is she right?" (Yes half the time). */
+export const claimQuestion = (): TestQuestion[] => {
+  const [name, pron] = pick(NAMES);
+  const kind = pick(["plus10", "minus10", "plus100", "minus100", "plus10Cross"] as const);
+  const { n, d } = drawShift(kind);
+  const m = n + d;
+  const right = Math.random() < 0.5;
+  // Wrong: changed the other place (10 ↔ 100), the usual mistake.
+  const said = right ? m : n + Math.sign(d) * (Math.abs(d) === 10 ? 100 : 10);
+  return [
+    {
+      visual: null,
+      difficulty: "medium",
       step: choice(
-        { prompt: `What is ${n} + 10?`, hint: "Ten tens make a new hundred.", explain: `${n} + 10 = ${shift.result} — the tens digit rolls to 0 AND the hundreds digit increases by 1.` },
-        String(shift.result),
-        [String(n - 90), String(n + 100)] // misconceptions: rolling the tens digit 9->0 without carrying into the hundreds place, or bumping the hundreds digit instead of the tens digit
+        { prompt: `${name} says ${eqText(n, d)} = ${said}. Is ${pron} right?`, hint: `Find ${eqText(n, d)} first.`, explain: `${eqText(n, d)} = ${m}.` },
+        right ? "Yes" : "No",
+        [right ? "No" : "Yes"]
       ),
     },
   ];
 };
 
-/** Generalization trap, restated from the CFU. */
-export const minus10AlwaysJustTensTrueFalseQuestion = (): TestQuestion[] => {
+/** plus10Cross / minus10Cross, hard: how many hundreds after crossing (typed). */
+export const hundredsNowQuestion = (): TestQuestion[] => {
+  const kind = pick(["plus10Cross", "minus10Cross"] as const);
+  const { n, d } = drawShift(kind);
+  const h = hundredsAfter(n, d);
   return [
     {
       visual: null,
       difficulty: "hard",
-      step: choice(
-        { prompt: "True or false: subtracting 10 from a number always just lowers the tens digit by 1, and nothing else ever changes.", hint: "Try a number whose tens digit is already 0.", explain: "False — when the tens digit is 0, subtracting 10 has to borrow from the hundreds place too." },
-        "False",
-        ["True"]
-      ),
+      step: { kind: "number", prompt: `${eqText(n, d)}. How many hundreds are there now?`, hint: d > 0 ? "Are there 10 tens now?" : "Are there any tens?", explain: `${eqText(n, d)} = ${n + d}. ${hundredsW(h)}.`, answer: h },
     },
   ];
 };
 
 export const mentalMathTenHundredTest: Unit["test"] = {
   questions: [
-    plus10SameHundredNumberQuestion,
-    plus10CrossHundredNumberQuestion,
-    minus10SameHundredNumberQuestion,
-    minus10CrossHundredNumberQuestion,
-    plus100NoBoundaryNumberQuestion,
-    minus100NoBoundaryNumberQuestion,
-    plus100AtEdgeNumberQuestion,
-    minus100AtEdgeNumberQuestion,
-    rippleChoiceQuestion,
-    minus10AlwaysJustTensTrueFalseQuestion,
+    plus10Question,
+    plus100Question,
+    minus10Question,
+    minus100Question,
+    placeChangesQuestion,
+    plus10CrossQuestion,
+    minus10CrossQuestion,
+    hundredsNowQuestion,
+    edgeQuestion,
+    claimQuestion,
   ],
   passScore: 9,
 };

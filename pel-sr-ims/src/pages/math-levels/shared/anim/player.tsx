@@ -30,6 +30,13 @@ export interface Player {
   /** Play from the start (a fresh run). */
   play: () => void;
   stop: () => void;
+  /**
+   * Pause (Mr. Lee 2026-12-04, all labs): hold the picture at the step it is on.
+   * The next play() / playOnce() goes on from there instead of starting over.
+   */
+  pause: () => void;
+  /** True after pause(), until it plays again or starts over. */
+  paused: boolean;
   /** The ▶️ Play / ⏹️ Stop button. */
   toggle: () => void;
   /** Stop and forget a Look-here play (a tab or number was changed by hand). */
@@ -74,6 +81,7 @@ export function usePlayer({ autoplay = false }: { autoplay?: boolean } = {}): Pl
   const [run, setRun] = useState(0);
   const [lookOnce, setLookOnce] = useState(false);
   const [talk, setTalk] = useState(true);
+  const [paused, setPaused] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
@@ -95,12 +103,24 @@ export function usePlayer({ autoplay = false }: { autoplay?: boolean } = {}): Pl
   const play = () => {
     setTalk(true);
     setLookOnce(false);
+    if (paused) {
+      // Go on from the paused step (no new run).
+      setPaused(false);
+      setPlaying(true);
+      return;
+    }
     setRun((r) => r + 1);
     setPlaying(true);
   };
   const stop = () => {
     window.clearTimeout(timer.current);
+    setPaused(false);
     setPlaying(false);
+  };
+  const pause = () => {
+    window.clearTimeout(timer.current);
+    setPlaying(false);
+    setPaused(true);
   };
   return {
     playing,
@@ -108,7 +128,9 @@ export function usePlayer({ autoplay = false }: { autoplay?: boolean } = {}): Pl
     lookOnce,
     play,
     stop,
-    toggle: () => (playing ? (setLookOnce(false), stop()) : play()),
+    pause,
+    paused,
+    toggle: () => (playing ? pause() : play()),
     reset: () => {
       stop();
       setLookOnce(false);
@@ -134,10 +156,20 @@ export function usePlayer({ autoplay = false }: { autoplay?: boolean } = {}): Pl
       timer.current = window.setTimeout(go, PLAY_AFTER_SCROLL_MS);
     },
     setPlaying,
-    bump: () => setRun((r) => r + 1),
+    bump: () => {
+      setPaused(false);
+      setRun((r) => r + 1);
+    },
     playOnce: () => {
       window.clearTimeout(timer.current);
       setTalk(true);
+      if (paused) {
+        // Go on from the paused step (and hold the end, like any play-once).
+        setPaused(false);
+        setLookOnce(true);
+        setPlaying(true);
+        return;
+      }
       setLookOnce(true);
       setRun((r) => r + 1);
       setPlaying(true);
@@ -148,8 +180,8 @@ export function usePlayer({ autoplay = false }: { autoplay?: boolean } = {}): Pl
   };
 }
 
-/** The shared ▶️ Play / ⏹️ Stop button (shared button look: primary to play, ghost to stop). */
-export function PlayStopButton({ playing, onClick, playLabel = "▶️ Play", stopLabel = "⏹️ Stop" }: { playing: boolean; onClick: () => void; playLabel?: string; stopLabel?: string }) {
+/** The shared ▶️ Play / ⏸️ Pause button (shared button look: primary to play, ghost to pause). Pause holds the picture (2026-12-04). */
+export function PlayStopButton({ playing, onClick, playLabel = "▶️ Play", stopLabel = "⏸️ Pause" }: { playing: boolean; onClick: () => void; playLabel?: string; stopLabel?: string }) {
   return (
     <button type="button" className={playing ? "btn ghost" : "btn primary"} onClick={onClick}>
       {playing ? stopLabel : playLabel}

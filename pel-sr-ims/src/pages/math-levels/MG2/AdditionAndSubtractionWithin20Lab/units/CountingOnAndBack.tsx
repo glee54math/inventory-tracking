@@ -434,7 +434,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           <PlayStopButton
             playing={now.p.playing && manual === null}
             onClick={() => {
-              if (now.p.playing && manual === null) now.p.stop();
+              if (now.p.playing && manual === null) now.p.pause();
               else {
                 setManual(null);
                 now.p.play();

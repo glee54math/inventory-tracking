@@ -129,7 +129,7 @@ export function LineUpPlayer({ bars, playing, keepEnd, onFinished, startAt }: Pl
  * "The carrot is longer than the string. The string is longer than the
  * marker. So the carrot is longer than the marker."
  */
-export function StringPlayer({ a, b, string, playing, keepEnd, onFinished, startAt }: PlayProps & { a: BarSpec; b: BarSpec; string: BarSpec }) {
+export function StringPlayer({ a, b, string, playing, keepEnd, onFinished, startAt, stringWord = "string", ending }: PlayProps & { a: BarSpec; b: BarSpec; string: BarSpec; stringWord?: string; ending?: ReactNode }) {
   // 0 two things, ends line up  1 we can't move them: use a string  2 string under A  3 string to B  4 so A > B
   // (round 1 C1-04 / E1-15: their ends line up, so you can't tell by looking)
   const i = useSteps({ count: 5, waitOf: (k) => (k === 4 ? beat(3) : beat(2.6)), playing, onFinished, keepEnd, reduceJump: true, startAt });
@@ -144,7 +144,8 @@ export function StringPlayer({ a, b, string, playing, keepEnd, onFinished, start
   const shownBars = s >= 1 ? bars : bars.filter((x) => x.id !== string.id);
   const A = <Toned tone={a.tone}>{a.name.toLowerCase()}</Toned>;
   const B = <Toned tone={b.tone}>{b.name.toLowerCase()}</Toned>;
-  const S = <Toned tone={string.tone}>string</Toned>;
+  // `stringWord`: Practice's Show me uses a thing (a carrot) as the third thing (round 1 C1-09).
+  const S = <Toned tone={string.tone}>{stringWord}</Toned>;
   const say: ReactNode =
     s === 0 ? (
       <>
@@ -160,6 +161,9 @@ export function StringPlayer({ a, b, string, playing, keepEnd, onFinished, start
       <>
         The {S} is longer than the {B}.
       </>
+    ) : ending !== undefined ? (
+      // Practice's Show me ends on the asked word ("So the key is shorter.", round 2 E2-24).
+      ending
     ) : (
       <>
         So the {A} is longer than the {B}.
@@ -250,6 +254,7 @@ export function FixedTiles({
   count,
   showFixed,
   numberFixed = false,
+  fixedNumbered,
   ring = false,
   tone = "a",
 }: {
@@ -258,6 +263,8 @@ export function FixedTiles({
   count: number;
   showFixed: boolean;
   numberFixed?: boolean;
+  /** Number only the first k fixed tiles (a Show me count-along, round 1 C1-10); overrides numberFixed. */
+  fixedNumbered?: number;
   ring?: boolean;
   tone?: "a" | "b" | "c";
 }) {
@@ -267,7 +274,7 @@ export function FixedTiles({
       {showFixed && mode !== "clean" && (
         <>
           <p style={{ margin: "4px 0 0", fontWeight: 700 }}>Now they are end to end.</p>
-          <TileRow len={len} mode="clean" count={len} numbered={numberFixed ? len : 0} tone={tone} />
+          <TileRow len={len} mode="clean" count={len} numbered={fixedNumbered ?? (numberFixed ? len : 0)} tone={tone} />
         </>
       )}
     </div>
@@ -388,6 +395,7 @@ export function PictureGraph({
   numberFrom,
   ring,
   things,
+  ghost,
 }: {
   rows: GraphRow[];
   shown?: number[];
@@ -395,8 +403,11 @@ export function PictureGraph({
   numberFrom?: number[];
   ring?: { row: number; from: number; to: number; numbered?: number };
   things?: SortThing[];
+  /** Round 1 C1-14 (2026-12-03): `n` dashed pictures added at the end of `row`
+   *  ("Add 2 more"); numbered on from `numberFrom` when it is set. */
+  ghost?: { row: number; n: number; numberFrom?: number };
 }) {
-  const maxCount = Math.max(...rows.map((r) => r.count), 1);
+  const maxCount = Math.max(...rows.map((r, k) => r.count + (ghost?.row === k ? ghost.n : 0)), 1);
   const width = Math.max(iconX(maxCount) + 16, 16 + PILE_PER_ROW * 44);
   const pileRows = things ? Math.ceil(things.length / PILE_PER_ROW) : 0;
   const pileH = pileRows * PILE_ROW_H + (pileRows ? 8 : 0);
@@ -430,6 +441,22 @@ export function PictureGraph({
                     {j < (ring.numbered ?? 0) && (
                       <text x={iconX(k) + G_ICON - 2} y={y + 18} textAnchor="end" fontSize={12} fontWeight={800} fill={palette.paper} stroke={palette.c} strokeWidth={3} paintOrder="stroke">
                         {j + 1}
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+              {ghost && ghost.row === row && Array.from({ length: ghost.n }, (_, j) => {
+                const k = n + j;
+                return (
+                  <g key={`g${k}`}>
+                    <circle cx={iconX(k) + G_ICON / 2} cy={y} r={G_ICON / 2 + 1} fill="none" stroke={palette.c} strokeWidth={2.5} strokeDasharray="4 3" />
+                    <text x={iconX(k) + G_ICON / 2} y={y + 9} textAnchor="middle" fontSize={G_ICON * 0.8} opacity={0.4}>
+                      {r.glyph}
+                    </text>
+                    {ghost.numberFrom !== undefined && (
+                      <text x={iconX(k) + G_ICON - 2} y={y + 18} textAnchor="end" fontSize={12} fontWeight={800} fill={palette.paper} stroke={palette.c} strokeWidth={3} paintOrder="stroke">
+                        {ghost.numberFrom + j + 1}
                       </text>
                     )}
                   </g>
@@ -490,6 +517,8 @@ export function GraphSortPlayer({ rows, order, playing, keepEnd, onFinished, sta
   const seen = rows.map(() => 0);
   const things: SortThing[] = order.map((row, k) => ({ glyph: rows[row].glyph, row, slot: seen[row]++, pileIdx: k, landed: k < landed }));
   const name = (r: number) => <Toned tone={rows[r].tone}>{rows[r].label.toLowerCase()}</Toned>;
+  const minCount = Math.min(...counts);
+  const fewest = counts.filter((c) => c === minCount).length === 1 ? counts.indexOf(minCount) : -1;
   const say: ReactNode =
     s === 0 ? (
       "Watch me sort."
@@ -507,6 +536,13 @@ export function GraphSortPlayer({ rows, order, playing, keepEnd, onFinished, sta
             {name(k)} {r.count}.
           </span>
         ))}
+        {/* Round 1 C1-13 (2026-12-03): teach "fewest" by name (Check Q4 asks it). */}
+        {fewest >= 0 && (
+          <>
+            {" "}
+            The {name(fewest)} row has the fewest.
+          </>
+        )}
       </>
     );
   return (

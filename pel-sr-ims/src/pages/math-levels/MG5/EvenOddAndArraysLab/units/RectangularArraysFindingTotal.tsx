@@ -241,6 +241,18 @@ function ArrayTotalCheck({ onComplete }: { onComplete?: () => void }) {
                 why: { no: "Look again at both totals." },
                 showText: <>Both have {V(10)}. Same total.</>,
                 praise: <>Yes! Same total: {V(10)}.</>,
+                // C1-06 (round 1, done 2026-12-03 with the shared step twin): a wrong tap
+                // swaps in a new picture B (3 rows of 3), so the answer flips to No.
+                twin: {
+                  prompt: "Look at the new picture B. Do picture A and picture B have the same total?",
+                  answer: "no",
+                  options: yesNo,
+                  picture: () => <Still frames={twoArraysFrame(2, 5, 3, 3, { bands: true, tone: "a" })} label="Picture A is 2 rows of 5. Picture B is 3 rows of 3." width={TWO_W} />,
+                  nudge: <>Add the {A("rows")} of picture B. {addEach(3, "row")}</>,
+                  why: { yes: <>Add the {A("rows")} of picture B. {addEach(3, "row")}</> },
+                  showText: <>Picture A has {V(10)}. Picture B has 3, 6, 9. Not the same total.</>,
+                  praise: <>Yes! {V(10)} and 9. Not the same total.</>,
+                },
               },
               {
                 prompt: "Are picture A and picture B the same picture?",
@@ -250,6 +262,17 @@ function ArrayTotalCheck({ onComplete }: { onComplete?: () => void }) {
                 why: { yes: <>Count the {A("rows")} in each picture.</> },
                 showText: <>Picture A has 2 {A("rows")}. Picture B has 5 {A("rows")}. Different picture.</>,
                 praise: "Yes! Same total. Different picture.",
+                // C1-06: the twin's picture B is also 2 rows of 5, so the answer flips to Yes.
+                twin: {
+                  prompt: "Look at the new picture B. Are picture A and picture B the same picture?",
+                  answer: "yes",
+                  options: yesNo,
+                  picture: () => <Still frames={twoArraysFrame(2, 5, 2, 5, { bands: true, tone: "a" })} label="Picture A is 2 rows of 5. Picture B is 2 rows of 5." width={TWO_W} />,
+                  nudge: <>Count the {A("rows")}. Count one {A("row")} in each picture.</>,
+                  why: { no: <>Count the {A("rows")}. Count one {A("row")} in each picture.</> },
+                  showText: <>Both have 2 {A("rows")} of 5. Same picture.</>,
+                  praise: <>Yes! 2 {A("rows")} of 5 in both. Same picture.</>,
+                },
               },
             ]}
             onComplete={done}

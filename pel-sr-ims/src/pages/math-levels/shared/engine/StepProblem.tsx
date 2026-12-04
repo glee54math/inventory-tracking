@@ -64,6 +64,7 @@ export const answerText = (s: Step): string => {
     const val = s.padTo !== undefined ? s.answer.toFixed(s.padTo) : s.money ? (s.answer % 1 ? s.answer.toFixed(2) : String(s.answer)) : fmt(s.answer);
     return `${s.prefix ?? ""}${val}${s.overDen !== undefined ? `/${s.overDen}` : ""}${s.suffix ? " " + s.suffix : ""}`;
   }
+  if (s.kind === "ratio" && s.answerLabel !== undefined) return s.answerLabel;
   if (s.kind === "ratio") return s.stacked ? `${s.frame?.[0] ?? ""}${s.answer[0]}/${s.answer[1]}${s.frame?.[2] ?? ""}` : `${s.answer[0]} : ${s.answer[1]}`;
   if (s.kind === "coordinate") return `(${s.answer[0]}, ${s.answer[1]})`;
   if (s.kind === "sentence") {
@@ -1184,6 +1185,7 @@ export function StepInput({
       </div>
     );
   }
+  // Ratio boxes take the floating number pad in early-learner labs too (MG5 2026-12-03; was the iPad keyboard).
   const [before, mid, after] = step.frame ?? ["", ":", ""];
   const boxClass = (i: 0 | 1): string => {
     if (step.tones === "none") return "ratio-box";
@@ -1200,9 +1202,9 @@ export function StepInput({
           </span>
         )}
         <span className="frac-entry-stack sentence-over-den">
-          <input className="answer sentence-input-box" inputMode="decimal" autoComplete="off" value={state.inputs[0]} aria-label={step.labels?.[0] ?? "top of the fraction"} onChange={(e) => onChange([e.target.value, state.inputs[1]])} onKeyDown={enter} />
+          <input className="answer sentence-input-box" inputMode="decimal" {...pad} autoComplete="off" value={state.inputs[0]} aria-label={step.labels?.[0] ?? "top of the fraction"} onChange={(e) => onChange([e.target.value, state.inputs[1]])} onKeyDown={enter} />
           <span className="frac-entry-bar" aria-hidden />
-          <input className="answer sentence-input-box" inputMode="decimal" autoComplete="off" value={state.inputs[1]} aria-label={step.labels?.[1] ?? "bottom of the fraction"} onChange={(e) => onChange([state.inputs[0], e.target.value])} onKeyDown={enter} />
+          <input className="answer sentence-input-box" inputMode="decimal" {...pad} autoComplete="off" value={state.inputs[1]} aria-label={step.labels?.[1] ?? "bottom of the fraction"} onChange={(e) => onChange([state.inputs[0], e.target.value])} onKeyDown={enter} />
         </span>
         {after && (
           <span>
@@ -1216,12 +1218,12 @@ export function StepInput({
     <div className="answer-row ratio-row">
       {before && <span className="affix">{before}</span>}
       <label className={boxClass(0)}>
-        <input className="answer" inputMode="decimal" autoComplete="off" value={state.inputs[0]} aria-label={step.labels?.[0] ?? "first number"} onChange={(e) => onChange([e.target.value, state.inputs[1]])} onKeyDown={enter} />
+        <input className="answer" inputMode="decimal" {...pad} autoComplete="off" value={state.inputs[0]} aria-label={step.labels?.[0] ?? "first number"} onChange={(e) => onChange([e.target.value, state.inputs[1]])} onKeyDown={enter} />
         {step.labels && <small>{step.labels[0]}</small>}
       </label>
       <span className="affix colon">{mid}</span>
       <label className={boxClass(1)}>
-        <input className="answer" inputMode="decimal" autoComplete="off" value={state.inputs[1]} aria-label={step.labels?.[1] ?? "second number"} onChange={(e) => onChange([state.inputs[0], e.target.value])} onKeyDown={enter} />
+        <input className="answer" inputMode="decimal" {...pad} autoComplete="off" value={state.inputs[1]} aria-label={step.labels?.[1] ?? "second number"} onChange={(e) => onChange([state.inputs[0], e.target.value])} onKeyDown={enter} />
         {step.labels && <small>{step.labels[1]}</small>}
       </label>
       {after && <span className="affix">{after}</span>}

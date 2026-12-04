@@ -10,10 +10,16 @@ import { QA, QB, QC } from "../engine/controls";
  * and re-exports these.
  */
 
-export type WordTone = "a" | "b" | "c" | "good" | "plain";
+export type WordTone = "a" | "b" | "c" | "h" | "good" | "plain";
+
+/**
+ * Hundreds green (tone "h"; MG5 Place Value to 1000, moved here 2026-12-03).
+ * Styled by lab-base.css `.qh-text`; a lab may set --qh-text for dark mode.
+ */
+export const QH = ({ children }: { children: ReactNode }) => <span className="qh-text">{children}</span>;
 
 export const Toned = ({ tone, children }: { tone: WordTone; children: ReactNode }) =>
-  tone === "a" ? <QA>{children}</QA> : tone === "b" ? <QB>{children}</QB> : tone === "c" ? <QC>{children}</QC> : tone === "good" ? <span style={{ color: "var(--good)", fontWeight: 700 }}>{children}</span> : <>{children}</>;
+  tone === "h" ? <QH>{children}</QH> : tone === "a" ? <QA>{children}</QA> : tone === "b" ? <QB>{children}</QB> : tone === "c" ? <QC>{children}</QC> : tone === "good" ? <span style={{ color: "var(--good)", fontWeight: 700 }}>{children}</span> : <>{children}</>;
 
 /** Colors whole numbers by value ("36 and 63": 36 blue, 63 orange). Numbers not in `tones` stay plain. */
 export function numTones(text: string, tones: Record<number, WordTone>): ReactNode {

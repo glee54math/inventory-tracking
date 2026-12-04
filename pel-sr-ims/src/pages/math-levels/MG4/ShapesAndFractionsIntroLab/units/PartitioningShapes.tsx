@@ -1,12 +1,13 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ShapePartition, PARTITION_META, type PartitionShape, type SharePattern, type SquareCutStyle } from "../diagrams/ShapePartition";
 import { CutMatchPlayer, SmallerPlayer } from "../diagrams/MovingPictures";
 import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
 import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
 import { Toned } from "../../../shared/components/colorWords";
 import { randInt, pick } from "../../../shared/lib/math";
+import { countAlongMs } from "../../../shared/anim/shapeCountAlong";
 import { choice, pointing, type Problem, type VisualHelp } from "../../../shared/engine/types";
-import { Segmented, Stepper } from "../../../shared/engine/controls";
+import { Segmented } from "../../../shared/engine/controls";
 import type { Unit } from "../../../shared/units/types";
 import { partitioningShapesTest } from "./PartitioningShapesTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
@@ -47,10 +48,13 @@ const showingMe = (help: VisualHelp | undefined, step: number) => !!help && help
 // "part" everywhere, no "slice" (E1-20); retry reasons are not questions (E1-24).
 
 const LOOK = {
-  match: { target: "u3-match", label: "Explore: halves match", say: "Look here. Put one part on the other. Do they match?" },
+  // A statement before the retry, not a question (round 1 review E1-21).
+  match: { target: "u3-match", label: "Explore: halves match", say: "Look here. Put one part on the other. See if they match." },
   notHalves: { target: "u3-not-halves", label: "Explore: not halves", say: "Look here. These parts do not match." },
   cut: { target: "u3-cut", label: "Explore: cut a square", say: "Look here. Count the parts. Look at their size." },
   smaller: { target: "u3-smaller", label: "Explore: a fourth on a half", say: "Look here. Put a fourth on a half." },
+  // CFU Q3 (4 equal parts) points at the cut into 4 (round 1 review C1-14).
+  four: { target: "u3-smaller-four", label: "Explore: cut into 4", say: "Look here. Count the parts." },
 };
 
 const partWord = (t: string, tone: "a" | "b" = "a") => <Toned tone={tone}>{t}</Toned>;
@@ -66,7 +70,7 @@ function PartitioningCheck({ onComplete }: { onComplete?: () => void }) {
             prompt="This circle has equal parts. How many parts?"
             answer={2}
             tone="a"
-            picture={(m) => <ShapePartition shape="circle" pattern="halves-equal" orientation={0} width={150} height={150} numbered={m === "show" || m === "done"} />}
+            picture={(m) => <ShapePartition shape="circle" pattern="halves-equal" orientation={0} width={150} height={150} numbered={m === "show" || m === "done"} countAlong={m === "show"} />}
             nudge="Count the parts. Touch each one."
             why={{ 1: "Count each part. There is more than 1.", 4: "Count again. Touch each part." }}
             showText="1, 2. 2 equal parts."
@@ -74,7 +78,7 @@ function PartitioningCheck({ onComplete }: { onComplete?: () => void }) {
             look={LOOK.cut}
             then={[
               {
-                prompt: "Is each part a half or a fourth?",
+                prompt: "What is each part?",
                 answer: "half",
                 options: [
                   { id: "half", label: "A half" },
@@ -93,7 +97,7 @@ function PartitioningCheck({ onComplete }: { onComplete?: () => void }) {
         (done) => (
           <PickCheck
             n={2}
-            prompt="This circle has 2 parts. Are they halves? Yes or no?"
+            prompt="This circle has 2 parts. Are they halves?"
             picture={<ShapePartition shape="circle" pattern="halves-unequal" unequalFractions={[0.22, 0.78]} width={150} height={150} />}
             showPicture={<ShapePartition shape="circle" pattern="halves-unequal" unequalFractions={[0.22, 0.78]} width={150} height={150} ringBig />}
             options={[
@@ -108,7 +112,7 @@ function PartitioningCheck({ onComplete }: { onComplete?: () => void }) {
             // Twin: the trap kept (a cut that looks different: across the circle),
             // the answer on the button tapped wrong ("Yes").
             twin={{
-              prompt: "This circle has 2 parts. Are they halves? Yes or no?",
+              prompt: "This circle has 2 parts. Are they halves?",
               picture: <ShapePartition shape="circle" pattern="halves-equal" orientation={45} width={150} height={150} />,
               showPicture: <ShapePartition shape="circle" pattern="halves-equal" orientation={45} width={150} height={150} numbered />,
               options: [
@@ -129,15 +133,15 @@ function PartitioningCheck({ onComplete }: { onComplete?: () => void }) {
             prompt="This square has equal parts. How many parts?"
             answer={4}
             tone="b"
-            picture={(m) => <ShapePartition shape="square" pattern="fourths-equal" cutStyle="x" width={150} height={150} numbered={m === "show" || m === "done"} />}
+            picture={(m) => <ShapePartition shape="square" pattern="fourths-equal" cutStyle="x" width={150} height={150} numbered={m === "show" || m === "done"} countAlong={m === "show"} />}
             nudge="Count the parts. Touch each one."
             why={{ 2: "Count again. There are more than 2.", 3: "Count again. Touch each part." }}
             showText="1, 2, 3, 4. 4 equal parts."
             praise="Yes! 4 equal parts."
-            look={LOOK.match}
+            look={LOOK.four}
             then={[
               {
-                prompt: "Is each part a half or a fourth?",
+                prompt: "What is each part?",
                 answer: "fourth",
                 options: [
                   { id: "half", label: "A half" },
@@ -156,27 +160,28 @@ function PartitioningCheck({ onComplete }: { onComplete?: () => void }) {
         (done) => (
           <PickCheck
             n={4}
-            prompt="Two pizzas, the same size. Which part is bigger: a half or a fourth? Or are they the same?"
+            // Plain circles are drawn, so the words say circles (round 1 review E1-22).
+            prompt="Two circles, the same size. Which part is bigger?"
             picture={
               <div className="control-row" style={{ gap: 16 }}>
-                <ShapePartition shape="circle" pattern="halves-equal" width={110} height={110} label="A pizza cut into halves" />
-                <ShapePartition shape="circle" pattern="fourths-equal" width={110} height={110} label="A same-size pizza cut into fourths" />
+                <ShapePartition shape="circle" pattern="halves-equal" width={110} height={110} label="A circle cut into halves" />
+                <ShapePartition shape="circle" pattern="fourths-equal" width={110} height={110} label="A same-size circle cut into fourths" />
               </div>
             }
             showPicture={
               <div className="control-row" style={{ gap: 16 }}>
-                <ShapePartition shape="circle" pattern="halves-equal" width={110} height={110} highlight={0} label="A pizza cut into halves, one half ringed" />
-                <ShapePartition shape="circle" pattern="fourths-equal" width={110} height={110} highlight={0} label="A same-size pizza cut into fourths, one fourth ringed" />
+                <ShapePartition shape="circle" pattern="halves-equal" width={110} height={110} highlight={0} label="A circle cut into halves, one half ringed" />
+                <ShapePartition shape="circle" pattern="fourths-equal" width={110} height={110} highlight={0} label="A same-size circle cut into fourths, one fourth ringed" />
               </div>
             }
             options={[
               { id: "half", label: "A half" },
               { id: "fourth", label: "A fourth" },
-              { id: "same", label: "The same" },
+              { id: "same", label: "Same size" },
             ]}
             answer="half"
-            why={{ fourth: "One pizza has 4 parts. Look at how big each part is.", same: "Look at one part from each pizza." }}
-            showText="One pizza has 4 parts. Its parts are smaller. A half is bigger."
+            why={{ fourth: "One circle has 4 parts. Look at how big each part is.", same: "Look at one part from each circle." }}
+            showText="One circle has 4 parts. Its parts are smaller. A half is bigger."
             praise="Yes! A half is bigger. More parts make smaller parts."
             look={LOOK.smaller}
             onComplete={done}
@@ -225,6 +230,8 @@ function WatchCuts() {
           label: "More parts",
           spot: LOOK.smaller.target,
           lookFrom: 6,
+          // Step 3 cuts the square into 4; step 4 says "4 equal parts. Fourths." (C1-14).
+          moreSpots: [{ spot: LOOK.four.target, lookFrom: 3 }],
           say: "Two squares, the same size. Halves and fourths. 4 fourths make the whole square. We also say 4 quarters. A fourth is smaller than a half. 2 fourths cover a half. More parts make smaller parts.",
           render: (p) => <SmallerPlayer {...p} />,
         },
@@ -285,7 +292,18 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
       )}
       {equal === "unequal" && (
         <div className="control-row" data-readaloud-part>
-          <Stepper label="Move the cut" value={Math.round(skew * 100)} min={10} max={40} step={5} onChange={(v) => setSkew(v / 100)} tone="b" />
+          {/* ◀ ▶ with no number on screen or in the voice (round 1 review E1-08). */}
+          <div className="stepper tone-b" data-readaloud-part>
+            <span className="stepper-label">Move the cut</span>
+            <div className="stepper-ctl">
+              <button type="button" aria-label="Move the cut back" data-tts-skip disabled={skew <= 0.1} onClick={() => setSkew((v) => Math.round((v - 0.05) * 100) / 100)}>
+                ◀
+              </button>
+              <button type="button" aria-label="Move the cut on" data-tts-skip disabled={skew >= 0.4} onClick={() => setSkew((v) => Math.round((v + 0.05) * 100) / 100)}>
+                ▶
+              </button>
+            </div>
+          </div>
         </div>
       )}
       <ShapePartition shape={shape} pattern={pattern} cutStyle={cutStyle} unequalFractions={unequalFractions} width={160} height={160} />
@@ -296,7 +314,8 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           </>
         ) : (
           <>
-            {meta.pieceCount} {partWord("parts")}. They are not all the same size. They are not {name}.
+            {/* 2 parts: "One part is bigger." ("all" fits only 4 parts; round 1 review E1-13). */}
+            {meta.pieceCount} {partWord("parts")}. {meta.pieceCount === 2 ? "One part is bigger. They are not the same size." : "They are not all the same size."} They are not {name}.
           </>
         )}
       </ReadAloud>
@@ -314,6 +333,16 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 // kind asks bigger OR smaller, then a typed "how many fourths cover a half?".
 // ============================================================================
 
+const nums = (n: number) => Array.from({ length: n }, (_, k) => k + 1).join(", ");
+const AB = ["A", "B"];
+
+/**
+ * "Equal parts" (round 1 review C1-15): step 1 picks which of 2 shapes has
+ * equal parts (A or B, at random), so a "Try one like it" never has the same
+ * answers as the problem just shown. Then the typed count and the name, about
+ * that shape only. (Step 1 says "equal parts", not "halves", so it never
+ * gives the name step away.)
+ */
 function equalProblem(four: boolean): Problem {
   const shape = pick(SHAPES);
   const pattern: SharePattern = four ? "fourths-equal" : "halves-equal";
@@ -322,25 +351,76 @@ function equalProblem(four: boolean): Problem {
   const n = four ? 4 : 2;
   const name = four ? "a fourth" : "a half";
   const plural = four ? "fourths" : "halves";
+  const equalAt = Math.random() < 0.5 ? 0 : 1;
+  const a = skewFraction();
+  const unequal = four ? fourUnequal(shape) : shape === "circle" ? [a, 1 - a] : [a];
+  const equalPic = (extra: Partial<Parameters<typeof ShapePartition>[0]>) => (
+    <ShapePartition shape={shape} pattern={pattern} cutStyle={cutStyle} orientation={orientation} width={140} height={140} {...extra} />
+  );
   return {
     title: "Look at the parts",
     bucket: four ? "fourths-equal" : "halves-equal",
-    story: `This ${shape} has equal parts.`,
-    visual: (done, help) => (
-      <ShapePartition shape={shape} pattern={pattern} cutStyle={cutStyle} orientation={orientation} width={140} height={140} numbered={showingMe(help, 0) || done >= 1} />
-    ),
+    story: "Look at shapes A and B.",
+    visual: (done, help) => {
+      if (done < 1) {
+        // A wrong tap rings the biggest part of the shape that is not equal, so the miss teaches.
+        const pics = [
+          equalPic({ width: 120, height: 120 }),
+          <ShapePartition shape={shape} pattern={four ? "fourths-unequal" : "halves-unequal"} unequalFractions={unequal} width={120} height={120} ringBig={pointing(help, 0)} />,
+        ];
+        const order = equalAt === 0 ? pics : [pics[1], pics[0]];
+        return (
+          <div className="control-row" style={{ gap: 18 }}>
+            {order.map((p, k) => (
+              <div key={k} style={{ textAlign: "center" }}>
+                {p}
+                <div>
+                  <b>{AB[k]}</b>
+                </div>
+              </div>
+            ))}
+          </div>
+        );
+      }
+      // Steps 2–3: only the shape with equal parts. Show me numbers its parts one per second (C1-17);
+      // a miss on "half or fourth?" rings one part: "1 of 2" / "1 of 4" (C1-18).
+      const ringOne = pointing(help, 2);
+      return (
+        <div style={{ textAlign: "center" }}>
+          {equalPic({ numbered: (showingMe(help, 1) || done >= 2) && !ringOne, countAlong: showingMe(help, 1), highlight: ringOne ? 0 : undefined })}
+          <div>
+            <b>{AB[equalAt]}</b>
+          </div>
+          {ringOne && (
+            <ReadAloud as="p" className="small" style={{ margin: 0, fontWeight: 800 }}>
+              <Toned tone="c">{`1 of ${n}`}</Toned>
+            </ReadAloud>
+          )}
+        </div>
+      );
+    },
     steps: [
+      choice(
+        {
+          prompt: "Which one has equal parts?",
+          hint: "Look at how big each part is.",
+          explain: `Shape ${AB[equalAt]} has equal parts. The parts are the same size.`,
+        },
+        AB[equalAt],
+        [AB[1 - equalAt]]
+      ),
       {
         kind: "number",
-        prompt: "How many equal parts?",
+        prompt: `Look at shape ${AB[equalAt]}. How many equal parts?`,
         hint: "Count the parts. Touch each one.",
-        showMe: `Count: ${Array.from({ length: n }, (_, k) => k + 1).join(", ")}. ${n} equal parts.`,
+        showMe: `Count: ${nums(n)}. ${n} equal parts.`,
         explain: `${n} equal parts.`,
         answer: n,
+        showMeHoldMs: countAlongMs(n),
       },
       choice(
         {
-          prompt: "Is each part a half or a fourth?",
+          prompt: "What is each part?",
           hint: four ? "4 equal parts are fourths." : "2 equal parts are halves.",
           explain: `${n} equal parts. Each part is ${name}. ${n} ${plural} make the whole ${shape}.${four ? " We also say 4 quarters." : ""}`,
         },
@@ -352,7 +432,12 @@ function equalProblem(four: boolean): Problem {
   };
 }
 
+/** "No" lines that fit the count: 2 parts have one bigger part; 4 parts are "not all" the same (round 1 review E1-13). */
+const notSameLine = (n: number) => (n === 2 ? "One part is bigger. They are not the same size." : "Some parts are bigger. They are not all the same size.");
+
 function unequalProblem(four: boolean): Problem {
+  // Fourths: 1 time in 3, two squares with different cuts, as in the Test's "Do both have fourths?" (round 1 review C1-16).
+  if (four && Math.random() < 1 / 3) return twoSquaresProblem();
   const shape = pick(SHAPES);
   // 1 time in 3 the parts ARE the same size, so "No" is not always the answer (MG3 lesson C2-04).
   const same = Math.random() < 1 / 3;
@@ -361,7 +446,6 @@ function unequalProblem(four: boolean): Problem {
   const fractions = four ? fourUnequal(shape) : shape === "circle" ? [a, 1 - a] : [a];
   const n = four ? 4 : 2;
   const name = four ? "fourths" : "halves";
-  const Name = name[0].toUpperCase() + name.slice(1);
   return {
     // Title and story never say the count the typed step asks for (anim review round 2, C2-36 / E2-38).
     title: "Same size?",
@@ -370,32 +454,106 @@ function unequalProblem(four: boolean): Problem {
     story: `Look at this ${shape}.`,
     visual: (_done, help) =>
       same ? (
-        <ShapePartition shape={shape} pattern={pattern} width={140} height={140} numbered={showingMe(help, 0)} />
+        // Round 2 review C2-04: a miss on "Are they …?" changes the picture in the Yes case too: one part ringed, "1 of n".
+        <div style={{ textAlign: "center" }}>
+          <ShapePartition shape={shape} pattern={pattern} width={140} height={140} numbered={showingMe(help, 0)} countAlong={showingMe(help, 0)} highlight={pointing(help, 1) ? 0 : undefined} />
+          {pointing(help, 1) && <OneOf n={n} />}
+        </div>
       ) : (
-        <ShapePartition shape={shape} pattern={pattern} unequalFractions={fractions} width={140} height={140} numbered={showingMe(help, 0)} ringBig={pointing(help, 1)} />
+        <ShapePartition shape={shape} pattern={pattern} unequalFractions={fractions} width={140} height={140} numbered={showingMe(help, 0)} countAlong={showingMe(help, 0)} ringBig={pointing(help, 1)} />
       ),
     steps: [
       {
         kind: "number",
         prompt: "How many parts?",
         hint: "Count the parts. Touch each one.",
-        showMe: `Count: ${Array.from({ length: n }, (_, k) => k + 1).join(", ")}. ${n} parts.`,
+        showMe: `Count: ${nums(n)}. ${n} parts.`,
         explain: `${n} parts.`,
         answer: n,
+        showMeHoldMs: countAlongMs(n),
       },
       choice(
         {
           prompt: `Are they ${name}?`,
           hint: "Look at how big each part is.",
-          showMe: same ? `The parts are the same size. They are ${name}.` : "Some parts are bigger. They are not all the same size.",
-          explain: same ? `Yes. ${n} equal parts are ${name}.` : `No. ${Name} are the same size. These are not.`,
+          showMe: same ? `The parts are the same size. They are ${name}.` : notSameLine(n),
+          // "These parts are not the same size." says what it means (round 1 review E1-20).
+          explain: same ? `Yes. ${n} equal parts are ${name}.` : "No. These parts are not the same size.",
         },
         // C3-50: the same two buttons in both cases (labels name, never give a reason).
         same ? `Yes. They are ${name}.` : `No. They are not ${name}.`,
         [same ? `No. They are not ${name}.` : `Yes. They are ${name}.`]
       ),
     ],
-    wrapUp: same ? `${n} equal parts. They are ${name}.` : `They are not ${name}. The parts are not all the same size.`,
+    wrapUp: same ? `${n} equal parts. They are ${name}.` : `They are not ${name}. ${notSameLine(n)}`,
+  };
+}
+
+/** The "1 of 2" / "1 of 4" line under a ringed part (C1-18, C2-04). */
+function OneOf({ n }: { n: number }) {
+  return (
+    <ReadAloud as="p" className="small" style={{ margin: 0, fontWeight: 800 }}>
+      <Toned tone="c">{`1 of ${n}`}</Toned>
+    </ReadAloud>
+  );
+}
+
+/** Two squares, each with 4 parts: a plus cut and an X cut (both fourths), or one cut off-center (C1-16). */
+function twoSquaresProblem(): Problem {
+  const both = Math.random() < 0.5;
+  const off = [randInt(22, 32) / 100, randInt(60, 70) / 100];
+  const plusLeft = Math.random() < 0.5;
+  const YES = "Yes. Both have 4 equal parts.";
+  const NO = "No. Only one has fourths.";
+  return {
+    title: "Same size?",
+    bucket: both ? "fourths-equal" : "fourths-unequal",
+    story: "Look at the two squares.",
+    visual: (_done, help) => {
+      // Round 2 review C2-04: when both have fourths, a miss rings one part in EACH square ("1 of 4"),
+      // a small square and a triangle, so the student sees each is a fourth of the same square.
+      const ringEach = both && pointing(help, 1);
+      const plus = both ? (
+        <ShapePartition shape="square" pattern="fourths-equal" cutStyle="plus" width={120} height={120} numbered={showingMe(help, 0)} countAlong={showingMe(help, 0)} highlight={ringEach ? 0 : undefined} />
+      ) : (
+        <ShapePartition shape="square" pattern="fourths-unequal" unequalFractions={off} width={120} height={120} numbered={showingMe(help, 0)} countAlong={showingMe(help, 0)} ringBig={pointing(help, 1)} />
+      );
+      const x = <ShapePartition shape="square" pattern="fourths-equal" cutStyle="x" width={120} height={120} highlight={ringEach ? 0 : undefined} />;
+      const cell = (pic: ReactNode, key: string) => (
+        <div key={key} style={{ textAlign: "center" }}>
+          {pic}
+          {ringEach && <OneOf n={4} />}
+        </div>
+      );
+      return (
+        <div className="control-row" style={{ gap: 18 }}>
+          {plusLeft ? [cell(plus, "p"), cell(x, "x")] : [cell(x, "x"), cell(plus, "p")]}
+        </div>
+      );
+    },
+    steps: [
+      {
+        kind: "number",
+        prompt: "How many parts does each square have?",
+        hint: "Count the parts of one square. Touch each one.",
+        showMe: `Count: ${nums(4)}. 4 parts.`,
+        explain: "Each square has 4 parts.",
+        answer: 4,
+        showMeHoldMs: countAlongMs(4),
+      },
+      choice(
+        {
+          prompt: "Do both have fourths?",
+          // Round 2 review E2-29: subject first, "have fourths", and "cuts" (not "parts") can be different.
+          hint: "Fourths are 4 parts, all the same size. The cuts can be different.",
+          showMe: both ? "Both squares have 4 parts, all the same size. Both have fourths." : "Look at the square with big and small parts. Its parts are not the same size.",
+          explain: both ? "Yes. Both have 4 equal parts. Both have fourths." : "No. Only one has fourths. The other has big and small parts.",
+        },
+        both ? YES : NO,
+        [both ? NO : YES]
+      ),
+    ],
+    wrapUp: both ? "Both have fourths. The cuts are different." : "Only one has fourths. Fourths are the same size.",
   };
 }
 
@@ -410,10 +568,11 @@ function compareHalvesFourthsProblem(): Problem {
   // ringed half (C2-46): left half + top-left/bottom-left fourths (square), right half + the
   // two right wedges (circle).
   const coverFourths = shape === "circle" ? [0, 1] : [0, 3];
-  const pair = (help?: boolean, cover?: boolean) => {
+  // Show me on "make the whole" numbers the halves or fourths one by one (round 1 review C1-17).
+  const pair = (help?: boolean, cover?: boolean, countWhole?: "halves" | "fourths") => {
     const halves = (
       <div style={{ textAlign: "center" }} key="h">
-        <ShapePartition shape={shape} pattern="halves-equal" width={120} height={120} highlight={help || cover ? 0 : undefined} />
+        <ShapePartition shape={shape} pattern="halves-equal" width={120} height={120} highlight={(help || cover) && !countWhole ? 0 : undefined} numbered={countWhole === "halves"} countAlong={countWhole === "halves"} />
         <ReadAloud as="p" className="muted small">
           {partWord("Halves")}
         </ReadAloud>
@@ -421,7 +580,16 @@ function compareHalvesFourthsProblem(): Problem {
     );
     const fourths = (
       <div style={{ textAlign: "center" }} key="f">
-        <ShapePartition shape={shape} pattern="fourths-equal" width={120} height={120} highlight={help && !cover ? 0 : undefined} highlights={cover ? coverFourths : undefined} />
+        <ShapePartition
+          shape={shape}
+          pattern="fourths-equal"
+          width={120}
+          height={120}
+          highlight={help && !cover && !countWhole ? 0 : undefined}
+          highlights={cover ? coverFourths : undefined}
+          numbered={countWhole === "fourths"}
+          countAlong={countWhole === "fourths"}
+        />
         <ReadAloud as="p" className="muted small">
           {partWord("Fourths", "b")}
         </ReadAloud>
@@ -437,7 +605,7 @@ function compareHalvesFourthsProblem(): Problem {
     title: "Halves and fourths",
     bucket: "compare-halves-fourths",
     story: `Two ${shape}s, the same size. One has halves. One has fourths.`,
-    visual: (_done, help) => pair(pointing(help, 0) || pointing(help, 1), whole === "cover" && showingMe(help, 1)),
+    visual: (_done, help) => pair(pointing(help, 0) || pointing(help, 1), whole === "cover" && showingMe(help, 1), whole !== "cover" && showingMe(help, 1) ? whole : undefined),
     steps: [
       choice(
         {
@@ -453,10 +621,12 @@ function compareHalvesFourthsProblem(): Problem {
       {
         kind: "number",
         prompt: whole === "cover" ? "How many fourths cover a half?" : whole === "halves" ? `How many halves make the whole ${shape}?` : `How many fourths make the whole ${shape}?`,
-        hint: whole === "cover" ? "Put a fourth on the half. Then put another fourth on it." : "Count the parts of the whole shape.",
+        // Which shape to look at is said (round 1 review E1-14); "one more fourth on the half" (E1-19).
+        hint: whole === "cover" ? "Put a fourth on the half. Put one more fourth on the half." : whole === "halves" ? "Look at the shape with halves. Count its parts." : "Look at the shape with fourths. Count its parts.",
         showMe: whole === "cover" ? "1 fourth covers part of the half. 2 fourths cover all of it." : whole === "halves" ? "Count the halves: 1, 2." : "Count the fourths: 1, 2, 3, 4.",
         explain: whole === "cover" ? "2 fourths cover a half." : whole === "halves" ? `2 halves make the whole ${shape}.` : `4 fourths make the whole ${shape}.`,
         answer: whole === "fourths" ? 4 : 2,
+        showMeHoldMs: whole === "cover" ? undefined : countAlongMs(whole === "fourths" ? 4 : 2),
       },
     ],
     wrapUp: "A fourth is smaller than a half. More parts make smaller parts.",

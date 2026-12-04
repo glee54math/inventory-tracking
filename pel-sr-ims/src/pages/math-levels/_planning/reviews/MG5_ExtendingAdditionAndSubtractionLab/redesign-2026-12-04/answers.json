@@ -1,0 +1,32 @@
+{
+  "mockup": "MG5 Extending Add & Subtract: example redesign",
+  "page": "/MG5_ExtendingAdditionAndSubtractionLab/redesign-2026-12-04/",
+  "answers": {
+    "1": {
+      "choice": "B",
+      "note": "I don't like seeing filling dashed pieces. That is confusing to students. It is better to just have slashes through both the top and bottom visual."
+    },
+    "2": {
+      "choice": "A",
+      "note": "2.5 seconds on Slow is fine. 1.5 seconds is probably reasonable."
+    },
+    "3": {
+      "choice": "A",
+      "note": "I think that this didn't show up as a problem because early levels don't have that many steps in learning concepts, thus there hasn't been a need to have step-by-step breakdown to this level of detail."
+    },
+    "4": {
+      "choice": "A",
+      "note": "Be sure to utilize the red slash visually to indicate subtraction."
+    },
+    "5": {
+      "choice": "A",
+      "note": "Since there is the ability to pause and start, we don't need to have both playing at the same time. In fact, it's probably too visually distracting to have two examples moving at the same time."
+    },
+    "6": {
+      "choice": "A",
+      "note": ""
+    }
+  },
+  "savedAt": "2026-12-04T00:00:00Z",
+  "source": "pasted in chat by Mr. Lee 2026-12-04"
+}

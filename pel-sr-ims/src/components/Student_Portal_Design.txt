@@ -1,0 +1,12 @@
+1. Login Portal
+    Student can create their login (first time) --> Log in by ID card?
+    
+
+    Accessible by student and by parents
+    Ability to reset PW by students and parents
+        If Student resets, it needs parental validation.
+        If Parent resets, this is fine.
+        If Admin resets, temp PW is assigned, and then email sent.
+    
+2. Logged In
+    Once Student is logged in, student access is dependent on level in center.

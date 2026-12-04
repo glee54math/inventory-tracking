@@ -112,7 +112,7 @@ function Home({
             </li>
           ))}
         </ol>
-        <ReadAloud as="p" className="muted small">Solve each kind of problem with no help. You get a star.</ReadAloud>
+        <ReadAloud as="p" className="muted small">Solve each kind of problem 2 times by yourself. That fills your stars. Only Mixed problems count.</ReadAloud>
       </section>
       <section>
         <button className="path-card module-test-card" onClick={onModuleTest}>

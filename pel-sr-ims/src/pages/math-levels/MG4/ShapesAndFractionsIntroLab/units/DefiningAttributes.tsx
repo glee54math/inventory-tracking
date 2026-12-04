@@ -14,7 +14,7 @@ import { Segmented, Stepper } from "../../../shared/engine/controls";
 import type { Unit } from "../../../shared/units/types";
 import { definingAttributesTest } from "./DefiningAttributesTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
-import { countAlongMs } from "../../../shared/anim/shapeCountAlong";
+import { countAlongMs, useCountAlong } from "../../../shared/anim/shapeCountAlong";
 
 const CATEGORIES: ShapeKind[] = ["triangle", "square", "rectangle", "circle"];
 const ROTATIONS = [0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 210, 240, 270, 300, 330];
@@ -72,11 +72,39 @@ const Sides = (t = "sides") => <Toned tone="b">{t}</Toned>;
 const SIDE_COUNT: Record<ShapeKind, number> = { triangle: 3, square: 4, rectangle: 4, trapezoid: 4, circle: 0, halfCircle: 1, quarterCircle: 2 };
 
 type OddKind = "tri" | "bent" | "open" | "oval";
+type Pt = [number, number];
+/** The straight sides of each odd outline, in counting order (round 1 review C1-03). */
+const ODD_SIDES: Record<OddKind, [Pt, Pt][]> = {
+  tri: [
+    [[50, 12], [88, 82]],
+    [[88, 82], [12, 82]],
+    [[12, 82], [50, 12]],
+  ],
+  // The bottom side bends: only 2 straight sides.
+  bent: [
+    [[50, 12], [88, 82]],
+    [[12, 82], [50, 12]],
+  ],
+  // 3 straight sides, but a gap at the top.
+  open: [
+    [[88, 82], [12, 82]],
+    [[12, 82], [50, 12]],
+    [[62, 10], [88, 82]],
+  ],
+  oval: [],
+};
+
 /** A small outline drawing (not a ShapeTile): a triangle, a bent-side triangle, an open triangle, or an oval. Labels name no answer (C1-04). */
-export function OddShape({ kind, size = 100, lit = false, fill = palette.aSoft, turn = 0 }: { kind: OddKind; size?: number; lit?: boolean; fill?: string; turn?: number }) {
+export function OddShape({ kind, size = 100, lit = false, fill = palette.aSoft, turn = 0, countSides = false }: { kind: OddKind; size?: number; lit?: boolean; fill?: string; turn?: number; countSides?: boolean }) {
   const a = [50, 12];
   const b = [88, 82];
   const c = [12, 82];
+  // Help (round 1 review C1-03): each straight side lights orange with its number, one per second;
+  // then the bent side gets a dashed "not straight" mark, or the gap gets a ring. An oval is traced.
+  const sides = ODD_SIDES[kind];
+  const n = sides.length;
+  const shown = useCountAlong(countSides, n + 1);
+  const markOn = countSides && shown > n;
   return (
     <svg viewBox="0 0 100 100" width={size} style={{ maxWidth: "100%" }} role="img" aria-label="a shape">
       <g style={{ transform: `rotate(${turn}deg)`, transformOrigin: "50px 55px" }}>
@@ -91,6 +119,27 @@ export function OddShape({ kind, size = 100, lit = false, fill = palette.aSoft, 
           </>
         )}
         {kind === "oval" && <ellipse cx={50} cy={52} rx={40} ry={24} style={{ fill, stroke: lit ? palette.b : ink, strokeWidth: lit ? 5 : 2.5 }} />}
+        {countSides &&
+          sides.map(([p, q], k) => {
+            if (k >= shown) return null;
+            const [mx, my] = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+            // The number sits just inside the side and stays upright when the shape is turned.
+            const dx = 50 - mx;
+            const dy = 58 - my;
+            const len = Math.hypot(dx, dy) || 1;
+            const [tx, ty] = [mx + (dx / len) * 11, my + (dy / len) * 11 + 4];
+            return (
+              <g key={k}>
+                <line x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} style={{ stroke: palette.b, strokeWidth: 5, strokeLinecap: "round" }} />
+                <text x={tx} y={ty} textAnchor="middle" fontSize={12} fontWeight={800} transform={`rotate(${-turn} ${tx} ${ty - 4})`} style={{ fill: palette.b }}>
+                  {k + 1}
+                </text>
+              </g>
+            );
+          })}
+        {markOn && kind === "bent" && <path d={`M ${b} Q 50 104 ${c}`} style={{ fill: "none", stroke: palette.c, strokeWidth: 4, strokeDasharray: "5 4" }} />}
+        {markOn && kind === "open" && <circle cx={56} cy={12} r={10} style={{ fill: "none", stroke: palette.c, strokeWidth: 3, strokeDasharray: "4 3" }} />}
+        {markOn && kind === "oval" && <ellipse cx={50} cy={52} rx={40} ry={24} style={{ fill: "none", stroke: palette.b, strokeWidth: 4, strokeDasharray: "6 4" }} />}
       </g>
     </svg>
   );
@@ -117,9 +166,10 @@ function DefiningAttributesCheck({ onComplete }: { onComplete?: () => void }) {
             }
             answer={4}
             tone="b"
-            picture={() => (
+            // The show-it counts the sides along, one per second (round 1 review C1-03).
+            picture={(m) => (
               <ShapeCanvas width={150} height={150} label="a turned shape">
-                <ShapeTile kind="rectangle" cx={75} cy={75} size={44} rotation={30} color={SHAPE_COLORS[2]} />
+                <ShapeTile kind="rectangle" cx={75} cy={75} size={44} rotation={30} color={SHAPE_COLORS[2]} countSides={m === "show"} />
               </ShapeCanvas>
             )}
             nudge="Count each straight side. Go around the shape."
@@ -129,7 +179,7 @@ function DefiningAttributesCheck({ onComplete }: { onComplete?: () => void }) {
             look={LOOK.turn}
             then={[
               {
-                prompt: "What shape is it: a rectangle, a square, or a triangle?",
+                prompt: "What shape is it?",
                 answer: "rect",
                 options: [
                   { id: "rect", label: "A rectangle" },
@@ -149,7 +199,7 @@ function DefiningAttributesCheck({ onComplete }: { onComplete?: () => void }) {
         (done) => (
           <PickCheck
             n={2}
-            prompt="Is this shape a triangle? Yes or no?"
+            prompt="Is this shape a triangle?"
             picture={<OddShape kind="bent" size={130} />}
             showPicture={<OddShape kind="bent" size={130} lit />}
             options={[
@@ -163,7 +213,7 @@ function DefiningAttributesCheck({ onComplete }: { onComplete?: () => void }) {
             look={LOOK.bent}
             // Twin: the trap kept (a triangle that is turned, big, a new color), the answer on the button tapped wrong ("Yes").
             twin={{
-              prompt: "Is this shape a triangle? Yes or no?",
+              prompt: "Is this shape a triangle?",
               picture: <OddShape kind="tri" size={140} turn={150} fill={RED} />,
               showPicture: <OddShape kind="tri" size={140} turn={150} fill={RED} lit />,
               options: [
@@ -204,7 +254,7 @@ function DefiningAttributesCheck({ onComplete }: { onComplete?: () => void }) {
         (done) => (
           <PickCheck
             n={4}
-            prompt="What makes it a triangle: 3 straight sides, its color, or its size?"
+            prompt="What makes it a triangle?"
             picture={<OddShape kind="tri" size={110} turn={40} fill={RED} />}
             showPicture={<OddShape kind="tri" size={110} turn={40} fill={RED} lit />}
             options={[
@@ -214,8 +264,9 @@ function DefiningAttributesCheck({ onComplete }: { onComplete?: () => void }) {
             ]}
             answer="sides"
             why={{ color: "A triangle can be any color.", size: "A triangle can be big or small." }}
-            showText="Color and size do not matter. 3 straight sides make a triangle."
-            praise="Yes! 3 straight sides make a triangle."
+            // The rule names "closed" too, so an open 3-sided shape never fits it (round 1 review E1-02).
+            showText="Color and size do not matter. 3 straight sides, closed. That makes a triangle."
+            praise="Yes! 3 straight sides, closed. It is a triangle."
             look={LOOK.bent}
             onComplete={done}
           />
@@ -297,7 +348,10 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
       <Segmented label="Shape" value={kind} onChange={setKind} options={CATEGORIES.map((k) => ({ id: k, label: SHAPE_NAMES[k][0].toUpperCase() + SHAPE_NAMES[k].slice(1) }))} />
       <div className="control-row" data-readaloud-part>
         <Stepper label="Size" value={size} min={1} max={5} step={1} onChange={setSize} tone="a" />
-        <Stepper label="Turn" value={rotation} min={0} max={345} step={15} onChange={setRotation} tone="b" />
+        {/* No degree numbers on screen or in the voice (round 1 review E1-08). */}
+        <button type="button" className="btn ghost" onClick={() => setRotation((r) => (r + 30) % 360)}>
+          Turn it
+        </button>
       </div>
       <div className="control-row" data-readaloud-part>
         {SHAPE_COLORS.map((c, i) => (
@@ -346,11 +400,12 @@ const SideLabel = ({ text }: { text: string }) => (
 /** One drawn shape in a box: a ShapeTile, or an odd outline (open / bent / oval). */
 type Drawn = { tile: ShapeKind; rotation: number; size: number; colorIdx: number } | { odd: OddKind; turn: number; colorIdx: number };
 const labelOf = (d: Drawn): string => ("tile" in d ? SIDE_LABEL[d.tile] : d.odd === "open" ? "not closed" : d.odd === "bent" ? "a bent side" : d.odd === "oval" ? "no sides" : "3 sides");
-function DrawnShape({ d, box }: { d: Drawn; box: number }) {
-  if ("odd" in d) return <OddShape kind={d.odd} size={box} turn={d.turn} fill={d.odd === "open" ? "none" : SHAPE_COLORS[d.colorIdx]} />;
+/** `countSides` (help): the straight sides are counted along in the picture (round 1 review C1-03). */
+function DrawnShape({ d, box, countSides = false, zeroMark = false }: { d: Drawn; box: number; countSides?: boolean; zeroMark?: boolean }) {
+  if ("odd" in d) return <OddShape kind={d.odd} size={box} turn={d.turn} fill={d.odd === "open" ? "none" : SHAPE_COLORS[d.colorIdx]} countSides={countSides} />;
   return (
     <ShapeCanvas width={box} height={box} label="a shape">
-      <ShapeTile kind={d.tile} cx={box / 2} cy={box / 2} size={d.size} rotation={d.rotation} color={SHAPE_COLORS[d.colorIdx]} />
+      <ShapeTile kind={d.tile} cx={box / 2} cy={box / 2} size={d.size} rotation={d.rotation} color={SHAPE_COLORS[d.colorIdx]} countSides={countSides} zeroMark={zeroMark} />
     </ShapeCanvas>
   );
 }
@@ -403,10 +458,11 @@ function definingProblem(): Problem {
     visual: (done: number, help) => (
       <div style={{ display: "flex", gap: 16 }}>
         <div style={{ textAlign: "center" }}>
+          {/* Show me counts the sides along in the picture (round 1 review C1-03). */}
           <ShapeCanvas width={120} height={120} label={`A ${name}`}>
-            <ShapeTile kind={kind} cx={60} cy={60} size={size} rotation={rotation} color={SHAPE_COLORS[colorIdx]} />
+            <ShapeTile kind={kind} cx={60} cy={60} size={size} rotation={rotation} color={SHAPE_COLORS[colorIdx]} countSides={showingMe(help, 0)} zeroMark={showingMe(help, 0)} />
           </ShapeCanvas>
-          {(showingMe(help, 0) || done >= 1) && <SideLabel text={SIDE_LABEL[kind]} />}
+          {done >= 1 && <SideLabel text={SIDE_LABEL[kind]} />}
         </div>
         {done >= 1 && (
           <div style={{ textAlign: "center" }}>
@@ -420,10 +476,11 @@ function definingProblem(): Problem {
       {
         kind: "number",
         prompt: <>How many straight {Sides()} does it have?</>,
-        hint: kind === "circle" ? "Look at the edge. Is any part straight?" : "Go around the shape. Count each straight side once.",
+        hint: kind === "circle" ? "Go all the way around. Is any part straight?" : "Go around the shape. Count each straight side once.",
         showMe: kind === "circle" ? "It is round. It has no straight sides. 0." : `Count the straight sides: ${Array.from({ length: n }, (_, k) => k + 1).join(", ")}.`,
         explain: kind === "circle" ? `A ${name} has no straight sides.` : `A ${name} has ${n} straight sides.`,
         answer: n,
+        showMeHoldMs: countAlongMs(Math.max(1, n)),
       },
       choice(
         {
@@ -452,24 +509,28 @@ interface Claim {
   right: boolean;
   sides: number;
   why: string;
+  /** Round 2 review E2-28: verdict, then the count, then the reason; at most 4 short sentences. */
+  wrap: string;
 }
 function makeClaim(): Claim {
   const colorIdx = randomColorIdx();
   const color = SHAPE_COLOR_NAMES[colorIdx];
   const turn = pick(ROTATIONS.filter((r) => r !== 0));
   const tile = (k: ShapeKind): Drawn => ({ tile: k, rotation: turn, size: sizeIn(k, 60), colorIdx });
+  // Round 1 review C1-02: no side count in Sam's words or in a `why` (step 1's explain), because step 2
+  // asks for it; the count is said in the wrap-up instead.
   const cases: Claim[] = [
-    { d: tile("triangle"), name: "triangle", claim: "This is not a triangle. It is turned.", right: false, sides: 3, why: "It still has 3 straight sides. Turning does not change it." },
-    { d: { odd: "open", turn: 0, colorIdx }, name: "triangle", claim: "This is a triangle. It has 3 sides.", right: false, sides: 3, why: "It has a gap. It is not closed. It is not a triangle." },
+    { d: tile("triangle"), name: "triangle", claim: "This is not a triangle. It is turned.", right: false, sides: 3, why: "Turning does not change it. It is still a triangle.", wrap: "Sam is not right. It has 3 straight sides. Turning does not change it. It is still a triangle." },
+    { d: { odd: "open", turn: 0, colorIdx }, name: "triangle", claim: "This is a triangle. Its sides are straight.", right: false, sides: 3, why: "It has a gap. It is not closed. It is not a triangle.", wrap: "Sam is not right. It has 3 straight sides. But it is not closed. It is not a triangle." },
     // Right claims are positive, so "Yes" never means "it is not" (anim review round 2, E2-40).
-    { d: tile("square"), name: "square", claim: "This is a square. It has 4 sides, all the same.", right: true, sides: 4, why: "It has 4 sides, all the same. It is a square." },
-    { d: { odd: "bent", turn: 0, colorIdx }, name: "triangle", claim: "This is a triangle.", right: false, sides: 2, why: "One side is bent. It is not a triangle." },
-    { d: tile("circle"), name: "circle", claim: "This is a circle. It is round.", right: true, sides: 0, why: "It is round. It has no straight sides. It is a circle." },
-    { d: tile("rectangle"), name: "rectangle", claim: `This is not a rectangle. It is ${color}, and it is turned.`, right: false, sides: 4, why: "It still has 2 long sides and 2 short sides. Color and turn do not change it." },
-    { d: tile("circle"), name: "circle", claim: `This is not a circle. It is ${color}.`, right: false, sides: 0, why: "It is round. Color does not change it." },    // Turn and color words appear in right claims too, so no one word decides it (C3-51).
-    { d: tile("triangle"), name: "triangle", claim: "This is a triangle. It is turned.", right: true, sides: 3, why: "It has 3 straight sides. Turned, it is still a triangle." },
-    { d: tile("circle"), name: "circle", claim: `This is a circle. It is ${color}.`, right: true, sides: 0, why: "It is round. It is a circle. Color does not change it." },
-    { d: tile("rectangle"), name: "rectangle", claim: `This is a square. It is ${color}.`, right: false, sides: 4, why: "It has 2 long sides and 2 short sides. It is a rectangle. Color does not make it a square." },
+    { d: tile("square"), name: "square", claim: "This is a square. All its sides are the same.", right: true, sides: 4, why: "All its sides are the same. It is a square.", wrap: "Sam is right. It has 4 straight sides, all the same. It is a square." },
+    { d: { odd: "bent", turn: 0, colorIdx }, name: "triangle", claim: "This is a triangle.", right: false, sides: 2, why: "One side is bent. It is not a triangle.", wrap: "Sam is not right. It has 2 straight sides. One side is bent. It is not a triangle." },
+    { d: tile("circle"), name: "circle", claim: "This is a circle. It is round.", right: true, sides: 0, why: "It is round. It is a circle.", wrap: "Sam is right. It has no straight sides. It is round. It is a circle." },
+    { d: tile("rectangle"), name: "rectangle", claim: `This is not a rectangle. It is ${color}, and it is turned.`, right: false, sides: 4, why: "It still has 2 long sides and 2 short sides. Color and turn do not change it.", wrap: "Sam is not right. It has 4 straight sides. 2 long, 2 short. It is a rectangle." },
+    { d: tile("circle"), name: "circle", claim: `This is not a circle. It is ${color}.`, right: false, sides: 0, why: "It is round. Color does not change it.", wrap: "Sam is not right. It has no straight sides. It is round. It is a circle." }, // Turn and color words appear in right claims too, so no one word decides it (C3-51).
+    { d: tile("triangle"), name: "triangle", claim: "This is a triangle. It is turned.", right: true, sides: 3, why: "It is turned. It is still a triangle.", wrap: "Sam is right. It has 3 straight sides. It is turned. It is still a triangle." },
+    { d: tile("circle"), name: "circle", claim: `This is a circle. It is ${color}.`, right: true, sides: 0, why: "It is round. It is a circle. Color does not change it.", wrap: "Sam is right. It has no straight sides. It is round. It is a circle." },
+    { d: tile("rectangle"), name: "rectangle", claim: `This is a square. It is ${color}.`, right: false, sides: 4, why: "It has 2 long sides and 2 short sides. It is a rectangle. Color does not make it a square.", wrap: "Sam is not right. It has 4 straight sides. 2 long, 2 short. It is a rectangle." },
   ];
   return pick(cases);
 }
@@ -481,10 +542,12 @@ function nonDefiningTrapProblem(): Problem {
     // A "Sam is right" problem counts for "What makes it?", so the trap star always needs a wrong claim (C1-33).
     bucket: c.right ? "defining" : "nondefining-trap",
     story: `Sam says: "${c.claim}"`,
+    // A wrong tap on step 1 counts the sides along in the picture, so the miss teaches; Show me on
+    // step 2 counts them again (round 1 review C1-03).
     visual: (_done, help) => (
       <div style={{ textAlign: "center" }}>
-        <DrawnShape d={c.d} box={120} />
-        {(showingMe(help, 0) || showingMe(help, 1)) && <SideLabel text={labelOf(c.d)} />}
+        <DrawnShape d={c.d} box={120} countSides={pointing(help, 0) || showingMe(help, 1)} zeroMark={showingMe(help, 1)} />
+        {showingMe(help, 1) && <SideLabel text={labelOf(c.d)} />}
       </div>
     ),
     steps: [
@@ -501,17 +564,54 @@ function nonDefiningTrapProblem(): Problem {
       {
         kind: "number",
         prompt: <>How many straight {Sides()} does it have?</>,
-        hint: c.sides === 0 ? "Look at the edge. Is any part straight?" : "Count each straight side once. A bent side is not straight.",
+        hint: c.sides === 0 ? "Go all the way around. Is any part straight?" : "Count each straight side once. A bent side is not straight.",
         showMe: c.sides === 0 ? "It is round. No straight sides. 0." : `Count the straight sides: ${Array.from({ length: c.sides }, (_, k) => k + 1).join(", ")}.`,
         explain: c.sides === 0 ? "It has no straight sides." : `It has ${c.sides} straight sides.`,
         answer: c.sides,
+        showMeHoldMs: countAlongMs(Math.max(1, c.sides) + 1),
       },
     ],
-    wrapUp: c.right ? `Sam is right. ${c.why}` : `Sam is not right. ${c.why}`,
+    // The side count is said here, after step 2 (C1-02), right after the verdict (E2-28).
+    wrapUp: c.wrap,
   };
 }
 
 const LETTERS = ["A", "B", "C", "D", "E"];
+const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
+
+/**
+ * The sort row. `ringOrder` (Show me, round 1 review E1-03): ring these shapes
+ * one per second, as the voice counts them ("A, C, D. 3 squares."), so the
+ * help works by picture and voice, not by reading the labels.
+ */
+function SortPics({ pieces, box, labels, ringOrder }: { pieces: Drawn[]; box: number; labels: boolean; ringOrder?: number[] }) {
+  const shown = useCountAlong(!!ringOrder, ringOrder?.length ?? 0);
+  return (
+    <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+      {pieces.map((p, i) => {
+        const at = ringOrder ? ringOrder.indexOf(i) : -1;
+        const ringed = at >= 0 && at < shown;
+        return (
+          <div
+            key={i}
+            style={{
+              textAlign: "center",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              borderRadius: 12,
+              border: `3px solid ${ringed ? palette.c : "transparent"}`,
+            }}
+          >
+            <DrawnShape d={p} box={box} />
+            <b>{LETTERS[i]}</b>
+            {labels && <SideLabel text={labelOf(p)} />}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 function sortProblem(): Problem {
   const targetKind = pick(CATEGORIES);
@@ -535,7 +635,8 @@ function sortProblem(): Problem {
   });
   const count = twoOdd ? 3 : 4;
   // Wrong picks: target-kind letters, plus the second odd one (a near trap).
-  const targetLetters = LETTERS.filter((_, i) => i !== otherAt && i !== secondAt);
+  const targetIdx = [0, 1, 2, 3, 4].filter((i) => i !== otherAt && i !== secondAt);
+  const targetLetters = targetIdx.map((i) => LETTERS[i]);
   const decoys = shuffle(twoOdd ? [LETTERS[secondAt], ...targetLetters] : targetLetters).slice(0, 2);
   const name = SHAPE_NAMES[targetKind];
   const otherName = SHAPE_NAMES[otherKind];
@@ -543,25 +644,17 @@ function sortProblem(): Problem {
     title: "Sort the shapes",
     bucket: "sort",
     story: "Look at shapes A to E. They look different.",
-    visual: (_done, help) => (
-      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-        {pieces.map((p, i) => (
-          <div key={i} style={{ textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center" }}>
-            <DrawnShape d={p} box={box} />
-            <b>{LETTERS[i]}</b>
-            {(pointing(help, 0) || pointing(help, 1)) && <SideLabel text={labelOf(p)} />}
-          </div>
-        ))}
-      </div>
-    ),
+    visual: (_done, help) => <SortPics pieces={pieces} box={box} labels={pointing(help, 0) || pointing(help, 1)} ringOrder={showingMe(help, 0) ? targetIdx : undefined} />,
     steps: [
       {
         kind: "number",
         prompt: `How many are ${name}s?`,
         hint: "Look at the sides of each one. Not the size or color.",
-        showMe: `Look at the words under each shape. ${KIND_RULE[targetKind]}`,
+        // Said aloud and acted out: the shapes are ringed as their letters are said (E1-03).
+        showMe: `${KIND_RULE[targetKind]} Count the ${name}s: ${targetLetters.join(", ")}. ${count} ${name}s.`,
         explain: `${count} are ${name}s.`,
         answer: count,
+        showMeHoldMs: countAlongMs(count),
       },
       // Positive: name the other kind (anim review E1-11: no NOT questions).
       choice(
@@ -650,7 +743,8 @@ function buildProblem(): Problem {
     visual: (done, help) => {
       if (done === 0 && pointing(help, 0)) return <JoinBoard balls={balls} sticks={[]} guide={needed} label="where the sticks go" maxWidth={220} />;
       if (done === 0) return null;
-      return <BuiltShape kind={target} countAlong={showingMe(help, 1)} />;
+      // A miss or Show me on the name pick counts the sticks along (C1-04).
+      return <BuiltShape kind={target} countAlong={showingMe(help, 0) || pointing(help, 1)} />;
     },
     steps: [
       customStep(
@@ -665,15 +759,20 @@ function buildProblem(): Problem {
         (onDone, onWrong, onEdit) => <JoinBuilder balls={balls} needed={needed} judge={buildJudge(target)} onDone={onDone} onWrong={onWrong} onEdit={onEdit} doneText="You built it!" maxWidth={220} />,
         "Built"
       ),
-      {
-        kind: "number",
-        prompt: "How many sticks did you use?",
-        hint: "Count each stick once.",
-        showMe: `Count the sticks: ${Array.from({ length: n }, (_, k) => k + 1).join(", ")}.`,
-        explain: `You used ${n} sticks. ${n} straight sides.`,
-        answer: n,
-        showMeHoldMs: countAlongMs(n),
-      },
+      // Round 1 review C1-04: a name pick, not "How many sticks?" (the prompt already says the count).
+      // It links the sides to the name. A square is a rectangle too, so "A rectangle" is never a wrong
+      // button for a square (the lab's one category rule, C1-08).
+      choice(
+        {
+          prompt: "What shape did you build?",
+          hint: "Count the sides. Look at how long they are.",
+          showMe: `Count the sticks: ${Array.from({ length: n }, (_, k) => k + 1).join(", ")}. ${KIND_RULE[target]}`,
+          explain: `It is ${BUILD_ASK[target]}. ${KIND_RULE[target]}`,
+          showMeHoldMs: countAlongMs(n),
+        },
+        cap(BUILD_ASK[target]),
+        shuffle(target === "square" ? ["A triangle", "A circle"] : target === "rectangle" ? ["A square", "A triangle"] : ["A square", "A rectangle"])
+      ),
     ],
     wrapUp: `You built ${BUILD_ASK[target]} with ${n} sticks. It has ${n} straight sides.`,
   };

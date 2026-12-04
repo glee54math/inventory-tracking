@@ -368,7 +368,8 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
     const me = players[side];
     setLookWaiting(null);
     if (me.playing) {
-      me.stop();
+      // Pause holds the picture where it is (Mr. Lee 2026-12-04, all labs).
+      me.pause();
       if (turn === side) setTurn(null);
     } else {
       setTurn(side);

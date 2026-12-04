@@ -10,16 +10,19 @@ import { UnitTestView } from "../shared/engine/UnitTest";
 import { UnitPreviewCarousel } from "../shared/components/UnitPreviewCarousel";
 import { MathText, StackedFractions } from "../shared/components/MathText";
 import type { Problem } from "../shared/engine/types";
+import { bagItems, debtItem, useRetryDebts, type BagItem, type RetryDebt, makeUnlike, problemKey } from "../shared/engine/retryDebt";
 import { shuffle } from "../shared/lib/math";
 import { MASTERY_GOAL, isMastered as sharedIsMastered, starCount as sharedStarCount, useModuleProgress, type UnitProgress, type StarOutcome } from "../../../hooks/useModuleProgress";
 import { useStudentContext } from "../../../components/student_portal/StudentContext";
 import { ReadAllButton, ReadAloud, SpeakButton, TtsProvider } from "../shared/tts/ReadAloud";
+import { EarlyLearnerProvider } from "../shared/engine/audience";
 
 const MODULE_ID = "MG5_ExtendingAdditionAndSubtractionLab";
 // Synthetic progress key for the cross-unit module test — not a real unit id,
 // but ProgressMap/recordTest are already generic over any string key (same
 // convention as every other lab's own module test).
 const MODULE_PROGRESS_KEY = "module";
+
 
 // isMastered/starCount math itself lives in useModuleProgress.ts, shared
 // across every lab — these are just thin per-lab wrappers so every other
@@ -82,8 +85,9 @@ function Home({
     <div className="home">
       <section className="hero">
         <div className="hero-text">
-          <h1>48 + 37 + 26 = ?</h1>
-          <ReadAloud as="p">Within-20 fact fluency, stacking up to four two-digit numbers, adding and subtracting into the hundreds, fast mental math with 10s and 100s, and WHY it all works.</ReadAloud>
+          <h1>Adding and Subtracting to 1000</h1>
+          {/* Round 1 (E1-01): "take away", the lab's one word for it (the title waits for Mr. Lee). */}
+          <ReadAloud as="p">Add and take away 10 or 100. Add 2, 3 or 4 numbers. Add and take away to 1000. See why it works.</ReadAloud>
           <button className="btn primary big" onClick={() => onPick(next === -1 ? 0 : next)}>
             {next <= 0 ? "Start exploring" : `Continue: ${units[next].title}`}
           </button>
@@ -110,15 +114,13 @@ function Home({
             </li>
           ))}
         </ol>
-        <ReadAloud as="p" className="muted small">
-          Stars fill in as you solve each kind of problem twice in Mixed mode with no hints or wrong tries — the last star needs all of them.
-        </ReadAloud>
+        <ReadAloud as="p" className="muted small">Solve each kind of problem 2 times with no help. Only Mixed problems give stars.</ReadAloud>
       </section>
       <section>
         <button className="path-card module-test-card" onClick={onModuleTest}>
           <span className="path-body">
             <span className="path-title">📝 Module Test</span>
-            <span className="path-goal">{MODULE_TEST_TOTAL} cumulative questions, 5 from every unit in this lab.</span>
+            <span className="path-goal">{MODULE_TEST_TOTAL} questions. 5 from each unit.</span>
           </span>
           <span className="unit-stars">
             {moduleTestScore !== undefined && <RatingStars n={moduleTestStars(moduleTestScore)} label="Module test rating" />}
@@ -148,6 +150,8 @@ function UnitView({
   onTest,
   onIntroDone,
   onNextUnit,
+  debt,
+  onDebt,
 }: {
   unit: Unit;
   progress?: UnitProgress;
@@ -155,39 +159,87 @@ function UnitView({
   onTest: (score: number) => void;
   onIntroDone: () => void;
   onNextUnit?: () => void;
+  /** "Try one like it" still owed in this unit, kept by the lab so leaving the unit doesn't clear it. */
+  debt: RetryDebt | null;
+  onDebt: (debt: RetryDebt | null) => void;
 }) {
   const [tab, setTab] = useState<"explore" | "practice" | "test">("explore");
+  // "Watch first" is remembered per student (2026-12-02, K–5 rule).
+  const watchStudent = useStudentContext().currentStudent?.id ?? "guest";
   const tabsRef = useRef<HTMLDivElement>(null);
-  const [typeIdx, setTypeIdx] = useState<number | "mix">("mix");
+  // A retry owed from an earlier visit reopens in the mode it was owed in.
+  const [typeIdx, setTypeIdx] = useState<number | "mix">(() => (debt ? (debt.mix ? "mix" : debt.type) : "mix"));
   const [seed, setSeed] = useState(0);
 
   // A shuffle bag, not independent random draws per problem — every item in
   // the bag gets exactly one guaranteed turn (in shuffled order) before any
-  // repeats. In "mix" mode the bag holds one slot per bucket (every unit in
-  // this lab declares buckets), so a full cycle guarantees every required
-  // bucket its own turn. Resets whenever the mode (mix vs a specific type)
-  // changes, or naturally refills+reshuffles once exhausted.
-  const bagRef = useRef<{ key: string; items: Array<() => Problem> }>({ key: "", items: [] });
+  // repeats, instead of relying on chance to eventually surface everything.
+  // In "mix" mode the bag holds one slot per problem type, except a type
+  // that declares `buckets` (every type in this lab does) expands into one
+  // slot per bucket instead of a single slot for the whole type — so a full
+  // cycle guarantees every required bucket its own turn. Selecting a single
+  // type (not "mix") gets its own smaller bag of just that type's own
+  // buckets. Resets whenever the mode (mix vs a specific type) changes, or
+  // naturally refills+reshuffles once exhausted.
+  const bagRef = useRef<{ key: string; items: BagItem[] }>({ key: "", items: [] });
+  // The generator behind the problem on screen, so "Try one like it" can draw the same kind again.
+  const lastMakeRef = useRef<BagItem | null>(null);
+  // A retry owed from an earlier visit: the first problem drawn is that same kind.
+  const carriedRef = useRef<RetryDebt | null>(debt);
+  // The last draw, so running this memo twice for the same draw (StrictMode) returns the same problem.
+  const drawRef = useRef<{ token: string; problem: Problem } | null>(null);
 
   const problem = useMemo(() => {
     const key = typeIdx === "mix" ? "mix" : String(typeIdx);
+    const token = `${unit.id}|${key}|${seed}`;
+    if (drawRef.current?.token === token) return drawRef.current.problem;
     if (bagRef.current.key !== key || bagRef.current.items.length === 0) {
-      const types = typeIdx === "mix" ? unit.problems : [unit.problems[typeIdx]];
-      const items = types.flatMap((pt) => (pt.buckets && pt.buckets.length > 0 ? pt.buckets.map((b) => () => pt.make(b)) : [() => pt.make()]));
-      bagRef.current = { key, items: shuffle(items) };
+      bagRef.current = { key, items: shuffle(bagItems(unit.problems, typeIdx)) };
     }
-    const make = bagRef.current.items.pop()!;
-    return make();
+    const carried = carriedRef.current && debtItem(unit.problems, carriedRef.current);
+    // Round 2 (C2-09): never the problem just shown (or, after a reload, the one the help was on).
+    const avoid = carriedRef.current?.avoid ?? (drawRef.current ? problemKey(drawRef.current.problem) : null);
+    carriedRef.current = null;
+    const item = carried || bagRef.current.items.pop()!;
+    lastMakeRef.current = item;
+    const made = makeUnlike(item.make, avoid);
+    drawRef.current = { token, problem: made };
+    return made;
     // seed forces drawing a fresh problem from the bag
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unit, typeIdx, seed]);
 
+  const retrySame = useCallback(() => {
+    if (lastMakeRef.current) bagRef.current.items.push(lastMakeRef.current);
+    setSeed((s) => s + 1);
+  }, []);
+
+  // After help (Show me, a wrong pick...), the student owes one problem of the
+  // same type solved on their own ("Try one like it"; every lab). Until then
+  // "New problem" gives the same type and the type switch is locked.
+  const [owesRetry, setOwesRetry] = useState(!!debt);
+  const usedTokenRef = useRef<string | null>(null);
+  const handleHelped = useCallback(() => {
+    setOwesRetry(true);
+    usedTokenRef.current = drawRef.current?.token ?? null;
+    const item = lastMakeRef.current;
+    if (item) onDebt({ type: item.type, bucket: item.bucket, mix: typeIdx === "mix", avoid: drawRef.current ? problemKey(drawRef.current.problem) : undefined });
+  }, [onDebt, typeIdx]);
+  const newProblem = () => (owesRetry ? retrySame() : setSeed((s) => s + 1));
+  const openPractice = () => {
+    if (tab !== "practice" && usedTokenRef.current !== null && usedTokenRef.current === drawRef.current?.token) {
+      usedTokenRef.current = null;
+      newProblem();
+    }
+    setTab("practice");
+  };
+
   const mastered = isMastered(unit, progress);
   // The Check for Understanding gates Practice for every student, including
-  // those with practice history (user requirement, 2026-11-07). reintroEverySolved (optional) adds periodic re-gating
-  // on top of that: once the student has solved that many NEW problems
-  // since the last time they passed the intro, the gate reappears even
-  // though introDone is already true.
+  // those with practice history (user requirement, 2026-11-07).
+  // reintroEverySolved (optional) adds periodic re-gating on top of that: once
+  // the student has solved that many NEW problems since the last time they
+  // passed the intro, the gate reappears even though introDone is already true.
   const solvedSinceIntro = (progress?.solved ?? 0) - (progress?.introDoneAtSolved ?? 0);
   const introNeedsRefresh = !!unit.reintroEverySolved && !!progress?.introDone && solvedSinceIntro >= unit.reintroEverySolved;
   const introSatisfied = !unit.requiresIntro || (!!progress?.introDone && !introNeedsRefresh);
@@ -229,7 +281,7 @@ function UnitView({
           <button role="tab" aria-selected={tab === "explore"} className={tab === "explore" ? "on" : ""} onClick={() => setTab("explore")}>
             Explore
           </button>
-          <button role="tab" aria-selected={tab === "practice"} className={tab === "practice" ? "on" : ""} disabled={!introSatisfied} onClick={() => setTab("practice")}>
+          <button role="tab" aria-selected={tab === "practice"} className={tab === "practice" ? "on" : ""} disabled={!introSatisfied} onClick={openPractice}>
             Practice
           </button>
           {unit.test && (
@@ -243,14 +295,14 @@ function UnitView({
       {tab === "explore" && (
         <div className="panel" role="tabpanel">
           <ReadAllButton />
-          <ExploreArea resetKey={unit.id}>{introSatisfied && !cfuJustPassed ? <unit.Explore /> : <unit.Explore onIntroDone={handleIntroDone} />}</ExploreArea>
+          <ExploreArea resetKey={unit.id} watchFirst={`MG5EAS:${watchStudent}:${unit.id}`}>{introSatisfied && !cfuJustPassed ? <unit.Explore /> : <unit.Explore onIntroDone={handleIntroDone} />}</ExploreArea>
           <div className="panel-foot" data-readaloud-part>
             {introSatisfied ? (
-              <button className="btn primary" onClick={() => setTab("practice")}>
+              <button className="btn primary" onClick={openPractice}>
                 Try practice problems
               </button>
             ) : (
-              <ReadAloud as="p" className="muted small">Complete the activity above to unlock practice problems.</ReadAloud>
+              <ReadAloud as="p" className="muted small">Finish the Check above. Then you can practice.</ReadAloud>
             )}
           </div>
         </div>
@@ -264,28 +316,38 @@ function UnitView({
               label="Problem type"
               value={typeIdx === "mix" ? "mix" : String(typeIdx)}
               onChange={(id) => setTypeIdx(id === "mix" ? "mix" : Number(id))}
+              disabled={owesRetry}
               options={[{ id: "mix", label: "Mixed" }, ...unit.problems.map((p, i) => ({ id: String(i), label: p.label }))]}
             />
-            <button className="btn ghost" onClick={() => setSeed((s) => s + 1)}>
-              New problem
+            <button className="btn ghost" onClick={newProblem}>
+              {owesRetry ? "Try one like it" : "New problem"}
             </button>
           </div>
           {typeIdx !== "mix" && (
             <ReadAloud as="p" className="muted small">
-              Practicing one type is great for extra reps, but only <b>Mixed</b> problems count toward your mastery stars.
+              Only <b>Mixed</b> problems give stars.
             </ReadAloud>
           )}
           <StepProblem
             key={`${unit.id}-${seed}-${String(typeIdx)}`}
             problem={problem}
-            onComplete={(clean, bucket) => onSolved(clean, bucket, typeIdx === "mix")}
+            onComplete={(clean, bucket, solvedAlone) => {
+              usedTokenRef.current = drawRef.current?.token ?? null;
+              if (solvedAlone) {
+                setOwesRetry(false);
+                onDebt(null);
+              }
+              return onSolved(clean, bucket, typeIdx === "mix");
+            }}
+            onHelped={handleHelped}
             onNext={() => setSeed((s) => s + 1)}
+            onRetrySame={retrySame}
           />
           {mastered && (unit.test || onNextUnit) && (
             <ReadAloud className="mastered">
               {unit.test && !testPassed(unit, progress) ? (
                 <>
-                  <span>You've mastered {unit.title.toLowerCase()}. Take the test to finish this unit.</span>
+                  <span>You did the practice! Take the test to finish this unit.</span>
                   <button className="btn primary" onClick={() => setTab("test")}>
                     Take the test
                   </button>
@@ -293,8 +355,8 @@ function UnitView({
               ) : (
                 <>
                   <span>
-                    {unit.test && "🔥 "}You've mastered {unit.title.toLowerCase()}
-                    {unit.test ? " and passed the test." : "."}
+                    {unit.test && "🔥 "}You finished this unit.
+                    {unit.test ? " You passed the test." : ""}
                   </span>
                   {onNextUnit && (
                     <button className="btn primary" onClick={onNextUnit}>
@@ -348,15 +410,19 @@ function ExtendingAdditionAndSubtractionLab() {
   const onTest = useCallback((score: number) => unit && recordTest(unit.id, score), [unit, recordTest]);
   const onModuleTestComplete = useCallback((score: number) => recordTest(MODULE_PROGRESS_KEY, score), [recordTest]);
   const onIntroDone = useCallback(() => unit && recordIntroDone(unit.id), [unit, recordIntroDone]);
+  // "Try one like it" owed per unit (kept here and in sessionStorage, not in UnitView).
+  const { debts, setDebt, clearDebts } = useRetryDebts(`${MODULE_ID}:${currentStudent?.id ?? "guest"}`);
+  const onDebt = useCallback((d: RetryDebt | null) => unit && setDebt(unit.id, d), [unit, setDebt]);
 
   return (
     <div className="eas-lab lab-base">
       <StackedFractions>
       <TtsProvider>
+        <EarlyLearnerProvider>
         <div className="app">
           <nav className="rail" aria-label="Units">
             <button className="brand" onClick={() => go(null)}>
-              <span>Extending Addition &amp; Subtraction</span>
+              <span>Adding and Subtracting to 1000</span>
             </button>
             <ol>
               {units.map((u, i) => (
@@ -385,12 +451,13 @@ function ExtendingAdditionAndSubtractionLab() {
               onClick={() => {
                 if (confirmReset) {
                   reset();
+                  clearDebts();
                   setConfirmReset(false);
                 } else setConfirmReset(true);
               }}
               onBlur={() => setConfirmReset(false)}
             >
-              {confirmReset ? "Click again to clear all stars" : "Reset progress"}
+              {confirmReset ? "Tap again to clear all stars" : "Reset progress"}
             </button>
           </nav>
           <main className="main">
@@ -399,7 +466,7 @@ function ExtendingAdditionAndSubtractionLab() {
                 <header className="unit-head">
                   <div>
                     <h1>Module Test</h1>
-                    <ReadAloud as="p" className="goal">{MODULE_TEST_TOTAL} cumulative questions covering every unit in Extending Addition &amp; Subtraction — 5 from each.</ReadAloud>
+                    <ReadAloud as="p" className="goal">{MODULE_TEST_TOTAL} questions. 5 from each unit.</ReadAloud>
                   </div>
                   <div className="unit-stars">
                     {progress[MODULE_PROGRESS_KEY]?.testScore !== undefined && (
@@ -409,7 +476,7 @@ function ExtendingAdditionAndSubtractionLab() {
                   </div>
                 </header>
                 <button className="btn ghost module-test-back" onClick={() => go(null)}>
-                  ← Back to Extending Addition &amp; Subtraction
+                  ← Back to Adding and Subtracting
                 </button>
                 <div className="panel">
                   <ReadAllButton />
@@ -425,12 +492,15 @@ function ExtendingAdditionAndSubtractionLab() {
                 onTest={onTest}
                 onIntroDone={onIntroDone}
                 onNextUnit={current !== null && current < units.length - 1 ? () => go(current + 1) : undefined}
+                debt={debts[unit.id] ?? null}
+                onDebt={onDebt}
               />
             ) : (
               <Home onPick={go} progress={progress} onModuleTest={openModuleTest} />
             )}
           </main>
         </div>
+        </EarlyLearnerProvider>
       </TtsProvider>
       </StackedFractions>
     </div>

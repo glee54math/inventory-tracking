@@ -50,6 +50,11 @@ reach them.
 | Switches | One problem's steps reach opposite results (changes / doesn't change, first numbers / new numbers), and a wrap-up sentence doesn't say which part it means. Name it: "With the new numbers, …" | this checklist |
 | Generated plurals and prepositions | "You plotted ${n} points" with no singular case ("1 points"); a fixed preposition before a pooled noun ("in every ${group}" → "in every plate"). The script flags both as `plural:` and `prep:`. **Grammar wins over hiding a hint (user decision 2026-11-18):** if a word after a blank must agree with the answer ("☐ ten" when the answer is 1), keep the correct grammar, even though it hints. Never write "ten(s)" or "one(s)"; that is very confusing for early readers. A group name with a count needs a singular form too: "1 triangle", not "The triangles have 1" (from MK3, 2026-11-24; all grades) | builder rules |
 | Counts of two groups | A shared noun after two numbers ("3 blue and 1 orange marbles") breaks at 1. Use separate sentences: "3 are blue. 1 is orange." | this checklist |
+| Picture buttons (from MG5 Even/Odd, 2026-12-03; all grades) | A picture button's spoken label is the letter only; in sentences say "Picture A", never a bare "A" | traps §8 |
+| How it sounds (from MG5 Place Value, 2026-12-03; read-aloud labs) | Check what each prompt *sounds* like, not only how it looks: numerals and signs are spoken as words | traps §8 |
+| Praise and explain giveaways (from MG5 Even/Odd + Place Value, 2026-12-03; all grades) | Spoken praise and a step's explain stay on screen above the next step: they must not say the next step's answer (check every form). A finished step's prompt counts as on screen too; use one one-blank frame per problem | builder rules |
+| Picture on screen (from MG5 Even/Odd, 2026-12-03; all grades) | "Do they look the same?" needs the picture on screen when it is asked | this checklist |
+| Titles that vary (from MG5 Even/Odd, 2026-12-03; all grades) | When a picture varies, its title stays true for every case it can show | this checklist |
 | Number of items named | "The two numbers" on a screen that shows three is unclear. Name the items ("Are 0 and 1 the same?"), and any count the sentence states must match the number of items on screen | this checklist |
 
 ## 4. Check each word problem against the standards

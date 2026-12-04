@@ -16,9 +16,13 @@ import type { Unit } from "../../../shared/units/types";
 // this file, by construction (tileLayout always divides a whole-number span
 // into whole tiles). That's a 3rd-grade skill (3.MD.4), out of scope here.
 
+// Round 1 C1-07 (2026-12-03): every generator takes a length band, and each call
+// in one sitting gets its own band (short 3–4 / 5–6, wide 7–9 / 10–12, gaps and
+// on top 5–7 / 8–10), so a sitting can't repeat a question.
+
 /** Clean, correct measurement — straightforward count. */
-export const cleanCountQuestion = (range: "short" | "wide"): TestQuestion[] => {
-  const length = range === "short" ? randInt(3, 6) : randInt(7, 12);
+export const cleanCountQuestion = (range: "short" | "wide", lo = range === "short" ? 3 : 7, hi = range === "short" ? 6 : 12): TestQuestion[] => {
+  const length = randInt(lo, hi);
   return [
     {
       // Round 3 C3-09: the same tile picture as Practice, not numbered (the count is the answer).
@@ -33,27 +37,30 @@ export const cleanCountQuestion = (range: "short" | "wide"): TestQuestion[] => {
  *  (round 3 C3-03, 2026-12-02). */
 const miscountFor = (length: number) => (length >= 7 ? 2 : randInt(1, 2));
 
-const IS_RIGHT = { yes: "Yes. It is right.", gaps: "No. There are gaps.", overlap: "No. Tiles are on top." };
+// Round 1 C1-12 / E1-09 (2026-12-03): Practice's question and buttons, so "Yes"
+// means the same thing on the Test ("Yes, gaps" = Sam made a mistake).
+const MISTAKE_CHOICES = { gaps: "Yes, gaps", overlap: "Yes, tiles on top", none: "No, Sam is right." };
 
-/** "Is Sam right?" pick, drawn with Practice's tile picture (round 3 C3-09,
- *  2026-12-02). 1 time in 3 Sam is right, so "Yes" is sometimes the answer. */
-function isCorrectQuestion(mode: "gaps" | "overlap"): TestQuestion[] {
-  const length = randInt(5, 10);
+/** "Did Sam make a mistake?" pick, drawn with Practice's tile picture (round 3
+ *  C3-09, 2026-12-02), in one plain color (round 1 C1-12: the color doesn't hint
+ *  the kind of mistake). 1 time in 3 Sam is right. */
+function isCorrectQuestion(mode: "gaps" | "overlap", lo = 5, hi = 10): TestQuestion[] {
+  const length = randInt(lo, hi);
   const samRight = randInt(1, 3) === 1;
   const shown = samRight ? length : tileLayout(length, mode === "gaps" ? "gapped" : "overlap", miscountFor(length)).tilesShown;
-  const right = samRight ? IS_RIGHT.yes : IS_RIGHT[mode];
+  const right = samRight ? MISTAKE_CHOICES.none : MISTAKE_CHOICES[mode];
   return [
     {
-      visual: <TileRow len={length} mode={samRight ? "clean" : mode} count={shown} numbered={shown} tone={mode === "gaps" ? "b" : "c"} />,
+      visual: <TileRow len={length} mode={samRight ? "clean" : mode} count={shown} numbered={shown} tone="a" />,
       difficulty: "medium",
       step: choice(
         {
-          prompt: `Sam counted ${shown} tiles. Is the ribbon ${shown} tiles long?`,
+          prompt: `Sam put down these tiles. Sam counted ${shown}. Did Sam make a mistake?`,
           hint: "Look at the tiles. Are there gaps? Are some on top?",
-          explain: samRight ? "Yes. The tiles are end to end. Sam is right." : mode === "gaps" ? "No. There are gaps. The count is wrong." : "No. Some tiles are on top. The count is wrong.",
+          explain: samRight ? "No. The tiles are end to end. Sam is right." : mode === "gaps" ? "Yes. There are gaps. The count is wrong." : "Yes. Some tiles are on top. The count is wrong.",
         },
         right,
-        Object.values(IS_RIGHT).filter((c) => c !== right)
+        Object.values(MISTAKE_CHOICES).filter((c) => c !== right)
       ),
     },
   ];
@@ -62,9 +69,9 @@ function isCorrectQuestion(mode: "gaps" | "overlap"): TestQuestion[] {
 /** Gapped flaw: fewer tiles counted than the true length. Distractor
  *  targets the exact named misconception: just reporting the tiles-shown
  *  count instead of recognizing the gaps invalidate it. */
-export const gappedMistakeQuestion = (ask: "trueLength" | "isCorrect"): TestQuestion[] => {
-  if (ask === "isCorrect") return isCorrectQuestion("gaps");
-  const length = randInt(5, 10);
+export const gappedMistakeQuestion = (ask: "trueLength" | "isCorrect", lo = 5, hi = 10): TestQuestion[] => {
+  if (ask === "isCorrect") return isCorrectQuestion("gaps", lo, hi);
+  const length = randInt(lo, hi);
   const { tilesShown } = tileLayout(length, "gapped", miscountFor(length));
   // Round 2 C2-01: the end-to-end row is drawn under Sam's tiles (not numbered),
   // so the true length can be counted from the picture.
@@ -84,9 +91,9 @@ export const gappedMistakeQuestion = (ask: "trueLength" | "isCorrect"): TestQues
 };
 
 /** Overlap flaw: more tiles counted than the true length. */
-export const overlapMistakeQuestion = (ask: "trueLength" | "isCorrect"): TestQuestion[] => {
-  if (ask === "isCorrect") return isCorrectQuestion("overlap");
-  const length = randInt(5, 10);
+export const overlapMistakeQuestion = (ask: "trueLength" | "isCorrect", lo = 5, hi = 10): TestQuestion[] => {
+  if (ask === "isCorrect") return isCorrectQuestion("overlap", lo, hi);
+  const length = randInt(lo, hi);
   const { tilesShown } = tileLayout(length, "overlap", miscountFor(length));
   return [
     {
@@ -105,16 +112,17 @@ export const overlapMistakeQuestion = (ask: "trueLength" | "isCorrect"): TestQue
 
 export const measuringWithUnitsTest: Unit["test"] = {
   questions: [
-    () => cleanCountQuestion("short"),
-    () => cleanCountQuestion("short"),
-    () => cleanCountQuestion("wide"),
-    () => cleanCountQuestion("wide"),
-    () => gappedMistakeQuestion("isCorrect"),
-    () => gappedMistakeQuestion("trueLength"),
-    () => gappedMistakeQuestion("trueLength"),
-    () => overlapMistakeQuestion("isCorrect"),
-    () => overlapMistakeQuestion("trueLength"),
-    () => overlapMistakeQuestion("trueLength"),
+    () => cleanCountQuestion("short", 3, 4),
+    () => cleanCountQuestion("short", 5, 6),
+    () => cleanCountQuestion("wide", 7, 9),
+    () => cleanCountQuestion("wide", 10, 12),
+    // The two "Did Sam make a mistake?" picks get their own bands too: when Sam is right, both look the same.
+    () => gappedMistakeQuestion("isCorrect", 5, 7),
+    () => gappedMistakeQuestion("trueLength", 5, 7),
+    () => gappedMistakeQuestion("trueLength", 8, 10),
+    () => overlapMistakeQuestion("isCorrect", 8, 10),
+    () => overlapMistakeQuestion("trueLength", 5, 7),
+    () => overlapMistakeQuestion("trueLength", 8, 10),
   ],
   passScore: 9,
 };

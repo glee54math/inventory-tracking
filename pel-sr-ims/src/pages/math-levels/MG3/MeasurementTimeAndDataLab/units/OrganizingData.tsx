@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { DataChart, GraphSortPlayer, MixedScatter, MorePlayer, PictureGraph, type GraphRow, type MixedItem } from "../diagrams";
 import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
 import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
 import { Toned } from "../../../shared/components/colorWords";
 import { randInt, shuffle } from "../../../shared/lib/math";
-import { pointing, type Problem } from "../../../shared/engine/types";
+import { choice, pointing, type Problem } from "../../../shared/engine/types";
+import { binCountAlongMs, useCountAlong } from "../../../shared/anim/SortedBins";
 import { Stepper } from "../../../shared/engine/controls";
 import type { Unit } from "../../../shared/units/types";
 import { organizingDataTest } from "./OrganizingDataTest";
@@ -113,7 +114,7 @@ function DataCheckForUnderstanding({ onComplete }: { onComplete?: () => void }) 
         (done) => (
           <PickCheck
             n={4}
-            prompt="Which row has the fewest? Apples, bananas or grapes?"
+            prompt="Which row has the fewest?"
             picture={<PictureGraph rows={FRUIT} />}
             showPicture={<PictureGraph rows={FRUIT} numbered={[6, 3, 2]} />}
             options={FRUIT.map((r) => ({ id: r.label, label: <Toned tone={r.tone}>{r.label}</Toned> }))}
@@ -192,8 +193,12 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
     setShowChart(false);
   };
 
-  const rawItems: MixedItem[] = shuffle(
-    theme.cats.flatMap((c, ci) => Array.from({ length: counts[ci] }, () => ({ glyph: c.glyph, tone: (["a", "b", "c"] as const)[ci] })))
+  // Round 1 C1-05 (2026-12-03): shuffled once per theme + counts (not on every
+  // render), so a tap doesn't scramble the pictures; the graph screen's steppers
+  // change `counts`, which makes a new list for "Back to sorting".
+  const rawItems: MixedItem[] = useMemo(
+    () => shuffle(theme.cats.flatMap((c, ci) => Array.from({ length: counts[ci] }, () => ({ glyph: c.glyph, tone: (["a", "b", "c"] as const)[ci] })))),
+    [theme, counts]
   );
   const total = counts.reduce((s, n) => s + n, 0);
   const tones = ["a", "b", "c"] as const;
@@ -206,7 +211,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
       </ReadAloud>
       <div className="control-row" data-readaloud-part>
         <button className="btn ghost" onClick={newRound}>
-          New group
+          New things
         </button>
         {!introActive && (
           <button
@@ -246,7 +251,10 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           <DataChart categories={theme.cats.map((c, i) => ({ label: c.label, glyph: c.glyph, count: counts[i], tone: tones[i] }))} />
           <div className="control-row" data-readaloud-part>
             {theme.cats.map((c, i) => (
-              <Stepper key={c.label} label={c.label} value={counts[i]} min={0} max={9} onChange={(v) => setCounts((arr) => arr.map((x, j) => (j === i ? v : x)))} tone={tones[i]} />
+              <Stepper key={c.label} label={c.label} value={counts[i]} min={0} max={9} onChange={(v) => {
+                  setCounts((arr) => arr.map((x, j) => (j === i ? v : x)));
+                  setSorted([]);
+                }} tone={tones[i]} />
             ))}
           </div>
           <ReadAloud as="p" className="feedback good">
@@ -279,39 +287,98 @@ const BUCKETS: Bucket[] = ["sortRaw", "read2CatHowMany", "read3CatHowManyMore", 
 const TONES = ["a", "b", "c"] as const;
 const word = (label: string, tone: "a" | "b" | "c") => <Toned tone={tone}>{label.toLowerCase()}</Toned>;
 
+/** Show me numbers the kind being counted one a second (round 1 C1-10). */
+function CountScatter({ items, seed, grey, mine, counting, numbered }: { items: MixedItem[]; seed: number; grey?: number[]; mine: number[]; counting: boolean; numbered: boolean }) {
+  const shown = useCountAlong(counting, mine.length);
+  return <MixedScatter items={items} seed={seed} sortedIndices={grey} numberIndices={counting ? mine.slice(0, shown) : numbered ? mine : undefined} />;
+}
+/** A picture graph whose `countRow` is numbered one a second (Show me, round 1 C1-10). */
+function CountGraph({ rows, numbered, countRow }: { rows: GraphRow[]; numbered: number[]; countRow?: number }) {
+  const shown = useCountAlong(countRow !== undefined, countRow !== undefined ? rows[countRow].count : 0);
+  return <PictureGraph rows={rows} numbered={numbered.map((n, k) => (k === countRow ? shown : n))} />;
+}
+/** A picture graph whose ringed extras are numbered one a second during Show me (round 2 C2-23). */
+function CountRingGraph({ rows, ring, counting }: { rows: GraphRow[]; ring: { row: number; from: number; to: number; numbered: number }; counting: boolean }) {
+  const shown = useCountAlong(counting, ring.to - ring.from);
+  return <PictureGraph rows={rows} ring={{ ...ring, numbered: counting ? shown : ring.numbered }} />;
+}
+const countList = (n: number) => Array.from({ length: n }, (_, k) => k + 1).join(", ");
+const countHold = (n: number) => binCountAlongMs(n) + 300;
+
+/**
+ * Sort and count, then read the graph you built (round 1 C1-08 / C1-13, Mr. Lee
+ * 2026-12-03: 1.MD.4 "represent"). An empty picture graph sits under the
+ * scatter; each typed count fills its row; the last step asks "Which row has the
+ * most?" (or the fewest) on that graph.
+ */
 function sortRawProblem(): Problem {
   const theme = randomTheme();
-  const counts = [randInt(2, 5), randInt(2, 5), randInt(2, 5)];
+  const ask: "most" | "fewest" = randInt(0, 1) === 1 ? "most" : "fewest";
+  const extremeOf = (c: number[]) => (ask === "most" ? Math.max(...c) : Math.min(...c));
+  let counts = [randInt(2, 5), randInt(2, 5), randInt(2, 5)];
+  // The asked row is the only one with the most (or the fewest).
+  while (counts.filter((c) => c === extremeOf(counts)).length !== 1) counts = [randInt(2, 5), randInt(2, 5), randInt(2, 5)];
+  const pick = counts.indexOf(extremeOf(counts));
   const items: MixedItem[] = shuffle(theme.cats.flatMap((c, ci) => Array.from({ length: counts[ci] }, () => ({ glyph: c.glyph, tone: (["a", "b", "c"] as const)[ci] }))));
   const seed = counts[0] * 41 + counts[1] * 11 + counts[2] * 3 + theme.cats[0].glyph.codePointAt(0)!;
+  const rows: GraphRow[] = theme.cats.map((c, i) => ({ label: c.label, glyph: c.glyph, count: counts[i], tone: TONES[i] }));
   return {
     title: "Sort and count",
     bucket: "sortRaw",
-    story: "Count each kind.",
-    // Round 3 C3-08 (2026-12-02): after a miss the other kinds go grey; Show me
-    // numbers the kind being counted.
+    story: "Count each kind. Watch the picture graph fill up.",
+    // Round 3 C3-08: after a miss the other kinds go grey. Round 1 C1-06 (2026-12-03):
+    // during Show me the picture is the step being shown (the engine passes done =
+    // step + 1), and Show me numbers that kind one a second (C1-10).
     visual: (done, help) => {
-      const i = Math.min(done, 2);
-      const tone = TONES[i];
-      const other = items.flatMap((it, k) => (it.tone !== tone ? [k] : []));
-      const mine = items.flatMap((it, k) => (it.tone === tone ? [k] : []));
-      const stuck = done < 3 && pointing(help, i);
-      const show = done < 3 && !!help?.showMe && help.step === i;
-      return <MixedScatter items={items} seed={seed} sortedIndices={stuck || show ? other : undefined} numberIndices={show ? mine : undefined} />;
+      const showing = !!help?.showMe;
+      const i = showing ? help!.step : Math.min(done, 3);
+      const filled = Math.min(done, 3);
+      let scatter = <MixedScatter items={items} seed={seed} />;
+      if (i < 3) {
+        const tone = TONES[i];
+        const other = items.flatMap((it, k) => (it.tone !== tone ? [k] : []));
+        const mine = items.flatMap((it, k) => (it.tone === tone ? [k] : []));
+        const stuck = done < 3 && pointing(help, i);
+        scatter = <CountScatter key={`s${i}`} items={items} seed={seed} grey={stuck || showing ? other : undefined} mine={mine} counting={showing} numbered={false} />;
+      }
+      const graphNumbered = done >= 4 || pointing(help, 3) ? counts : [0, 0, 0];
+      return (
+        <div style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "center" }}>
+          {scatter}
+          <PictureGraph rows={rows} shown={counts.map((c, k) => (k < filled ? c : 0))} numbered={graphNumbered} />
+        </div>
+      );
     },
-    steps: theme.cats.map((c, i) => ({
-      kind: "number" as const,
-      prompt: (
-        <>
-          How many {c.glyph} <Toned tone={TONES[i]}>{c.label.toLowerCase()}</Toned>?
-        </>
+    steps: [
+      ...theme.cats.map((c, i) => ({
+        kind: "number" as const,
+        prompt: (
+          <>
+            How many {c.glyph} <Toned tone={TONES[i]}>{c.label.toLowerCase()}</Toned>?
+          </>
+        ),
+        hint: "Look for just that one kind.",
+        showMe: `Find each one. Count: ${countList(counts[i])}.`,
+        showMeHoldMs: countHold(counts[i]),
+        explain: `There are ${counts[i]} ${c.label.toLowerCase()}.`,
+        answer: counts[i],
+      })),
+      choice(
+        {
+          prompt: (
+            <>
+              Which row has the {ask}?
+            </>
+          ),
+          hint: ask === "most" ? "Look at the picture graph. Find the longest row." : "Look at the picture graph. Find the shortest row.",
+          showMe: `${theme.cats.map((c, k) => `${c.label} ${counts[k]}`).join(". ")}. The ${theme.cats[pick].label.toLowerCase()} row has the ${ask}.`,
+          explain: `The ${theme.cats[pick].label.toLowerCase()} row has the ${ask}.`,
+        },
+        `${theme.cats[pick].glyph} ${theme.cats[pick].label}`,
+        theme.cats.filter((_, k) => k !== pick).map((c) => `${c.glyph} ${c.label}`)
       ),
-      hint: "Look for just that one kind.",
-      showMe: `Find each one. Count: ${Array.from({ length: counts[i] }, (_, k) => k + 1).join(", ")}.`,
-      explain: `There are ${counts[i]} ${c.label.toLowerCase()}.`,
-      answer: counts[i],
-    })),
-    wrapUp: `${theme.cats.map((c, i) => `${c.label} ${counts[i]}`).join(". ")}.`,
+    ],
+    wrapUp: `${theme.cats.map((c, i) => `${c.label} ${counts[i]}`).join(". ")}. The ${theme.cats[pick].label.toLowerCase()} row has the ${ask}.`,
   };
 }
 
@@ -337,17 +404,24 @@ function read2CatProblem(): Problem {
     // the row being asked is numbered as far as its first one, Show me numbers it all.
     visual: (done, help) => {
       const row = done === 0 ? askRow : otherRow;
-      const n = row === askRow ? askCount : otherCount;
       const numbered = [0, 0];
       if (done >= 1) numbered[askRow] = askCount;
       if (done >= 2) numbered[otherRow] = otherCount;
-      if (done < 2 && !!help?.showMe && help.step === done) numbered[row] = n;
-      else if (done < 2 && pointing(help, done)) numbered[row] = Math.max(numbered[row], 1);
+      // Show me counts the asked row one a second (round 1 C1-10). During Show me the
+      // engine passes done = step + 1, so the row is the step being shown.
+      if (help?.showMe && help.step < 2) {
+        const r = help.step === 0 ? askRow : otherRow;
+        const nb = [0, 0];
+        if (help.step === 1) nb[askRow] = askCount;
+        return <CountGraph key={`c${help.step}`} rows={rows} numbered={nb} countRow={r} />;
+      }
+      if (done < 2 && pointing(help, done)) numbered[row] = Math.max(numbered[row], 1);
       return <PictureGraph rows={rows} numbered={numbered} />;
     },
     steps: [
-      { kind: "number", prompt: <>How many {word(askCat.label, askFirst ? "a" : "b")}?</>, hint: "Count the pictures in that row.", showMe: `Count that row: ${Array.from({ length: askCount }, (_, k) => k + 1).join(", ")}.`, explain: `There are ${askCount} ${askCat.label.toLowerCase()}.`, answer: askCount },
-      { kind: "number", prompt: <>How many {word(otherCat.label, askFirst ? "b" : "a")}?</>, hint: "Count the pictures in that row.", showMe: `Count that row: ${Array.from({ length: otherCount }, (_, k) => k + 1).join(", ")}.`, explain: `There are ${otherCount} ${otherCat.label.toLowerCase()}.`, answer: otherCount },
+      // Round 1 E1-13: the Check's words ("Find the bananas row. Count its pictures.").
+      { kind: "number", prompt: <>How many {word(askCat.label, askFirst ? "a" : "b")}?</>, hint: <>Find the {word(askCat.label, askFirst ? "a" : "b")} row. Count its pictures.</>, showMe: `Count that row: ${countList(askCount)}.`, showMeHoldMs: countHold(askCount), explain: `There are ${askCount} ${askCat.label.toLowerCase()}.`, answer: askCount },
+      { kind: "number", prompt: <>How many {word(otherCat.label, askFirst ? "b" : "a")}?</>, hint: <>Find the {word(otherCat.label, askFirst ? "b" : "a")} row. Count its pictures.</>, showMe: `Count that row: ${countList(otherCount)}.`, showMeHoldMs: countHold(otherCount), explain: `There are ${otherCount} ${otherCat.label.toLowerCase()}.`, answer: otherCount },
     ],
     wrapUp: `${catA.label} ${countA}. ${catB.label} ${countB}.`,
   };
@@ -356,7 +430,8 @@ function read2CatProblem(): Problem {
 // Singular names for "1 more apple" (round 2 E2-29).
 const ONE: Record<string, string> = { apples: "apple", bananas: "banana", grapes: "grape", cats: "cat", dogs: "dog", birds: "bird", circles: "circle", squares: "square", hearts: "heart" };
 const nameFor = (label: string, n: number) => (n === 1 ? (ONE[label.toLowerCase()] ?? label.toLowerCase()) : label.toLowerCase());
-const extrasLine = (n: number) => (n === 1 ? "1 is extra." : `${n} are extras.`);
+/** "2 cats are extra." / "1 cat is extra." — names the row the extras are in (round 1 E1-12). */
+const extrasLine = (n: number, label: string) => `${n} ${nameFor(label, n)} ${n === 1 ? "is" : "are"} extra.`;
 
 /**
  * How many more, then how many fewer about a DIFFERENT pair (round 2 C2-08), on
@@ -390,9 +465,12 @@ function read3CatHowManyMoreProblem(): Problem {
     bucket: "read3CatHowManyMore",
     story: "Look at the picture graph.",
     visual: (done, help) => {
+      // Round 2 C2-23: Show me numbers the extras one a second (the engine passes done = step + 1 then).
       const show = !!help?.showMe;
-      if (done >= 2 || pointing(help, 1)) return <PictureGraph rows={rows} ring={ringFor(fBig, fSmall, done >= 2 || (show && help?.step === 1))} />;
-      if (done >= 1 || pointing(help, 0)) return <PictureGraph rows={rows} ring={ringFor(bigIdx, smallIdx, done >= 1 || (show && help?.step === 0))} />;
+      if (show && help?.step === 1) return <CountRingGraph key="c1" rows={rows} ring={ringFor(fBig, fSmall, true)} counting />;
+      if (show && help?.step === 0) return <CountRingGraph key="c0" rows={rows} ring={ringFor(bigIdx, smallIdx, true)} counting />;
+      if (done >= 2 || pointing(help, 1)) return <PictureGraph rows={rows} ring={ringFor(fBig, fSmall, done >= 2)} />;
+      if (done >= 1 || pointing(help, 0)) return <PictureGraph rows={rows} ring={ringFor(bigIdx, smallIdx, done >= 1)} />;
       return <PictureGraph rows={rows} />;
     },
     steps: [
@@ -405,7 +483,8 @@ function read3CatHowManyMoreProblem(): Problem {
         ),
         hint: "Match them up. Count only the extras.",
         showMe: `Match them up. Count the extras: ${Array.from({ length: diff }, (_, k) => k + 1).join(", ")}.`,
-        explain: `${counts[smallIdx]} ${bigCat.label.toLowerCase()} match the ${smallCat.label.toLowerCase()}. ${extrasLine(diff)} ${diff} more.`,
+        showMeHoldMs: countHold(diff),
+        explain: `${counts[smallIdx]} ${nameFor(bigCat.label, counts[smallIdx])} match the ${smallCat.label.toLowerCase()}. ${extrasLine(diff, bigCat.label)} ${diff} more.`,
         answer: diff,
       },
       {
@@ -417,7 +496,8 @@ function read3CatHowManyMoreProblem(): Problem {
         ),
         hint: "Match up these two rows. Count the extras.",
         showMe: `Match them up. Count the extras: ${Array.from({ length: fDiff }, (_, k) => k + 1).join(", ")}.`,
-        explain: `${extrasLine(fDiff)} ${fDiff} fewer.`,
+        showMeHoldMs: countHold(fDiff),
+        explain: `${extrasLine(fDiff, theme.cats[fBig].label)} ${fDiff} fewer ${nameFor(theme.cats[fSmall].label, fDiff)}.`,
         answer: fDiff,
       },
     ],
@@ -436,8 +516,17 @@ function read3CatTotalProblem(): Problem {
     title: "How many in all?",
     bucket: "read3CatTotal",
     story: "Look at the picture graph.",
+    // Round 1 C1-14 (2026-12-03): on step 2 after a miss, 2 dashed pictures sit at the end of the
+    // first row (not numbered: that would print the answer); Show me numbers them on from the total.
     visual: (done, help) => (
-      <PictureGraph rows={rows} numbered={done >= 1 || (!!help?.showMe && help.step === 0) ? counts : pointing(help, 0) ? [counts[0], 0, 0] : undefined} numberFrom={[0, counts[0], counts[0] + counts[1]]} />
+      <PictureGraph
+        rows={rows}
+        // Round 2 C2-27: once the dashed pictures read "13, 14", the rows' own numbers go away,
+        // so the first row doesn't read "1, 2, 3, 13, 14".
+        numbered={done >= 2 ? undefined : done >= 1 || (!!help?.showMe && help.step === 0) ? counts : pointing(help, 0) ? [counts[0], 0, 0] : undefined}
+        numberFrom={[0, counts[0], counts[0] + counts[1]]}
+        ghost={done >= 2 || pointing(help, 1) ? { row: 0, n: 2, numberFrom: done >= 2 ? total : undefined } : undefined}
+      />
     ),
     steps: [
       {
@@ -453,6 +542,8 @@ function read3CatTotalProblem(): Problem {
         // Round 2 E2-41: works for every theme.
         prompt: <>Add 2 more {word(first.label, "a")}. How many in all now?</>,
         hint: `Start at ${total}. Count on 2.`,
+        showMe: `${total}. Count on 2: ${total + 1}, ${total + 2}.`,
+        showMeHoldMs: countHold(2),
         explain: `${total} + 2 = ${total + 2}.`,
         answer: total + 2,
       },

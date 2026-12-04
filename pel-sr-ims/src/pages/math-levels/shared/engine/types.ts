@@ -250,6 +250,12 @@ export interface RatioStep extends BaseStep {
    * pass (MG11 "prove it"); steps without it render exactly as before.
    */
   stacked?: boolean;
+  /**
+   * Optional (MG3 round 1 C1-02, 2026-12-03): how the answer is written in the
+   * answer chip and Show me, e.g. "7:00" for a clock time typed as [7, 0]
+   * (never "7 : 0"). Grading is unchanged. Steps without it show "a : b".
+   */
+  answerLabel?: string;
 }
 
 export interface ChoiceStep extends BaseStep {

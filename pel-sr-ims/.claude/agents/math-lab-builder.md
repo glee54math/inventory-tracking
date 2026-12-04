@@ -408,6 +408,53 @@ Source: MK2 Explore animation review, rounds 1–3; approved by Mr. Lee 2026-12-
   listed as owing them in LAB_STATUS, not done. Colored names on buttons
   count as coloring, so the story and prompts must color them too.
 
+### Rules from the MG5 Even/Odd and Place Value reviews
+Source: MG5 Even/Odd & Arrays and MG5 Place Value to 1000 reviews (rounds 1–3);
+approved by Mr. Lee 2026-12-03. Each rule names its grade range.
+- **No-picture Test → no-picture Practice (all grades; Mr. Lee: "important
+  for self-learning").** A Test question with no picture needs a Practice
+  draw of the same skill with no picture (about half the bucket's draws),
+  and the picture comes in only as help after a miss. A student who has only
+  ever answered with the picture on screen has not practiced what the Test
+  asks. The brute force lists every no-picture Test kind and the Practice
+  bucket that draws it without a picture. (Even/Odd R1)
+- **Do the action in Explore (K–3).** When the math is an action on objects
+  (pair, group, share), the student does it at least once in Explore, and
+  the Practice layout must not fight it (no rows of 5 for pairing). (Even/Odd R1)
+- **Show me stops at the step; same layout (K–5).** A Practice Show me plays
+  only up to the step asked (slice the frames), like a Check show-it, and a
+  show-it / Show me animation lays pieces out like the still picture it
+  replaces (same chunks of 5). (Even/Odd R1, Place Value R3)
+- **Grouped and loose objects apart (all grades).** Grouped objects and loose
+  objects use separate areas; a script checks overlaps for every count and
+  tap target. (Even/Odd R2)
+- **Every Test kind and layout is practiced (all grades).** Each Test
+  question's kind (operation, step size, start type) and layout appears in a
+  Practice bucket at that size range, not only in Now you try. A layout
+  change in Practice is checked against every Check/Test that draws the same
+  objects. (Even/Odd R2–R3, Place Value R1)
+- **Yes/No and pick Test answers vary (all grades).** No Yes/No or pick Test
+  question has the same answer every time; each answer is right 40–60% of
+  the time on the Test, and the same question form is in Practice. The
+  brute force reports the split. (Even/Odd R2–R3)
+- **Ask about one place with the standard's frame (grades 2–5).** "706 = 7
+  hundreds, ☐ tens and 6 ones", never "How many tens are in 706?" (which
+  means 70), in any lab that teaches regrouping. (Place Value R1)
+- **"Is this right?" — type the number first (all grades).** The student
+  types the disputed number before judging it; nothing earlier in the
+  problem prints or says it. (Place Value R1–R2)
+- **No earlier giveaway (all grades).** No step's answer (including 0 or 1,
+  and the other places of a frame) is printed or spoken earlier in the same
+  problem; the brute force checks every answer of every step against all
+  earlier text and speech. (Place Value R3, Even/Odd R3)
+- **Numeral-to-words steps (read-aloud labs, K–2).** When a step asks to match
+  a numeral to its words, nothing spoken before it says that numeral as a
+  number name; the voice reads it digit by digit ("3, 4, 2"), then calls it
+  "this number". (Place Value R2–R3)
+- **Look here within ~5 s, and names its idea (all labs with pointers).** A
+  Check step's Look here starts within about 5 s of the frame that teaches
+  that step, and its line names that step's idea. (Place Value R2)
+
 ### Early-learner shell (K–1 labs only)
 Mirror `MG2/MG2_AdditionAndSubtractionWithin20Lab.tsx`:
 - Add the `lab-early` class to the root div (`"{prefix}-lab lab-base
@@ -1017,6 +1064,10 @@ list so mastery requires covering all of them, not just whichever the RNG
 favors. **The bucket list must include every concept and trap the CFU
 checks** (see CFU → "Carry every CFU concept forward"); add a bucket if the
 plan's list is missing one, and note it in the report.
+**Every Test kind is practiced, with and without the picture** (MG5
+Even/Odd + Place Value, 2026-12-03; all grades): see "Rules from the MG5
+Even/Odd and Place Value reviews". A no-picture Test question needs
+no-picture Practice draws, picture as help after a miss.
 
 **Getting unstuck: the help ladder (every lab; user decision 2026-11-24,
 from the MK3 review; all grades — it replaced "Show answer after 3 tries"
@@ -1397,6 +1448,10 @@ return 2 related questions sharing a scenario — "flattened length must be
 10"). Export the `{unitName}Test: Unit["test"]` object AND (if you expect
 Module Test reuse — assume yes) every individual generator function and any
 shared config objects they take as parameters. `passScore: 9`.
+**A Test question with no picture must have a no-picture Practice draw of
+the same skill** (MG5 Even/Odd, 2026-12-03; all grades; self-learning).
+Yes/No and pick answers are right 40–60% each (see "Rules from the MG5
+Even/Odd and Place Value reviews").
 
 Every Choice-step question should carry at least one distractor engineered
 against a SPECIFIC, nameable misconception for this skill (a sign-flip, a

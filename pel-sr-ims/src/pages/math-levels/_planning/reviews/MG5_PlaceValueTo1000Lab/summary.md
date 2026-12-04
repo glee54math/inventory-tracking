@@ -58,7 +58,9 @@ From the build (round-0-build.md, 11 items), the main ones: green hundreds as a 
 - **To move to shared after the MG2 review:** mathSpeech digit plurals (1s, 2s, 5s, 9s, 100s); KCheck reads pick choices with the question; KCheck allows 4-digit typing (the "1100" mistake); green hundreds tone into colorWords/controls/lab-base.css; `Blocks3` (hundreds flats) next to `shared/anim/BaseTenBlocks`; `FramePlayer`.
 - LAB_STATUS row updated; glossary updated for both MG5 labs.
 
-## Proposed rule changes (wait for your OK; none added)
+## Rule changes: all ADDED 2026-12-03 (Mr. Lee: "Yes to all"; the no-picture Practice rule stressed as important for self-learning)
+Added, merged with the other MG5 lab's list (22 rules), to `math-lab-builder.md` ("Rules from the MG5 Even/Odd and Place Value reviews" + pointers in Practice and Unit Test), `checklist.md` §3, `math-language-traps.md` §1 and §8, `grade-2.md` Math words, `english-learners.md` What helps. Each is tagged with source lab and grade range.
+
 Builder (`math-lab-builder.md`):
 1. Ask about one place with the standard's frame ("706 = 7 hundreds, ☐ tens and 6 ones"), never "How many tens are in 706?", in any lab that teaches regrouping. Grades 2–5. [R1]
 2. Each Test question's kind (operation, step size, start type) appears in a Practice bucket, not only in Now you try. All grades. [R1]

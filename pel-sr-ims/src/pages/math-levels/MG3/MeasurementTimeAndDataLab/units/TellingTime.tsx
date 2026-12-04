@@ -15,42 +15,48 @@ function randomHour(): number {
 }
 
 // ============================================================================
-// SET-THE-HANDS WIDGET — a CustomStep (shared/engine/types.ts's escape hatch
-// for a whole pre-built, self-validating interaction): the student drags the
-// SAME draggable Clock used in Explore until it matches `target`, and this
-// widget alone decides when to call onDone (never automatically on drag —
-// only once the student clicks "Check hands" AND it's actually right, so a
-// lucky mid-drag pass-through can't silently complete the step).
+// SET-THE-HANDS WIDGET — a CustomStep (shared/engine/types.ts's escape hatch):
+// the student drags the SAME draggable Clock used in Explore and taps "Check
+// hands". Round 1 C1-01 (2026-12-03): a wrong Check is reported to the engine
+// with a short reason (`onWrong`), so the hint, Show me and "Try one like it"
+// work and the solve isn't clean; dragging after a miss clears the old line
+// (`onEdit`). The widget prints no "Not yet" line of its own.
 // ============================================================================
 
-function SetClockHandsStep({ target, onDone }: { target: ClockTime; onDone: () => void }) {
-  // Starts deliberately wrong (shifted away from the target) so clicking
-  // Check immediately can't pass by accident.
+/** Why a set clock is wrong, in a few words (round 1 C1-01 / E1-11: name only the short hand, which the student moves). */
+function setClockReason(target: ClockTime, time: ClockTime): string {
+  const next = target.hour === 12 ? 1 : target.hour + 1;
+  if (target.half) {
+    if (!time.half) return "Not yet. Half past: put the short hand between two numbers.";
+    return `Not yet. Put the short hand between ${target.hour} and ${next}.`;
+  }
+  if (time.half) return "Not yet. O'clock: put the short hand on a number.";
+  return `Not yet. Put the short hand on ${target.hour}.`;
+}
+
+function SetClockHandsStep({ target, onDone, onWrong, onEdit }: { target: ClockTime; onDone: () => void; onWrong: (reason?: string) => void; onEdit: () => void }) {
+  // Starts deliberately wrong (shifted away from the target) so tapping
+  // Check right away can't pass by accident.
   const start: ClockTime = { hour: target.hour === 12 ? 1 : target.hour + 1, half: !target.half };
   const [time, setTime] = useState<ClockTime>(start);
-  const [checked, setChecked] = useState(false);
   const ok = time.hour === target.hour && time.half === target.half;
 
   return (
     <div className="clock-set-stage">
-      <Clock time={time} onChange={setTime} colored />
+      <Clock
+        time={time}
+        onChange={(t) => {
+          setTime(t);
+          onEdit();
+        }}
+        colored
+        size={220}
+      />
       <div className="control-row" data-readaloud-part>
-        <button
-          className="btn primary"
-          type="button"
-          onClick={() => {
-            setChecked(true);
-            if (ok) onDone();
-          }}
-        >
+        <button className="btn primary" type="button" onClick={() => (ok ? onDone() : onWrong(setClockReason(target, time)))}>
           Check hands
         </button>
       </div>
-      {checked && !ok && (
-        <ReadAloud as="p" className="feedback bad" role="alert">
-          Not yet. Drag the {S()}. Make the clock show {clockLabel(target)}.
-        </ReadAloud>
-      )}
     </div>
   );
 }
@@ -97,7 +103,7 @@ function TimeCheckForUnderstanding({ onComplete }: { onComplete?: () => void }) 
         (done) => (
           <PickCheck
             n={1}
-            prompt="Which hand tells the hour? The short hand or the long hand?"
+            prompt="Which hand tells the hour?"
             picture={face({ hour: 3, half: false })}
             showPicture={face({ hour: 3, half: false }, { ring: "hour" })}
             options={handOptions}
@@ -109,7 +115,7 @@ function TimeCheckForUnderstanding({ onComplete }: { onComplete?: () => void }) 
             // Twin (round 1 E1-06 / C1-12): the same idea, no "minutes"; its answer sits on the
             // button tapped wrong (options turned around).
             twin={{
-              prompt: "Which hand tells the hour? The long hand or the short hand?",
+              prompt: "Which hand tells the hour?",
               picture: face({ hour: 10, half: false }),
               showPicture: face({ hour: 10, half: false }, { ring: "hour" }),
               options: [handOptions[1], handOptions[0]],
@@ -310,7 +316,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           </button>
         )}
       </div>
-      <Clock time={time} onChange={setTime} colored />
+      <Clock time={time} onChange={setTime} colored size={220} />
       <DigitalTime hour={time.hour} minutes={time.half ? "30" : "00"} />
       <ReadAloud as="p" className="feedback good" style={{ minHeight: 24 }}>
         {time.half ? (
@@ -363,12 +369,16 @@ function readClockProblem(half: boolean): Problem {
     showMe: half ? `The short hand is past ${hour}. The long hand is on 6. It is ${hour}:30.` : `The short hand is on ${hour}. The long hand is on 12. It is ${hour}:00.`,
     explain: `It is ${clockLabel(t)}.`,
     answer: [hour, half ? 30 : 0],
+    // Round 1 C1-02 (2026-12-03): the chip and Show me write the time ("7:00", "4:30"), never "7 : 0".
+    // Typing 0 or 00 in the second box is right for o'clock.
+    answerLabel: clockLabel(t),
     // Round 3 C3-07 (2026-12-02): clock reasons, not the engine's ratio messages.
     diagnose: (h, m) => {
       if (h === (half ? 30 : 0) && m === hour) return "The hour goes first.";
       if (h !== hour) return half ? "Type the hour you found. Then finish the time." : "The short hand tells the hour.";
-      if (half && m !== 30) return "The long hand is on 6. That is 30.";
-      if (!half && m !== 0) return "The long hand is on 12. That is 00.";
+      if (half && m !== 30) return "The long hand is on 6. That is half past.";
+      // Round 1 E1-10: no bare "00" for the voice.
+      if (!half && m !== 0) return "The long hand is on 12. That is o'clock.";
       return null;
     },
     frame: ["", " : ", ""],
@@ -413,19 +423,24 @@ function readClockProblem(half: boolean): Problem {
 function matchClockProblem(half: boolean): Problem {
   const hour = randomHour();
   const t: ClockTime = { hour, half };
+  const next = hour === 12 ? 1 : hour + 1;
   const bucket: Bucket = half ? "matchHalfHour" : "matchHour";
   return {
     title: "Set the clock",
     bucket,
     story: `Make the clock show ${clockLabel(t)}.`,
-    // The diagram panel shows the DIGITAL time only — the interactive
-    // analog clock the student actually drags lives inside the CustomStep
-    // widget below (SetClockHandsStep), not here. Showing the correctly-set
-    // analog hands in this panel too would hand the answer straight to the
-    // student before they ever touch the widget.
-    visual: () => (
-      <div className="digital-display" aria-label={`Digital time ${clockLabel(t)}`}>
-        {clockLabel(t)}
+    // The diagram panel shows the DIGITAL time only — the clock the student
+    // drags lives inside the CustomStep widget below (SetClockHandsStep).
+    // Showing the set hands here too would hand over the answer. Round 1 C1-01
+    // (2026-12-03): during Show me (and once solved) the clock is drawn set to
+    // the time, with the short hand ringed (and banded between the two numbers
+    // for half past).
+    visual: (done, help) => (
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+        <div className="digital-display" aria-label={`Digital time ${clockLabel(t)}`}>
+          {clockLabel(t)}
+        </div>
+        {(done >= 1 || !!help?.showMe) && face(t, { ring: "hour", band: half ? [hour, next] : undefined, size: 180 })}
       </div>
     ),
     // Round 2 C2-05: the "Which hand tells the hour?" pick (always "The short
@@ -438,22 +453,32 @@ function matchClockProblem(half: boolean): Problem {
               Drag the {S()}. Make the clock show {clockLabel(t)}.
             </>
           ),
+          // Round 1 E1-11: the student moves only the short hand; the long hand follows.
           hint: half ? (
             <>
-              Half past: the {S()} goes between two numbers. The {L()} goes to 6.
+              Half past: put the {S()} between two numbers. Then the {L()} is on 6.
             </>
           ) : (
             <>
-              O'clock: the {S()} goes on the number. The {L()} goes to 12.
+              O'clock: put the {S()} on the number. Then the {L()} is on 12.
             </>
           ),
-          explain: half ? `The short hand goes between ${hour} and ${hour === 12 ? 1 : hour + 1}. The long hand goes to 6.` : `The short hand goes on ${hour}. The long hand goes to 12.`,
+          showMe: half ? (
+            <>
+              Half past {hour}. Put the {S()} between {hour} and {next}. Then the {L()} is on 6.
+            </>
+          ) : (
+            <>
+              {hour} o'clock. Put the {S()} on {hour}. Then the {L()} is on 12.
+            </>
+          ),
+          explain: half ? `The short hand is between ${hour} and ${next}. The long hand is on 6.` : `The short hand is on ${hour}. The long hand is on 12.`,
         },
-        (onDone) => <SetClockHandsStep target={t} onDone={onDone} />,
+        (onDone, onWrong, onEdit) => <SetClockHandsStep target={t} onDone={onDone} onWrong={onWrong} onEdit={onEdit} />,
         clockLabel(t)
       ),
     ],
-    wrapUp: `${clockLabel(t)}. The short hand is ${half ? `between ${hour} and ${hour === 12 ? 1 : hour + 1}` : `on ${hour}`}. The long hand is on ${half ? 6 : 12}.`,
+    wrapUp: `${clockLabel(t)}. The short hand is ${half ? `between ${hour} and ${next}` : `on ${hour}`}. The long hand is on ${half ? 6 : 12}.`,
   };
 }
 

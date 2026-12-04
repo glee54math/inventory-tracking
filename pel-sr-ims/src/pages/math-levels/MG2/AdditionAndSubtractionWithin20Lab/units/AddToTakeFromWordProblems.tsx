@@ -365,7 +365,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
       {/* "atf-story" moved to the Watch's Add To side (2026-12-03); this is the student's own story. */}
       <div ref={tryP.rootRef} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <div className="control-row" data-readaloud-part>
-          <PlayStopButton playing={tryP.playing} onClick={() => (tryP.playing ? tryP.stop() : tryP.playOnce())} />
+          <PlayStopButton playing={tryP.playing} onClick={() => (tryP.playing ? tryP.pause() : tryP.playOnce())} />
         </div>
         {/* The story acted out in one ten frame: counters hop in (the frog counts on) or the frog hops
             back leaving ✕s; the same box turns from Start into End. Plays once and holds the End. */}

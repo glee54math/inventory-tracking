@@ -31,7 +31,7 @@
   the bag").
 
 ## Math words
-- **Known from earlier grades:** tens, ones, digit, equal, greater than / less than,
+- **Known from earlier grades:** tens, ones, equal, greater than / less than,
   >, =, <, halves, fourths, o'clock.
 - **New in 2nd:** hundreds, place value, expanded form; even, odd
   (2.OA.3); array, rows, columns (2.OA.4); sum, difference; estimate;
@@ -39,6 +39,13 @@
   graph, bar graph; dollar, cents, quarter, dime, nickel, penny (2.MD.8);
   a.m., p.m.; quadrilateral, pentagon, hexagon, cube, angle (counting
   angles), face; thirds; equal shares.
+- **From the MG5 reviews (2026-12-03; grade 2):**
+  - *digit* is not known in this app (MG1 avoids it): teach it with a
+    picture first.
+  - Teach *addend*, *equal addends* and *equation* ("An equation is a number
+    sentence.") before using them.
+  - Don't mix *all* and *in all* in one question (K–3).
+  - In array labs *across* means along a row only (grades 2–3).
 - **Not yet:** multiply, product, factor, divide, quotient, fraction
   notation such as 1/3 (3rd), round (3rd), area, perimeter.
 

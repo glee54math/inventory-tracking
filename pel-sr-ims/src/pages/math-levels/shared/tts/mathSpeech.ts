@@ -79,6 +79,20 @@ const DECADES: Record<string, string> = {
   "70s": "seventies",
   "80s": "eighties",
   "90s": "nineties",
+  // Digit plurals ("count by 5s", "the 9s column", "the 100s place"): voices
+  // otherwise say "five s". MG5 round 1 E1-01, shared 2026-12-03; all grades.
+  "0s": "zeros",
+  "1s": "ones",
+  "2s": "twos",
+  "3s": "threes",
+  "4s": "fours",
+  "5s": "fives",
+  "6s": "sixes",
+  "7s": "sevens",
+  "8s": "eights",
+  "9s": "nines",
+  "100s": "hundreds",
+  "1000s": "thousands",
 };
 
 /** Kept as-is so the voice pauses naturally. */
@@ -151,6 +165,24 @@ function isWordSlash(text: string, at: number): boolean {
   return !SLASH_UNITS.has(after.toLowerCase());
 }
 
+/** Words that can follow a letter label ("Shape A is…", "A to E", "A or B") but never the article "a". */
+const AFTER_LETTER = new Set(["to", "is", "and", "or", "has"]);
+/**
+ * A capital "A" used as a label ("Shape A.", "A, C, D", a button "A",
+ * "A or B?") is said as the letter "ay", not the word "uh" (MG4 round 1
+ * E1-09, 2026-12-03; all grades). Only when the next thing is punctuation,
+ * the end, or a word the article "a" can't come before, so "A square." is
+ * unchanged.
+ */
+function isLetterA(text: string, end: number): boolean {
+  const rest = text.slice(end);
+  const next = rest.trimStart();
+  if (next === "" || /^[.,?!;:)]/.test(next)) return true;
+  if (rest === next) return false; // "A" glued to something else
+  const word = /^[A-Za-z]+/.exec(next)?.[0]?.toLowerCase();
+  return !!word && AFTER_LETTER.has(word);
+}
+
 export function tokenizeForSpeech(text: string): SpeechToken[] {
   const out: SpeechToken[] = [];
   let lastNonSpace: SpeechToken | undefined;
@@ -168,7 +200,7 @@ export function tokenizeForSpeech(text: string): SpeechToken[] {
       const [n, d] = raw.split("/").map(Number);
       tok = { start, end, spoken: fractionWords(n, d) };
     } else if (g.num !== undefined) tok = { start, end, spoken: DECADES[raw] ?? raw };
-    else if (g.word !== undefined) tok = { start, end, spoken: normalizeWord(raw) };
+    else if (g.word !== undefined) tok = { start, end, spoken: raw === "A" && isLetterA(text, end) ? "ay" : normalizeWord(raw) };
     else if (g.blank !== undefined) tok = { start, end, spoken: "blank" };
     else {
       const ch = raw;

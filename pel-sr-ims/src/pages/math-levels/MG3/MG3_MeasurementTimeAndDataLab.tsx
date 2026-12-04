@@ -112,7 +112,7 @@ function Home({
             </li>
           ))}
         </ol>
-        <ReadAloud as="p" className="muted small">Solve each kind of problem with no help. You get a star.</ReadAloud>
+        <ReadAloud as="p" className="muted small">Solve each kind of problem 2 times by yourself to fill in your stars. Only Mixed problems count.</ReadAloud>
       </section>
       <section>
         <button className="path-card module-test-card" onClick={onModuleTest}>
@@ -455,7 +455,7 @@ function MeasurementTimeAndDataLab() {
               }}
               onBlur={() => setConfirmReset(false)}
             >
-              {confirmReset ? "Click again to clear all stars" : "Reset progress"}
+              {confirmReset ? "Tap again to clear all stars." : "Reset progress"}
             </button>
           </nav>
           <main className="main">

@@ -1,217 +1,154 @@
-import { PlaceValueColumns } from "../diagrams";
-import { buildAddColumns, regroupCount, type ColumnBreakdown } from "../logic";
-import { randInt } from "../../../shared/lib/math";
+import { pick, randInt, shuffle } from "../../../shared/lib/math";
 import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
+import { StillFrame, addFrames } from "../diagrams/Moves";
+import { drawFindTen, drawMany, drawTwo, onesW, placeSums, tensW } from "../logic";
 
-// ---------- end-of-unit test: Adding Up to Four Two-Digit Numbers ----------
-// 10 questions from 10 generators. Self-contained (no import from
-// AddingFourTwoDigitNumbers.tsx, and that file never imports back from here).
+// ---------- end-of-unit test: Adding Two-Digit Numbers ----------
+// Rebuilt 2026-12-03. 10 questions over all 6 Practice buckets (two, twoNewTen,
+// three, four, manyOnes, findTen). Self-contained (no import from
+// AddingFourTwoDigitNumbers.tsx). No color words; grey blocks (`plain`).
 
-export const twoAddendsNoRegroupNumberQuestion = (): TestQuestion[] => {
-  let a = 0;
-  let b = 0;
-  let breakdown: ColumnBreakdown;
-  do {
-    a = randInt(10, 89);
-    b = randInt(10, 89);
-    breakdown = buildAddColumns([a, b], 3);
-  } while (breakdown.carry[0] !== 0 || breakdown.carry[1] !== 0);
+/** The numbers as grey blocks in rows (what the question gives). */
+const rows = (nums: number[]) => <StillFrame frames={addFrames(nums, { plain: true, F: nums.length === 4 ? 26 : 30 }).frames} k={0} work={false} plain />;
+
+const sumQ = (nums: number[], difficulty: TestQuestion["difficulty"], picture: boolean): TestQuestion[] => {
+  const s = placeSums(nums);
   return [
     {
-      visual: <PlaceValueColumns breakdown={breakdown} revealCols={breakdown.numCols} />,
-      difficulty: "easy",
-      step: { kind: "number", prompt: `What is ${a} + ${b}?`, hint: "No carrying needed here.", explain: `${a} + ${b} = ${breakdown.total}.`, answer: breakdown.total },
-    },
-  ];
-};
-
-export const twoAddendsOneRegroupNumberQuestion = (): TestQuestion[] => {
-  let a = 0;
-  let b = 0;
-  let breakdown: ColumnBreakdown;
-  do {
-    a = randInt(10, 99);
-    b = randInt(10, 99);
-    breakdown = buildAddColumns([a, b], 3);
-  } while (regroupCount(breakdown) !== 1);
-  return [
-    {
-      visual: <PlaceValueColumns breakdown={breakdown} revealCols={breakdown.numCols} />,
-      difficulty: "medium",
-      step: { kind: "number", prompt: `What is ${a} + ${b}?`, hint: "One column needs to carry.", explain: `${a} + ${b} = ${breakdown.total}.`, answer: breakdown.total },
-    },
-  ];
-};
-
-/** Misconception distractor: assuming the carry can never be more than 1,
- *  even with 3+ addends. Digits are drawn from 7-9 so their sum is always
- *  20-27 — the carry is always exactly 2, so the "carry 1" distractor is
- *  always genuinely wrong (never accidentally equal to the correct choice,
- *  which a smaller digit range could let happen whenever the true carry
- *  landed on 1 — the `choice()` helper would silently drop that duplicate,
- *  leaving only 2 choices instead of 3). */
-export const carryDigitChoiceQuestion = (): TestQuestion[] => {
-  const digits = [randInt(7, 9), randInt(7, 9), randInt(7, 9)];
-  const sum = digits.reduce((a, b) => a + b, 0); // 21-27
-  const correctDigit = sum % 10;
-  const correctCarry = Math.floor(sum / 10);
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: choice(
-        { prompt: `The ones column of ${digits.join(" + ")} adds up to ${sum}. What do you write, and what do you carry?`, hint: "The digit you write is the ones digit; everything else carries.", explain: `${sum}: write ${correctDigit}, carry ${correctCarry}.` },
-        `Write ${correctDigit}, carry ${correctCarry}`,
-        [`Write ${correctDigit}, carry 1`, `Write ${sum}, carry 0`] // misconception: assuming the carry is always 1, or never splitting the sum at all
-      ),
-    },
-  ];
-};
-
-export const threeAddendsSingleCarryNumberQuestion = (): TestQuestion[] => {
-  let addends: number[] = [];
-  let breakdown: ColumnBreakdown;
-  do {
-    addends = Array.from({ length: 3 }, () => randInt(10, 89));
-    breakdown = buildAddColumns(addends, 3);
-  } while (breakdown.carry[0] > 1);
-  return [
-    {
-      visual: <PlaceValueColumns breakdown={breakdown} revealCols={breakdown.numCols} />,
-      difficulty: "medium",
-      step: { kind: "number", prompt: `What is ${addends.join(" + ")}?`, hint: "Add the ones column first, then the tens.", explain: `${addends.join(" + ")} = ${breakdown.total}.`, answer: breakdown.total },
-    },
-  ];
-};
-
-export const fourAddendsDoubleCarryNumberQuestion = (): TestQuestion[] => {
-  let addends: number[] = [];
-  let breakdown: ColumnBreakdown;
-  do {
-    addends = Array.from({ length: 4 }, () => randInt(10, 99));
-    breakdown = buildAddColumns(addends, 3);
-  } while (breakdown.carry[0] < 2);
-  return [
-    {
-      visual: <PlaceValueColumns breakdown={breakdown} revealCols={breakdown.numCols} />,
-      difficulty: "hard",
-      step: { kind: "number", prompt: `What is ${addends.join(" + ")}?`, hint: "The ones column adds up to 20 or more here — carry every ten it's worth.", explain: `${addends.join(" + ")} = ${breakdown.total}.`, answer: breakdown.total },
-    },
-  ];
-};
-
-/** True/false trap, restated with fresh wording from the CFU. */
-export const carryMoreThanOneTrueFalseChoiceQuestion = (): TestQuestion[] => {
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: choice(
-        {
-          prompt: "True or false: no matter how many two-digit numbers you add, a column's carry is always exactly 1.",
-          hint: "Try adding four 9's in the ones column: 9+9+9+9 = 36.",
-          explain: "False — with three or four addends, a column's sum can be 20-39 or more, which carries 2 or even 3, not just 1.",
-        },
-        "False",
-        ["True"] // misconception: generalizing the two-addend "carry is at most 1" rule to any number of addends
-      ),
-    },
-  ];
-};
-
-/** Distinguishing the digit written below the line from the carried digit.
- *  Rerolls if the written digit and the carried digit happen to be the same
- *  number (e.g. sum=22 -> digit 2, carry 2) — `choice()` would otherwise
- *  silently drop that duplicate distractor, leaving only 2 choices. */
-export const whichDigitBelowLineChoiceQuestion = (): TestQuestion[] => {
-  let digits: number[] = [];
-  let sum = 0;
-  do {
-    digits = [randInt(6, 9), randInt(6, 9), randInt(6, 9)];
-    sum = digits.reduce((a, b) => a + b, 0); // 18-27
-  } while (sum % 10 === Math.floor(sum / 10) || sum % 10 === sum);
-  const correctDigit = sum % 10;
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: choice(
-        { prompt: `A column's digits add up to ${sum}. Which single digit goes below the line in THAT column?`, hint: "Only the ones digit of the sum stays in this column.", explain: `${sum} splits into ${correctDigit} (stays here) and ${Math.floor(sum / 10)} (carries to the next column).` },
-        String(correctDigit),
-        [String(sum), String(Math.floor(sum / 10))] // misconceptions: writing the whole sum, or writing the carry instead of the digit
-      ),
-    },
-  ];
-};
-
-export const threeOrFourAddendsCarryRatioQuestion = (): TestQuestion[] => {
-  const n = randInt(0, 1) === 0 ? 3 : 4;
-  let addends: number[] = [];
-  let breakdown: ColumnBreakdown;
-  do {
-    addends = Array.from({ length: n }, () => randInt(10, 99));
-    breakdown = buildAddColumns(addends, 3);
-  } while (breakdown.carry[0] < 2);
-  const onesSum = breakdown.digitsByOperand.reduce((s, d) => s + d[0], 0);
-  return [
-    {
-      visual: <PlaceValueColumns breakdown={breakdown} revealCols={1} />,
-      difficulty: "hard",
+      visual: picture ? rows(nums) : null,
+      difficulty,
       step: {
-        kind: "ratio",
-        prompt: `The ones column of ${addends.join(" + ")} adds up to ${onesSum}. What digit do you write, and what do you carry to the tens column?`,
-        hint: "The carry can be more than 1 with this many addends.",
-        explain: `Write ${breakdown.resultDigits[0]}, carry ${breakdown.carry[0]}.`,
-        answer: [breakdown.resultDigits[0], breakdown.carry[0]],
-        labels: ["ones digit", "carry to tens"],
-        tones: "none",
+        kind: "number",
+        prompt: `${nums.join(" + ")} = ?`,
+        hint: "Add the tens. Add the ones.",
+        explain: `Tens: ${s.tSum}. Ones: ${s.oSum}. ${s.tSum} + ${s.oSum} = ${s.total}.`,
+        answer: s.total,
       },
     },
   ];
 };
 
-export const fourAddendsTotalNumberQuestion = (): TestQuestion[] => {
-  let addends: number[] = [];
-  let breakdown: ColumnBreakdown;
-  do {
-    addends = Array.from({ length: 4 }, () => randInt(10, 99));
-    breakdown = buildAddColumns(addends, 3);
-  } while (regroupCount(breakdown) < 2);
+/** two, easy: 2-digit + 2-digit, no new ten (blocks). */
+export const twoQuestion = () => sumQ(drawTwo(false), "easy", true);
+/** twoNewTen, medium: 2-digit + 2-digit with a new ten (no picture). */
+export const twoNewTenQuestion = () => sumQ(drawTwo(true), "medium", false);
+/** three, medium: 3 numbers, the ones make 10–19 (blocks). */
+export const threeQuestion = () => sumQ(drawMany(3, "teen"), "medium", true);
+/** four, medium: 4 numbers, ones under 20 (no picture). */
+export const fourQuestion = () => sumQ(drawMany(4, pick(["under", "teen"] as const)), "medium", false);
+/** manyOnes, hard: 3 numbers, the ones make 20 or more (no picture). */
+export const manyOnesQuestion = () => sumQ(drawMany(3, "many"), "hard", false);
+/** manyOnes, hard: 4 numbers, the ones make 20 or more (blocks). */
+export const fourManyOnesQuestion = () => sumQ(drawMany(4, "many"), "hard", true);
+
+/** The ones of 3 numbers (typed). */
+export const onesSumQuestion = (): TestQuestion[] => {
+  const nums = drawMany(3, pick(["teen", "many"] as const));
+  const s = placeSums(nums);
   return [
     {
-      visual: <PlaceValueColumns breakdown={breakdown} revealCols={breakdown.numCols} />,
-      difficulty: "hard",
-      step: { kind: "number", prompt: `What is ${addends.join(" + ")}?`, hint: "Work one column at a time, carrying as far as each sum needs.", explain: `${addends.join(" + ")} = ${breakdown.total}.`, answer: breakdown.total },
+      visual: null,
+      difficulty: "medium",
+      step: { kind: "number", prompt: `${nums.join(" + ")}. Add the ones. How many ones?`, hint: "Look at the ones of each number.", explain: `${s.ov.join(" + ")} = ${s.oSum} ones.`, answer: s.oSum },
     },
   ];
 };
 
-export const onesColumnSumNumberQuestion = (): TestQuestion[] => {
-  const n = randInt(0, 1) === 0 ? 3 : 4;
-  const digits = Array.from({ length: n }, () => randInt(3, 9));
-  const sum = digits.reduce((a, b) => a + b, 0);
+/** manyOnes: how many new tens 20–39 ones make (typed). */
+export const newTensQuestion = (): TestQuestion[] => {
+  // Round 1: never 22 or 33 ("22 ones make ☐ new tens and 2 ones" prints the answer).
+  let ones = randInt(21, 39);
+  while (ones === 22 || ones === 33) ones = randInt(21, 39);
   return [
     {
       visual: null,
-      difficulty: "easy",
-      step: { kind: "number", prompt: `What is ${digits.join(" + ")}?`, hint: "This is just the ones column by itself.", explain: `${digits.join(" + ")} = ${sum}.`, answer: sum },
+      difficulty: "medium",
+      // Round 1: the Practice/Check frame (C1-14) and "1 one", not "1 ones" (E1-12).
+      step: {
+        kind: "number",
+        // Round 2 (E2-10): no "and 0 ones" (30 ones).
+        prompt: ones % 10 ? `${ones} ones make ☐ new tens and ${onesW(ones % 10)}.` : `${ones} ones make ☐ new tens.`,
+        hint: "10 ones make a new ten.",
+        explain: ones % 10 ? `${ones} ones = ${tensW(Math.floor(ones / 10))} and ${onesW(ones % 10)}.` : `${ones} ones = ${tensW(Math.floor(ones / 10))}.`,
+        answer: Math.floor(ones / 10),
+      },
+    },
+  ];
+};
+
+/** findTen, medium: which ones make 10 (tap). */
+export const findTenQuestion = (): TestQuestion[] => {
+  const { nums, pair } = drawFindTen();
+  const ov = nums.map((n) => n % 10);
+  const [i, j] = pair;
+  const right = `${ov[i]} and ${ov[j]}`;
+  const seen = new Set([[ov[i], ov[j]].sort().join("-")]);
+  const wrongs: string[] = [];
+  for (const [x, y] of shuffle([
+    [0, 1],
+    [0, 2],
+    [0, 3],
+    [1, 2],
+    [1, 3],
+    [2, 3],
+  ])) {
+    const key = [ov[x], ov[y]].sort().join("-");
+    if (seen.has(key) || ov[x] + ov[y] === 10) continue;
+    seen.add(key);
+    wrongs.push(`${ov[x]} and ${ov[y]}`);
+    if (wrongs.length === 2) break;
+  }
+  return [
+    {
+      visual: null,
+      difficulty: "medium",
+      // Distractors: other pairs of ones (none makes 10).
+      // Round 1 (E1-09): "ones" is never a pronoun.
+      step: choice({ prompt: `${nums.join(" + ")}. Look at the ones. Which two make 10?`, hint: "Look at the ones. Add two at a time.", explain: `${ov[i]} + ${ov[j]} = 10.` }, right, wrongs),
+    },
+  ];
+};
+
+/**
+ * manyOnes, hard: the total, tap. Distractors are real mistakes: only 1 new ten made
+ * (total − 10); the new tens left out; one new ten too many (total + 10); the ones written
+ * as they are (5 tens, then 23 → 523). Round 2 (C2-07): one of three sets, a third each, so
+ * the right answer is the biggest, the middle or the smallest choice by the draw.
+ */
+export const totalChoiceQuestion = (): TestQuestion[] => {
+  const nums = drawMany(3, "many");
+  const s = placeSums(nums);
+  const oneTen = s.total - 10; // made only 1 new ten from 20+ ones
+  const noTens = s.tSum + (s.oSum % 10); // forgot the new tens
+  const tooMany = s.total + 10; // one new ten too many
+  const glued = Number(`${s.tSum / 10}${s.oSum}`); // the ones written as they are
+  const wrongs = pick([
+    [oneTen, noTens],
+    [oneTen, tooMany],
+    [tooMany, glued],
+  ]);
+  return [
+    {
+      visual: null,
+      difficulty: "hard",
+      step: choice({ prompt: `${nums.join(" + ")} = ?`, hint: "How many new tens do the ones make?", explain: `${s.tSum} + ${s.oSum} = ${s.total}.` }, String(s.total), wrongs.map(String)),
     },
   ];
 };
 
 export const addingFourTwoDigitNumbersTest: Unit["test"] = {
   questions: [
-    twoAddendsNoRegroupNumberQuestion,
-    twoAddendsOneRegroupNumberQuestion,
-    carryDigitChoiceQuestion,
-    threeAddendsSingleCarryNumberQuestion,
-    fourAddendsDoubleCarryNumberQuestion,
-    carryMoreThanOneTrueFalseChoiceQuestion,
-    whichDigitBelowLineChoiceQuestion,
-    threeOrFourAddendsCarryRatioQuestion,
-    fourAddendsTotalNumberQuestion,
-    onesColumnSumNumberQuestion,
+    twoQuestion,
+    twoNewTenQuestion,
+    threeQuestion,
+    fourQuestion,
+    onesSumQuestion,
+    newTensQuestion,
+    manyOnesQuestion,
+    findTenQuestion,
+    fourManyOnesQuestion,
+    totalChoiceQuestion,
   ],
   passScore: 9,
 };

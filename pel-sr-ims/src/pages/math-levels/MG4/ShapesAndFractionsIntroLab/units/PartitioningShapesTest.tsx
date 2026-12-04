@@ -70,7 +70,7 @@ export const halvesEqualNameQuestion = (difficulty: "easy" | "medium"): TestQues
       difficulty,
       step: choice(
         {
-          prompt: "The parts are equal. Is each part a half or a fourth?",
+          prompt: "The parts are equal. What is each part?",
           hint: "Count the parts. 2 equal parts are halves. 4 are fourths.",
           explain: four ? "4 equal parts are fourths. Each part is a fourth." : "2 equal parts are halves. Each part is a half.",
         },
@@ -143,9 +143,9 @@ export const fourthsEqualNameQuestion = (difficulty: "easy" | "medium"): TestQue
       difficulty,
       step: choice(
         {
-          prompt: "The parts are equal. Is each part a half or a fourth?",
+          prompt: "The parts are equal. What is each part?",
           hint: "Count the parts. 2 equal parts are halves. 4 are fourths.",
-          explain: four ? "4 equal parts are fourths. Each part is a fourth. We also say a quarter." : "2 equal parts are halves. Each part is a half.",
+          explain: four ? "4 equal parts are fourths. Each part is a fourth. We also say 4 quarters." : "2 equal parts are halves. Each part is a half.",
         },
         four ? "A fourth" : "A half",
         [four ? "A half" : "A fourth"]
@@ -194,9 +194,10 @@ export const fourthsPatternVarietyQuestion = (): TestQuestion[] => {
       difficulty: "hard",
       step: choice(
         {
-          prompt: "Two squares. Each one has 4 parts. Are both cut into fourths?",
-          hint: "Fourths are 4 parts, all the same size. The parts can look different.",
-          explain: both ? "Yes. Both have 4 equal parts. Both are fourths." : "No. Only one has fourths. In the other, the parts are not the same size.",
+          // "has", not "cut into" (round 1 review E1-15); Practice "Same size?" asks it too (C1-16).
+          prompt: "Two squares. Each one has 4 parts. Do both have fourths?",
+          hint: "Fourths are 4 parts, all the same size. The cuts can be different.",
+          explain: both ? "Yes. Both have 4 equal parts. Both have fourths." : "No. Only one has fourths. The other has big and small parts.",
         },
         both ? "Yes. Both have 4 equal parts." : "No. Only one has fourths.",
         [both ? "No. Only one has fourths." : "Yes. Both have 4 equal parts."]
@@ -217,7 +218,7 @@ export const compareSizeQuestion = (difficulty: "easy" | "medium"): TestQuestion
       difficulty,
       step: choice(
         {
-          prompt: bigger ? "Two shapes, the same size. Which part is bigger: a half or a fourth?" : "Two shapes, the same size. Which part is smaller: a half or a fourth?",
+          prompt: bigger ? "Two shapes, the same size. Which part is bigger?" : "Two shapes, the same size. Which part is smaller?",
           hint: "More parts make smaller parts.",
           explain: bigger ? "A half is bigger than a fourth." : "A fourth is smaller than a half.",
         },
@@ -245,7 +246,8 @@ export const compareWhyQuestion = (difficulty: "medium" | "hard"): TestQuestion[
       step: {
         kind: "number",
         prompt,
-        hint: ask === "cover" ? "A fourth is smaller than a half. Count the fourths on one half." : "Count the parts of the whole square.",
+        // The Practice hints: which square to look at is said (round 1 review E1-14).
+        hint: ask === "cover" ? "Put a fourth on the half. Put one more fourth on the half." : ask === "halves" ? "Look at the shape with halves. Count its parts." : "Look at the shape with fourths. Count its parts.",
         explain: ask === "cover" ? "2 fourths cover a half." : ask === "halves" ? "2 halves make the whole square." : "4 fourths make the whole square.",
         answer,
       },

@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { Toned, type WordTone } from "../../../shared/components/colorWords";
-import { palette } from "../../../shared/lib/palette";
+import { QH, Toned, type WordTone } from "../../../shared/components/colorWords";
 
 /*
  * Color-matched words for MG5 Place Value to 1000 (Mr. Lee 2026-12-03, look
@@ -9,34 +8,19 @@ import { palette } from "../../../shared/lib/palette";
  * same colors as the blocks in Explore, Check for Understanding and Practice.
  * Never in a Test (don't import this from a *Test.tsx file).
  *
- * The shared tones are a/b/c only (shared/components/colorWords.tsx,
- * shared/engine/controls.tsx), so green is a lab-local tone "h" here: CSS
- * variables --qh / --qh-soft / --qh-text in MG5_PlaceValueTo1000Lab_styles.css.
- * To move to shared later as a 4th tone.
+ * Green is the shared tone "h" since 2026-12-03 (lab-base.css, colorWords);
+ * this lab sets its --qh / --qh-soft / --qh-text colors (light and dark).
  */
 
-/** Hundreds green (lab-local, see above). */
-export const GREEN = "var(--qh, #16a34a)";
-export const GREEN_SOFT = "var(--qh-soft, #dcfce7)";
-export const BLUE = palette.a;
-export const ORANGE = palette.b;
-export const VIOLET = palette.c;
+// Moved to shared 2026-12-03 (shared/anim/placeColors.ts, colorWords QH,
+// lab-base.css tone "h"); re-exported so this lab's imports stay the same.
+export { BLUE, GREEN, GREEN_SOFT, ORANGE, TONE_H, VIOLET } from "../../../shared/anim/placeColors";
+export { QH } from "../../../shared/components/colorWords";
 
-/**
- * The hundreds tone for shared parts that only type a/b/c (KCheck `tone`,
- * NumberStep `tone`, Stepper `tone`): they build the class name `q${tone}` /
- * `tone-${tone}`, and the lab stylesheet styles `qh` / `tone-h`. To move to
- * shared later.
- */
-export const TONE_H = "h" as unknown as "a";
-
-export type PvTone = WordTone | "h";
-
-/** Green hundreds words (like QA/QB/QC). */
-export const QH = ({ children }: { children: ReactNode }) => <span className="qh-text">{children}</span>;
+export type PvTone = WordTone;
 
 /** A word or number in a place-value tone. */
-export const T3 = ({ tone, children }: { tone: PvTone; children: ReactNode }) => (tone === "h" ? <QH>{children}</QH> : <Toned tone={tone}>{children}</Toned>);
+export const T3 = ({ tone, children }: { tone: PvTone; children: ReactNode }) => <Toned tone={tone}>{children}</Toned>;
 
 // Group 1: hundreds words. Group 2: tens words. Group 3: ones words. Group 4: a lone number.
 const PART_RE =

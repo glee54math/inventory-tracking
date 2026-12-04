@@ -1,0 +1,98 @@
+import type { ReactNode } from "react";
+import { QH, Toned, type WordTone } from "../../../shared/components/colorWords";
+
+/*
+ * Color-matched words for MG5 Extending Addition & Subtraction (rebuilt
+ * 2026-12-03; colors as MG5 Place Value to 1000, Mr. Lee decision 7):
+ * hundreds GREEN (tone "h"), tens BLUE (tone a), ones ORANGE (tone b), VIOLET
+ * (tone c) for pieces that move, are new or are broken apart. Words and digits
+ * use the same colors as the blocks in Explore, the Check and Practice. Never in
+ * a Test (no *Test.tsx imports this file).
+ *
+ * `pv`, `Digits` are lab copies of MG5 Place Value's pvColors.tsx (that lab may
+ * not be edited; "To move to shared later" in the round-0 report).
+ */
+
+export { BLUE, GREEN, ORANGE, TONE_H, VIOLET } from "../../../shared/anim/placeColors";
+export { QH };
+
+export type PvTone = WordTone;
+
+/** A word or number in a place tone. */
+export const T3 = ({ tone, children }: { tone: PvTone; children: ReactNode }) => <Toned tone={tone}>{children}</Toned>;
+
+// Group 1: hundreds words. Group 2: tens words. Group 3: ones words. Group 4: a lone number.
+const PART_RE =
+  /\b((?:\d+|a|new|\w+) hundreds?|hundreds|(?:\d+ )?(?:big )?squares?)\b|\b((?:\d+|a|new) tens?|tens|(?:\d+ )?sticks?)\b|\b((?:\d+ )?ones|\d+ one|(?:\d+ )?(?:small )?cubes?)\b|\b(\d+)\b/gi;
+const NUM_WORDS = new Set(["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "a", "new"]);
+
+/**
+ * Colors the hundreds, tens and ones words in a sentence: "3 hundreds" and
+ * "big squares" green, "4 tens" and "sticks" blue, "2 ones" and "cubes"
+ * orange. `nums` colors lone numbers too. `tens` / `ones` / `hundreds`
+ * override a part's tone (violet "c" for pieces that move).
+ */
+export function pv(text: string, opts: { nums?: Record<number, PvTone>; tens?: PvTone; ones?: PvTone; hundreds?: PvTone } = {}): ReactNode {
+  const out: ReactNode[] = [];
+  let last = 0;
+  let m: RegExpExecArray | null;
+  PART_RE.lastIndex = 0;
+  while ((m = PART_RE.exec(text))) {
+    let tone: PvTone | undefined;
+    if (m[1]) {
+      const first = m[1].split(" ")[0].toLowerCase();
+      if (m[1].includes(" hundred") && !/^\d+$/.test(first) && !NUM_WORDS.has(first)) {
+        PART_RE.lastIndex = m.index + first.length;
+        continue;
+      }
+      tone = opts.hundreds ?? "h";
+    } else if (m[2]) tone = opts.tens ?? "a";
+    else if (m[3]) tone = opts.ones ?? "b";
+    else if (m[4]) tone = opts.nums?.[Number(m[4])];
+    if (!tone) continue;
+    if (m.index > last) out.push(text.slice(last, m.index));
+    out.push(
+      <T3 key={m.index} tone={tone}>
+        {m[0]}
+      </T3>
+    );
+    last = m.index + m[0].length;
+  }
+  if (out.length === 0) return text;
+  if (last < text.length) out.push(text.slice(last));
+  return <>{out}</>;
+}
+
+/**
+ * A 2- or 3-digit number with each digit in its place's color (342: 3 green,
+ * 4 blue, 2 orange; 47: 4 blue, 7 orange). Other numbers stay plain. The voice
+ * reads the whole number.
+ */
+export function Digits({ n }: { n: number }) {
+  if (n < 10 || n > 999) return <>{n}</>;
+  const s = String(n);
+  return (
+    <span data-tts-say={s} style={{ fontVariantNumeric: "tabular-nums" }}>
+      {s.length === 3 && <QH>{s[0]}</QH>}
+      <Toned tone="a">{s[s.length - 2]}</Toned>
+      <Toned tone="b">{s[s.length - 1]}</Toned>
+    </span>
+  );
+}
+
+/** "38 + 25 + 19" with every number's digits in place colors. */
+export function DigitsSum({ nums, op = "+" }: { nums: number[]; op?: "+" | "−" }) {
+  return (
+    <>
+      {nums.map((n, i) => (
+        <span key={i}>
+          {i > 0 && ` ${op} `}
+          <Digits n={n} />
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** A whole line in one place tone ("Tens: 40 + 30 = 70" in blue). */
+export const PlaceLine = ({ tone, children }: { tone: PvTone; children: ReactNode }) => <T3 tone={tone}>{children}</T3>;

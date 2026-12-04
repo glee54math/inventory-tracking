@@ -1,22 +1,13 @@
-import { withinTwentyFluency } from "./WithinTwentyFluency";
+import { mentalMathTenHundred } from "./MentalMathTenHundred";
 import { addingFourTwoDigitNumbers } from "./AddingFourTwoDigitNumbers";
 import { addSubtractWithin1000 } from "./AddSubtractWithin1000";
-import { mentalMathTenHundred } from "./MentalMathTenHundred";
 import { explainingStrategies } from "./ExplainingStrategies";
 import type { Unit } from "../../../shared/units/types";
 
-/** Order matches the approved plan: within-20 fact fluency first
- *  (foundational, even though its CCSS code 2.OA.2 sits numerically between
- *  2.NBT codes), then the written-algorithm units build on each other
- *  (up-to-four addends, then into the hundreds with regrouping), then the
- *  mental-math shortcut (which leans on the place-value sense the written
- *  algorithm units just built), then the reasoning unit that explains WHY
- *  all of the above actually works. */
-export const units: Unit[] = [
-  withinTwentyFluency,
-  addingFourTwoDigitNumbers,
-  addSubtractWithin1000,
-  mentalMathTenHundred,
-  explainingStrategies,
-];
+/** Order (Mr. Lee, 2026-12-03): ±10 / ±100 (next after Place
+ *  Value's counting by 10s and 100s, and used when adding within 1000); adding
+ *  2 to 4 two-digit numbers; adding and subtracting within 1000; why it works.
+ *  Ids are unchanged, so saved progress is kept. Unit "Fast Facts to 20"
+ *  (withinTwentyFluency) was dropped 2026-12-03: MG2 already has it. */
+export const units: Unit[] = [mentalMathTenHundred, addingFourTwoDigitNumbers, addSubtractWithin1000, explainingStrategies];
 export type { Unit };

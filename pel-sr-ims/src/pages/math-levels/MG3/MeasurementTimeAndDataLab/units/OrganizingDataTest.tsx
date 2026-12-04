@@ -1,6 +1,6 @@
 import { MixedScatter, PictureGraph, type GraphRow, type MixedItem } from "../diagrams";
 import { randInt, shuffle } from "../../../shared/lib/math";
-import { type TestQuestion } from "../../../shared/engine/types";
+import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 
 // ---------- end-of-unit test: Sort and Read Picture Graphs ----------
@@ -22,12 +22,16 @@ const THEMES: Theme[] = [
   { cats: [{ label: "Cats", glyph: "🐱" }, { label: "Dogs", glyph: "🐶" }, { label: "Birds", glyph: "🐦" }] },
   { cats: [{ label: "Circles", glyph: "🔵" }, { label: "Squares", glyph: "🟧" }, { label: "Hearts", glyph: "❤️" }] },
 ];
-const randomTheme = () => THEMES[randInt(0, THEMES.length - 1)];
+/** A theme; `pick` fixes it (round 1, C1-07's rule: two calls of one generator in a sitting get different themes, so they never match). */
+const randomTheme = (pick?: number) => THEMES[pick ?? randInt(0, THEMES.length - 1)];
+// Singular names for "1 cat is extra" (round 1 E1-12; same list as Practice).
+const ONE: Record<string, string> = { apples: "apple", bananas: "banana", grapes: "grape", cats: "cat", dogs: "dog", birds: "bird", circles: "circle", squares: "square", hearts: "heart" };
+const nameFor = (label: string, n: number) => (n === 1 ? (ONE[label.toLowerCase()] ?? label.toLowerCase()) : label.toLowerCase());
 
 /** Sorting raw, uncategorized items by type — the precursor skill before
  *  any chart exists. */
-export const sortRawQuestion = (difficulty: "easy" | "medium"): TestQuestion[] => {
-  const theme = randomTheme();
+export const sortRawQuestion = (difficulty: "easy" | "medium", themeIdx?: number): TestQuestion[] => {
+  const theme = randomTheme(themeIdx);
   const counts = [randInt(2, 5), randInt(2, 5), randInt(2, 5)];
   const askIdx = randInt(0, 2);
   const items: MixedItem[] = shuffle(theme.cats.flatMap((c, ci) => Array.from({ length: counts[ci] }, () => ({ glyph: c.glyph, tone: (["a", "b", "c"] as const)[ci] }))));
@@ -43,8 +47,8 @@ export const sortRawQuestion = (difficulty: "easy" | "medium"): TestQuestion[] =
 };
 
 /** Reading one category's count directly off a 2-category chart. */
-export const read2CatQuestion = (difficulty: "easy" | "medium"): TestQuestion[] => {
-  const theme = randomTheme();
+export const read2CatQuestion = (difficulty: "easy" | "medium", themeIdx?: number): TestQuestion[] => {
+  const theme = randomTheme(themeIdx);
   const [catA, catB] = shuffle(theme.cats).slice(0, 2);
   const countA = randInt(2, 9);
   const countB = randInt(2, 9);
@@ -59,14 +63,14 @@ export const read2CatQuestion = (difficulty: "easy" | "medium"): TestQuestion[] 
     {
       visual: <PictureGraph rows={rows} />,
       difficulty,
-      step: { kind: "number", prompt: `How many ${askCat.label.toLowerCase()}?`, hint: "Count the pictures in that row.", explain: `There are ${askCount} ${askCat.label.toLowerCase()}.`, answer: askCount },
+      step: { kind: "number", prompt: `How many ${askCat.label.toLowerCase()}?`, hint: `Find the ${askCat.label.toLowerCase()} row. Count its pictures.`, explain: `There are ${askCount} ${askCat.label.toLowerCase()}.`, answer: askCount },
     },
   ];
 };
 
 /** "How many more/fewer" on a 3-row picture graph, typed (round 3 C3-05). */
-export const howManyMoreQuestion = (phrasing: "more" | "fewer"): TestQuestion[] => {
-  const theme = randomTheme();
+export const howManyMoreQuestion = (phrasing: "more" | "fewer", themeIdx?: number): TestQuestion[] => {
+  const theme = randomTheme(themeIdx);
   let counts = [randInt(2, 9), randInt(2, 9), randInt(2, 9)];
   while (counts[0] === counts[1]) counts = [randInt(2, 9), randInt(2, 9), randInt(2, 9)];
   const rows: GraphRow[] = theme.cats.map((c, i) => ({ label: c.label, glyph: c.glyph, count: counts[i], tone: (["a", "b", "c"] as const)[i] }));
@@ -86,7 +90,11 @@ export const howManyMoreQuestion = (phrasing: "more" | "fewer"): TestQuestion[] 
         kind: "number",
         prompt,
         hint: "Match them up. Count only the extras.",
-        explain: `${diff === 1 ? "1 is extra." : `${diff} are extras.`} The answer is ${diff}.`,
+        // Round 1 E1-12: name the row the extras are in.
+        explain:
+          phrasing === "more"
+            ? `Match them up. ${diff} ${nameFor(bigCat.label, diff)} ${diff === 1 ? "is" : "are"} extra. ${diff} more ${nameFor(bigCat.label, diff)} than ${smallCat.label.toLowerCase()}.`
+            : `Match them up. ${diff} ${nameFor(bigCat.label, diff)} ${diff === 1 ? "is" : "are"} extra. ${diff} fewer ${nameFor(smallCat.label, diff)} than ${bigCat.label.toLowerCase()}.`,
         answer: diff,
       },
     },
@@ -94,8 +102,8 @@ export const howManyMoreQuestion = (phrasing: "more" | "fewer"): TestQuestion[] 
 };
 
 /** "In all" across the 3 rows of a picture graph, typed (round 3 C3-05). */
-export const combinedTotalQuestion = (): TestQuestion[] => {
-  const theme = randomTheme();
+export const combinedTotalQuestion = (themeIdx?: number): TestQuestion[] => {
+  const theme = randomTheme(themeIdx);
   let counts = [randInt(1, 6), randInt(1, 6), randInt(1, 6)];
   while (counts[0] === counts[1] && counts[1] === counts[2]) counts = [randInt(1, 6), randInt(1, 6), randInt(1, 6)];
   const rows: GraphRow[] = theme.cats.map((c, i) => ({ label: c.label, glyph: c.glyph, count: counts[i], tone: (["a", "b", "c"] as const)[i] }));
@@ -115,18 +123,47 @@ export const combinedTotalQuestion = (): TestQuestion[] => {
   ];
 };
 
+/** "Which row has the most / the fewest?" (round 1 C1-13, 2026-12-03): the
+ *  asked row is the only one with the most (or fewest). */
+export const mostFewestQuestion = (ask: "most" | "fewest"): TestQuestion[] => {
+  const theme = randomTheme();
+  const extremeOf = (c: number[]) => (ask === "most" ? Math.max(...c) : Math.min(...c));
+  let counts = [randInt(2, 9), randInt(2, 9), randInt(2, 9)];
+  while (counts.filter((c) => c === extremeOf(counts)).length !== 1) counts = [randInt(2, 9), randInt(2, 9), randInt(2, 9)];
+  const pick = counts.indexOf(extremeOf(counts));
+  const rows: GraphRow[] = theme.cats.map((c, i) => ({ label: c.label, glyph: c.glyph, count: counts[i], tone: (["a", "b", "c"] as const)[i] }));
+  const label = (k: number) => `${theme.cats[k].glyph} ${theme.cats[k].label}`;
+  return [
+    {
+      visual: <PictureGraph rows={rows} />,
+      difficulty: "medium",
+      step: choice(
+        {
+          prompt: `Which row has the ${ask}?`,
+          hint: "Count each row.",
+          explain: `${theme.cats.map((c, k) => `${c.label} ${counts[k]}`).join(". ")}. The ${theme.cats[pick].label.toLowerCase()} row has the ${ask}.`,
+        },
+        label(pick),
+        [0, 1, 2].filter((k) => k !== pick).map(label)
+      ),
+    },
+  ];
+};
+
 export const organizingDataTest: Unit["test"] = {
   questions: [
-    () => sortRawQuestion("easy"),
-    () => sortRawQuestion("medium"),
-    () => read2CatQuestion("easy"),
-    () => read2CatQuestion("medium"),
-    () => howManyMoreQuestion("more"),
+    // Repeated generators get different themes (0 apples, 1 pets, 2 shapes), so no question repeats.
+    () => sortRawQuestion("easy", 0),
+    () => sortRawQuestion("medium", 1),
+    () => read2CatQuestion("easy", 2),
+    () => read2CatQuestion("medium", 0),
+    () => howManyMoreQuestion("more", 1),
     () => howManyMoreQuestion("fewer"),
-    () => howManyMoreQuestion("more"),
-    () => combinedTotalQuestion(),
-    () => combinedTotalQuestion(),
-    () => combinedTotalQuestion(),
+    () => howManyMoreQuestion("more", 2),
+    () => combinedTotalQuestion(0),
+    () => combinedTotalQuestion(1),
+    // Round 1 C1-13: "fewest" is in the Check and Practice, so it is on the Test too.
+    () => mostFewestQuestion(Math.random() < 0.5 ? "most" : "fewest"),
   ],
   passScore: 9,
 };

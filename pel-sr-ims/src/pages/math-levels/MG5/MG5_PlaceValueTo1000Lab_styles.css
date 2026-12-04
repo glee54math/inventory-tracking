@@ -73,26 +73,8 @@
 .pv1000-lab .feedback.good {
   color: var(--good);
 }
-/* Hundreds tone "h" (green): the shared tones are a/b/c only, so the hundreds
-   answer boxes, words and steppers get these lab-local rules (to move to shared
-   later as a 4th tone). Tens are tone a (blue), ones tone b (orange), moved or
-   bundled pieces tone c (violet), as in MG1. */
-.pv1000-lab .qh-text {
-  color: var(--qh-text);
-  font-weight: 700;
-}
-.pv1000-lab input.answer.qh,
-.pv1000-lab input.answer.qh:focus {
-  border-color: var(--qh);
-  background: var(--qh-soft);
-  box-shadow: 0 0 0 3px var(--qh-soft);
-}
-.pv1000-lab .tone-h .stepper-ctl {
-  border-color: var(--qh);
-}
-.pv1000-lab .tone-h .stepper-ctl output {
-  color: var(--qh-text);
-}
+/* Hundreds tone "h" (green): the rules live in shared lab-base.css since
+   2026-12-03; this lab only sets the --qh colors above (light and dark). */
 /* Module test nav/card — same rules as every other lab's own module test chrome. */
 .pv1000-lab .module-test-nav {
   display: flex;

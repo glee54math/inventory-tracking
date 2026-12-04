@@ -393,7 +393,8 @@ export function ExploreCarousel({
     endTourByHand();
     if (sideLook?.side === side) setSideLook(null);
     if (me.playing) {
-      me.stop();
+      // Pause holds the picture where it is; Play goes on from there (Mr. Lee 2026-12-04, all labs).
+      me.pause();
       if (turn === side) setTurn(null);
       passDone();
     } else {

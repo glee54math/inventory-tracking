@@ -9,6 +9,8 @@
 ## Units
 
 ### Unit 1: Within-20 Addition and Subtraction Fluency
+> **Dropped 2026-12-03 (Mr. Lee):** MG2 "Fast Facts to 20" already teaches these facts. The lab now has 4 units (the old Units 2–5); Module Test 20 questions, pass 19.
+
 - **Goal:** Add and subtract within 20 quickly, using strategies like making a ten, and start knowing the basic facts by heart.
 - **Standard:** 2.OA.2
 - **Buckets:** addition facts with sums ≤10 (basic recall); addition facts with sums 11-20 requiring a "make a ten" or counting-on strategy (e.g. 8+6); subtraction within 20 with no crossing of a ten (e.g. 15-3); subtraction within 20 that requires decomposing a ten (e.g. 15-8); a fact-family / inverse-operation check (given 8+5=13, confirm 13-5=8 and 13-8=5)

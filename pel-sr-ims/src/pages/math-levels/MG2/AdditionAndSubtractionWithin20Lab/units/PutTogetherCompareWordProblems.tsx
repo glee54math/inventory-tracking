@@ -288,7 +288,7 @@ function useTryPlayer() {
       p.playOnce();
       p.hush();
     },
-    toggle: () => (p.playing ? p.stop() : p.playOnce()),
+    toggle: () => (p.playing ? p.pause() : p.playOnce()),
   };
 }
 

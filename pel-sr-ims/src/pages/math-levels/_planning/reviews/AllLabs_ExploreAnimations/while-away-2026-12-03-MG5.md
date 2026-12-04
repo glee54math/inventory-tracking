@@ -12,7 +12,7 @@ changed (your MG2 review was running); shared changes are queued below.
 
 LAB_STATUS rows and the glossary (10 entries) are updated.
 
-## Decisions waiting for your OK (each easy to undo; details in each summary)
+## Decisions (OK'd by Mr. Lee 2026-12-03 on return; details in each summary)
 **Even/Odd**
 1. "Make a pair" button in Unit 1 Now you try; Practice counters in lined-up rows or rows of 5.
 2. Unit 3 Check 3 uses 2 rows of 5 vs 5 rows of 2 (Explore Turn it keeps 3 rows of 4 vs 4 rows of 3); asks both totals, then "Same total?" and "Are they the same picture?".
@@ -29,7 +29,12 @@ LAB_STATUS rows and the glossary (10 entries) are updated.
 ## Rule proposals
 Even/Odd 16, Place Value 17 (3 overlap). Lists at the end of each summary, each tagged with its round and grade scope. None added yet.
 
-## Queued shared changes (after your MG2 review)
+## Queued shared changes: done 2026-12-03 after the MG2 review
+All done (type check + vite build pass; LAB_STATUS log row and glossary updated). Kept: the labs'
+own spoken overrides (`Ns`, `BySkip`, spelled-out tab names) still work and say the same thing.
+Even/Odd U3 Check 3's two Yes / No steps now have twins (C1-06). Not moved: Even/Odd `Frames.tsx`
+(arrays; move when MG6/MG7 want them) and a lettered picture-choice wrapper (no second lab needs it yet).
+Original list:
 - `mathSpeech.ts`: digit plurals 1s–9s and 100s → "ones … nines", "hundreds".
 - `KCheck.tsx`: read pick choices with the question; twins on Yes/No follow-up steps; allow 4-digit typing.
 - Number pad on the engine's ratio step.

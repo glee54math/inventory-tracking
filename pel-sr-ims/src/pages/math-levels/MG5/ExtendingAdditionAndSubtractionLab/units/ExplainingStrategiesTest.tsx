@@ -1,190 +1,203 @@
-import { BaseTenBlocks, PlaceValueColumns } from "../diagrams";
-import { buildAddColumns, type ColumnBreakdown } from "../logic";
-import { randInt } from "../../../shared/lib/math";
+import { pick, randInt } from "../../../shared/lib/math";
 import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
+import { StillFrame, tradeFrames } from "../diagrams/Moves";
+import { drawTwo, placeSums, wentWrongChoices } from "../logic";
 
-// ---------- end-of-unit test: Explaining Why the Strategies Work ----------
-// 10 questions from 10 generators. Self-contained (no import from
-// ExplainingStrategies.tsx, and that file never imports back from here).
+// ---------- end-of-unit test: Why It Works ----------
+// Rebuilt 2026-12-03. 10 questions over the 3 Practice buckets (trade, order,
+// critique). Self-contained (no import from ExplainingStrategies.tsx). No color
+// words; the one picture is grey blocks (StillFrame `plain`).
 
-export const regroupValueNumberQuestion = (): TestQuestion[] => {
-  const tens = randInt(1, 9);
-  const value = tens * 10;
+const ones = (n: number) => `${n} ${n === 1 ? "one" : "ones"}`;
+const tens = (n: number) => `${n} ${n === 1 ? "ten" : "tens"}`;
+
+/** trade, easy: tens and 10+ ones, what number (typed; blocks). */
+export const tradeNumberQuestion = (): TestQuestion[] => {
+  const t = randInt(1, 7);
+  const o = randInt(11, 18);
+  const { frames, at } = tradeFrames("onesToTen", 0, t, o);
   return [
     {
-      visual: <BaseTenBlocks hundreds={0} tens={tens} ones={0} />,
+      visual: <StillFrame frames={frames} k={at.start} work={false} plain />,
       difficulty: "easy",
-      step: { kind: "number", prompt: `What is ${tens} tens worth?`, hint: "Each ten is worth 10.", explain: `${tens} tens = ${value}.`, answer: value },
+      step: { kind: "number", prompt: `${tens(t)} and ${ones(o)}. What number is it?`, hint: "What is each ten worth?", explain: `${t * 10} + ${o} = ${t * 10 + o}.`, answer: t * 10 + o },
     },
   ];
 };
 
-/** Misconception distractor: believing regrouping changes the value. */
-export const regroupValueChoiceQuestion = (): TestQuestion[] => {
-  const tens = randInt(2, 9);
-  return [
-    {
-      visual: <BaseTenBlocks hundreds={0} tens={tens} ones={0} />,
-      difficulty: "medium",
-      step: choice(
-        { prompt: `If you traded some of these ${tens} tens for hundreds, what would happen to the total value?`, hint: "10 tens and 1 hundred are the same amount.", explain: "Trading never changes the value — only how it's grouped." },
-        "It would stay exactly the same",
-        ["It would get bigger", "It would get smaller"]
-      ),
-    },
-  ];
-};
-
-export const columnAdditionJustifyChoiceQuestion = (): TestQuestion[] => {
-  let a = 0;
-  let b = 0;
-  let breakdown: ColumnBreakdown;
-  do {
-    a = randInt(10, 79);
-    b = randInt(10, 19);
-    breakdown = buildAddColumns([a, b], 2);
-  } while (breakdown.carry[0] !== 0);
-  return [
-    {
-      visual: <PlaceValueColumns breakdown={breakdown} revealCols={breakdown.numCols} />,
-      difficulty: "medium",
-      step: choice(
-        { prompt: `For ${a} + ${b}, why is it safe to add the ones and tens columns completely separately?`, hint: "Check each column's digit-sum.", explain: "Neither column's digits add to 10 or more, so there's no carrying needed." },
-        "Neither column's digit-sum reaches 10, so there's nothing to carry",
-        ["Because every addition problem works this way", "Because the numbers are both two digits"]
-      ),
-    },
-  ];
-};
-
-export const commutativeNumberQuestion = (): TestQuestion[] => {
-  const a = randInt(3, 9);
-  const b = randInt(3, 9);
+/** trade, easy: make a new ten, how many tens now (typed). */
+export const newTenCountQuestion = (): TestQuestion[] => {
+  const t = randInt(1, 8);
+  // Round 2: 11–19 ones (as Practice), so the explain never says "and 0 ones".
+  const o = randInt(11, 19);
   return [
     {
       visual: null,
       difficulty: "easy",
-      step: { kind: "number", prompt: `A box has ${a} red blocks and ${b} blue blocks. ${b} + ${a} = ?`, hint: "Same two groups, either order.", explain: `${b} + ${a} = ${a + b}.`, answer: a + b },
+      step: { kind: "number", prompt: `${tens(t)} and ${ones(o)}. 10 ones make a new ten. How many tens are there now?`, hint: "Count the new ten too.", explain: `${tens(t + 1)} and ${ones(o - 10)}.`, answer: t + 1 },
     },
   ];
 };
 
-/** Generalization trap on the commutative property's scope. */
-export const commutativeScopeChoiceQuestion = (): TestQuestion[] => {
-  const a = randInt(10, 90);
-  const b = randInt(10, 90);
+/** trade, medium: break a ten, how many ones now (typed). */
+export const breakTenQuestion = (): TestQuestion[] => {
+  const t = randInt(2, 9);
+  const o = randInt(1, 9);
   return [
     {
       visual: null,
-      difficulty: "hard",
-      step: choice(
-        { prompt: `${a} + ${b} = ${b} + ${a}. Does swapping the order change the total for ADDITION problems in general, not just this one?`, hint: "Try a few different pairs of numbers.", explain: "No — addition's order never changes the total, for any pair of numbers, not just this one." },
-        "No — order never matters for addition, for any numbers",
-        ["Yes — it only happens to work for this particular pair", "Yes — it only works because both numbers are two digits"]
-      ),
-    },
-  ];
-};
-
-export const critiqueWhereChoiceQuestion = (): TestQuestion[] => {
-  let a = 0;
-  let b = 0;
-  let breakdown: ColumnBreakdown;
-  do {
-    a = randInt(10, 79);
-    b = randInt(10, 79);
-    breakdown = buildAddColumns([a, b], 2);
-  } while (breakdown.carry[0] === 0);
-  const onesSum = breakdown.digitsByOperand[0][0] + breakdown.digitsByOperand[1][0];
-  return [
-    {
-      visual: <PlaceValueColumns breakdown={breakdown} revealCols={breakdown.numCols} />,
-      difficulty: "hard",
-      step: choice(
-        { prompt: `For ${a} + ${b}, a student adds each column with no carrying (ones column = ${onesSum}). Where does this go wrong?`, hint: "Check whether the ones column's sum is a single digit.", explain: `${onesSum} is 10 or more, so it needed to carry into the tens column — this method skipped that step.` },
-        "The ones column's sum is 10 or more, and this method never carries",
-        ["The student used the wrong two numbers", "Nothing is wrong — both strategies give the same answer"]
-      ),
-    },
-  ];
-};
-
-export const critiqueCorrectAnswerNumberQuestion = (): TestQuestion[] => {
-  let a = 0;
-  let b = 0;
-  let breakdown: ColumnBreakdown;
-  do {
-    a = randInt(10, 79);
-    b = randInt(10, 79);
-    breakdown = buildAddColumns([a, b], 2);
-  } while (breakdown.carry[0] === 0);
-  return [
-    {
-      visual: <PlaceValueColumns breakdown={breakdown} revealCols={breakdown.numCols} />,
-      difficulty: "hard",
-      step: { kind: "number", prompt: `What is the correct answer to ${a} + ${b}?`, hint: "Carry the extra ten from the ones column into the tens column.", explain: `${a} + ${b} = ${breakdown.total}.`, answer: breakdown.total },
-    },
-  ];
-};
-
-/** Generalization trap, restated from the CFU with fresh wording. */
-export const fewExamplesTrueFalseQuestion = (): TestQuestion[] => {
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: choice(
-        { prompt: "True or false: if a strategy gives the right answer on a few easy examples, it's guaranteed to work on every example.", hint: "Think about what happens once regrouping shows up.", explain: "False — a strategy that works on easy, no-regroup cases can quietly break on a harder case, like one that needs regrouping." },
-        "False",
-        ["True"]
-      ),
-    },
-  ];
-};
-
-export const columnAdditionNumberQuestion = (): TestQuestion[] => {
-  let a = 0;
-  let b = 0;
-  let breakdown: ColumnBreakdown;
-  do {
-    a = randInt(10, 79);
-    b = randInt(10, 19);
-    breakdown = buildAddColumns([a, b], 2);
-  } while (breakdown.carry[0] !== 0);
-  return [
-    {
-      visual: <PlaceValueColumns breakdown={breakdown} revealCols={breakdown.numCols} />,
-      difficulty: "easy",
-      step: { kind: "number", prompt: `What is ${a} + ${b}?`, hint: "Add each column separately.", explain: `${a} + ${b} = ${breakdown.total}.`, answer: breakdown.total },
-    },
-  ];
-};
-
-/** 10 tens traded for 1 hundred — the other direction of the same
- *  value-preserving regroup, with a bigger unit than regroupValueNumberQuestion. */
-export const tradeTensForHundredNumberQuestion = (): TestQuestion[] => {
-  return [
-    {
-      visual: <BaseTenBlocks hundreds={1} tens={0} ones={0} />,
       difficulty: "medium",
-      step: { kind: "number", prompt: "10 tens are traded for 1 hundred. What is that hundred worth?", hint: "Trading never changes the value.", explain: "1 hundred = 100, the exact same value as 10 tens.", answer: 100 },
+      step: { kind: "number", prompt: `${tens(t)} and ${ones(o)}. Break a ten into 10 ones. How many ones are there now?`, hint: "1 ten is 10 ones.", explain: `${tens(t - 1)} and ${ones(o + 10)}.`, answer: o + 10 },
+    },
+  ];
+};
+
+/** trade, hard: hundreds and 10+ tens, what number (typed). */
+export const tensToHundredQuestion = (): TestQuestion[] => {
+  const h = randInt(1, 7);
+  const t = randInt(11, 18);
+  const o = randInt(1, 9);
+  const n = h * 100 + t * 10 + o;
+  return [
+    {
+      visual: null,
+      difficulty: "hard",
+      step: { kind: "number", prompt: `${h} ${h === 1 ? "hundred" : "hundreds"}, ${tens(t)} and ${ones(o)}. What number is it?`, hint: "10 tens make a new hundred.", explain: `${h * 100} + ${t * 10} + ${o} = ${n}.`, answer: n },
+    },
+  ];
+};
+
+/** trade, medium: is it the same amount (tap; Yes half the time). Wrong: the parts side by side. */
+export const sameAmountQuestion = (): TestQuestion[] => {
+  const t = randInt(1, 7);
+  const o = randInt(11, 18);
+  const n = t * 10 + o;
+  const yes = Math.random() < 0.5;
+  const shown = yes ? n : pick([n - 10, n + 10]);
+  return [
+    {
+      visual: null,
+      difficulty: "medium",
+      step: choice({ prompt: `Is ${tens(t)} and ${ones(o)} the same as ${shown}?`, hint: `What number is ${tens(t)} and ${ones(o)}?`, explain: `${tens(t)} and ${ones(o)} is ${n}.` }, yes ? "Yes" : "No", [yes ? "No" : "Yes"]),
+    },
+  ];
+};
+
+/** order, easy: same total after a swap (tap; Yes half the time; No = one number changed). */
+export const orderSameQuestion = (): TestQuestion[] => {
+  const [a, b] = drawTwo(Math.random() < 0.5);
+  const yes = Math.random() < 0.5;
+  let a2 = a;
+  if (!yes) {
+    do a2 = a + pick([-2, -1, 1, 2]);
+    while (a2 + b > 99 || a2 < 10);
+  }
+  return [
+    {
+      visual: null,
+      difficulty: "easy",
+      // Round 1 (E1-26): "they", not "it" (two sums).
+      step: choice({ prompt: `${a} + ${b} and ${b} + ${a2}. Do they have the same total?`, hint: "Look at the numbers. Are they the same?", explain: `${a} + ${b} = ${a + b}. ${b} + ${a2} = ${b + a2}.` }, yes ? "Yes" : "No", [yes ? "No" : "Yes"]),
+    },
+  ];
+};
+
+/** order, medium: after a swap, the total (typed; the first sum is not printed, so the answer is not shown before it is asked). */
+export const orderMissingQuestion = (): TestQuestion[] => {
+  const [a, b] = drawTwo(true);
+  return [
+    {
+      visual: null,
+      difficulty: "medium",
+      step: { kind: "number", prompt: `${a} + ${b} and ${b} + ${a} have the same total. ${b} + ${a} = ?`, hint: "Add the tens. Add the ones.", explain: `${b} + ${a} = ${a + b}. ${a} + ${b} = ${a + b} too.`, answer: a + b },
+    },
+  ];
+};
+
+const NAMES = [
+  ["Mia", "she"],
+  ["Sam", "he"],
+  ["Ana", "she"],
+  ["Ben", "he"],
+] as const;
+
+/** critique, medium: is someone right (tap; Yes half the time). */
+export const critiqueQuestion = (): TestQuestion[] => {
+  const [a, b] = drawTwo(true);
+  const s = placeSums([a, b]);
+  const [name, pron] = pick(NAMES);
+  const yes = Math.random() < 0.5;
+  const said = yes ? s.total : pick([Number(`${s.tSum / 10}${s.oSum}`), s.total - 10]);
+  return [
+    {
+      visual: null,
+      difficulty: "medium",
+      step: choice({ prompt: `${name} adds ${a} + ${b}. ${name} gets ${said}. Is ${pron} right?`, hint: "Add it yourself first.", explain: `${a} + ${b} = ${s.total}.` }, yes ? "Yes" : "No", [yes ? "No" : "Yes"]),
+    },
+  ];
+};
+
+/** critique, hard: fix a side-by-side answer (typed). */
+export const critiqueFixQuestion = (): TestQuestion[] => {
+  const [a, b] = drawTwo(true);
+  const s = placeSums([a, b]);
+  const [name] = pick(NAMES);
+  return [
+    {
+      visual: null,
+      difficulty: "hard",
+      step: { kind: "number", prompt: `${name} says ${a} + ${b} = ${s.tSum / 10}${s.oSum}. That is not right. ${a} + ${b} = ?`, hint: "10 ones make a new ten.", explain: `${s.tSum} + ${s.oSum} = ${s.total}.`, answer: s.total },
+    },
+  ];
+};
+
+/**
+ * critique, hard: what went wrong (tap). Round 1 (C1-04): the mistake changes, so the
+ * right answer does too (half each). Round 2 (E2-01 + C2-05): "What went wrong?" with
+ * choices the student can check against the numbers (logic.ts `wentWrongChoices`, the
+ * same as Practice): 513 → "She wrote 13 for the ones."; 53 → "Her answer is 10 too
+ * small."; "She did not add the tens." is false for both. Round 2 (E2-07): one Test hint
+ * for both mistakes, about what is on screen.
+ */
+export const whatWrongQuestion = (): TestQuestion[] => {
+  const [a, b] = drawTwo(true);
+  const s = placeSums([a, b]);
+  const [name, pron] = pick(NAMES);
+  const mistake = pick(["glued", "noTen"] as const);
+  const said = mistake === "glued" ? Number(`${s.tSum / 10}${s.oSum}`) : s.total - 10;
+  const W = wentWrongChoices(pron, s.oSum);
+  const ans = W[mistake];
+  const tenAnd = s.oSum === 10 ? "10 ones is 1 ten." : `${s.oSum} ones is 1 ten and ${ones(s.oSum - 10)}.`;
+  return [
+    {
+      visual: null,
+      difficulty: "hard",
+      step: choice(
+        {
+          prompt: `${name} says ${a} + ${b} = ${said}. What went wrong?`,
+          hint: `Add ${a} + ${b} yourself. Then look at ${said}.`,
+          explain: mistake === "glued" ? `${tenAnd} ${a} + ${b} = ${s.total}.` : `${name} left out the new ten. ${said} is 10 too small. ${a} + ${b} = ${s.total}.`,
+        },
+        ans,
+        Object.values(W).filter((x) => x !== ans)
+      ),
     },
   ];
 };
 
 export const explainingStrategiesTest: Unit["test"] = {
   questions: [
-    regroupValueNumberQuestion,
-    regroupValueChoiceQuestion,
-    columnAdditionJustifyChoiceQuestion,
-    commutativeNumberQuestion,
-    commutativeScopeChoiceQuestion,
-    critiqueWhereChoiceQuestion,
-    critiqueCorrectAnswerNumberQuestion,
-    fewExamplesTrueFalseQuestion,
-    columnAdditionNumberQuestion,
-    tradeTensForHundredNumberQuestion,
+    tradeNumberQuestion,
+    newTenCountQuestion,
+    orderSameQuestion,
+    breakTenQuestion,
+    sameAmountQuestion,
+    orderMissingQuestion,
+    critiqueQuestion,
+    critiqueFixQuestion,
+    tensToHundredQuestion,
+    whatWrongQuestion,
   ],
   passScore: 9,
 };

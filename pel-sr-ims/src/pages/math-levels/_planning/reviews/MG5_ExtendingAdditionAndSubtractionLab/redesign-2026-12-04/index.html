@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MG5 Extending Add &amp; Subtract: example redesign (step by step)</title>
+<style>
+  :root { --h:#15803d; --t:#1d5fb8; --o:#b8410f; --v:#7c3aed; --ink:#1e293b; --mute:#64748b; --line:#cbd5e1; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; color:var(--ink); background:#eef1f7; }
+  header.top { background:#1e293b; color:#fff; padding:18px 28px; }
+  header.top h1 { margin:0 0 8px; font-size:22px; }
+  header.top p, header.top li { color:#cbd5e1; font-size:14px; max-width:1150px; line-height:1.45; }
+  header.top b { color:#fff; }
+  .settings { position:sticky; top:0; z-index:9; background:#fff; border-bottom:1px solid var(--line); padding:8px 28px; display:flex; gap:18px; align-items:center; font-size:14px; flex-wrap:wrap; }
+  .settings label { display:flex; gap:6px; align-items:center; }
+  .settings a { color:var(--t); text-decoration:none; font-size:13px; }
+  main { padding:16px 28px 90px; max-width:1320px; }
+  section.block { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin:0 0 22px; }
+  section.block > h2 { margin:0 0 4px; font-size:19px; }
+  .sub { color:var(--mute); font-size:13.5px; margin:0 0 12px; }
+  .pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; }
+  @media (max-width:980px){ .pair { grid-template-columns:1fr; } }
+  .h { color:var(--h); font-weight:700; } .t { color:var(--t); font-weight:700; } .o { color:var(--o); font-weight:700; } .v { color:var(--v); font-weight:700; }
+  /* ---------- player ---------- */
+  .player { border:2px solid #c7cde0; border-radius:14px; padding:10px; background:#f3f5fa;
+            background-image:linear-gradient(#e7ebf3 1px,transparent 1px),linear-gradient(90deg,#e7ebf3 1px,transparent 1px); background-size:22px 22px; }
+  .player.flash { animation:flash 1.6s ease 2; }
+  @keyframes flash { 50% { box-shadow:0 0 0 6px rgba(124,58,237,.45); } }
+  .ptitle { font-weight:700; font-size:16px; margin:0 0 6px; }
+  .fit { width:100%; overflow:hidden; background:rgba(255,255,255,.55); border:2px dashed #c7cde0; border-radius:12px; }
+  .stage { position:relative; transform-origin:0 0; }
+  .pc { position:absolute; transition:left 1.1s ease, top 1.1s ease, opacity .9s ease, background-color .6s ease, outline-color .4s, border-color .4s; }
+  .stage.fast .pc { transition-duration:.35s !important; transition-delay:0s !important; }
+  .flat { width:54px; height:54px; border:1px solid #166534; border-radius:2px; background-color:#22a35a;
+          background-image:linear-gradient(rgba(255,255,255,.28) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.28) 1px,transparent 1px); background-size:5.4px 5.4px; }
+  .rod { width:11px; height:54px; border:1px solid #1e3a8a; border-radius:2px; background-color:#2f6fd0;
+         background-image:linear-gradient(rgba(255,255,255,.45) 1px,transparent 1px); background-size:11px 5.4px; }
+  .cube { width:9px; height:9px; border-radius:2px; background-color:#d9731f; border:1px solid #9a3412; }
+  .pc.violet { background-color:#8b5cf6; border-color:#5b21b6; }
+  .pc.ghost { background:transparent !important; border:2px dashed; }
+  .flat.ghost { border-color:#22a35a; } .rod.ghost { border-color:#2f6fd0; } .cube.ghost { border-color:#d9731f; border-width:1.5px; }
+  .pc.ring { outline:3px solid var(--v); outline-offset:2px; border-radius:4px; }
+  .pc.crossed::after { content:""; position:absolute; inset:-3px; background:linear-gradient(to top right,transparent 44%,#dc2626 44%,#dc2626 56%,transparent 56%); }
+  .slot { width:15px; height:54px; border:2px dashed #2f6fd0; border-radius:3px; }
+  .txt { white-space:nowrap; font-weight:800; font-size:22px; line-height:1; }
+  .txt.small { font-size:14px; font-weight:700; color:#475569; }
+  .txt.res { font-size:20px; background:#fff; border:2px solid var(--ink); border-radius:8px; padding:4px 8px; }
+  .txt.mia { font-size:16px; color:#b91c1c; background:#fff1f2; border:2px solid #fca5a5; border-radius:8px; padding:4px 8px; }
+  .controls { display:flex; gap:6px; align-items:center; margin:8px 0 6px; flex-wrap:wrap; }
+  .controls button { font:inherit; font-size:14px; font-weight:600; border:2px solid #c7cde0; background:#fff; border-radius:999px; padding:6px 12px; cursor:pointer; }
+  .controls button.primary { background:#2f6fd0; color:#fff; border-color:#2f6fd0; min-width:96px; }
+  .controls button:disabled { opacity:.4; cursor:default; }
+  .controls .count { font-size:13px; color:var(--mute); margin-left:4px; }
+  .dots { display:flex; gap:4px; flex:1; min-width:120px; }
+  .dots i { flex:1; height:8px; border-radius:4px; background:#dfe4ee; cursor:pointer; }
+  .dots i.on { background:#93b4ea; } .dots i.cur { background:#2f6fd0; }
+  ol.steps { margin:0; padding:0; list-style:none; display:grid; gap:5px; }
+  ol.steps li { display:flex; gap:8px; align-items:flex-start; background:#fff; border:1px solid #dbe1ec; border-radius:9px; padding:7px 10px; font-size:15.5px; line-height:1.4; cursor:pointer; }
+  ol.steps li.new { animation:rise .8s ease; }
+  ol.steps li.future { display:none; }
+  ol.steps li.cur { border:2px solid var(--v); background:#f5f3ff; }
+  ol.steps li .k { flex:none; width:22px; height:22px; border-radius:50%; background:#94a3b8; color:#fff; font-size:12px; font-weight:700; display:grid; place-items:center; margin-top:1px; }
+  ol.steps li.cur .k { background:var(--v); }
+  ol.steps li .spk { margin-left:auto; flex:none; border:1px solid #c4b5fd; border-radius:50%; width:26px; height:26px; display:grid; place-items:center; font-size:13px; background:#fff; }
+  @keyframes rise { from { opacity:0; transform:translateY(6px); } }
+  /* ---------- CFU ---------- */
+  .cfu { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; }
+  @media (max-width:980px){ .cfu { grid-template-columns:1fr; } }
+  .qcard { background:#fff; border:2px solid #2f6fd0; border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  .qcard.done { border-color:#cbd5e1; }
+  .qcard .q { font-size:16px; font-weight:600; display:flex; gap:8px; }
+  .qcard .q .n { flex:none; width:24px; height:24px; border-radius:50%; background:#2f6fd0; color:#fff; font-size:12.5px; display:grid; place-items:center; }
+  .qcard.done .q .n { background:#94a3b8; }
+  .qrow { display:flex; gap:8px; margin:8px 0 0 32px; flex-wrap:wrap; align-items:center; }
+  .qrow button, .qrow input { font:inherit; font-size:15px; border:2px solid #cbd5e1; border-radius:9px; padding:6px 14px; background:#fff; }
+  .qrow input { width:80px; font-weight:700; }
+  .qrow button.go { background:#2f6fd0; color:#fff; border-color:#2f6fd0; }
+  .fb { margin:8px 0 0 32px; font-size:14.5px; padding:6px 10px; border-radius:8px; }
+  .fb.ok { background:#f0fdf4; color:#166534; } .fb.bad { background:#fef2f2; color:#991b1b; }
+  .fb a { color:#6d28d9; font-weight:700; cursor:pointer; text-decoration:underline; }
+  .compare { display:grid; grid-template-columns:320px 1fr; gap:16px; align-items:start; }
+  .compare img { width:100%; border:1px solid var(--line); border-radius:8px; }
+  ul.tight { margin:4px 0; padding-left:20px; font-size:14.5px; line-height:1.5; }
+  table.ex { width:100%; border-collapse:collapse; font-size:14px; }
+  table.ex th, table.ex td { border-bottom:1px solid #e2e8f0; padding:6px 8px; text-align:left; vertical-align:top; }
+  table.ex th { background:#f8fafc; }
+  .decision { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:0 0 10px; }
+  .decision h3 { margin:0 0 4px; font-size:16px; }
+  .decision p { margin:2px 0 6px; font-size:14px; color:#334155; }
+  .decision label { display:block; font-size:14.5px; margin:4px 0; cursor:pointer; }
+  .decision input[type=text] { width:100%; border:1px solid var(--line); border-radius:8px; padding:5px 8px; font:inherit; margin-top:4px; }
+  #answers { position:fixed; bottom:0; left:0; right:0; background:#1e293b; color:#fff; padding:10px 28px; font-size:13.5px; display:flex; gap:12px; align-items:center; z-index:10; }
+  #answers code { flex:1; background:#0f172a; padding:6px 10px; border-radius:6px; white-space:pre-wrap; color:#e2e8f0; }
+  #answers button { background:#22c55e; color:#06240f; border:0; border-radius:8px; padding:7px 14px; font-weight:700; cursor:pointer; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>MG5 Adding and Subtracting to 1000: example redesign</h1>
+  <p>The units, Checks, Practice and Tests stay as they are. This changes how every <b>Watch</b> example (and the Check pictures) shows its steps.</p>
+  <ul>
+    <li><b>Steps stay on screen.</b> Each step is added to a numbered list under the picture and never replaced. The current step is outlined in violet.</li>
+    <li><b>Slow, and waits for the voice.</b> The next step starts only after the voice has finished reading the step, plus a pause (2.5 s on Slow).</li>
+    <li><b>Pause, Back, Next and Start over.</b> Pause holds the picture where it is. Back and Next move one step. Tap any step in the list, or any bar, to jump to it.</li>
+    <li><b>Both numbers are pictured.</b> In take-away, the number you take away (127) is drawn as blocks under the first number. Each piece taken away gets a <span style="color:#fca5a5">red slash</span> in <b>both</b> rows: the piece in 352 and its match in 127. Nothing slides or fills in, and nothing disappears. <i>(Updated 2026-12-04 from your answer 1B.)</i></li>
+    <li><b>The picture matches the step.</b> Every step changes one thing in the picture, and that thing is ringed.</li>
+  </ul>
+  <p>Try it: press ▶ Play on any example below. The voice uses your browser's voice (turn it off at the top if you just want to click through).</p>
+</header>
+<div class="settings" data-nosave>
+  <label><input type="checkbox" id="voiceOn" checked> Voice</label>
+  <label>Speed <select id="speed"><option value="slow" selected>Slow</option><option value="normal">Normal</option></select></label>
+  <span style="color:#64748b">Jump to:</span>
+  <a href="#u3">Unit 3 Watch</a><a href="#cfu">Check question 2</a><a href="#u1">Unit 1</a><a href="#u2">Unit 2</a><a href="#u4">Unit 4</a><a href="#all">All examples</a><a href="#dec">Your decisions</a>
+</div>
+<main>
+
+<section class="block">
+  <h2>What you saw, and why it happened</h2>
+  <div class="compare">
+    <img src="now-cfu-q2.png" alt="Check question 2 today">
+    <div>
+      <ul class="tight">
+        <li><b>The Check picture doesn't follow the steps.</b> It shows 5 ringed tens and a few ones with "Take away 27." and "Ones: 12 − 7 = 5". 27 is never pictured, and nothing shows the ten being broken.</li>
+        <li><b>Look here plays too fast.</b> Each step of the example lasts about 2 seconds (<code>takeFrames</code>, <code>diagrams/Moves.tsx:400–454</code>, "beats" × 1 s), so the voice is still reading when the picture moves on.</li>
+        <li><b>Stop sends the picture back to the start.</b> The shared Play/Stop player (<code>shared/anim/player.tsx:101–117</code>) resets on Stop. It is used by every lab with moving pictures, not just this one.</li>
+        <li><b>Text replaces text.</b> The frame player (<code>shared/anim/BlockFramePlayer.tsx:172–173</code>) shows one caption line at a time, so each step's words disappear when the next step starts. This happens in all 17 examples in this lab.</li>
+        <li><b>352 − 127 never shows 127.</b> Only 352 is drawn. The taken-away pieces drop down and fade out (<code>away()</code>, <code>Moves.tsx:374</code>), and the only sign of 127 is the words "Take away 127."</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="u3">
+  <h2>Unit 3 Within 1000 · Watch: 256 + 137 and 352 − 127</h2>
+  <p class="sub">The same side-by-side pair as today. Each side has its own controls and its own step list. Only one side plays at a time: Play on one side pauses the other (your answer 5A).</p>
+  <div class="pair"><div id="p-add"></div><div id="p-take"></div></div>
+</section>
+
+<section class="block">
+  <h2>Unit 3 Within 1000 · Watch, 2nd pair: 305 − 127 (no tens) and 275 + 148 (a new hundred)</h2>
+  <div class="pair"><div id="p-zero"></div><div id="p-newh"></div></div>
+</section>
+
+<section class="block" id="cfu">
+  <h2>Unit 3 · Check for Understanding question 2, redesigned: 62 − 27</h2>
+  <p class="sub">The picture shows 62 and 27, and it changes only when a step is answered: the ten breaks after step 2, then 7 ones get a red slash in both rows at step 3, and 2 tens at step 4. A new step 4 asks for the tens before the total, so the student finishes every place. <b>Try a wrong answer:</b> the "Look here" link jumps the 352 − 127 example above to the matching step and <b>pauses there</b>, with the steps before it on screen.</p>
+  <div class="cfu" data-nosave><div id="cfu-pic"></div><div id="cfu-qs"></div></div>
+</section>
+
+<section class="block" id="u1">
+  <h2>Unit 1 Add or Subtract 10 or 100 · Watch: 395 + 10 and 402 − 10</h2>
+  <div class="pair"><div id="p-cross"></div><div id="p-notens"></div></div>
+</section>
+
+<section class="block" id="u2">
+  <h2>Unit 2 Adding Two-Digit Numbers · Watch: 38 + 25</h2>
+  <p class="sub">In the app, 38 + 25 is paired with 16 + 27 + 19. The three-number example works the same way, with a third dashed row.</p>
+  <div class="pair"><div id="p-two"></div><div></div></div>
+</section>
+
+<section class="block" id="u4">
+  <h2>Unit 4 Why It Works · Watch: Is 714 right? (46 + 38)</h2>
+  <div class="pair"><div id="p-mia"></div><div></div></div>
+</section>
+
+<section class="block" id="all">
+  <h2>Every example in the lab, and what changes</h2>
+  <p class="sub">Every example gets the same player (step list, Pause / Back / Next, pace set by the voice). The table shows what else changes in each one.</p>
+  <table class="ex">
+    <tr><th>Unit</th><th>Example</th><th>What changes besides the player</th></tr>
+    <tr><td>1</td><td>463 + 10 · 463 + 100</td><td>Second row shows the 1 ten / 1 hundred being added; it slides in. Steps: "Add 1 ten. Only the tens change. 463 + 10 = 473."</td></tr>
+    <tr><td>1</td><td>395 + 10 · 402 − 10 · 900 + 100</td><td>Shown above (395 + 10, 402 − 10). 900 + 100: the 10 hundreds are ringed, then "10 hundreds make 1000".</td></tr>
+    <tr><td>2</td><td>38 + 25 · 16 + 27 + 19</td><td>Shown above (38 + 25). Three numbers: three rows; tens slide together, then ones, then the new tens.</td></tr>
+    <tr><td>2</td><td>22 ones make 2 new tens · Find a ten first</td><td>The new tens are made one at a time: ring 10 ones → new ten; ring 10 more → another. "Find a ten first": the two ones that make 10 are ringed and slide together first.</td></tr>
+    <tr><td>3</td><td>256 + 137 · 352 − 127 · 305 − 127 · 275 + 148</td><td>Shown above. Take-away now pictures both numbers.</td></tr>
+    <tr><td>3</td><td>About how much? · Too big? Too small?</td><td>The number line keeps each step's dot and words on screen (289 → close to 300; 412 → close to 400; about 700), instead of replacing them.</td></tr>
+    <tr><td>4</td><td>13 ones = 1 ten and 3 ones · Is 714 right? · 26 + 48 = 48 + 26</td><td>Shown above (Is 714 right?). The trade and the swap keep the before row on screen next to the after row, so "the same amount" can be seen.</td></tr>
+    <tr><td>All</td><td>Check show-its, Practice Show me, Look here</td><td>Show-its and Show me use the same step-by-step picture and stop at the step asked. Look here jumps the example to the matching step and pauses there, instead of playing everything from the start.</td></tr>
+  </table>
+</section>
+
+<section class="block" id="dec">
+  <h2>Your decisions</h2>
+  <p class="sub">My recommendation is listed first in each one. Your picks fill in the bar at the bottom; copy it and paste it back to me.</p>
+  <div id="decisions"></div>
+</section>
+</main>
+<div id="answers"><span>Your answers:</span><code id="ans">Nothing picked yet.</code><button id="copy">Copy</button></div>
+
+<script>
+/* ===================== sizes and words ===================== */
+const F = 54, RW = 11, CS = 9, GF = 6, GR = 4, CW = 12, RH = 11, X0 = 92;
+const dg = n => ({ h: Math.floor(n / 100), t: Math.floor(n / 10) % 10, o: n % 10 });
+function num(n) { const s = String(n), L = s.length; return s.split("").map((c, i) => { const p = L - 1 - i; return `<span class="${p === 2 ? "h" : p === 1 ? "t" : "o"}">${c}</span>`; }).join(""); }
+const hw = n => n === 1 ? "1 hundred" : `${n} hundreds`, tw = n => n === 1 ? "1 ten" : `${n} tens`, ow = n => n === 1 ? "1 one" : `${n} ones`;
+const H = s => `<span class="h">${s}</span>`, T = s => `<span class="t">${s}</span>`, O = s => `<span class="o">${s}</span>`, V = s => `<span class="v">${s}</span>`;
+const thereAre = (n, w, wf) => n === 0 ? `There are no ${wf(2).split(" ")[1]}.` : n === 1 ? `There is only ${wf(1)}.` : `There are only ${wf(n)}.`;
+const plain = h => h.replace(/<[^>]+>/g, "").replace(/−/g, " minus ").replace(/☐/g, " blank ").replace(/\s+/g, " ").trim();
+
+/* ===================== scene builder ===================== */
+class Scene {
+  constructor() { this.P = {}; this.steps = []; this.W = 0; this.Hh = 0; this.max = { h: 0, t: 0, o: 0 }; }
+  put(id, k, x, y, o = {}) { this.P[id] = Object.assign({ id, k, x, y }, o); }
+  set(id, o) { Object.assign(this.P[id], o); }
+  snap(text, say) {
+    this.steps.push({ text, say: say || plain(text), P: JSON.parse(JSON.stringify(this.P)) });
+    for (const p of Object.values(this.P)) { delete p.ring; delete p.d; }
+  }
+}
+function layRow(sc, ids, y, C, stagger) {
+  let d = 0;
+  for (const k of ["h", "t", "o"]) sc.max[k] = Math.max(sc.max[k], ids[k].length);
+  const mv = (id, x, yy) => { const p = sc.P[id]; if (stagger && (p.x !== x || p.y !== yy)) { p.d = d; d += stagger; } p.x = x; p.y = yy; };
+  ids.h.forEach((id, i) => mv(id, C.h + i * (F + GF), y));
+  ids.t.forEach((id, j) => mv(id, C.t + j * (RW + GR), y));
+  ids.o.forEach((id, k) => mv(id, C.o + Math.floor(k / 5) * CW + Math.floor(k / 10) * 5, y + (k % 5) * RH));
+}
+function cols(maxH, maxT) { const h = X0, t = h + Math.max(1, maxH) * (F + GF) + 22; return { h, t, o: t + Math.max(1, maxT) * (RW + GR) + 22 }; }
+const onesW = n => Math.max(1, Math.ceil(n / 5)) * CW + Math.floor(Math.max(0, n - 1) / 10) * 5;
+
+/* ---------- take away ---------- */
+function buildTake(a, b, mode = "slash", Cfix) {
+  const A = dg(a), B = dg(b), sc = new Scene();
+  const C = Cfix || cols(Math.max(A.h, B.h), Math.max(A.t + 10, B.t + 1));
+  const yA = 18, yB = yA + F + 62;
+  const ids = { h: [], t: [], o: [] }, gh = { h: [], t: [], o: [] };
+  for (let i = 0; i < A.h; i++) { sc.put("aH" + i, "flat", 0, 0); ids.h.push("aH" + i); }
+  for (let i = 0; i < A.t; i++) { sc.put("aT" + i, "rod", 0, 0); ids.t.push("aT" + i); }
+  for (let i = 0; i < A.o; i++) { sc.put("aO" + i, "cube", 0, 0); ids.o.push("aO" + i); }
+  const gst = mode === "ghost" ? { ghost: 1 } : {};
+  for (let i = 0; i < B.h; i++) { sc.put("gH" + i, "flat", 0, 0, { ...gst }); gh.h.push("gH" + i); }
+  for (let i = 0; i < B.t; i++) { sc.put("gT" + i, "rod", 0, 0, { ...gst }); gh.t.push("gT" + i); }
+  for (let i = 0; i < B.o; i++) { sc.put("gO" + i, "cube", 0, 0, { ...gst }); gh.o.push("gO" + i); }
+  layRow(sc, ids, yA, C); layRow(sc, gh, yB, C);
+  sc.put("slotT", "slot", C.t, yA, { hide: A.t > 0 });
+  sc.put("la", "txt", 8, yA + F / 2 - 11, { html: num(a) });
+  sc.put("lb", "txt", 8, yB + F / 2 - 11, { html: "−&nbsp;" + num(b) });
+  sc.put("tk", "txt", C.h, yB - 24, { html: "Take away " + num(b) + (mode === "ghost" ? " (dashed)" : ""), cls: "small" });
+  let nn = 0;
+  sc.snap(mode === "ghost" ? `${num(a)}. Take away ${num(b)}. The dashed blocks show ${num(b)}.` : `${num(a)}. Take away ${num(b)}. The bottom row shows ${num(b)}.`);
+
+  const breakHundred = why => {
+    const fid = ids.h.pop(); const f = sc.P[fid];
+    sc.set(fid, { ring: 1, violet: 1 });
+    sc.snap(why);
+    sc.set(fid, { hide: 1 });
+    for (let j = 0; j < 10; j++) { const id = "bt" + nn++; sc.put(id, "rod", f.x + j * 4.3, f.y, { violet: 1 }); ids.t.push(id); }
+    sc.snap(`Break a ${H("hundred")}. 1 hundred is ${T("10 tens")}.`);
+    sc.set("slotT", { hide: 1 });
+    layRow(sc, ids, yA, C, 120);
+    sc.snap(`Now there are ${T(tw(ids.t.length))}.`);
+  };
+  const breakTen = () => {
+    const tid = ids.t.pop(); const r = sc.P[tid];
+    sc.set(tid, { ring: 1, violet: 1 });
+    sc.snap(`Break a ${T("ten")}.`);
+    sc.set(tid, { hide: 1 });
+    for (let k = 0; k < 10; k++) { const id = "bo" + nn++; sc.put(id, "cube", r.x + 1, r.y + k * 5.4, { violet: 1 }); ids.o.push(id); }
+    sc.snap(`1 ten is ${O("10 ones")}.`);
+    layRow(sc, ids, yA, C, 90);
+    sc.snap(`Move them to the ones. Now there are ${O(ow(ids.o.length))}.`);
+  };
+  const normal = () => [...ids.h, ...ids.t, ...ids.o].forEach(id => delete sc.P[id].violet);
+  const take = (place, n) => {
+    const from = ids[place], g = gh[place];
+    const picked = from.splice(from.length - n, n);
+    picked.forEach((id, k) => {
+      if (mode === "ghost") { sc.set(id, { x: sc.P[g[k]].x, y: sc.P[g[k]].y, taken: 1, d: k * 260 }); sc.set(g[k], { hide: 1 }); }
+      else { sc.set(id, { crossed: 1, d: k * 500 }); sc.set(g[k], { crossed: 1, d: k * 500 + 250 }); }
+    });
+    if (mode === "ghost") layRow(sc, ids, yA, C, 0);
+  };
+
+  // ones
+  if (A.o < B.o) {
+    ids.o.forEach(id => sc.set(id, { ring: 1 })); gh.o.forEach(id => sc.set(id, { ring: 1 }));
+    sc.snap(`Start with the ${O("ones")}. Take away ${O(ow(B.o))}. ${thereAre(A.o, 0, ow)} Not enough.`);
+    if (ids.t.length === 0) {
+      sc.set("slotT", { ring: 1 });
+      breakHundred(`Break a ten? There are no ${T("tens")}. Break a ${H("hundred")} first.`);
+      normal();
+    }
+    breakTen();
+  } else if (B.o > 0) {
+    ids.o.forEach(id => sc.set(id, { ring: 1 })); gh.o.forEach(id => sc.set(id, { ring: 1 }));
+    sc.snap(`Start with the ${O("ones")}. Take away ${O(ow(B.o))}. There are ${O(ow(A.o))}. That is enough.`);
+  }
+  if (B.o > 0) {
+    const n = ids.o.length; normal(); take("o", B.o);
+    sc.snap(`Take away ${O(ow(B.o))}. ${O(`Ones: ${n} − ${B.o} = ${ids.o.length}`)}.`);
+  }
+  // tens
+  if (B.t > 0) {
+    if (ids.t.length < B.t) {
+      ids.t.forEach(id => sc.set(id, { ring: 1 })); gh.t.forEach(id => sc.set(id, { ring: 1 }));
+      if (!ids.t.length) sc.set("slotT", { ring: 1, hide: 0 });
+      breakHundred(`Take away ${T(tw(B.t))}. ${ids.t.length ? thereAre(ids.t.length, 0, tw) : `There are no ${T("tens")}.`} Not enough. Break a ${H("hundred")}.`);
+      normal();
+    }
+    const n = ids.t.length; take("t", B.t);
+    sc.snap(`Take away ${T(tw(B.t))}. ${T(`Tens: ${n * 10} − ${B.t * 10} = ${ids.t.length * 10}`)}.`);
+  }
+  // hundreds
+  if (B.h > 0) {
+    const n = ids.h.length; take("h", B.h);
+    sc.snap(`Take away ${H(hw(B.h))}. ${H(`Hundreds: ${n * 100} − ${B.h * 100} = ${ids.h.length * 100}`)}.`);
+  }
+  const left = a - b, L = dg(left), parts = [L.h * 100, L.t * 10, L.o].filter(x => x > 0);
+  sc.set("tk", { html: "Taken away: " + num(b) });
+  if (!Cfix) return buildTake(a, b, mode, cols(sc.max.h, sc.max.t));
+  const resX = C.o + onesW(sc.max.o) + 34;
+  sc.put("res", "txt", resX, yA + F / 2 - 16, { html: num(left) + " left", cls: "res" });
+  sc.snap(`What is left? ${parts.length > 1 ? parts.join(" + ") + " = " + num(left) + ". " : ""}So ${a} − ${b} = ${num(left)}.`);
+  sc.W = resX + 130; sc.Hh = yB + F + 14;
+  return sc;
+}
+
+/* ---------- add ---------- */
+function buildAdd(a, b, opt = {}, Cfix) {
+  const A = dg(a), B = dg(b), sc = new Scene();
+  const C = Cfix || cols(A.h + B.h + 1, A.t + B.t + 1);
+  const yA = 18, yB = yA + F + 62;
+  const ids = { h: [], t: [], o: [] }, bi = { h: [], t: [], o: [] };
+  for (let i = 0; i < A.h; i++) { sc.put("aH" + i, "flat", 0, 0); ids.h.push("aH" + i); }
+  for (let i = 0; i < A.t; i++) { sc.put("aT" + i, "rod", 0, 0); ids.t.push("aT" + i); }
+  for (let i = 0; i < A.o; i++) { sc.put("aO" + i, "cube", 0, 0); ids.o.push("aO" + i); }
+  for (let i = 0; i < B.h; i++) { sc.put("bH" + i, "flat", 0, 0); bi.h.push("bH" + i); }
+  for (let i = 0; i < B.t; i++) { sc.put("bT" + i, "rod", 0, 0); bi.t.push("bT" + i); }
+  for (let i = 0; i < B.o; i++) { sc.put("bO" + i, "cube", 0, 0); bi.o.push("bO" + i); }
+  layRow(sc, ids, yA, C); layRow(sc, bi, yB, C);
+  sc.put("slotT", "slot", C.t, yA, { hide: 1 });
+  sc.put("la", "txt", 8, yA + F / 2 - 11, { html: num(a) });
+  sc.put("lb", "txt", 8, yB + F / 2 - 11, { html: "+&nbsp;" + num(b) });
+  sc.snap(`${num(a)} + ${num(b)}. Put the same places together.`);
+  const hs = (A.h + B.h) * 100, ts = (A.t + B.t) * 10, os = A.o + B.o;
+  const join = (place, line) => {
+    bi[place].forEach(id => ids[place].push(id)); bi[place] = [];
+    layRow(sc, ids, yA, C, place === "o" ? 160 : 260);
+    sc.snap(line);
+  };
+  if (B.h) join("h", `${H(`Hundreds: ${A.h * 100} + ${B.h * 100} = ${hs}`)}.`);
+  if (B.t) join("t", `${T(`Tens: ${A.t * 10} + ${B.t * 10} = ${ts}`)}.`);
+  if (B.o) join("o", `${O(`Ones: ${A.o} + ${B.o} = ${os}`)}.`);
+  sc.set("lb", { hide: 1 });
+  let wrong = 0;
+  if (opt.mia && os >= 10) {
+    wrong = Number(String(A.h + B.h || "") + String(A.t + B.t) + String(os));
+    sc.put("mia", "txt", C.o + onesW(os) + 34, yA + F + 18, { html: `${opt.mia} writes ${wrong}. Right?`, cls: "mia", hide: 1 });
+    sc.set("mia", { hide: 0 });
+    sc.snap(`${opt.mia} writes ${T(tw(A.t + B.t))} and ${O(ow(os))}: <b>${wrong}</b>. Is that right?`);
+  }
+  let nr = 0;
+  const newTen = () => {
+    const ten = ids.o.slice(0, 10);
+    ten.forEach(id => sc.set(id, { ring: 1 }));
+    const rest = ids.o.length - 10;
+    sc.snap(`${O(ow(ids.o.length))} is ${T("1 ten")}${rest ? ` and ${O(ow(rest))}` : ""}.`);
+    const id = "nt" + nr++, x = C.t + ids.t.length * (RW + GR);
+    ten.forEach((c, k) => sc.set(c, { x: x + 1, y: yA + k * 5.4, hide: 1, d: k * 60 }));
+    sc.put(id, "rod", x, yA, { violet: 1, d: 900 });
+    ids.o = ids.o.slice(10); ids.t.push(id);
+    layRow(sc, ids, yA, C, 0); sc.P[id].d = 900;
+    sc.snap(`10 ones make a new ${T("ten")}.`);
+  };
+  const newHundred = () => {
+    const ten = ids.t.slice(0, 10);
+    ten.forEach(id => sc.set(id, { ring: 1 }));
+    const rest = ids.t.length - 10;
+    sc.snap(`${T(tw(ids.t.length))} is ${H("1 hundred")}${rest ? ` and ${T(tw(rest))}` : ""}.`);
+    const id = "nh" + nr++, x = C.h + ids.h.length * (F + GF);
+    ten.forEach((c, k) => sc.set(c, { x: x + k * 4.3, y: yA, hide: 1, d: k * 60 }));
+    sc.put(id, "flat", x, yA, { violet: 1, d: 900 });
+    ids.t = ids.t.slice(10); ids.h.push(id);
+    if (!ids.t.length) sc.set("slotT", { hide: 0 });
+    layRow(sc, ids, yA, C, 0); sc.P[id].d = 900;
+    sc.snap(`10 tens make a new ${H("hundred")}.`);
+  };
+  if (ids.o.length >= 10) newTen();
+  if (ids.t.length >= 10) newHundred();
+  if (!Cfix) return buildAdd(a, b, opt, cols(Math.max(sc.max.h, A.h + B.h + (ts >= 100 || (ts + (os >= 10 ? 10 : 0)) >= 100 ? 1 : 0)), Math.max(sc.max.t, A.t + B.t + (os >= 10 ? 1 : 0))));
+  const sum = a + b, parts = [hs, ts, os].filter(x => x > 0);
+  const resX = C.o + onesW(sc.max.o) + 34;
+  sc.put("res", "txt", resX, yA + F / 2 - 16, { html: num(sum), cls: "res" });
+  if (opt.mia) sc.set("mia", { hide: 1 });
+  sc.snap(`${parts.length > 1 ? parts.join(" + ") + " = " + num(sum) + ". " : ""}So ${a} + ${b} = ${num(sum)}.${wrong ? ` Not ${wrong}. ${opt.mia} did not make the new ten.` : ""}`);
+  sc.W = resX + (opt.mia ? 200 : 110); sc.Hh = yB + F + 14;
+  return sc;
+}
+
+/* ===================== the player ===================== */
+const PLAYERS = {};
+let speakingOwner = null;
+function voiceOn() { return document.getElementById("voiceOn").checked; }
+function slow() { return document.getElementById("speed").value === "slow"; }
+function say(text, owner, done) {
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  speakingOwner = owner;
+  if (!voiceOn() || !window.speechSynthesis) { const ms = Math.max(slow() ? 3500 : 2500, text.split(" ").length * (slow() ? 480 : 360)); const t = setTimeout(() => done && done(), ms); return () => clearTimeout(t); }
+  const u = new SpeechSynthesisUtterance(text); u.rate = slow() ? 0.78 : 0.95;
+  let alive = true; u.onend = () => { if (alive && done) done(); };
+  speechSynthesis.speak(u);
+  return () => { alive = false; };
+}
+class Player {
+  constructor(el, title, sc, opt = {}) {
+    this.id = el.id; this.sc = sc; this.i = 0; this.playing = false; this.group = opt.group; this.cancel = null; this.timer = null;
+    PLAYERS[el.id] = this;
+    el.innerHTML = `<div class="player"><div class="ptitle">${title}</div>
+      <div class="fit"><div class="stage" style="width:${sc.W}px;height:${sc.Hh}px"></div></div>
+      <div class="controls">
+        <button data-a="start" title="Start over">⏮ Start over</button>
+        <button data-a="back">◀ Back</button>
+        <button data-a="play" class="primary">▶ Play</button>
+        <button data-a="next">Next ▶</button>
+        <span class="count"></span><div class="dots"></div></div>
+      <ol class="steps"></ol></div>`;
+    this.root = el.querySelector(".player"); this.fit = el.querySelector(".fit"); this.stage = el.querySelector(".stage");
+    this.btn = el.querySelector("[data-a=play]"); this.cnt = el.querySelector(".count"); this.dots = el.querySelector(".dots"); this.list = el.querySelector("ol.steps");
+    // nodes: every piece that ever appears, created at its first place, invisible
+    this.nodes = {};
+    sc.steps.forEach(st => Object.values(st.P).forEach(p => {
+      if (this.nodes[p.id]) return;
+      const n = document.createElement("div"); n.className = "pc " + p.k; n.style.left = p.x + "px"; n.style.top = p.y + "px"; n.style.opacity = 0;
+      if (p.k === "txt") n.innerHTML = p.html;
+      this.stage.appendChild(n); this.nodes[p.id] = n;
+    }));
+    sc.steps.forEach((st, k) => {
+      const li = document.createElement("li"); li.innerHTML = `<span class="k">${k + 1}</span><span>${st.text}</span><span class="spk" title="Read this step">🔊</span>`;
+      li.onclick = e => { if (e.target.classList.contains("spk")) { say(st.say, this); return; } this.pause(); this.go(k, true); };
+      this.list.appendChild(li);
+      const d = document.createElement("i"); d.title = "Step " + (k + 1); d.onclick = () => { this.pause(); this.go(k, true); }; this.dots.appendChild(d);
+    });
+    el.querySelector(".controls").onclick = e => {
+      const a = e.target.dataset && e.target.dataset.a; if (!a) return;
+      if (a === "play") this.playing ? this.pause() : this.play();
+      if (a === "start") { this.pause(); this.go(0, true); }
+      if (a === "back") { this.pause(); this.go(Math.max(0, this.i - 1), true); }
+      if (a === "next") { this.pause(); this.go(Math.min(sc.steps.length - 1, this.i + 1), true); }
+    };
+    new ResizeObserver(() => this.scale()).observe(this.fit);
+    this.go(0, false, true);
+  }
+  scale() { const s = Math.min(1, this.fit.clientWidth / this.sc.W); this.stage.style.transform = `scale(${s})`; this.fit.style.height = this.sc.Hh * s + "px"; }
+  go(k, speak, instant) {
+    const fwd = k === this.i + 1;
+    this.stage.classList.toggle("fast", !fwd);
+    this.i = k;
+    const st = this.sc.steps[k];
+    for (const [id, n] of Object.entries(this.nodes)) {
+      const p = st.P[id];
+      if (!p) { n.style.opacity = 0; continue; }
+      n.className = `pc ${p.k}${p.ghost ? " ghost" : ""}${p.violet ? " violet" : ""}${p.ring ? " ring" : ""}${p.crossed ? " crossed" : ""}${p.cls ? " " + p.cls : ""}`;
+      if (p.k === "txt" && n.innerHTML !== p.html) n.innerHTML = p.html;
+      n.style.transitionDelay = fwd && p.d ? p.d + "ms" : "0ms";
+      n.style.left = p.x + "px"; n.style.top = p.y + "px";
+      n.style.opacity = p.hide ? 0 : p.taken ? 0.45 : 1;
+    }
+    [...this.list.children].forEach((li, j) => { const wasHidden = li.classList.contains("future"); li.className = j < k ? "" : j === k ? "cur" : "future"; if (wasHidden && j <= k && !instant) li.classList.add("new"); });
+    [...this.dots.children].forEach((d, j) => d.className = j < k ? "on" : j === k ? "cur" : "");
+    this.cnt.textContent = `Step ${k + 1} of ${this.sc.steps.length}`;
+    this.root.querySelector("[data-a=back]").disabled = k === 0;
+    this.root.querySelector("[data-a=next]").disabled = k === this.sc.steps.length - 1;
+    if (instant) return;
+    if (speak || this.playing) this.speakStep();
+  }
+  speakStep() {
+    if (this.cancel) this.cancel(); clearTimeout(this.timer);
+    const k = this.i;
+    this.cancel = say(this.sc.steps[k].say, this, () => {
+      if (!this.playing || this.i !== k) return;
+      if (k >= this.sc.steps.length - 1) { this.playing = false; this.btn.textContent = "▶ Play again"; return; }
+      this.timer = setTimeout(() => { if (this.playing && this.i === k) this.go(k + 1); }, slow() ? 2500 : 1500);
+    });
+  }
+  play() {
+    if (this.group) Object.values(PLAYERS).forEach(p => { if (p !== this && p.group === this.group) p.pause(); });
+    else Object.values(PLAYERS).forEach(p => { if (p !== this) p.pause(); });
+    this.playing = true; this.btn.textContent = "⏸ Pause";
+    if (this.i >= this.sc.steps.length - 1) this.go(0); else this.go(this.i, true);
+  }
+  pause() {
+    this.playing = false; this.btn.textContent = this.i >= this.sc.steps.length - 1 ? "▶ Play again" : "▶ Play";
+    clearTimeout(this.timer); if (this.cancel) this.cancel();
+    if (speakingOwner === this && window.speechSynthesis) speechSynthesis.cancel();
+  }
+  flash() { this.root.classList.remove("flash"); void this.root.offsetWidth; this.root.classList.add("flash"); }
+}
+function lookHere(pid, k) {
+  const p = PLAYERS[pid];
+  Object.values(PLAYERS).forEach(x => x.pause());
+  p.root.scrollIntoView({ behavior: "smooth", block: "center" });
+  setTimeout(() => { p.go(k, true); p.flash(); }, 500);
+}
+
+/* ===================== the examples ===================== */
+new Player(document.getElementById("p-add"), "256 + 137", buildAdd(256, 137));
+const takeScene = buildTake(352, 127);
+new Player(document.getElementById("p-take"), "352 − 127", takeScene);
+new Player(document.getElementById("p-zero"), "305 − 127: no tens", buildTake(305, 127));
+new Player(document.getElementById("p-newh"), "275 + 148: a new hundred", buildAdd(275, 148));
+new Player(document.getElementById("p-cross"), "395 + 10", buildAdd(395, 10));
+new Player(document.getElementById("p-notens"), "402 − 10", buildTake(402, 10));
+new Player(document.getElementById("p-two"), "38 + 25", buildAdd(38, 25));
+new Player(document.getElementById("p-mia"), "Is 714 right? 46 + 38", buildAdd(46, 38, { mia: "Mia" }));
+
+/* ===================== Check question 2: 62 − 27 ===================== */
+const cfuScene = buildTake(62, 27);
+// step indexes in the 62 − 27 scene: 0 start · 1 not enough · 2 ring ten · 3 split · 4 moved (12 ones) · 5 ones taken · 6 tens taken · 7 end
+const findStep = (sc, re) => sc.steps.findIndex(s => re.test(plain(s.text)));
+const T352 = { notEnough: findStep(takeScene, /Not enough/), breakTen: findStep(takeScene, /^Break a ten/), ones: findStep(takeScene, /^Take away 7 ones/), tens: findStep(takeScene, /^Take away 2 tens/), end: findStep(takeScene, /What is left/) };
+const C62 = { notEnough: findStep(cfuScene, /Not enough/), moved: findStep(cfuScene, /Now there are 12/), ones: findStep(cfuScene, /^Take away 7 ones/), tens: findStep(cfuScene, /^Take away 2 tens/), end: findStep(cfuScene, /What is left/) };
+const cfuPic = (() => {
+  const el = document.getElementById("cfu-pic");
+  const p = new Player(el, "Check picture: 62 − 27 (moves only when a step is answered)", cfuScene);
+  el.querySelector(".controls").style.display = "none"; el.querySelector("ol.steps").style.display = "none";
+  delete PLAYERS[el.id]; return p;
+})();
+const Q = [
+  { q: `62 − 27. Are there enough ${O("ones")} to take away 7?`, choices: ["Yes", "No"], ans: "No", pic: C62.notEnough, after: C62.moved,
+    hint: `Count the ${O("ones")} in 62. Are there 7?`, look: T352.notEnough, ok: `Right! Only ${O("2 ones")}. Not enough.` },
+  { q: `Break a ${T("ten")}. How many ${O("ones")} are there now?`, ans: "12", pic: C62.moved, after: C62.moved,
+    hint: `1 ten is 10 ones. 10 and 2 more.`, look: T352.breakTen, ok: `Yes! ${O("12 ones")}.` },
+  { q: `Take away ${O("7 ones")}. ${O("12 − 7")} = ☐`, ans: "5", pic: C62.moved, after: C62.ones,
+    hint: `Take 7 from the 12 ones. How many are left?`, look: T352.ones, ok: `Yes! ${O("5 ones")} left.` },
+  { q: `Take away ${T("2 tens")}. ${T("Tens: 50 − 20")} = ☐ <span style="font-size:12px;color:#7c3aed">(new step)</span>`, ans: "30", pic: C62.ones, after: C62.tens,
+    hint: `You broke a ten. Now there are 5 tens. Take away 2.`, look: T352.tens, ok: `Yes! ${T("30")}.` },
+  { q: `62 − 27 = ☐`, ans: "35", pic: C62.tens, after: C62.end,
+    hint: `What is left? ${T("30")} and ${O("5")}.`, look: T352.end, ok: `Yes! 62 − 27 = 35.` },
+];
+let qi = 0;
+const qs = document.getElementById("cfu-qs");
+function renderQ() {
+  qs.innerHTML = Q.map((q, k) => {
+    if (k > qi) return "";
+    const done = k < qi;
+    const input = q.choices ? q.choices.map(c => `<button data-k="${k}" data-v="${c}" ${done ? "disabled" : ""}>${c}</button>`).join("")
+      : `<input data-k="${k}" ${done ? `value="${q.ans}" disabled` : ""} inputmode="numeric"> ${done ? "" : `<button class="go" data-k="${k}" data-check="1">Check</button>`}`;
+    return `<div class="qcard ${done ? "done" : ""}"><div class="q"><span class="n">${k + 1}</span><span>${q.q}</span></div><div class="qrow">${input}</div><div id="fb${k}">${done ? `<div class="fb ok">${q.ok}</div>` : ""}</div></div>`;
+  }).join("") + (qi >= Q.length ? `<div class="fb ok" style="margin-left:0">Done. Every step and the whole picture stay on screen.</div><button onclick="qi=0;misses=0;renderQ()" style="margin-top:8px">Try the Check again</button>` : "");
+  cfuPic.go(qi < Q.length ? Q[qi].pic : Q[Q.length - 1].after, false, false);
+  cfuPic.stage.querySelectorAll(".pc").forEach(n => n.classList.remove("ring"));
+}
+let misses = 0;
+qs.addEventListener("click", e => {
+  const b = e.target; if (b.dataset.k === undefined || b.tagName === "INPUT") return;
+  const k = +b.dataset.k; if (k !== qi) return;
+  const q = Q[k];
+  const v = b.dataset.check ? qs.querySelector(`input[data-k="${k}"]`).value.trim() : b.dataset.v;
+  const fb = document.getElementById("fb" + k);
+  if (v === q.ans) {
+    misses = 0; cfuPic.go(q.after, false, false); qi++; setTimeout(renderQ, 1400);
+    fb.innerHTML = `<div class="fb ok">${q.ok}</div>`; say(plain(q.ok), null);
+  } else {
+    misses++;
+    fb.innerHTML = misses === 1
+      ? `<div class="fb bad">${q.hint} <a onclick="lookHere('p-take', ${q.look})">👉 Look here</a> (jumps to step ${q.look + 1} of 352 − 127 and pauses)</div>`
+      : `<div class="fb bad">Watch. The picture shows the step. <a onclick="lookHere('p-take', ${q.look})">👉 Look here</a></div>`;
+    if (misses >= 2) cfuPic.go(q.after, false, false);
+    say(plain(q.hint), null);
+  }
+});
+renderQ();
+
+/* ===================== decisions ===================== */
+const D = [
+  { id: "1", title: "How take-away shows the number taken away",
+    p: "The second number is drawn under the first, so 127 is always visible.",
+    opts: ["A: the taken pieces slide down into a dashed 127 and stay there, faded.",
+           "B: the taken pieces stay where they are and get a red slash, and so do their matches in the 127 row (now shown in every example above)."] },
+  { id: "2", title: "How Play moves through the steps",
+    opts: ["A (recommended): Play goes on by itself, one step at a time, waiting for the voice to finish plus a pause (2.5 s on Slow). Pause, Back, Next, Start over and tapping a step work at any time.",
+           "B: no auto-play. The student taps Next for every step (the voice reads each step as it appears)."] },
+  { id: "3", title: "Where to build the new step player",
+    p: "The Stop-resets problem and the one-caption-at-a-time problem are in shared code. Other labs with moving pictures (MK1–MK4, MG1–MG4, Place Value, Even/Odd) have the same Stop behavior.",
+    opts: ["A (recommended): build it in shared/anim and use it in this lab now. Change Stop to Pause in the shared player for every lab now (a small change). Move other labs to the step list later, one at a time, after you see this one in the app.",
+           "B: this lab only for now. Other labs keep Stop = back to start.",
+           "C: every lab now (step list + Pause everywhere): one big change across all labs."] },
+  { id: "4", title: "Check pictures follow the steps, and a tens step before the total",
+    opts: ["A (recommended): every Check picture shows both numbers and changes only when a step is answered; take-away Checks add a \"Tens: 50 − 20 = ☐\" step before the total (finish the problem).",
+           "B: the picture follows the steps, but no new tens step."] },
+  { id: "5", title: "Side-by-side pairs",
+    p: "Your rule: the 2nd example sits to the right of the 1st, and both animate at once with voices taking turns. With step lists, two moving sides are a lot to read at once.",
+    opts: ["A (recommended): keep the pairs side by side, but only one side plays at a time (Play on one pauses the other). Both stay on screen to compare.",
+           "B: keep both moving at once, voices taking turns (as the rule says now)."] },
+  { id: "6", title: "Look here",
+    opts: ["A (recommended): Look here jumps the example to the step that teaches the missed step, pauses there with the earlier steps on screen, and reads that step. The student presses Play to go on.",
+           "B: Look here plays the example from the start (slowly), like today."] },
+];
+document.getElementById("decisions").innerHTML = D.map(d => `<div class="decision" data-id="${d.id}"><h3>${d.id}. ${d.title}</h3>${d.p ? `<p>${d.p}</p>` : ""}
+  ${d.opts.map((o, i) => `<label><input type="radio" name="dec${d.id}" value="${o[0]}"> ${o}</label>`).join("")}
+  <input type="text" placeholder="Note (optional)"></div>`).join("");
+function upd() {
+  const parts = [];
+  document.querySelectorAll(".decision").forEach(d => {
+    const v = (d.querySelector("input:checked") || {}).value, n = d.querySelector("input[type=text]").value.trim();
+    if (v || n) parts.push(`${d.dataset.id}${v || ""}${n ? ` (${n})` : ""}`);
+  });
+  document.getElementById("ans").textContent = parts.length ? "Extending redesign: " + parts.join(", ") + "." : "Nothing picked yet.";
+}
+document.getElementById("decisions").addEventListener("input", upd);
+document.getElementById("copy").onclick = () => navigator.clipboard.writeText(document.getElementById("ans").textContent);
+/* review aid: ?step=end or ?step=3 shows that step on every player (for screenshots) */
+const want = new URLSearchParams(location.search).get("step");
+if (want) Object.values(PLAYERS).forEach(p => p.go(want === "end" ? p.sc.steps.length - 1 : Math.min(+want, p.sc.steps.length - 1), false, true));
+document.getElementById("voiceOn").onchange =() => { if (!voiceOn() && window.speechSynthesis) speechSynthesis.cancel(); };
+</script>
+<script src="/_kit/answers.js"></script>
+<script>
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: "MG5 Extending Add & Subtract: example redesign",
+  collect: () => { const o = {}; document.querySelectorAll(".decision").forEach(d => { o[d.dataset.id] = { choice: (d.querySelector("input:checked") || {}).value || null, note: d.querySelector("input[type=text]").value.trim() }; }); return o; },
+  apply: a => { document.querySelectorAll(".decision").forEach(d => { const v = a[d.dataset.id]; if (!v) return; const r = v.choice && d.querySelector(`input[value="${v.choice}"]`); if (r) r.checked = true; d.querySelector("input[type=text]").value = v.note || ""; }); upd(); },
+  summary: () => document.getElementById("ans").textContent,
+});
+</script>
+</body>
+</html>

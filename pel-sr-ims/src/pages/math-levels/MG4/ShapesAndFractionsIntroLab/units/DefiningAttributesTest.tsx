@@ -17,7 +17,8 @@ const CATEGORIES: ShapeKind[] = ["triangle", "square", "rectangle", "circle"];
 const ROTATIONS = [0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 210, 240, 270, 300, 330];
 
 const SHORT_ATTRIBUTE: Record<ShapeKind, string> = {
-  triangle: "It has 3 straight sides.",
+  // "closed" too, so an open 3-sided shape never fits the rule (round 1 review E1-02).
+  triangle: "3 straight sides. It is closed.",
   square: "4 straight sides, all the same.",
   rectangle: "4 straight sides. 2 long, 2 short.",
   trapezoid: "4 straight sides.",
@@ -98,12 +99,13 @@ export const definingInvarianceQuestion = (difficulty: "easy" | "medium" | "hard
       difficulty,
       step: choice(
         {
-          prompt: `Look at both shapes. Which ones are ${name}s?`,
+          // No plural "Which ones" when the answer can be one shape (round 1 review E1-05).
+          prompt: `Look at both shapes. Find the ${name}s.`,
           hint: "Look at the sides. Not the size, color, or turn.",
           explain: both ? `Both are ${name}s. Size, color, and turn do not change the shape.` : `Only the small one is a ${name}. The big one is a ${SHAPE_NAMES[bigKind]}.`,
         },
-        both ? "Both" : "Only the small one",
-        both ? ["Only the small one", "Only the big one"] : ["Both", "Only the big one"]
+        both ? `Both are ${name}s` : "Only the small one",
+        both ? ["Only the small one", "Only the big one"] : [`Both are ${name}s`, "Only the big one"]
       ),
     },
   ];
@@ -117,15 +119,16 @@ export const nonDefiningClaimQuestion = (difficulty: "easy" | "medium"): TestQue
   type Case = { pic: "tile" | "open" | "bent"; kind: ShapeKind; claim: string; right: boolean; why: string };
   const cases: Case[] = [
     { pic: "tile", kind: "triangle", claim: "This is not a triangle. It is turned.", right: false, why: "It has 3 straight sides. Turning does not change it." },
-    { pic: "open", kind: "triangle", claim: "This is a triangle. It has 3 sides.", right: false, why: "It has a gap. It is not closed." },
+    // Claims as in Practice (round 1 review C1-02): a side reason with no count.
+    { pic: "open", kind: "triangle", claim: "This is a triangle. Its sides are straight.", right: false, why: "It has a gap. It is not closed." },
     // Right claims are positive, so "Yes" never means "it is not" (anim review round 2, E2-40).
-    { pic: "tile", kind: "square", claim: "This is a square. It has 4 sides, all the same.", right: true, why: "It has 4 sides, all the same. It is a square." },
+    { pic: "tile", kind: "square", claim: "This is a square. All its sides are the same.", right: true, why: "It has 4 sides, all the same. It is a square." },
     { pic: "bent", kind: "triangle", claim: "This is a triangle.", right: false, why: "One side is bent. It is not a triangle." },
     { pic: "tile", kind: "triangle", claim: "This is a triangle. It has 3 straight sides.", right: true, why: "It has 3 straight sides. It is closed. It is a triangle." },
     { pic: "tile", kind: "circle", claim: "This is a circle. It is round.", right: true, why: "It is round. It has no straight sides. It is a circle." },
     { pic: "tile", kind: "rectangle", claim: `This is not a rectangle. It is ${color}, and it is turned.`, right: false, why: "Color and turn do not change the shape." },
     { pic: "tile", kind: "circle", claim: `This is not a circle. It is ${color}.`, right: false, why: "It is round. Color does not change it." },    // Turn and color words appear in right claims too, so no one word decides it (C3-51).
-    { pic: "tile", kind: "triangle", claim: "This is a triangle. It is turned.", right: true, why: "It has 3 straight sides. Turned, it is still a triangle." },
+    { pic: "tile", kind: "triangle", claim: "This is a triangle. It is turned.", right: true, why: "It has 3 straight sides. It is turned. It is still a triangle." },
     { pic: "tile", kind: "circle", claim: `This is a circle. It is ${color}.`, right: true, why: "It is round. It is a circle. Color does not change it." },
     { pic: "tile", kind: "rectangle", claim: `This is a square. It is ${color}.`, right: false, why: "It has 2 long sides and 2 short sides. It is a rectangle. Color does not make it a square." },
   ];
@@ -158,7 +161,8 @@ export const nonDefiningClaimQuestion = (difficulty: "easy" | "medium"): TestQue
 export const nonDefiningWhichTrueQuestion = (difficulty: "medium" | "hard"): TestQuestion[] => {
   const kind = pick(CATEGORIES.filter((k) => k !== "circle"));
   const colorIdx = randomColorIdx();
-  const can = pick(["Its color", "Its size", "Its turn"]);
+  // Round 1 review E1-04: no "Its turn" (it sounds like a game turn); the question comes first.
+  const can = pick(["The color", "The size", "How it is turned"]);
   return [
     {
       visual: (
@@ -169,12 +173,12 @@ export const nonDefiningWhichTrueQuestion = (difficulty: "medium" | "hard"): Tes
       difficulty,
       step: choice(
         {
-          prompt: `This ${SHAPE_NAMES[kind]} can change one thing. It stays a ${SHAPE_NAMES[kind]}. Which one?`,
+          prompt: `What can change? It is still a ${SHAPE_NAMES[kind]}.`,
           hint: "The sides make the shape.",
-          explain: `${can} can change. The sides stay the same. It is still a ${SHAPE_NAMES[kind]}.`,
+          explain: `${can === "How it is turned" ? "It can be turned" : `${can} can change`}. The sides stay the same. It is still a ${SHAPE_NAMES[kind]}.`,
         },
         can,
-        ["Its sides", "Its corners"]
+        ["The sides", "The corners"]
       ),
     },
   ];
@@ -234,8 +238,13 @@ function SortRow({ pieces, box }: { pieces: SortPiece[]; box: number }) {
   );
 }
 
-/** Pieces for a sort: the target kind, one other kind, and (sometimes) a second odd one. */
-function sortPieces(targetKind: ShapeKind) {
+/**
+ * Pieces for a sort: the target kind, one other kind, and (sometimes) a second odd one.
+ * `otherAlwaysDrawn` (Q7, round 1 review C1-01): the shape at `otherAt` is always `otherKind`,
+ * so a "Which one is a ___?" prompt names a shape that is really there. Q6 (a count) keeps the
+ * open / bent triangle in that spot.
+ */
+function sortPieces(targetKind: ShapeKind, otherAlwaysDrawn = false) {
   const okOther = (k: ShapeKind) => k !== targetKind && !(targetKind === "rectangle" && k === "square");
   const otherKind = pick(CATEGORIES.filter(okOther));
   // A triangle sort always hides an open or bent one, so "closed" is tested (C2-44); the second
@@ -248,7 +257,7 @@ function sortPieces(targetKind: ShapeKind) {
   const nearMiss: SortPiece["kind"] = pick(["open", "bent"] as const);
   const secondKind: SortPiece["kind"] = tri ? nearMiss : pick(CATEGORIES.filter((k) => okOther(k) && k !== otherKind));
   // Triangle sort with one odd shape: that one is the open / bent triangle.
-  const firstKind: SortPiece["kind"] = tri && !twoOdd ? nearMiss : otherKind;
+  const firstKind: SortPiece["kind"] = tri && !twoOdd && !otherAlwaysDrawn ? nearMiss : otherKind;
   const pieces: SortPiece[] = Array.from({ length: 5 }, (_, i) => ({
     kind: i === otherAt ? firstKind : i === secondAt ? secondKind : targetKind,
     rotation: pick(ROTATIONS),
@@ -280,7 +289,7 @@ export const sortCountQuestion = (difficulty: "easy" | "medium"): TestQuestion[]
 /** Q7 — sort: find the one of another kind (positive; E1-11). */
 export const sortOddOneOutQuestion = (difficulty: "medium" | "hard"): TestQuestion[] => {
   const targetKind = pick(CATEGORIES);
-  const s = sortPieces(targetKind);
+  const s = sortPieces(targetKind, true);
   const decoys = shuffle(LETTERS.filter((_, i) => i !== s.otherAt)).slice(0, 2);
   return [
     {
@@ -371,7 +380,8 @@ export const buildWhyNotQuestion = (): TestQuestion[] => {
       difficulty: "hard",
       step: choice(
         {
-          prompt: wantsRectangle ? "Mia wants 2 long sides and 2 short sides. She draws this. What is wrong?" : "Mia wants 4 sides, all the same. She draws this. What is wrong?",
+          // She wants a shape, not sides (round 1 review E1-16).
+          prompt: wantsRectangle ? "Mia wants a shape with 2 long sides and 2 short sides. She draws this. What is wrong?" : "Mia wants a shape with 4 sides, all the same. She draws this. What is wrong?",
           hint: "Look at how long the sides are.",
           explain: wantsRectangle ? "This is a square. It has 4 sides, all the same." : "This is a rectangle. It has 2 long sides and 2 short sides.",
         },

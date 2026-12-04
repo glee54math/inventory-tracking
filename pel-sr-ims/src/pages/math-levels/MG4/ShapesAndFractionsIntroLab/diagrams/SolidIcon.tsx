@@ -17,13 +17,16 @@ import { palette } from "../../../shared/lib/palette";
 // composing/decomposing questions, never full interactive 3D composition.
 // ============================================================================
 
-export type SolidKind = "cube" | "cone" | "cylinder" | "sphere";
+// "prism" (round 1 review C1-13, Mr. Lee 2026-12-03): 1.G.2's right rectangular prism, drawn as
+// a long, flat box and said "rectangular prism" (a 1st-grade word in grade-1.md).
+export type SolidKind = "cube" | "cone" | "cylinder" | "sphere" | "prism";
 
 export const SOLID_NAMES: Record<SolidKind, string> = {
   cube: "cube",
   cone: "cone",
   cylinder: "cylinder",
   sphere: "sphere",
+  prism: "rectangular prism",
 };
 
 /** One solid's flat icon, drawn inside its own [x, x+w] x [y, y+h] box (y grows
@@ -47,6 +50,25 @@ function SolidGlyph({ kind, x, y, w, h, color }: { kind: SolidKind; x: number; y
           <polygon points={`${frontX},${frontY} ${frontX + d},${y} ${frontX + frontW + d},${y} ${frontX + frontW},${frontY}`} style={{ fill: color, stroke, strokeWidth: 2, opacity: 0.85 }} />
           <polygon
             points={`${frontX + frontW},${frontY} ${frontX + frontW + d},${y} ${frontX + frontW + d},${y + frontH} ${frontX + frontW},${frontY + frontH}`}
+            style={{ fill: color, stroke, strokeWidth: 2, opacity: 0.65 }}
+          />
+        </g>
+      );
+    }
+    case "prism": {
+      // A long, low box: the same three faces as the cube, but wider than it is tall.
+      const d = w * 0.18;
+      const frontH = Math.min(h - d, (w - d) * 0.5);
+      const frontX = x,
+        frontW = w - d,
+        frontY = y + h - frontH,
+        topY = frontY - d;
+      return (
+        <g>
+          <polygon points={`${frontX},${frontY} ${frontX + frontW},${frontY} ${frontX + frontW},${frontY + frontH} ${frontX},${frontY + frontH}`} style={{ fill: color, stroke, strokeWidth: 2 }} />
+          <polygon points={`${frontX},${frontY} ${frontX + d},${topY} ${frontX + frontW + d},${topY} ${frontX + frontW},${frontY}`} style={{ fill: color, stroke, strokeWidth: 2, opacity: 0.85 }} />
+          <polygon
+            points={`${frontX + frontW},${frontY} ${frontX + frontW + d},${topY} ${frontX + frontW + d},${topY + frontH} ${frontX + frontW},${frontY + frontH}`}
             style={{ fill: color, stroke, strokeWidth: 2, opacity: 0.65 }}
           />
         </g>

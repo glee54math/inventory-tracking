@@ -111,10 +111,10 @@ export function useSteps({
         scope
       );
     }
-    if (!playing) {
-      if (!(keepEnd && i === last)) setI(-1);
-      return;
-    }
+    // Not playing: hold the step it is on (Pause, Mr. Lee 2026-12-04, all labs: Stop used to
+    // jump back to the before picture). A fresh Play remounts the picture (a new `run`), so it
+    // still starts from the before picture; only a Pause → Play goes on from here.
+    if (!playing) return;
     if (keepEnd && i === last && finishedOnce.current) return;
     const isLast = i === last;
     const wait = i < 0 ? lead : waitRef.current(i) + (isLast ? endHold : 0);

@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MG5 Extending Addition & Subtraction: moving pictures + one-at-a-time Checks (mockup)</title>
+<style>
+  :root{--green:#16a34a;--blue:#2563eb;--orange:#ea580c;--violet:#7c3aed;--ink:#1f2937;--muted:#6b7280;--line:#eadfcf;--good:#16a34a;--bad:#dc2626}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#fdf6ec;color:var(--ink)}
+  .wrap{max-width:1240px;margin:0 auto;padding:28px 20px 60px;display:flex;flex-direction:column;gap:28px}
+  h1{margin:0;font-size:28px} h2{margin:0;font-size:23px} h3{margin:0;font-size:18px}
+  p{margin:0} .muted{color:var(--muted);font-size:14px}
+  .unit{display:flex;flex-direction:column;gap:12px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap}
+  .tab{min-height:40px;padding:6px 16px;border-radius:12px;border:2px solid var(--violet);background:#fff;color:var(--violet);font-weight:700;font-size:15px;cursor:pointer}
+  .tab.on{background:var(--violet);color:#fff}
+  .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(400px,1fr));gap:20px}
+  .card{background:#fff;border:2px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+  .card.look{border-color:var(--violet);box-shadow:0 0 0 4px #ddd6fe}
+  .stage{position:relative;width:400px;max-width:100%;height:200px;margin:0 auto;overflow:hidden}
+  .it{position:absolute;box-sizing:border-box;transition:left .8s ease,top .8s ease,width .6s,height .6s,background-color .5s,box-shadow .4s,opacity .6s}
+  .flat{border:1px solid rgba(0,0,0,.25);background-image:linear-gradient(rgba(255,255,255,.45) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.45) 1px,transparent 1px);background-size:10% 10%}
+  .stick{border:1px solid rgba(0,0,0,.25);background-image:linear-gradient(rgba(255,255,255,.5) 1px,transparent 1px);background-size:100% 10%}
+  .cube{border:1px solid rgba(0,0,0,.25);border-radius:2px}
+  .slot{border:3px dashed var(--blue);border-radius:6px;background:transparent}
+  .cell{border:2px solid #8b7e6a;background:#fff}
+  .dot{border-radius:50%}
+  .txt{font-weight:800;white-space:nowrap;transform:translateX(-50%)}
+  .ln{height:3px;background:#374151}
+  .tick{width:2px;height:14px;background:#374151}
+  .frog{width:16px;height:16px;border-radius:50%;background:var(--violet)}
+  .cap{min-height:34px;line-height:34px;font-size:21px;font-weight:800;text-align:center}
+  .eq{min-height:30px;font-size:19px;font-weight:800;text-align:center;line-height:1.45}
+  .g{color:var(--green)} .b{color:var(--blue)} .o{color:var(--orange)} .v{color:var(--violet)}
+  .btn{min-height:44px;min-width:110px;padding:8px 18px;border-radius:12px;border:2px solid var(--violet);background:#fff;color:var(--violet);font-size:16px;font-weight:700;cursor:pointer}
+  .btn.primary{background:var(--violet);color:#fff}
+  .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;align-items:center}
+  .note{font-size:13px;color:var(--muted);text-align:center}
+  table{border-collapse:collapse;width:100%;background:#fff;font-size:14px}
+  td,th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  th{background:#f6efe3}
+  .decide{background:#fff;border:2px solid var(--violet);border-radius:16px;padding:16px 20px}
+  .decide li{margin:8px 0;line-height:1.4}
+  .check{background:#fff;border:2px solid var(--line);border-radius:18px;padding:18px;display:grid;grid-template-columns:minmax(340px,420px) 1fr;gap:20px;align-items:start}
+  @media (max-width:760px){.check{grid-template-columns:1fr}}
+  .qbox{display:flex;flex-direction:column;gap:12px}
+  .q{font-size:22px;font-weight:700}
+  .ans{width:96px;height:52px;font-size:28px;text-align:center;border:3px solid var(--violet);border-radius:10px;background:#f5f3ff}
+  .ans.b{border-color:var(--blue);background:#eff6ff} .ans.o{border-color:var(--orange);background:#fff7ed}
+  .pad{display:grid;grid-template-columns:repeat(3,56px);gap:6px}
+  .pad button{height:50px;font-size:22px;font-weight:700;border-radius:10px;border:2px solid #c4b5fd;background:#fff;cursor:pointer}
+  .fb{font-size:18px;font-weight:700;min-height:26px}
+  .fb.good{color:var(--good)} .fb.bad{color:var(--bad)}
+  .done{color:var(--muted);font-size:16px}
+  .old{color:#9ca3af;text-decoration:line-through}
+  @media (prefers-reduced-motion: reduce){.it{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <h1>MG5 Extending Addition &amp; Subtraction: moving pictures and one-at-a-time Checks (mockup)</h1>
+    <p class="muted" style="font-size:16px;max-width:940px">Same layout as Even/Odd and Place Value: each unit's Explore opens on two moving pictures side by side, more tabs hold different ideas, every caption is spoken in the lab, Play / Stop and "Look here" work like the other carousels, and "Watch first" holds the Check until the first play. Today's sliders and steppers stay underneath as "Now you try". The pictures are Place Value's hundreds, sticks and cubes (now shared) and MG2's ten frames.</p>
+    <div class="row" style="justify-content:flex-start"><label style="font-size:16px;font-weight:700"><input type="checkbox" id="sound"> Read captions out loud (this computer's voice)</label></div>
+  </div>
+
+  <div class="decide">
+    <h3>Decisions for you</h3>
+    <ol>
+      <li><b>Add the missing 2-digit work (2.NBT.5).</b> The plan skipped 2-digit + 2-digit and subtraction within 100 because an MG6 page covers it, but that page comes <i>after</i> this lab in the lab order. MG2 stops at 2-digit + 1-digit. So Unit 3 starts with two 2-digit numbers (38 + 25), and the first subtraction in Unit 4 is 2-digit (Check: 62 − 27; Practice has its own kind). <i>Recommended.</i></li>
+      <li><b>New unit order:</b> 1 Fast Facts to 20 · 2 Add or Subtract 10 or 100 (was Unit 4) · 3 Adding Two-Digit Numbers (2 to 4 numbers) · 4 Adding and Subtracting Within 1000 · 5 Why It Works. ±10 / ±100 is the next step after Place Value's counting by 10s and 100s, and adding within 1000 uses it ("add the hundreds, add the tens"). Saved progress is kept (it is saved by unit, not by position). <i>Recommended.</i></li>
+      <li><b>The method and the words.</b> Grade 2 adds with place value and models, then writes it down; the column method with little 1s is grade 4. So every problem is: put the hundreds together, the tens together, the ones together; "10 ones make a new ten"; then write the parts: <span class="b">Tens: 30 + 20 = 50.</span> <span class="o">Ones: 8 + 5 = 13.</span> 50 + 13 = 63. Subtracting: "Not enough ones. Break a ten into 10 ones." The words <span class="old">carry</span>, <span class="old">borrow</span>, <span class="old">regroup</span> and <span class="old">column</span> go away (Place Value and MG2 already say "make a new ten" and "break apart"). <i>Recommended.</i></li>
+      <li><b>Estimating (CA 2.NBT.7.1):</b> "round to the nearest hundred" is a grade-3 skill. We say "close to" on a number line: "289 is close to 300. 412 is close to 400. About 700." The word <i>round</i> is not used. <i>Recommended.</i></li>
+      <li><b>Unit 1 stays short.</b> It reviews MG2's ways with MG2's pictures and words: make a ten ("Keep 8. Fill its ten."), think addition for subtracting ("8 + ? = 14. How many more?"), count on for + 1, 2, 3. It still comes back after every 20 solved problems (fact fluency).</li>
+      <li><b>Colors</b> as in Place Value: hundreds <span class="g">green</span>, tens <span class="b">blue</span>, ones <span class="o">orange</span>, <span class="v">violet</span> for pieces that move, are new, or are broken apart. In Unit 1 the first number is <span class="b">blue</span> and the second <span class="o">orange</span>, as in MG2.</li>
+      <li><b>Unit 5 "Why It Works"</b> is shown, not explained in long words: 13 ones become 1 ten and 3 ones (still 13); "Mia says 46 + 38 = 714" and the blocks show why it is 84; the order of two numbers does not change the total. Its Check questions type the numbers first, then judge.</li>
+      <li><b>The 20 Check questions</b> in the table at the bottom (every question has a typed step).</li>
+    </ol>
+  </div>
+
+  <div id="units"></div>
+
+  <div class="unit">
+    <h2>Sample Check (Unit 3, question 3), one question at a time</h2>
+    <p class="muted">Try it: a wrong answer once (hint), twice ("Look here" plays the matching Explore picture, 16 + 27 + 19), a third time (the picture shows it). Right answers move the picture on and add a line to the written work under it.</p>
+    <div class="check">
+      <div><div class="stage" id="cstage"></div><div class="eq" id="ceq"></div></div>
+      <div class="qbox" id="cq"></div>
+    </div>
+  </div>
+
+  <div class="unit">
+    <h2>All Check questions (proposed)</h2>
+    <table>
+      <tr><th>Unit</th><th>#</th><th>Picture</th><th>Question, then the follow-up steps</th><th>Answer kind</th><th>Look here plays</th></tr>
+      <tr><td rowspan="4">1 Fast Facts to 20</td><td>1</td><td>9 in a ten frame, 7 next to it</td><td>9 + 7. How many more does 9 need to make 10? (1) → 7 is 1 and ☐ (6) → 9 + 7 = ☐ (16)</td><td>typed ×3</td><td>8 + 6: make a ten</td></tr>
+      <tr><td>2</td><td>6 in a ten frame</td><td>6 + 2. Which way is faster? (Count on / Make a ten → Count on; twin: 8 + 3) → 6 + 2 = ☐ (8)</td><td>pick (twin), typed</td><td>9 + 2: count on</td></tr>
+      <tr><td>3</td><td>8 in a ten frame, empty frame</td><td>15 − 8. Think: 8 + ☐ = 15 (7) → So 15 − 8 = ☐ (7)</td><td>typed ×2</td><td>14 − 8: think addition</td></tr>
+      <tr><td>4</td><td>9 blue + 6 orange</td><td>9 + 6 = 15. 15 − 9 = ☐ (6) → 15 − 6 = ☐ (9)</td><td>typed ×2</td><td>14 − 8 (same three numbers)</td></tr>
+      <tr><td rowspan="4">2 Add or Subtract 10 or 100</td><td>1</td><td>527 in blocks</td><td>527 + 10. Which place changes? (hundreds / tens / ones → tens) → 527 + 10 = ☐ (537) → 527 + 100 = ☐ (627)</td><td>pick, typed, typed</td><td>463 + 10 | 463 + 100</td></tr>
+      <tr><td>2</td><td>2 flats, 9 sticks</td><td>290 + 10 = ☐ (300; "2100" gets its own hint) → 300 − 10 = ☐ (290)</td><td>typed ×2</td><td>395 + 10</td></tr>
+      <tr><td>3</td><td>6 flats, no tens, 4 cubes</td><td>604 − 10 = ☐ (594) → 604 − 100 = ☐ (504)</td><td>typed ×2</td><td>402 − 10</td></tr>
+      <tr><td>4</td><td>486 in blocks</td><td>Sam says 486 + 100 = 496. 486 + 100 = ☐ (586) → Is Sam right? (No; twin: 486 + 10 = 496 → Yes)</td><td>typed, pick (twin)</td><td>463 + 100</td></tr>
+      <tr><td rowspan="4">3 Adding Two-Digit Numbers</td><td>1</td><td>47 and 36 in rows</td><td>Tens: 40 + 30 = ☐ (70) → Ones: 7 + 6 = ☐ (13) → 70 + 13 = ☐ (83)</td><td>typed ×3</td><td>38 + 25</td></tr>
+      <tr><td>2</td><td>28, 14, 35 in rows</td><td>Tens: 20 + 10 + 30 = ☐ (60) → Ones: 8 + 4 + 5 = ☐ (17) → 28 + 14 + 35 = ☐ (77)</td><td>typed ×3</td><td>16 + 27 + 19</td></tr>
+      <tr><td>3</td><td>18, 26, 29 in rows</td><td>Tens (50) → Ones: 8 + 6 + 9 = ☐ (23) → 23 ones make ☐ new tens and 3 ones (2) → 18 + 26 + 29 = ☐ (73) <i>(sample above)</i></td><td>typed ×4</td><td>16 + 27 + 19</td></tr>
+      <tr><td>4</td><td>34, 12, 16, 25 in rows</td><td>Which ones make 10? (4 and 6 / 2 and 5 / 4 and 2) → Ones: ☐ (17) → 34 + 12 + 16 + 25 = ☐ (87)</td><td>pick, typed, typed</td><td>Find a ten first</td></tr>
+      <tr><td rowspan="4">4 Within 1000</td><td>1</td><td>248 and 135 in rows</td><td>Hundreds: 200 + 100 = ☐ (300) → Tens: 40 + 30 = ☐ (70) → Ones: 8 + 5 = ☐ (13) → 248 + 135 = ☐ (383)</td><td>typed ×4</td><td>256 + 137</td></tr>
+      <tr><td>2</td><td>62 in blocks</td><td>62 − 27. Are there enough ones to take away 7? (No; twin: 68 − 27 → Yes) → Break a ten. How many ones now? (12) → 12 − 7 = ☐ (5) → 62 − 27 = ☐ (35)</td><td>pick (twin), typed ×3</td><td>352 − 127</td></tr>
+      <tr><td>3</td><td>4 flats, no tens, 3 cubes</td><td>403 − 158. 403 = 4 hundreds, ☐ tens and 3 ones (0) → What do you break first? (a hundred / a ten → a hundred) → Now there are ☐ tens (10) → 403 − 158 = ☐ (245)</td><td>typed, pick, typed, typed</td><td>305 − 127: no tens</td></tr>
+      <tr><td>4</td><td>number line</td><td>312 + 489 = 801? 312 is close to 300. 489 is close to ☐ (500) → About ☐ (800) → Is 801 a good answer? (Yes; twin: 901 → No)</td><td>typed, typed, pick (twin)</td><td>About how much?</td></tr>
+      <tr><td rowspan="4">5 Why It Works</td><td>1</td><td>2 sticks, 14 cubes</td><td>What number is it? (34) → 10 ones make a new ten. Now: ☐ tens and 4 ones (3) → Did the number change? (No; twin: "Is it still 34?" → Yes)</td><td>typed, typed, pick (twin)</td><td>13 ones = 1 ten 3 ones</td></tr>
+      <tr><td>2</td><td>57 and 26 in rows</td><td>Mia says 57 + 26 = 713. Ones: 7 + 6 = ☐ (13) → 13 ones = 1 ten and ☐ ones (3) → 57 + 26 = ☐ (83) → Is Mia right? (No)</td><td>typed ×3, pick</td><td>Mia's 714</td></tr>
+      <tr><td>3</td><td>35 and 49, then swapped</td><td>35 + 49 = ☐ (84) → 49 + 35 = ☐ (84) → Did the blocks change? (No; twin: 35 + 49 vs 35 + 48 → Yes)</td><td>typed, typed, pick (twin)</td><td>26 + 48 = 48 + 26</td></tr>
+      <tr><td>4</td><td>52 + 37, then 58 + 37</td><td>Sam adds the tens, then the ones: 50 + 30 = 80, 2 + 7 = 9. 52 + 37 = ☐ (89) → Same way for 58 + 37: 80 + 15 = ☐ (95) → Does Sam's way work when the ones make 10 or more? (Yes)</td><td>typed, typed, pick</td><td>38 + 25</td></tr>
+    </table>
+    <p class="muted">Every question has a typed step (50 typed steps, 13 picks). Two-button picks get a "twin" on the first miss. Check numbers are kept off the Explore examples. Explore numbers: 8 + 6, 14 − 8, 9 + 2; 463 ± 10 / 100, 395 + 10, 402 − 10; 38 + 25, 16 + 27 + 19, 23 + 15 + 17 + 25; 256 + 137, 352 − 127, 305 − 127, 289 + 412; 13 ones, 46 + 38, 26 + 48. Tests: 10 per unit, Module Test 25 (5 per unit), as today.</p>
+  </div>
+</div>
+
+<script>
+const GREEN='#16a34a',BLUE='#2563eb',ORANGE='#ea580c',VIOLET='#7c3aed',GREY='#9ca3af';
+const sound=document.getElementById('sound');
+function say(t){ if(!sound.checked||!window.speechSynthesis) return; const u=new SpeechSynthesisUtterance(t.replace(/<[^>]+>/g,'').replace(/☐/g,'blank').replace(/−/g,' minus ')); u.rate=0.9; speechSynthesis.speak(u); }
+const S=(t,c)=>`<span class="${c}">${t}</span>`;
+const split=n=>[Math.floor(n/100),Math.floor(n/10)%10,n%10];
+const numHtml=n=>{ const [h,t,o]=split(n); return n>=100?`${S(h,'g')}${S(t,'b')}${S(o,'o')}`:n>=10?`${S(t,'b')}${S(o,'o')}`:S(o,'o'); };
+const txt=(id,x,y,html,size)=>({id,k:'txt',x,y,html,size:size||20});
+const copy=P=>Object.values(P).map(x=>({...x}));
+
+// ---------- place-value layout: flats, then sticks (gap after 5), then cubes in columns of 5 ----------
+function posRow(h,t,o,x,y,F){
+  const cs=F/5, out={f:[],t:[],o:[]};
+  for(let i=0;i<h;i++) out.f.push({x:x+i*(F+4),y});
+  const sx=x+h*(F+4)+(h?4:0);
+  for(let j=0;j<t;j++) out.t.push({x:sx+j*11+Math.floor(j/5)*5,y});
+  const cx=t?sx+t*11+Math.floor((t-1)/5)*5+8:sx+30;
+  for(let k=0;k<o;k++) out.o.push({x:cx+Math.floor(k/5)*(cs+2),y:y+(k%5)*cs});
+  out.sx=sx; out.cx=cx; return out;
+}
+const flat=(id,q,F,c,more)=>Object.assign({id,k:'flat',x:q.x,y:q.y,w:F,hh:F,c:c||GREEN},more||{});
+const stick=(id,q,F,c,more)=>Object.assign({id,k:'stick',x:q.x,y:q.y,w:8,hh:F,c:c||BLUE},more||{});
+const cube=(id,q,F,c,more)=>Object.assign({id,k:'cube',x:q.x,y:q.y,w:F/5-1,hh:F/5-1,c:c||ORANGE},more||{});
+
+// ---------- adding: numbers in rows, then each place slides together ----------
+function addFrames(nums,o){
+  o=o||{}; const F=o.F||30, rowH=F+10, x0=74, y0=6, ybot=y0+nums.length*rowH+14;
+  const P={}, H=[], T=[], O=[]; const parts=nums.map(split); const f=[]; let eq=[];
+  const labels=nums.map((n,r)=>txt('L'+r,34,y0+r*rowH+F/2-13,numHtml(n),20));
+  parts.forEach(([h,t,on],r)=>{ const p=posRow(h,t,on,x0,y0+r*rowH,F);
+    p.f.forEach((q,i)=>P[`r${r}h${i}`]=flat(`r${r}h${i}`,q,F));
+    p.t.forEach((q,j)=>P[`r${r}t${j}`]=stick(`r${r}t${j}`,q,F));
+    p.o.forEach((q,k)=>P[`r${r}o${k}`]=cube(`r${r}o${k}`,q,F)); });
+  const place=()=>{ const p=posRow(H.length,T.length,O.length,20,ybot,F); H.forEach((id,i)=>Object.assign(P[id],p.f[i])); T.forEach((id,j)=>Object.assign(P[id],p.t[j])); O.forEach((id,k)=>Object.assign(P[id],p.o[k])); };
+  const push=(cap,extra)=>f.push({d:[...copy(P),...labels,...(extra||[])],cap,eq:eq.join('<br>'),h:ybot+F+8});
+  const sum=nums.reduce((a,b)=>a+b,0), hs=parts.map(p=>p[0]), ts=parts.map(p=>p[1]), os=parts.map(p=>p[2]);
+  push(o.start||`${nums.join(' + ')}.`);
+  const hSum=hs.reduce((a,b)=>a+b,0), tSum=ts.reduce((a,b)=>a+b,0), oSum=os.reduce((a,b)=>a+b,0);
+  if(hSum){ parts.forEach(([h],r)=>{for(let i=0;i<h;i++) H.push(`r${r}h${i}`);}); place(); eq.push(S(`Hundreds: ${hs.map(h=>h*100).join(' + ')} = ${hSum*100}`,'g')); push(`Put the hundreds together. ${hSum} hundreds.`); }
+  parts.forEach(([,t],r)=>{for(let j=0;j<t;j++) T.push(`r${r}t${j}`);}); place();
+  eq.push(S(`Tens: ${ts.map(t=>t*10).join(' + ')} = ${tSum*10}`,'b')); push(`Put the tens together. ${tSum} tens.`);
+  let newTen=0;
+  const bundle=(ids,cap1,cap2)=>{ const slot=posRow(H.length,T.length+1,0,20,ybot,F).t[T.length];
+    ids.forEach((id,k)=>Object.assign(P[id],{x:slot.x,y:ybot+k*(F/10),c:VIOLET})); push(cap1);
+    ids.forEach(id=>{P[id].hide=true;}); const nid='new'+newTen++; P[nid]=stick(nid,slot,F,VIOLET); T.push(nid); place(); push(cap2); };
+  if(o.pairs){ // find a ten first
+    const lines=[];
+    o.pairs.forEach(([a,b],i)=>{ const ids=[...Array(os[a])].map((_,k)=>`r${a}o${k}`).concat([...Array(os[b])].map((_,k)=>`r${b}o${k}`));
+      lines.push(`${os[a]} + ${os[b]} = 10`); bundle(ids,`${os[a]} and ${os[b]} make 10.`,i?'Another new ten.':'A new ten.'); });
+    eq.push(S(`Ones: ${lines.join('. ')}.`,'o'));
+  } else {
+    parts.forEach(([,,on],r)=>{for(let k=0;k<on;k++) O.push(`r${r}o${k}`);}); place();
+    eq.push(S(`Ones: ${os.join(' + ')} = ${oSum}`,'o')); push(`Put the ones together. ${oSum} ones.`);
+    if(o.beforeBundle) o.beforeBundle(push,eq);
+    let n=0; while(O.length>=10){ const ids=O.splice(0,10); bundle(ids,n?'10 more ones make another new ten.':'10 ones make a new ten.',n?'Another new ten.':'A new ten.'); n++; }
+  }
+  Object.values(P).forEach(x=>{ if(x.k==='stick'&&!x.hide) x.c=BLUE; });
+  const last=hSum?`${hSum*100} + ${tSum*10} + ${oSum}`:`${tSum*10} + ${oSum}`;
+  eq.push(`${last} = ${sum}`);
+  const [H2,T2,O2]=split(sum);
+  push(o.end||(sum>=100?`${H2} hundreds, ${T2} tens, ${O2} ones. ${sum}.`:`${T2} tens, ${O2} ones. ${sum}.`));
+  f.stageH=ybot+F+8; return f;
+}
+
+// ---------- taking away: one number, break a hundred / a ten, pieces slide away ----------
+function subFrames(a,b){
+  const F=40, y=34; const P={}; let H=[],T=[],O=[]; const f=[]; const eq=[]; let nn=0;
+  const [ah,at,ao]=split(a), [bh,bt,bo]=split(b);
+  for(let i=0;i<ah;i++){P['h'+i]=flat('h'+i,{x:0,y},F);H.push('h'+i);} for(let j=0;j<at;j++){P['t'+j]=stick('t'+j,{x:0,y},F);T.push('t'+j);} for(let k=0;k<ao;k++){P['o'+k]=cube('o'+k,{x:0,y},F);O.push('o'+k);}
+  const place=()=>{ const p=posRow(H.length,T.length,O.length,20,y,F); H.forEach((id,i)=>Object.assign(P[id],p.f[i])); T.forEach((id,j)=>Object.assign(P[id],p.t[j])); O.forEach((id,k)=>Object.assign(P[id],p.o[k]));
+    P.slot=T.length?{id:'slot',k:'slot',x:p.sx-3,y:y-4,w:24,hh:F+8,hide:true}:{id:'slot',k:'slot',x:p.sx-3,y:y-4,w:24,hh:F+8}; };
+  const label=()=>txt('lab',200,y+F+40,`Take away ${numHtml(b)}.`,20);
+  const push=cap=>f.push({d:[...copy(P),label()],cap,eq:eq.join('<br>')});
+  const normal=()=>Object.values(P).forEach(x=>{ if(x.hide) return; if(x.k==='stick') x.c=BLUE; if(x.k==='cube') x.c=ORANGE; if(x.k==='flat') x.c=GREEN; });
+  const away=(ids)=>ids.forEach(id=>Object.assign(P[id],{y:P[id].y+90,hide:true}));
+  place(); push(`${a}. Take away ${b}.`);
+  if(ao<bo){
+    push(`Take away ${bo} ones. Only ${ao} ones. Not enough.`);
+    if(T.length===0){
+      const hid=H[H.length-1]; P[hid].c=VIOLET; push('No tens to break. Break a hundred.');
+      P[hid].hide=true; H.pop(); for(let j=0;j<10;j++){ const id='bt'+(nn++); P[id]=stick(id,{x:P[hid].x+j*3,y},F,VIOLET); T.push(id);} place(); push('1 hundred is 10 tens.'); normal();
+    }
+    const tid=T[T.length-1]; P[tid].c=VIOLET; push('Break a ten.');
+    P[tid].hide=true; T.pop(); for(let k=0;k<10;k++){ const id='bo'+(nn++); P[id]=cube(id,{x:P[tid].x,y:y+k*4},F,VIOLET); O.push(id);} place(); push(`1 ten is 10 ones. Now ${O.length} ones.`); normal();
+  }
+  const o1=O.length; away(O.splice(O.length-bo,bo)); place(); eq.push(S(`Ones: ${o1} − ${bo} = ${O.length}`,'o')); push(`Take away ${bo} ones. ${O.length} ones left.`);
+  const t1=T.length; away(T.splice(T.length-bt,bt)); place(); eq.push(S(`Tens: ${t1} − ${bt} = ${T.length} tens`,'b')); push(`Take away ${bt} tens. ${T.length} tens left.`);
+  if(bh){ const h1=H.length; away(H.splice(H.length-bh,bh)); place(); eq.push(S(`Hundreds: ${h1} − ${bh} = ${H.length} hundreds`,'g')); push(`Take away ${bh} hundred${bh>1?'s':''}. ${H.length} hundred${H.length===1?'':'s'} left.`); }
+  eq.push(`${a} − ${b} = ${a-b}`); push(`${a-b}.`);
+  f.stageH=y+F+70; return f;
+}
+
+// ---------- ±10, ±100 ----------
+function shiftFrames(n,delta){
+  const F=40, y=40; const P={}; let H=[],T=[],O=[]; const f=[]; let nn=0;
+  const [h,t,o]=split(n); for(let i=0;i<h;i++){P['h'+i]=flat('h'+i,{x:0,y},F);H.push('h'+i);} for(let j=0;j<t;j++){P['t'+j]=stick('t'+j,{x:0,y},F);T.push('t'+j);} for(let k=0;k<o;k++){P['o'+k]=cube('o'+k,{x:0,y},F);O.push('o'+k);}
+  const place=()=>{ const p=posRow(H.length,T.length,O.length,20,y,F); H.forEach((id,i)=>Object.assign(P[id],p.f[i])); T.forEach((id,j)=>Object.assign(P[id],p.t[j])); O.forEach((id,k)=>Object.assign(P[id],p.o[k]));
+    P.slot=T.length?{id:'slot',k:'slot',x:p.sx-3,y:y-4,w:24,hh:F+8,hide:true}:{id:'slot',k:'slot',x:p.sx-3,y:y-4,w:24,hh:F+8}; };
+  const big=v=>txt('num',200,y+F+34,numHtml(v),30);
+  const push=(cap,v,eq)=>f.push({d:[...copy(P),big(v)],cap,eq:eq||''});
+  const normal=()=>Object.values(P).forEach(x=>{ if(x.hide) return; if(x.k==='stick') x.c=BLUE; if(x.k==='flat') x.c=GREEN; });
+  const sign=delta>0?'+':'−', abs=Math.abs(delta), m=n+delta; place();
+  push(`${n}. ${delta>0?'Add':'Take away'} ${abs===10?'1 ten':'1 hundred'}.`,n,`${n} ${sign} ${abs}`);
+  if(delta===10){
+    const id='nt'; T.push(id); const q=posRow(H.length,T.length,O.length,20,y,F).t[T.length-1]; P[id]=stick(id,{x:q.x,y:-60},F,VIOLET); push('',n,`${n} + 10`); place(); push('1 more ten.',n,`${n} + 10`);
+    if(T.length===10){ push('10 tens.',n,`${n} + 10`); const fx=posRow(H.length+1,0,0,20,y,F).f[H.length].x; T.forEach((tid,j)=>Object.assign(P[tid],{x:fx+j*3.2,c:VIOLET})); push('Push them together.',n,`${n} + 10`);
+      T.forEach(tid=>P[tid].hide=true); T=[]; P.nf=flat('nf',{x:fx,y},F,VIOLET); H.push('nf'); place(); push('10 tens make a new hundred. No tens.',m,`${n} + 10 = ${m}`); normal(); push(`${m}.`,m,`${n} + 10 = ${m}`); }
+    else { normal(); push(`${T.length} tens. ${m}. Only the tens change.`,m,`${n} + 10 = ${m}`); }
+  } else if(delta===100){
+    const id='nh'; P[id]=flat(id,{x:0,y:0},F,VIOLET); H.push(id); place(); P[id].y=-60; push('',n,`${n} + 100`);
+    P[id].y=y; push('1 more hundred.',n,`${n} + 100`); normal(); push(`${H.length} hundreds. ${m}. Only the hundreds change.`,m,`${n} + 100 = ${m}`);
+  } else if(delta===-10){
+    if(T.length===0){ push('No tens!',n,`${n} − 10`); const hid=H[H.length-1]; P[hid].c=VIOLET; push('Break a hundred.',n,`${n} − 10`);
+      P[hid].hide=true; H.pop(); for(let j=0;j<10;j++){ const id='bt'+(nn++); P[id]=stick(id,{x:P[hid].x+j*3,y},F,VIOLET); T.push(id);} place(); push('1 hundred is 10 tens.',n,`${n} − 10`); normal(); }
+    const tid=T.pop(); Object.assign(P[tid],{y:y+90,hide:true}); place(); push(`Take away 1 ten. ${T.length} tens left.`,m,`${n} − 10 = ${m}`); push(`${m}.`,m,`${n} − 10 = ${m}`);
+  }
+  f.stageH=y+F+70; return f;
+}
+
+// ---------- Unit 1: ten frames ----------
+const CELL=30;
+function frames2(){ const out=[]; [20,200].forEach((fx,fi)=>{ for(let i=0;i<10;i++) out.push({id:`c${fi}-${i}`,k:'cell',x:fx+(i%5)*CELL,y:24+Math.floor(i/5)*CELL,w:CELL,hh:CELL}); }); return out; }
+const cellXY=(fi,i)=>({x:(fi?200:20)+(i%5)*CELL+4,y:24+Math.floor(i/5)*CELL+4});
+const dot=(id,q,c,more)=>Object.assign({id,k:'dot',x:q.x,y:q.y,w:22,hh:22,c},more||{});
+const dnum=(id,q,n)=>txt(id,q.x+11,q.y+1,`<span style="color:#fff;font-size:14px">${n}</span>`,14);
+function makeTen(a,b){
+  const cells=frames2(), A=[...Array(a)].map((_,i)=>dot('a'+i,cellXY(0,i),BLUE));
+  let B=[...Array(b)].map((_,k)=>dot('b'+k,{x:20+k*28+(k>=5?10:0),y:110},ORANGE)); const need=10-a; const f=[];
+  f.push({d:[...cells,...A,...B],cap:`${a} + ${b}.`,eq:`${S(a,'b')} + ${S(b,'o')}`});
+  f.push({d:[...cells,...A,...B],cap:`Keep ${a}. Fill its ten.`,eq:`${S(a,'b')} + ${S(b,'o')}`});
+  B=B.map((d,k)=>k<need?{...d,...cellXY(0,a+k)}:d); f.push({d:[...cells,...A,...B],cap:`${need} of the ${b} fill the ten.`,eq:`${S(a,'b')} + ${S(b,'o')} = 10 + ☐`});
+  B=B.map((d,k)=>k>=need?{...d,...cellXY(1,k-need)}:d); f.push({d:[...cells,...A,...B],cap:`${b-need} left.`,eq:`${S(a,'b')} + ${S(b,'o')} = 10 + ${S(b-need,'o')}`});
+  f.push({d:[...cells,...A,...B],cap:`10 + ${b-need} = ${a+b}.`,eq:`${S(a,'b')} + ${S(b,'o')} = 10 + ${S(b-need,'o')} = ${a+b}`}); f.stageH=150; return f;
+}
+function thinkAdd(total,part){
+  const cells=frames2(), A=[...Array(part)].map((_,i)=>dot('a'+i,cellXY(0,i),BLUE)); const f=[]; const up=[]; const lab=[];
+  f.push({d:[...cells,...A],cap:`${total} − ${part}.`,eq:`${total} − ${S(part,'b')} = ☐`});
+  f.push({d:[...cells,...A],cap:`Think: ${part} and how many more make ${total}?`,eq:`${S(part,'b')} + ☐ = ${total}`});
+  for(let k=1;k<=total-part;k++){ const i=part+k-1, q=i<10?cellXY(0,i):cellXY(1,i-10); up.push(dot('u'+k,q,VIOLET)); lab.push(dnum('n'+k,q,k));
+    const cap=(part+k===10)?`${k}. ${k} more make 10.`:(part+k===total)?`${k}. ${total}!`:`${k}.`; f.push({d:[...cells,...A,...up.map(x=>({...x})),...lab.map(x=>({...x}))],cap,eq:`${S(part,'b')} + ☐ = ${total}`}); }
+  const m=total-part; f.push({d:f[f.length-1].d,cap:`${m} more. ${part} + ${m} = ${total}.`,eq:`${S(part,'b')} + ${S(m,'v')} = ${total}`});
+  f.push({d:f[f.length-1].d,cap:`So ${total} − ${part} = ${m}.`,eq:`${S(part,'b')} + ${S(m,'v')} = ${total} &nbsp; ${total} − ${S(part,'b')} = ${S(m,'v')}`}); f.stageH=96; return f;
+}
+function countOn(a,b){
+  const cells=frames2(), A=[...Array(a)].map((_,i)=>dot('a'+i,cellXY(0,i),BLUE)); const f=[]; const up=[]; const lab=[];
+  f.push({d:[...cells,...A],cap:`${a} + ${b}. Only ${b} more?`,eq:`${S(a,'b')} + ${S(b,'o')}`});
+  f.push({d:[...cells,...A,txt('s',95,92,`<span class="b">${a}</span>`,22)],cap:`Start at ${a}. Count on.`,eq:`${S(a,'b')} + ${S(b,'o')}`});
+  for(let k=1;k<=b;k++){ const i=a+k-1, q=i<10?cellXY(0,i):cellXY(1,i-10); up.push(dot('u'+k,q,ORANGE)); lab.push(dnum('n'+k,q,a+k)); f.push({d:[...cells,...A,txt('s',95,92,`<span class="b">${a}</span>`,22),...up.map(x=>({...x})),...lab.map(x=>({...x}))],cap:`${a+k}.`,eq:`${S(a,'b')} + ${S(b,'o')}`}); }
+  f.push({d:f[f.length-1].d,cap:`${a} + ${b} = ${a+b}. No need to make a ten.`,eq:`${S(a,'b')} + ${S(b,'o')} = ${a+b}`}); f.stageH=126; return f;
+}
+
+// ---------- Unit 4 tab: about how much ----------
+function aboutHowMuch(){
+  const f=[]; const L=(id,y,lo,v,show)=>{ const X=u=>40+(u-lo)/100*320; const out=[{id:id+'ln',k:'ln',x:40,y,w:320,hh:3},{id:id+'t0',k:'tick',x:40,y:y-6,w:2,hh:14},{id:id+'t1',k:'tick',x:360,y:y-6,w:2,hh:14},
+      txt(id+'a',41,y+12,`${lo}`,17),txt(id+'b',361,y+12,`${lo+100}`,17),{id:id+'d',k:'frog',x:X(v)-8,y:y-7,w:16,hh:16,hide:!show},txt(id+'v',X(v),y-34,S(v,'v'),18)];
+    if(!show) out[out.length-1].hide=true; return out; };
+  const ring=(arr,id)=>arr.map(x=>x.id===id?{...x,html:`<span style="background:#ede9fe;border-radius:8px;padding:0 6px">${x.html.replace(/<[^>]+>/g,'')}</span>`}:x);
+  const one=L('a',60,200,289,true), two=L('b',150,400,412,true), twoHid=L('b',150,400,412,false).map(x=>({...x,hide:true}));
+  f.push({d:[...one,...twoHid],cap:'289 + 412. About how much?',eq:'289 + 412'});
+  f.push({d:[...ring(one,'ab'),...twoHid],cap:'289 is close to 300.',eq:'289 + 412'});
+  f.push({d:[...ring(one,'ab'),...two],cap:'412 is close to 400.',eq:'289 + 412'});
+  f.push({d:[...ring(one,'ab'),...ring(two,'ba')],cap:'300 + 400 = 700. About 700.',eq:'about 300 + 400 = 700'});
+  f.push({d:[...ring(one,'ab'),...ring(two,'ba')],cap:'289 + 412 = 701. Close to 700. Good!',eq:'about 700 &nbsp; 289 + 412 = 701'});
+  f.stageH=200; return f;
+}
+
+// ---------- Unit 5 ----------
+function sameAmount(){
+  const F=50, y=30; const f=[]; let C=[...Array(13)].map((_,k)=>cube('o'+k,{x:120+Math.floor(k/5)*12,y:y+(k%5)*10},F));
+  f.push({d:C,cap:'13 ones.',eq:S('13 ones','o')});
+  C=C.map((c,k)=>k<10?{...c,x:80,y:y+k*5,c:VIOLET}:{...c,x:120+Math.floor((k-10)/5)*12,y:y+((k-10)%5)*10}); f.push({d:C,cap:'10 ones make a ten.',eq:S('13 ones','o')});
+  const st=stick('st',{x:80,y},F,VIOLET); C=C.map((c,k)=>k<10?{...c,hide:true}:c); f.push({d:[...C,st],cap:'A new ten.',eq:`${S('13 ones','o')} = ${S('1 ten','b')} ${S('3 ones','o')}`});
+  f.push({d:[...C,{...st,c:BLUE}],cap:'1 ten and 3 ones. Still 13. The same amount.',eq:`${S('13 ones','o')} = ${S('1 ten','b')} ${S('3 ones','o')} = 13`}); f.stageH=110; return f;
+}
+function mia(){
+  return addFrames([46,38],{F:36,start:'Mia adds 46 + 38.',end:'8 tens, 4 ones. 84. 714 is too big.',beforeBundle:(push,eq)=>{ eq.push('Mia writes 7 tens and 14 ones: <span class="bad" style="color:#dc2626">714</span>?'); push('Mia writes 714. Is she right?'); eq.pop(); push('14 ones is 1 ten and 4 ones.'); }});
+}
+function swapOrder(){
+  const F=36, rowH=46; const mk=(n,r,p)=>{ const [,t,o]=split(n); const q=posRow(0,t,o,74,6+r*rowH,F); return [...q.t.map((x,j)=>stick(p+'t'+j,x,F)),...q.o.map((x,k)=>cube(p+'o'+k,x,F))]; };
+  const f=[]; const lab=(id,n,r)=>txt(id,34,6+r*rowH+F/2-13,numHtml(n),20);
+  f.push({d:[...mk(26,0,'a'),...mk(48,1,'b'),lab('la',26,0),lab('lb',48,1)],cap:'26 + 48.',eq:'26 + 48'});
+  f.push({d:[...mk(26,1,'a'),...mk(48,0,'b'),lab('la',26,1),lab('lb',48,0)],cap:'Swap them. 48 + 26.',eq:'48 + 26'});
+  f.push({d:f[1].d,cap:'Same tens. Same ones.',eq:`${S('6 tens','b')}, ${S('14 ones','o')}`});
+  f.push({d:f[1].d,cap:'26 + 48 = 74. 48 + 26 = 74.',eq:'26 + 48 = 48 + 26 = 74'}); f.stageH=110; return f;
+}
+
+const UNITS=[
+  {title:'Unit 1: Fast Facts to 20',today:'Today: Addition / Subtraction picker, two sliders, a still ten frame and text. Check: 4 questions at once, all dropdowns.',
+   tabs:[[{t:'8 + 6: make a ten',f:()=>makeTen(8,6)},{t:'14 − 8: think addition',f:()=>thinkAdd(14,8)}],[{t:'9 + 2: count on',f:()=>countOn(9,2)}]]},
+  {title:'Unit 2: Add or Subtract 10 or 100 (was Unit 4)',today:'Today: a number stepper and a +10 / −10 / +100 / −100 picker over digit boxes ("a digit rolls to 0").',
+   tabs:[[{t:'463 + 10',f:()=>shiftFrames(463,10)},{t:'463 + 100',f:()=>shiftFrames(463,100)}],[{t:'395 + 10 · 402 − 10',f:null,pair:[{t:'395 + 10',f:()=>shiftFrames(395,10)},{t:'402 − 10',f:()=>shiftFrames(402,-10)}]}]]},
+  {title:'Unit 3: Adding Two-Digit Numbers (2 to 4 numbers)',today:'Today: "How many addends" picker, 4 steppers, a stacked-column chart ("write 7, carry 2").',
+   tabs:[[{t:'38 + 25',f:()=>addFrames([38,25],{F:36})},{t:'16 + 27 + 19',f:()=>addFrames([16,27,19],{F:30})}],[{t:'Find a ten first',f:()=>addFrames([23,15,17,25],{F:26,pairs:[[0,2],[1,3]],start:'23 + 15 + 17 + 25. Look for ones that make 10.'})}]]},
+  {title:'Unit 4: Adding and Subtracting Within 1000',today:'Today: Addition / Subtraction picker, steppers, still blocks and a stacked-column chart ("borrow from the hundreds").',
+   tabs:[[{t:'256 + 137',f:()=>addFrames([256,137],{F:30})},{t:'352 − 127',f:()=>subFrames(352,127)}],[{t:'305 − 127: no tens',f:()=>subFrames(305,127)}],[{t:'About how much?',f:aboutHowMuch}]]},
+  {title:'Unit 5: Why It Works',today:'Today: a "Trading is equal value" slider and two still column charts with long explanations.',
+   tabs:[[{t:'13 ones = 1 ten, 3 ones',f:sameAmount},{t:'Is 714 right?',f:mia}],[{t:'26 + 48 = 48 + 26',f:swapOrder}]]},
+];
+
+// ---------- player ----------
+function drawItems(stage,els,items){
+  const seen=new Set();
+  items.forEach(p=>{ seen.add(p.id); let e=els[p.id]; if(!e){ e=document.createElement('div'); stage.appendChild(e); els[p.id]=e; }
+    e.className='it '+p.k; e.style.left=p.x+'px'; e.style.top=p.y+'px';
+    if(p.k==='txt'){ e.innerHTML=p.html; e.style.fontSize=p.size+'px'; }
+    else { e.style.width=p.w+'px'; e.style.height=p.hh+'px'; if(p.c) e.style.backgroundColor=p.c; }
+    e.style.opacity=p.hide?0:1; e.style.boxShadow=p.ring?`0 0 0 2px #fff,0 0 0 5px ${VIOLET}`:'none'; });
+  Object.keys(els).forEach(id=>{ if(!seen.has(id)) els[id].style.opacity=0; });
+}
+function makePlayer(host,title,frames){
+  host.innerHTML=`<h3>${title}</h3><div class="stage"></div><div class="cap"></div><div class="eq"></div><div class="row"><button class="btn primary">Stop</button></div>`;
+  const stage=host.querySelector('.stage'),cap=host.querySelector('.cap'),eq=host.querySelector('.eq'),btn=host.querySelector('button');
+  stage.style.height=(frames.stageH||200)+'px';
+  const els={}; let i=0,timer=null,playing=true;
+  function draw(fr){ drawItems(stage,els,fr.d); cap.innerHTML=fr.cap||''; eq.innerHTML=fr.eq||''; if(playing&&fr.cap) say(fr.cap); }
+  function step(){ draw(frames[i]); const last=i===frames.length-1; const wait=last?3600:frames[i].cap?1700:700; i=last?0:i+1; timer=setTimeout(step,wait); }
+  btn.onclick=()=>{ playing=!playing; btn.textContent=playing?'Stop':'Play'; btn.classList.toggle('primary',playing); clearTimeout(timer); if(playing) step(); };
+  draw(frames[0]); i=1; timer=setTimeout(step,1700);
+  return {host,stop(){clearTimeout(timer);playing=false;},restart(){clearTimeout(timer);playing=true;btn.textContent='Stop';btn.classList.add('primary');i=0;step();}};
+}
+const players={};
+const unitsHost=document.getElementById('units');
+UNITS.forEach((u,ui)=>{
+  const box=document.createElement('div'); box.className='unit';
+  box.innerHTML=`<h2>${u.title}</h2><p class="muted">${u.today}</p><div class="tabs">${u.tabs.map((tb,k)=>`<button class="tab${k?'':' on'}">${tb.map(x=>x.t).join(' · ')}</button>`).join('')}</div><div class="pair"></div><p class="note">Below this in the lab: "Now you try" with today's controls (in the new words).</p>`;
+  unitsHost.appendChild(box);
+  const pairEl=box.querySelector('.pair'), tabs=box.querySelectorAll('.tab'); let live=[];
+  function show(which){ live.forEach(p=>p.stop()); pairEl.innerHTML=''; live=[];
+    const list=u.tabs[which].flatMap(ex=>ex.pair||[ex]);
+    list.forEach((ex,k)=>{ const c=document.createElement('section'); c.className='card'; pairEl.appendChild(c); const p=makePlayer(c,ex.t,ex.f()); live.push(p); players[`${ui}-${which}-${k}`]=p; });
+    tabs.forEach((t,k)=>t.classList.toggle('on',k===which)); }
+  tabs.forEach((t,k)=>t.onclick=()=>show(k)); const ht=+(location.hash.match(/t(\d)/)||[0,0])[1]; show(Math.min(ht,u.tabs.length-1));
+});
+
+// ---------- sample Check: Unit 3 Q3 (18 + 26 + 29) ----------
+(function(){
+  const stage=document.getElementById('cstage'), eqEl=document.getElementById('ceq'), q=document.getElementById('cq'), els={};
+  const fr=addFrames([18,26,29],{F:30}); stage.style.height=fr.stageH+'px';
+  // frames: 0 start, 1 tens together, 2 ones together, 3-4 first new ten, 5-6 second new ten, 7 end
+  const ring=(d,kind,rowOnly)=>d.map(x=>x.k===kind&&(!rowOnly||/^r\d/.test(x.id))?{...x,ring:true}:x);
+  const steps=[
+    {q:`Add the tens: ${S('10 + 20 + 20','b')} = ☐`,a:'50',tone:'b',hint:'Count the sticks by 10s.',ask:()=>ring(fr[0].d,'stick'),to:1,show:'10, 20, 30, 40, 50.'},
+    {q:`Add the ones: ${S('8 + 6 + 9','o')} = ☐`,a:'23',tone:'o',hint:'Start at 9. Add 8. Then add 6.',ask:()=>ring(fr[1].d,'cube',true),to:2,show:'9 and 8 is 17. 17 and 6 is 23.'},
+    {q:`${S('23 ones','o')} make ☐ new tens and ${S('3 ones','o')}.`,a:'2',tone:'b',hint:'Each 10 ones make a new ten. 10, 20 …',ask:()=>ring(fr[2].d,'cube'),to:6,show:'10 ones, then 10 more ones. 2 new tens.'},
+    {q:'18 + 26 + 29 = ☐',a:'73',tone:'',hint:'Count the tens. Then the ones.',ask:()=>fr[6].d,to:7,show:'7 tens and 3 ones. 73.'}];
+  let s=0, misses=0; const got=[];
+  drawItems(stage,els,fr[0].d);
+  function render(fb,cls){
+    const st=steps[s]; drawItems(stage,els,st.ask());
+    q.innerHTML=steps.slice(0,s).map((x,i)=>`<p class="done">✓ ${x.q.replace('☐','<b>'+got[i]+'</b>')}</p>`).join('')+`<p class="q">${st.q}</p><div class="row" style="justify-content:flex-start"><input class="ans ${st.tone}" id="in" readonly><button class="btn primary" id="chk">Check</button></div><div class="pad" id="pad"></div><p class="fb ${cls||''}">${fb||''}</p><div id="lk"></div>`;
+    const pad=document.getElementById('pad'), inp=document.getElementById('in');
+    ['1','2','3','4','5','6','7','8','9','⌫','0',''].forEach(k=>{ const b=document.createElement('button'); b.textContent=k; if(!k)b.style.visibility='hidden'; b.onclick=()=>{ inp.value=k==='⌫'?inp.value.slice(0,-1):(inp.value+k).slice(0,4); }; pad.appendChild(b); });
+    document.getElementById('chk').onclick=()=>check(inp.value);
+  }
+  function check(v){
+    const st=steps[s];
+    if(v===st.a){ got[s]=v; drawItems(stage,els,fr[st.to].d); eqEl.innerHTML=fr[st.to].eq; say('Yes!'); s++; misses=0;
+      if(s<steps.length) setTimeout(()=>render('Yes!','good'),900); else { q.innerHTML=steps.map((x,i)=>`<p class="done">✓ ${x.q.replace('☐','<b>'+got[i]+'</b>')}</p>`).join('')+`<p class="fb good">Yes! 7 tens and 3 ones. 73.</p><p class="muted">Next question comes up here.</p>`; say('Yes! 7 tens and 3 ones. 73.'); }
+      return; }
+    misses++;
+    if(misses===1){ render(st.hint,'bad'); say(st.hint); }
+    else if(misses===2){ render('Not yet. Look here.','bad'); say('Not yet. Look here.'); const lk=document.getElementById('lk'); lk.innerHTML='<button class="btn">▶ Look here</button>'; lk.firstChild.onclick=()=>{ const p=players['2-0-1']; p.host.scrollIntoView({behavior:'smooth',block:'center'}); p.host.classList.add('look'); p.restart(); setTimeout(()=>p.host.classList.remove('look'),16000); }; }
+    else { const from=s===0?0:steps[s-1].to; let k=from; const tick=()=>{ k=Math.min(k+1,st.to); drawItems(stage,els,fr[k].d); if(k<st.to) setTimeout(tick,1100); }; tick(); render(`Watch. ${st.show} Type it.`,''); say(`Watch. ${st.show} Type it.`); }
+  }
+  render();
+})();
+</script>
+</body>
+</html>

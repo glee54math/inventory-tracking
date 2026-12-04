@@ -90,9 +90,15 @@ export const chip = (on: boolean, tone?: Tone): React.CSSProperties => ({
   color: on ? `var(--q${tone})` : "var(--ink)",
 });
 
-export function QuestionHead({ n, children }: { n: number; children: ReactNode }) {
+/**
+ * `alsoRead` (MG5 round 1 E1-03, shared 2026-12-03; all labs): the answer
+ * buttons, read right after the question by its speaker button. The buttons'
+ * row is also marked `data-readaloud-part` so "Read all" reads them too.
+ * Picture-only buttons (SVG) stay silent unless they carry `data-tts-say`.
+ */
+export function QuestionHead({ n, children, alsoRead }: { n: number; children: ReactNode; alsoRead?: RefObject<Element | null>[] }) {
   return (
-    <ReadAloud as="p" style={{ fontSize: 22, fontWeight: 700, margin: 0 }}>
+    <ReadAloud as="p" style={{ fontSize: 22, fontWeight: 700, margin: 0 }} alsoRead={alsoRead}>
       <b>{n}.</b> {children}
     </ReadAloud>
   );
@@ -212,6 +218,7 @@ export function PickCheck({
   const [firstWrong, setFirstWrong] = useState<string | null>(null);
   // Twin only: the twin's prompt, read after the swap without the question number "2." (MG2 review E3-54).
   const headRef = useRef<HTMLSpanElement>(null);
+  const choicesRef = useRef<HTMLDivElement>(null);
   const twinOn = !!(twin && look);
   const onTwin = twinOn && firstWrong !== null;
   const q = onTwin && twin ? twin : { prompt, picture, showPicture, options, answer, why, showText, praise };
@@ -239,7 +246,7 @@ export function PickCheck({
   // decision). Without `look` a tried button locks at once, as before (MK1-MK4).
   const lockTried = !look || showing;
 
-  const head = <QuestionHead n={n}>{twinOn ? <span ref={headRef}>{q.prompt}</span> : q.prompt}</QuestionHead>;
+  const head = <QuestionHead n={n} alsoRead={[choicesRef]}>{twinOn ? <span ref={headRef}>{q.prompt}</span> : q.prompt}</QuestionHead>;
   const left = (
     <div className="align-stack-wrap" style={card}>
       {head}
@@ -253,8 +260,10 @@ export function PickCheck({
         </PictureBox>
       )}
       <div
+        ref={choicesRef}
         className="choices"
         role="group"
+        data-readaloud-part
         style={{
           display: "flex",
           flexDirection: "row",
@@ -301,7 +310,7 @@ export function PickCheck({
           className={`feedback ${done ? "good" : showing ? "" : "bad"}`}
           role="alert"
           autoPlayKey={feedbackKey(feedback, `${done}|${showing}|${last ?? ""}|${onTwin}`, picked.length + (firstWrong !== null ? 1 : 0))}
-          alsoRead={onTwin && picked.length === 0 ? [headRef] : undefined}
+          alsoRead={onTwin && picked.length === 0 ? [headRef, choicesRef] : undefined}
         >
           {feedback}
         </ReadAloud>
@@ -357,6 +366,31 @@ export interface TypeStep {
    * list order; on a narrow screen the middle column stacks last.
    */
   place?: "middle";
+  /**
+   * Optional (with `options`; MG5 round 1, shared 2026-12-03): a same-idea
+   * step with new numbers that replaces this one after its first wrong tap,
+   * so a Yes / No step still has a real choice left (as PickCheck `twin`).
+   * A wrong tap on the twin is the 2nd miss ("Look here" if the step has
+   * `look`), the next one shows it. Tried buttons stay live until "show it".
+   */
+  twin?: StepTwin;
+}
+
+/** The fields a follow-up step's twin replaces (its own prompt, answer, picture, lines). */
+export interface StepTwin {
+  prompt: ReactNode;
+  answer: number | string;
+  options: { id: string; label: ReactNode }[];
+  picture?: (mode: CheckMode) => ReactNode;
+  nudge?: ReactNode;
+  why?: Record<string | number, ReactNode>;
+  showText: ReactNode;
+  praise: ReactNode;
+}
+
+/** The step as it is asked now: the twin's fields over the step's once the twin is on. */
+function activeStep(step: TypeStep, onTwin: boolean): TypeStep {
+  return onTwin && step.twin ? { ...step, ...step.twin, nudge: step.twin.nudge ?? step.nudge, twin: undefined } : step;
 }
 
 /** How a finished step's answer shows in its chip (the option's label for a pick). */
@@ -364,7 +398,11 @@ function stepAnswerLabel(step: TypeStep): ReactNode {
   return step.options?.find((o) => o.id === step.answer)?.label ?? step.answer;
 }
 
-/** The typing box (number pad for early learners, else a Check button). */
+/**
+ * The typing box (number pad for early learners, else a Check button).
+ * Up to 4 digits (MG5 Place Value 2026-12-03: the "1100" skip-count mistake
+ * must be typeable to get its own reason).
+ */
 function TypeBox({ tone, onCheck }: { tone: Tone; onCheck: (v: number) => void }) {
   const early = useEarlyLearner();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -385,8 +423,8 @@ function TypeBox({ tone, onCheck }: { tone: Tone; onCheck: (v: number) => void }
           autoComplete="off"
           aria-label="Your answer"
           value={value}
-          maxLength={3}
-          onChange={(e) => /^\d{0,3}$/.test(e.target.value) && setValue(e.target.value)}
+          maxLength={4}
+          onChange={(e) => /^\d{0,4}$/.test(e.target.value) && setValue(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && check()}
         />
       </div>
@@ -405,11 +443,13 @@ interface StepView {
   mode: CheckMode;
   /** Wrong tries so far (rings the picture). */
   wrong: number;
+  /** The step's twin is on (its picture is drawn). */
+  twin?: boolean;
 }
 
 /** One live follow-up step: its own tries, feedback, "Look here", and show-it replay on a right answer. */
 function FollowStep({
-  step,
+  step: stepIn,
   tone,
   boxRef,
   onView,
@@ -419,8 +459,13 @@ function FollowStep({
   tone: Tone;
   boxRef: RefObject<HTMLDivElement | null>;
   onView: (v: StepView) => void;
-  onDone: () => void;
+  onDone: (usedTwin: boolean) => void;
 }) {
+  const [firstWrong, setFirstWrong] = useState<string | null>(null);
+  const twinOn = !!(stepIn.twin && stepIn.options);
+  const onTwin = twinOn && firstWrong !== null;
+  const step = activeStep(stepIn, onTwin);
+  const promptRef = useRef<HTMLParagraphElement>(null);
   const [wrong, setWrong] = useState(0);
   const [last, setLast] = useState<number | string | null>(null);
   const [tried, setTried] = useState<string[]>([]);
@@ -429,37 +474,57 @@ function FollowStep({
   const playOnRight = useContext(PlayShowOnRight);
   const after = showAfter(step.look);
   const replay = done && playOnRight && wrong < after;
-  useCompleteWhenSettled(done, replay, boxRef, onDone);
+  useCompleteWhenSettled(done, replay, boxRef, () => onDone(onTwin));
   const shown: CheckMode = done ? "done" : wrong >= after ? "show" : wrong >= 1 ? "wrong" : "ask";
   const mode: CheckMode = replay ? "show" : shown;
   const reportRef = useRef(onView);
   reportRef.current = onView;
-  useEffect(() => reportRef.current({ mode, wrong: done ? 0 : wrong }), [mode, wrong, done]);
+  useEffect(() => reportRef.current({ mode, wrong: done ? 0 : wrong, twin: onTwin }), [mode, wrong, done, onTwin]);
 
   const check = (v: number | string) => {
     ptr.record(() => v === step.answer);
     if (v === step.answer) setDone(true);
-    else {
+    else if (twinOn && !onTwin && typeof v === "string") {
+      // First wrong tap: the twin takes this step's place (both buttons live).
+      setFirstWrong(v);
+      setWrong(1);
+      setTried([]);
+      setLast(null);
+    } else {
       setWrong((w) => w + 1);
       setLast(v);
       if (typeof v === "string") setTried((t) => [...t, v]);
     }
   };
-  const fb = done ? step.praise : shown === "show" ? step.showText : shown === "wrong" ? (last !== null && step.why?.[last]) || step.nudge : null;
+  const choicesRef = useRef<HTMLDivElement>(null);
+  // Right after the swap: the first step's reason for that tap, then the twin's question is read.
+  const justSwapped = onTwin && last === null && !done && shown !== "show";
+  const fb = done
+    ? step.praise
+    : shown === "show"
+      ? step.showText
+      : justSwapped
+        ? stepIn.why?.[firstWrong!] ?? stepIn.nudge
+        : shown === "wrong"
+          ? (last !== null && step.why?.[last]) || step.nudge
+          : null;
+  const lockTried = !twinOn || shown === "show";
   const t = step.tone ?? tone;
   return (
     <div style={card}>
-      <ReadAloud as="p" style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>
-        {step.prompt}
+      <ReadAloud as="p" style={{ fontSize: 20, fontWeight: 700, margin: 0 }} alsoRead={step.options && !done ? [choicesRef] : undefined}>
+        <span ref={promptRef} key={onTwin ? "twin" : "first"}>
+          {step.prompt}
+        </span>
       </ReadAloud>
       {done ? (
         <span style={chip(true, t)}>{stepAnswerLabel(step)}</span>
       ) : step.options ? (
-        <div className="choices" role="group" style={{ display: "flex", flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+        <div ref={choicesRef} className="choices" role="group" data-readaloud-part style={{ display: "flex", flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
           {step.options.map((o) => {
-            const off = tried.includes(o.id);
+            const off = lockTried && tried.includes(o.id);
             return (
-              <button key={o.id} type="button" className={`choice${off ? " tried" : ""}`} disabled={off} onClick={() => check(o.id)}>
+              <button key={onTwin ? `twin-${o.id}` : o.id} type="button" className={`choice${off ? " tried" : ""}`} disabled={off} onClick={() => check(o.id)}>
                 {o.label}
               </button>
             );
@@ -469,7 +534,13 @@ function FollowStep({
         <TypeBox tone={t} onCheck={check} />
       )}
       {fb && (
-        <ReadAloud as="p" className={`feedback ${done ? "good" : shown === "show" ? "" : "bad"}`} role="alert" autoPlayKey={feedbackKey(fb, `${done}|${shown}|${String(last)}`, wrong)}>
+        <ReadAloud
+          as="p"
+          className={`feedback ${done ? "good" : shown === "show" ? "" : "bad"}`}
+          role="alert"
+          autoPlayKey={feedbackKey(fb, `${done}|${shown}|${String(last)}|${onTwin}`, wrong)}
+          alsoRead={justSwapped ? [promptRef, choicesRef] : undefined}
+        >
           {fb}
         </ReadAloud>
       )}
@@ -489,6 +560,8 @@ function FollowStep({
 function useFollowUps(then: TypeStep[], tone: Tone, boxRef: RefObject<HTMLDivElement | null>, onComplete?: () => void) {
   const [k, setK] = useState<number | null>(null);
   const [view, setView] = useState<StepView>({ mode: "ask", wrong: 0 });
+  // Steps answered on their twin (their chip, prompt and praise are the twin's).
+  const [usedTwin, setUsedTwin] = useState<boolean[]>([]);
   const doneRef = useRef(onComplete);
   doneRef.current = onComplete;
   const start = () => {
@@ -500,11 +573,15 @@ function useFollowUps(then: TypeStep[], tone: Tone, boxRef: RefObject<HTMLDivEle
   const picture = (): ReactNode | null => {
     if (k === null) return null;
     const idx = Math.min(k, then.length - 1);
+    // A step on its twin draws the twin's picture, even when the step itself keeps the last one.
+    const here = then[idx].twin?.picture;
+    if (here && (allDone ? usedTwin[idx] : view.twin)) return here(allDone ? "done" : view.mode);
     let p = idx;
     while (p >= 0 && !then[p].picture) p -= 1;
     if (p < 0) return null;
     const mode: CheckMode = allDone || p !== idx ? "done" : view.mode;
-    return then[p].picture!(mode);
+    const twinPic = (p === idx ? !allDone && view.twin : usedTwin[p]) ? then[p].twin?.picture : undefined;
+    return (twinPic ?? then[p].picture!)(mode);
   };
   // One column's steps: the answered ones, then the live one if it belongs here.
   const stepsIn = (middle: boolean) =>
@@ -512,18 +589,20 @@ function useFollowUps(then: TypeStep[], tone: Tone, boxRef: RefObject<HTMLDivEle
       ? null
       : then.map((s, i) => {
           if ((s.place === "middle") !== middle || i > k) return null;
-          if (i < k)
+          if (i < k) {
+            const s2 = activeStep(s, !!usedTwin[i]);
             return (
               <div key={i} style={card}>
                 <ReadAloud as="p" style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>
-                  {s.prompt}
+                  {s2.prompt}
                 </ReadAloud>
-                <span style={chip(true, s.tone ?? tone)}>{stepAnswerLabel(s)}</span>
+                <span style={chip(true, s2.tone ?? tone)}>{stepAnswerLabel(s2)}</span>
                 <p className="feedback good" style={{ margin: 0 }}>
-                  {s.praise}
+                  {s2.praise}
                 </p>
               </div>
             );
+          }
           if (allDone) return null;
           return (
             <FollowStep
@@ -532,8 +611,13 @@ function useFollowUps(then: TypeStep[], tone: Tone, boxRef: RefObject<HTMLDivEle
               tone={tone}
               boxRef={boxRef}
               onView={setView}
-              onDone={() => {
+              onDone={(twinUsed) => {
                 const next = i + 1;
+                setUsedTwin((u) => {
+                  const c = [...u];
+                  c[i] = twinUsed;
+                  return c;
+                });
                 // The next step starts at its "ask" picture, not the last step's "show it" (MG2 U7 Check 2, step 3).
                 setView({ mode: "ask", wrong: 0 });
                 setK(next);

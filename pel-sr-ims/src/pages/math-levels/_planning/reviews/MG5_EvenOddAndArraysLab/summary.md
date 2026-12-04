@@ -54,7 +54,9 @@ From the build (round-0-build.md §Decisions, 11 items), the main ones: U1 Check
 - **To move to shared after the MG2 review:** `mathSpeech` 1s–9s → "ones…nines" (then the U1 tab label "Skip count by 2s" is spoken right in Read all); twins on Yes/No follow-up steps in KCheck; number pad on the ratio step; a lettered picture-choice wrapper; `Frames.tsx` players if MG6/MG7 arrays want them.
 - LAB_STATUS row updated. Glossary update waits until Place Value to 1000 is done too (one edit).
 
-## Proposed rule changes (wait for your OK; none added)
+## Rule changes: all ADDED 2026-12-03 (Mr. Lee: "Yes to all"; the no-picture Practice rule stressed as important for self-learning)
+Added, merged with the other MG5 lab's list (22 rules), to `math-lab-builder.md` ("Rules from the MG5 Even/Odd and Place Value reviews" + pointers in Practice and Unit Test), `checklist.md` §3, `math-language-traps.md` §1 and §8, `grade-2.md` Math words, `english-learners.md` What helps. Each is tagged with source lab and grade range.
+
 Builder (`math-lab-builder.md`):
 1. Action on objects (pair, group, share) is done by the student at least once in Explore; the Practice layout must not fight it (no rows of 5 for pairing). K–3. [R1]
 2. A no-picture Test question needs a no-picture Practice draw of the same skill, picture as help after a miss. All grades. [R1]
