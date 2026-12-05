@@ -1,185 +1,127 @@
-import { FractionBar, NumberLine } from "../diagrams";
-import { randInt } from "../../../shared/lib/math";
-import { choice, selectBlank, sentence, type TestQuestion } from "../../../shared/engine/types";
+import { pick } from "../../../shared/lib/math";
+import type { TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
-import { MathText } from "../../../shared/components/MathText";
+import { still } from "../../../shared/anim/GeoCheck";
+import { many } from "../diagrams/ff";
+import { landOnEnd, lineWholesFrames, overOneFrames, wholeOrNotDraw, wholesFrames } from "../diagrams/scenes3";
+import { typedFrac, yesNo } from "./WhatAFractionIsTest";
+import { distinctTest, keyed } from "./testKit";
 
-// Own local copy — see WhatAFractionIsTest.tsx's comment on why *Test.tsx
-// files never import generators (or shared constants) back from their
-// paired main unit file.
-const DENOMS = [2, 3, 4, 6, 8] as const;
+// ---------- Unit 3 Test: Fractions Equal to Whole Numbers (3.NF.3c) ----------
+// Rebuilt 2026-12-05: no True / False, no dropdowns; "Is it a whole number?"
+// right half the time; whole numbers written over 1 and over 2, 3 or 4.
+// Round 1 (2026-12-05): no repeats in a sitting (C1-07); a number-line
+// question in place of the 2nd "same as what whole number" (C1-09); "not a
+// whole number" can be less than 1 (C1-20); plain fractions (C1-27).
+// Round 2 (2026-12-05): picture labels never state the answer (English note);
+// the number line runs 1 or 2 wholes past the answer (C2-01); "A whole
+// number?" uses the Practice draw, so the bar count predicts nothing (C2-04).
 
-function WholeBars({ whole, den }: { whole: number; den: number }) {
-  return (
-    <MathText>
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-        {Array.from({ length: whole }, (_, i) => (
-          <FractionBar key={i} numerator={den} denominator={den} width={90} />
-        ))}
-      </div>
-    </MathText>
+/** k bars all blue: kd / d = ? */
+export const equalsWholeQuestion = (): TestQuestion[] => {
+  const k = pick([1, 2, 3]);
+  const d = pick(k === 3 ? [2, 3, 4] : [3, 4, 6]);
+  const f = wholesFrames(d, k, k * d);
+  return keyed(
+    [
+      {
+        visual: still(f.frames, f.at.ask, `Bars in ${many(d)}, all blue`),
+        difficulty: k === 1 ? "easy" : "medium",
+        step: { kind: "number", prompt: `What whole number is the same as ${k * d}/${d}⁠?`, hint: "", explain: `${k * d}/${d} = ${k}.`, answer: k },
+      },
+    ],
+    `whole:${k * d}/${d}`
   );
-}
+};
 
-// Q1 — a/b = 1 (number step, visual)
-export function selfEqualQuestion(): TestQuestion[] {
-  const d = DENOMS[randInt(0, DENOMS.length - 1)];
+/** No picture: kd / d = ? */
+export const equalsWholeWordsQuestion = (): TestQuestion[] => {
+  const k = pick([2, 3, 4]);
+  const d = pick([2, 3, 4]);
+  return keyed([{ visual: null, difficulty: "medium", step: { kind: "number", prompt: `${k * d}/${d} = ?`, hint: "", explain: `${k * d}/${d} = ${k}.`, answer: k } }], `whole:${k * d}/${d}`);
+};
+
+/** 1 bar all blue: write d / d. */
+export const writeOneQuestion = (): TestQuestion[] => {
+  const d = pick([3, 4, 6, 8]);
+  const f = wholesFrames(d, 1, d);
+  return [{ visual: still(f.frames, f.at.ask, "A bar in equal parts, all blue"), difficulty: "easy", step: typedFrac(d, d, "What fraction is blue?") }];
+};
+
+/** No picture: how many parts make 2 wholes. */
+export const twoWholesQuestion = (): TestQuestion[] => {
+  const d = pick([3, 4, 6]);
+  return [{ visual: null, difficulty: "medium", step: { kind: "number", prompt: `How many ${many(d)} make 2 wholes?`, hint: "", explain: `${2 * d} ${many(d)}.`, answer: 2 * d } }];
+};
+
+/** w = ? over 1. */
+export const overOneQuestion = (): TestQuestion[] => {
+  const w = pick([2, 3, 5, 6]);
+  return [{ visual: null, difficulty: "medium", step: { kind: "number", prompt: `${w} = ?/1. What is the top number?`, hint: "", explain: `${w} = ${w}/1.`, answer: w, overDen: 1 } }];
+};
+
+/** w = ? over k (with a picture of w wholes cut into k). */
+export const overKQuestion = (): TestQuestion[] => {
+  const w = pick([2, 3]);
+  const k = pick([2, 3, 4]);
+  const f = overOneFrames(w, k, { plain: true });
   return [
     {
-      visual: <FractionBar numerator={d} denominator={d} />,
-      difficulty: "easy",
-      step: {
-        kind: "number",
-        prompt: `Every one of the ${d} equal parts is shaded. What whole number does ${d}/${d} equal?`,
-        hint: "A fully-shaded bar is one complete whole.",
-        explain: `${d}/${d} = 1 — all ${d} parts together make exactly one whole.`,
-        answer: 1,
-      },
-    },
-  ];
-}
-
-// Q2, Q5 — a/b equal to a bigger whole number (number step, visual)
-export function wholeMultipleQuestion(difficulty: "easy" | "medium"): () => TestQuestion[] {
-  return () => {
-    const d = DENOMS[randInt(0, DENOMS.length - 1)];
-    const whole = randInt(2, 3);
-    const numerator = whole * d;
-    return [
-      {
-        visual: <WholeBars whole={whole} den={d} />,
-        difficulty,
-        step: {
-          kind: "number",
-          prompt: `${whole} completely-shaded bars of ${d} equal parts each. What whole number does ${numerator}/${d} equal?`,
-          hint: `How many groups of ${d} fit in ${numerator}?`,
-          explain: `${d} divides evenly into ${numerator} exactly ${whole} times, so ${numerator}/${d} = ${whole}.`,
-          answer: whole,
-        },
-      },
-    ];
-  };
-}
-
-// Q3, Q6 — write a whole number as a fraction (number step, reverse direction)
-export function writeWholeQuestion(difficulty: "medium" | "hard"): () => TestQuestion[] {
-  return () => {
-    const d = DENOMS[randInt(0, DENOMS.length - 1)];
-    const whole = randInt(1, 3);
-    const numerator = whole * d;
-    return [
-      {
-        visual: null,
-        difficulty,
-        step: {
-          kind: "number",
-          prompt: `What's the numerator, so that numerator/${d} = ${whole}?`,
-          hint: `${whole} groups of ${d} is how many parts in all?`,
-          explain: `${whole} × ${d} = ${numerator}, so ${whole} = ${numerator}/${d}.`,
-          answer: numerator,
-        },
-      },
-    ];
-  };
-}
-
-// Q4, Q8 — non-example / trap: close to, but not, a whole number (choice, visual)
-export function notWholeTrapQuestion(difficulty: "medium" | "hard"): () => TestQuestion[] {
-  return () => {
-    const d = DENOMS[randInt(0, DENOMS.length - 1)];
-    const leftover = randInt(1, d - 1);
-    const numerator = d + leftover;
-    return [
-      {
-        visual: <NumberLine min={0} max={2} minorTicksPerUnit={d} points={[{ value: numerator / d, tone: "a" }]} />,
-        difficulty,
-        step: choice(
-          {
-            prompt: `Is ${numerator}/${d} equal to a whole number?`,
-            hint: `Does ${d} divide evenly into ${numerator}, with nothing left over?`,
-            explain: `${d} goes into ${numerator} one whole time, with ${leftover} left over — since there's a leftover, ${numerator}/${d} is NOT a whole number.`,
-          },
-          "No",
-          ["Yes"]
-        ),
-      },
-    ];
-  };
-}
-
-// Q7 — vocabulary/rule, two-part dropdown sentence
-export function ruleSentenceQuestion(): TestQuestion[] {
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: sentence(
-        {
-          prompt: "Fill in both blanks about when a fraction equals a whole number.",
-          hint: "Think about 5/4 — the numerator is bigger than the denominator, but it's still not a whole number.",
-          explain: "A fraction equals a whole number exactly when the numerator is a multiple of the denominator — the denominator divides evenly into it, with nothing left over.",
-        },
-        "A fraction equals a whole number exactly when the numerator is ",
-        selectBlank("a multiple of the denominator", ["bigger than the denominator", "smaller than the denominator"]),
-        ", meaning the denominator divides into it ",
-        selectBlank("evenly, with nothing left over", ["evenly, but only if it's doubled", "unevenly, with a small leftover"]),
-        "."
-      ),
-    },
-  ];
-}
-
-// Q9 — generalization/true-false trap (choice, no visual)
-export function generalizationTrapQuestion(): TestQuestion[] {
-  return [
-    {
-      visual: null,
+      visual: still(f.frames, f.at.cut, "Whole bars, each cut into equal parts"),
       difficulty: "hard",
-      step: choice(
-        {
-          prompt: "True or False: Any fraction where the numerator is bigger than the denominator equals a whole number.",
-          hint: "Think of 5/4 or 7/8.",
-          explain: "False — 5/4 and 7/8 both have a numerator bigger than the denominator, but neither equals a whole number, because there's a leftover.",
-        },
-        "False",
-        ["True"]
-      ),
+      step: { kind: "number", prompt: `${w} = ?/${k}. What is the top number?`, hint: "", explain: `${w} = ${w * k}/${k}.`, answer: w * k, overDen: k },
     },
   ];
-}
+};
 
-// Q10 — write a whole number as a fraction, text-only (no visual), hardest
-export function writeWholeTextQuestion(): TestQuestion[] {
-  const d = DENOMS[randInt(0, DENOMS.length - 1)];
-  const whole = randInt(1, 3);
-  const numerator = whole * d;
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: {
-        kind: "number",
-        prompt: `Write the whole number ${whole} as a fraction with denominator ${d}. What's the numerator?`,
-        hint: `${whole} groups of ${d} is how many parts in all?`,
-        explain: `${whole} × ${d} = ${numerator}, so ${whole} = ${numerator}/${d}.`,
-        answer: numerator,
+/** "Is it a whole number?" `yes` decides the answer. */
+export const wholeOrNotQuestion = (yes: boolean): TestQuestion[] => {
+  const { d, count, n } = wholeOrNotDraw(yes);
+  const f = wholesFrames(d, count, n);
+  return [{ visual: still(f.frames, f.at.ask, `Bars in ${many(d)}, some parts blue`), difficulty: "medium", step: yesNo(yes, `${n}/${d} is blue. Is ${n}/${d} a whole number?`, yes ? "Yes. It fills whole bars." : "No. One bar is only part blue.") }];
+};
+
+/** How many more parts fill the last bar. */
+export const moreToFillQuestion = (): TestQuestion[] => {
+  const d = pick([3, 4, 6]);
+  const r = 1 + Math.floor(Math.random() * (d - 1));
+  const f = wholesFrames(d, 2, d + r);
+  return [{ visual: still(f.frames, f.at.ask, `Two bars in ${many(d)}, some parts blue`), difficulty: "hard", step: { kind: "number", prompt: `How many more ${many(d)} fill the last bar?`, hint: "", explain: `${d - r} more.`, answer: d - r } }];
+};
+
+/** On a number line: hop kd / d from 0; which whole number? (3.NF.3c "the same point"; round 1 C1-09) */
+export const landOnQuestion = (): TestQuestion[] => {
+  const k = pick([1, 2, 3]);
+  const d = pick(k === 3 ? [2, 3] : [2, 3, 4]);
+  const wn = landOnEnd(d, k);
+  const f = lineWholesFrames(d, k, wn);
+  return keyed(
+    [
+      {
+        visual: still(f.frames, f.at.ask, `A number line from 0 to ${wn} in ${many(d)}`),
+        difficulty: "medium",
+        step: { kind: "number", prompt: `Hop ${k * d}/${d} from 0 on the line. Which whole number do you land on?`, hint: "", explain: `${k * d}/${d} = ${k}.`, answer: k },
       },
-    },
-  ];
-}
+    ],
+    `whole:${k * d}/${d}`
+  );
+};
 
 export const fractionsEqualToWholeNumbersTest: Unit["test"] = {
-  questions: [
-    selfEqualQuestion,
-    wholeMultipleQuestion("easy"),
-    writeWholeQuestion("medium"),
-    notWholeTrapQuestion("medium"),
-    wholeMultipleQuestion("medium"),
-    writeWholeQuestion("hard"),
-    ruleSentenceQuestion,
-    notWholeTrapQuestion("hard"),
-    generalizationTrapQuestion,
-    writeWholeTextQuestion,
-  ],
+  questions: distinctTest(
+    [
+      () => writeOneQuestion(),
+      () => equalsWholeQuestion(),
+      () => equalsWholeWordsQuestion(),
+      () => twoWholesQuestion(),
+      () => overOneQuestion(),
+      () => overKQuestion(),
+      (s) => wholeOrNotQuestion(s.yes(0)),
+      (s) => wholeOrNotQuestion(s.yes(1)),
+      () => moreToFillQuestion(),
+      () => landOnQuestion(),
+    ],
+    2
+  ),
   passScore: 9,
 };

@@ -1,236 +1,142 @@
-import { TilingGrid } from "../diagrams/TilingGrid";
-import { cellsWithNotch, countArea } from "../lib/grid";
 import { pick, randInt, shuffle } from "../../../shared/lib/math";
 import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
+import { still, yesNoSlots } from "../../../shared/anim/GeoCheck";
+import { compareFrames, gapsFrames, gridFrames, partialFrames, shapeFrames, unevenRows, type GapKind } from "../diagrams/scenes1";
+import type { RowSpec } from "../diagrams/apKit";
 
-// Own local copies of UnderstandingAreaAsTiling.tsx's helpers — not an
-// import, same "every *Test.tsx keeps its own local data" convention noted
-// throughout this codebase (a *Test.tsx importing back from its paired unit
-// file threw a real circular-import bug once — see MATH_TSX_STYLE_GUIDE.txt
-// section 11 and MG9's ConversionsTest.tsx comment for the history).
-function randomNotch(rows: number, cols: number) {
-  const nh = randInt(1, Math.max(1, rows - 2));
-  const nw = randInt(1, Math.max(1, cols - 2));
-  const r0 = Math.random() < 0.5 ? 0 : rows - nh;
-  const c0 = Math.random() < 0.5 ? 0 : cols - nw;
-  return { r0, r1: r0 + nh, c0, c1: c0 + nw };
-}
+// ---------- Unit 1 Test: Cover a Shape with Squares ----------
+// Self-contained (never imports the unit file). Plain words (no colors).
+// No × yet (decision 1): every explanation adds the rows.
 
-function twoFactorPairs(area: number, lo = 2, hi = 9): [[number, number], [number, number]] | null {
-  const pairs: [number, number][] = [];
-  for (let a = lo; a <= hi; a++) {
-    if (area % a !== 0) continue;
-    const b = area / a;
-    if (b < lo || b > hi) continue;
-    if (!pairs.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) pairs.push([a, b]);
-  }
-  if (pairs.length < 2) return null;
-  const shuffled = shuffle(pairs);
-  return [shuffled[0], shuffled[1]];
-}
+const plus = (c: number, r: number) => Array.from({ length: r }, () => c).join(" + ");
 
-const COMPARE_AREAS = [12, 16, 18, 20, 24, 30, 36, 40];
+/** Area of a small covered rectangle (2–3 rows). */
+export const smallAreaQuestion = (): TestQuestion[] => {
+  const R = randInt(2, 3);
+  const Cn = randInt(3, 6);
+  const g = gridFrames(R, Cn);
+  return [{ visual: still(g.frames, g.at.ask, `A rectangle covered by ${R} rows of squares`), difficulty: "easy", step: { kind: "number", prompt: "What is the area?", hint: "", explain: `${plus(Cn, R)} = ${R * Cn} square units.`, answer: R * Cn, suffix: "square units" } }];
+};
 
-// Q1, Q2 — full-grid counting
-function fullGridQuestion(difficulty: "easy" | "medium"): () => TestQuestion[] {
-  return () => {
-    const rows = randInt(3, difficulty === "easy" ? 5 : 8);
-    const cols = randInt(3, difficulty === "easy" ? 6 : 9);
-    const area = rows * cols;
-    return [
-      {
-        visual: <TilingGrid rows={rows} cols={cols} mode="full" dimLabels />,
-        difficulty,
-        step: {
-          kind: "number",
-          prompt: "How many unit squares does it take to cover this shape?",
-          hint: "Count every square — a row at a time is faster than one by one.",
-          explain: `${rows} rows × ${cols} columns = ${area} unit squares.`,
-          answer: area,
-        },
-      },
-    ];
-  };
-}
+/** Area of a bigger covered rectangle (4–6 rows, 6–10 in a row). */
+export const bigAreaQuestion = (): TestQuestion[] => {
+  const R = randInt(4, 6);
+  const Cn = randInt(6, R >= 5 ? 8 : 10);
+  const g = gridFrames(R, Cn);
+  return [{ visual: still(g.frames, g.at.ask, `A rectangle covered by ${R} rows of squares`), difficulty: "hard", step: { kind: "number", prompt: "What is the area?", hint: "", explain: `${plus(Cn, R)} = ${R * Cn} square units. Every square inside counts.`, answer: R * Cn, suffix: "square units" } }];
+};
 
-// Q3, Q4 — partial-grid counting (mental extension)
-function partialGridQuestion(): TestQuestion[] {
-  const rows = randInt(3, 7);
-  const cols = randInt(3, 8);
-  const area = rows * cols;
-  return [
-    {
-      visual: <TilingGrid rows={rows} cols={cols} mode="edges-only" dimLabels />,
-      difficulty: "medium",
-      step: {
-        kind: "number",
-        prompt: "Only some grid lines are drawn. How many unit squares would cover this whole shape?",
-        hint: `Extend the ${rows}-row, ${cols}-column grid mentally, then count.`,
-        explain: `${rows} × ${cols} = ${area} unit squares.`,
-        answer: area,
-      },
-    },
-  ];
-}
+/** Squares in one row. */
+export const oneRowQuestion = (): TestQuestion[] => {
+  const R = randInt(2, 5);
+  let Cn = randInt(3, 8);
+  if (Cn === R) Cn += 1;
+  const g = gridFrames(R, Cn);
+  return [{ visual: still(g.frames, g.at.ask, "A rectangle covered by squares"), difficulty: "easy", step: { kind: "number", prompt: "How many squares are in one row?", hint: "", explain: `${Cn} in each row. A row goes across.`, answer: Cn } }];
+};
 
-// Q5 — choice, area vs. perimeter conflation on one fixed-shape fully tiled
-// rectangle: the misconception-targeted distractor is the PERIMETER count,
-// not the area.
-function areaNotPerimeterQuestion(): TestQuestion[] {
-  // 4 × 4 and 3 × 6 have area === perimeter (16, 18) — the perimeter
-  // distractor would collide with the correct answer, so reroll those
-  // (caught by the brute-force verification script).
-  let rows = randInt(3, 6);
-  let cols = randInt(3, 7);
-  while (rows * cols === 2 * rows + 2 * cols) {
-    rows = randInt(3, 6);
-    cols = randInt(3, 7);
-  }
-  const area = rows * cols;
-  const perimeter = 2 * rows + 2 * cols;
-  return [
-    {
-      visual: <TilingGrid rows={rows} cols={cols} mode="full" dimLabels />,
-      difficulty: "medium",
-      step: choice(
-        {
-          prompt: "What is the AREA of this shape — the number of unit squares that cover it?",
-          hint: "Area counts the squares INSIDE the shape, not the edges around its border.",
-          explain: `The area is ${area} unit squares (${rows} × ${cols}). ${perimeter} would be the PERIMETER — the distance around the border — not the area.`,
-        },
-        String(area),
-        [String(perimeter)]
-      ),
-    },
-  ];
-}
-
-// Q6, Q7 — rectilinear (non-rectangular) counting
-function rectilinearQuestion(difficulty: "medium" | "hard"): () => TestQuestion[] {
-  return () => {
-    const rows = randInt(4, difficulty === "medium" ? 6 : 7);
-    const cols = randInt(4, difficulty === "medium" ? 6 : 7);
-    const notch = randomNotch(rows, cols);
-    const cells = cellsWithNotch(rows, cols, notch);
-    const area = countArea(cells);
-    return [
-      {
-        visual: <TilingGrid rows={rows} cols={cols} cells={cells} mode="full" />,
-        difficulty,
-        step: {
-          kind: "number",
-          prompt: "This shape isn't a plain rectangle. How many unit squares actually cover it?",
-          hint: "Count only the shaded squares — skip the missing corner.",
-          explain: `${area} unit squares cover this shape (the full rectangle would have been ${rows * cols}).`,
-          answer: area,
-        },
-      },
-    ];
-  };
-}
-
-// Q8 — choice: two different-shaped rectangles, same area. Misconception-
-// targeted distractors: assuming whichever shape LOOKS bigger has more area.
-function sameAreaChoiceQuestion(): TestQuestion[] {
-  let areaChoice = pick(COMPARE_AREAS);
-  let factorPairs = twoFactorPairs(areaChoice);
-  while (!factorPairs) {
-    areaChoice = pick(COMPARE_AREAS);
-    factorPairs = twoFactorPairs(areaChoice);
-  }
-  const [[r1, c1], [r2, c2]] = factorPairs;
-  return [
-    {
-      visual: (
-        <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
-          <TilingGrid rows={r1} cols={c1} mode="full" caption={`Shape A: ${r1} × ${c1}`} />
-          <TilingGrid rows={r2} cols={c2} mode="full" caption={`Shape B: ${r2} × ${c2}`} />
-        </div>
-      ),
-      difficulty: "hard",
-      step: choice(
-        {
-          prompt: "Do Shape A and Shape B have the same area?",
-          hint: "Multiply each shape's rows by its columns and compare.",
-          explain: `Shape A: ${r1} × ${c1} = ${r1 * c1}. Shape B: ${r2} × ${c2} = ${r2 * c2}. They're equal, even though the shapes look different.`,
-        },
-        "Yes — they have the same area",
-        [`No — Shape A has more area`, `No — Shape B has more area`]
-      ),
-    },
-  ];
-}
-
-// Q9 — ratio-style: compute both shapes' areas directly (reinforces the
-// skill the choice question above only tests indirectly).
-function compareAreasNumberQuestion(): TestQuestion[] {
-  let areaChoice = pick(COMPARE_AREAS);
-  let factorPairs = twoFactorPairs(areaChoice);
-  while (!factorPairs) {
-    areaChoice = pick(COMPARE_AREAS);
-    factorPairs = twoFactorPairs(areaChoice);
-  }
-  const [[r1, c1], [r2, c2]] = factorPairs;
-  return [
-    {
-      visual: (
-        <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
-          <TilingGrid rows={r1} cols={c1} mode="full" caption={`Shape A: ${r1} × ${c1}`} />
-          <TilingGrid rows={r2} cols={c2} mode="full" caption={`Shape B: ${r2} × ${c2}`} />
-        </div>
-      ),
-      difficulty: "hard",
-      step: {
-        kind: "ratio",
-        tones: "none",
-        labels: ["Shape A's area", "Shape B's area"],
-        prompt: "What is the area of Shape A, and what is the area of Shape B?",
-        hint: "Count or multiply each shape's rows by its columns separately.",
-        explain: `Shape A: ${r1} × ${c1} = ${r1 * c1}. Shape B: ${r2} × ${c2} = ${r2 * c2}.`,
-        answer: [r1 * c1, r2 * c2],
-      },
-    },
-  ];
-}
-
-// Q10 — true/false generalization trap: a square and a non-square rectangle
-// built from the SAME number of unit squares don't have to look the same —
-// extends the plan's "shapes can look different but have equal area" idea
-// to its converse (equal area doesn't force the same shape).
-function sameShapeTrapQuestion(): TestQuestion[] {
+/** No picture: rows of squares, the area. */
+export const wordsAreaQuestion = (): TestQuestion[] => {
+  const R = randInt(2, 6);
+  const Cn = randInt(3, R >= 5 ? 6 : 9);
   return [
     {
       visual: null,
-      difficulty: "hard",
-      step: choice(
-        {
-          prompt: "True or False: if two rectangles are built from the same number of unit squares, they must look exactly the same (same number of rows and columns).",
-          hint: "Think about Shape A and Shape B from practice — same area, 3 × 8 versus 4 × 6.",
-          explain: "False — the same area (like 24 square units) can come from more than one rectangle shape: 3 × 8, 4 × 6, 2 × 12, and more all equal 24.",
-        },
-        "False — the same area can come from more than one rectangle shape",
-        ["True — equal area always means the exact same rows and columns"]
-      ),
+      difficulty: "medium",
+      step: { kind: "number", prompt: `Squares cover a rectangle. It has ${R} rows. Each row has ${Cn} squares. What is the area?`, hint: "", explain: `${plus(Cn, R)} = ${R * Cn} square units.`, answer: R * Cn, suffix: "square units" },
     },
   ];
-}
+};
+
+/** Only marks drawn: the area. */
+export const partialQuestion = (): TestQuestion[] => {
+  const R = randInt(2, 5);
+  let Cn = randInt(3, 8);
+  if (Cn === R) Cn += 1;
+  const p = partialFrames(R, Cn);
+  return [{ visual: still(p.frames, p.at.ask, "A rectangle with marks on the top and the side"), difficulty: "medium", step: { kind: "number", prompt: "This rectangle has only a few marks. How many unit squares cover it?", hint: "", explain: `${Cn} in each row, ${R} rows. ${plus(Cn, R)} = ${R * Cn}.`, answer: R * Cn } }];
+};
+
+/** Laid right (Yes) or a gap / an overlap (No). `right` decides the answer. */
+export const gapsQuestion = (right: boolean): TestQuestion[] => {
+  const kind: GapKind = right ? "right" : pick(["gap", "overlap"] as GapKind[]);
+  const g = gapsFrames(randInt(2, 4), randInt(3, 6), kind, "");
+  return [
+    {
+      visual: still(g.frames, g.at.ask, "Squares on a rectangle"),
+      difficulty: "medium",
+      step: choice({ prompt: "Do the squares cover it with no gaps and no overlaps?", hint: "", explain: right ? "Yes. No gaps and no overlaps." : kind === "gap" ? "No. There is a gap." : "No. Two squares overlap." }, right ? "Yes" : "No", [right ? "No" : "Yes"]),
+    },
+  ];
+};
+
+/** Pick the area: only the edge and "add the two sides" are the traps. */
+export const edgeTrapQuestion = (): TestQuestion[] => {
+  const R = randInt(3, 5);
+  const Cn = randInt(4, 7);
+  const g = gridFrames(R, Cn);
+  const edge = 2 * Cn + 2 * (R - 2);
+  return [
+    {
+      visual: still(g.frames, g.at.ask, `A rectangle covered by ${R} rows of squares`),
+      difficulty: "hard",
+      // Distractors: only the edge squares (the middle forgotten); the two sides added.
+      step: choice({ prompt: "What is the area?", hint: "", explain: `${plus(Cn, R)} = ${R * Cn}. The middle squares count too.` }, `${R * Cn} square units`, [`${edge} square units`, `${R + Cn} square units`]),
+    },
+  ];
+};
+
+/** Which shape has more area: A, B or the same (a third each). */
+export const compareQuestion = (): TestQuestion[] => {
+  const want = pick(["A", "B", "Same"] as const);
+  const R = randInt(2, 4);
+  const Cn = randInt(3, 6);
+  const tA = R * Cn;
+  const diff = Math.min(randInt(1, 3), tA - 5);
+  const tB = want === "Same" ? tA : want === "A" ? tA - diff : tA + diff;
+  const rect: RowSpec[] = Array.from({ length: R }, () => ({ c0: 0, n: Cn }));
+  const other = unevenRows(tB, Math.min(5, Math.max(R + 1, Math.ceil(tB / 6)), tB - 1));
+  const swap = Math.random() < 0.5;
+  const tL = swap ? tB : tA;
+  const tR = swap ? tA : tB;
+  const f = compareFrames(swap ? other : rect, swap ? rect : other);
+  const ans = tL === tR ? "The same" : tL > tR ? "A" : "B";
+  const opts = ["A", "B", "The same"];
+  return [
+    {
+      visual: still(f.frames, f.at.ask, "Shape A and shape B"),
+      difficulty: "hard",
+      // The trap: picking the shape that LOOKS bigger (longer or taller).
+      step: { kind: "choice", prompt: "Which has more area, or are they the same?", hint: "", explain: `A is ${tL} square units. B is ${tR} square units.`, choices: opts, correct: opts.indexOf(ans) },
+    },
+  ];
+};
+
+/** Rows of different sizes: the area. */
+export const shapeQuestion = (): TestQuestion[] => {
+  const nRows = randInt(3, 5);
+  const total = randInt(nRows * 2 + 1, Math.min(nRows * 7, 30));
+  const rows = shuffle(unevenRows(total, nRows));
+  const f = shapeFrames(rows, { ask: "" });
+  return [{ visual: still(f.frames, f.at.ask, "A shape covered by squares"), difficulty: "hard", step: { kind: "number", prompt: "What is the area of this shape?", hint: "", explain: `${rows.map((r) => r.n).join(" + ")} = ${total} square units.`, answer: total, suffix: "square units" } }];
+};
+
+// Which of the two Yes / No slots is Yes is drawn again each sitting.
+const yn = yesNoSlots(2);
 
 export const understandingAreaAsTilingTest: Unit["test"] = {
   questions: [
-    fullGridQuestion("easy"),
-    fullGridQuestion("easy"),
-    partialGridQuestion,
-    partialGridQuestion,
-    areaNotPerimeterQuestion,
-    rectilinearQuestion("medium"),
-    rectilinearQuestion("hard"),
-    sameAreaChoiceQuestion,
-    compareAreasNumberQuestion,
-    sameShapeTrapQuestion,
+    () => smallAreaQuestion(),
+    () => oneRowQuestion(),
+    () => gapsQuestion(yn(0)),
+    () => wordsAreaQuestion(),
+    () => partialQuestion(),
+    () => edgeTrapQuestion(),
+    () => compareQuestion(),
+    () => gapsQuestion(yn(1)),
+    () => shapeQuestion(),
+    () => bigAreaQuestion(),
   ],
   passScore: 9,
 };
-
-// Generators re-exported for the cumulative Module Test.
-export { fullGridQuestion, partialGridQuestion, areaNotPerimeterQuestion, rectilinearQuestion, sameAreaChoiceQuestion, compareAreasNumberQuestion, sameShapeTrapQuestion };

@@ -135,7 +135,10 @@ const TOKEN_RE = new RegExp(
     // as the sentence's period, so "Before noon is a.m. After noon is p.m." keeps its pause
     // (MG5 Measurement round 2, MME2-01, shared 2026-12-04).
     String.raw`(?<ampm>[apAP]\.[mM](?:\.(?=\s*[a-z?,!;:)]))?)`,
-    String.raw`(?<word>[A-Za-zÀ-ɏ]+(?:['’\-][A-Za-zÀ-ɏ]+)*)`,
+    // × (U+00D7) and ÷ (U+00F7) sit inside À-ɏ, so they are cut out of the letter range; otherwise
+    // they are read as part of a word and never become "times" / "divided by" (MG6 Place Value &
+    // Fluency round 1, E1-01, shared 2026-12-05).
+    String.raw`(?<word>[A-Za-zÀ-ÖØ-öø-ɏ]+(?:['’\-][A-Za-zÀ-ÖØ-öø-ɏ]+)*)`,
     String.raw`(?<blank>_+)`,
     String.raw`(?<space>\s+)`,
     String.raw`(?<other>.)`,
@@ -168,8 +171,8 @@ const SLASH_UNITS = new Set([
  * Number slashes (3/4) are fractions and never reach here.
  */
 function isWordSlash(text: string, at: number): boolean {
-  const before = /[A-Za-zÀ-ɏ]+$/u.exec(text.slice(0, at))?.[0];
-  const after = /^[A-Za-zÀ-ɏ]+/u.exec(text.slice(at + 1))?.[0];
+  const before = /[A-Za-zÀ-ÖØ-öø-ɏ]+$/u.exec(text.slice(0, at))?.[0];
+  const after = /^[A-Za-zÀ-ÖØ-öø-ɏ]+/u.exec(text.slice(at + 1))?.[0];
   if (!before || !after) return false;
   return !SLASH_UNITS.has(after.toLowerCase());
 }
@@ -211,7 +214,13 @@ function isLetterA(text: string, end: number): boolean {
   return false;
 }
 
-export function tokenizeForSpeech(text: string): SpeechToken[] {
+/**
+ * `glued`: the text just before this one (an earlier text node, e.g. a colored word in its own
+ * span) ended without a space, so a "?" at the very start belongs to that word as punctuation
+ * ("How many parts are <b>blue</b>?"), not "what number" (MG6 Fractions round 2, 2026-12-05;
+ * all labs). Leaving it out keeps the old reading.
+ */
+export function tokenizeForSpeech(text: string, opts?: { glued?: boolean }): SpeechToken[] {
   const out: SpeechToken[] = [];
   let lastNonSpace: SpeechToken | undefined;
   for (const m of text.matchAll(TOKEN_RE)) {
@@ -237,7 +246,7 @@ export function tokenizeForSpeech(text: string): SpeechToken[] {
     else {
       const ch = raw;
       const next = text.slice(end).trimStart()[0] ?? "";
-      const prevIsSpace = start === 0 || /\s/.test(text[start - 1]);
+      const prevIsSpace = start === 0 ? !opts?.glued : /\s/.test(text[start - 1]);
       if (VULGAR[ch]) tok = { start, end, spoken: VULGAR[ch] };
       // "1¢" is "1 cent", not "1 cents" (moneyWords does the same for "$0.01").
       else if (ch === "¢" && lastNonSpace && text.slice(lastNonSpace.start, lastNonSpace.end) === "1") tok = { start, end, spoken: "cent" };

@@ -47,7 +47,7 @@ function randomTemplate(skewed: boolean) {
 /** Q1 — vocabulary: one of b equal parts is 1/b. */
 function VocabQuestion({ onComplete }: { onComplete?: () => void }) {
   const [picked, setPicked] = useState<number | null>(null);
-  const options = ["1/4 (one fourth)", "1/2 (one half)", "4"];
+  const options = ["1/4", "1/2", "4"];
   const ok = picked === 0;
   useEffect(() => {
     if (ok) onComplete?.();

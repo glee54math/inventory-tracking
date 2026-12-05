@@ -1,513 +1,648 @@
-import { useEffect, useState } from "react";
-import { FractionBar } from "../diagrams";
-import { pick, randInt } from "../../../shared/lib/math";
-import { allFilled, answerBorder } from "../../../shared/lib/answerChecks";
-import { choice, type Problem } from "../../../shared/engine/types";
-import { Segmented, Stepper } from "../../../shared/engine/controls";
+import { useMemo, useState, type ReactNode } from "react";
+import { StepCarousel } from "../../../shared/anim/StepFramePlayer";
+import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
+import { GeoPlay, GeoShow, geoPic, playMs, still } from "../../../shared/anim/GeoCheck";
+import { pick, shuffle } from "../../../shared/lib/math";
+import { pictureChoice, type ChoiceStep, type Problem } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
+import { ReadAloud } from "../../../shared/tts/ReadAloud";
+import { lookHereSpot } from "../../../shared/lib/lookHere";
+import { A, B, C, cap, Fr, fw, many, nums, one, QM } from "../diagrams/ff";
+import { moreThanFrames, samDraw, sameBottomFrames, sameTopFrames, sameWholeFrames, signOf, signWord, type Sign } from "../diagrams/scenes5";
+import { ffSteps } from "../diagrams/practice";
 import { comparingFractionsTest } from "./ComparingFractionsTest";
-import { MathText } from "../../../shared/components/MathText";
-
-// Own local copy of the lab-wide denominator set — see
-// FractionsOnANumberLine.tsx's comment on why every unit file keeps its own.
-const DENOMS = [2, 3, 4, 6, 8] as const;
-const SYMBOLS = ["<", ">", "="];
-
-/** The one symbol-picking function shared by Explore's live readout and
- *  every Practice step's correct answer, so they can never disagree. */
-export function compareSymbol(n1: number, d1: number, n2: number, d2: number): "<" | ">" | "=" {
-  const a = n1 * d2;
-  const b = n2 * d1;
-  return a < b ? "<" : a > b ? ">" : "=";
-}
-
-/** Two distinct proper fractions with one shared denominator (d ≥ 3, so two
- *  different proper numerators exist). */
-function sameDenomPair(): { n1: number; n2: number; d: number } {
-  const d = pick(DENOMS.filter((x) => x >= 3));
-  const n1 = randInt(1, d - 1);
-  let n2 = randInt(1, d - 1);
-  while (n2 === n1) n2 = randInt(1, d - 1);
-  return { n1, n2, d };
-}
-
-/** Two proper fractions with one shared numerator and two different
- *  denominators from the set — the numerator must be < BOTH denominators. */
-function sameNumPair(): { n: number; d1: number; d2: number } {
-  const d1 = pick(DENOMS);
-  let d2 = pick(DENOMS);
-  while (d2 === d1) d2 = pick(DENOMS);
-  const n = randInt(1, Math.min(d1, d2) - 1);
-  return { n, d1, d2 };
-}
-
-const BIG_W = 320;
-
-/** Width for the SMALL whole in the different-wholes trap, chosen so the
- *  smaller fraction (drawn on the big whole) shows MORE shaded area than the
- *  larger fraction (drawn on the small whole) — the picture actively
- *  misleads, which is the point of the trap. */
-function smallWholeWidth(smallFrac: number, bigFrac: number): number {
-  return Math.max(70, Math.round((BIG_W * smallFrac * 0.7) / bigFrac));
-}
 
 // ============================================================================
-// CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
+// Unit 5 · Comparing Fractions (3.NF.3d), built 2026-12-05 from the approved
+// mockup. Watch pair: "Same bottom number" and "Same top number"; tab "Same
+// whole?" (decision 11: its own tab and its own Practice kind, "Sam says…",
+// Sam right about half the time). "Equal" folds into the sign pick (= right
+// about 1 time in 3). The Key Idea states the method only.
 // ============================================================================
 
-/**
- * Four fixed questions. Q1 (two dropdowns, one sentence) is the named
- * misconception from the standard itself: more pieces means SMALLER pieces,
- * so 1/6 < 1/3. Q2 is the same-whole requirement, using a big-whole/small-
- * whole picture where the shaded areas mislead. Q3 is the true/false
- * generalization trap ("bigger denominator = bigger fraction"). Q4 forces
- * the "=" symbol instead of defaulting to < or >.
- */
-function ComparingCheck({ onComplete }: { onComplete?: () => void }) {
-  const [pieces, setPieces] = useState("");
-  const [which, setWhich] = useState("");
-  const [q1Checked, setQ1Checked] = useState(false);
-  const q1Filled = allFilled(pieces, which);
-  const q1Done = q1Checked && pieces === "smaller" && which === "less";
+const LOOK = {
+  bottom: { target: "u5-bottom", label: "Watch: Same bottom number", say: "Look here. Same bottom number: count the parts." },
+  top: { target: "u5-top", label: "Watch: Same top number", say: "Look here. Lay one part on the other." },
+  whole: { target: "u5-whole", label: "Watch: Same whole?", say: "Look here. Make the wholes the same size first." },
+};
 
-  const [q2, setQ2] = useState<string | null>(null);
-  const q2Done = q2 === "no";
-
-  const [q3, setQ3] = useState<string | null>(null);
-  const q3Done = q3 === "false";
-
-  const [q4, setQ4] = useState<string | null>(null);
-  const q4Done = q4 === "=";
-
-  const allDone = q1Done && q2Done && q3Done && q4Done;
-  useEffect(() => {
-    if (allDone) onComplete?.();
-  }, [allDone, onComplete]);
-
+function Watch() {
+  const ex = useMemo(() => ({ bottom: sameBottomFrames(3, 5, 8), top: sameTopFrames(1, 3, 6), whole: sameWholeFrames(4, 2, 100) }), []);
   return (
-    <MathText>
-      <div className="align-drill">
-        <p className="intro-gate-title">Quick check: let's make sure comparing fractions makes sense before you try practice problems.</p>
-
-        <div className="align-stack-wrap">
-          <p>
-            <b>1.</b> Compare 1/3 and 1/6, each on the same-size whole:
-          </p>
-          <div className="control-row">
-            <FractionBar numerator={1} denominator={3} width={200} label="1/3" />
-            <FractionBar numerator={1} denominator={6} width={200} label="1/6" />
-          </div>
-          <p>
-            A whole cut into 6 parts has{" "}
-            <select className="answer" value={pieces} onChange={(e) => setPieces(e.target.value)} aria-label="Bigger or smaller pieces" disabled={q1Done} style={answerBorder(pieces === "smaller", q1Checked)}>
-              <option value="" disabled>
-                choose
-              </option>
-              <option value="bigger">bigger</option>
-              <option value="smaller">smaller</option>
-            </select>{" "}
-            pieces than a whole cut into 3 parts, so 1/6 is{" "}
-            <select className="answer" value={which} onChange={(e) => setWhich(e.target.value)} aria-label="Greater or less" disabled={q1Done} style={answerBorder(which === "less", q1Checked)}>
-              <option value="" disabled>
-                choose
-              </option>
-              <option value="greater">greater than</option>
-              <option value="less">less than</option>
-            </select>{" "}
-            1/3.
-            <button className="btn primary" type="button" style={{ marginLeft: 10 }} disabled={q1Done || !q1Filled} onClick={() => setQ1Checked(true)}>
-              Check Answer
-            </button>
-          </p>
-          {q1Checked && q1Filled && (
-            <p className={`feedback ${q1Done ? "good" : "bad"}`} role="alert">
-              {q1Done
-                ? "Correct — more pieces means each piece is smaller, so 1/6 < 1/3, even though 6 is bigger than 3."
-                : "Not quite — look at the bars. Which single shaded piece is bigger? Try again."}
-            </p>
-          )}
-        </div>
-
-        <div className="align-stack-wrap">
-          <p>
-            <b>2.</b> Maya says 1/4 of the big bar is more than 1/2 of the small bar, so 1/4 &gt; 1/2.
-          </p>
-          <div className="control-row">
-            <FractionBar numerator={1} denominator={4} width={BIG_W} label="1/4 of a BIG whole" />
-            <FractionBar numerator={1} denominator={2} width={110} label="1/2 of a small whole" />
-          </div>
-          <p>Is it fair to compare these two pictures to decide which fraction is bigger?</p>
-          <div className="control-row">
-            {[
-              { id: "no", label: "No — the two wholes aren't the same size" },
-              { id: "yes", label: "Yes — the bigger shaded part is the bigger fraction" },
-            ].map((opt) => (
-              <button key={opt.id} type="button" className={`btn ghost ${q2 === opt.id ? "pressed" : ""}`} disabled={q2Done} onClick={() => setQ2(opt.id)}>
-                {opt.label}
-              </button>
-            ))}
-          </div>
-          {q2 && (
-            <p className={`feedback ${q2Done ? "good" : "bad"}`} role="alert">
-              {q2Done
-                ? "Correct — fractions can only be compared this way when they're parts of the SAME-size whole. On the same whole, 1/4 < 1/2."
-                : "Not quite — look at the two wholes themselves. Are they the same size?"}
-            </p>
-          )}
-        </div>
-
-        <div className="align-stack-wrap">
-          <p>
-            <b>3.</b> True or False: A fraction with a bigger denominator is always the bigger fraction.
-          </p>
-          <div className="control-row">
-            {[
-              { id: "false", label: "False" },
-              { id: "true", label: "True" },
-            ].map((opt) => (
-              <button key={opt.id} type="button" className={`btn ghost ${q3 === opt.id ? "pressed" : ""}`} disabled={q3Done} onClick={() => setQ3(opt.id)}>
-                {opt.label}
-              </button>
-            ))}
-          </div>
-          {q3 && (
-            <p className={`feedback ${q3Done ? "good" : "bad"}`} role="alert">
-              {q3Done ? "Correct — think of 1/3 and 1/6 from question 1: the bigger denominator made the SMALLER fraction." : "Not quite — remember question 1. Is it always true?"}
-            </p>
-          )}
-        </div>
-
-        <div className="align-stack-wrap">
-          <p>
-            <b>4.</b> Which symbol goes in the blank? 4/8 ___ 4/8
-          </p>
-          <div className="control-row">
-            {SYMBOLS.map((s) => (
-              <button key={s} type="button" className={`btn ghost ${q4 === s ? "pressed" : ""}`} disabled={q4Done} onClick={() => setQ4(s)}>
-                {s}
-              </button>
-            ))}
-          </div>
-          {q4 && (
-            <p className={`feedback ${q4Done ? "good" : "bad"}`} role="alert">
-              {q4Done ? "Correct — same numerator and same denominator means the same amount, so they're equal." : "Not quite — is either one actually bigger?"}
-            </p>
-          )}
-        </div>
-      </div>
-    </MathText>
+    <StepCarousel
+      label="Watch"
+      layout="pair"
+      pairLabel="Same bottom number and Same top number"
+      examples={[
+        { id: "bottom", label: "Same bottom number", frames: ex.bottom.frames, spot: LOOK.bottom.target, lookFrom: ex.bottom.at.countA },
+        { id: "top", label: "Same top number", frames: ex.top.frames, spot: LOOK.top.target, lookFrom: ex.top.at.lay },
+        { id: "whole", label: "Same whole?", frames: ex.whole.frames, spot: LOOK.whole.target, lookFrom: ex.whole.at.stretch },
+      ]}
+    />
   );
 }
 
 // ============================================================================
-// EXPLORE
+// CHECK (approved list): 4 questions, 4 of 9 answers typed (no dropdowns).
 // ============================================================================
 
-type Mode = "same-denom" | "same-num";
+const SIGN_OPTS = [
+  { id: ">", label: <span className="ff-sign">&gt;</span> },
+  { id: "=", label: <span className="ff-sign">=</span> },
+  { id: "<", label: <span className="ff-sign">&lt;</span> },
+];
+const yesNo = [
+  { id: "yes", label: "Yes" },
+  { id: "no", label: "No" },
+];
+
+/** Check Q4's reasons (round 2 C2-14: every number past 6 gets "only 6 sixths"). */
+const Q4_WHY: Record<number, string> = {
+  0: "That is less. You need more than 2.",
+  1: "That is less. You need more than 2.",
+  2: "2 sixths = 2 sixths. Type a bigger top number.",
+  ...Object.fromEntries(Array.from({ length: 93 }, (_, i) => [i + 7, "The bar has only 6 sixths. Type 6 or less."])),
+};
+
+function CompareCheck({ onComplete }: { onComplete?: () => void }) {
+  // Round 1 C1-06: Q1's labels stay hidden until the sign step, so the counts are real.
+  const q1 = useMemo(() => sameBottomFrames(4, 2, 6, { hideFr: true }), []);
+  const q2 = useMemo(() => sameTopFrames(1, 4, 8), []);
+  const q3 = useMemo(() => sameWholeFrames(3, 2, 120, { sam: "Sam says 1 third is bigger than 1 half." }), []);
+  // Round 2 C2-08: Q4 is 2 sixths (off the Watch's 3 eighths and 5 eighths); its show-it shades more parts.
+  const q4 = useMemo(() => moreThanFrames(2, 6), []);
+  return (
+    <CheckSequence
+      onComplete={onComplete}
+      items={[
+        (done) => (
+          <TypeCheck
+            n={1}
+            prompt={
+              <>
+                How many <A>sixths</A> are blue in the first bar?
+              </>
+            }
+            answer={4}
+            tone="a"
+            picture={geoPic(q1.frames, { ask: q1.at.ask, from: q1.at.ask, to: q1.at.countA }, "Two bars in sixths")}
+            nudge="Count the blue parts in the first bar."
+            showText="Count: 1, 2, 3, 4. 4 sixths."
+            praise="Yes! 4 sixths."
+            look={LOOK.bottom}
+            then={[
+              {
+                prompt: (
+                  <>
+                    How many <A>sixths</A> are blue in the second bar?
+                  </>
+                ),
+                answer: 2,
+                tone: "a",
+                picture: geoPic(q1.frames, { ask: q1.at.countA, from: q1.at.countA, to: q1.at.countB }, "Two bars in sixths"),
+                nudge: "Count the blue parts in the second bar.",
+                showText: "Count: 1, 2. 2 sixths.",
+                praise: "Yes! 2 sixths.",
+                look: LOOK.bottom,
+              },
+              {
+                prompt: (
+                  <>
+                    <Fr n={4} d={6} /> ☐ <Fr n={2} d={6} />. Which sign goes in the blank?
+                  </>
+                ),
+                answer: ">",
+                options: SIGN_OPTS,
+                picture: geoPic(q1.frames, { ask: q1.at.countB, from: q1.at.countB, to: q1.at.sign }, "Two bars in sixths"),
+                nudge: "The parts are the same size. More blue parts make a greater fraction.",
+                why: { "<": "4 sixths is more than 2 sixths. The open side faces the greater fraction.", "=": "4 and 2 are not the same." },
+                showText: "4 sixths is greater than 2 sixths.",
+                praise: (
+                  <>
+                    Yes! <Fr n={4} d={6} /> &gt; <Fr n={2} d={6} />.
+                  </>
+                ),
+                look: LOOK.bottom,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={2}
+            prompt={
+              <>
+                How many <A>eighths</A> cover 1 fourth?
+              </>
+            }
+            answer={2}
+            tone="a"
+            picture={geoPic(q2.frames, { ask: q2.at.ask, from: q2.at.ask, to: q2.at.cover }, "A bar in fourths and a bar in eighths")}
+            nudge="Look under 1 fourth. Count the eighths there."
+            why={{ 1: "Look at the bar in eighths under 1 fourth. Count all the eighths there.", 4: "Count only the eighths under 1 fourth." }}
+            showText="Draw a line down from the end of 1 fourth. 2 eighths cover it."
+            praise="Yes! 2 eighths cover 1 fourth."
+            look={LOOK.top}
+            then={[
+              {
+                prompt: "Which is bigger?",
+                answer: "fourth",
+                options: [
+                  { id: "fourth", label: <Fr n={1} d={4} /> },
+                  { id: "eighth", label: <Fr n={1} d={8} /> },
+                ],
+                picture: geoPic(q2.frames, { ask: q2.at.cover, from: q2.at.cover, to: q2.at.lay }, "A bar in fourths and a bar in eighths"),
+                nudge: "Lay 1 eighth on 1 fourth.",
+                why: { eighth: "Lay 1 eighth on 1 fourth. It covers only part." },
+                showText: "1 eighth covers only part of 1 fourth. More equal parts make smaller parts.",
+                praise: "Yes! 1 fourth is bigger.",
+                look: LOOK.top,
+              },
+              {
+                prompt: (
+                  <>
+                    <Fr n={1} d={4} /> ☐ <Fr n={1} d={8} />. Which sign goes in the blank?
+                  </>
+                ),
+                answer: ">",
+                options: SIGN_OPTS,
+                picture: geoPic(q2.frames, { ask: q2.at.lay, from: q2.at.lay, to: q2.at.sign }, "A bar in fourths and a bar in eighths"),
+                nudge: "1 fourth is bigger. The open side faces the greater fraction.",
+                why: { "<": "1 fourth is bigger. The open side faces the greater fraction.", "=": "They are not the same size." },
+                showText: "1 fourth is greater than 1 eighth.",
+                look: LOOK.top,
+                praise: (
+                  <>
+                    Yes! <Fr n={1} d={4} /> &gt; <Fr n={1} d={8} />.
+                  </>
+                ),
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <PickCheck
+            n={3}
+            prompt={
+              <>
+                Sam says <Fr n={1} d={3} /> is bigger than <Fr n={1} d={2} />. Is he right?
+              </>
+            }
+            options={yesNo}
+            answer="no"
+            picture={() => still(q3.frames, q3.at.ask, "A big bar in thirds and a small bar in halves")}
+            showPicture={<GeoShow frames={q3.frames} from={q3.at.ask} to={q3.at.stretch} />}
+            why={{ yes: "The wholes are not the same size. Make them the same first." }}
+            showText="Stretch the small bar to the same size. The blue half is bigger."
+            praise="Yes! Sam is not right. Compare on the same whole."
+            look={LOOK.whole}
+            then={[
+              {
+                prompt: (
+                  <>
+                    On the same whole: <Fr n={1} d={3} /> ☐ <Fr n={1} d={2} />. Which sign goes in the blank?
+                  </>
+                ),
+                answer: "<",
+                options: SIGN_OPTS,
+                picture: geoPic(q3.frames, { ask: q3.at.stretch, from: q3.at.stretch, to: q3.at.sign }, "The two bars, the same whole"),
+                nudge: "On the same whole, which part is bigger?",
+                why: { ">": "On the same whole, 1 half is bigger. The open side faces it.", "=": "They are not the same size." },
+                showText: "On the same whole, 1 third is less than 1 half.",
+                look: LOOK.whole,
+                praise: (
+                  <>
+                    Yes! <Fr n={1} d={3} /> &lt; <Fr n={1} d={2} />.
+                  </>
+                ),
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={4}
+            prompt={
+              <>
+                <Fr n={2} d={6} /> &lt; <Fr n="?" d={6} />. Type a top number to make it true.
+              </>
+            }
+            answer={3}
+            accept={(v) => typeof v === "number" && v > 2 && v <= 6}
+            tone="a"
+            picture={geoPic(q4.frames, { ask: q4.at.ask, from: q4.at.ask, to: q4.at.more2 }, "A bar in sixths, 2 blue")}
+            nudge="Same bottom number. You need more than 2 sixths."
+            why={Q4_WHY}
+            showText="Any top number more than 2 works: 3, 4, 5 or 6."
+            praise="Yes! More blue sixths make a greater fraction."
+            look={LOOK.bottom}
+            onComplete={done}
+          />
+        ),
+      ]}
+    />
+  );
+}
+
+// ============================================================================
+// EXPLORE: Watch, then "Now you try": lay one part on the other, then pick the sign.
+// ============================================================================
+
+// Round 1: starts off the Watch pair (C1-16); the 4th pair has a top number of 2 (C1-14).
+const TRY_PAIRS: [number, number, number][] = [
+  [1, 2, 8],
+  [1, 4, 8],
+  [1, 2, 6],
+  [2, 3, 6],
+];
+
+function NowTry() {
+  const [i, setI] = useState(0);
+  const [laid, setLaid] = useState(false);
+  const [picked, setPicked] = useState<Sign | null>(null);
+  const [n, d1, d2] = TRY_PAIRS[i % TRY_PAIRS.length];
+  const f = useMemo(() => sameTopFrames(n, d1, d2), [n, d1, d2]);
+  const right = signOf(d2, d1);
+  return (
+    <div {...lookHereSpot("u5-try")} className="ff-try">
+      <ReadAloud as="p" style={{ fontWeight: 800, margin: 0 }}>
+        Now you try. Lay one part on the other. Then pick the sign: <Fr n={n} d={d1} /> ☐ <Fr n={n} d={d2} />.
+      </ReadAloud>
+      <div style={{ maxWidth: 380 }}>{laid ? <GeoPlay key={`${i}`} frames={f.frames} from={f.at.ask} to={f.at.lay} /> : still(f.frames, f.at.ask, "Two bars, the same whole")}</div>
+      <div className="control-row" style={{ gap: 8, flexWrap: "wrap" }}>
+        <button type="button" className="btn ghost" disabled={laid} onClick={() => setLaid(true)}>
+          Lay it on
+        </button>
+        {SIGN_OPTS.map((o) => (
+          <button key={o.id} type="button" className="choice" aria-label={signWord[o.id as Sign]} aria-pressed={picked === o.id} onClick={() => setPicked(o.id as Sign)}>
+            {o.label}
+          </button>
+        ))}
+        <button
+          type="button"
+          className="btn ghost"
+          onClick={() => {
+            setI((k) => k + 1);
+            setLaid(false);
+            setPicked(null);
+          }}
+        >
+          Two new fractions
+        </button>
+      </div>
+      {picked && (
+        <ReadAloud as="p" className={`feedback ${picked === right ? "good" : "bad"}`} role="alert" style={{ margin: 0 }}>
+          {picked === right
+            ? `Yes! ${n === 1 ? "" : `Each ${one(d1)} is bigger. `}${cap(fw(n, d1))} ${signWord[right]} ${fw(n, d2)}. More equal parts make smaller parts.`
+            : `Not yet. Lay 1 ${one(d2)} on 1 ${one(d1)}. Which part is bigger?`}
+        </ReadAloud>
+      )}
+    </div>
+  );
+}
 
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
-  const [mode, setMode] = useState<Mode>("same-denom");
-  // Same-denominator sandbox
-  const [d, setD] = useState(8);
-  const [n1, setN1] = useState(3);
-  const [n2, setN2] = useState(5);
-  // Same-numerator sandbox
-  const [n, setN] = useState(1);
-  const [d1, setD1] = useState(3);
-  const [d2, setD2] = useState(6);
-
-  const [an, ad, bn, bd] = mode === "same-denom" ? [Math.min(n1, d), d, Math.min(n2, d), d] : [Math.min(n, d1), d1, Math.min(n, d2), d2];
-  const sym = compareSymbol(an, ad, bn, bd);
-
   return (
-    <MathText>
-      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-        {!introActive && (
-          <button
-            type="button"
-            className="btn ghost"
-            style={{ width: "fit-content", ...(showCheck ? { background: "var(--good-soft)", borderColor: "var(--good)" } : undefined) }}
-            onClick={() => setShowCheck((v) => !v)}
-          >
-            Quick Check
-          </button>
-        )}
-        <p>Two fractions of the SAME-size whole can be compared by looking at the pieces — as long as they share a top number or a bottom number.</p>
-        <Segmented
-          label="Compare"
-          value={mode}
-          onChange={setMode}
-          options={[
-            { id: "same-denom", label: "Same bottom number" },
-            { id: "same-num", label: "Same top number" },
-          ]}
-        />
-        {mode === "same-denom" ? (
-          <>
-            <Segmented label="Denominator" value={String(d)} onChange={(v) => setD(Number(v))} options={DENOMS.map((x) => ({ id: String(x), label: String(x) }))} />
-            <div className="control-row">
-              <Stepper label="First numerator" value={Math.min(n1, d)} min={0} max={d} onChange={setN1} tone="a" />
-              <Stepper label="Second numerator" value={Math.min(n2, d)} min={0} max={d} onChange={setN2} tone="c" />
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="control-row">
-              <Stepper label="Shared numerator" value={n} min={1} max={2} onChange={setN} tone="b" />
-            </div>
-            <div className="control-row">
-              <Segmented label="First denominator" value={String(d1)} onChange={(v) => setD1(Number(v))} options={DENOMS.map((x) => ({ id: String(x), label: String(x) }))} />
-              <Segmented label="Second denominator" value={String(d2)} onChange={(v) => setD2(Number(v))} options={DENOMS.map((x) => ({ id: String(x), label: String(x) }))} />
-            </div>
-          </>
-        )}
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <Watch />
+      <NowTry />
+      {!introActive && (
         <div className="control-row">
-          <FractionBar numerator={an} denominator={ad} width={240} label={`${an}/${ad}`} />
-          <FractionBar numerator={bn} denominator={bd} width={240} label={`${bn}/${bd}`} />
+          <button type="button" className="btn ghost" style={showCheck ? { background: "var(--good-soft)", borderColor: "var(--good)" } : undefined} onClick={() => setShowCheck((v) => !v)}>
+            Check for Understanding
+          </button>
         </div>
-        <p className="says">
-          {an}/{ad} {sym} {bn}/{bd}
-        </p>
-        <p className="muted small">
-          {mode === "same-denom"
-            ? "Same bottom number means same-size pieces — more pieces shaded is more."
-            : "Same top number means the same COUNT of pieces — but a whole cut into more parts has smaller pieces, so the bigger bottom number makes the smaller fraction."}
-        </p>
-        {/* Below the picture, so students explore first, then check. */}
-        {(introActive || showCheck) && <ComparingCheck onComplete={onIntroDone} />}
-      </div>
-    </MathText>
+      )}
+      {(introActive || showCheck) && <CompareCheck onComplete={onIntroDone} />}
+    </div>
   );
 }
 
 // ============================================================================
-// PROBLEM TYPE 1 — same denominator
+// PRACTICE
 // ============================================================================
 
+export const COMPARE_BUCKETS = ["same-denom", "same-num", "diff-whole"] as const;
+type Bucket = (typeof COMPARE_BUCKETS)[number];
+
+const SIGNS: Sign[] = [">", "=", "<"];
+
+/** The sign pick: always > = < in that order. Asked "Which sign goes in the blank?" (round 1 E1-04: "?" was read "what number"; round 2 E2-40: the voice says "blank", so the words do too). */
+export const signStep = (a: [number, number], b: [number, number], base: { hint: string; showMe: string; showMeHoldMs?: number; explain: string; prefix?: string }): ChoiceStep => {
+  const s = signOf(a[0] * b[1], b[0] * a[1]);
+  return {
+    ...pictureChoice(
+      {
+        prompt: (
+          <>
+            {base.prefix ?? ""}
+            <Fr n={a[0]} d={a[1]} /> ☐ <Fr n={b[0]} d={b[1]} />. Which sign goes in the blank?
+          </>
+        ),
+        hint: base.hint,
+        showMe: base.showMe,
+        showMeHoldMs: base.showMeHoldMs,
+        explain: base.explain,
+      },
+      SIGNS.map((g) => [g, <span key={g} className="ff-sign">{g}</span>] as [string, ReactNode]),
+      SIGNS.indexOf(s)
+    ),
+  };
+};
+
+/**
+ * Same bottom number (= about 1 time in 3).
+ *   - Picture draws: the fractions stay hidden until the sign step (round 1
+ *     C1-06), so the two counts come from the picture.
+ *   - Words draws (about 3 in 10, no picture until help): the sign first, then
+ *     "How many more sixths…?" (round 1 C1-06 / E1-05: no "on top", no "blue").
+ */
 function sameDenomProblem(): Problem {
-  const { n1, n2, d } = sameDenomPair();
-  const sym = compareSymbol(n1, d, n2, d);
-  const more = Math.max(n1, n2);
-  return {
-    title: "Same denominator",
-    bucket: "same-denom",
-    story: `Compare ${n1}/${d} and ${n2}/${d}.`,
-    visual: () => (
-      <div className="control-row">
-        <FractionBar numerator={n1} denominator={d} width={200} label={`${n1}/${d}`} />
-        <FractionBar numerator={n2} denominator={d} width={200} label={`${n2}/${d}`} />
-      </div>
-    ),
-    steps: [
-      choice(
-        {
-          prompt: `Both wholes are cut into ${d} equal pieces, so the pieces are the same size. Which fraction has more pieces shaded?`,
-          hint: "Same-size pieces — just compare the top numbers.",
-          explain: `${more}/${d} has ${more} pieces shaded, the most.`,
-        },
-        `${more}/${d}`,
-        [`${Math.min(n1, n2)}/${d}`, "They have the same number shaded"]
-      ),
-      choice(
-        {
-          prompt: `Which symbol goes in the blank? ${n1}/${d} ___ ${n2}/${d}`,
-          hint: "The symbol's open side faces the bigger fraction.",
-          explain: `${n1}/${d} ${sym} ${n2}/${d}.`,
-        },
-        sym,
-        SYMBOLS
-      ),
-    ],
-    wrapUp: `${n1}/${d} ${sym} ${n2}/${d}.`,
-  };
-}
-
-// ============================================================================
-// PROBLEM TYPE 2 — same numerator (the counterintuitive case)
-// ============================================================================
-
-function sameNumProblem(): Problem {
-  const { n, d1, d2 } = sameNumPair();
-  const sym = compareSymbol(n, d1, n, d2);
-  const fewer = Math.min(d1, d2);
-  const moreParts = Math.max(d1, d2);
-  return {
-    title: "Same numerator",
-    bucket: "same-num",
-    story: `Compare ${n}/${d1} and ${n}/${d2}.`,
-    visual: () => (
-      <div className="control-row">
-        <FractionBar numerator={n} denominator={d1} width={200} label={`${n}/${d1}`} />
-        <FractionBar numerator={n} denominator={d2} width={200} label={`${n}/${d2}`} />
-      </div>
-    ),
-    steps: [
-      choice(
-        {
-          prompt: `Both have ${n} piece${n === 1 ? "" : "s"} shaded. Which whole has the BIGGER pieces?`,
-          hint: "Cutting the same whole into more parts makes each part smaller.",
-          explain: `Cutting into ${fewer} parts makes bigger pieces than cutting into ${moreParts}.`,
-        },
-        `The one cut into ${fewer} parts`,
-        // The "bigger number = bigger piece" whole-number intuition.
-        [`The one cut into ${moreParts} parts`, "The pieces are the same size"]
-      ),
-      choice(
-        {
-          prompt: `Which symbol goes in the blank? ${n}/${d1} ___ ${n}/${d2}`,
-          hint: "Same number of pieces — the one with bigger pieces is bigger.",
-          explain: `${n}/${d1} ${sym} ${n}/${d2} — fewer, bigger pieces wins.`,
-        },
-        sym,
-        SYMBOLS
-      ),
-    ],
-    wrapUp: `${n}/${d1} ${sym} ${n}/${d2}.`,
-  };
-}
-
-// ============================================================================
-// PROBLEM TYPE 3 — trap: different-size wholes
-// ============================================================================
-
-/** A same-numerator or same-denominator pair a < b, rerolled until putting
- *  `a` on the big whole really does shade MORE area than `b` on the small
- *  whole (the width clamp in smallWholeWidth can otherwise undo that for a
- *  lopsided pair like 1/8 vs 7/8). Exported for the brute-force check. */
-export function diffWholePair(): { a: [number, number]; b: [number, number]; smallW: number } {
-  for (;;) {
-    let a: [number, number];
-    let b: [number, number];
-    if (Math.random() < 0.5) {
-      const { n, d1, d2 } = sameNumPair();
-      const [big, small] = d1 > d2 ? [d1, d2] : [d2, d1];
-      a = [n, big];
-      b = [n, small];
-    } else {
-      const { n1, n2, d } = sameDenomPair();
-      a = [Math.min(n1, n2), d];
-      b = [Math.max(n1, n2), d];
-    }
-    const fa = a[0] / a[1];
-    const fb = b[0] / b[1];
-    const smallW = smallWholeWidth(fa, fb);
-    if (fa * BIG_W > fb * smallW) return { a, b, smallW };
-  }
-}
-
-function diffWholeProblem(): Problem {
-  // The SMALLER fraction goes on the BIG whole so the picture misleads.
-  const { a, b, smallW } = diffWholePair();
-  return {
-    title: "Is this comparison fair?",
-    bucket: "diff-whole",
-    story: `Sam says ${a[0]}/${a[1]} is bigger than ${b[0]}/${b[1]}, because its shaded part looks bigger.`,
-    visual: () => (
-      <div className="control-row">
-        <FractionBar numerator={a[0]} denominator={a[1]} width={BIG_W} label={`${a[0]}/${a[1]} of a BIG whole`} />
-        <FractionBar numerator={b[0]} denominator={b[1]} width={smallW} label={`${b[0]}/${b[1]}`} />
-      </div>
-    ),
-    steps: [
-      choice(
-        {
-          prompt: "Is it fair to compare these two pictures to decide which fraction is bigger?",
-          hint: "Look at the two wholes themselves, not the shaded parts.",
-          explain: "No — fractions can only be compared this way when they're parts of the same-size whole.",
-        },
-        "No — the two wholes aren't the same size",
-        ["Yes — the bigger shaded part is the bigger fraction", "Yes — as long as both are split into equal parts"]
-      ),
-      choice(
-        {
-          prompt: `On the SAME-size whole, which symbol goes in the blank? ${a[0]}/${a[1]} ___ ${b[0]}/${b[1]}`,
-          hint: a[1] === b[1] ? "Same denominator — compare the top numbers." : "Same numerator — the one with bigger pieces is bigger.",
-          explain: `On the same whole, ${a[0]}/${a[1]} < ${b[0]}/${b[1]} — Sam was fooled by the different-size wholes.`,
-        },
-        "<",
-        SYMBOLS
-      ),
-    ],
-    wrapUp: `${a[0]}/${a[1]} < ${b[0]}/${b[1]} — but only when both are parts of the same-size whole.`,
-  };
-}
-
-// ============================================================================
-// PROBLEM TYPE 4 — the equal case
-// ============================================================================
-
-function equalProblem(): Problem {
-  const d = pick(DENOMS);
-  const n = randInt(1, d - 1);
-  return {
-    title: "Equal fractions",
-    bucket: "equal",
-    story: `Compare ${n}/${d} and ${n}/${d}.`,
-    visual: () => (
-      <div className="control-row">
-        <FractionBar numerator={n} denominator={d} width={200} label={`${n}/${d}`} />
-        <FractionBar numerator={n} denominator={d} width={200} label={`${n}/${d}`} />
-      </div>
-    ),
-    steps: [
-      choice(
-        {
-          prompt: "What do you notice about these two fractions?",
-          hint: "Compare both the top numbers and the bottom numbers.",
-          explain: "Same numerator AND same denominator — the exact same amount.",
-        },
-        "Same top number AND same bottom number",
-        ["Same top number, but different bottom numbers", "Same bottom number, but different top numbers"]
-      ),
-      choice(
-        {
-          prompt: `Which symbol goes in the blank? ${n}/${d} ___ ${n}/${d}`,
-          hint: "Is either one actually bigger?",
-          explain: `${n}/${d} = ${n}/${d}.`,
-        },
-        "=",
-        SYMBOLS
-      ),
-    ],
-    wrapUp: `${n}/${d} = ${n}/${d}.`,
-  };
-}
-
-/** Static snapshot for the cover page's preview carousel. */
-function Preview() {
-  return (
-    <MathText>
-      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-        <FractionBar numerator={1} denominator={3} width={200} />
-        <FractionBar numerator={1} denominator={6} width={200} />
-      </div>
-    </MathText>
+  const d = pick([3, 4, 6, 8]);
+  const equal = Math.random() < 0.34;
+  const [a, b] = equal ? (() => {
+    const v = 1 + Math.floor(Math.random() * (d - 1));
+    return [v, v];
+  })() : shuffle(Array.from({ length: d }, (_, i) => i + 1)).slice(0, 2);
+  const words = Math.random() < 0.3;
+  const f = sameBottomFrames(a, b, d, { hideFr: !words });
+  const s = signOf(a, b);
+  const sign = signStep([a, d], [b, d], {
+    hint: words ? "Same bottom number: the parts are the same size. Compare the top numbers." : "The parts are the same size. More blue parts make a greater fraction.",
+    showMe: `${cap(fw(a, d))} ${signWord[s]} ${fw(b, d)}.`,
+    showMeHoldMs: playMs(f.frames, words ? f.at.ask : f.at.countB, f.at.sign),
+    explain: `${cap(fw(a, d))} ${signWord[s]} ${fw(b, d)}.`,
+  });
+  const wrapUp = (
+    <>
+      <Fr n={a} d={d} /> {s} <Fr n={b} d={d} />. Same bottom number: count the parts.
+    </>
   );
+  if (words) {
+    const g = Math.max(a, b);
+    const l = Math.min(a, b);
+    return {
+      title: "Same bottom number",
+      bucket: "same-denom",
+      story: (
+        <>
+          Two bars, the same whole, in {many(d)}. Compare <Fr n={a} d={d} /> and <Fr n={b} d={d} />.
+        </>
+      ),
+      visual: ffSteps([
+        { frames: f.frames, plan: { ask: f.at.ask, from: f.at.ask, to: f.at.sign }, label: `Two bars in ${many(d)}`, wordFirst: true },
+        { frames: f.frames, plan: { ask: f.at.sign, from: f.at.ask, to: f.at.sign }, label: `Two bars in ${many(d)}`, wordFirst: true },
+      ]),
+      steps: [
+        sign,
+        {
+          kind: "number",
+          // Round 2 E2-46: one frame for every draw (0 when they are equal).
+          prompt: (
+            <>
+              How many more <A>{many(d)}</A> are in <Fr n={g} d={d} /> than in <Fr n={l} d={d} />{QM}
+            </>
+          ),
+          hint: "Look at the top numbers. How far apart are they?",
+          showMe: equal ? `Both are ${fw(a, d)}. 0 more.` : `${cap(fw(g, d))} and ${fw(l, d)}: ${g} − ${l} = ${g - l}.`,
+          showMeHoldMs: playMs(f.frames, f.at.ask, f.at.sign),
+          explain: `${g - l} more.`,
+          answer: g - l,
+          tone: "a",
+          diagnose: (v) => (v === g + l ? "That adds them. How many more?" : !equal && v === g ? `That is all of ${fw(g, d)}. How many more than ${fw(l, d)}?` : null),
+        },
+      ],
+      wrapUp,
+    };
+  }
+  return {
+    title: "Same bottom number",
+    bucket: "same-denom",
+    story: <>Two bars, the same whole, in {many(d)}. Compare the blue parts.</>,
+    visual: ffSteps([
+      { frames: f.frames, plan: { ask: f.at.ask, from: f.at.ask, to: f.at.countA }, label: `Two bars in ${many(d)}` },
+      { frames: f.frames, plan: { ask: f.at.countA, from: f.at.countA, to: f.at.countB }, label: `Two bars in ${many(d)}` },
+      { frames: f.frames, plan: { ask: f.at.countB, from: f.at.countB, to: f.at.sign }, label: `Two bars in ${many(d)}` },
+    ]),
+    steps: [
+      {
+        kind: "number",
+        prompt: (
+          <>
+            How many <A>{many(d)}</A> are blue in the first bar?
+          </>
+        ),
+        hint: "Count the blue parts in the first bar.",
+        showMe: `Count: ${nums(a)}.`,
+        showMeHoldMs: playMs(f.frames, f.at.ask, f.at.countA),
+        explain: `${cap(fw(a, d))}.`,
+        answer: a,
+        tone: "a",
+      },
+      {
+        kind: "number",
+        prompt: (
+          <>
+            How many <A>{many(d)}</A> are blue in the second bar?
+          </>
+        ),
+        hint: "Count the blue parts in the second bar.",
+        showMe: `Count: ${nums(b)}.`,
+        showMeHoldMs: playMs(f.frames, f.at.countA, f.at.countB),
+        explain: `${cap(fw(b, d))}.`,
+        answer: b,
+        tone: "a",
+      },
+      sign,
+    ],
+    wrapUp,
+  };
+}
+
+const COVER_PAIRS: [number, number][] = [
+  [2, 4],
+  [2, 6],
+  [2, 8],
+  [3, 6],
+  [4, 8],
+];
+
+/** Same top number: how many smaller parts cover 1 bigger part, then the sign (= about 1 time in 3). */
+function sameNumProblem(): Problem {
+  const equal = Math.random() < 0.34;
+  const [p, q] = pick(COVER_PAIRS);
+  const d1 = p;
+  const d2 = equal ? p : q;
+  const n = 1 + Math.floor(Math.random() * (d1 - 1 || 1));
+  const words = Math.random() < 0.3;
+  const flip = Math.random() < 0.5;
+  // The compare line in the picture follows the question's order (round 1 C1-15).
+  const f = sameTopFrames(n, d1, d2, { flip });
+  const first: [number, number] = flip ? [n, d2] : [n, d1];
+  const second: [number, number] = flip ? [n, d1] : [n, d2];
+  const s = signOf(first[0] * second[1], second[0] * first[1]);
+  return {
+    title: "Same top number",
+    bucket: "same-num",
+    story: equal ? (
+      <>
+        Two bars, the same whole, both in {many(d1)}.
+      </>
+    ) : (
+      <>
+        Two bars, the same whole: one in {many(d1)}, one in {many(d2)}.
+      </>
+    ),
+    visual: ffSteps([
+      { frames: f.frames, plan: { ask: f.at.ask, from: f.at.ask, to: f.at.cover }, label: "Two bars, the same whole", wordFirst: words },
+      { frames: f.frames, plan: { ask: f.at.cover, from: f.at.cover, to: f.at.sign }, label: "Two bars, the same whole", wordFirst: words },
+    ]),
+    steps: [
+      {
+        kind: "number",
+        prompt: (
+          <>
+            How many <A>{many(d2)}</A> cover 1 {one(d1)}{QM}
+          </>
+        ),
+        hint: equal ? "The parts are the same size." : `Lay ${many(d2)} on 1 ${one(d1)}. Count them.`,
+        showMe: equal ? `1 ${one(d2)} covers 1 ${one(d1)}.` : `${d2 / d1} ${many(d2)} cover 1 ${one(d1)}.`,
+        showMeHoldMs: playMs(f.frames, f.at.ask, f.at.cover),
+        explain: `${d2 / d1}.`,
+        answer: d2 / d1,
+        tone: "a",
+        diagnose: (v) => (v === d2 ? `That is all the ${many(d2)}. Count only the ${many(d2)} under 1 ${one(d1)}.` : null),
+      },
+      signStep(first, second, {
+        hint: equal ? "The same parts, the same count." : "More equal parts make smaller parts. The open side faces the greater fraction.",
+        showMe: `${cap(fw(...first))} ${signWord[s]} ${fw(...second)}.`,
+        showMeHoldMs: playMs(f.frames, f.at.cover, f.at.sign),
+        explain: `${cap(fw(...first))} ${signWord[s]} ${fw(...second)}.`,
+      }),
+    ],
+    wrapUp: (
+      <>
+        <Fr n={first[0]} d={first[1]} /> {s} <Fr n={second[0]} d={second[1]} />. {equal ? "Same parts, same count." : "Same top number: lay one part on the other."}
+      </>
+    ),
+  };
+}
+
+const yn = (yes: boolean) => pictureChoice({ prompt: "", hint: "", explain: "" }, [["Yes", "Yes"], ["No", "No"]], yes ? 0 : 1);
+
+/**
+ * "Sam says…" (round 1 C1-05 / E1-01). Sam names the fractions, is right half
+ * the time, and about 40% of the pictures have same-size wholes (`samDraw`).
+ */
+function samProblem(): Problem {
+  const samRight = Math.random() < 0.5;
+  const sd = samDraw(samRight);
+  const { a, b } = sd;
+  const firstTop = Math.random() < 0.5;
+  const f = sameWholeFrames(sd.dTop, sd.dBot, sd.botW, { sam: sd.claim, flip: !firstTop });
+  const first: [number, number] = firstTop ? [1, sd.dTop] : [1, sd.dBot];
+  const second: [number, number] = firstTop ? [1, sd.dBot] : [1, sd.dTop];
+  const s = signOf(first[0] * second[1], second[0] * first[1]);
+  return {
+    title: "Sam says…",
+    bucket: "diff-whole",
+    story: (
+      <>
+        {sd.kind === "same" ? "Two bars, the same size." : "A big bar and a small bar."} Sam says <Fr n={1} d={sd.named} /> is {sd.bigger ? "bigger" : "smaller"} than{" "}
+        <Fr n={1} d={sd.other} />.
+      </>
+    ),
+    visual: ffSteps([
+      // Round 2 C2-07: after a miss on the cover count, the hint picture lays the bars on the same whole.
+      // Round 3 C3-04: Show me goes on to the cover (a line down from 1 bigger part, the small parts under it counted).
+      { frames: f.frames, plan: { ask: f.at.ask, hint: f.at.stretch, from: f.at.ask, to: f.at.cover }, label: sd.kind === "same" ? "Two bars, the same size" : "A big bar and a small bar" },
+      { frames: f.frames, plan: { ask: f.at.cover, from: f.at.cover, to: f.at.sign }, label: "The two bars, the same whole", choice: true },
+      { frames: f.frames, plan: { ask: f.at.cover, from: f.at.cover, to: f.at.sign }, label: "The two bars, the same whole" },
+    ]),
+    steps: [
+      {
+        kind: "number",
+        prompt: (
+          <>
+            On the same whole, how many <A>{many(b)}</A> cover 1 {one(a)}{QM}
+          </>
+        ),
+        // Round 2 (English note): the hint no longer says which part is smaller (that was step 2's answer).
+        hint: `${sd.kind === "same" ? "The wholes are the same size." : "Make the wholes the same size."} Lay ${many(b)} on 1 ${one(a)}. Count them.`,
+        showMe: `${b / a} ${many(b)} cover 1 ${one(a)}.`,
+        showMeHoldMs: playMs(f.frames, f.at.ask, f.at.cover),
+        explain: `${b / a} ${many(b)}.`,
+        answer: b / a,
+        tone: "a",
+        diagnose: (v) => (v === b ? `That is all the ${many(b)}. Count only the ${many(b)} under 1 ${one(a)}.` : null),
+      },
+      {
+        ...yn(samRight),
+        prompt: "Is Sam right?",
+        hint: "Compare on the same whole. Which part is bigger?",
+        showMe: `On the same whole, 1 ${one(a)} is bigger than 1 ${one(b)}.`,
+        showMeHoldMs: playMs(f.frames, f.at.cover, f.at.sign),
+        explain: samRight ? "Yes. On the same whole, Sam's words are true." : "No. On the same whole it is the other way.",
+      },
+      signStep(first, second, {
+        prefix: "On the same whole: ",
+        hint: "More equal parts make smaller parts.",
+        showMe: `${cap(fw(...first))} ${signWord[s]} ${fw(...second)}.`,
+        showMeHoldMs: playMs(f.frames, f.at.cover, f.at.sign),
+        explain: `${cap(fw(...first))} ${signWord[s]} ${fw(...second)}.`,
+      }),
+    ],
+    wrapUp: (
+      <>
+        Sam is {samRight ? "right" : "not right"}. On the same whole, <Fr n={1} d={a} /> &gt; <Fr n={1} d={b} />.
+      </>
+    ),
+  };
+}
+
+export function compareProblem(b?: string): Problem {
+  const bucket = (b as Bucket) ?? pick([...COMPARE_BUCKETS]);
+  if (bucket === "same-num") return sameNumProblem();
+  if (bucket === "diff-whole") return samProblem();
+  return sameDenomProblem();
+}
+
+function Preview() {
+  const f = useMemo(() => sameTopFrames(1, 3, 6), []);
+  return <div className="ff-preview">{still(f.frames, f.at.sign, "1 third is greater than 1 sixth")}</div>;
 }
 
 export const comparingFractions: Unit = {
   id: "comparingFractions",
   title: "Comparing Fractions",
-  goal: "Compare two fractions that share the same top number or the same bottom number, tell which is greater, and explain why using a picture.",
+  goal: "Compare two fractions of the same whole. Pick greater than, equal to or less than.",
   standard: "3.NF.3d",
   keyIdea: (
     <>
-      <p>Same bottom number: the pieces are the same size, so more pieces shaded is greater — 5/8 &gt; 3/8.</p>
-      <p>Same top number: the whole cut into MORE parts has SMALLER pieces, so 1/6 &lt; 1/3.</p>
-      <p>This only works when both fractions are parts of the same-size whole.</p>
+      <p>
+        Same <B>bottom number</B>: count the parts.
+      </p>
+      <p>
+        Same <A>top number</A>: lay one part on the other.
+      </p>
+      <p>
+        Compare on the same <C>whole</C>.
+      </p>
     </>
   ),
   Explore,
-  requiresIntro: true,
   preview: Preview,
-  requiredBuckets: ["same-denom", "same-num", "diff-whole", "equal"],
+  requiresIntro: true,
   problems: [
-    { label: "Same bottom number", make: sameDenomProblem, buckets: ["same-denom"] },
-    { label: "Same top number", make: sameNumProblem, buckets: ["same-num"] },
-    { label: "Same-size whole?", make: diffWholeProblem, buckets: ["diff-whole"] },
-    { label: "Equal fractions", make: equalProblem, buckets: ["equal"] },
+    { label: "Same bottom number", make: () => sameDenomProblem(), buckets: ["same-denom"] },
+    { label: "Same top number", make: () => sameNumProblem(), buckets: ["same-num"] },
+    { label: "Sam says…", make: () => samProblem(), buckets: ["diff-whole"] },
   ],
+  requiredBuckets: [...COMPARE_BUCKETS],
   test: comparingFractionsTest,
 };

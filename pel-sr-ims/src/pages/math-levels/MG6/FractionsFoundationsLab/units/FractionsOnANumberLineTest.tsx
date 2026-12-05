@@ -1,175 +1,123 @@
-import { NumberLine } from "../diagrams";
-import { randInt } from "../../../shared/lib/math";
-import { choice, type TestQuestion } from "../../../shared/engine/types";
+import { pick } from "../../../shared/lib/math";
+import type { TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
+import { still } from "../../../shared/anim/GeoCheck";
+import { many } from "../diagrams/ff";
+import { lineFrames, makeMarksFrames } from "../diagrams/scenes2";
+import { MakeMarks, TapMark } from "../diagrams/tools";
+import { typedFrac, yesNo } from "./WhatAFractionIsTest";
+import { distinctTest } from "./testKit";
 
-// Own local copy — see WhatAFractionIsTest.tsx's comment on why *Test.tsx
-// files never import generators (or shared constants) back from their
-// paired main unit file.
-const DENOMS = [2, 3, 4, 6, 8] as const;
-const NONUNIT_DENOMS = DENOMS.filter((d) => d >= 3);
-const WORD_FOR: Record<number, string> = { 2: "halves", 3: "thirds", 4: "fourths", 6: "sixths", 8: "eighths" };
+// ---------- Unit 2 Test: Fractions on a Number Line (3.NF.2a/b) ----------
+// Rebuilt 2026-12-05: typed stacked fractions; "how many spaces from 0"
+// (never "tick number"); Yes / No "more than 1?" right half the time.
+// Imports Unit 1's Test helpers (a Test file, not a unit file).
+// Round 1 (2026-12-05): a "place the fraction" question (C1-03) in place of the
+// 2nd "name the point"; no repeats in a sitting (C1-07).
 
-// Q1, Q5 — identify a unit fraction (choice, visual)
-export function identifyUnitQuestion(difficulty: "easy" | "medium"): () => TestQuestion[] {
-  return () => {
-    const d = DENOMS[randInt(0, DENOMS.length - 1)];
-    return [
-      {
-        visual: <NumberLine min={0} max={1} minorTicksPerUnit={d} points={[{ value: 1 / d, tone: "a" }]} />,
-        difficulty,
-        step: choice(
-          {
-            prompt: "Which fraction is marked?",
-            hint: `The line between 0 and 1 is split into ${d} equal parts — count how many parts from 0 the dot is.`,
-            explain: `The dot is 1 part out of ${d} equal parts from 0, so it's 1/${d}.`,
-          },
-          `1/${d}`,
-          [`2/${d}`, d > 3 ? `${d - 1}/${d}` : `0/${d}`]
-        ),
-      },
-    ];
-  };
-}
+/** Name the point (0 < n < d; n = 1 for the first point). */
+export const namePointQuestion = (unit = false): TestQuestion[] => {
+  const d = pick(unit ? [2, 3, 4, 6, 8] : [3, 4, 6, 8]);
+  const n = unit ? 1 : 2 + Math.floor(Math.random() * (d - 2));
+  const f = lineFrames(d, 1, n, { dotShown: true });
+  return [{ visual: still(f.frames, f.at.ask, `A number line from 0 to 1 in ${many(d)}, with a point`), difficulty: unit ? "easy" : "medium", step: typedFrac(n, d, "What fraction is at the point?") }];
+};
 
-// Q2 — identify a non-unit fraction (choice, visual)
-export function identifyNonUnitQuestion(): TestQuestion[] {
-  const d = NONUNIT_DENOMS[randInt(0, NONUNIT_DENOMS.length - 1)];
-  const a = randInt(2, d - 1);
-  return [
-    {
-      visual: <NumberLine min={0} max={1} minorTicksPerUnit={d} points={[{ value: a / d, tone: "a" }]} />,
-      difficulty: "easy",
-      step: choice(
-        {
-          prompt: "Which fraction is marked?",
-          hint: `The line between 0 and 1 is split into ${d} equal parts — count how many parts from 0 the dot is.`,
-          explain: `The dot is ${a} parts out of ${d} equal parts from 0, so it's ${a}/${d}.`,
-        },
-        `${a}/${d}`,
-        [`${a - 1}/${d}`, `${a + 1}/${d}`]
-      ),
-    },
-  ];
-}
+/** No picture: how many equal spaces from 0 to 1. */
+export const spacesWordsQuestion = (): TestQuestion[] => {
+  const d = pick([3, 4, 6, 8]);
+  return [{ visual: null, difficulty: "easy", step: { kind: "number", prompt: `Mia cuts a number line from 0 to 1 into ${many(d)}. How many equal spaces are there from 0 to 1?`, hint: "", explain: `${d} spaces.`, answer: d } }];
+};
 
-// Q3, Q9 — place a fraction on an unmarked line (2 number steps, split into
-// one question each so a module test can draw just one half if it wants).
-export function partitionCountQuestion(difficulty: "medium" | "hard"): () => TestQuestion[] {
-  return () => {
-    const d = DENOMS[randInt(0, DENOMS.length - 1)];
-    return [
-      {
-        visual: <NumberLine min={0} max={1} points={[]} />,
-        difficulty,
-        step: {
-          kind: "number",
-          prompt: `To show ${WORD_FOR[d]}, into how many equal parts should the line between 0 and 1 be split?`,
-          hint: `The denominator, ${d}, tells you how many equal parts.`,
-          explain: `${WORD_FOR[d]} means ${d} equal parts between 0 and 1.`,
-          answer: d,
-        },
-      },
-    ];
-  };
-}
+/** How many hops from 0 to the point. */
+export const hopsQuestion = (): TestQuestion[] => {
+  const d = pick([4, 6, 8]);
+  const n = 2 + Math.floor(Math.random() * (d - 2));
+  const f = lineFrames(d, 1, n, { dotShown: true });
+  return [{ visual: still(f.frames, f.at.ask, "A number line from 0 to 1, with a point"), difficulty: "medium", step: { kind: "number", prompt: "How many equal spaces from 0 to the point?", hint: "", explain: `${n} spaces.`, answer: n } }];
+};
 
-export function placeTickQuestion(difficulty: "medium" | "hard"): () => TestQuestion[] {
-  return () => {
-    const d = DENOMS[randInt(0, DENOMS.length - 1)];
-    const a = randInt(1, d - 1);
-    return [
-      {
-        visual: <NumberLine min={0} max={1} minorTicksPerUnit={d} points={[]} />,
-        difficulty,
-        step: {
-          kind: "number",
-          prompt: `Starting at 0, which equal part (tick number) is ${a}/${d}?`,
-          hint: `The numerator, ${a}, tells you how many parts from 0.`,
-          explain: `${a}/${d} is ${a} equal parts past 0.`,
-          answer: a,
-        },
-      },
-    ];
-  };
-}
+/** A line from 0 to 2: name a point past 1. */
+export const pastOneQuestion = (): TestQuestion[] => {
+  const d = pick([2, 3, 4]);
+  const n = d + 1 + Math.floor(Math.random() * (d - 1));
+  const f = lineFrames(d, 2, n, { dotShown: true });
+  return [{ visual: still(f.frames, f.at.ask, "A number line from 0 to 2, with a point"), difficulty: "hard", step: typedFrac(n, d, "What fraction is at the point?") }];
+};
 
-// Q6, Q7 — fractions greater than 1 (choice, visual)
-export function beyondOneQuestion(difficulty: "medium" | "hard"): () => TestQuestion[] {
-  return () => {
-    const d = DENOMS[randInt(0, DENOMS.length - 1)];
-    const leftover = randInt(1, d - 1);
-    const num = d + leftover;
-    return [
-      {
-        visual: <NumberLine min={0} max={2} minorTicksPerUnit={d} points={[{ value: num / d, tone: "a" }]} />,
-        difficulty,
-        step: choice(
-          {
-            prompt: "Which fraction names the marked point?",
-            hint: "Count every equal part from 0, including the ones past the first whole.",
-            explain: `The dot is ${num} equal parts past 0 (one full whole of ${d} parts, plus ${leftover} more), so it's ${num}/${d}.`,
-          },
-          `${num}/${d}`,
-          [`${leftover}/${d}`, `${num + 1}/${d}`]
-        ),
-      },
-    ];
-  };
-}
+/** "Is it more than 1?" `yes` decides the answer. */
+export const moreThanOneQuestion = (yes: boolean): TestQuestion[] => {
+  const d = pick([3, 4, 6]);
+  const n = yes ? d + 1 + Math.floor(Math.random() * (d - 1)) : 1 + Math.floor(Math.random() * (d - 1));
+  const f = lineFrames(d, 2, n, { dotShown: true });
+  return [{ visual: still(f.frames, f.at.ask, "A number line from 0 to 2, with a point"), difficulty: "medium", step: yesNo(yes, `The point is at ${n}/${d}. Is it more than 1?`, yes ? "Yes. It is past 1." : "No. It is before 1.") }];
+};
 
-// Q8 — conceptual: why a fraction can be a point at all (choice, no visual)
-export function conceptQuestion(): TestQuestion[] {
+/** How many marks between 0 and 1 (a line already cut). */
+export const marksBetweenQuestion = (): TestQuestion[] => {
+  const d = pick([3, 4, 6, 8]);
+  const f = makeMarksFrames(d);
+  return [{ visual: still(f.frames, f.at.cut, "A number line from 0 to 1, cut into equal spaces"), difficulty: "hard", step: { kind: "number", prompt: "How many marks are between 0 and 1? Do not count 0 and 1.", hint: "", explain: `${d - 1} marks.`, answer: d - 1 } }];
+};
+
+/** Make the marks (graded on Done). */
+export const makeMarksQuestion = (): TestQuestion[] => {
+  const d = pick([3, 4, 6, 8]);
   return [
     {
       visual: null,
       difficulty: "hard",
-      step: choice(
-        {
-          prompt: "A whole number like 2 is a point on the number line. What about a fraction, like 3/4?",
-          hint: "Think back to the number line Explore activity.",
-          explain: "Every fraction sits at exactly one spot on the number line, the same way every whole number does.",
-        },
-        "It's also a point on the number line, same as any whole number",
-        ["It's only ever a picture of parts of a shape, never a point"]
-      ),
+      step: {
+        kind: "custom",
+        prompt: `Make ${many(d)} from 0 to 1.`,
+        hint: "",
+        explain: `${d} equal spaces.`,
+        resultText: `${d} spaces`,
+        grade: (inputs) => Number(inputs[0]) === d,
+        inputText: (inputs) => `${inputs[0] ?? 1} ${(inputs[0] ?? "1") === "1" ? "space" : "spaces"}`,
+        render: (onDone) => <MakeMarks plain label="Done" onCheck={(s) => onDone([String(s)])} />,
+      },
     },
   ];
-}
+};
 
-// Q4 — text-only, no visual, non-unit fraction reading
-export function identifyNonUnitTextQuestion(): TestQuestion[] {
-  const d = NONUNIT_DENOMS[randInt(0, NONUNIT_DENOMS.length - 1)];
-  const a = randInt(2, d - 1);
+/** Place a fraction: tap its mark on a line already cut (graded on Done; round 1 C1-03). */
+export const placeQuestion = (): TestQuestion[] => {
+  const d = pick([3, 4, 6, 8]);
+  const n = 1 + Math.floor(Math.random() * (d - 1));
   return [
     {
-      visual: <NumberLine min={0} max={1} minorTicksPerUnit={d} points={[{ value: a / d, tone: "a" }]} />,
+      visual: null,
       difficulty: "medium",
-      step: choice(
-        {
-          prompt: "Which fraction is marked?",
-          hint: `Count how many of the ${d} equal parts from 0 the dot is.`,
-          explain: `${a} parts out of ${d} from 0 is ${a}/${d}.`,
-        },
-        `${a}/${d}`,
-        [`${a - 1}/${d}`, `${a + 1}/${d}`]
-      ),
+      step: {
+        kind: "custom",
+        prompt: `Put ${n}/${d} on the line. Tap its mark.`,
+        hint: "",
+        explain: `${n}/${d} is ${n === 1 ? "1 space" : `${n} spaces`} from 0.`,
+        resultText: `${n}/${d}`,
+        grade: (inputs) => Number(inputs[0]) === n,
+        inputText: (inputs) => (inputs[0] ? `the mark ${inputs[0]} ${inputs[0] === "1" ? "space" : "spaces"} from 0` : "no mark"),
+        render: (onDone, _wrong, _edit, prev) => <TapMark d={d} plain label="Done" start={prev?.[0] ? Number(prev[0]) : undefined} onCheck={(k) => onDone([String(k)])} />,
+      },
     },
   ];
-}
+};
 
 export const fractionsOnANumberLineTest: Unit["test"] = {
-  questions: [
-    identifyUnitQuestion("easy"),
-    identifyNonUnitQuestion,
-    identifyNonUnitTextQuestion,
-    partitionCountQuestion("medium"),
-    identifyUnitQuestion("medium"),
-    beyondOneQuestion("medium"),
-    beyondOneQuestion("hard"),
-    conceptQuestion,
-    placeTickQuestion("hard"),
-    partitionCountQuestion("hard"),
-  ],
+  questions: distinctTest(
+    [
+      () => namePointQuestion(true),
+      () => spacesWordsQuestion(),
+      () => namePointQuestion(),
+      () => hopsQuestion(),
+      () => placeQuestion(),
+      () => makeMarksQuestion(),
+      () => marksBetweenQuestion(),
+      () => pastOneQuestion(),
+      (s) => moreThanOneQuestion(s.yes(0)),
+      (s) => moreThanOneQuestion(s.yes(1)),
+    ],
+    2
+  ),
   passScore: 9,
 };

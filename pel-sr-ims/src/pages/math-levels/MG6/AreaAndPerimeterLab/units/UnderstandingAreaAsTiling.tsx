@@ -1,467 +1,892 @@
-import { useEffect, useState } from "react";
-import { TilingGrid } from "../diagrams/TilingGrid";
-import { cellsFromRect, cellsWithNotch, countArea, type CellGrid } from "../lib/grid";
+import { useMemo, useState, type ReactNode } from "react";
+import { StepCarousel } from "../../../shared/anim/StepFramePlayer";
+import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
+import { GeoShow, geoPic, geoSteps, playMs, still } from "../../../shared/anim/GeoCheck";
 import { pick, randInt, shuffle } from "../../../shared/lib/math";
 import { choice, type Problem } from "../../../shared/engine/types";
-import { Stepper, Segmented } from "../../../shared/engine/controls";
 import type { Unit } from "../../../shared/units/types";
+import { ReadAloud } from "../../../shared/tts/ReadAloud";
+import { lookHereSpot } from "../../../shared/lib/lookHere";
+import { A, C, O, BLUE, BLUE_SOFT, INK, PAPER, VIOLET, playOnMiss, plusRow, runList, type RowSpec } from "../diagrams/apKit";
+import { compareFrames, coverFrames, gapsFrames, gridFrames, moreRowFrames, partialFrames, sameAreaFrames, shapeFrames, unevenRows, type GapKind } from "../diagrams/scenes1";
 import { understandingAreaAsTilingTest } from "./UnderstandingAreaAsTilingTest";
-import { answerBorder } from "../../../shared/lib/answerChecks";
-
-/** A notch that removes a corner or edge bite from a rows x cols rectangle,
- *  small enough that a real rectilinear shape (not the whole rectangle, not
- *  nothing) is left — shared by Explore's rectilinear example and the
- *  rectilinear practice/test bucket. */
-function randomNotch(rows: number, cols: number) {
-  const nh = randInt(1, Math.max(1, rows - 2));
-  const nw = randInt(1, Math.max(1, cols - 2));
-  const r0 = Math.random() < 0.5 ? 0 : rows - nh;
-  const c0 = Math.random() < 0.5 ? 0 : cols - nw;
-  return { r0, r1: r0 + nh, c0, c1: c0 + nw };
-}
-
-/** Two unordered factor pairs of `area` with both factors inside [lo, hi] —
- *  used by the "compare two different-shaped figures" bucket so Shape A and
- *  Shape B are genuinely different rectangles that still tile to the same
- *  area. Returns null if `area` doesn't have two such pairs. */
-function twoFactorPairs(area: number, lo = 2, hi = 9): [[number, number], [number, number]] | null {
-  const pairs: [number, number][] = [];
-  for (let a = lo; a <= hi; a++) {
-    if (area % a !== 0) continue;
-    const b = area / a;
-    if (b < lo || b > hi) continue;
-    if (!pairs.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) pairs.push([a, b]);
-  }
-  if (pairs.length < 2) return null;
-  const shuffled = shuffle(pairs);
-  return [shuffled[0], shuffled[1]];
-}
 
 // ============================================================================
-// CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
+// WATCH (approved mockup, Unit 1): Cover it with squares · No gaps, no
+// overlaps (pair), then the tabs Same area, new shape and Picture the lines
+// (decision 7). Squares and rows blue, the area total violet, the top's
+// marks orange (decision 5). Rows are added, never counted by ones, and no ×
+// yet (decision 1). Watch answers 15, 8, 12, 20; Check answers 4, 16, 9, 18, 14
+// (round 1, C1-01: Q4 is 14, so no Watch spot shows a Check answer).
 // ============================================================================
 
-/** Q1 — vocabulary: what "area" actually means, with "distance around the
- *  edge" (perimeter) as the named-misconception distractor. */
-function VocabQuestion({ onComplete }: { onComplete?: () => void }) {
-  const CORRECT = "The number of unit squares it takes to cover the shape, with no gaps or overlaps";
-  const OPTIONS = [CORRECT, "The distance you'd walk if you traced all the way around its outside edge", "The number of corners the shape has"];
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === CORRECT;
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-  return (
-    <div className="align-stack-wrap">
-      <p>
-        <b>1.</b> What is the <b>area</b> of a shape?
-      </p>
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)}>
-          <option value="" disabled>
-            choose
-          </option>
-          {OPTIONS.map((o) => (
-            <option key={o} value={o}>
-              {o}
-            </option>
-          ))}
-        </select>
-        <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && (
-        <p className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok ? "Correct — area is about covering the inside, one unit square at a time." : "Not quite — that description is for PERIMETER, not area. Area is about covering the inside."}
-        </p>
-      )}
-    </div>
-  );
-}
+const LOOK = {
+  row1: { target: "u1-row1", label: "Watch: Cover it with squares, row 1", say: "Look here. Count one row." },
+  add: { target: "u1-add", label: "Watch: Cover it with squares, add the rows", say: "Look here. Add the rows, one at a time." },
+  covered: { target: "u1-covered", label: "Watch: Cover it with squares, every space", say: "Look here. Squares cover every space inside." },
+  gap: { target: "u1-gap", label: "Watch: No gaps, no overlaps", say: "Look here. A gap is a space with no square." },
+  same: { target: "u1-same", label: "Watch: Same area, new shape", say: "Look here. Watch the squares move. Count them before and after." },
+  lines: { target: "u1-lines", label: "Watch: Picture the lines", say: "Look here. The top marks tell the squares in a row." },
+};
 
-/** Q2 — the plan's mandatory back-to-back contrast: the SAME fixed shape,
- *  asked both ways in one card, so area and perimeter can't be conflated. */
-function AreaVsPerimeterQuestion({ onComplete }: { onComplete?: () => void }) {
-  const rows = 3;
-  const cols = 4;
-  const cells = cellsFromRect(rows, cols);
-  const area = countArea(cells);
-  const perimeter = 2 * rows + 2 * cols;
-  const [areaGuess, setAreaGuess] = useState("");
-  const [perimGuess, setPerimGuess] = useState("");
-  const [checked, setChecked] = useState(false);
-  const allFilled = [areaGuess, perimGuess].every((v) => String(v).trim() !== "");
-  const okArea = Number(areaGuess) === area;
-  const okPerim = Number(perimGuess) === perimeter;
-  const ok = okArea && okPerim;
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
+function Watch() {
+  const ex = useMemo(() => ({ cv: coverFrames(), gp: gapsFrames(2, 4, "both"), sa: sameAreaFrames(), pl: partialFrames(4, 5) }), []);
   return (
-    <div className="align-stack-wrap">
-      <p>
-        <b>2.</b> Look at this same shape for both questions below.
-      </p>
-      <TilingGrid rows={rows} cols={cols} mode="full" dimLabels />
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <label>
-          How many unit squares <b>cover</b> this shape (its area)?{" "}
-          <input className="answer" style={{ width: 55, ...answerBorder(okArea, checked) }} inputMode="numeric" autoComplete="off" value={areaGuess} onChange={(e) => setAreaGuess(e.target.value)} />
-        </label>
-      </div>
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <label>
-          How many unit-square edges <b>trace around</b> its outside border (its perimeter)?{" "}
-          <input className="answer" style={{ width: 55, ...answerBorder(okPerim, checked) }} inputMode="numeric" autoComplete="off" value={perimGuess} onChange={(e) => setPerimGuess(e.target.value)} />
-        </label>
-        <button className="btn primary" type="button" disabled={!allFilled} onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && allFilled && (
-        <p className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok
-            ? `Correct — ${area} unit squares cover the inside (area), but only ${perimeter} unit edges trace the border (perimeter). They're different questions about the same shape!`
-            : `Not yet — covering the INSIDE (area) is ${area} squares; tracing the OUTSIDE border (perimeter) is ${perimeter} edges. Recount each one separately.`}
-        </p>
-      )}
-    </div>
-  );
-}
-
-/** Q3 — generalization/true-false trap: bigger-LOOKING does not mean
- *  bigger area; area only ever comes from counting unit squares. */
-function BiggerLookingTrapQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState<"true" | "false" | "">("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === "false";
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-  return (
-    <div className="align-stack-wrap">
-      <p>
-        <b>3.</b> True or False: a shape that looks bigger or longer on the page always has more area than a shape that looks smaller.
-      </p>
-      <div className="control-row">
-        <button className={`btn ghost ${picked === "true" ? "pressed" : ""}`} type="button" onClick={() => setPicked("true")}>
-          True
-        </button>
-        <button className={`btn ghost ${picked === "false" ? "pressed" : ""}`} type="button" onClick={() => setPicked("false")}>
-          False
-        </button>
-        <button className="btn primary" type="button" onClick={() => setChecked(true)} disabled={!picked}>
-          Check Answer
-        </button>
-      </div>
-      {checked && (
-        <p className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok
-            ? "False — area only comes from actually counting unit squares. A long, thin shape can look big but cover fewer squares than a short, wide one."
-            : "Not quite — looks can be deceiving! A shape that looks bigger can still have LESS area. You have to count the unit squares to be sure."}
-        </p>
-      )}
-    </div>
-  );
-}
-
-/** Q4 — direct application: count unit squares on a fixed rectilinear
- *  (non-rectangular) outline, so the gate also certifies the skill itself,
- *  not just vocabulary. */
-function RectilinearCountQuestion({ onComplete }: { onComplete?: () => void }) {
-  const rows = 4;
-  const cols = 4;
-  const cells = cellsWithNotch(rows, cols, { r0: 0, r1: 2, c0: 2, c1: 4 });
-  const area = countArea(cells);
-  const [guess, setGuess] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = Number(guess) === area;
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-  return (
-    <div className="align-stack-wrap">
-      <p>
-        <b>4.</b> This shape isn't a plain rectangle — count the unit squares that actually cover it.
-      </p>
-      <TilingGrid rows={rows} cols={cols} cells={cells} mode="full" />
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <input className="answer" style={{ width: 55 }} inputMode="numeric" autoComplete="off" value={guess} onChange={(e) => setGuess(e.target.value)} />
-        <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && (
-        <p className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok ? `Correct — ${area} unit squares cover this shape. A missing corner just means fewer squares to count there.` : `Not yet — count only the squares that are actually shaded, one at a time.`}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function CheckForUnderstanding({ onComplete }: { onComplete?: () => void }) {
-  const [done, setDone] = useState({ vocab: false, contrast: false, trap: false, rectilinear: false });
-  const allDone = Object.values(done).every(Boolean);
-  useEffect(() => {
-    if (allDone) onComplete?.();
-  }, [allDone, onComplete]);
-  const mark = (key: keyof typeof done) => () => setDone((d) => (d[key] ? d : { ...d, [key]: true }));
-  return (
-    <div className="align-drill" style={{ display: "grid", gap: 18 }}>
-      <p className="intro-gate-title">Check for understanding: let's make sure "area" and "perimeter" aren't getting mixed up before practice.</p>
-      <VocabQuestion onComplete={mark("vocab")} />
-      <AreaVsPerimeterQuestion onComplete={mark("contrast")} />
-      <BiggerLookingTrapQuestion onComplete={mark("trap")} />
-      <RectilinearCountQuestion onComplete={mark("rectilinear")} />
-    </div>
+    <StepCarousel
+      label="Watch"
+      layout="pair"
+      pairLabel="Cover it and No gaps"
+      examples={[
+        {
+          id: "cover",
+          label: "Cover it with squares",
+          frames: ex.cv.frames,
+          spot: LOOK.row1.target,
+          lookFrom: ex.cv.at.row1,
+          moreSpots: [
+            { spot: LOOK.add.target, lookFrom: ex.cv.at.row2 },
+            { spot: LOOK.covered.target, lookFrom: ex.cv.at.noGaps },
+          ],
+        },
+        { id: "gaps", label: "No gaps, no overlaps", frames: ex.gp.frames, spot: LOOK.gap.target, lookFrom: ex.gp.at.gap },
+        { id: "same", label: "Same area, new shape", frames: ex.sa.frames, spot: LOOK.same.target, lookFrom: ex.sa.at.move2 },
+        { id: "lines", label: "Picture the lines", frames: ex.pl.frames, spot: LOOK.lines.target, lookFrom: ex.pl.at.top },
+      ]}
+    />
   );
 }
 
 // ============================================================================
-// EXPLORE
+// CHECK FOR UNDERSTANDING (mockup table, Unit 1): one question at a time;
+// each finishes the problem on the right. Yes / No answers: No, Yes.
 // ============================================================================
 
-type ExploreMode = "tile" | "partial" | "compare" | "rectilinear";
+const yesNo = [
+  { id: "yes", label: "Yes" },
+  { id: "no", label: "No" },
+];
+
+function AreaCheck({ onComplete }: { onComplete?: () => void }) {
+  const q1 = useMemo(() => gridFrames(4, 4), []);
+  const q2 = useMemo(() => gapsFrames(3, 3, "gap", "Some squares are on this rectangle."), []);
+  const q3 = useMemo(() => gridFrames(3, 6, { edge: true, ask: "Mia counted only the pink squares on the edge." }), []);
+  const q4 = useMemo(
+    () =>
+      compareFrames(
+        [
+          { c0: 0, n: 7 },
+          { c0: 0, n: 7 },
+        ],
+        [
+          { c0: 0, n: 2 },
+          { c0: 0, n: 6 },
+          { c0: 0, n: 6 },
+        ]
+      ),
+    []
+  );
+  return (
+    <CheckSequence
+      onComplete={onComplete}
+      items={[
+        (done) => (
+          <TypeCheck
+            n={1}
+            prompt={
+              <>
+                How many squares are in one <A>row</A>?
+              </>
+            }
+            answer={4}
+            tone="a"
+            picture={geoPic(q1.frames, { ask: q1.at.ask, hint: q1.at.hintRow, from: q1.at.ask, to: q1.at.row }, "4 rows of squares")}
+            nudge="A row goes across. Count the top row."
+            why={{ 16: "That is all the squares. Count just one row." }}
+            showText="Watch: the top row. 1, 2, 3, 4."
+            praise={
+              <>
+                Yes! 4 squares in each <A>row</A>.
+              </>
+            }
+            look={LOOK.row1}
+            then={[
+              {
+                prompt: (
+                  <>
+                    Add the <A>rows</A>: 4 + 4 + 4 + 4. What is the <C>area</C>?
+                  </>
+                ),
+                answer: 16,
+                tone: "c",
+                picture: geoPic(q1.frames, { ask: q1.at.row, hint: q1.at.hintAdd, from: q1.at.row, to: q1.at.area }, "4 rows of 4 squares"),
+                nudge: "Add one row at a time: 4, then 8, then …",
+                why: { 12: "That is 3 rows. Add the 4th row too.", 8: "That is 2 rows. Add every row.", 4: "That is one row. Add the rows." },
+                showText: "4, 8, 12, 16. The area is 16 square units.",
+                praise: (
+                  <>
+                    Yes! The <C>area</C> is <C>16</C> square units.
+                  </>
+                ),
+                look: LOOK.add,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <PickCheck
+            n={2}
+            prompt="Do the squares cover it with no gaps and no overlaps?"
+            picture={still(q2.frames, q2.at.ask, "Squares on a rectangle, with a gap")}
+            showPicture={<GeoShow frames={q2.frames} from={q2.at.ask} to={q2.at.fix} />}
+            options={yesNo}
+            answer="no"
+            why={{ yes: "Look for a space with no square." }}
+            showText="Look: a gap. A space has no square. Slide the square into the gap."
+            praise="Right! There is a gap. A space has no square."
+            look={LOOK.gap}
+            then={[
+              {
+                prompt: "With no gaps, how many squares cover it?",
+                answer: 9,
+                tone: "c",
+                picture: geoPic(q2.frames, { ask: q2.at.fix, hint: q2.at.fix, from: q2.at.fix, to: q2.at.area }, "The squares, with no gaps and no overlaps"),
+                nudge: "Add the rows: 3, then 6, then …",
+                why: { 8: "Count the square that moved in too.", 3: "That is one row. Add the rows.", 6: "That is 2 rows. Add every row." },
+                showText: "3, 6, 9. 9 squares cover it.",
+                praise: (
+                  <>
+                    Yes! 3 + 3 + 3 = <C>9</C>. The <C>area</C> is 9 square units.
+                  </>
+                ),
+                look: LOOK.add,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <PickCheck
+            n={3}
+            prompt="Mia counted only the pink squares on the edge. Should she count the middle squares too?"
+            picture={still(q3.frames, q3.at.ask, "3 rows of 6 squares, the edge squares pink")}
+            showPicture={<GeoShow frames={q3.frames} from={q3.at.hintAdd} to={q3.at.middle} />}
+            options={yesNo}
+            answer="yes"
+            why={{ no: "The middle is inside the shape too." }}
+            showText="The middle squares are inside too. They count."
+            praise="Yes! The middle squares are inside. Count them too."
+            look={LOOK.covered}
+            then={[
+              {
+                prompt: (
+                  <>
+                    What is the <C>area</C>? Add the <A>rows</A>.
+                  </>
+                ),
+                answer: 18,
+                tone: "c",
+                picture: geoPic(q3.frames, { ask: q3.at.middle, hint: q3.at.hintAdd, from: q3.at.row, to: q3.at.area }, "3 rows of 6 squares"),
+                nudge: (
+                  <>
+                    6 in each <A>row</A>. Add one row at a time.
+                  </>
+                ),
+                why: { 14: "14 is only the edge. Count the middle too.", 6: "That is one row. Add the rows.", 9: "Add the rows of 6: 6, 12, …" },
+                showText: "6, 12, 18. The area is 18 square units.",
+                praise: (
+                  <>
+                    Yes! 6 + 6 + 6 = <C>18</C> square units.
+                  </>
+                ),
+                look: LOOK.add,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={4}
+            prompt={
+              <>
+                What is the <C>area</C> of shape A?
+              </>
+            }
+            answer={14}
+            tone="c"
+            picture={geoPic(q4.frames, { ask: q4.at.ask, from: q4.at.ask, to: q4.at.addA }, "Shape A and shape B")}
+            nudge={
+              <>
+                Add the <A>rows</A> of A: 7, then …
+              </>
+            }
+            why={{ 7: "That is one row. Add the rows.", 9: "2 + 7 adds the sides. Add the rows." }}
+            showText="7, 14. A is 14 square units."
+            praise={
+              <>
+                Yes! A is <C>14</C> square units.
+              </>
+            }
+            look={LOOK.add}
+            then={[
+              {
+                prompt: (
+                  <>
+                    What is the <C>area</C> of shape B?
+                  </>
+                ),
+                answer: 14,
+                tone: "c",
+                picture: geoPic(q4.frames, { ask: q4.at.addA, from: q4.at.addA, to: q4.at.addB }, "Shape A and shape B"),
+                nudge: (
+                  <>
+                    Add the <A>rows</A> of B: 2, 6 and 6.
+                  </>
+                ),
+                why: { 6: "That is one row. Add every row.", 8: "Add the last row too." },
+                showText: "2 + 6 + 6 = 14. B is 14 square units.",
+                praise: (
+                  <>
+                    Yes! B is <C>14</C> square units.
+                  </>
+                ),
+                look: LOOK.add,
+              },
+              {
+                prompt: "Which has more area, or are they the same?",
+                answer: "same",
+                options: [
+                  { id: "a", label: "A" },
+                  { id: "b", label: "B" },
+                  { id: "same", label: "The same" },
+                ],
+                picture: geoPic(q4.frames, { ask: q4.at.addB, from: q4.at.addB, to: q4.at.end }, "Shape A and shape B"),
+                nudge: "Look at the two areas.",
+                why: { a: "A looks longer. Look at the areas: 14 and 14.", b: "B looks taller. Look at the areas: 14 and 14." },
+                showText: "Both are 14 square units. The same area.",
+                praise: "Yes! The same area. The shapes look different.",
+                look: LOOK.same,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+      ]}
+    />
+  );
+}
+
+// ============================================================================
+// NOW YOU TRY (decision 9): lay the rows on a rectangle, then type the area.
+// Rectangles avoid the Check answers (4, 16, 9, 18, 14; round 1, C1-02: 2 × 9
+// was Check Q3's 18). The last running total waits until the area is typed.
+// ============================================================================
+
+const TRY_RECTS: [number, number][] = [
+  [3, 7],
+  [4, 3],
+  [3, 8],
+  [5, 5],
+];
+
+function NowTry() {
+  const [k, setK] = useState(0);
+  const [laid, setLaid] = useState(0);
+  const [val, setVal] = useState("");
+  const [fb, setFb] = useState<{ ok: boolean; node: ReactNode } | null>(null);
+  const [R, Cn] = TRY_RECTS[k];
+  const s = 30;
+  const W = Cn * s + 90;
+  const H = R * s + 20;
+  const next = () => {
+    setK((k + 1) % TRY_RECTS.length);
+    setLaid(0);
+    setVal("");
+    setFb(null);
+  };
+  const check = () => {
+    if (val === "") return;
+    const ok = Number(val) === R * Cn;
+    setFb({
+      ok,
+      node: ok ? (
+        <>
+          Yes! {plusRow(Cn, R)} = <C>{R * Cn}</C> square units.
+        </>
+      ) : (
+        <>
+          Add the <A>rows</A>: {Cn} in each <A>row</A>.
+        </>
+      ),
+    });
+    if (!ok) setVal("");
+  };
+  return (
+    <div {...lookHereSpot("u1-try")} className="aap-try">
+      <ReadAloud as="p" style={{ fontWeight: 800, margin: 0 }}>
+        Now you try. Lay the <A>rows</A> to cover the rectangle.
+      </ReadAloud>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`A rectangle with ${laid} of ${R} rows laid`} style={{ width: "100%", maxWidth: 360, display: "block" }}>
+        <rect x={10} y={10} width={Cn * s} height={R * s} style={{ fill: PAPER, stroke: INK, strokeWidth: 3 }} />
+        {Array.from({ length: laid }, (_, r) => (
+          <g key={r}>
+            {Array.from({ length: Cn }, (_, c) => (
+              <rect key={c} x={10 + c * s} y={10 + r * s} width={s} height={s} style={{ fill: BLUE_SOFT, stroke: BLUE, strokeWidth: 1.5 }} />
+            ))}
+            {Cn > 5 && <line x1={10 + 5 * s} x2={10 + 5 * s} y1={10 + r * s} y2={10 + (r + 1) * s} style={{ stroke: "var(--aap-five, #1e3a8a)", strokeWidth: 3.5 }} />}
+            {(r < R - 1 || fb?.ok) && (
+              <text x={10 + Cn * s + 30} y={10 + r * s + s / 2 + 7} textAnchor="middle" style={{ fontSize: 19, fontWeight: 800, fill: VIOLET }}>
+                {Cn * (r + 1)}
+              </text>
+            )}
+          </g>
+        ))}
+        <rect x={10} y={10} width={Cn * s} height={R * s} style={{ fill: "none", stroke: INK, strokeWidth: 3 }} />
+      </svg>
+      <div className="control-row" data-readaloud-part>
+        <button type="button" className="btn primary" disabled={laid >= R} onClick={() => setLaid(laid + 1)}>
+          Lay a row
+        </button>
+        <button type="button" className="btn ghost" onClick={next}>
+          New rectangle
+        </button>
+      </div>
+      {laid >= R && (
+        <>
+          <ReadAloud as="p" style={{ fontWeight: 700, margin: 0 }}>
+            No gaps. What is the <C>area</C>? Add the <A>rows</A>.
+          </ReadAloud>
+          <div className="control-row" style={{ alignItems: "center", gap: 8 }}>
+            <input
+              className="answer qc"
+              inputMode="numeric"
+              autoComplete="off"
+              aria-label="The area"
+              value={val}
+              maxLength={2}
+              onChange={(e) => /^\d{0,2}$/.test(e.target.value) && setVal(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && check()}
+            />
+            <button type="button" className="btn primary" disabled={val === ""} onClick={check}>
+              Check
+            </button>
+          </div>
+        </>
+      )}
+      {fb && (
+        <ReadAloud as="p" className={`feedback ${fb.ok ? "good" : "bad"}`} role="alert" style={{ margin: 0 }}>
+          {fb.node}
+        </ReadAloud>
+      )}
+    </div>
+  );
+}
 
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
-  const [mode, setMode] = useState<ExploreMode>("tile");
-  const [rows, setRows] = useState(4);
-  const [cols, setCols] = useState(5);
-  const [revealRows, setRevealRows] = useState(1);
-  const area = rows * cols;
-
-  const notch = randomNotch(rows, cols);
-  const rectilinearCells: CellGrid = cellsWithNotch(rows, cols, notch);
-  const rectilinearArea = countArea(rectilinearCells);
-
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div className="control-row">
-        <Segmented
-          label="What to explore"
-          value={mode}
-          onChange={(v) => setMode(v as ExploreMode)}
-          options={[
-            { id: "tile", label: "Lay down tiles" },
-            { id: "partial", label: "Partial grid" },
-            { id: "compare", label: "Compare shapes" },
-            { id: "rectilinear", label: "Non-rectangle shape" },
-          ]}
-        />
-      </div>
-      {mode !== "compare" && (
+      <Watch />
+      <NowTry />
+      {!introActive && (
         <div className="control-row">
-          <Stepper label="rows" value={rows} min={2} max={9} onChange={(v) => { setRows(v); setRevealRows(1); }} tone="a" />
-          <Stepper label="columns" value={cols} min={2} max={9} onChange={(v) => { setCols(v); setRevealRows(1); }} tone="b" />
-          {!introActive && (
-            <button type="button" className={`btn ghost ${showCheck ? "pressed" : ""}`} onClick={() => setShowCheck((v) => !v)}>
-              Check for Understanding
-            </button>
-          )}
+          <button type="button" className="btn ghost" style={showCheck ? { background: "var(--good-soft)", borderColor: "var(--good)" } : undefined} onClick={() => setShowCheck((v) => !v)}>
+            Check for Understanding
+          </button>
         </div>
       )}
-
-      {mode === "tile" && (
-        <>
-          <p className="muted small">Click "Lay down next row" to tile this rectangle one row at a time, the same way you'd cover it with real unit squares.</p>
-          <TilingGrid rows={rows} cols={cols} revealRows={revealRows} mode="full" dimLabels />
-          <div className="control-row">
-            <button className="btn primary" disabled={revealRows >= rows} onClick={() => setRevealRows((r) => Math.min(rows, r + 1))}>
-              Lay down next row
-            </button>
-            <button className="btn ghost" disabled={revealRows <= 1} onClick={() => setRevealRows(1)}>
-              Start over
-            </button>
-          </div>
-          <p className="muted small">
-            {revealRows < rows
-              ? `${revealRows} of ${rows} rows tiled so far — ${revealRows * cols} unit squares placed.`
-              : `All ${rows} rows tiled: ${rows} × ${cols} = ${area} unit squares cover this rectangle.`}
-          </p>
-        </>
-      )}
-
-      {mode === "partial" && (
-        <>
-          <p className="muted small">Only the tick marks along the top and left are drawn — picture the rest of the grid lines continuing, then count every unit square.</p>
-          <TilingGrid rows={rows} cols={cols} mode="edges-only" dimLabels />
-          <p className="muted small">{rows} rows × {cols} columns = {area} unit squares in all.</p>
-        </>
-      )}
-
-      {mode === "rectilinear" && (
-        <>
-          <p className="muted small">This shape has a bite taken out of it — it's still made of whole unit squares, just not a plain rectangle.</p>
-          <TilingGrid rows={rows} cols={cols} cells={rectilinearCells} mode="full" />
-          <p className="muted small">{rectilinearArea} unit squares actually cover this shape (out of {area} in the full rectangle).</p>
-        </>
-      )}
-
-      {mode === "compare" && (
-        <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
-          <div>
-            <TilingGrid rows={3} cols={8} mode="full" caption="Shape A: 3 × 8" />
-          </div>
-          <div>
-            <TilingGrid rows={4} cols={6} mode="full" caption="Shape B: 4 × 6" />
-          </div>
-          <p className="muted small" style={{ flex: "1 1 220px" }}>
-            Shape A and Shape B look different — one is long and thin, the other is shorter and wider — but count their unit squares: both are 3 × 8 = 24 and 4 × 6 = 24. Same area, different shape.
-          </p>
-        </div>
-      )}
-
-      {(introActive || showCheck) && mode !== "compare" && <CheckForUnderstanding onComplete={onIntroDone} />}
+      {(introActive || showCheck) && <AreaCheck onComplete={onIntroDone} />}
     </div>
   );
 }
 
 // ============================================================================
-// PROBLEM TYPE — counting unit squares
+// PRACTICE. Every Check idea is a bucket: count a row then add the rows
+// (grid), only marks drawn (partial), gaps and overlaps (gaps), the middle
+// counts (middle), looks different is not more area (compare), rows of
+// different sizes (shape). Sizes: up to 6 rows, up to 10 in a row.
 // ============================================================================
 
-type Bucket = "fullGrid" | "partialGrid" | "compareShapes" | "rectilinear";
-const BUCKETS: Bucket[] = ["fullGrid", "partialGrid", "compareShapes", "rectilinear"];
-const COMPARE_AREAS = [12, 16, 18, 20, 24, 30, 36, 40];
+export const TILING_BUCKETS = ["grid", "partial", "gaps", "middle", "compare", "shape"] as const;
+type Bucket = (typeof TILING_BUCKETS)[number];
 
-function tilingProblem(targetBucket?: string): Problem {
-  const bucket = (targetBucket as Bucket | undefined) ?? pick(BUCKETS);
+const edgeOf = (r: number, c: number) => (r <= 2 || c <= 2 ? r * c : 2 * c + 2 * (r - 2));
 
-  if (bucket === "fullGrid") {
-    const rows = randInt(3, 8);
-    const cols = randInt(3, 9);
-    const area = rows * cols;
-    return {
-      title: "Counting unit squares",
-      bucket,
-      story: "This shape is tiled with unit squares, with no gaps or overlaps.",
-      visual: () => <TilingGrid rows={rows} cols={cols} mode="full" dimLabels />,
-      steps: [
-        {
-          kind: "number",
-          prompt: "How many unit squares does it take to cover this shape?",
-          hint: "Count every square — you can count row by row, or count one whole row and repeat it.",
-          explain: `There are ${rows} rows of ${cols} squares each: ${rows} × ${cols} = ${area} unit squares.`,
-          answer: area,
-        },
-      ],
-      wrapUp: `The area is ${area} square units.`,
-    };
-  }
-
-  if (bucket === "partialGrid") {
-    const rows = randInt(3, 7);
-    const cols = randInt(3, 8);
-    const area = rows * cols;
-    return {
-      title: "Counting with a partial grid",
-      bucket,
-      story: "Only some of the grid lines are drawn in. Picture the rest of the rows and columns continuing before you count.",
-      visual: () => <TilingGrid rows={rows} cols={cols} mode="edges-only" dimLabels />,
-      steps: [
-        {
-          kind: "number",
-          prompt: "How many unit squares would it take to cover this whole shape?",
-          hint: `The tick marks show ${rows} rows and ${cols} columns — extend the grid lines mentally, then count.`,
-          explain: `${rows} rows × ${cols} columns = ${area} unit squares.`,
-          answer: area,
-        },
-      ],
-      wrapUp: `${rows} × ${cols} = ${area} square units.`,
-    };
-  }
-
-  if (bucket === "rectilinear") {
-    const rows = randInt(4, 7);
-    const cols = randInt(4, 7);
-    const notch = randomNotch(rows, cols);
-    const cells = cellsWithNotch(rows, cols, notch);
-    const area = countArea(cells);
-    return {
-      title: "Counting a non-rectangular shape",
-      bucket,
-      story: "This shape is made of whole unit squares, but it isn't a plain rectangle.",
-      visual: () => <TilingGrid rows={rows} cols={cols} cells={cells} mode="full" />,
-      steps: [
-        {
-          kind: "number",
-          prompt: "How many unit squares cover this shape?",
-          hint: "Count only the shaded squares — skip the missing corner.",
-          explain: `${area} unit squares actually cover this shape (the full rectangle would have been ${rows * cols}).`,
-          answer: area,
-        },
-      ],
-      wrapUp: `This shape's area is ${area} square units.`,
-    };
-  }
-
-  // compareShapes
-  let areaChoice = pick(COMPARE_AREAS);
-  let factorPairs = twoFactorPairs(areaChoice);
-  while (!factorPairs) {
-    areaChoice = pick(COMPARE_AREAS);
-    factorPairs = twoFactorPairs(areaChoice);
-  }
-  const [[r1, c1], [r2, c2]] = factorPairs;
-  return {
-    title: "Comparing two shapes' areas",
-    bucket,
-    story: "Shape A and Shape B are each tiled with unit squares.",
-    visual: () => (
-      <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
-        <TilingGrid rows={r1} cols={c1} mode="full" caption={`Shape A: ${r1} × ${c1}`} />
-        <TilingGrid rows={r2} cols={c2} mode="full" caption={`Shape B: ${r2} × ${c2}`} />
-      </div>
-    ),
-    steps: [
-      {
-        kind: "ratio",
-        tones: "none",
-        labels: ["Shape A's area", "Shape B's area"],
-        prompt: "What is the area of Shape A, and what is the area of Shape B?",
-        hint: `Count (or multiply) each shape's rows by its columns separately.`,
-        explain: `Shape A: ${r1} × ${c1} = ${r1 * c1}. Shape B: ${r2} × ${c2} = ${r2 * c2}.`,
-        answer: [r1 * c1, r2 * c2],
-      },
-      choice(
-        {
-          prompt: "Even though Shape A and Shape B look different, do they have the same area?",
-          hint: "Compare the two areas you just found.",
-          explain: `${r1 * c1} = ${r2 * c2} — even though the shapes look different, they're built from the same number of unit squares, so they have the same area.`,
-        },
-        "Yes — they have the same area",
-        ["No — Shape A has more area", "No — Shape B has more area"]
-      ),
-    ],
-    wrapUp: `Shape A (${r1} × ${c1}) and Shape B (${r2} × ${c2}) both have an area of ${r1 * c1} square units.`,
+/** Wrong areas with a name: only the edge, one row, rows + squares in a row. */
+function areaWhy(r: number, c: number) {
+  return (v: number): string | null => {
+    if (r >= 3 && c >= 3 && v === edgeOf(r, c)) return "That is only the edge. The middle squares count too.";
+    if (v === c && r > 1) return `That is one row. Add all ${r} rows.`;
+    if (v === r + c && r + c !== r * c) return `Do not add the sides. Add the rows: ${plusRow(c, r)}.`;
+    return null;
   };
 }
 
-/** Static snapshot for the cover page's preview carousel. */
+const sizes = (): [number, number] => {
+  const R = randInt(2, 6);
+  const Cn = randInt(R >= 5 ? 2 : 3, R >= 5 ? 6 : 10);
+  return [R, Cn];
+};
+
+function gridProblem(): Problem {
+  const [R, Cn] = sizes();
+  const g = gridFrames(R, Cn);
+  const area = {
+    kind: "number" as const,
+    prompt: (
+      <>
+        What is the <C>area</C>? Add the <A>rows</A>.
+      </>
+    ),
+    hint: `${Cn} in each row. Add one row at a time.`,
+    showMe: `Add the rows: ${runList(Cn, R)}.`,
+    showMeHoldMs: playMs(g.frames, g.at.row, g.at.area),
+    explain: `${plusRow(Cn, R)} = ${R * Cn} square units.`,
+    answer: R * Cn,
+    tone: "c" as const,
+    suffix: "square units",
+    diagnose: areaWhy(R, Cn),
+  };
+  // Half the draws are words first (no picture until help), as the Test asks.
+  if (Math.random() < 0.5) {
+    // Round 1 (C1-04): the "one more row" step has its own picture (the new row
+    // drawn in another shade) and a Show me.
+    const m = moreRowFrames(R, Cn);
+    return {
+      title: "Add the rows",
+      bucket: "grid",
+      story: (
+        <>
+          Squares cover a rectangle. It has {R} <A>rows</A>. Each <A>row</A> has {Cn} squares.
+        </>
+      ),
+      visual: geoSteps([
+        { frames: g.frames, plan: { ask: g.at.ask, hint: g.at.hintAdd, from: g.at.row, to: g.at.area }, label: "The rectangle", wordFirst: true },
+        { frames: m.frames, plan: { ask: m.at.ask, hint: m.at.old, from: m.at.old, to: m.at.area }, label: "The rectangle with one more row" },
+      ]),
+      steps: [
+        { ...area, prompt: "What is the area in square units?" },
+        {
+          kind: "number",
+          prompt: (
+            <>
+              Lay one more <A>row</A> of {Cn}. What is the <C>area</C> now?
+            </>
+          ),
+          hint: `${R * Cn} and ${Cn} more.`,
+          showMe: `Before: ${R * Cn}. One more row: ${R * Cn} + ${Cn} = ${(R + 1) * Cn}.`,
+          showMeHoldMs: playMs(m.frames, m.at.old, m.at.area),
+          explain: `${R * Cn} + ${Cn} = ${(R + 1) * Cn}.`,
+          answer: (R + 1) * Cn,
+          tone: "c",
+          suffix: "square units",
+          diagnose: (v) => (v === R * Cn ? `That is before the new row. Add ${Cn} more.` : null),
+        },
+      ],
+      wrapUp: (
+        <>
+          {plusRow(Cn, R)} = <C>{R * Cn}</C>. One more row: <C>{(R + 1) * Cn}</C>.
+        </>
+      ),
+    };
+  }
+  return {
+    title: "Add the rows",
+    bucket: "grid",
+    story: <>Squares cover this rectangle.</>,
+    visual: geoSteps([
+      { frames: g.frames, plan: { ask: g.at.ask, hint: g.at.hintRow, from: g.at.ask, to: g.at.row }, label: "A rectangle covered by squares" },
+      { frames: g.frames, plan: { ask: g.at.row, hint: g.at.hintAdd, from: g.at.row, to: g.at.area }, label: "The rectangle" },
+    ]),
+    steps: [
+      {
+        kind: "number",
+        prompt: (
+          <>
+            How many squares are in one <A>row</A>?
+          </>
+        ),
+        hint: "A row goes across. Count the top row.",
+        showMe: `The top row: ${Array.from({ length: Cn }, (_, i) => i + 1).join(", ")}.`,
+        showMeHoldMs: playMs(g.frames, g.at.ask, g.at.row),
+        explain: `${Cn} in each row.`,
+        answer: Cn,
+        tone: "a",
+        diagnose: (v) => (v === R && R !== Cn ? "You counted the rows. Count the squares in one row." : v === R * Cn ? "That is all the squares. Count one row." : null),
+      },
+      area,
+    ],
+    wrapUp: (
+      <>
+        {R} <A>rows</A> of {Cn}: {plusRow(Cn, R)} = <C>{R * Cn}</C> square units.
+      </>
+    ),
+  };
+}
+
+function partialProblem(): Problem {
+  const R = randInt(2, 5);
+  let Cn = randInt(3, 8);
+  if (Cn === R) Cn += 1;
+  const p = partialFrames(R, Cn);
+  return {
+    title: "Only marks",
+    bucket: "partial",
+    story: <>This rectangle has only a few marks.</>,
+    visual: geoSteps([
+      { frames: p.frames, plan: { ask: p.at.ask, from: p.at.ask, to: p.at.top, done: p.at.top }, label: "A rectangle with marks" },
+      { frames: p.frames, plan: { ask: p.at.top, from: p.at.top, to: p.at.side, done: p.at.side }, label: "The rectangle" },
+      { frames: p.frames, plan: { ask: p.at.side, hint: p.at.lines, from: p.at.lines, to: p.at.area }, label: "The rectangle" },
+    ]),
+    steps: [
+      {
+        kind: "number",
+        prompt: (
+          <>
+            How many squares fit in each <A>row</A>?
+          </>
+        ),
+        hint: "Look at the marks on the top.",
+        showMe: `The top has ${Cn} units.`,
+        showMeHoldMs: playMs(p.frames, p.at.ask, p.at.top),
+        explain: `${Cn} squares in each row.`,
+        answer: Cn,
+        tone: "b",
+        diagnose: (v) => (v === R ? "That is the side. Look at the top." : null),
+      },
+      {
+        kind: "number",
+        prompt: (
+          <>
+            How many <A>rows</A>?
+          </>
+        ),
+        hint: "Look at the marks on the side.",
+        showMe: `The side has ${R} units. ${R} rows.`,
+        showMeHoldMs: playMs(p.frames, p.at.top, p.at.side),
+        explain: `${R} rows.`,
+        answer: R,
+        tone: "a",
+        diagnose: (v) => (v === Cn ? "That is the top. Look at the side." : null),
+      },
+      {
+        kind: "number",
+        prompt: (
+          <>
+            What is the <C>area</C>?
+          </>
+        ),
+        hint: `Draw the lines in your head. Add ${R} rows of ${Cn}.`,
+        showMe: `Add the rows: ${runList(Cn, R)}.`,
+        showMeHoldMs: playMs(p.frames, p.at.lines, p.at.area),
+        explain: `${plusRow(Cn, R)} = ${R * Cn} square units.`,
+        answer: R * Cn,
+        tone: "c",
+        suffix: "square units",
+        diagnose: areaWhy(R, Cn),
+      },
+    ],
+    wrapUp: (
+      <>
+        {R} <A>rows</A> of <O>{Cn}</O>: {plusRow(Cn, R)} = <C>{R * Cn}</C> square units.
+      </>
+    ),
+  };
+}
+
+function gapsProblem(): Problem {
+  // Balanced by construction: laid right half the time; a gap or an overlap the other half.
+  const kind: GapKind = Math.random() < 0.5 ? "right" : pick(["gap", "overlap"] as GapKind[]);
+  const R = randInt(2, 4);
+  const Cn = randInt(3, 6);
+  const g = gapsFrames(R, Cn, kind, "Some squares are on this rectangle.");
+  const right = kind === "right";
+  const markAt = kind === "gap" ? g.at.gap : kind === "overlap" ? g.at.overlap : g.at.fits;
+  return {
+    title: "No gaps, no overlaps",
+    bucket: "gaps",
+    story: <>Some squares are on this rectangle.</>,
+    // Two-button rule (C1-03): a wrong tap keeps the question and plays the show-it at once.
+    visual: playOnMiss(
+      geoSteps([
+        { frames: g.frames, plan: { ask: g.at.ask, hint: g.at.ask, from: g.at.ask, to: right ? g.at.fits : g.at.fix, done: g.at.fix }, label: "Squares on a rectangle" },
+        { frames: g.frames, plan: { ask: g.at.fix, from: g.at.fix, to: g.at.area }, label: "The squares, with no gaps and no overlaps" },
+      ]),
+      0,
+      g.frames,
+      g.at.ask,
+      right ? g.at.fits : g.at.fix
+    ),
+    steps: [
+      choice(
+        {
+          prompt: "Do the squares cover it with no gaps and no overlaps?",
+          hint: "Look for a space with no square, or squares on top of each other.",
+          showMe: right ? "No gaps. No overlaps." : kind === "gap" ? "A gap: a space has no square." : "An overlap: two squares cover the same space.",
+          showMeHoldMs: playMs(g.frames, g.at.ask, markAt),
+          explain: right ? "Yes. No gaps and no overlaps." : kind === "gap" ? "No. There is a gap." : "No. Two squares overlap.",
+        },
+        right ? "Yes" : "No",
+        [right ? "No" : "Yes"]
+      ),
+      {
+        kind: "number",
+        prompt: "With no gaps or overlaps, how many squares cover it?",
+        hint: `Add the rows: ${Cn} in each row.`,
+        showMe: `Add the rows: ${runList(Cn, R)}.`,
+        showMeHoldMs: playMs(g.frames, g.at.fix, g.at.area),
+        explain: `${plusRow(Cn, R)} = ${R * Cn}.`,
+        answer: R * Cn,
+        tone: "c",
+        diagnose: (v) => (v === R * Cn - 1 ? (kind === "gap" ? "Count the square that moved in too." : "Count every square. Add the rows.") : areaWhy(R, Cn)(v)),
+      },
+    ],
+    wrapUp: (
+      <>
+        No gaps, no overlaps: {plusRow(Cn, R)} = <C>{R * Cn}</C> square units.
+      </>
+    ),
+  };
+}
+
+function middleProblem(): Problem {
+  const R = randInt(3, 6);
+  let Cn = randInt(4, R >= 5 ? 8 : 10);
+  if (Cn === R) Cn += 1;
+  const g = gridFrames(R, Cn, { edge: true, ask: "The edge squares are pink." });
+  return {
+    title: "The middle counts",
+    bucket: "middle",
+    story: <>The edge squares of this rectangle are pink.</>,
+    visual: geoSteps([
+      { frames: g.frames, plan: { ask: g.at.ask, hint: g.at.hintRow, from: g.at.ask, to: g.at.row, done: g.at.hintRow }, label: "A rectangle, edge squares pink" },
+      { frames: g.frames, plan: { ask: g.at.hintRow, hint: g.at.middle, from: g.at.row, to: g.at.area }, label: "The rectangle" },
+    ]),
+    steps: [
+      {
+        kind: "number",
+        prompt: (
+          <>
+            How many squares are in one <A>row</A>?
+          </>
+        ),
+        hint: "Count the top row.",
+        showMe: `The top row: ${Array.from({ length: Cn }, (_, i) => i + 1).join(", ")}.`,
+        showMeHoldMs: playMs(g.frames, g.at.ask, g.at.row),
+        explain: `${Cn} in each row.`,
+        answer: Cn,
+        tone: "a",
+        diagnose: (v) => (v === R ? "You counted the rows. Count the squares in one row." : null),
+      },
+      {
+        kind: "number",
+        prompt: (
+          <>
+            What is the <C>area</C>?
+          </>
+        ),
+        hint: "The middle squares count too. Add every row.",
+        showMe: `The middle counts. Add the rows: ${runList(Cn, R)}.`,
+        showMeHoldMs: playMs(g.frames, g.at.row, g.at.area),
+        explain: `${plusRow(Cn, R)} = ${R * Cn} square units.`,
+        answer: R * Cn,
+        tone: "c",
+        suffix: "square units",
+        diagnose: areaWhy(R, Cn),
+      },
+    ],
+    wrapUp: (
+      <>
+        Every square inside counts: {plusRow(Cn, R)} = <C>{R * Cn}</C>.
+      </>
+    ),
+  };
+}
+
+/** Named wrong areas for a shape's rows (C1-05): one row; a rectangle's two sides added. */
+function rowsWhy(rows: RowSpec[]) {
+  const same = rows.every((r) => r.n === rows[0].n);
+  const total = rows.reduce((t, r) => t + r.n, 0);
+  return (v: number): string | null => {
+    if (v === total) return null;
+    if (same && rows.length > 1 && v === rows.length + rows[0].n) return "That adds the sides. Add the rows.";
+    if (rows.length > 1 && v === rows[0].n) return "That is one row. Add every row.";
+    return null;
+  };
+}
+
+/** A rectangle and a shape that looks different; which has more area is decided first (a third each). */
+function compareProblem(): Problem {
+  const want = pick(["A", "B", "Same"] as const);
+  const R = randInt(2, 4);
+  const Cn = randInt(3, 6);
+  const tA = R * Cn;
+  const diff = Math.min(randInt(1, 3), tA - 5);
+  const tB = want === "Same" ? tA : want === "A" ? tA - diff : tA + diff;
+  const rowsA: RowSpec[] = Array.from({ length: R }, () => ({ c0: 0, n: Cn }));
+  // B looks different: more rows and uneven (often looks bigger when it is smaller).
+  const rowsB = unevenRows(tB, Math.min(5, Math.max(R + 1, Math.ceil(tB / 6)), tB - 1));
+  const swap = Math.random() < 0.5;
+  // Half the time the rectangle is B (so "A" is not always the rectangle).
+  const left = swap ? rowsB : rowsA;
+  const rightRows = swap ? rowsA : rowsB;
+  const tL = swap ? tB : tA;
+  const tR = swap ? tA : tB;
+  const ans = tL === tR ? "The same" : tL > tR ? "A" : "B";
+  const f = compareFrames(left, rightRows);
+  return {
+    title: "Which has more area?",
+    bucket: "compare",
+    story: <>Here are shape A and shape B.</>,
+    visual: geoSteps([
+      { frames: f.frames, plan: { ask: f.at.ask, from: f.at.ask, to: f.at.addA, done: f.at.addA }, label: "Shape A and shape B" },
+      { frames: f.frames, plan: { ask: f.at.addA, from: f.at.addA, to: f.at.addB, done: f.at.addB }, label: "Shape A and shape B" },
+      { frames: f.frames, plan: { ask: f.at.addB, from: f.at.addB, to: f.at.end }, label: "Shape A and shape B" },
+    ]),
+    steps: [
+      {
+        kind: "number",
+        prompt: (
+          <>
+            What is the <C>area</C> of A?
+          </>
+        ),
+        hint: "Add the rows of A.",
+        showMe: `A: ${left.map((r) => r.n).join(" + ")} = ${tL}.`,
+        showMeHoldMs: playMs(f.frames, f.at.ask, f.at.addA),
+        explain: `A is ${tL} square units.`,
+        answer: tL,
+        tone: "c",
+        diagnose: rowsWhy(left),
+      },
+      {
+        kind: "number",
+        prompt: (
+          <>
+            What is the <C>area</C> of B?
+          </>
+        ),
+        hint: "Add the rows of B.",
+        showMe: `B: ${rightRows.map((r) => r.n).join(" + ")} = ${tR}.`,
+        showMeHoldMs: playMs(f.frames, f.at.addA, f.at.addB),
+        explain: `B is ${tR} square units.`,
+        answer: tR,
+        tone: "c",
+        diagnose: rowsWhy(rightRows),
+      },
+      {
+        ...choice(
+          {
+            prompt: "Which has more area, or are they the same?",
+            hint: "Look at the two areas, not how the shapes look.",
+            explain: ans === "The same" ? `Both are ${tL}. The same area.` : `${Math.max(tL, tR)} is more than ${Math.min(tL, tR)}.`,
+          },
+          ans,
+          ["A", "B", "The same"].filter((x) => x !== ans)
+        ),
+        choices: ["A", "B", "The same"],
+        correct: ["A", "B", "The same"].indexOf(ans),
+      },
+    ],
+    wrapUp: <>A is {tL} square units. B is {tR} square units.</>,
+  };
+}
+
+function shapeProblem(): Problem {
+  const nRows = randInt(3, 5);
+  const total = randInt(nRows * 2 + 1, Math.min(nRows * 7, 30));
+  const rows = shuffle(unevenRows(total, nRows));
+  const f = shapeFrames(rows, { ask: "Squares cover this shape." });
+  const first = rows[0].n;
+  return {
+    title: "Rows of different sizes",
+    bucket: "shape",
+    story: <>Squares cover this shape. It is not a rectangle.</>,
+    visual: geoSteps([
+      { frames: f.frames, plan: { ask: f.at.ask, from: f.at.ask, to: f.at.ask }, label: "A shape covered by squares" },
+      { frames: f.frames, plan: { ask: f.at.ask, hint: f.at.row, from: f.at.row, to: f.at.area }, label: "The shape" },
+    ]),
+    steps: [
+      {
+        kind: "number",
+        prompt: (
+          <>
+            How many <A>rows</A>?
+          </>
+        ),
+        hint: "A row goes across. Count the rows.",
+        explain: `${nRows} rows.`,
+        answer: nRows,
+        tone: "a",
+      },
+      {
+        kind: "number",
+        prompt: (
+          <>
+            What is the <C>area</C>? Add each <A>row</A>.
+          </>
+        ),
+        hint: "The rows are not the same. Add each row.",
+        showMe: `Add the rows: ${rows.map((r) => r.n).join(" + ")}.`,
+        showMeHoldMs: playMs(f.frames, f.at.row, f.at.area),
+        explain: `${rows.map((r) => r.n).join(" + ")} = ${total} square units.`,
+        answer: total,
+        tone: "c",
+        suffix: "square units",
+        diagnose: (v) => (v === first * nRows && first * nRows !== total ? "The rows are not the same. Add each row." : null),
+      },
+    ],
+    wrapUp: (
+      <>
+        {rows.map((r) => r.n).join(" + ")} = <C>{total}</C> square units.
+      </>
+    ),
+  };
+}
+
+export function tilingProblem(b?: string): Problem {
+  const bucket = (b as Bucket) ?? pick([...TILING_BUCKETS]);
+  if (bucket === "partial") return partialProblem();
+  if (bucket === "gaps") return gapsProblem();
+  if (bucket === "middle") return middleProblem();
+  if (bucket === "compare") return compareProblem();
+  if (bucket === "shape") return shapeProblem();
+  return gridProblem();
+}
+
 function Preview() {
-  return <TilingGrid rows={3} cols={4} mode="full" />;
+  const f = useMemo(() => coverFrames(), []);
+  return still(f.frames, f.at.area, "3 rows of 5 squares");
 }
 
 export const understandingAreaAsTiling: Unit = {
   id: "understandingAreaAsTiling",
-  title: "Understanding Area as Tiling",
-  goal: "Understand that area is the number of same-size unit squares it takes to cover a shape with no gaps or overlaps, and count unit squares to find area.",
-  standard: "3.MD.5a-b, 3.MD.6",
+  title: "Cover a Shape with Squares",
+  goal: "Cover a shape with unit squares. Add the rows to find the area.",
+  standard: "3.MD.5, 3.MD.6",
   keyIdea: (
     <>
-      <p>Area is how many unit squares it takes to COVER a shape — not the same as perimeter, which is the distance around its OUTSIDE border.</p>
-      <p>Shapes that look different can still have the same area, as long as they're built from the same number of unit squares.</p>
+      <p>
+        <C>Area</C> tells how many unit squares cover a shape. No gaps. No overlaps.
+      </p>
+      <p>
+        Count one <A>row</A>. Then add the <A>rows</A>, one at a time. Every square inside counts.
+      </p>
     </>
   ),
   Explore,
-  requiresIntro: true,
   preview: Preview,
-  problems: [{ label: "Counting unit squares", make: tilingProblem, buckets: BUCKETS }],
-  requiredBuckets: BUCKETS,
+  requiresIntro: true,
+  problems: [
+    { label: "Add the rows", make: () => gridProblem(), buckets: ["grid"] },
+    { label: "Only marks", make: () => partialProblem(), buckets: ["partial"] },
+    { label: "No gaps", make: () => gapsProblem(), buckets: ["gaps"] },
+    { label: "The middle counts", make: () => middleProblem(), buckets: ["middle"] },
+    { label: "Which has more?", make: () => compareProblem(), buckets: ["compare"] },
+    { label: "Rows of different sizes", make: () => shapeProblem(), buckets: ["shape"] },
+  ],
+  requiredBuckets: [...TILING_BUCKETS],
   test: understandingAreaAsTilingTest,
 };

@@ -1,151 +1,90 @@
-import { randInt } from "../../../shared/lib/math";
-import { choice, type TestQuestion } from "../../../shared/engine/types";
+import { pick } from "../../../shared/lib/math";
+import type { TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
-import { TensGroupArray } from "../diagrams/PlaceValueBlocks";
+import { drawMult, drawReverse, distinct, hundredsW, tensW } from "../logic";
 
-// ---------- end-of-unit test: Multiplying by Multiples of Ten ----------
-// Self-contained — does NOT import from MultiplyingByMultiplesOfTen.tsx (no
-// cross-import between a unit and its Test file, in either direction). Fact
-// helpers are duplicated verbatim from the unit file.
+// ---------- end-of-unit test: Multiplying by Tens ----------
+// Rebuilt 2026-12-05. 10 questions over every Practice bucket (byTen, easyFact,
+// hardFact, zeroFact, reverse). Words only, no colored words, no facts table
+// (decision 12). Half the hard-fact questions give the fact (decision 2).
+// Imports logic.ts only. Never the word "multiple" (decision 3).
 
-const isHardFact = (a: number, m: number): boolean => a >= 6 && m >= 6;
-const isEasyFact = (a: number, m: number): boolean => a >= 2 && m >= 2 && !isHardFact(a, m) && (a === 2 || a === 5 || m === 2 || m === 5 || (a <= 5 && m <= 5));
-const randEasyFact = (): [number, number] => {
-  let a: number, m: number;
-  do {
-    a = randInt(2, 9);
-    m = randInt(2, 9);
-  } while (!isEasyFact(a, m));
-  return [a, m];
-};
-const randHardFact = (): [number, number] => [randInt(6, 9), randInt(6, 9)];
-
-const productQuestion = (a: number, m: number, difficulty: TestQuestion["difficulty"], withVisual: boolean): TestQuestion[] => [
-  {
-    visual: withVisual ? <TensGroupArray groups={a} perGroup={m} tone="a" /> : null,
-    difficulty,
-    step: {
-      kind: "number",
-      prompt: `${a} × ${m * 10} = ?`,
-      hint: `${m * 10} is ${m} tens.`,
-      explain: `${a} × ${m * 10} = ${a} × ${m} tens = ${a * m} tens = ${a * m * 10}.`,
-      answer: a * m * 10,
-    },
-  },
+const num = (prompt: string, answer: number, explain: string, difficulty: TestQuestion["difficulty"]): TestQuestion[] => [
+  { visual: null, difficulty, step: { kind: "number", prompt, hint: "How many tens?", explain, answer } },
 ];
 
+/** byTen, easy. */
 export const byTenQuestion = (): TestQuestion[] => {
-  const a = randInt(2, 9);
-  return [
-    {
-      visual: null,
-      difficulty: "easy",
-      step: {
-        kind: "number",
-        prompt: `${a} × 10 = ?`,
-        hint: `${a} groups of 10 is ${a} tens.`,
-        explain: `${a} × 10 = ${a} tens = ${a * 10}.`,
-        answer: a * 10,
-      },
-    },
-  ];
+  const [g] = drawMult("byTen");
+  return num(`${g} × 10 = ?`, g * 10, `${g} groups of 1 ten. ${g} tens = ${g * 10}.`, "easy");
 };
+
+/** easyFact, easy: how many tens in all. */
+export const tensInAllQuestion = (): TestQuestion[] => {
+  const [g, m] = drawMult("easyFact");
+  return num(`${g} × ${m * 10}. ${m * 10} is ${m} tens. How many tens in all?`, g * m, `${g} × ${m} = ${g * m}. ${g * m} tens.`, "easy");
+};
+
+/** easyFact, medium. */
 export const easyFactQuestion = (): TestQuestion[] => {
-  const [a, m] = randEasyFact();
-  return productQuestion(a, m, "easy", true);
+  const [g, m] = drawMult("easyFact");
+  return num(`${g} × ${m * 10} = ?`, g * m * 10, `${g} × ${m} = ${g * m}. ${g * m} tens = ${g * m * 10}.`, "medium");
 };
-export const easyFactQuestion2 = (): TestQuestion[] => {
-  const [a, m] = randEasyFact();
-  return productQuestion(a, m, "medium", false);
-};
+
+/** hardFact, hard: no fact given. */
 export const hardFactQuestion = (): TestQuestion[] => {
-  const [a, m] = randHardFact();
-  return productQuestion(a, m, "medium", true);
+  const [g, m] = drawMult("hardFact");
+  return num(`${g} × ${m * 10} = ?`, g * m * 10, `${g} × ${m} = ${g * m}. ${g * m} tens = ${g * m * 10}.`, "hard");
 };
-export const hardFactQuestion2 = (): TestQuestion[] => {
-  const [a, m] = randHardFact();
-  return productQuestion(a, m, "hard", false);
-};
-
-const reverseQuestion = (a: number, m: number, difficulty: TestQuestion["difficulty"]): TestQuestion[] => [
-  {
-    visual: null,
-    difficulty,
-    step: {
-      kind: "number",
-      prompt: `${a} × ___ = ${a * m * 10}. The missing number is a multiple of ten. What is it?`,
-      hint: `${a * m * 10} is ${a * m} tens. Which fact with ${a} makes ${a * m}?`,
-      explain: `${a} × ${m * 10} = ${a} × ${m} tens = ${a * m} tens = ${a * m * 10}.`,
-      answer: m * 10,
-    },
-  },
-];
-export const reverseEasyQuestion = (): TestQuestion[] => {
-  const [a, m] = randEasyFact();
-  return reverseQuestion(a, m, "medium");
-};
-export const reverseHardQuestion = (): TestQuestion[] => {
-  const [a, m] = randHardFact();
-  return reverseQuestion(a, m, "hard");
+/** hardFact, medium: the fact is given (decision 2: half the hard-fact questions give it). */
+export const hardFactGivenQuestion = (): TestQuestion[] => {
+  const [g, m] = drawMult("hardFact");
+  return num(`${g} × ${m} = ${g * m}. So ${g} × ${m * 10} = ?`, g * m * 10, `${g * m} tens = ${g * m * 10}.`, "medium");
 };
 
-/** The zero-count error the plan names explicitly (6 × 50 = 300, not 30 or 3000). */
-export const zeroCountQuestion = (): TestQuestion[] => {
-  // Bias toward facts that themselves already end in 0 (like 6 × 5 = 30) —
-  // exactly where students confuse the fact's own zero with the ten's zero.
-  const pairs: [number, number][] = [];
-  for (let a = 2; a <= 9; a++) for (let m = 2; m <= 9; m++) if ((a * m) % 10 === 0) pairs.push([a, m]);
-  const [a, m] = Math.random() < 0.6 ? pairs[randInt(0, pairs.length - 1)] : randHardFact();
-  const fact = a * m;
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: choice(
-        {
-          prompt: `${a} × ${m} = ${fact}. What is ${a} × ${m * 10}?`,
-          hint: `${m * 10} is ${m} tens, so the answer is ${fact} TENS.`,
-          explain: `${a} × ${m * 10} = ${fact} tens = ${fact * 10}.`,
-        },
-        String(fact * 10),
-        [
-          // Misconception: stops at the one-digit fact, forgetting the factor is tens.
-          String(fact),
-          // Misconception: when the fact already ends in 0, adds an extra zero for it.
-          String(fact * 100),
-        ]
-      ),
-    },
-  ];
+/**
+ * easyFact / hardFact: tens to hundreds and tens (one place asked). As in Practice: 10 tens or more,
+ * "1 hundred" / "1 ten" (never "1 hundreds"), and ☐ for the blank (round 1, E1-20 / E1-02).
+ */
+export const splitQuestion = (): TestQuestion[] => {
+  let f = 0;
+  while (f < 10) {
+    const [g, m] = drawMult(pick(["easyFact", "hardFact"] as const));
+    f = g * m;
+  }
+  const H = Math.floor(f / 10);
+  const T = f % 10;
+  const all = `${f} tens = ${hundredsW(H)} and ${tensW(T)}.`;
+  // Round 2 (E2-29): "☐ hundred" / "☐ ten" when the answer is 1.
+  return Math.random() < 0.5 ? num(`${f} tens = ☐ ${H === 1 ? "hundred" : "hundreds"} and ${tensW(T)}`, H, all, "medium") : num(`${f} tens = ${hundredsW(H)} and ☐ ${T === 1 ? "ten" : "tens"}`, T, all, "medium");
 };
 
-/** Explain the shortcut in place-value terms, not just produce the number. */
-export const explainQuestion = (): TestQuestion[] => {
-  const [a, m] = randHardFact();
-  const fact = a * m;
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: choice(
-        {
-          prompt: `Which sentence best explains why ${a} × ${m * 10} = ${fact * 10}?`,
-          hint: "Which one says what the digit in the multiple of ten actually stands for?",
-          explain: `${m * 10} is ${m} tens, so ${a} × ${m * 10} = ${fact} tens = ${fact * 10}.`,
-        },
-        `${m * 10} is ${m} tens, so ${a} × ${m * 10} is ${fact} tens, which is ${fact * 10}`,
-        [
-          // Misconception: a memorized rule with no place-value meaning behind it.
-          `You always just stick a 0 on the end of any answer`,
-          // Misconception: multiplies digit-by-digit (a × m and a × 0) and glues them together.
-          `${a} × ${m} = ${fact} and ${a} × 0 = 0, so put ${fact} and 0 side by side`,
-        ]
-      ),
-    },
-  ];
+/** zeroFact, hard: typed (5 groups of an even number of tens; zeroFactSwapQuestion uses the other order, so they never match). */
+export const zeroFactQuestion = (): TestQuestion[] => {
+  const [g, m] = [5, pick([2, 4, 6, 8])];
+  return num(`${g} × ${m * 10} = ?`, g * m * 10, `${g} × ${m} = ${g * m}. ${g * m} tens = ${g * m * 10}.`, "hard");
 };
 
-export const multiplyMultiplesOfTenTest: Unit["test"] = {
-  questions: [byTenQuestion, easyFactQuestion, easyFactQuestion2, hardFactQuestion, hardFactQuestion2, reverseEasyQuestion, reverseHardQuestion, zeroCountQuestion, explainQuestion, () => productQuestion(...randHardFact(), "hard", false)],
+/** zeroFact, medium: typed, an even number of groups of 5 tens (round 1, C1-13: was a 30 / 300 / 3000 pick, the middle one always right). */
+export const zeroFactSwapQuestion = (): TestQuestion[] => {
+  const [g, m] = [pick([2, 4, 6, 8]), 5];
+  const f = g * m;
+  return num(`${g} × ${m * 10} = ?`, f * 10, `${g} × ${m} = ${f}. ${f} tens = ${f * 10}.`, "medium");
+};
+
+/** reverse, medium: how many tens. */
+export const reverseTensQuestion = (): TestQuestion[] => {
+  const { total } = drawReverse();
+  return num(`How many tens make ${total}?`, total / 10, `${total} is ${total / 10} tens.`, "medium");
+};
+
+/** reverse, hard: the missing number. */
+export const reverseQuestion = (): TestQuestion[] => {
+  const { g, m, total } = drawReverse();
+  return num(`${g} × ☐ = ${total}`, m * 10, `${total} is ${g * m} tens. ${m} tens in each group. ${g} × ${m * 10} = ${total}.`, "hard");
+};
+
+export const multiplyMultiplesOfTenTest: NonNullable<Unit["test"]> = {
+  questions: distinct([byTenQuestion, tensInAllQuestion, easyFactQuestion, splitQuestion, hardFactQuestion, zeroFactSwapQuestion, zeroFactQuestion, reverseTensQuestion, reverseQuestion, hardFactGivenQuestion]),
   passScore: 9,
 };

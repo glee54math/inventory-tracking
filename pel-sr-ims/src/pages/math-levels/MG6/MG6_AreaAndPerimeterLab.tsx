@@ -10,17 +10,26 @@ import { UnitTestView } from "../shared/engine/UnitTest";
 import { UnitPreviewCarousel } from "../shared/components/UnitPreviewCarousel";
 import { MathText, StackedFractions } from "../shared/components/MathText";
 import type { Problem } from "../shared/engine/types";
+import { bagItems, debtItem, useRetryDebts, type BagItem, type RetryDebt, makeUnlike, problemKey } from "../shared/engine/retryDebt";
 import { shuffle } from "../shared/lib/math";
 import { MASTERY_GOAL, isMastered as sharedIsMastered, starCount as sharedStarCount, useModuleProgress, type UnitProgress, type StarOutcome } from "../../../hooks/useModuleProgress";
 import { useStudentContext } from "../../../components/student_portal/StudentContext";
+import { ReadAllButton, ReadAloud, SpeakButton, TtsProvider } from "../shared/tts/ReadAloud";
+import { PlayShowOnRight } from "../shared/components/KCheck";
 
+// Shell: the MG5 Shapes shell (2026-12-05 build): "Try one like it" kept per
+// unit, Watch first, the Check stays open once passed, a right Check answer
+// still plays its show-it once (decision 8, PlayShowOnRight). Read-aloud
+// (TtsProvider + ReadAloud) but NO EarlyLearnerProvider (decision 4): typed
+// boxes use the iPad number keyboard (inputMode numeric), no on-screen pad.
 const MODULE_ID = "MG6_AreaAndPerimeterLab";
 // Synthetic progress key for the cross-unit module test — not a real unit id,
 // but ProgressMap/recordTest are already generic over any string key (same
-// convention as MM1 Ratio Lab's and Negative Numbers' own module tests).
+// convention as every other lab's own module test).
 const MODULE_PROGRESS_KEY = "module";
 
-// isMastered/starCount math itself now lives in useModuleProgress.ts, shared
+
+// isMastered/starCount math itself lives in useModuleProgress.ts, shared
 // across every lab — these are just thin per-lab wrappers so every other
 // call site in this file can keep passing a `Unit` instead of its raw
 // `requiredBuckets` array.
@@ -81,11 +90,8 @@ function Home({
     <div className="home">
       <section className="hero">
         <div className="hero-text">
-          <h1>3 × 5 = 15 squares inside, 16 units around</h1>
-          <p>
-            Area &amp; Perimeter — cover a shape with unit squares, see why that's the same as multiplying its sides, split rectangles apart, find the area of
-            L-shapes, and measure the distance around. Area covers the <b>inside</b>; perimeter goes <b>around</b>.
-          </p>
+          <h1>Area &amp; Perimeter</h1>
+          <ReadAloud as="p">Cover a shape with squares to find its area. Use the sides to find the area. Split shapes into rectangles. Walk around a shape to find its perimeter.</ReadAloud>
           <button className="btn primary big" onClick={() => onPick(next === -1 ? 0 : next)}>
             {next <= 0 ? "Start exploring" : `Continue: ${units[next].title}`}
           </button>
@@ -112,13 +118,13 @@ function Home({
             </li>
           ))}
         </ol>
-        <p className="muted small">Stars fill in as you solve every different kind of problem in Mixed mode with no hints or wrong tries — the last star needs all of them.</p>
+        <ReadAloud as="p" className="muted small">Solve each kind of problem twice with no help. Only Mixed problems give stars.</ReadAloud>
       </section>
       <section>
         <button className="path-card module-test-card" onClick={onModuleTest}>
           <span className="path-body">
             <span className="path-title">📝 Module Test</span>
-            <span className="path-goal">{MODULE_TEST_TOTAL} cumulative questions, 5 from every unit in this lab.</span>
+            <span className="path-goal">{MODULE_TEST_TOTAL} questions. 5 from each unit.</span>
           </span>
           <span className="unit-stars">
             {moduleTestScore !== undefined && <RatingStars n={moduleTestStars(moduleTestScore)} label="Module test rating" />}
@@ -148,6 +154,8 @@ function UnitView({
   onTest,
   onIntroDone,
   onNextUnit,
+  debt,
+  onDebt,
 }: {
   unit: Unit;
   progress?: UnitProgress;
@@ -155,32 +163,82 @@ function UnitView({
   onTest: (score: number) => void;
   onIntroDone: () => void;
   onNextUnit?: () => void;
+  /** "Try one like it" still owed in this unit, kept by the lab so leaving the unit doesn't clear it. */
+  debt: RetryDebt | null;
+  onDebt: (debt: RetryDebt | null) => void;
 }) {
   const [tab, setTab] = useState<"explore" | "practice" | "test">("explore");
-  const [typeIdx, setTypeIdx] = useState<number | "mix">("mix");
+  // "Watch first" is remembered per student (2026-12-02, K–5 rule).
+  const watchStudent = useStudentContext().currentStudent?.id ?? "guest";
+  const tabsRef = useRef<HTMLDivElement>(null);
+  // A retry owed from an earlier visit reopens in the mode it was owed in.
+  const [typeIdx, setTypeIdx] = useState<number | "mix">(() => (debt ? (debt.mix ? "mix" : debt.type) : "mix"));
   const [seed, setSeed] = useState(0);
 
   // A shuffle bag, not independent random draws per problem — every item in
   // the bag gets exactly one guaranteed turn (in shuffled order) before any
   // repeats, instead of relying on chance to eventually surface everything.
-  // Every unit in this lab declares `buckets` on its single problem type, so
-  // "mix" mode always expands into one bag slot per bucket. Resets whenever
-  // the mode (mix vs a specific type) changes, or naturally refills+reshuffles
-  // once exhausted. Same convention as MM1_NegativeNumbersLab.tsx.
-  const bagRef = useRef<{ key: string; items: Array<() => Problem> }>({ key: "", items: [] });
+  // In "mix" mode the bag holds one slot per problem type, except a type
+  // that declares `buckets` (every type in this lab does) expands into one
+  // slot per bucket instead of a single slot for the whole type — so a full
+  // cycle guarantees every required bucket its own turn. Selecting a single
+  // type (not "mix") gets its own smaller bag of just that type's own
+  // buckets. Resets whenever the mode (mix vs a specific type) changes, or
+  // naturally refills+reshuffles once exhausted.
+  const bagRef = useRef<{ key: string; items: BagItem[] }>({ key: "", items: [] });
+  // The generator behind the problem on screen, so "Try one like it" can draw the same kind again.
+  const lastMakeRef = useRef<BagItem | null>(null);
+  // A retry owed from an earlier visit: the first problem drawn is that same kind.
+  const carriedRef = useRef<RetryDebt | null>(debt);
+  // The last draw, so running this memo twice for the same draw (StrictMode) returns the same problem.
+  const drawRef = useRef<{ token: string; problem: Problem } | null>(null);
 
   const problem = useMemo(() => {
     const key = typeIdx === "mix" ? "mix" : String(typeIdx);
+    const token = `${unit.id}|${key}|${seed}`;
+    if (drawRef.current?.token === token) return drawRef.current.problem;
     if (bagRef.current.key !== key || bagRef.current.items.length === 0) {
-      const types = typeIdx === "mix" ? unit.problems : [unit.problems[typeIdx]];
-      const items = types.flatMap((pt) => (pt.buckets && pt.buckets.length > 0 ? pt.buckets.map((b) => () => pt.make(b)) : [() => pt.make()]));
-      bagRef.current = { key, items: shuffle(items) };
+      bagRef.current = { key, items: shuffle(bagItems(unit.problems, typeIdx)) };
     }
-    const make = bagRef.current.items.pop()!;
-    return make();
+    const carried = carriedRef.current && debtItem(unit.problems, carriedRef.current);
+    // Round 2 (C2-09): never the problem just shown (or, after a reload, the one the help was on).
+    const avoid = carriedRef.current?.avoid ?? (drawRef.current ? problemKey(drawRef.current.problem) : null);
+    carriedRef.current = null;
+    const item = carried || bagRef.current.items.pop()!;
+    lastMakeRef.current = item;
+    const made = makeUnlike(item.make, avoid);
+    drawRef.current = { token, problem: made };
+    return made;
     // seed forces drawing a fresh problem from the bag
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unit, typeIdx, seed]);
+
+  const retrySame = useCallback(() => {
+    if (lastMakeRef.current) bagRef.current.items.push(lastMakeRef.current);
+    setSeed((s) => s + 1);
+  }, []);
+
+  // After help (Show me, a wrong pick...), the student owes one problem of the
+  // same type solved on their own ("Try one like it"; every lab). Until then
+  // "New problem" gives the same type and the type switch is locked.
+  const [owesRetry, setOwesRetry] = useState(!!debt);
+  const usedTokenRef = useRef<string | null>(null);
+  const handleHelped = useCallback(() => {
+    usedTokenRef.current = drawRef.current?.token ?? null;
+    const item = lastMakeRef.current;
+    // An optional type (none in this lab yet) doesn't lock the student into it after a miss (as MG2).
+    if (item && unit.problems[item.type]?.optional) return;
+    setOwesRetry(true);
+    if (item) onDebt({ type: item.type, bucket: item.bucket, mix: typeIdx === "mix", avoid: drawRef.current ? problemKey(drawRef.current.problem) : undefined });
+  }, [onDebt, typeIdx, unit]);
+  const newProblem = () => (owesRetry ? retrySame() : setSeed((s) => s + 1));
+  const openPractice = () => {
+    if (tab !== "practice" && usedTokenRef.current !== null && usedTokenRef.current === drawRef.current?.token) {
+      usedTokenRef.current = null;
+      newProblem();
+    }
+    setTab("practice");
+  };
 
   const mastered = isMastered(unit, progress);
   // The Check for Understanding gates Practice for every student, including
@@ -207,9 +265,9 @@ function UnitView({
       <header className="unit-head">
         <div>
           <h1>{unit.title}</h1>
-          <p className="goal">
+          <ReadAloud as="p" className="goal">
             <MathText>{unit.goal}</MathText>
-          </p>
+          </ReadAloud>
         </div>
         <div className="unit-stars">
           <Stars unit={unit} p={progress} size="lg" />
@@ -219,34 +277,41 @@ function UnitView({
         </div>
       </header>
 
-      <aside className="key-idea">
+      <ReadAloud as="aside" className="key-idea">
         <MathText>{unit.keyIdea}</MathText>
-      </aside>
+      </ReadAloud>
 
-      <div className="tabs" role="tablist">
-        <button role="tab" aria-selected={tab === "explore"} className={tab === "explore" ? "on" : ""} onClick={() => setTab("explore")}>
-          Explore
-        </button>
-        <button role="tab" aria-selected={tab === "practice"} className={tab === "practice" ? "on" : ""} disabled={!introSatisfied} onClick={() => setTab("practice")}>
-          Practice
-        </button>
-        {unit.test && (
-          <button role="tab" aria-selected={tab === "test"} className={tab === "test" ? "on" : ""} onClick={() => setTab("test")}>
-            Test
+      <div className="tts-inline-row">
+        <SpeakButton targets={() => [tabsRef.current]} label="Read the tab names" />
+        <div className="tabs" role="tablist" ref={tabsRef}>
+          <button role="tab" aria-selected={tab === "explore"} className={tab === "explore" ? "on" : ""} onClick={() => setTab("explore")}>
+            Explore
           </button>
-        )}
+          <button role="tab" aria-selected={tab === "practice"} className={tab === "practice" ? "on" : ""} disabled={!introSatisfied} onClick={openPractice}>
+            Practice
+          </button>
+          {unit.test && (
+            <button role="tab" aria-selected={tab === "test"} className={tab === "test" ? "on" : ""} onClick={() => setTab("test")}>
+              Test
+            </button>
+          )}
+        </div>
       </div>
 
       {tab === "explore" && (
         <div className="panel" role="tabpanel">
-          <ExploreArea resetKey={unit.id}>{introSatisfied && !cfuJustPassed ? <unit.Explore /> : <unit.Explore onIntroDone={handleIntroDone} />}</ExploreArea>
-          <div className="panel-foot">
+          <ReadAllButton />
+          {/* Decision 8: a right Check answer also plays its show-it once (a little faster). */}
+          <PlayShowOnRight.Provider value>
+            <ExploreArea resetKey={unit.id} watchFirst={`MG6AAP:${watchStudent}:${unit.id}`}>{introSatisfied && !cfuJustPassed ? <unit.Explore /> : <unit.Explore onIntroDone={handleIntroDone} />}</ExploreArea>
+          </PlayShowOnRight.Provider>
+          <div className="panel-foot" data-readaloud-part>
             {introSatisfied ? (
-              <button className="btn primary" onClick={() => setTab("practice")}>
+              <button className="btn primary" onClick={openPractice}>
                 Try practice problems
               </button>
             ) : (
-              <p className="muted small">Complete the activity above to unlock practice problems.</p>
+              <ReadAloud as="p" className="muted small">Finish the Check above. Then you can practice.</ReadAloud>
             )}
           </div>
         </div>
@@ -254,33 +319,44 @@ function UnitView({
 
       {tab === "practice" && (
         <div className="panel" role="tabpanel">
+          <ReadAllButton />
           <div className="practice-bar">
             <Segmented
               label="Problem type"
               value={typeIdx === "mix" ? "mix" : String(typeIdx)}
               onChange={(id) => setTypeIdx(id === "mix" ? "mix" : Number(id))}
+              disabled={owesRetry}
               options={[{ id: "mix", label: "Mixed" }, ...unit.problems.map((p, i) => ({ id: String(i), label: p.label }))]}
             />
-            <button className="btn ghost" onClick={() => setSeed((s) => s + 1)}>
-              New problem
+            <button className="btn ghost" onClick={newProblem}>
+              {owesRetry ? "Try one like it" : "New problem"}
             </button>
           </div>
           {typeIdx !== "mix" && (
-            <p className="muted small">
-              Practicing one type is great for extra reps, but only <b>Mixed</b> problems count toward your mastery stars.
-            </p>
+            <ReadAloud as="p" className="muted small">
+              Only <b>Mixed</b> problems give stars.
+            </ReadAloud>
           )}
           <StepProblem
             key={`${unit.id}-${seed}-${String(typeIdx)}`}
             problem={problem}
-            onComplete={(clean, bucket) => onSolved(clean, bucket, typeIdx === "mix")}
+            onComplete={(clean, bucket, solvedAlone) => {
+              usedTokenRef.current = drawRef.current?.token ?? null;
+              if (solvedAlone) {
+                setOwesRetry(false);
+                onDebt(null);
+              }
+              return onSolved(clean, bucket, typeIdx === "mix");
+            }}
+            onHelped={handleHelped}
             onNext={() => setSeed((s) => s + 1)}
+            onRetrySame={retrySame}
           />
           {mastered && (unit.test || onNextUnit) && (
-            <div className="mastered">
+            <ReadAloud className="mastered">
               {unit.test && !testPassed(unit, progress) ? (
                 <>
-                  <span>You've mastered {unit.title.toLowerCase()}. Take the test to finish this unit.</span>
+                  <span>You did the practice! Take the test to finish this unit.</span>
                   <button className="btn primary" onClick={() => setTab("test")}>
                     Take the test
                   </button>
@@ -288,8 +364,8 @@ function UnitView({
               ) : (
                 <>
                   <span>
-                    {unit.test && "🔥 "}You've mastered {unit.title.toLowerCase()}
-                    {unit.test ? " and passed the test." : "."}
+                    {unit.test && "🔥 "}You finished this unit.
+                    {unit.test ? " You passed the test." : ""}
                   </span>
                   {onNextUnit && (
                     <button className="btn primary" onClick={onNextUnit}>
@@ -298,13 +374,14 @@ function UnitView({
                   )}
                 </>
               )}
-            </div>
+            </ReadAloud>
           )}
         </div>
       )}
 
       {tab === "test" && unit.test && (
         <div className="panel" role="tabpanel">
+          <ReadAllButton />
           <UnitTestView key={unit.id} test={unit.test!} onComplete={onTest} />
         </div>
       )}
@@ -342,93 +419,102 @@ function AreaAndPerimeterLab() {
   const onTest = useCallback((score: number) => unit && recordTest(unit.id, score), [unit, recordTest]);
   const onModuleTestComplete = useCallback((score: number) => recordTest(MODULE_PROGRESS_KEY, score), [recordTest]);
   const onIntroDone = useCallback(() => unit && recordIntroDone(unit.id), [unit, recordIntroDone]);
+  // "Try one like it" owed per unit (kept here and in sessionStorage, not in UnitView).
+  const { debts, setDebt, clearDebts } = useRetryDebts(`${MODULE_ID}:${currentStudent?.id ?? "guest"}`);
+  const onDebt = useCallback((d: RetryDebt | null) => unit && setDebt(unit.id, d), [unit, setDebt]);
 
   return (
     <div className="aap-lab lab-base">
       <StackedFractions>
-      <div className="app">
-        <nav className="rail" aria-label="Units">
-          <button className="brand" onClick={() => go(null)}>
-            <span>Area &amp; Perimeter</span>
-          </button>
-          <ol>
-            {units.map((u, i) => (
-              <li key={u.id}>
-                <button className={current === i ? "on" : ""} aria-current={current === i ? "page" : undefined} onClick={() => go(i)}>
-                  <span className="rail-num">{i + 1}</span>
-                  <span className="rail-title">{u.title}</span>
-                  <Stars unit={u} p={progress[u.id]} fire={testPassed(u, progress[u.id])} />
+      <TtsProvider>
+        <div className="app">
+          <nav className="rail" aria-label="Units">
+            <button className="brand" onClick={() => go(null)}>
+              <span>Area &amp; Perimeter</span>
+            </button>
+            <ol>
+              {units.map((u, i) => (
+                <li key={u.id}>
+                  <button className={current === i ? "on" : ""} aria-current={current === i ? "page" : undefined} onClick={() => go(i)}>
+                    <span className="rail-num">{i + 1}</span>
+                    <span className="rail-title">{u.title}</span>
+                    <Stars unit={u} p={progress[u.id]} fire={testPassed(u, progress[u.id])} />
+                  </button>
+                </li>
+              ))}
+            </ol>
+            <button className={`module-test-nav ${moduleTestOpen ? "on" : ""}`} aria-current={moduleTestOpen ? "page" : undefined} onClick={openModuleTest}>
+              <span className="module-test-row">
+                <span>📝 Module Test</span>
+                {moduleTestScore !== undefined && moduleTestScore >= moduleTest.passScore && (
+                  <span className="module-test-check" aria-label="Completed">
+                    ✓
+                  </span>
+                )}
+              </span>
+              {moduleTestScore !== undefined && <RatingStars n={moduleTestStars(moduleTestScore)} label="Module test rating" />}
+            </button>
+            <button
+              className="reset"
+              onClick={() => {
+                if (confirmReset) {
+                  reset();
+                  clearDebts();
+                  setConfirmReset(false);
+                } else setConfirmReset(true);
+              }}
+              onBlur={() => setConfirmReset(false)}
+            >
+              {confirmReset ? "Tap again to clear all stars" : "Reset progress"}
+            </button>
+          </nav>
+          <main className="main">
+            {moduleTestOpen ? (
+              <div className="unit">
+                <header className="unit-head">
+                  <div>
+                    <h1>Module Test</h1>
+                    <ReadAloud as="p" className="goal">{MODULE_TEST_TOTAL} questions. 5 from each unit.</ReadAloud>
+                  </div>
+                  <div className="unit-stars">
+                    {progress[MODULE_PROGRESS_KEY]?.testScore !== undefined && (
+                      <RatingStars n={moduleTestStars(progress[MODULE_PROGRESS_KEY].testScore)} size="lg" label="Module test rating" />
+                    )}
+                    <TestBadge p={progress[MODULE_PROGRESS_KEY]} passScore={moduleTest.passScore} total={MODULE_TEST_TOTAL} />
+                  </div>
+                </header>
+                <button className="btn ghost module-test-back" onClick={() => go(null)}>
+                  ← Back to Area &amp; Perimeter
                 </button>
-              </li>
-            ))}
-          </ol>
-          <button className={`module-test-nav ${moduleTestOpen ? "on" : ""}`} aria-current={moduleTestOpen ? "page" : undefined} onClick={openModuleTest}>
-            <span className="module-test-row">
-              <span>📝 Module Test</span>
-              {moduleTestScore !== undefined && moduleTestScore >= moduleTest.passScore && (
-                <span className="module-test-check" aria-label="Completed">
-                  ✓
-                </span>
-              )}
-            </span>
-            {moduleTestScore !== undefined && <RatingStars n={moduleTestStars(moduleTestScore)} label="Module test rating" />}
-          </button>
-          <button
-            className="reset"
-            onClick={() => {
-              if (confirmReset) {
-                reset();
-                setConfirmReset(false);
-              } else setConfirmReset(true);
-            }}
-            onBlur={() => setConfirmReset(false)}
-          >
-            {confirmReset ? "Click again to clear all stars" : "Reset progress"}
-          </button>
-        </nav>
-        <main className="main">
-          {moduleTestOpen ? (
-            <div className="unit">
-              <header className="unit-head">
-                <div>
-                  <h1>Module Test</h1>
-                  <p className="goal">{MODULE_TEST_TOTAL} cumulative questions covering every unit in Area &amp; Perimeter, 5 per unit.</p>
+                <div className="panel">
+                  <ReadAllButton />
+                  <UnitTestView test={moduleTest} onComplete={onModuleTestComplete} />
                 </div>
-                <div className="unit-stars">
-                  {progress[MODULE_PROGRESS_KEY]?.testScore !== undefined && (
-                    <RatingStars n={moduleTestStars(progress[MODULE_PROGRESS_KEY].testScore)} size="lg" label="Module test rating" />
-                  )}
-                  <TestBadge p={progress[MODULE_PROGRESS_KEY]} passScore={moduleTest.passScore} total={MODULE_TEST_TOTAL} />
-                </div>
-              </header>
-              <button className="btn ghost module-test-back" onClick={() => go(null)}>
-                ← Back to Area &amp; Perimeter
-              </button>
-              <div className="panel">
-                <UnitTestView test={moduleTest} onComplete={onModuleTestComplete} />
               </div>
-            </div>
-          ) : unit ? (
-            <UnitView
-              key={unit.id}
-              unit={unit}
-              progress={progress[unit.id]}
-              onSolved={onSolved}
-              onTest={onTest}
-              onIntroDone={onIntroDone}
-              onNextUnit={current !== null && current < units.length - 1 ? () => go(current + 1) : undefined}
-            />
-          ) : (
-            <Home onPick={go} progress={progress} onModuleTest={openModuleTest} />
-          )}
-        </main>
-      </div>
+            ) : unit ? (
+              <UnitView
+                key={unit.id}
+                unit={unit}
+                progress={progress[unit.id]}
+                onSolved={onSolved}
+                onTest={onTest}
+                onIntroDone={onIntroDone}
+                onNextUnit={current !== null && current < units.length - 1 ? () => go(current + 1) : undefined}
+                debt={debts[unit.id] ?? null}
+                onDebt={onDebt}
+              />
+            ) : (
+              <Home onPick={go} progress={progress} onModuleTest={openModuleTest} />
+            )}
+          </main>
+        </div>
+      </TtsProvider>
       </StackedFractions>
     </div>
   );
 }
 
-// Named export (used by levelSubsections.ts's componentExport, like every other
-// skill in this project) alongside the default export.
+// Named export (used by levelSubsections.ts's componentExport, like every
+// other skill in this project) alongside the default export.
 export { AreaAndPerimeterLab };
 export default AreaAndPerimeterLab;

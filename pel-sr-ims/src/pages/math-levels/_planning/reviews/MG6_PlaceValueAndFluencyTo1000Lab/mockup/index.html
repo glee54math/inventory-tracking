@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Place Value &amp; Fluency to 1000: Watch and Check mockup</title>
+<style>
+  :root { --a:#3157D5; --b:#E39A1E; --c:#8A4FD8; --g:#2f9e5a; --ink:#1B2540; --mute:#64748b; --line:#cbd5e1; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; color:var(--ink); background:#eef1f7; }
+  header.top { background:#1e293b; color:#fff; padding:18px 28px; }
+  header.top h1 { margin:0 0 8px; font-size:22px; }
+  header.top p, header.top li { color:#cbd5e1; font-size:14px; max-width:1150px; line-height:1.45; }
+  header.top b { color:#fff; }
+  .away { background:#fef3c7; color:#78350f; border-radius:10px; padding:8px 12px; font-size:14px; max-width:1150px; margin-top:8px; }
+  .away b { color:#78350f; }
+  .settings { position:sticky; top:0; z-index:9; background:#fff; border-bottom:1px solid var(--line); padding:8px 28px; display:flex; gap:16px; align-items:center; font-size:14px; flex-wrap:wrap; }
+  .settings label { display:flex; gap:6px; align-items:center; }
+  .settings a { color:var(--a); text-decoration:none; font-size:13px; }
+  main { padding:16px 28px 110px; max-width:1320px; }
+  section.block { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin:0 0 22px; }
+  section.block > h2 { margin:0 0 4px; font-size:20px; }
+  h3.part { font-size:16px; margin:16px 0 6px; }
+  .sub { color:var(--mute); font-size:13.5px; margin:0 0 10px; line-height:1.45; }
+  .pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+  .single { max-width:660px; }
+  @media (max-width:980px){ .pair { grid-template-columns:1fr; } }
+  /* colored words: hundreds green, tens blue, ones orange, moved/answer violet, taken red */
+  .wa { color:#1f4fc4; font-weight:700; } .wb { color:#b45309; font-weight:700; } .wc { color:#6d28d9; font-weight:700; }
+  .wg { color:#15803d; font-weight:700; } .wr { color:#dc2626; font-weight:700; }
+  .tabs { display:flex; gap:6px; margin:6px 0 10px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:14px; font-weight:700; padding:6px 14px; border-radius:12px; border:2px solid var(--c); background:#fff; color:var(--c); cursor:pointer; }
+  .tabs button.on { background:var(--c); color:#fff; }
+  .pane { display:none; } .pane.on { display:block; }
+  .player { border:2px solid #c7cde0; border-radius:14px; padding:10px; background:#f6f7fb; }
+  .player.flash { animation:flash 1.6s ease 2; }
+  @keyframes flash { 50% { box-shadow:0 0 0 6px rgba(138,79,216,.45); } }
+  .ptitle { font-weight:700; font-size:16px; margin:0 0 6px; }
+  .stagebox { background:#fff; border:2px dashed #c7cde0; border-radius:12px; }
+  .stagebox svg { display:block; width:100%; height:auto; font-family:"Segoe UI",system-ui,sans-serif; }
+  svg .el { transition: opacity .6s ease, transform 1s ease, fill .5s ease, stroke .4s ease, stroke-dashoffset .9s ease, stroke-width .3s; }
+  svg.fast .el { transition-duration:.01s !important; transition-delay:0s !important; }
+  @media (prefers-reduced-motion: reduce) { svg .el { transition:none !important; } }
+  .controls { display:flex; gap:5px; align-items:center; margin:8px 0 6px; flex-wrap:wrap; }
+  .controls button { font:inherit; font-size:13.5px; font-weight:600; border:2px solid #c7cde0; background:#fff; border-radius:999px; padding:5px 11px; cursor:pointer; }
+  .controls button.primary { background:var(--a); color:#fff; border-color:var(--a); min-width:92px; }
+  .controls button:disabled { opacity:.4; cursor:default; }
+  .controls .count { font-size:12.5px; color:var(--mute); }
+  .pace { display:inline-flex; border:2px solid #c7cde0; border-radius:999px; overflow:hidden; margin-left:auto; }
+  .pace span { font-size:12px; color:var(--mute); padding:5px 6px 5px 10px; background:#fff; }
+  .pace button { border:0 !important; border-radius:0 !important; padding:5px 9px !important; font-size:12.5px !important; }
+  .pace button.on { background:#ede9fe !important; color:#5b21b6; }
+  .dots { display:flex; gap:3px; margin:0 0 8px; }
+  .dots i { flex:1; height:7px; border-radius:4px; background:#dfe4ee; cursor:pointer; }
+  .dots i.on { background:#93b4ea; } .dots i.cur { background:var(--a); }
+  ol.steps { margin:0; padding:0; list-style:none; display:grid; gap:5px; }
+  ol.steps li { display:flex; gap:8px; align-items:flex-start; background:#fff; border:1px solid #dbe1ec; border-radius:9px; padding:6px 9px; font-size:15px; line-height:1.4; cursor:pointer; }
+  ol.steps li.new { animation:rise .8s ease; }
+  ol.steps li.future { display:none; }
+  ol.steps li.cur { border:2px solid var(--c); background:#f5f3ff; }
+  ol.steps li .k { flex:none; width:22px; height:22px; border-radius:50%; background:#94a3b8; color:#fff; font-size:12px; font-weight:700; display:grid; place-items:center; margin-top:1px; }
+  ol.steps li.cur .k { background:var(--c); }
+  ol.steps li .work { display:block; font-size:14px; margin-top:2px; padding:1px 8px; border-left:3px solid #c4b5fd; background:#faf8ff; width:fit-content; border-radius:4px; }
+  ol.steps li .spk { margin-left:auto; flex:none; border:1px solid #c4b5fd; border-radius:50%; width:26px; height:26px; display:grid; place-items:center; font-size:13px; background:#fff; }
+  @keyframes rise { from { opacity:0; transform:translateY(6px); } }
+  .cfu { display:grid; grid-template-columns:minmax(0,400px) minmax(0,1fr); gap:18px; align-items:start; position:relative; }
+  @media (max-width:860px){ .cfu { grid-template-columns:1fr; } }
+  .cfu .cap { min-height:24px; font-size:15px; margin-top:6px; }
+  .gate { position:absolute; inset:0; background:rgba(241,245,249,.92); border-radius:12px; display:flex; flex-direction:column; gap:8px; align-items:center; justify-content:center; font-size:16px; font-weight:700; color:#475569; z-index:2; }
+  .gate button { font:inherit; font-size:13px; font-weight:600; border:1px solid var(--line); background:#fff; border-radius:8px; padding:4px 10px; cursor:pointer; }
+  .qdone { font-size:14.5px; color:#475569; margin:0 0 6px; }
+  .qdone b { color:#166534; }
+  .qnow { background:#fff; border:2px solid var(--a); border-radius:12px; padding:10px 12px; }
+  .qnow .q { font-size:17px; font-weight:600; margin:0 0 8px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .ans { width:96px; height:44px; font-size:22px; font-weight:700; text-align:center; border:2px solid #94a3b8; border-radius:10px; background:#fff; }
+  .btn { font:inherit; font-size:15px; font-weight:700; min-height:42px; padding:6px 16px; border-radius:12px; border:2px solid var(--c); background:#fff; color:var(--c); cursor:pointer; }
+  .btn.primary { background:var(--c); color:#fff; }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .btn.wrong { border-color:#dc2626; color:#dc2626; background:#fef2f2; }
+  .pad { display:grid; grid-template-columns:repeat(3,52px); gap:5px; margin-top:8px; }
+  .pad button { height:46px; font-size:21px; font-weight:700; border-radius:10px; border:2px solid #c4b5fd; background:#fff; cursor:pointer; }
+  .fb { margin-top:8px; font-size:15px; padding:7px 10px; border-radius:8px; }
+  .fb.ok { background:#f0fdf4; color:#166534; } .fb.bad { background:#fef2f2; color:#991b1b; }
+  .fb a { color:#6d28d9; font-weight:700; cursor:pointer; text-decoration:underline; }
+  .fb .btn { margin-left:6px; min-height:34px; padding:3px 12px; font-size:14px; }
+  .note { font-size:12.5px; color:#7c3aed; margin-top:6px; }
+  table.ex { width:100%; border-collapse:collapse; font-size:13.5px; }
+  table.ex th, table.ex td { border-bottom:1px solid #e2e8f0; padding:5px 7px; text-align:left; vertical-align:top; }
+  table.ex th { background:#f8fafc; }
+  .decision { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:0 0 10px; }
+  .decision h3 { margin:0 0 4px; font-size:16px; }
+  .decision p { margin:2px 0 6px; font-size:13.5px; color:#334155; }
+  .decision p.where { color:#64748b; font-size:13px; }
+  .decision .call { display:inline-block; background:#fef3c7; color:#78350f; border-radius:7px; padding:2px 8px; font-size:12.5px; font-weight:700; margin:0 0 6px; }
+  .decision .why { font-size:13px; color:#475569; margin:2px 0 4px; }
+  .decision label { display:block; font-size:14.5px; margin:4px 0; cursor:pointer; }
+  .decision label.mine { font-weight:600; }
+  .decision textarea, .unote textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:5px 8px; font:inherit; font-size:14px; margin-top:4px; min-height:34px; }
+  .unote { margin-top:10px; font-size:13.5px; color:#475569; }
+  #answers { position:fixed; bottom:0; left:0; right:0; background:#1e293b; color:#fff; padding:9px 28px; font-size:13.5px; display:flex; gap:12px; align-items:center; z-index:10; }
+  #answers code { flex:1; background:#0f172a; padding:6px 10px; border-radius:6px; white-space:pre-wrap; color:#e2e8f0; max-height:60px; overflow:auto; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Place Value &amp; Fluency to 1000: Watch and Check mockup (before the build)</h1>
+  <p>Nothing in the lab has changed yet. This page shows what each unit's <b>Watch</b> and <b>Check for Understanding</b> would look like on the shared step-by-step player (the one in MG5 Place Value, Adding and Subtracting, Measurement and Shapes).</p>
+  <ul>
+    <li><b>Every step stays listed</b> under the picture with its words and a written line. Start over, Back, Play / Pause, Next, and a pace switch. Tap a step to jump to it and hear it.</li>
+    <li><b>Two examples side by side; only one moves at a time.</b> Press Play on the left: when it ends, the right one plays. Extra tabs are only for a different idea.</li>
+    <li><b>Number lines stay evenly spaced</b> (no gaps after 5). The two tens (or hundreds) start as <b>?</b> boxes and fill in when the picture finds them.</li>
+    <li><b>Colors:</b> <span style="color:#86efac">hundreds green</span>, <span style="color:#93c5fd">tens blue</span>, <span style="color:#fcd34d">ones orange</span>, the answer and new or broken pieces <span style="color:#c4b5fd">violet</span>, taken pieces a <span style="color:#fca5a5">red slash in both rows</span>.</li>
+    <li><b>Check:</b> one question at a time, number pad. 1st wrong try: hint + <b>Look here</b> (jumps to the Watch step and plays it). 2nd wrong try: <b>Show me</b> on the Check picture. Yes / No: a wrong tap is marked ✗, the picture shows why, and the same question stays. A right answer replays the picture, a little faster.</li>
+  </ul>
+  <div class="away"><b>You were away, so I made every call myself</b> from the saved rules. Each one is already picked below and marked <b>"Claude's call (you were away)"</b>. The build and review rounds go ahead with these calls. To change one, pick another option or write in its <b>Change note</b> box; it saves to answers.json and the fixer applies it.</div>
+</header>
+<div class="settings" data-nosave>
+  <label><input type="checkbox" id="voiceOn" checked> Voice (browser voice)</label>
+  <span style="color:#64748b">Jump to:</span>
+  <a href="#u1">Unit 1 Round to 10</a><a href="#u2">Unit 2 Round to 100</a><a href="#u3">Unit 3 Add and Take Away</a><a href="#u4">Unit 4 Times Tens</a><a href="#qs">All 16 Check questions</a><a href="#dec">Decisions (13)</a>
+</div>
+<main>
+
+<section class="block" id="u1">
+  <h2>Unit 1 · Rounding to the Nearest Ten</h2>
+  <p class="sub"><b>Today:</b> a "Number" stepper over a still number line, one sentence with the answer, and a Check of 4 questions at once with two dropdowns and a True/False. <b>New:</b> find the two tens, find the middle, see which side the number is on; the arcs confirm it; the dot slides to the ten. Right side: a number right in the middle rounds up. Tab: crossing a hundred changes the hundreds digit too. Tens <span class="wa">blue</span>, distances in ones <span class="wb">orange</span>, the answer <span class="wc">violet</span>.</p>
+  <div class="tabs" data-unit="u1"></div>
+  <div class="pane" data-tab="Which ten is closer? · Right in the middle"><div class="pair"><div id="u1a"></div><div id="u1b"></div></div></div>
+  <div class="pane" data-tab="Across a hundred"><div class="single"><div id="u1c"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 3 of 4)</h3>
+  <div id="cfu1" data-nosave></div>
+  <div class="unote">Your notes on Unit 1 (optional)<textarea data-note="u1"></textarea></div>
+</section>
+
+<section class="block" id="u2">
+  <h2>Unit 2 · Rounding to the Nearest Hundred</h2>
+  <p class="sub"><b>Today:</b> the same stepper and still line (300–400). <b>New:</b> the same steps on a line counted by 10s; distances are tens (<span class="wa">blue</span>), hundreds <span class="wg">green</span>. Right side: 345 is just before the middle, so it rounds to 300 (round once, not 345 → 350 → 400). Tabs: 950 is right in the middle and rounds up to 1000; the same number rounded two ways.</p>
+  <div class="tabs" data-unit="u2"></div>
+  <div class="pane" data-tab="Which hundred is closer? · Just before the middle"><div class="pair"><div id="u2a"></div><div id="u2b"></div></div></div>
+  <div class="pane" data-tab="In the middle"><div class="single"><div id="u2c"></div></div></div>
+  <div class="pane" data-tab="Ten or hundred?"><div class="single"><div id="u2d"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 2 of 4)</h3>
+  <div id="cfu2" data-nosave></div>
+  <div class="unote">Your notes on Unit 2 (optional)<textarea data-note="u2"></textarea></div>
+</section>
+
+<section class="block" id="u3">
+  <h2>Unit 3 · Adding and Taking Away Within 1000</h2>
+  <p class="sub"><b>Today:</b> an operation dropdown, two typed numbers and two still block pictures; the Check uses "carry", "borrow" and 0/1 boxes. <b>New:</b> blocks on a hundreds / tens / ones mat and the <b>written column growing beside them</b>, ones first, in the words students know from MG2 and MG5: "10 ones make a new ten", "Break a hundred". A new ten is a small violet 1 over its column; a break crosses out the digit and writes the new one above. Take away shows both numbers; taken pieces get a red slash in both rows. Tab: add back to check.</p>
+  <div class="tabs" data-unit="u3"></div>
+  <div class="pane" data-tab="Add 367 + 258 · Take away 503 − 168"><div class="pair"><div id="u3a"></div><div id="u3b"></div></div></div>
+  <div class="pane" data-tab="Check by adding"><div class="single"><div id="u3c"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 2 of 4)</h3>
+  <div id="cfu3" data-nosave></div>
+  <div class="unote">Your notes on Unit 3 (optional)<textarea data-note="u3"></textarea></div>
+</section>
+
+<section class="block" id="u4">
+  <h2>Unit 4 · Multiplying by Tens</h2>
+  <p class="sub"><b>Today:</b> two steppers over a still array of ten-chips, a facts table, and 4 dropdown questions ("Why does 6 × 70 = 420?"). <b>New:</b> 6 × 70 is 6 groups of 7 tens; the fact gives 42 tens; every 10 tens slide together into a hundred; 42 tens = 420. Right side: when the fact already ends in 0 (5 × 6 = 30), the answer has two zeros. Tab: the missing number, by sharing the tens into equal groups. Tens <span class="wa">blue</span>, hundreds <span class="wg">green</span>. (Name and placement of this unit: decisions 2 and 3.)</p>
+  <div class="tabs" data-unit="u4"></div>
+  <div class="pane" data-tab="6 × 70 · 5 × 60"><div class="pair"><div id="u4a"></div><div id="u4b"></div></div></div>
+  <div class="pane" data-tab="Missing number"><div class="single"><div id="u4c"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 2 of 4)</h3>
+  <div id="cfu4" data-nosave></div>
+  <div class="unote">Your notes on Unit 4 (optional)<textarea data-note="u4"></textarea></div>
+</section>
+
+<section class="block" id="qs">
+  <h2>All 16 Check questions (proposed)</h2>
+  <p class="sub">One question at a time, steps go on to the right of the picture. 16 of 16 questions have a typed step; 26 of 34 steps are typed (76%; the rule is at least 40%). No dropdowns, no True/False. Yes / No right answers are mixed. Every step has a Look here to the Watch step that teaches it. Watch numbers are never Check numbers. "Words only" questions match the Tests, which have no pictures.</p>
+  <table class="ex">
+    <tr><th>Unit</th><th>#</th><th>Picture</th><th>Steps (T = typed, P = pick) → answer</th><th>Look here goes to</th><th>Idea it checks</th></tr>
+    <tr><td>1</td><td>1</td><td>line 30–40, dot at 34</td><td>T 34 is between 30 and ☐ → <b>40</b> · T Round 34 to the nearest ten → <b>30</b></td><td>Which ten is closer?, steps 2, 4–6</td><td>find the two tens, decide</td></tr>
+    <tr><td>1</td><td>2</td><td>line 70–80, dot at 75</td><td>P Is 75 closer to 70 or to 80? 70 / 80 / <b>same distance</b> · T Round 75 → <b>80</b></td><td>Right in the middle, steps 4–5</td><td>in the middle, round up</td></tr>
+    <tr><td>1</td><td>3</td><td>line 290–300, dot at 298</td><td>T 298 is between 290 and ☐ → <b>300</b> · T Round 298 → <b>300</b> · P Did the hundreds digit change? <b>Yes</b> / No</td><td>Across a hundred, steps 2, 4–7</td><td>not just "change the ones to 0"</td></tr>
+    <tr><td>1</td><td>4</td><td>words only</td><td>T Round 468 to the nearest ten → <b>470</b> · P Jay wrote 460. He changed the 8 to a 0. Is he right? Yes / <b>No</b></td><td>Which ten is closer?, steps 4–6</td><td>the "ones to 0" shortcut</td></tr>
+    <tr><td>2</td><td>1</td><td>line 600–700, dot at 630</td><td>T 630 is between 600 and ☐ → <b>700</b> · T Round 630 to the nearest hundred → <b>600</b></td><td>Which hundred is closer?, steps 2, 4–6</td><td>same steps, hundreds</td></tr>
+    <tr><td>2</td><td>2</td><td>line 400–500, dot at 446</td><td>P Is 446 past the middle? Yes / <b>No</b> · T Round 446 → <b>400</b></td><td>Just before the middle, steps 3, 4–6</td><td>round once (not 446 → 450 → 500)</td></tr>
+    <tr><td>2</td><td>3</td><td>line 900–1000, dot at 960</td><td>T 960 is between 900 and ☐ → <b>1000</b> · T Round 960 → <b>1000</b></td><td>In the middle, steps 2, 6</td><td>crossing into 1000</td></tr>
+    <tr><td>2</td><td>4</td><td>words only</td><td>T Round 385 to the nearest ten → <b>390</b> · T Round 385 to the nearest hundred → <b>400</b></td><td>Ten or hundred?, steps 2–7</td><td>read which one is asked</td></tr>
+    <tr><td>3</td><td>1</td><td>blocks 476 + 185</td><td>T Ones: 6 + 5 = ☐ → <b>11</b> · T Tens: 7 + 8 + 1 new ten = ☐ tens → <b>16</b> · T 476 + 185 = ☐ → <b>661</b></td><td>Add 367 + 258, steps 2–4, 5–7, 9</td><td>two new pieces</td></tr>
+    <tr><td>3</td><td>2</td><td>blocks 600 − 247</td><td>P Ones: 0 − 7. Do you need to break something first? <b>Yes</b> / No · P There are no tens. What do you break? a ten / <b>a hundred</b> · T 600 = 5 hundreds, ☐ tens and 10 ones → <b>9</b> · T 600 − 247 = ☐ → <b>353</b></td><td>Take away 503 − 168, steps 2–9</td><td>break through a zero</td></tr>
+    <tr><td>3</td><td>3</td><td>words only</td><td>T 702 − 156 = ☐ → <b>546</b> · P Ana wrote 654. Is she right? Yes / <b>No</b> · T Check by adding: 546 + 156 = ☐ → <b>702</b></td><td>Take away 503 − 168; Check by adding</td><td>"smaller from bigger" mistake; add to check</td></tr>
+    <tr><td>3</td><td>4</td><td>blocks 538 − 172</td><td>P Ones: 8 − 2. Do you need to break something? Yes / <b>No</b> · T Tens: break a hundred. 13 − 7 = ☐ → <b>6</b> · T 538 − 172 = ☐ → <b>366</b></td><td>Take away 503 − 168, steps 2–4, 7</td><td>break only when needed</td></tr>
+    <tr><td>4</td><td>1</td><td>4 groups of 8 tens</td><td>T How many tens in all? 4 × 8 = ☐ tens → <b>32</b> · T 32 tens = 3 hundreds and ☐ tens → <b>2</b> · T 4 × 80 = ☐ → <b>320</b></td><td>6 × 70, steps 3–6</td><td>why it works: count tens</td></tr>
+    <tr><td>4</td><td>2</td><td>6 groups of 5 tens</td><td>T How many tens in all? → <b>30</b> · P So 6 × 50 = ? 30 / <b>300</b> / 3000</td><td>5 × 60, steps 3, 5–6</td><td>the fact that ends in 0</td></tr>
+    <tr><td>4</td><td>3</td><td>words only</td><td>T 9 × 7 = ☐ → <b>63</b> · T 9 × 70 = ☐ → <b>630</b></td><td>Times facts button; 6 × 70 step 3</td><td>harder facts work too</td></tr>
+    <tr><td>4</td><td>4</td><td>words only</td><td>T 240 = ☐ tens → <b>24</b> · T 3 groups, 24 tens: how many tens in each group? → <b>8</b> · T 3 × ☐ = 240 → <b>80</b></td><td>Missing number, steps 2–5</td><td>the other direction</td></tr>
+  </table>
+</section>
+
+<section class="block" id="dec">
+  <h2>Decisions (13), each already set to my call</h2>
+  <p class="sub">The build goes ahead with the option marked <b>Claude's call</b>. Pick another option or write a Change note to change it; everything saves itself to answers.json next to this page. "Why" says which saved rule or earlier choice of yours the call follows.</p>
+  <div id="decisions"></div>
+</section>
+</main>
+<div id="answers"><span>Your answers:</span><code id="ans">All calls as picked.</code></div>
+
+<script>
+window.addEventListener("error", e => { const d = document.createElement("pre"); d.className = "jserr"; d.style.cssText = "background:#fee2e2;color:#991b1b;padding:8px;margin:8px 28px;white-space:pre-wrap"; d.textContent = "JSERR " + e.message + " @" + e.lineno; document.body.prepend(d); });
+/* =============================== words and colors =============================== */
+const INK = "#1B2540", COL = { a:"#3157D5", aL:"#dbe5fd", b:"#E39A1E", bL:"#fbdfb3", c:"#8A4FD8", cL:"#e6dafb", g:"#2f9e5a", gL:"#d3f0de", r:"#dc2626", n:"#eef2f7" };
+const TX = { h:"#15803d", t:"#1f4fc4", o:"#b45309" };
+const A_ = s => `<span class="wa">${s}</span>`, O_ = s => `<span class="wb">${s}</span>`, V_ = s => `<span class="wc">${s}</span>`, G_ = s => `<span class="wg">${s}</span>`, R_ = s => `<span class="wr">${s}</span>`;
+const plain = h => h.replace(/<[^>]+>/g, "").replace(/−/g, " minus ").replace(/×/g, " times ").replace(/☐/g, " blank ").replace(/\s+/g, " ").trim();
+const nums = (k, from = 1) => Array.from({ length: k }, (_, i) => i + from).join(", ");
+const dg = n => ({ h: Math.floor(n / 100), t: Math.floor(n / 10) % 10, o: n % 10 });
+const num = n => { const s = String(n), L = s.length; return s.split("").map((ch, i) => { const p = L - 1 - i; return `<span class="${p >= 2 ? "wg" : p === 1 ? "wa" : "wb"}">${ch}</span>`; }).join(""); };
+const svgNum = n => { const s = String(n), L = s.length; return s.split("").map((ch, i) => { const p = L - 1 - i; return `<tspan fill="${p >= 2 ? TX.h : p === 1 ? TX.t : TX.o}">${ch}</tspan>`; }).join(""); };
+const ow = n => n === 1 ? "1 one" : `${n} ones`, tw = n => n === 1 ? "1 ten" : `${n} tens`, hw = n => n === 1 ? "1 hundred" : `${n} hundreds`;
+const T = (x, y = 0) => `translate(${x}px, ${y}px)`;
+
+/* =============================== scene builder =============================== */
+// A scene is a list of steps; each step is a list of frames (whole-picture states).
+class Sc {
+  constructor(W, H) { Object.assign(this, { W, H, defs: [], cur: {}, steps: [], fr: [], idx: {} }); }
+  add(id, tag, attrs = {}, st = {}, parent = null) { this.defs.push({ id, tag, attrs, parent }); this.cur[id] = Object.assign({ op: 0 }, st); return id; }
+  set(id, st) { Object.assign(this.cur[id], st); return this; }
+  f(text, say) {
+    const prev = this.fr.length ? this.fr[this.fr.length - 1].text : "";
+    const t = text == null ? prev : text;
+    this.fr.push({ P: JSON.parse(JSON.stringify(this.cur)), text: t, say: say === undefined ? (text == null ? "" : plain(t)) : say });
+    for (const p of Object.values(this.cur)) delete p.dl; // a delay belongs to the frame it was set in
+    return this;
+  }
+  end(work) { const last = this.fr[this.fr.length - 1]; this.steps.push({ frames: this.fr, text: last.text, work, say: plain(last.text) }); this.fr = []; return this.steps.length - 1; }
+}
+
+/* =============================== voice and pace =============================== */
+let PACE = "slow";
+const BEAT = { slow: 1150, normal: 850, fast: 600 }, HOLD = { slow: 2500, normal: 1500, fast: 1000 }, RATE = { slow: 0.78, normal: 0.95, fast: 1.1 };
+const voiceOn = () => document.getElementById("voiceOn").checked;
+let speechTok = 0;
+function speak(text, done) {
+  const my = ++speechTok;
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  const est = Math.max(700, text.split(/\s+/).filter(Boolean).length * 430 / RATE[PACE]);
+  let fired = false; const fin = () => { if (fired || my !== speechTok) return; fired = true; done && done(); };
+  if (!text) { setTimeout(fin, 0); return; }
+  if (!voiceOn() || !window.speechSynthesis) { setTimeout(fin, est); return; }
+  const u = new SpeechSynthesisUtterance(text); u.rate = RATE[PACE];
+  u.onend = fin; u.onerror = fin;
+  speechSynthesis.speak(u);
+  setTimeout(fin, est * 1.8 + 1500);
+}
+function hush() { speechTok++; if (window.speechSynthesis) speechSynthesis.cancel(); }
+
+/* =============================== the step player =============================== */
+const PLAYERS = {};
+class Player {
+  constructor(id, title, sc, opt = {}) {
+    const el = document.getElementById(id);
+    Object.assign(this, { id, sc, i: 0, fi: 0, playing: false, tok: 0, fresh: true, opt, seen: false, quick: false });
+    PLAYERS[id] = this;
+    el.innerHTML = `<div class="player">${title ? `<div class="ptitle">${title}</div>` : ""}<div class="stagebox"></div>
+      ${opt.bare ? `<div class="cap"></div>` : `<div class="controls">
+        <button data-a="start">⏮ Start over</button><button data-a="back">◀ Back</button>
+        <button data-a="play" class="primary">▶ Play</button><button data-a="next">Next ▶</button>
+        <span class="count"></span>
+        <span class="pace"><span>Pace</span><button data-p="slow">Slow</button><button data-p="normal">Normal</button><button data-p="fast">Fast</button></span></div>
+      <div class="dots"></div><ol class="steps"></ol>`}</div>`;
+    this.root = el.querySelector(".player");
+    const svg = this.svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", `0 0 ${sc.W} ${sc.H}`); svg.style.maxHeight = (opt.maxH || 340) + "px";
+    el.querySelector(".stagebox").appendChild(svg);
+    this.nodes = {};
+    for (const d of sc.defs) {
+      const n = document.createElementNS("http://www.w3.org/2000/svg", d.tag); n.classList.add("el");
+      for (const [k, v] of Object.entries(d.attrs)) {
+        if (k === "txt") n.textContent = v; else if (k === "html") n.innerHTML = v;
+        else if (k === "draw") { n.setAttribute("pathLength", "1"); n.style.strokeDasharray = "1 1"; } else n.setAttribute(k, v);
+      }
+      n.style.opacity = 0;
+      (d.parent ? this.nodes[d.parent] : svg).appendChild(n); this.nodes[d.id] = n;
+    }
+    if (opt.bare) { this.cap = el.querySelector(".cap"); this.apply(sc.steps[0].frames[0].P, true); return; }
+    this.btn = el.querySelector("[data-a=play]"); this.cnt = el.querySelector(".count"); this.dots = el.querySelector(".dots"); this.list = el.querySelector("ol.steps");
+    sc.steps.forEach((st, k) => {
+      const li = document.createElement("li"); li.className = "future";
+      li.innerHTML = `<span class="k">${k + 1}</span><span class="tx"></span><span class="spk" title="Read this step">🔊</span>`;
+      li.onclick = e => { if (e.target.classList.contains("spk")) { pauseAll(); speak(st.say); return; } this.jump(k, true); };
+      this.list.appendChild(li);
+      const d = document.createElement("i"); d.title = "Step " + (k + 1); d.onclick = () => this.jump(k, true); this.dots.appendChild(d);
+    });
+    el.querySelector(".controls").onclick = e => {
+      const a = e.target.dataset.a, p = e.target.dataset.p;
+      if (p) { PACE = p; syncPace(); return; }
+      if (a === "play") this.playing ? this.pause() : this.play();
+      if (a === "start") { this.jump(0, true); this.fresh = true; }
+      if (a === "back") this.jump(Math.max(0, this.i - 1), true);
+      if (a === "next" && this.i < sc.steps.length - 1) { pauseAll(); this.playStep(this.i + 1, false); }
+    };
+    this.show(0, 0, true);
+  }
+  apply(Pp, instant) {
+    this.svg.classList.toggle("fast", !!instant);
+    for (const [id, n] of Object.entries(this.nodes)) {
+      const p = Pp[id];
+      if (!p) { n.style.opacity = 0; continue; } // a piece made later is hidden in earlier frames
+      n.style.transitionDelay = (p.dl || 0) + "ms";
+      n.style.opacity = p.op;
+      if (p.tf !== undefined) n.style.transform = p.tf || "none";
+      if (p.fill !== undefined) n.style.fill = p.fill;
+      if (p.stroke !== undefined) n.style.stroke = p.stroke;
+      if (p.sw !== undefined) n.style.strokeWidth = p.sw;
+      if (p.dash !== undefined) n.style.strokeDashoffset = p.dash;
+      if (p.da !== undefined) n.style.strokeDasharray = p.da;
+      if (p.txt !== undefined && n.textContent !== p.txt) n.textContent = p.txt;
+    }
+    if (instant) void this.svg.getBoundingClientRect();
+  }
+  show(k, j, instant) {
+    const st = this.sc.steps[k], F = st.frames[j];
+    this.i = k; this.fi = j; this.apply(F.P, instant);
+    if (this.opt.bare) { this.cap.innerHTML = F.text || ""; return; }
+    [...this.list.children].forEach((li, n) => {
+      const was = li.classList.contains("future");
+      li.className = n < k ? "" : n === k ? "cur" : "future";
+      if (was && n <= k && !instant) li.classList.add("new");
+      const s = this.sc.steps[n], txt = n === k ? F.text : s.text;
+      const full = n < k || (n === k && j === st.frames.length - 1);
+      li.querySelector(".tx").innerHTML = txt + (s.work && full ? `<span class="work">${s.work}</span>` : "");
+    });
+    [...this.dots.children].forEach((d, n) => d.className = n < k ? "on" : n === k ? "cur" : "");
+    this.cnt.textContent = `Step ${k + 1} of ${this.sc.steps.length}`;
+    this.root.querySelector("[data-a=back]").disabled = k === 0;
+    this.root.querySelector("[data-a=next]").disabled = k === this.sc.steps.length - 1;
+  }
+  jump(k, read) { pauseAll(); this.fresh = false; this.show(k, this.sc.steps[k].frames.length - 1, true); if (read) speak(this.sc.steps[k].say); }
+  playStep(k, cont, from = 0, onDone) {
+    const tok = ++this.tok, fr = this.sc.steps[k].frames;
+    if (from === 0 && k > 0 && this.i !== k - 1) this.show(k - 1, this.sc.steps[k - 1].frames.length - 1, true);
+    if (from === 0 && k === 0) this.apply(fr[0].P, true);
+    this.fresh = false;
+    let j = from;
+    const next = () => {
+      if (tok !== this.tok) return;
+      this.show(k, j, false);
+      const t0 = Date.now(), F = fr[j], beat = this.quick ? 520 : BEAT[PACE];
+      const go = () => setTimeout(() => {
+        if (tok !== this.tok) return;
+        j++;
+        if (j < fr.length) return next();
+        if (onDone) return onDone();
+        if (cont && this.playing && k < this.sc.steps.length - 1) { this.timer = setTimeout(() => { if (tok === this.tok) this.playStep(k + 1, true); }, HOLD[PACE]); return; }
+        if (k === this.sc.steps.length - 1) {
+          const first = !this.seen; this.seen = true; this.opt.onSeen && this.opt.onSeen();
+          // pair: the left plays first, holds its end, then the right plays (only one moves at a time)
+          if (first && this.opt.then && PLAYERS[this.opt.then] && !PLAYERS[this.opt.then].seen) { this.playing = false; this.upd(); setTimeout(() => { if (tok === this.tok) PLAYERS[this.opt.then].play(); }, HOLD[PACE]); return; }
+        }
+        this.playing = false; this.upd();
+      }, Math.max(0, beat - (Date.now() - t0)));
+      if (F.say && !this.quick) speak(F.say, go); else go();
+    };
+    next();
+  }
+  play() {
+    pauseAll(this); this.playing = true; this.upd();
+    const last = this.sc.steps.length - 1, frs = this.sc.steps[this.i].frames.length;
+    if (this.fresh) this.playStep(this.i, true);
+    else if (this.fi < frs - 1) this.playStep(this.i, true, this.fi + 1);
+    else if (this.i >= last) { this.show(0, 0, true); this.playStep(0, true); }
+    else this.playStep(this.i + 1, true);
+  }
+  pause() { this.playing = false; this.tok++; clearTimeout(this.timer); hush(); this.upd(); }
+  upd() { if (this.btn) this.btn.textContent = this.playing ? "⏸ Pause" : (this.i >= this.sc.steps.length - 1 && this.fi === this.sc.steps[this.i].frames.length - 1 ? "▶ Play again" : "▶ Play"); }
+  flash() { this.root.classList.remove("flash"); void this.root.offsetWidth; this.root.classList.add("flash"); }
+  playSeq(list, done, quick) { pauseAll(); this.quick = !!quick; const go = n => { if (n >= list.length) { this.quick = false; return done && done(); } this.playStep(list[n], false, 0, () => go(n + 1)); }; go(0); }
+}
+function pauseAll(except) { Object.values(PLAYERS).forEach(p => { if (p !== except) { p.playing = false; p.tok++; clearTimeout(p.timer); p.upd(); } }); hush(); }
+function syncPace() { document.querySelectorAll(".pace button").forEach(b => b.classList.toggle("on", b.dataset.p === PACE)); }
+function tabs(unit) {
+  const bar = document.querySelector(`.tabs[data-unit=${unit}]`), sec = document.getElementById(unit), panes = [...sec.querySelectorAll(".pane")];
+  panes.forEach((p, k) => { const b = document.createElement("button"); b.textContent = p.dataset.tab; b.onclick = () => openTab(unit, k); bar.appendChild(b); });
+  openTab(unit, 0, true);
+}
+function openTab(unit, k, quiet) {
+  const sec = document.getElementById(unit);
+  if (!quiet) pauseAll();
+  sec.querySelectorAll(".pane").forEach((p, n) => p.classList.toggle("on", n === k));
+  sec.querySelectorAll(`.tabs[data-unit=${unit}] button`).forEach((b, n) => b.classList.toggle("on", n === k));
+}
+function lookHere(pid, k) {
+  const p = PLAYERS[pid], pane = document.getElementById(pid).closest(".pane"), sec = pane.closest("section");
+  openTab(sec.id, [...sec.querySelectorAll(".pane")].indexOf(pane));
+  p.root.scrollIntoView({ behavior: "smooth", block: "center" });
+  setTimeout(() => { p.flash(); p.playStep(k, false); }, 600);
+}
+
+/* =============================== number lines (Units 1–2) =============================== */
+// Evenly spaced ticks (never gaps after 5). The two tens / hundreds start as "?" boxes.
+function rLine(sc, pre, n, unit, y) {
+  const lo = Math.floor(n / unit) * unit, hi = lo + unit, mid = lo + unit / 2, st = unit / 10, R = Math.floor(n / unit + 0.5) * unit;
+  const x0 = 40, x1 = 360, X = v => x0 + (v - lo) / unit * (x1 - x0);
+  const L = unit === 10 ? { c: COL.a, soft: COL.aL, w: A_, word: "ten" } : { c: COL.g, soft: COL.gL, w: G_, word: "hundred" };
+  const D = unit === 10 ? { c: TX.o, w: O_ } : { c: TX.t, w: A_ };
+  sc.add(pre + "ax", "line", { x1: x0 - 18, y1: y, x2: x1 + 18, y2: y, "stroke-linecap": "round" }, { op: 1, stroke: INK, sw: 3 });
+  for (let v = lo; v <= hi; v += st) {
+    const end = v === lo || v === hi;
+    sc.add(pre + "t" + v, "line", { x1: X(v), y1: y - (end ? 12 : 8), x2: X(v), y2: y + (end ? 40 : 8) }, { op: 1, stroke: INK, sw: end ? 3 : 2 });
+    if (!end) sc.add(pre + "l" + v, "text", { x: X(v), y: y + 30, txt: String(v), "text-anchor": "middle", "font-size": unit === 10 && v < 100 ? 14 : 12 }, { op: 1, fill: "#64748b" });
+  }
+  const bw = unit === 10 && hi < 100 ? 40 : 50;
+  for (const v of [lo, hi]) {
+    sc.add(pre + "b" + v, "rect", { x: X(v) - bw / 2, y: y + 38, width: bw, height: 26, rx: 6 }, { op: 1, fill: "#fff", stroke: "#94a3b8", sw: 2, da: "4 3" });
+    sc.add(pre + "e" + v, "text", { x: X(v), y: y + 57, txt: "?", "text-anchor": "middle", "font-size": 17, "font-weight": 800 }, { op: 1, fill: "#94a3b8" });
+    sc.add(pre + "r" + v, "rect", { x: X(v) - bw / 2 - 5, y: y + 33, width: bw + 10, height: 36, rx: 9, fill: "none" }, { op: 0, stroke: COL.c, sw: 3.5 });
+    const h = 14 + 30 * Math.abs(v - n) / unit, xm = (X(n) + X(v)) / 2;
+    sc.add(pre + "a" + v, "path", { d: `M ${X(n)} ${y - 6} Q ${xm} ${y - 6 - 2 * h} ${X(v)} ${y - 6}`, fill: "none", draw: 1, "stroke-linecap": "round" }, { op: 1, stroke: D.c, sw: 3, dash: 1 });
+    sc.add(pre + "at" + v, "text", { x: xm, y: y - 12 - h, txt: String(Math.abs(v - n)), "text-anchor": "middle", "font-size": 15, "font-weight": 800 }, { op: 0, fill: D.c });
+  }
+  sc.add(pre + "m", "line", { x1: X(mid), y1: y - 30, x2: X(mid), y2: y + 12, "stroke-dasharray": "5 4" }, { op: 0, stroke: "#64748b", sw: 2.5 });
+  sc.add(pre + "mt", "text", { x: X(mid), y: y + 52, txt: "middle", "text-anchor": "middle", "font-size": 12, "font-style": "italic" }, { op: 0, fill: "#64748b" });
+  sc.add(pre + "d", "g", {}, { op: 0, tf: T(X(n), -30) });
+  sc.add(pre + "ds", "line", { x1: 0, y1: y - 46, x2: 0, y2: y - 9 }, { op: 1, stroke: "#94a3b8", sw: 1.5 }, pre + "d");
+  sc.add(pre + "dc", "circle", { cx: 0, cy: y, r: 8 }, { op: 1, fill: INK }, pre + "d");
+  sc.add(pre + "dn", "text", { x: 0, y: y - 52, txt: String(n), "text-anchor": "middle", "font-size": 17, "font-weight": 800 }, { op: 1, fill: INK }, pre + "d");
+  return { pre, n, unit, lo, hi, mid, R, X, L, D };
+}
+// The steps: find, between, middle, arcs, decide, slide (idx keeps their numbers for Look here).
+function rSteps(sc, c, o = {}) {
+  const { pre, n, lo, hi, mid, R, L, D, unit } = c, idx = {}, dLo = n - lo, dHi = hi - n, P = o.lead || "";
+  const fillEnds = () => [lo, hi].forEach(v => sc.set(pre + "b" + v, { stroke: L.c, da: "none", fill: L.soft }).set(pre + "e" + v, { txt: String(v), fill: INK }));
+  if (!o.skipFind) {
+    if (o.check) { sc.set(pre + "d", { op: 1, tf: T(c.X(n), 0) }); if (o.known) fillEnds(); sc.f(""); idx.find = sc.end(); }
+    else { sc.f(`Round ${n} to the nearest ${L.word}.`); sc.set(pre + "d", { op: 1, tf: T(c.X(n), 0) }); sc.f(`Round ${n} to the nearest ${L.word}. Find ${n} on the number line.`, `Find ${n} on the number line.`); idx.find = sc.end(); }
+  }
+  if (!(o.check && o.known)) { fillEnds(); sc.f(`${P}${n} is between ${L.w(lo)} and ${L.w(hi)}.`); idx.between = sc.end(); }
+  sc.set(pre + "m", { op: 1 }).set(pre + "mt", { op: 1 }); sc.f(`The middle is ${mid}.`);
+  const side = n > mid ? `${n} is past the middle.` : n === mid ? `${n} is right in the middle.` : (mid - n) <= unit / 10 ? `${n} is just before the middle. It is not past it.` : `${n} is before the middle.`;
+  sc.f(`The middle is ${mid}. ${side}`, side); idx.middle = sc.end();
+  if (!o.noArcs) {
+    const near = n >= mid ? hi : lo, far = near === hi ? lo : hi;
+    let line = "";
+    for (const v of [near, far]) { sc.set(pre + "a" + v, { dash: 0 }).set(pre + "at" + v, { op: 1 }); const s1 = `${n} is ${D.w(Math.abs(v - n))} away from ${L.w(v)}.`; line += (line ? " " : "") + s1; sc.f(line, plain(s1)); }
+    idx.arcs = sc.end();
+    sc.set(pre + "r" + R, { op: 1 });
+    if (n === mid) sc.f(`Same distance. In the middle, we round up.`);
+    else sc.f(`${D.w(Math.min(dLo, dHi))} is less than ${D.w(Math.max(dLo, dHi))}. ${n} is closer to ${L.w(R)}.`);
+    idx.decide = sc.end();
+  } else sc.set(pre + "r" + R, { op: 1 });
+  [lo, hi].forEach(v => sc.set(pre + "a" + v, { op: 0 }).set(pre + "at" + v, { op: 0 }));
+  sc.set(pre + "d", { tf: T(c.X(R), 0) }).set(pre + "dc", { fill: COL.c }).set(pre + "dn", { fill: COL.c });
+  sc.f(`${P}${n} rounds to ${V_(R)}.${o.slideMore || ""}`); idx.slide = sc.end(`${n} rounds to ${R}`);
+  return idx;
+}
+function roundScene(n, unit, o = {}) {
+  const sc = new Sc(400, o.digits ? 222 : 180), c = rLine(sc, "", n, unit, 100);
+  sc.idx = rSteps(sc, c, o);
+  if (o.digits) {
+    const R = c.R, y = 206;
+    sc.add("dg1", "text", { x: 120, y, html: svgNum(n), "text-anchor": "middle", "font-size": 24, "font-weight": 800 }, { op: 0 });
+    sc.add("dgt", "text", { x: 198, y: y - 2, txt: "rounds to", "text-anchor": "middle", "font-size": 14 }, { op: 0, fill: "#64748b" });
+    sc.add("dg2", "text", { x: 276, y, html: svgNum(R), "text-anchor": "middle", "font-size": 24, "font-weight": 800 }, { op: 0 });
+    sc.add("dr1", "rect", { x: 99, y: y - 22, width: 17, height: 28, rx: 5, fill: "none" }, { op: 0, stroke: COL.c, sw: 3 });
+    sc.add("dr2", "rect", { x: 255, y: y - 22, width: 17, height: 28, rx: 5, fill: "none" }, { op: 0, stroke: COL.c, sw: 3 });
+    sc.set("dg1", { op: 1 }).set("dgt", { op: 1 }).set("dg2", { op: 1 });
+    sc.f(o.check ? `Look at the ${G_("hundreds")} digit.` : `Look at the ${G_("hundreds")} digit.`);
+    sc.set("dr1", { op: 1 }).set("dr2", { op: 1 });
+    sc.f(`The ${G_("hundreds")} digit changed too: ${dg(n).h} to ${dg(R).h}.`);
+    sc.idx.digits = sc.end(`${G_("hundreds")} digit ${dg(n).h} → ${dg(R).h}`);
+  }
+  return sc;
+}
+function twoWayScene(n) { // the same number, nearest ten then nearest hundred
+  const sc = new Sc(400, 330);
+  sc.add("ttl1", "text", { x: 8, y: 18, txt: "To the nearest ten", "font-size": 14, "font-weight": 800 }, { op: 1, fill: TX.t });
+  sc.add("ttl2", "text", { x: 8, y: 172, txt: "To the nearest hundred", "font-size": 14, "font-weight": 800 }, { op: 1, fill: TX.h });
+  const p = rLine(sc, "p", n, 10, 98), q = rLine(sc, "q", n, 100, 250);
+  sc.f(`Round ${n} two ways.`);
+  sc.set("pd", { op: 1, tf: T(p.X(n), 0) }).set("qd", { op: 1, tf: T(q.X(n), 0) }); sc.f(`Find ${n} on both lines.`); sc.end();
+  sc.idx = { ten: rSteps(sc, p, { skipFind: true, noArcs: true, lead: "To the nearest ten: " }) };
+  sc.idx.hundred = rSteps(sc, q, { skipFind: true, noArcs: true, lead: "To the nearest hundred: " });
+  sc.f(`Same number, two answers: ${V_(p.R)} and ${V_(q.R)}. Read which one is asked.`); sc.idx.end = sc.end();
+  return sc;
+}
+
+/* =============================== blocks + written column (Unit 3) =============================== */
+const DIM = { h: [26, 26], t: [5, 26], o: [8, 8] }, BIG = { h: [40, 40], t: [7, 36], o: [8, 8] };
+const PC = { h: COL.g, t: COL.a, o: COL.b };
+function piece(sc, id, kind, x, y, st = {}, dim = DIM) {
+  const [w, h] = dim[kind];
+  const { fill, ...gst } = st; // the color sits on the piece's own rect (an inherited fill can stick mid-transition)
+  sc.add(id, "g", {}, Object.assign({ op: 1, tf: T(x, y) }, gst));
+  sc.add(id + "r", "rect", { x: 0, y: 0, width: w, height: h, rx: 1.5, stroke: "#fff", "stroke-width": 1 }, { op: 1, fill: fill || PC[kind] }, id);
+  if (kind === "h") sc.add(id + "g", "path", { d: Array.from({ length: 4 }, (_, k) => `M0 ${(k + 1) * w / 5} H${w} M${(k + 1) * w / 5} 0 V${h}`).join(" "), fill: "none", stroke: "#fff", "stroke-width": .7 }, { op: .8 }, id);
+  if (kind === "t") sc.add(id + "g", "path", { d: Array.from({ length: 9 }, (_, k) => `M0 ${(k + 1) * h / 10} H${w}`).join(" "), fill: "none", stroke: "#fff", "stroke-width": .6 }, { op: .8 }, id);
+  sc.add(id + "x", "line", { x1: -3, y1: h + 3, x2: w + 3, y2: -3, "stroke-linecap": "round" }, { op: 0, stroke: COL.r, sw: kind === "h" ? 3.5 : 2.5 }, id);
+  sc.add(id + "o", "rect", { x: -3, y: -3, width: w + 6, height: h + 6, rx: 3, fill: "none" }, { op: 0, stroke: COL.c, sw: 2.5 }, id);
+}
+const yA = 40, yB = 120, WX = { h: 368, t: 390, o: 412 };
+const posH = (i, y) => [64 + (i % 3) * 30, y + Math.floor(i / 3) * 30];
+const posT = (i, y) => { const c = i % 10, r = Math.floor(i / 10); return [168 + c * 8 + (c >= 5 ? 6 : 0), y + r * 31]; };
+const posO = (i, y) => { const s = Math.floor(i / 5); return [272 + s * 11 + (s >= 2 ? 4 : 0), y + (i % 5) * 10]; };
+const POS = { h: posH, t: posT, o: posO };
+function mat(sc) {
+  [["hundreds", 107, TX.h], ["tens", 213, TX.t], ["ones", 294, TX.o]].forEach(([t, x, c], i) => sc.add("hd" + i, "text", { x, y: 22, txt: t, "text-anchor": "middle", "font-size": 13, "font-weight": 800 }, { op: 1, fill: c }));
+  [160, 264, 330].forEach((x, i) => sc.add("sep" + i, "line", { x1: x, y1: 30, x2: x, y2: 182, "stroke-dasharray": "4 4" }, { op: 1, stroke: "#cbd5e1", sw: 1.5 }));
+}
+function blocksStart(sc, a, b, sign) {
+  const A = dg(a), B = dg(b), top = { h: [], t: [], o: [] }, bot = { h: [], t: [], o: [] };
+  for (const k of ["h", "t", "o"]) {
+    for (let i = 0; i < A[k]; i++) { const id = "a" + k + i; piece(sc, id, k, ...POS[k](i, yA)); top[k].push(id); }
+    for (let i = 0; i < B[k]; i++) { const id = "b" + k + i; piece(sc, id, k, ...POS[k](i, yB)); bot[k].push(id); }
+  }
+  sc.add("la", "text", { x: 6, y: yA + 34, html: svgNum(a), "font-size": 18, "font-weight": 800 }, { op: 1 });
+  sc.add("lb", "text", { x: 6, y: yB + 34, html: `<tspan fill="${INK}">${sign} </tspan>` + svgNum(b), "font-size": 18, "font-weight": 800 }, { op: 1 });
+  // the written column
+  const wr = { stack: {} };
+  for (const k of ["h", "t", "o"]) {
+    if (k !== "h" || A.h) sc.add("w1" + k, "text", { x: WX[k], y: 74, txt: String(A[k]), "text-anchor": "middle", "font-size": 22, "font-weight": 800 }, { op: 1, fill: TX[k] });
+    if (k !== "h" || B.h) sc.add("w2" + k, "text", { x: WX[k], y: 104, txt: String(B[k]), "text-anchor": "middle", "font-size": 22, "font-weight": 800 }, { op: 1, fill: TX[k] });
+    sc.add("wA" + k, "text", { x: WX[k], y: 142, txt: "", "text-anchor": "middle", "font-size": 22, "font-weight": 800 }, { op: 0, fill: TX[k] });
+    sc.add("wm" + k, "text", { x: WX[k], y: 52, txt: "1", "text-anchor": "middle", "font-size": 14, "font-weight": 800 }, { op: 0, fill: COL.c });
+    wr.stack[k] = [{ id: "w1" + k, y: 74, big: true }];
+  }
+  sc.add("wsg", "text", { x: 346, y: 104, txt: sign, "text-anchor": "middle", "font-size": 22, "font-weight": 800 }, { op: 1, fill: INK });
+  sc.add("wru", "line", { x1: 338, y1: 114, x2: 424, y2: 114 }, { op: 1, stroke: INK, sw: 2.5 });
+  return { A, B, top, bot, wr };
+}
+const lay = (sc, list, kind, y = yA) => list.forEach((id, i) => sc.set(id, { tf: T(...POS[kind](i, y)) }));
+const ring = (sc, ids, on) => ids.forEach(id => sc.set(id + "o", { op: on ? 1 : 0 }));
+function restate(sc, wr, k, v) { // cross out the top number of a column and write the new one above it
+  const st = wr.stack[k], topEl = st[st.length - 1], n = st.length, ny = 52 - (n - 1) * 16;
+  const s = topEl.big ? { x1: WX[k] - 9, y1: topEl.y + 2, x2: WX[k] + 9, y2: topEl.y - 17 } : { x1: WX[k] - 10, y1: topEl.y + 1, x2: WX[k] + 10, y2: topEl.y - 11 };
+  sc.add(`ws${k}${n}`, "line", s, { op: 1, stroke: COL.r, sw: 2.5 });
+  sc.add(`wn${k}${n}`, "text", { x: WX[k], y: ny, txt: String(v), "text-anchor": "middle", "font-size": 14, "font-weight": 800 }, { op: 1, fill: COL.c });
+  st.push({ id: `wn${k}${n}`, y: ny });
+}
+function buildAdd(a, b, o = {}) {
+  const sc = new Sc(430, 190); mat(sc);
+  const { A, B, top, bot } = blocksStart(sc, a, b, "+"), idx = sc.idx;
+  sc.f(o.check ? "" : `${num(a)} + ${num(b)}. The bottom row shows ${num(b)}.`); idx.start = sc.end();
+  const os = A.o + B.o; top.o.push(...bot.o); lay(sc, top.o, "o");
+  if (os < 10) sc.set("wAo", { op: 1, txt: String(os) });
+  sc.f(`Start with the ${O_("ones")}. ${O_(`Ones: ${A.o} + ${B.o} = ${os}`)}.`); idx.ones = sc.end(O_(`Ones: ${A.o} + ${B.o} = ${os}`));
+  let c1 = 0;
+  if (os >= 10) {
+    c1 = 1; const ten = top.o.slice(0, 10); ring(sc, ten, 1);
+    sc.f(`${O_(os + " ones")} is 1 ${A_("ten")} and ${O_(ow(os - 10))}.`); idx.tenRing = sc.end();
+    ring(sc, ten, 0); const [sx, sy] = posT(top.t.length, yA);
+    ten.forEach((id, k) => sc.set(id, { tf: T(sx - 1.5, sy + k * 1.8) }));
+    sc.f(`10 ${O_("ones")} make a new ${A_("ten")}.`);
+    ten.forEach(id => sc.set(id, { op: 0 })); piece(sc, "nt", "t", sx, sy, { fill: COL.c }); top.t.push("nt"); top.o = top.o.slice(10); lay(sc, top.o, "o");
+    sc.set("wmt", { op: 1 }).set("wAo", { op: 1, txt: String(os - 10) });
+    sc.f(null, ""); idx.newTen = sc.end(`${O_(ow(os - 10))} and 1 new ${A_("ten")}`);
+  }
+  const ts = A.t + B.t + c1; top.t.push(...bot.t); lay(sc, top.t, "t");
+  if (ts < 10) sc.set("wAt", { op: 1, txt: String(ts) });
+  const tl = `Tens: ${A.t} + ${B.t}${c1 ? " + 1" : ""} = ${ts}`;
+  sc.f(`${A_(tl)} ${ts === 1 ? "ten" : "tens"}.`); idx.tens = sc.end(A_(tl));
+  let c2 = 0;
+  if (ts >= 10) {
+    c2 = 1; const ten = top.t.slice(0, 10); ring(sc, ten, 1);
+    sc.f(`${A_(ts + " tens")} is 1 ${G_("hundred")} and ${A_(tw(ts - 10))}.`); idx.hRing = sc.end();
+    ring(sc, ten, 0); const [fx, fy] = posH(top.h.length, yA);
+    ten.forEach((id, k) => sc.set(id, { tf: T(fx + k * 2.3, fy) }));
+    sc.f(`10 ${A_("tens")} make a new ${G_("hundred")}.`);
+    ten.forEach(id => sc.set(id, { op: 0 })); piece(sc, "nh", "h", fx, fy, { fill: COL.c }); top.h.push("nh"); top.t = top.t.slice(10); lay(sc, top.t, "t");
+    sc.set("wmh", { op: 1 }).set("wAt", { op: 1, txt: String(ts - 10) });
+    sc.f(null, ""); idx.newHundred = sc.end(`${A_(tw(ts - 10))} and 1 new ${G_("hundred")}`);
+  }
+  const hs = A.h + B.h + c2; top.h.push(...bot.h); lay(sc, top.h, "h"); sc.set("lb", { op: .35 }); sc.set("wAh", { op: 1, txt: String(hs) });
+  const hl = `Hundreds: ${A.h} + ${B.h}${c2 ? " + 1" : ""} = ${hs}`;
+  sc.f(`${G_(hl)}.`); idx.hund = sc.end(G_(hl));
+  sc.f(`${o.endLead || ""}So ${a} + ${b} = ${num(a + b)}.`); idx.end = sc.end();
+  return sc;
+}
+function buildTake(a, b, o = {}) {
+  const sc = new Sc(430, 190); mat(sc);
+  const { A, B, top, bot, wr } = blocksStart(sc, a, b, "−"), idx = sc.idx, cnt = { h: A.h, t: A.t, o: A.o };
+  if (A.t === 0) sc.add("slot", "rect", { x: 168, y: yA, width: 26, height: 26, rx: 3, fill: "none", "stroke-dasharray": "4 3" }, { op: 1, stroke: COL.a, sw: 2 });
+  let nb = 0;
+  sc.f(o.check ? "" : `${num(a)} − ${num(b)}. The bottom row shows ${num(b)}.`); idx.start = sc.end();
+  const breakHundred = () => {
+    const fid = top.h.pop(), [fx, fy] = posH(top.h.length, yA), news = [];
+    sc.set(fid, { op: 0 }); if (sc.cur.slot) sc.set("slot", { op: 0 });
+    for (let k = 0; k < 10; k++) { const id = "xt" + nb++; piece(sc, id, "t", fx + k * 2.3, fy, { fill: COL.c }); news.push(id); }
+    const l1 = `1 ${G_("hundred")} is ${A_("10 tens")}.`; sc.f(l1);
+    top.t.push(...news); lay(sc, top.t, "t");
+    restate(sc, wr, "h", --cnt.h); cnt.t += 10; restate(sc, wr, "t", cnt.t);
+    const l2 = `Now there are ${A_(tw(top.t.length))}.`; sc.f(`${l1} ${l2}`, plain(l2));
+  };
+  const breakTen = () => {
+    const tid = top.t.pop(), [tx, ty] = posT(top.t.length, yA), news = [];
+    sc.set(tid, { op: 0 });
+    for (let k = 0; k < 10; k++) { const id = "xo" + nb++; piece(sc, id, "o", tx - 1.5, ty + k * 1.8, { fill: COL.c }); news.push(id); }
+    const l1 = `1 ${A_("ten")} is ${O_("10 ones")}.`; sc.f(`Break a ${A_("ten")}. ${l1}`, plain(l1));
+    top.o.push(...news); lay(sc, top.o, "o");
+    restate(sc, wr, "t", --cnt.t); cnt.o += 10; restate(sc, wr, "o", cnt.o);
+    const l2 = `Now there are ${O_(ow(top.o.length))}.`; sc.f(`Break a ${A_("ten")}. ${l1} ${l2}`, plain(l2));
+  };
+  const take = (k, n) => {
+    const picked = top[k].slice(top[k].length - n);
+    picked.forEach((id, j) => sc.set(id + "x", { op: 1, dl: j * 320 }));
+    bot[k].forEach((id, j) => sc.set(id + "x", { op: 1, dl: j * 320 + 160 }));
+    top[k] = top[k].slice(0, top[k].length - n);
+  };
+  const noOnes = A.o === 0 ? `There are no ${O_("ones")}.` : A.o === 1 ? `There is only ${O_("1 one")}.` : `There are only ${O_(ow(A.o))}.`;
+  if (A.o < B.o) {
+    ring(sc, top.o, 1); ring(sc, bot.o, 1);
+    sc.f(`Start with the ${O_("ones")}. Take away ${O_(ow(B.o))}. ${noOnes} Not enough.`); idx.notEnough = sc.end();
+    ring(sc, top.o, 0); ring(sc, bot.o, 0);
+    if (top.t.length === 0) {
+      ring(sc, [top.h[top.h.length - 1]], 1);
+      sc.f(`Break a ${A_("ten")}? There are no ${A_("tens")}. Break a ${G_("hundred")} first.`); idx.noTens = sc.end();
+      breakHundred(); idx.breakH = sc.end(`${G_(hw(cnt.h))}, ${A_(tw(cnt.t))}`);
+    }
+    ring(sc, [top.t[top.t.length - 1]], 1); sc.f(`Break a ${A_("ten")}.`);
+    breakTen(); idx.breakT = sc.end(`${G_(hw(cnt.h))}, ${A_(tw(cnt.t))}, ${O_(ow(cnt.o))}`);
+  } else if (B.o > 0) {
+    ring(sc, top.o, 1); ring(sc, bot.o, 1);
+    sc.f(`Start with the ${O_("ones")}. Take away ${O_(ow(B.o))}. There are ${O_(ow(A.o))}. That is enough.`); idx.notEnough = sc.end();
+    ring(sc, top.o, 0); ring(sc, bot.o, 0);
+  }
+  const o0 = top.o.length; take("o", B.o); sc.set("wAo", { op: 1, txt: String(o0 - B.o) });
+  sc.f(`Take away ${O_(ow(B.o))}. ${O_(`Ones: ${o0} − ${B.o} = ${o0 - B.o}`)}.`); idx.ones = sc.end(O_(`Ones: ${o0} − ${B.o} = ${o0 - B.o}`));
+  if (top.t.length < B.t) { ring(sc, top.t, 1); sc.f(`Take away ${A_(tw(B.t))}. Not enough. Break a ${G_("hundred")}.`); idx.tensShort = sc.end(); ring(sc, top.t, 0); breakHundred(); idx.breakH2 = sc.end(); }
+  const t0 = top.t.length; take("t", B.t); sc.set("wAt", { op: 1, txt: String(t0 - B.t) });
+  sc.f(`Take away ${A_(tw(B.t))}. ${A_(`Tens: ${t0} − ${B.t} = ${t0 - B.t}`)}.`); idx.tens = sc.end(A_(`Tens: ${t0} − ${B.t} = ${t0 - B.t}`));
+  const h0 = top.h.length; take("h", B.h); sc.set("wAh", { op: 1, txt: String(h0 - B.h) });
+  sc.f(`Take away ${G_(hw(B.h))}. ${G_(`Hundreds: ${h0} − ${B.h} = ${h0 - B.h}`)}.`); idx.hund = sc.end(G_(`Hundreds: ${h0} − ${B.h} = ${h0 - B.h}`));
+  sc.f(`What is left? So ${a} − ${b} = ${num(a - b)}.`); idx.end = sc.end();
+  return sc;
+}
+
+/* =============================== groups of tens (Unit 4) =============================== */
+function multScene(g, m, o = {}) {
+  const sc = new Sc(410, 222), idx = sc.idx, f = g * m, Hn = Math.floor(f / 10), Tn = f % 10, all = [];
+  for (let i = 0; i < g; i++) {
+    const bx = 8 + (i % 3) * 132, by = 8 + Math.floor(i / 3) * 70;
+    sc.add("bx" + i, "rect", { x: bx, y: by, width: 124, height: 64, rx: 9 }, { op: 1, fill: "#f8fafc", stroke: "#94a3b8", sw: 2 });
+    sc.add("bl" + i, "text", { x: bx + 62, y: by + 59, txt: String(m * 10), "text-anchor": "middle", "font-size": 13, "font-weight": 800 }, { op: 1, fill: TX.t });
+    for (let c = 0; c < m; c++) { const id = `s${i}_${c}`; piece(sc, id, "t", bx + 10 + c * 11 + (c >= 5 ? 8 : 0), by + 7, {}, BIG); all.push(id); }
+  }
+  sc.add("big", "text", { x: 330, y: 196, txt: `${f} tens`, "text-anchor": "middle", "font-size": 24, "font-weight": 800 }, { op: 0, fill: TX.t });
+  sc.f(o.check ? "" : `${g} × ${m * 10} means ${g} groups of ${m * 10}.`); idx.start = sc.end();
+  for (let c = 0; c < m; c++) { sc.set(`s0_${c}o`, { op: 1 }); sc.f(`${m * 10} is ${m} ${A_("tens")}. Count them: ${nums(c + 1)}.`, c ? `${c + 1}.` : `${m * 10} is ${m} tens. Count them. 1.`); }
+  for (let i = 0; i < g; i++) sc.set("bl" + i, { txt: `${m} tens` });
+  sc.f(`${m * 10} is ${A_(m + " tens")}. Each group has ${m} ${A_("tens")}.`); idx.count = sc.end();
+  for (let c = 0; c < m; c++) sc.set(`s0_${c}o`, { op: 0 });
+  sc.set("big", { op: 1 });
+  sc.f(`${g} groups of ${m} ${A_("tens")}. ${g} × ${m} = ${f}. That is ${A_(f + " tens")}.`); idx.fact = sc.end(`${g} × ${m} ${A_("tens")} = ${A_(f + " tens")}`);
+  for (let k = 0; k < Hn; k++) {
+    const ten = all.slice(k * 10, k * 10 + 10), fx = 10 + k * 48, fy = 152;
+    ten.forEach((id, j) => sc.set(id, { tf: T(fx + j * 3.3, fy + 2) }));
+    sc.f(k === 0 ? `10 ${A_("tens")} make 1 ${G_("hundred")}.` : `10 more ${A_("tens")}.`, k === 0 ? undefined : "");
+    ten.forEach(id => sc.set(id, { op: 0 })); piece(sc, "fl" + k, "h", fx, fy, {}, BIG);
+    sc.f(`10 ${A_("tens")} make 1 ${G_("hundred")}. ${G_(hw(k + 1))}.`, `${hw(k + 1)}.`);
+  }
+  idx.hund = sc.end(G_(hw(Hn)));
+  all.slice(Hn * 10).forEach((id, j) => sc.set(id, { tf: T(10 + Hn * 48 + j * 11, 154) }));
+  sc.set("big", { txt: `= ${f * 10}`, fill: COL.c });
+  sc.f(`${A_(f + " tens")} = ${G_(hw(Hn))}${Tn ? ` and ${A_(tw(Tn))}` : ""} = ${num(f * 10)}.`); idx.result = sc.end(`${A_(f + " tens")} = ${num(f * 10)}`);
+  if (o.zero) { sc.f(`${g} × ${m} = ${f} already has a 0. ${f} tens = ${num(f * 10)}. Two zeros.`); idx.zero = sc.end(); }
+  sc.f(`So ${g} × ${m * 10} = ${num(f * 10)}.`); idx.end = sc.end(`${g} × ${m * 10} = ${g} × ${m} tens = ${f} tens = ${f * 10}`);
+  return sc;
+}
+function missScene(g, total) { // g × ☐ = total, by sharing the tens into g equal groups
+  const sc = new Sc(410, 232), idx = sc.idx, tens = total / 10, each = tens / g, H = Math.floor(tens / 10), Tn = tens % 10, sticks = [];
+  const spot = i => { const c = i % 14, r = Math.floor(i / 14); return [14 + c * 12 + Math.floor(c / 5) * 8, 10 + r * 46]; };
+  for (let k = 0; k < H; k++) piece(sc, "mf" + k, "h", 14 + k * 50, 8, {}, BIG);
+  for (let j = 0; j < Tn; j++) { const id = "ms" + j; piece(sc, id, "t", 124 + j * 11, 10, {}, BIG); sticks.push(id); }
+  for (let i = 0; i < g; i++) {
+    const bx = 8 + i * 100;
+    sc.add("gx" + i, "rect", { x: bx, y: 118, width: 92, height: 60, rx: 9 }, { op: 1, fill: "#f8fafc", stroke: "#94a3b8", sw: 2 });
+    sc.add("gl" + i, "text", { x: bx + 46, y: 200, txt: "?", "text-anchor": "middle", "font-size": 18, "font-weight": 800 }, { op: 1, fill: "#94a3b8" });
+  }
+  sc.f(`${g} × ☐ = ${total}. ${g} groups. ${total} in all.`); idx.start = sc.end();
+  for (let k = 0; k < H; k++) sc.set("mf" + k + "o", { op: 1 });
+  sc.f(`Break the ${G_("hundreds")}. 1 ${G_("hundred")} is 10 ${A_("tens")}.`);
+  const news = [];
+  for (let k = 0; k < H; k++) { sc.set("mf" + k, { op: 0 }); for (let j = 0; j < 10; j++) { const id = `mb${k}_${j}`; piece(sc, id, "t", 14 + k * 50 + j * 3.3, 10, { fill: COL.c }, BIG); news.push(id); } }
+  sc.f(null, "");
+  const order = [...news, ...sticks]; order.forEach((id, i) => sc.set(id, { tf: T(...spot(i)) }));
+  sc.f(`${total} is ${A_(tens + " tens")}.`); idx.tens = sc.end(`${total} = ${A_(tens + " tens")}`);
+  for (let r = 0; r < each; r++) {
+    for (let i = 0; i < g; i++) { const id = order[r * g + i], bx = 8 + i * 100; sc.set(id, { tf: T(bx + 8 + r * 11 + (r >= 5 ? 6 : 0), 124) }); }
+    sc.f(`${r + 1} ${A_(r === 0 ? "ten" : "tens")} in each group.`, r === 0 ? "Share them. 1 ten in each group." : `${r + 1} tens.`);
+  }
+  idx.share = sc.end(`${each} ${A_("tens")} in each group`);
+  for (let i = 0; i < g; i++) sc.set("gl" + i, { txt: String(each * 10), fill: COL.c });
+  sc.f(`${each} ${A_("tens")} in each group. ${each} tens = ${V_(each * 10)}.`); idx.each = sc.end();
+  sc.f(`So ${g} × ${V_(each * 10)} = ${total}.`); idx.end = sc.end(`${g} × ${each * 10} = ${total}`);
+  return sc;
+}
+
+/* =============================== build the Watch players =============================== */
+function gateDone(unit) { const g = document.querySelector(`#cfu${unit[1]} .gate`); if (g) g.remove(); }
+const W = {
+  u1a: roundScene(67, 10), u1b: roundScene(85, 10), u1c: roundScene(196, 10, { digits: true }),
+  u2a: roundScene(270, 100), u2b: roundScene(345, 100, { slideMore: " Round once: 345 is not 350." }), u2c: roundScene(950, 100), u2d: twoWayScene(562),
+  u3a: buildAdd(367, 258), u3b: buildTake(503, 168), u3c: buildAdd(335, 168, { endLead: "Add back the part you took away. " }),
+  u4a: multScene(6, 7), u4b: multScene(5, 6, { zero: true }), u4c: missScene(4, 280),
+};
+new Player("u1a", "Which ten is closer?", W.u1a, { onSeen: () => gateDone("u1"), then: "u1b" });
+new Player("u1b", "Right in the middle", W.u1b);
+new Player("u1c", "Across a hundred", W.u1c);
+new Player("u2a", "Which hundred is closer?", W.u2a, { onSeen: () => gateDone("u2"), then: "u2b" });
+new Player("u2b", "Just before the middle", W.u2b);
+new Player("u2c", "In the middle", W.u2c);
+new Player("u2d", "Ten or hundred?", W.u2d, { maxH: 420 });
+new Player("u3a", "Add: 367 + 258", W.u3a, { onSeen: () => gateDone("u3"), then: "u3b" });
+new Player("u3b", "Take away: 503 − 168", W.u3b);
+new Player("u3c", "Check by adding: 335 + 168", W.u3c);
+new Player("u4a", "6 × 70", W.u4a, { onSeen: () => gateDone("u4"), then: "u4b" });
+new Player("u4b", "5 × 60: the fact ends in 0", W.u4b);
+new Player("u4c", "Missing number: 4 × ☐ = 280", W.u4c);
+["u1", "u2", "u3", "u4"].forEach(tabs);
+syncPace();
+
+/* =============================== the Check =============================== */
+// step: { q, ans, choices?, show:[picture steps], after, hint, look:[player, step], ok }
+function buildCheck(hostId, unit, questions) {
+  const host = document.getElementById(hostId);
+  host.innerHTML = `<div class="cfu"><div class="gate">Watch first: play the left example once.<button>Open it anyway (mockup only)</button></div><div class="picCol"></div><div class="qCol"></div></div>`;
+  host.querySelector(".gate button").onclick = () => gateDone(unit);
+  const picCol = host.querySelector(".picCol"), qCol = host.querySelector(".qCol");
+  let qi = 0, si = 0, miss = 0, val = "", pic = null, doneLines = [], shown = false, wrongTaps = [];
+  function newPic() { picCol.innerHTML = `<div id="${hostId}-pic${qi}"></div>`; pic = new Player(`${hostId}-pic${qi}`, "", questions[qi].pic(), { bare: true, maxH: 300 }); delete PLAYERS[pic.id]; PLAYERS["cfu-" + hostId] = pic; }
+  function render(fb) {
+    const Q = questions[qi];
+    if (qi >= questions.length) { qCol.innerHTML = doneLines.join("") + `<div class="fb ok">Check passed. It stays on screen until you leave Explore.</div><button class="btn" style="margin-top:8px">Try the Check again</button>`; qCol.querySelector("button").onclick = () => { qi = 0; si = 0; miss = 0; doneLines = []; shown = false; wrongTaps = []; newPic(); render(); }; return; }
+    const S = Q.steps[si];
+    qCol.innerHTML = doneLines.join("") + `<div class="qnow"><p class="q">${S.q}</p>${S.choices
+      ? `<div class="row">${S.choices.map(c => `<button class="btn${wrongTaps.includes(c) ? " wrong" : ""}" data-c="${c}">${wrongTaps.includes(c) ? "✗ " : ""}${c}</button>`).join("")}</div>`
+      : `<div class="row"><input class="ans" readonly value="${val}"><button class="btn primary" data-k="1" ${val ? "" : "disabled"}>Check</button></div><div class="pad">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0"].map(k => `<button data-p="${k}">${k}</button>`).join("")}</div>`}
+      <div class="fbx">${fb || ""}</div>${Q.steps.length > 1 ? `<div class="note">Step ${si + 1} of ${Q.steps.length}. Done steps stay above; the picture moves the problem on.</div>` : ""}</div>`;
+    qCol.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { val = b.dataset.p === "⌫" ? val.slice(0, -1) : (val + b.dataset.p).slice(0, 4); render(fb); });
+    const k = qCol.querySelector("[data-k]"); if (k) k.onclick = () => answer(val);
+    qCol.querySelectorAll("[data-c]").forEach(b => b.onclick = () => answer(b.dataset.c));
+    const lk = qCol.querySelector("[data-look]"); if (lk) lk.onclick = () => lookHere(S.look[0], S.look[1]);
+    const sm = qCol.querySelector("[data-show]"); if (sm) sm.onclick = () => { sm.disabled = true; shown = true; pic.playSeq(S.show, () => { render(`<div class="fb bad">Now you answer.</div>`); speak("Now you answer."); }); };
+  }
+  function advance() {
+    const Q = questions[qi];
+    miss = 0; val = ""; shown = false; wrongTaps = []; si++;
+    if (si >= Q.steps.length) { si = 0; qi++; if (qi < questions.length) { doneLines = [`<p class="qdone">✓ Question ${Q.n} done.</p>`]; newPic(); } }
+    render(); if (qi < questions.length) speak(plain(questions[qi].steps[si].q));
+  }
+  function answer(v) {
+    pauseAll();
+    const Q = questions[qi], S = Q.steps[si];
+    if (v === S.ans) {
+      doneLines.push(`<p class="qdone">✓ ${S.q} <b>${v}</b></p>`);
+      render(`<div class="fb ok">${S.ok}</div>`); qCol.querySelectorAll("button").forEach(b => b.disabled = true);
+      // a right answer still plays its show-it once, a little faster (unless it was just watched)
+      if (!shown) pic.playSeq(S.show, () => setTimeout(advance, 900), true); else { pic.show(S.after, pic.sc.steps[S.after].frames.length - 1, false); setTimeout(advance, 1600); }
+      speak(plain(S.ok));
+      return;
+    }
+    miss++; val = "";
+    const look = `<a data-look>👉 Look here</a>`;
+    if (S.choices && S.choices.length === 2) { // two buttons: mark it wrong, show why, keep the same question
+      wrongTaps.push(v); shown = true;
+      render(`<div class="fb bad">✗ Not ${v}. Watch. ${look}</div>`);
+      pic.playSeq(S.show, () => { render(`<div class="fb bad">${S.hint} Now tap again. ${look}</div>`); speak(plain(S.hint)); });
+      return;
+    }
+    if (S.choices) wrongTaps.push(v);
+    render(miss === 1 ? `<div class="fb bad">${S.hint} ${look}</div>` : `<div class="fb bad">Let's watch it on this picture. <button class="btn" data-show>▶ Show me</button> ${look}</div>`);
+    speak(plain(miss === 1 ? S.hint : "Let's watch it on this picture."));
+  }
+  newPic(); render();
+}
+
+const P1 = () => roundScene(298, 10, { check: true, digits: true }), i1 = P1().idx, L1 = W.u1c.idx;
+buildCheck("cfu1", "u1", [{ n: 3, pic: P1, steps: [
+  { q: `298 is between 290 and ☐.`, ans: "300", show: [i1.between], after: i1.between, hint: `What is the next ${A_("ten")} after 290?`, look: ["u1c", L1.between], ok: `Yes! Between ${A_("290")} and ${A_("300")}.` },
+  { q: "Round 298 to the nearest ten.", ans: "300", show: [i1.middle, i1.arcs, i1.decide, i1.slide], after: i1.slide, hint: "Find the middle. Which side is 298 on?", look: ["u1c", L1.middle], ok: `Yes! 298 rounds to ${V_("300")}.` },
+  { q: `Did the ${G_("hundreds")} digit change?`, choices: ["Yes", "No"], ans: "Yes", show: [i1.digits], after: i1.digits, hint: `Look at the first digit of 298 and of 300.`, look: ["u1c", L1.digits], ok: `Yes! ${G_("2")} became ${G_("3")}. More than the ones changed.` },
+] }]);
+const P2 = () => roundScene(446, 100, { check: true, known: true }), i2 = P2().idx, L2 = W.u2b.idx;
+buildCheck("cfu2", "u2", [{ n: 2, pic: P2, steps: [
+  { q: "Is 446 past the middle?", choices: ["Yes", "No"], ans: "No", show: [i2.middle], after: i2.middle, hint: "The middle is 450. Is 446 before it or past it?", look: ["u2b", L2.middle], ok: "Right! 446 is before the middle." },
+  { q: "Round 446 to the nearest hundred.", ans: "400", show: [i2.arcs, i2.decide, i2.slide], after: i2.slide, hint: `Round once. Is 446 closer to ${G_("400")} or ${G_("500")}?`, look: ["u2b", L2.arcs], ok: `Yes! 446 rounds to ${V_("400")}.` },
+] }]);
+const P3 = () => buildTake(600, 247, { check: true }), i3 = P3().idx, L3 = W.u3b.idx;
+buildCheck("cfu3", "u3", [{ n: 2, pic: P3, steps: [
+  { q: `${O_("Ones: 0 − 7")}. Do you need to break something first?`, choices: ["Yes", "No"], ans: "Yes", show: [i3.notEnough], after: i3.notEnough, hint: `Can you take ${O_("7 ones")} from ${O_("0 ones")}?`, look: ["u3b", L3.notEnough], ok: `Right! There are no ${O_("ones")}. Not enough.` },
+  { q: `There are no ${A_("tens")}. What do you break?`, choices: ["a ten", "a hundred"], ans: "a hundred", show: [i3.noTens, i3.breakH], after: i3.breakH, hint: `There is no ${A_("ten")} to break. What else is there?`, look: ["u3b", L3.noTens], ok: `Yes! Break a ${G_("hundred")} first.` },
+  { q: `Break a hundred, then a ten. 600 = ${G_("5 hundreds")}, ☐ ${A_("tens")} and ${O_("10 ones")}.`, ans: "9", show: [i3.breakT], after: i3.breakT, hint: `1 hundred is ${A_("10 tens")}. Then 1 of those tens breaks.`, look: ["u3b", L3.breakT], ok: `Yes! ${A_("9 tens")}.` },
+  { q: "600 − 247 = ☐", ans: "353", show: [i3.ones, i3.tens, i3.hund, i3.end], after: i3.end, hint: `${O_("Ones: 10 − 7")}. Then the ${A_("tens")}, then the ${G_("hundreds")}.`, look: ["u3b", L3.ones], ok: `Yes! 600 − 247 = ${num(353)}.` },
+] }]);
+const P4 = () => multScene(6, 5, { check: true, zero: true }), i4 = P4().idx, L4 = W.u4b.idx;
+buildCheck("cfu4", "u4", [{ n: 2, pic: P4, steps: [
+  { q: `6 groups of 5 ${A_("tens")}. How many ${A_("tens")} in all?`, ans: "30", show: [i4.count, i4.fact], after: i4.fact, hint: `6 groups of 5. What is 6 × 5?`, look: ["u4b", L4.fact], ok: `Yes! ${A_("30 tens")}.` },
+  { q: "So 6 × 50 = ?", choices: ["30", "300", "3000"], ans: "300", show: [i4.hund, i4.result, i4.zero], after: i4.zero, hint: `It is ${A_("30 tens")}, not 30 ones. 10 ${A_("tens")} make a ${G_("hundred")}.`, look: ["u4b", L4.result], ok: `Yes! ${A_("30 tens")} = ${num(300)}.` },
+] }]);
+
+/* =============================== decisions =============================== */
+const D = [
+  { id: "1", title: "Read-aloud and number pad in this lab", call: "A",
+    p: "The builder file says read-aloud and the number pad are for MG1–MG5 only. This lab's brief says iPad with read-aloud, and the Watch speaks every step (your rule for all labs).",
+    where: "The whole lab: every Watch, Check, Practice and Test screen.",
+    opts: ["A: read-aloud + number pad, normal sizes, like the MG5 (2nd-grade) shell.", "B: follow the builder line: no read-aloud, iPad keyboard."],
+    why: "grade-3.md: \"Read-aloud stays available.\" The spoken-steps rule needs the voice. I'd also change the builder's \"MG6+\" line to match." },
+  { id: "2", title: "Where does Unit 4 (× tens) go?", call: "A",
+    p: "Times facts are taught in MG7 Multiplication Foundations, which comes AFTER this lab (lab order: this lab needs only the two MG5 labs). Unit 4's harder facts (7 × 80) need 7 × 8 = 56.",
+    where: "Unit 4 (Watch, 4 Check questions, 4 Practice kinds, 10 Test questions, 5 Module Test questions).",
+    opts: ["A: keep Unit 4 here. The Watch teaches \"6 × 70 means 6 groups of 70\"; the Times facts table is help after a miss; half the hard-fact Test questions give the fact.", "B: move Unit 4 to the end of MG7 Multiplication Foundations (this lab: 3 units, Module Test 15).", "C: keep it here and make this lab need MG7 Multiplication Foundations first."],
+    why: "A lets the build go ahead inside this lab only. B is cleaner for learning but changes MG7 and the plan, so it needs you." },
+  { id: "3", title: "Unit 4 name: \"multiple\"", call: "A",
+    p: "\"Multiple\" is a 4th-grade word in the 3rd-grade English file (\"Not yet: multiple\"). Today: \"Multiplying by Multiples of Ten\", \"The missing number is a multiple of ten.\"",
+    where: "Unit 4 title, goal, Key Idea, about 6 prompts, 3 Test questions.",
+    opts: ["A: \"Multiplying by Tens\"; say \"a tens number like 70\", never \"multiple\".", "B: keep \"multiple of ten\" and teach the word once with the groups picture."],
+    why: "Grade-3 word list; one new math word per screen." },
+  { id: "4", title: "Unit 3: the written column", call: "A",
+    p: "MG5 Adding and Subtracting used place sums (\"Tens: 30 + 20 = 50\") and no column. 3.NBT.2 asks for fluency with ways based on place value.",
+    where: "Unit 3 Watch (3 examples), Check questions 1, 2, 4, every Practice problem, Show me.",
+    opts: ["A: the column grows beside the blocks, ones first: a violet 1 over the column for a new ten; cross out and write the new digit above for a break. The place lines stay as the step list's written lines.", "B: keep MG5's place sums only (no column)."],
+    why: "Fluency to 1000 and later multi-digit work (MG9) need lined-up columns; the picture shows why each mark is there." },
+  { id: "5", title: "Words for the trade", call: "A",
+    p: "Today: \"carry\", \"borrow\", \"regroup\", \"the written algorithm\". MG2 and MG5 say \"10 ones make a new ten\" and \"Break a ten\".",
+    where: "Unit 3: every line; about 12 Practice prompts and hints; 3 Test questions.",
+    opts: ["A: \"make a new ten / hundred\", \"break a ten / hundred\"; no carry, borrow or regroup.", "B: same, and teach \"regroup\" once: \"Making or breaking a ten is called regrouping.\"", "C: keep carry and borrow."],
+    why: "The student's known words; grade-3.md does not list \"regroup\"." },
+  { id: "6", title: "1000 as an answer", call: "A",
+    p: "The plan asks whether 960 → 1000 belongs in a \"within 1000\" lab.",
+    where: "Unit 1 boundary bucket (995 → 1000), Unit 2 boundary bucket, Check Unit 2 Q3, Watch \"In the middle\" (950).",
+    opts: ["A: yes. Numbers to round stay 0–999; an answer may be 1000.", "B: no. Cap answers at 990 (tens) and 900 (hundreds)."],
+    why: "The rule produces 1000; MG5 Place Value already counts to 1000." },
+  { id: "7", title: "Rounding Test pictures", call: "A",
+    p: "Today the Test line marks both tens (half the work) while Practice hides them, so the Test helps more than Practice.",
+    where: "Unit 1 and 2 Tests (about 8 of 20 questions) and their Module Test questions.",
+    opts: ["A: Tests have no number line. Half the Practice draws start with words only; the line comes in as help after a miss.", "B: Tests show a line with only its two ends (0–100 or 0–1000)."],
+    why: "No-picture Test → no-picture Practice; a Test picture must not do a step for the student." },
+  { id: "8", title: "A right Check answer replays its picture", call: "A",
+    where: "All 16 Check questions (34 steps).",
+    opts: ["A: yes, once, a little faster.", "B: no."],
+    why: "You chose this for MG5 Shapes (decision 9, changed to A)." },
+  { id: "9", title: "Colors", call: "A",
+    p: "Today: the number blue, the ten below orange, the ten above violet.",
+    where: "Every Watch, Check and Practice line (Tests stay plain).",
+    opts: ["A: place colors: tens blue, hundreds green, ones orange; distances in the color of what they count (ones orange in Unit 1, tens blue in Unit 2); the middle grey dashed; the rounded answer violet; Unit 3 new or broken pieces violet, taken pieces a red slash in both rows.", "B: keep today's colors."],
+    why: "Place colors mean the same thing since MG5; \"moved or taken parts are violet\" is a place-value rule." },
+  { id: "10", title: "Unit 3 examples", call: "A",
+    where: "Unit 3 Watch.",
+    opts: ["A: the pair (367 + 258, 503 − 168) and a \"Check by adding\" tab (335 + 168 = 503): 3 examples.", "B: also a 4th tab \"Count up\" (168 → 170 → 200 → 503) as a second way for numbers with zeros."],
+    why: "One efficient method for the unit; adding back still shows how + and − go together." },
+  { id: "11", title: "Now you try (the student does the action once)", call: "A",
+    where: "Explore, after the Watch, before the Check.",
+    opts: ["A: Unit 3 only: in 248 + 175, tap 10 ones to make the new ten, then 10 tens to make the new hundred.", "B: one per unit (also: tap the closer ten; drag sticks into a hundred).", "C: none."],
+    why: "The rule (Even/Odd, K–3) is for actions on objects; rounding and × tens have no object action of their own." },
+  { id: "12", title: "Times facts table", call: "A",
+    where: "Unit 4 Explore button; hard-fact Practice hints.",
+    opts: ["A: keep it as a \"Times facts\" button; Practice opens it after a miss; never on Tests.", "B: remove it."],
+    why: "The plan asks for a refresher while MG7 comes after this lab." },
+  { id: "13", title: "Number line labels", call: "A",
+    where: "Units 1–2 Watch, Check and Practice lines.",
+    opts: ["A: every tick labeled; the two tens (or hundreds) start as \"?\" boxes and fill in when the picture finds them.", "B: label only the two ends and the middle."],
+    why: "The unknown is the same dashed \"?\" box in the picture and the question (your model rule 7)." },
+];
+document.getElementById("decisions").innerHTML = D.map(d => `<div class="decision" data-id="${d.id}" data-call="${d.call}"><h3>${d.id}. ${d.title}</h3>
+  <div class="call">Claude's call (you were away): ${d.call}</div>${d.p ? `<p>${d.p}</p>` : ""}<p class="where"><b>Where and how often:</b> ${d.where}</p>
+  ${d.opts.map(o => `<label class="${o[0] === d.call ? "mine" : ""}"><input type="radio" name="dec${d.id}" value="${o[0]}" ${o[0] === d.call ? "checked" : ""}> ${o}</label>`).join("")}
+  <p class="why"><b>Why:</b> ${d.why}</p>
+  <textarea placeholder="Change note (optional): what should be different?"></textarea></div>`).join("");
+function upd() {
+  const parts = [];
+  document.querySelectorAll(".decision").forEach(d => { const v = (d.querySelector("input:checked") || {}).value, n = d.querySelector("textarea").value.trim(); if (v !== d.dataset.call || n) parts.push(`${d.dataset.id}${v || "?"}${v !== d.dataset.call ? " (changed)" : ""}${n ? ` note: ${n}` : ""}`); });
+  document.querySelectorAll("[data-note]").forEach(t => { if (t.value.trim()) parts.push(`${t.dataset.note} note`); });
+  document.getElementById("ans").textContent = parts.length ? parts.join(", ") + ". Everything else: as Claude picked." : "All calls as picked.";
+}
+document.addEventListener("input", e => { if (!e.target.closest("[data-nosave]")) upd(); });
+document.getElementById("voiceOn").onchange = () => { if (!voiceOn()) hush(); };
+/* review aid: ?step=end shows the last step of every Watch; ?open=1 opens the Checks; ?tab=1,0,2,1 picks tabs */
+const want = new URLSearchParams(location.search);
+if (want.get("step")) Object.values(PLAYERS).forEach(p => { if (p.list) p.jump(want.get("step") === "end" ? p.sc.steps.length - 1 : Math.min(+want.get("step"), p.sc.steps.length - 1), false); });
+if (want.get("open")) ["u1", "u2", "u3", "u4"].forEach(gateDone);
+if (want.get("tab")) want.get("tab").split(",").forEach((t, i) => openTab(["u1", "u2", "u3", "u4"][i], +t, true));
+if (want.get("only")) { document.querySelector("header.top").style.display = "none"; document.querySelectorAll("main > section").forEach(s => { if (!want.get("only").split(",").includes(s.id)) s.style.display = "none"; }); }
+if (want.get("voice") === "0") document.getElementById("voiceOn").checked = false;
+</script>
+<script src="/_kit/answers.js"></script>
+<script>
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: "MG6 Place Value & Fluency to 1000: Watch and Check mockup (Claude's calls while Mr. Lee was away)",
+  collect: () => { const o = {}; document.querySelectorAll(".decision").forEach(d => { o["decision " + d.dataset.id + ": " + d.querySelector("h3").textContent.replace(/^\d+\.\s*/, "")] = { choice: (d.querySelector("input:checked") || {}).value || null, claudesCall: d.dataset.call, changed: ((d.querySelector("input:checked") || {}).value || null) !== d.dataset.call, note: d.querySelector("textarea").value.trim() }; }); document.querySelectorAll("[data-note]").forEach(t => { o["notes " + t.dataset.note] = t.value.trim(); }); return o; },
+  apply: a => { document.querySelectorAll(".decision").forEach(d => { const v = a["decision " + d.dataset.id + ": " + d.querySelector("h3").textContent.replace(/^\d+\.\s*/, "")]; if (!v) return; const r = v.choice && d.querySelector(`input[value="${v.choice}"]`); if (r) r.checked = true; d.querySelector("textarea").value = v.note || ""; }); document.querySelectorAll("[data-note]").forEach(t => { t.value = a["notes " + t.dataset.note] || ""; }); upd(); },
+  summary: () => document.getElementById("ans").textContent,
+});
+</script>
+</body>
+</html>

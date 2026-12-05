@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fractions Foundations: Watch and Check mockup</title>
+<style>
+  :root { --a:#3157D5; --b:#E39A1E; --c:#8A4FD8; --ink:#1B2540; --mute:#64748b; --line:#cbd5e1; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; color:var(--ink); background:#eef1f7; }
+  header.top { background:#1e293b; color:#fff; padding:18px 28px; }
+  header.top h1 { margin:0 0 8px; font-size:22px; }
+  header.top p, header.top li { color:#cbd5e1; font-size:14px; max-width:1150px; line-height:1.45; }
+  header.top b { color:#fff; }
+  .away { background:#fef3c7; color:#78350f; border-radius:10px; padding:8px 12px; font-size:14px; margin:8px 0 0; max-width:1150px; }
+  header.top p.away, header.top .away b { color:#78350f; }
+  .settings { position:sticky; top:0; z-index:9; background:#fff; border-bottom:1px solid var(--line); padding:8px 28px; display:flex; gap:14px; align-items:center; font-size:14px; flex-wrap:wrap; }
+  .settings label { display:flex; gap:6px; align-items:center; }
+  .settings a { color:var(--a); text-decoration:none; font-size:13px; }
+  main { padding:16px 28px 110px; max-width:1320px; }
+  section.block { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin:0 0 22px; }
+  section.block > h2 { margin:0 0 4px; font-size:20px; }
+  h3.part { font-size:16px; margin:16px 0 6px; }
+  .sub { color:var(--mute); font-size:13.5px; margin:0 0 10px; line-height:1.45; }
+  .pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+  .single { max-width:640px; }
+  @media (max-width:980px){ .pair { grid-template-columns:1fr; } }
+  .wa { color:#1f4fc4; font-weight:700; } .wb { color:#b45309; font-weight:700; } .wc { color:#6d28d9; font-weight:700; }
+  .wr { color:#dc2626; font-weight:700; }
+  /* stacked fractions in HTML text */
+  .fr { display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle; line-height:1.02; font-weight:700; margin:0 3px; font-size:.86em; }
+  .fr > span { padding:0 3px; }
+  .fr > span:first-child { border-bottom:2px solid var(--ink); }
+  .tabs { display:flex; gap:6px; margin:6px 0 10px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:14px; font-weight:700; padding:6px 14px; border-radius:12px; border:2px solid var(--c); background:#fff; color:var(--c); cursor:pointer; }
+  .tabs button.on { background:var(--c); color:#fff; }
+  .pane { display:none; } .pane.on { display:block; }
+  .player { border:2px solid #c7cde0; border-radius:14px; padding:10px; background:#f6f7fb; }
+  .player.flash { animation:flash 1.6s ease 2; }
+  @keyframes flash { 50% { box-shadow:0 0 0 6px rgba(138,79,216,.45); } }
+  .ptitle { font-weight:700; font-size:16px; margin:0 0 6px; }
+  .stagebox { background:#fff; border:2px dashed #c7cde0; border-radius:12px; }
+  .stagebox svg { display:block; width:100%; height:auto; font-family:"Segoe UI",system-ui,sans-serif; }
+  svg .el { transition: opacity .6s ease, transform 1s ease, fill .5s ease, stroke .4s ease, stroke-dashoffset .9s ease, stroke-width .3s; }
+  svg.fast .el { transition-duration:.01s !important; }
+  @media (prefers-reduced-motion: reduce) { svg .el { transition:none !important; } }
+  .controls { display:flex; gap:5px; align-items:center; margin:8px 0 6px; flex-wrap:wrap; }
+  .controls button { font:inherit; font-size:13.5px; font-weight:600; border:2px solid #c7cde0; background:#fff; border-radius:999px; padding:5px 11px; cursor:pointer; }
+  .controls button.primary { background:var(--a); color:#fff; border-color:var(--a); min-width:92px; }
+  .controls button:disabled { opacity:.4; cursor:default; }
+  .controls .count { font-size:12.5px; color:var(--mute); }
+  .pace { display:inline-flex; border:2px solid #c7cde0; border-radius:999px; overflow:hidden; margin-left:auto; }
+  .pace span { font-size:12px; color:var(--mute); padding:5px 6px 5px 10px; background:#fff; }
+  .pace button { border:0 !important; border-radius:0 !important; padding:5px 9px !important; font-size:12.5px !important; }
+  .pace button.on { background:#ede9fe !important; color:#5b21b6; }
+  .dots { display:flex; gap:3px; margin:0 0 8px; }
+  .dots i { flex:1; height:7px; border-radius:4px; background:#dfe4ee; cursor:pointer; }
+  .dots i.on { background:#93b4ea; } .dots i.cur { background:var(--a); }
+  ol.steps { margin:0; padding:0; list-style:none; display:grid; gap:5px; }
+  ol.steps li { display:flex; gap:8px; align-items:flex-start; background:#fff; border:1px solid #dbe1ec; border-radius:9px; padding:6px 9px; font-size:15px; line-height:1.5; cursor:pointer; }
+  ol.steps li.new { animation:rise .8s ease; }
+  ol.steps li.future { display:none; }
+  ol.steps li.cur { border:2px solid var(--c); background:#f5f3ff; }
+  ol.steps li .k { flex:none; width:22px; height:22px; border-radius:50%; background:#94a3b8; color:#fff; font-size:12px; font-weight:700; display:grid; place-items:center; margin-top:3px; }
+  ol.steps li.cur .k { background:var(--c); }
+  ol.steps li .work { display:block; font-size:14px; margin-top:2px; padding:1px 8px; border-left:3px solid #c4b5fd; background:#faf8ff; width:fit-content; border-radius:4px; }
+  ol.steps li .spk { margin-left:auto; flex:none; border:1px solid #c4b5fd; border-radius:50%; width:26px; height:26px; display:grid; place-items:center; font-size:13px; background:#fff; }
+  @keyframes rise { from { opacity:0; transform:translateY(6px); } }
+  /* check */
+  .cfu { display:grid; grid-template-columns:minmax(0,360px) minmax(0,1fr); gap:18px; align-items:start; position:relative; }
+  @media (max-width:820px){ .cfu { grid-template-columns:1fr; } }
+  .cfu .cap { min-height:24px; font-size:15px; margin-top:6px; line-height:1.5; }
+  .gate { position:absolute; inset:0; background:rgba(241,245,249,.92); border-radius:12px; display:flex; flex-direction:column; gap:8px; align-items:center; justify-content:center; font-size:16px; font-weight:700; color:#475569; z-index:2; }
+  .gate button { font:inherit; font-size:13px; font-weight:600; border:1px solid var(--line); background:#fff; border-radius:8px; padding:4px 10px; cursor:pointer; }
+  .qdone { font-size:14.5px; color:#475569; margin:0 0 6px; line-height:1.6; }
+  .qdone b { color:#166534; }
+  .qnow { background:#fff; border:2px solid var(--a); border-radius:12px; padding:10px 12px; }
+  .qnow .q { font-size:17px; font-weight:600; margin:0 0 8px; line-height:1.6; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .ans { width:84px; height:44px; font-size:22px; font-weight:700; text-align:center; border:2px solid #94a3b8; border-radius:10px; background:#fff; }
+  .fbox { display:inline-flex; flex-direction:column; align-items:center; gap:4px; }
+  .fbox .ans { width:64px; height:40px; cursor:pointer; }
+  .fbox .ans.act { border-color:var(--c); box-shadow:0 0 0 3px rgba(138,79,216,.25); }
+  .fbox .ans.top { border-color:#3157D5; color:#1f4fc4; } .fbox .ans.bot { border-color:#E39A1E; color:#b45309; }
+  .fbox .barline { width:76px; height:3px; background:var(--ink); border-radius:2px; }
+  .btn { font:inherit; font-size:15px; font-weight:700; min-height:42px; padding:6px 16px; border-radius:12px; border:2px solid var(--c); background:#fff; color:var(--c); cursor:pointer; }
+  .btn.primary { background:var(--c); color:#fff; }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .btn.wrong { border-color:#dc2626; color:#dc2626; background:#fef2f2; opacity:1; }
+  .btn.wrong::after { content:" ✗"; }
+  .pad { display:grid; grid-template-columns:repeat(3,52px); gap:5px; margin-top:8px; }
+  .pad button { height:46px; font-size:21px; font-weight:700; border-radius:10px; border:2px solid #c4b5fd; background:#fff; cursor:pointer; }
+  .fb { margin-top:8px; font-size:15px; padding:7px 10px; border-radius:8px; line-height:1.6; }
+  .fb.ok { background:#f0fdf4; color:#166534; } .fb.bad { background:#fef2f2; color:#991b1b; }
+  .fb a { color:#6d28d9; font-weight:700; cursor:pointer; text-decoration:underline; }
+  .fb .btn { margin-left:6px; min-height:34px; padding:3px 12px; font-size:14px; }
+  .note { font-size:12.5px; color:#7c3aed; margin-top:6px; }
+  table.ex { width:100%; border-collapse:collapse; font-size:13.5px; }
+  table.ex th, table.ex td { border-bottom:1px solid #e2e8f0; padding:5px 7px; text-align:left; vertical-align:top; line-height:1.55; }
+  table.ex th { background:#f8fafc; }
+  .decision { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:0 0 10px; }
+  .decision h3 { margin:0 0 4px; font-size:16px; }
+  .decision .tag { display:inline-block; font-size:12px; font-weight:700; color:#92400e; background:#fef3c7; border-radius:6px; padding:1px 7px; margin-left:6px; vertical-align:middle; }
+  .decision p { margin:2px 0 6px; font-size:13.5px; color:#334155; line-height:1.5; }
+  .decision p.where { color:#64748b; font-size:13px; }
+  .decision label { display:block; font-size:14.5px; margin:4px 0; cursor:pointer; line-height:1.5; }
+  .decision textarea, .unote textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:5px 8px; font:inherit; font-size:14px; margin-top:4px; min-height:34px; }
+  .unote { margin-top:10px; font-size:13.5px; color:#475569; }
+  #answers { position:fixed; bottom:0; left:0; right:0; background:#1e293b; color:#fff; padding:9px 28px; font-size:13.5px; display:flex; gap:12px; align-items:center; z-index:10; }
+  #answers code { flex:1; background:#0f172a; padding:6px 10px; border-radius:6px; white-space:pre-wrap; color:#e2e8f0; max-height:60px; overflow:auto; }
+  .try { border:2px solid #c7cde0; border-radius:14px; padding:12px; background:#f6f7fb; display:grid; grid-template-columns:minmax(0,360px) minmax(0,1fr); gap:16px; }
+  @media (max-width:820px){ .try { grid-template-columns:1fr; } }
+  .step-btn { font:inherit; font-weight:700; width:36px; height:36px; border-radius:10px; border:2px solid #c7cde0; background:#fff; cursor:pointer; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:13.5px; margin:4px 0 8px; }
+  .legend span::before { content:""; display:inline-block; width:14px; height:14px; border-radius:3px; margin-right:5px; vertical-align:-2px; background:var(--sw); }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Fractions Foundations (MG6): Watch and Check mockup, before the build</h1>
+  <p>Nothing in the lab has changed yet. This page shows what each of the 5 units' <b>Watch</b> and <b>Check for Understanding</b> would look like on the same step-by-step player as Place Value to 1000 and Shapes &amp; Equal Shares. It follows straight on from Shapes &amp; Equal Shares Unit 3 (halves, thirds, fourths, "lay one share on another", "More shares make smaller shares").</p>
+  <ul>
+    <li><b>Every step stays listed</b> under the picture with its words. Start over, Back, Play / Pause, Next, pace. Two examples side by side; <b>only one moves at a time</b>. Extra tabs only for a different idea.</li>
+    <li><b>Every fraction is stacked</b> (top over a bar over bottom), in the pictures, the step lines, the buttons and the typed answers. The voice says "3 fourths", "1 half", never "3 over 4".</li>
+    <li><b>Check:</b> one question at a time, typed on a number pad (fractions in two stacked boxes). 1st miss: a hint and <b>Look here</b>. 2nd miss: <b>Show me</b>. A two-button question keeps the same question after a wrong tap (✗) and plays the show-it. A right answer still plays its show-it once, a little faster.</li>
+  </ul>
+  <p class="away"><b>You were away, so I made every call myself</b> (marked "Claude's call (you were away)" in the cards at the bottom). The build and review rounds go ahead with these calls. If you change one, the change saves to answers.json and the next round picks it up.</p>
+</header>
+<div class="settings" data-nosave>
+  <label><input type="checkbox" id="voiceOn" checked> Voice (browser voice)</label>
+  <span style="color:#64748b">Jump to:</span>
+  <a href="#u1">1 What a Fraction Is</a><a href="#u2">2 Number Line</a><a href="#u3">3 Whole Numbers</a><a href="#u4">4 Equivalent</a><a href="#u5">5 Comparing</a><a href="#qs">All 20 Check questions</a><a href="#dec">Decisions</a>
+</div>
+<main>
+
+<section class="block" id="colors">
+  <h2>Colors used in every unit (decision 3)</h2>
+  <div class="legend">
+    <span style="--sw:#5b82e8"><b class="wa">Blue</b>: the parts we count, and the top number (numerator)</span>
+    <span style="--sw:#E39A1E"><b class="wb">Orange</b>: the cuts, the equal parts / spaces, and the bottom number (denominator)</span>
+    <span style="--sw:#8A4FD8"><b class="wc">Violet</b>: the whole, "1", and a "look at this" ring</span>
+  </div>
+  <p class="sub">So a stacked <span class="fr"><span class="wa">3</span><span class="wb">4</span></span> always has a blue top and an orange bottom, matching the blue parts and the orange cuts in the picture. Tests stay plain (black).</p>
+</section>
+
+<section class="block" id="u1">
+  <h2>Unit 1 · What a Fraction Is (3.NF.1)</h2>
+  <p class="sub"><b>Today:</b> a "Split into" switch and a "Parts shaded" stepper over a still bar and pie, a button for an unequal example, and a long paragraph. Check: 3 at once (two dropdowns, a long Yes/No, True/False). <b>New:</b> the pair shows one fourth, then <b>counts the fourths</b> (1 fourth, 2 fourths, 3 fourths), the way students counted hundreds in Place Value; the right side lays a real fourth on an unequal part. Tab: build 5 eighths (cut in half, half again, half again).</p>
+  <div class="tabs" data-unit="u1"></div>
+  <div class="pane" data-tab="Count the fourths · Not fourths"><div class="pair"><div id="u1a"></div><div id="u1b"></div></div></div>
+  <div class="pane" data-tab="Show 5 eighths"><div class="single"><div id="u1c"></div></div></div>
+  <h3 class="part">Now you try (the student shades once; decision 7)</h3>
+  <div class="try" id="try1" data-nosave></div>
+  <h3 class="part">Sample Check for Understanding (question 1 of 4)</h3>
+  <div id="cfu1" data-nosave></div>
+  <div class="unote">Your notes on Unit 1 (optional)<textarea data-note="u1"></textarea></div>
+</section>
+
+<section class="block" id="u2">
+  <h2>Unit 2 · Fractions on a Number Line (3.NF.2a, 2b)</h2>
+  <p class="sub"><b>Today:</b> a switch and a stepper with steps of one part over a 0–2 line, a dot that can be dragged. <b>New:</b> the fourths bar from Unit 1 lies down and becomes the line from 0 to 1; the cuts become marks; hops count the fourths from 0. Right side: count the <b>spaces</b>, not the marks. Tabs: past 1; make the marks yourself (half, then half again). Marks are always evenly spaced (no gap after 5 on a line).</p>
+  <div class="tabs" data-unit="u2"></div>
+  <div class="pane" data-tab="Bar to line · Count the spaces"><div class="pair"><div id="u2a"></div><div id="u2b"></div></div></div>
+  <div class="pane" data-tab="Past 1"><div class="single"><div id="u2c"></div></div></div>
+  <div class="pane" data-tab="Make the marks"><div class="single"><div id="u2d"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 2 of 4: the marks-or-spaces trap)</h3>
+  <div id="cfu2" data-nosave></div>
+  <div class="unote">Your notes on Unit 2 (optional)<textarea data-note="u2"></textarea></div>
+</section>
+
+<section class="block" id="u3">
+  <h2>Unit 3 · Fractions Equal to Whole Numbers (3.NF.3c)</h2>
+  <p class="sub"><b>Today:</b> a denominator switch and a "Whole number" stepper over still bars and a line; the words "a multiple of the denominator" (a 4th-grade word). <b>New:</b> count the fourths until the whole bar is blue and the hop lands on 1; then 6 thirds fill 2 bars, a whole at a time. Tabs: 5 fourths is <b>not</b> a whole number (1 whole and 1 more fourth); whole numbers written as fractions (3 = 3 over 1 = 6 halves), which 3.NF.3c asks for and the plan left out.</p>
+  <div class="tabs" data-unit="u3"></div>
+  <div class="pane" data-tab="4 fourths · 6 thirds"><div class="pair"><div id="u3a"></div><div id="u3b"></div></div></div>
+  <div class="pane" data-tab="Not a whole number"><div class="single"><div id="u3c"></div></div></div>
+  <div class="pane" data-tab="Write 3 as a fraction"><div class="single"><div id="u3d"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 3 of 4: a Yes / No question)</h3>
+  <div id="cfu3" data-nosave></div>
+  <div class="unote">Your notes on Unit 3 (optional)<textarea data-note="u3"></textarea></div>
+</section>
+
+<section class="block" id="u4">
+  <h2>Unit 4 · Equivalent Fractions: Same Point, Different Name (3.NF.3a, 3b)</h2>
+  <p class="sub"><b>Today:</b> a switch of 8 pairs written "1/2 &amp; 2/4" with slashes, two still bars and two still lines. <b>New:</b> the efficient way for this grade: <b>cut each part again</b>. The blue amount doesn't change; the name does. Right side: two lines, the hops land on the same point. Tab: 1 third and 2 fourths do not end at the same place. No "multiply top and bottom" rule (that waits for Intro to Fractions).</p>
+  <div class="tabs" data-unit="u4"></div>
+  <div class="pane" data-tab="Cut again · Same point"><div class="pair"><div id="u4a"></div><div id="u4b"></div></div></div>
+  <div class="pane" data-tab="Not the same"><div class="single"><div id="u4c"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 2 of 4)</h3>
+  <div id="cfu4" data-nosave></div>
+  <div class="unote">Your notes on Unit 4 (optional)<textarea data-note="u4"></textarea></div>
+</section>
+
+<section class="block" id="u5">
+  <h2>Unit 5 · Comparing Fractions: Same Top or Same Bottom Number (3.NF.3d)</h2>
+  <p class="sub"><b>Today:</b> two modes, several steppers and switches, a symbol readout; the Key Idea gives answers ("5/8 &gt; 3/8"). <b>New:</b> same bottom number: count the parts. Same top number: <b>lay the smaller part on the bigger one</b> (the move from Shapes &amp; Equal Shares). Tab: different-size wholes can't be compared until they are the same whole.</p>
+  <div class="tabs" data-unit="u5"></div>
+  <div class="pane" data-tab="Same bottom · Same top"><div class="pair"><div id="u5a"></div><div id="u5b"></div></div></div>
+  <div class="pane" data-tab="Same whole?"><div class="single"><div id="u5c"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 2 of 4: the "bigger bottom number" trap)</h3>
+  <div id="cfu5" data-nosave></div>
+  <div class="unote">Your notes on Unit 5 (optional)<textarea data-note="u5"></textarea></div>
+</section>
+
+<section class="block" id="qs">
+  <h2>All 20 Check questions (proposed)</h2>
+  <p class="sub">One question at a time; follow-up steps appear to the right of the picture. Every question has at least one typed step (20 of 20; the rule is 40%). No dropdowns and no True/False. Two-button questions (Yes / No, which is bigger) keep the question after a wrong tap. Watch numbers are kept off the Check answers (Watch: fourths 3, eighths 5, thirds 2, 5 fourths, 6 thirds, 1 third = 2 sixths, 3 fourths = 6 eighths, 3 and 5 eighths, 1 third vs 1 sixth).</p>
+  <div id="qtable"></div>
+</section>
+
+<section class="block" id="dec">
+  <h2>Decisions</h2>
+  <p class="sub">Each card is pre-set to the call I made while you were away. Leave it, or pick another and add a note; it saves itself to answers.json and the next review round follows it.</p>
+  <div id="decisions"></div>
+</section>
+</main>
+<div id="answers"><span>Your answers:</span><code id="ans">All cards are on Claude's call.</code></div>
+
+<script>
+window.onerror = (m, src, l) => { const d = document.createElement("div"); d.style.cssText = "position:fixed;top:0;left:0;right:0;background:#dc2626;color:#fff;padding:8px;z-index:99"; d.textContent = "Script error: " + m + " line " + l; document.body.appendChild(d); };
+/* =============================== words, colors, stacked fractions =============================== */
+const INK = "#1B2540", COL = { a:"#3157D5", aF:"#5b82e8", aL:"#c9d6fa", b:"#E39A1E", bL:"#fbdfb3", bT:"#b45309", aT:"#1f4fc4", c:"#8A4FD8", cL:"#e6dafb", cT:"#6d28d9", r:"#dc2626", n:"#eef2f7" };
+const A_ = s => `<span class="wa">${s}</span>`, O_ = s => `<span class="wb">${s}</span>`, V_ = s => `<span class="wc">${s}</span>`, R_ = s => `<span class="wr">${s}</span>`;
+const NAME = { 1:["whole","wholes"], 2:["half","halves"], 3:["third","thirds"], 4:["fourth","fourths"], 6:["sixth","sixths"], 8:["eighth","eighths"] };
+const fw = (n, d) => d === 1 ? `${n} over 1` : `${n} ${NAME[d][n === 1 ? 0 : 1]}`;          // spoken words
+// stacked fraction for text: blue top, orange bottom (plain = no color, for Tests)
+const F = (n, d, plainC) => `<span class="fr" data-s="${fw(n, d)}"><span${plainC ? "" : ' class="wa"'}>${n}</span><span${plainC ? "" : ' class="wb"'}>${d}</span></span>`;
+const plain = h => h.replace(/<span class="fr" data-s="([^"]+)">.*?<\/span><\/span>/g, " $1 ")
+  .replace(/<[^>]+>/g, "").replace(/&lt;/g, " is less than ").replace(/&gt;/g, " is greater than ").replace(/☐/g, " blank ").replace(/&amp;/g, "and").replace(/\s+/g, " ").trim();
+const nums = (k, sep = ", ") => Array.from({ length: k }, (_, i) => i + 1).join(sep);
+const T = (x, y = 0) => `translate(${x}px, ${y}px)`;
+
+/* =============================== scene builder =============================== */
+class Sc {
+  constructor(W, H) { Object.assign(this, { W, H, defs: [], cur: {}, steps: [], fr: [], mark: {} }); }
+  add(id, tag, attrs = {}, st = {}, parent = null) { this.defs.push({ id, tag, attrs, parent }); this.cur[id] = Object.assign({ op: 0 }, st); return id; }
+  set(id, st) { Object.assign(this.cur[id], st); return this; }
+  each(ids, st) { ids.forEach((id, k) => this.set(id, typeof st === "function" ? st(id, k) : st)); return this; }
+  f(text, say) { const prev = this.fr.length ? this.fr[this.fr.length - 1].text : ""; const t = text == null ? prev : text; this.fr.push({ P: JSON.parse(JSON.stringify(this.cur)), text: t, say: say === undefined ? (text == null ? "" : plain(t)) : say }); return this; }
+  end(work, name) { const last = this.fr[this.fr.length - 1]; this.steps.push({ frames: this.fr, text: last.text, work, say: plain(last.text) }); this.fr = []; const k = this.steps.length - 1; if (name) this.mark[name] = k; return k; }
+}
+/* ---- picture pieces ---- */
+// a bar cut into d equal parts: whole fill, parts (fill blue when counted), orange cut lines (draw), outline, part numbers
+function bar(sc, pre, x, y, w, h, d, o = {}) {
+  const pw = w / d, P = o.parent || null, op = o.op ?? 1;
+  sc.add(pre + "W", "rect", { x, y, width: w, height: h }, { op, fill: "#fff", stroke: "none", sw: 0 }, P);
+  for (let i = 0; i < d; i++) sc.add(pre + "p" + i, "rect", { x: x + i * pw, y, width: pw, height: h }, { op, fill: (o.blue || []).includes(i) ? COL.aF : "rgba(255,255,255,0)", stroke: "none", sw: 0 }, P);
+  for (let i = 1; i < d; i++) sc.add(pre + "c" + i, "line", { x1: x + i * pw, y1: y, x2: x + i * pw, y2: y + h, draw: 1 }, { op, stroke: COL.b, sw: 3.5, dash: o.cut === false ? 1 : 0 }, P);
+  sc.add(pre + "O", "rect", { x, y, width: w, height: h, fill: "none" }, { op, stroke: INK, sw: 3 }, P);
+  for (let i = 0; i < d; i++) {
+    sc.add(pre + "n" + i, "text", { x: x + (i + .5) * pw, y: y + h + 20, txt: String(i + 1), "text-anchor": "middle", "font-size": 15, "font-weight": 800 }, { op: 0, fill: COL.bT }, P);
+    sc.add(pre + "b" + i, "text", { x: x + (i + .5) * pw, y: y + h / 2 + 7, txt: String(i + 1), "text-anchor": "middle", "font-size": 18, "font-weight": 800 }, { op: 0, fill: "#fff" }, P);
+  }
+  return { pw, part: i => pre + "p" + i };
+}
+// stacked fraction in SVG: blue top, orange bottom (n may start as "?")
+function frs(sc, id, x, y, n, d, o = {}) {
+  const fs = o.fs || 26;
+  sc.add(id, "g", o.origin ? { origin: o.origin } : {}, { op: o.op ?? 0, tf: o.tf });
+  sc.add(id + "n", "text", { x, y: y - 7, txt: String(n), "text-anchor": "middle", "font-size": fs, "font-weight": 800 }, { op: 1, fill: o.nc || COL.aT, txt: String(n) }, id);
+  sc.add(id + "l", "line", { x1: x - fs * .62, y1: y, x2: x + fs * .62, y2: y }, { op: 1, stroke: INK, sw: 2.5 }, id);
+  sc.add(id + "d", "text", { x, y: y + fs - 1, txt: String(d), "text-anchor": "middle", "font-size": fs, "font-weight": 800 }, { op: 1, fill: o.dc || COL.bT, txt: String(d) }, id);
+  return id;
+}
+const txt = (sc, id, x, y, s, o = {}) => sc.add(id, "text", { x, y, txt: s, "text-anchor": o.anchor || "middle", "font-size": o.fs || 18, "font-weight": 800 }, { op: o.op ?? 0, fill: o.fill || INK, txt: s }, o.parent || null);
+// a number line: base, whole marks with labels, part marks (orange), returns X(k) for k parts from 0
+function nline(sc, pre, x0, x1, y, d, wholes, o = {}) {
+  const unit = (x1 - x0) / wholes, step = unit / d, P = o.parent || null, op = o.op ?? 1;
+  sc.add(pre + "L", "line", { x1: x0 - 8, y1: y, x2: x1 + 8, y2: y, "stroke-linecap": "round" }, { op, stroke: INK, sw: 3 }, P);
+  for (let k = 0; k <= d * wholes; k++) {
+    const X = x0 + k * step, whole = k % d === 0;
+    if (whole) { sc.add(pre + "w" + k, "line", { x1: X, y1: y - 13, x2: X, y2: y + 13 }, { op, stroke: INK, sw: 3 }, P); txt(sc, pre + "wl" + k, X, y + 34, String(k / d), { op, fs: 19, parent: P }); }
+    else sc.add(pre + "t" + k, "line", { x1: X, y1: y - 9, x2: X, y2: y + 9, draw: 1 }, { op, stroke: COL.b, sw: 3, dash: o.marks === false ? 1 : 0 }, P);
+  }
+  return k => x0 + k * step;
+}
+function arcs(sc, pre, X, from, to, y, P = null) { const ids = []; for (let k = from; k < to; k++) { const a = X(k), b = X(k + 1); sc.add(pre + k, "path", { d: `M ${a} ${y - 3} Q ${(a + b) / 2} ${y - 34} ${b} ${y - 3}`, draw: 1, fill: "none" }, { op: 1, stroke: COL.a, sw: 3, dash: 1 }, P); txt(sc, pre + "k" + k, (a + b) / 2, y - 26, String(k + 1), { fs: 14, fill: COL.aT, parent: P }); ids.push(k); } return ids; }
+function dot(sc, id, x, y, P = null) { sc.add(id, "circle", { cx: x, cy: y, r: 8 }, { op: 0, fill: COL.a, stroke: "#fff", sw: 2, tf: T(0) }, P); return id; }
+
+/* =============================== voice and pace =============================== */
+let PACE = "slow";
+const BEAT = { slow: 1150, normal: 850, fast: 600 }, HOLD = { slow: 2500, normal: 1500, fast: 1000 }, RATE = { slow: 0.78, normal: 0.95, fast: 1.1 };
+const voiceOn = () => document.getElementById("voiceOn").checked;
+let speechTok = 0, quick = false;
+function speak(text, done) {
+  const my = ++speechTok;
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  const rate = RATE[PACE] * (quick ? 1.25 : 1);
+  const est = Math.max(700, text.split(/\s+/).filter(Boolean).length * 430 / rate);
+  let fired = false; const fin = () => { if (fired || my !== speechTok) return; fired = true; done && done(); };
+  if (!text) { setTimeout(fin, 0); return; }
+  if (!voiceOn() || !window.speechSynthesis) { setTimeout(fin, est); return; }
+  const u = new SpeechSynthesisUtterance(text); u.rate = rate;
+  u.onend = fin; u.onerror = fin;
+  speechSynthesis.speak(u);
+  setTimeout(fin, est * 1.8 + 1500);
+}
+function hush() { speechTok++; if (window.speechSynthesis) speechSynthesis.cancel(); }
+
+/* =============================== the step player =============================== */
+const PLAYERS = {};
+class Player {
+  constructor(id, title, sc, opt = {}) {
+    const el = document.getElementById(id);
+    Object.assign(this, { id, sc, i: 0, fi: 0, playing: false, tok: 0, fresh: true, opt, seen: false });
+    PLAYERS[id] = this;
+    el.innerHTML = `<div class="player">${title ? `<div class="ptitle">${title}</div>` : ""}<div class="stagebox"></div>
+      ${opt.bare ? `<div class="cap"></div>` : `<div class="controls">
+        <button data-a="start">⏮ Start over</button><button data-a="back">◀ Back</button>
+        <button data-a="play" class="primary">▶ Play</button><button data-a="next">Next ▶</button>
+        <span class="count"></span>
+        <span class="pace"><span>Pace</span><button data-p="slow">Slow</button><button data-p="normal">Normal</button><button data-p="fast">Fast</button></span></div>
+      <div class="dots"></div><ol class="steps"></ol>`}</div>`;
+    this.root = el.querySelector(".player");
+    const svg = this.svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", `0 0 ${sc.W} ${sc.H}`); svg.style.maxHeight = (opt.maxH || 330) + "px";
+    el.querySelector(".stagebox").appendChild(svg);
+    this.nodes = {};
+    for (const d of sc.defs) {
+      const n = document.createElementNS("http://www.w3.org/2000/svg", d.tag); n.classList.add("el");
+      for (const [k, v] of Object.entries(d.attrs)) {
+        if (k === "txt") n.textContent = v; else if (k === "origin") { n.style.transformOrigin = v; n.style.transformBox = "view-box"; }
+        else if (k === "draw") { n.setAttribute("pathLength", "1"); n.style.strokeDasharray = "1 1"; } else n.setAttribute(k, v);
+      }
+      (d.parent ? this.nodes[d.parent] : svg).appendChild(n); this.nodes[d.id] = n;
+    }
+    if (opt.bare) { this.cap = el.querySelector(".cap"); this.apply(sc.steps[0].frames[0].P, true); return; }
+    this.btn = el.querySelector("[data-a=play]"); this.cnt = el.querySelector(".count"); this.dots = el.querySelector(".dots"); this.list = el.querySelector("ol.steps");
+    sc.steps.forEach((st, k) => {
+      const li = document.createElement("li"); li.className = "future";
+      li.innerHTML = `<span class="k">${k + 1}</span><span class="tx"></span><span class="spk" title="Read this step">🔊</span>`;
+      li.onclick = e => { if (e.target.classList.contains("spk")) { pauseAll(); speak(st.say); return; } this.jump(k, true); };
+      this.list.appendChild(li);
+      const d = document.createElement("i"); d.title = "Step " + (k + 1); d.onclick = () => this.jump(k, true); this.dots.appendChild(d);
+    });
+    el.querySelector(".controls").onclick = e => {
+      const a = e.target.dataset.a, p = e.target.dataset.p;
+      if (p) { PACE = p; syncPace(); return; }
+      if (a === "play") this.playing ? this.pause() : this.play();
+      if (a === "start") { this.jump(0, true); this.fresh = true; }
+      if (a === "back") this.jump(Math.max(0, this.i - 1), true);
+      if (a === "next" && this.i < sc.steps.length - 1) { pauseAll(); this.playStep(this.i + 1, false); }
+    };
+    this.show(0, 0, true);
+  }
+  apply(Pp, instant) {
+    this.svg.classList.toggle("fast", !!instant);
+    for (const [id, n] of Object.entries(this.nodes)) {
+      const p = Pp[id]; if (!p) continue;
+      n.style.opacity = p.op;
+      if (p.tf !== undefined) n.style.transform = p.tf || "none";
+      if (p.fill !== undefined) n.style.fill = p.fill;
+      if (p.stroke !== undefined) n.style.stroke = p.stroke;
+      if (p.sw !== undefined) n.style.strokeWidth = p.sw;
+      if (p.dash !== undefined) n.style.strokeDashoffset = p.dash;
+      if (p.txt !== undefined && n.textContent !== p.txt) n.textContent = p.txt;
+    }
+    if (instant) void this.svg.getBoundingClientRect();
+  }
+  show(k, j, instant) {
+    const st = this.sc.steps[k], F_ = st.frames[j];
+    this.i = k; this.fi = j; this.apply(F_.P, instant);
+    if (this.opt.bare) { this.cap.innerHTML = F_.text || ""; return; }
+    [...this.list.children].forEach((li, n) => {
+      const was = li.classList.contains("future");
+      li.className = n < k ? "" : n === k ? "cur" : "future";
+      if (was && n <= k && !instant) li.classList.add("new");
+      const s = this.sc.steps[n], t = n === k ? F_.text : s.text;
+      const full = n < k || (n === k && j === st.frames.length - 1);
+      li.querySelector(".tx").innerHTML = t + (s.work && full ? `<span class="work">${s.work}</span>` : "");
+    });
+    [...this.dots.children].forEach((d, n) => d.className = n < k ? "on" : n === k ? "cur" : "");
+    this.cnt.textContent = `Step ${k + 1} of ${this.sc.steps.length}`;
+    this.root.querySelector("[data-a=back]").disabled = k === 0;
+    this.root.querySelector("[data-a=next]").disabled = k === this.sc.steps.length - 1;
+  }
+  jump(k, read) { pauseAll(); this.fresh = false; this.show(k, this.sc.steps[k].frames.length - 1, true); if (read) speak(this.sc.steps[k].say); }
+  playStep(k, cont, from = 0, onDone) {
+    const tok = ++this.tok, fr = this.sc.steps[k].frames;
+    if (from === 0 && k > 0 && this.i !== k - 1) this.show(k - 1, this.sc.steps[k - 1].frames.length - 1, true);
+    if (from === 0 && k === 0) this.apply(fr[0].P, true);
+    this.fresh = false;
+    let j = from;
+    const next = () => {
+      if (tok !== this.tok) return;
+      this.show(k, j, false);
+      const t0 = Date.now(), F_ = fr[j], beat = BEAT[PACE] * (quick ? .7 : 1);
+      const go = () => setTimeout(() => {
+        if (tok !== this.tok) return;
+        j++;
+        if (j < fr.length) return next();
+        if (onDone) return onDone();
+        if (cont && this.playing && k < this.sc.steps.length - 1) { this.timer = setTimeout(() => { if (tok === this.tok) this.playStep(k + 1, true); }, HOLD[PACE]); return; }
+        if (k === this.sc.steps.length - 1) { this.seen = true; this.opt.onSeen && this.opt.onSeen(); }
+        this.playing = false; this.upd();
+      }, Math.max(0, beat - (Date.now() - t0)));
+      if (F_.say) speak(F_.say, go); else go();
+    };
+    next();
+  }
+  play() {
+    pauseAll(this); this.playing = true; this.upd();
+    const last = this.sc.steps.length - 1, frs_ = this.sc.steps[this.i].frames.length;
+    if (this.fresh) this.playStep(this.i, true);
+    else if (this.fi < frs_ - 1) this.playStep(this.i, true, this.fi + 1);
+    else if (this.i >= last) { this.show(0, 0, true); this.playStep(0, true); }
+    else this.playStep(this.i + 1, true);
+  }
+  pause() { this.playing = false; this.tok++; clearTimeout(this.timer); hush(); this.upd(); }
+  upd() { if (this.btn) this.btn.textContent = this.playing ? "⏸ Pause" : (this.i >= this.sc.steps.length - 1 && this.fi === this.sc.steps[this.i].frames.length - 1 ? "▶ Play again" : "▶ Play"); }
+  flash() { this.root.classList.remove("flash"); void this.root.offsetWidth; this.root.classList.add("flash"); }
+  playSeq(list, done) { pauseAll(); const go = n => { if (n >= list.length) return done && done(); this.playStep(list[n], false, 0, () => go(n + 1)); }; go(0); }
+}
+function pauseAll(except) { Object.values(PLAYERS).forEach(p => { if (p !== except) { p.playing = false; p.tok++; clearTimeout(p.timer); p.upd(); } }); hush(); }
+function syncPace() { document.querySelectorAll(".pace button").forEach(b => b.classList.toggle("on", b.dataset.p === PACE)); }
+function tabs(unit) {
+  const bar_ = document.querySelector(`.tabs[data-unit=${unit}]`), sec = document.getElementById(unit), panes = [...sec.querySelectorAll(".pane")];
+  panes.forEach((p, k) => { const b = document.createElement("button"); b.textContent = p.dataset.tab; b.onclick = () => openTab(unit, k); bar_.appendChild(b); });
+  openTab(unit, 0, true);
+}
+function openTab(unit, k, quiet) {
+  const sec = document.getElementById(unit);
+  if (!quiet) pauseAll();
+  sec.querySelectorAll(".pane").forEach((p, n) => p.classList.toggle("on", n === k));
+  sec.querySelectorAll(`.tabs[data-unit=${unit}] button`).forEach((b, n) => b.classList.toggle("on", n === k));
+}
+function lookHere(pid, k) {
+  const p = PLAYERS[pid], pane = document.getElementById(pid).closest(".pane"), sec = pane.closest("section");
+  if (typeof k === "string") k = p.sc.mark[k];
+  openTab(sec.id, [...sec.querySelectorAll(".pane")].indexOf(pane));
+  p.root.scrollIntoView({ behavior: "smooth", block: "center" });
+  setTimeout(() => { p.flash(); p.playStep(k, false); }, 600);
+}
+
+/* =============================== Unit 1 =============================== */
+function u1a() {
+  const sc = new Sc(380, 215), x = 24, y = 62, w = 240, h = 62;
+  sc.add("brk", "path", { d: `M ${x} ${y - 10} L ${x} ${y - 20} L ${x + w} ${y - 20} L ${x + w} ${y - 10}`, fill: "none" }, { op: 0, stroke: COL.c, sw: 3 });
+  txt(sc, "whole", x + w / 2, y - 28, "1 whole", { fill: COL.cT, fs: 17 });
+  bar(sc, "", x, y, w, h, 4, { cut: false });
+  sc.add("ring", "rect", { x: x - 3, y: y - 3, width: w / 4 + 6, height: h + 6, rx: 4, fill: "none" }, { op: 0, stroke: COL.c, sw: 4 });
+  frs(sc, "uf", x + w / 8, y + h + 50, 1, 4, { fs: 22 });
+  frs(sc, "fr", 330, 104, "?", 4, { fs: 32 });
+  sc.set("brk", { op: 1 }).set("whole", { op: 1 }); sc.f(`Here is ${V_("1 whole")} bar.`); sc.end();
+  for (let i = 1; i < 4; i++) sc.set("c" + i, { dash: 0 });
+  sc.f(`Cut it into 4 ${O_("equal parts")}.`);
+  for (let i = 0; i < 4; i++) sc.set("n" + i, { op: 1 }); sc.f(null, "");
+  sc.end(`4 ${O_("equal parts")}`, "cut");
+  for (let i = 0; i < 4; i++) sc.set("n" + i, { op: 0 });
+  sc.set("ring", { op: 1 }).set("uf", { op: 1 }); sc.f(`Each part is ${A_("1 fourth")} ${F(1, 4)} of the whole.`); sc.end(undefined, "one");
+  sc.set("ring", { op: 0 }).set("uf", { op: 0 });
+  for (let i = 0; i < 3; i++) { sc.set("p" + i, { fill: COL.aF }).set("b" + i, { op: 1 }); sc.f(`Count the fourths: ${Array.from({ length: i + 1 }, (_, k) => A_(fw(k + 1, 4))).join(", ")}.`, i ? fw(i + 1, 4) + "." : "Count the fourths. 1 fourth."); }
+  sc.end(`${A_("3 fourths")}`, "count");
+  sc.set("fr", { op: 1 }); sc.f(`Write it as a fraction. The bottom number is ${O_("4")}: ${O_("4 equal parts")}.`);
+  sc.set("frn", { txt: "3" }); sc.f(`The top number is ${A_("3")}: we count ${A_("3")} parts. ${F(3, 4)}`, "The top number is 3. We count 3 parts. 3 fourths.");
+  sc.end(`${F(3, 4)} = ${A_("3 fourths")}`, "write");
+  sc.f(`${A_("3 fourths")} is 3 parts. Each part is ${A_("1 fourth")}.`); sc.end();
+  return sc;
+}
+function u1b() {
+  const sc = new Sc(340, 215), x = 30, y = 112, h = 60, xs = [0, 40, 130, 180, 240];
+  for (let i = 0; i < 4; i++) sc.add("p" + i, "rect", { x: x + xs[i], y, width: xs[i + 1] - xs[i], height: h, origin: `${x + xs[i]}px ${y}px` }, { op: 1, fill: i === 0 ? COL.aF : "#fff", stroke: "none", tf: "scaleX(1)" });
+  for (let i = 1; i < 4; i++) sc.add("c" + i, "line", { x1: x + xs[i], y1: y, x2: x + xs[i], y2: y + h }, { op: 1, stroke: COL.b, sw: 3.5, tf: T(0) });
+  sc.add("O", "rect", { x, y, width: 240, height: h, fill: "none" }, { op: 1, stroke: INK, sw: 3 });
+  for (let i = 0; i < 4; i++) txt(sc, "n" + i, x + (xs[i] + xs[i + 1]) / 2, y + h + 22, String(i + 1), { fs: 15, fill: COL.bT });
+  // a real fourth of the same bar (60 wide), dashed, comes down and lies on the blue part
+  sc.add("cp", "rect", { x, y: 22, width: 60, height: h, "stroke-dasharray": "6 4" }, { op: 0, fill: "rgba(91,130,232,.45)", stroke: COL.c, sw: 3, tf: T(0) });
+  txt(sc, "cpL", x + 30, 16, "1 fourth", { fs: 14, fill: COL.cT });
+  sc.add("gap", "rect", { x: x + 38, y: y - 4, width: 26, height: h + 8, rx: 5, fill: "none" }, { op: 0, stroke: COL.r, sw: 3.5 });
+  txt(sc, "no", 300, 152, "not", { fs: 18, fill: COL.r }); txt(sc, "no2", 300, 172, "fourths", { fs: 18, fill: COL.r });
+  frs(sc, "yes", 300, 150, 1, 4, { fs: 24 });
+  for (let i = 0; i < 4; i++) sc.set("n" + i, { op: 1 });
+  sc.f(`This bar has 4 parts. ${A_("1 part")} is blue. Is it ${A_("1 fourth")}?`); sc.end();
+  sc.set("cp", { op: 1 }).set("cpL", { op: 1 }); sc.f(`Here is ${A_("1 fourth")} of the same bar.`); sc.end();
+  sc.set("cp", { tf: T(0, y - 22) }).set("cpL", { op: 0 }); sc.f("Lay it on the blue part."); sc.set("gap", { op: 1 }); sc.f("Lay it on the blue part. It does not fit.", "It does not fit."); sc.end(undefined, "lay");
+  sc.set("no", { op: 1 }).set("no2", { op: 1 }); sc.f(`The parts are not equal. The blue part is not ${A_("1 fourth")}.`); sc.end(undefined, "not");
+  sc.set("gap", { op: 0 }).set("cp", { op: 0 }).set("no", { op: 0 }).set("no2", { op: 0 });
+  const even = [0, 60, 120, 180, 240];
+  for (let i = 1; i < 4; i++) sc.set("c" + i, { tf: T(even[i] - xs[i]) });
+  for (let i = 0; i < 4; i++) sc.set("p" + i, { tf: `translate(${even[i] - xs[i]}px, 0px) scaleX(${60 / (xs[i + 1] - xs[i])})` }).set("n" + i, { tf: T((even[i] + 30) - (xs[i] + xs[i + 1]) / 2) });
+  sc.f(`Move the cuts. Now there are 4 ${O_("equal parts")}.`); sc.end();
+  sc.set("cp", { op: 1 }); sc.f(`Lay ${A_("1 fourth")} on it. Now it fits.`); sc.set("yes", { op: 1 }); sc.f(null, ""); sc.end(`${A_("1 fourth")} ${F(1, 4)}`);
+  return sc;
+}
+function u1c() {
+  const sc = new Sc(420, 190), x = 24, y = 70, w = 320, h = 58;
+  bar(sc, "", x, y, w, h, 8, { cut: false });
+  frs(sc, "goal", 388, 92, 5, 8, { fs: 28 });
+  txt(sc, "nm", 388, 34, "Show", { fs: 15 });
+  sc.set("goal", { op: 1 }).set("nm", { op: 1 }); sc.f(`Show ${A_("5 eighths")} ${F(5, 8)} on this bar.`); sc.end();
+  sc.set("c4", { dash: 0 }); sc.f(`The bottom number is ${O_("8")}. It is the ${O_("denominator")}. Cut the bar in half.`, "The bottom number is 8. It is the denominator. Cut the bar in half.");
+  sc.set("c2", { dash: 0 }).set("c6", { dash: 0 }); sc.f(null, "Cut each half in half.");
+  for (const i of [1, 3, 5, 7]) sc.set("c" + i, { dash: 0 }); sc.f(null, "And in half again.");
+  for (let i = 0; i < 8; i++) sc.set("n" + i, { op: 1 }); sc.f(`The bottom number is ${O_("8")}. It is the ${O_("denominator")}. Cut in half, then in half, then in half: ${O_("8 equal parts")}.`, "8 equal parts.");
+  sc.end(`${O_("8 equal parts")}`, "cut");
+  for (let i = 0; i < 8; i++) sc.set("n" + i, { op: 0 });
+  for (let i = 0; i < 5; i++) { sc.set("p" + i, { fill: COL.aF }).set("b" + i, { op: 1 }); sc.f(`The top number is ${A_("5")}. It is the ${A_("numerator")}. Count ${A_("5 eighths")}: ${nums(i + 1)}.`, i ? `${i + 1}.` : "The top number is 5. It is the numerator. Count 5 eighths. 1."); }
+  sc.end(`${A_("5 eighths")}`, "shade");
+  sc.f(`${A_("5")} of the ${O_("8 equal parts")} are blue. That is ${F(5, 8)}.`); sc.end();
+  return sc;
+}
+
+/* =============================== Unit 2 =============================== */
+function u2a() {
+  const sc = new Sc(380, 258), x0 = 50, x1 = 290, ly = 178;
+  sc.add("bg", "g", { origin: `${x0}px 100px` }, { op: 1, tf: "translate(0px, 0px) scaleY(1)" });
+  bar(sc, "", x0, 42, x1 - x0, 58, 4, { parent: "bg" });
+  const X = nline(sc, "L", x0, x1, ly, 4, 1, { op: 0 });
+  arcs(sc, "a", X, 0, 3, ly);
+  dot(sc, "dt", x0, ly);
+  for (let k = 0; k < 4; k++) txt(sc, "sp" + k, (X(k) + X(k + 1)) / 2, ly - 12, String(k + 1), { fs: 14, fill: COL.bT });
+  frs(sc, "lab", X(3), ly + 40, 3, 4, { fs: 22 });
+  sc.f(`Here is the fourths bar. It is ${V_("1 whole")}.`); sc.end();
+  sc.set("bg", { tf: "translate(0px, 78px) scaleY(0.04)" }); sc.f("Lay it down flat.");
+  for (const id of ["LL", "Lw0", "Lwl0", "Lw4", "Lwl4", "Lt1", "Lt2", "Lt3"]) sc.set(id, { op: 1 }); sc.set("bg", { op: 0, tf: "translate(0px, 78px) scaleY(0.04)" });
+  sc.f(`Lay it down flat. Now it is a line from 0 to ${V_("1")}.`, "Now it is a line from 0 to 1."); sc.end(undefined, "flat");
+  for (let k = 0; k < 4; k++) sc.set("sp" + k, { op: 1 });
+  sc.f(`The cuts are ${O_("marks")}. Each ${O_("space")} is ${A_("1 fourth")}.`); sc.end(undefined, "spaces");
+  for (let k = 0; k < 4; k++) sc.set("sp" + k, { op: 0 });
+  sc.set("dt", { op: 1 }); sc.f("Start at 0. Count the fourths.");
+  for (let k = 0; k < 3; k++) { sc.set("a" + k, { dash: 0 }).set("ak" + k, { op: 1 }).set("dt", { tf: T(X(k + 1) - x0) }); sc.f(`Start at 0. Count the fourths: ${Array.from({ length: k + 1 }, (_, i) => A_(fw(i + 1, 4))).join(", ")}.`, fw(k + 1, 4) + "."); }
+  sc.end(`3 hops`, "hop");
+  sc.set("lab", { op: 1 }); sc.f(`The dot is at ${F(3, 4)}.`); sc.end(undefined, "land");
+  sc.f(`${F(3, 4)} is a point on the line. It is a number, like 0 and 1.`); sc.end();
+  return sc;
+}
+function u2b() {
+  const sc = new Sc(340, 200), x0 = 40, x1 = 280, ly = 120;
+  const X = nline(sc, "L", x0, x1, ly, 3, 1);
+  const marks = ["Lw0", "Lt1", "Lt2", "Lw3"];
+  marks.forEach((m, k) => { sc.add("mr" + k, "circle", { cx: X(k), cy: ly, r: 17, fill: "none" }, { op: 0, stroke: COL.r, sw: 3 }); txt(sc, "mn" + k, X(k), ly - 24, String(k + 1), { fs: 15, fill: COL.r }); });
+  for (let k = 0; k < 3; k++) { sc.add("band" + k, "rect", { x: X(k) + 4, y: ly - 7, width: X(1) - X(0) - 8, height: 14, rx: 6 }, { op: 0, fill: COL.bL, stroke: COL.b, sw: 2 }); txt(sc, "bn" + k, (X(k) + X(k + 1)) / 2, ly - 18, String(k + 1), { fs: 16, fill: COL.bT }); }
+  arcs(sc, "a", X, 0, 2, ly); dot(sc, "dt", x0, ly);
+  frs(sc, "lab", X(2), ly + 42, 2, 3, { fs: 22 });
+  sc.f("This line has marks from 0 to 1. How many parts?"); sc.end();
+  for (let k = 0; k < 4; k++) { sc.set("mr" + k, { op: 1 }).set("mn" + k, { op: 1 }); sc.f(`Count the marks? ${R_(nums(k + 1))}.`, k ? `${k + 1}.` : "Count the marks? 1."); }
+  sc.f(`Count the marks? ${R_("1, 2, 3, 4")}. That is 4 marks, not 4 parts.`, "That is 4 marks, not 4 parts."); sc.end(undefined, "marks");
+  for (let k = 0; k < 4; k++) sc.set("mr" + k, { op: 0 }).set("mn" + k, { op: 0 });
+  for (let k = 0; k < 3; k++) { sc.set("band" + k, { op: 1 }).set("bn" + k, { op: 1 }); sc.f(`The parts are the ${O_("spaces")}. Count the spaces: ${O_(nums(k + 1))}.`, k ? `${k + 1}.` : "The parts are the spaces. Count the spaces. 1."); }
+  sc.end(`${O_("3 spaces")}`, "spaces");
+  sc.f(`3 equal ${O_("spaces")}. Each space is ${A_("1 third")}.`); sc.end(undefined, "third");
+  for (let k = 0; k < 3; k++) sc.set("band" + k, { op: 0 }).set("bn" + k, { op: 0 });
+  sc.set("dt", { op: 1 }); sc.f("Start at 0.");
+  for (let k = 0; k < 2; k++) { sc.set("a" + k, { dash: 0 }).set("ak" + k, { op: 1 }).set("dt", { tf: T(X(k + 1) - x0) }); sc.f(`Start at 0. ${Array.from({ length: k + 1 }, (_, i) => A_(fw(i + 1, 3))).join(", ")}.`, fw(k + 1, 3) + "."); }
+  sc.set("lab", { op: 1 }); sc.f(null, ""); sc.end(`${F(2, 3)}`, "hop");
+  return sc;
+}
+function u2c() {
+  const sc = new Sc(440, 182), x0 = 30, x1 = 410, ly = 100;
+  const X = nline(sc, "L", x0, x1, ly, 4, 2);
+  arcs(sc, "a", X, 0, 5, ly); dot(sc, "dt", x0, ly);
+  sc.add("brk", "path", { d: `M ${X(4)} ${ly - 48} L ${X(4)} ${ly - 56} L ${X(8)} ${ly - 56} L ${X(8)} ${ly - 48}`, fill: "none" }, { op: 0, stroke: COL.c, sw: 3 });
+  txt(sc, "brkL", (X(4) + X(8)) / 2, ly - 62, "the next whole", { fs: 14, fill: COL.cT });
+  frs(sc, "lab", X(5), ly + 44, 5, 4, { fs: 22 });
+  sc.set("brk", { op: 1 }).set("brkL", { op: 1 }); sc.f(`The line keeps going past ${V_("1")}. The ${O_("spaces")} stay the same size.`); sc.end();
+  sc.set("brk", { op: 0 }).set("brkL", { op: 0 }).set("dt", { op: 1 }); sc.f("Start at 0. Count the fourths.");
+  for (let k = 0; k < 5; k++) { sc.set("a" + k, { dash: 0 }).set("ak" + k, { op: 1 }).set("dt", { tf: T(X(k + 1) - x0) }); sc.f(`Start at 0. Count the fourths: ${A_(nums(k + 1))}.`, fw(k + 1, 4) + "."); }
+  sc.end(`5 hops`, "hop");
+  sc.set("lab", { op: 1 }); sc.f(`${F(5, 4)} is past ${V_("1")}. It is 1 more fourth.`); sc.end(undefined, "land");
+  return sc;
+}
+function u2d() {
+  const sc = new Sc(400, 178), x0 = 40, x1 = 340, ly = 96;
+  const X = nline(sc, "L", x0, x1, ly, 4, 1, { marks: false });
+  for (let k = 0; k < 4; k++) txt(sc, "sp" + k, (X(k) + X(k + 1)) / 2, ly - 16, String(k + 1), { fs: 15, fill: COL.bT });
+  sc.add("sp0b", "rect", { x: X(0) + 3, y: ly - 7, width: X(1) - X(0) - 6, height: 14, rx: 6 }, { op: 0, fill: COL.aL, stroke: COL.a, sw: 2 });
+  frs(sc, "lab", X(1), ly + 44, 1, 4, { fs: 22 });
+  sc.f("Show fourths on this line. It has no marks yet."); sc.end();
+  sc.set("Lt2", { dash: 0 }); sc.f(`Cut it in half. Put a ${O_("mark")} in the middle.`); sc.end(undefined, "half");
+  sc.set("Lt1", { dash: 0 }).set("Lt3", { dash: 0 }); sc.f(`Cut each half in half.`); sc.end(undefined, "again");
+  for (let k = 0; k < 4; k++) sc.set("sp" + k, { op: 1 }); sc.f(`4 equal ${O_("spaces")}. Fourths.`); sc.end();
+  for (let k = 0; k < 4; k++) sc.set("sp" + k, { op: 0 });
+  sc.set("sp0b", { op: 1 }); sc.f(`The first space is ${A_("1 fourth")}. It ends here.`); sc.set("lab", { op: 1 }); sc.f(`The first space is ${A_("1 fourth")}. Its end is the point ${F(1, 4)}.`, "Its end is the point 1 fourth."); sc.end(undefined, "unit");
+  return sc;
+}
+
+/* =============================== Unit 3 =============================== */
+function u3a() {
+  const sc = new Sc(380, 235), x0 = 40, x1 = 240, ly = 180;
+  bar(sc, "", x0, 40, x1 - x0, 56, 4);
+  const X = nline(sc, "L", x0, x1, ly, 4, 1);
+  arcs(sc, "a", X, 0, 4, ly); dot(sc, "dt", x0, ly);
+  sc.add("ring1", "circle", { cx: x1, cy: ly, r: 18, fill: "none" }, { op: 0, stroke: COL.c, sw: 3.5 });
+  frs(sc, "eq", 290, 82, 4, 4, { fs: 28 });
+  txt(sc, "eqs", 334, 92, "= 1", { fs: 28, anchor: "middle", fill: COL.cT });
+  sc.f(`${V_("1 whole")} bar, cut into 4 ${O_("equal parts")}.`); sc.end();
+  for (let i = 0; i < 4; i++) { sc.set("p" + i, { fill: COL.aF }).set("b" + i, { op: 1 }); sc.f(`Count the fourths: ${A_(nums(i + 1))}.`, i ? fw(i + 1, 4) + "." : "Count the fourths. 1 fourth."); }
+  sc.end(`${A_("4 fourths")}`, "count");
+  sc.f(`${A_("4 fourths")} is every part. It is the whole bar.`); sc.end(undefined, "all");
+  sc.set("dt", { op: 1 });
+  for (let k = 0; k < 4; k++) { sc.set("a" + k, { dash: 0 }).set("ak" + k, { op: 1 }).set("dt", { tf: T(X(k + 1) - x0) }); sc.f(`On the line: ${A_(nums(k + 1))}.`, k ? `${k + 1}.` : "On the line. 1."); }
+  sc.set("ring1", { op: 1 }); sc.f(`On the line, ${A_("4 fourths")} lands on ${V_("1")}.`); sc.end(undefined, "line");
+  sc.set("eq", { op: 1 }).set("eqs", { op: 1 }); sc.f(`${F(4, 4)} = ${V_("1")}. ${A_("4 fourths")} is ${V_("1 whole")}.`); sc.end(`${F(4, 4)} = ${V_("1")}`, "eq");
+  return sc;
+}
+function u3b() {
+  const sc = new Sc(360, 235), x0 = 30, x1 = 270, ly = 180;
+  bar(sc, "L", x0, 40, 115, 56, 3); bar(sc, "R", x0 + 125, 40, 115, 56, 3);
+  txt(sc, "w1", x0 + 57, 30, "1 whole", { fs: 14, fill: COL.cT }); txt(sc, "w2", x0 + 182, 30, "2 wholes", { fs: 14, fill: COL.cT });
+  const X = nline(sc, "N", x0, x1, ly, 3, 2);
+  sc.add("r2", "circle", { cx: x1, cy: ly, r: 18, fill: "none" }, { op: 0, stroke: COL.c, sw: 3.5 });
+  frs(sc, "eq", 292, 82, 6, 3, { fs: 26 }); txt(sc, "eqs", 334, 92, "= 2", { fs: 26, fill: COL.cT });
+  sc.f(`2 bars. Each bar is cut into ${O_("thirds")}. Count the blue thirds.`); sc.end();
+  for (let i = 0; i < 3; i++) { sc.set("Lp" + i, { fill: COL.aF }).set("Lb" + i, { op: 1 }); sc.f(`Count the thirds: ${A_(nums(i + 1))}.`, i ? `${i + 1}.` : "Count the thirds. 1."); }
+  sc.set("w1", { op: 1 }); sc.f(`Count the thirds: ${A_("1, 2, 3")}. ${A_("3 thirds")} is ${V_("1 whole")}.`, "3 thirds is 1 whole."); sc.end(undefined, "one");
+  for (let i = 0; i < 3; i++) { sc.set("Rp" + i, { fill: COL.aF }).set("Rb" + i, { op: 1 }); sc.each(["Rb" + i], { txt: String(i + 4) }); sc.f(`Count on: ${A_(nums(i + 4).split(", ").slice(3).join(", "))}.`, `${i + 4}.`); }
+  sc.set("w2", { op: 1 }); sc.f(`Count on: ${A_("4, 5, 6")}. ${A_("6 thirds")} is ${V_("2 wholes")}.`, "6 thirds is 2 wholes."); sc.end(undefined, "two");
+  sc.set("r2", { op: 1 }); sc.f(`On the line, ${A_("6 thirds")} is at ${V_("2")}.`); sc.end();
+  sc.set("eq", { op: 1 }).set("eqs", { op: 1 }); sc.f(`${F(6, 3)} = ${V_("2")}`); sc.end(`${F(6, 3)} = ${V_("2")}`, "eq");
+  return sc;
+}
+function u3c() {
+  const sc = new Sc(400, 258), x0 = 30, x1 = 350, ly = 176;
+  bar(sc, "L", x0, 40, 150, 56, 4); bar(sc, "R", x0 + 170, 40, 150, 56, 4);
+  const X = nline(sc, "N", x0, x1, ly, 4, 2);
+  // line under: 0..2 with fourths; dot at 5 fourths
+  dot(sc, "dt", X(5), ly);
+  sc.add("gapR", "rect", { x: x0 + 170 + 37.5 - 2, y: 37, width: 116.5, height: 62, rx: 5, fill: "none", "stroke-dasharray": "6 4" }, { op: 0, stroke: COL.c, sw: 3 });
+  frs(sc, "lab", X(5), ly + 42, 5, 4, { fs: 20 });
+  sc.f(`Is ${F(5, 4)} a whole number? Count the fourths.`); sc.end();
+  for (let i = 0; i < 5; i++) { const B = i < 4 ? "L" : "R", j = i % 4; sc.set(B + "p" + j, { fill: COL.aF }).set(B + "b" + j, { op: 1, txt: String(i + 1) }); sc.f(`Count the fourths: ${A_(nums(i + 1))}.`, i ? `${i + 1}.` : "Count the fourths. 1."); }
+  sc.end(`${A_("5 fourths")}`, "count");
+  sc.set("gapR", { op: 1 }); sc.f(`${A_("4 fourths")} make ${V_("1 whole")}. The 2nd bar has only ${A_("1 fourth")}.`); sc.end(undefined, "left");
+  sc.set("dt", { op: 1 }).set("lab", { op: 1 }); sc.f(`On the line, it is between ${V_("1")} and ${V_("2")}.`); sc.end(undefined, "line");
+  sc.f(`${F(5, 4)} is 1 whole and 1 more fourth. It is not a whole number.`); sc.end(undefined, "not");
+  return sc;
+}
+function u3d() {
+  const sc = new Sc(420, 200), y = 46, w = 110, h = 50, gap = 18, x0 = 22;
+  for (let k = 0; k < 3; k++) { bar(sc, "B" + k, x0 + k * (w + gap), y, w, h, 2, { cut: false, blue: [0, 1] }); }
+  frs(sc, "f1", 82, 160, 3, 1, { fs: 26, op: 0 }); txt(sc, "e1", 132, 170, "= 3", { fs: 26, fill: COL.cT });
+  frs(sc, "f2", 260, 160, 6, 2, { fs: 26 }); txt(sc, "e2", 310, 170, "= 3", { fs: 26, fill: COL.cT });
+  for (let k = 0; k < 3; k++) txt(sc, "w" + k, x0 + k * (w + gap) + w / 2, y - 12, String(k + 1), { fs: 16, fill: COL.cT });
+  for (let k = 0; k < 3; k++) sc.set("w" + k, { op: 1 });
+  sc.f(`${V_("3")} whole bars. Each bar is ${A_("1 part")}: it is not cut.`); sc.end();
+  sc.set("f1", { op: 1 }).set("e1", { op: 1 }); sc.f(`3 parts, 1 part in each whole: ${F(3, 1)} = ${V_("3")}.`, "3 parts, 1 part in each whole. 3 over 1 equals 3."); sc.end(`${F(3, 1)} = ${V_("3")}`, "over1");
+  for (let k = 0; k < 3; k++) sc.set(`B${k}c1`, { dash: 0 }); sc.f(`Now cut each bar into ${O_("halves")}.`); sc.end();
+  const lab = [];
+  for (let k = 0; k < 3; k++) { for (let j = 0; j < 2; j++) sc.set(`B${k}b${j}`, { op: 1, txt: String(k * 2 + j + 1) }); lab.push(2 * (k + 1)); sc.f(`Count the halves, a whole at a time: ${A_(lab.join(", "))}.`, `${2 * (k + 1)}.`); }
+  sc.end(`${A_("6 halves")}`, "count");
+  sc.set("f2", { op: 1 }).set("e2", { op: 1 }); sc.f(`${F(6, 2)} = ${V_("3")}. ${A_("6 halves")} is ${V_("3 wholes")}.`); sc.end(`${F(6, 2)} = ${V_("3")}`, "eq");
+  return sc;
+}
+
+/* =============================== Unit 4 =============================== */
+function u4a() {
+  const sc = new Sc(380, 215), x = 30, y = 50, w = 240, h = 60;
+  bar(sc, "", x, y, w, h, 6, { cut: false, blue: [0, 1] });
+  sc.set("c2", { dash: 0 }).set("c4", { dash: 0 });
+  sc.add("tmp", "g", {}, { op: 0 });
+  for (let i = 0; i < 3; i++) sc.add("tb" + i, "text", { x: x + (i + .5) * w / 3, y: y + h / 2 + 7, txt: String(i + 1), "text-anchor": "middle", "font-size": 18, "font-weight": 800 }, { op: 0, fill: "#fff", txt: String(i + 1) });
+  frs(sc, "f1", 300, 92, 1, 3, { fs: 26 }); txt(sc, "eqs", 330, 100, "=", { fs: 26 }); frs(sc, "f2", 358, 92, "?", 6, { fs: 26 });
+  sc.set("f1", { op: 1 }); sc.f(`${A_("1 third")} of the bar is blue.`); sc.end();
+  for (const i of [1, 3, 5]) sc.set("c" + i, { dash: 0 }); sc.f(`Cut each third into 2 ${O_("equal parts")}.`); sc.end(undefined, "cut");
+  for (let i = 0; i < 6; i++) sc.set("n" + i, { op: 1 }); sc.f(`Now there are 6 ${O_("equal parts")}: ${O_("sixths")}.`); sc.end();
+  for (let i = 0; i < 6; i++) sc.set("n" + i, { op: 0 });
+  for (let i = 0; i < 2; i++) { sc.set("b" + i, { op: 1 }); sc.f(`Count the blue sixths: ${A_(nums(i + 1))}.`, i ? fw(i + 1, 6) + "." : "Count the blue sixths. 1 sixth."); }
+  sc.end(`${A_("2 sixths")}`, "count");
+  sc.set("eqs", { op: 1 }).set("f2", { op: 1 }).set("f2n", { txt: "2" }); sc.f(`The blue part did not change. ${F(1, 3)} = ${F(2, 6)}.`); sc.end(`${F(1, 3)} = ${F(2, 6)}`, "eq");
+  sc.f(`Same amount, more parts. They are ${V_("equivalent")}.`); sc.end();
+  return sc;
+}
+function u4b() {
+  const sc = new Sc(360, 230), x0 = 40, x1 = 280, y1 = 70, y2 = 165;
+  const XA = nline(sc, "A", x0, x1, y1, 4, 1), XB = nline(sc, "B", x0, x1, y2, 8, 1);
+  arcs(sc, "aa", XA, 0, 3, y1); arcs(sc, "ab", XB, 0, 6, y2);
+  dot(sc, "da", x0, y1); dot(sc, "db", x0, y2);
+  sc.add("vl", "line", { x1: XA(3), y1: y1, x2: XA(3), y2: y2, "stroke-dasharray": "6 5" }, { op: 0, stroke: COL.c, sw: 3 });
+  txt(sc, "nA", 322, y1 + 6, "fourths", { fs: 14, fill: COL.bT }); txt(sc, "nB", 322, y2 + 6, "eighths", { fs: 14, fill: COL.bT });
+  sc.set("nA", { op: 1 }).set("nB", { op: 1 }); sc.f(`Two lines from 0 to ${V_("1")}. ${O_("Fourths")} on top, ${O_("eighths")} below.`); sc.end();
+  sc.set("da", { op: 1 });
+  for (let k = 0; k < 3; k++) { sc.set("aa" + k, { dash: 0 }).set("aak" + k, { op: 1 }).set("da", { tf: T(XA(k + 1) - x0) }); sc.f(`Count ${A_("3 fourths")}: ${A_(nums(k + 1))}.`, k ? `${k + 1}.` : "Count 3 fourths. 1."); }
+  sc.end(undefined, "top");
+  sc.set("db", { op: 1 });
+  for (let k = 0; k < 6; k++) { sc.set("ab" + k, { dash: 0 }).set("abk" + k, { op: 1 }).set("db", { tf: T(XB(k + 1) - x0) }); sc.f(`Count ${A_("6 eighths")}: ${A_(nums(k + 1))}.`, k ? `${k + 1}.` : "Count 6 eighths. 1."); }
+  sc.end(undefined, "bottom");
+  sc.set("vl", { op: 1 }); sc.f("They land on the same point."); sc.end(undefined, "same");
+  sc.f(`${F(3, 4)} = ${F(6, 8)}. Same point, so they are ${V_("equivalent")}.`); sc.end(`${F(3, 4)} = ${F(6, 8)}`, "eq");
+  return sc;
+}
+function u4c() {
+  const sc = new Sc(380, 210), x = 30, w = 240, h = 52;
+  bar(sc, "T", x, 40, w, h, 3, { blue: [0] }); bar(sc, "B", x, 120, w, h, 4, { blue: [0, 1] });
+  frs(sc, "ft", 310, 66, 1, 3, { op: 1, fs: 22 }); frs(sc, "fb", 310, 146, 2, 4, { op: 1, fs: 22 });
+  sc.add("e1", "line", { x1: x + w / 3, y1: 30, x2: x + w / 3, y2: 182, "stroke-dasharray": "6 5" }, { op: 0, stroke: COL.c, sw: 3 });
+  sc.add("e2", "line", { x1: x + w / 2, y1: 30, x2: x + w / 2, y2: 182, "stroke-dasharray": "6 5" }, { op: 0, stroke: COL.c, sw: 3 });
+  sc.add("gap", "rect", { x: x + w / 3 - 3, y: 116, width: w / 6 + 6, height: h + 8, rx: 5, fill: "none" }, { op: 0, stroke: COL.r, sw: 3.5 });
+  sc.f(`${A_("1 third")} and ${A_("2 fourths")}. Are they equivalent?`); sc.end();
+  sc.set("e1", { op: 1 }); sc.f(`Look where the blue part ends. ${A_("1 third")} ends here.`); sc.set("e2", { op: 1 }); sc.f(`Look where the blue part ends. ${A_("2 fourths")} ends here.`, "2 fourths ends here."); sc.end(undefined, "ends");
+  sc.set("gap", { op: 1 }); sc.f("They do not end at the same place."); sc.end(undefined, "gap");
+  sc.f(`${F(1, 3)} and ${F(2, 4)} are not equivalent.`); sc.end();
+  return sc;
+}
+
+/* =============================== Unit 5 =============================== */
+function u5a() {
+  const sc = new Sc(380, 215), x = 30, w = 240, h = 50;
+  bar(sc, "T", x, 36, w, h, 8); bar(sc, "B", x, 120, w, h, 8);
+  frs(sc, "ft", 300, 62, 3, 8, { op: 1, fs: 22 }); frs(sc, "fb", 300, 146, 5, 8, { op: 1, fs: 22 });
+  txt(sc, "sym", 345, 112, "<", { fs: 34, fill: COL.cT });
+  sc.f(`${F(3, 8)} and ${F(5, 8)}. Same whole, same ${O_("eighths")}.`); sc.end();
+  for (let i = 0; i < 3; i++) { sc.set("Tp" + i, { fill: COL.aF }).set("Tb" + i, { op: 1 }); sc.f(`Count ${A_("3 eighths")}: ${A_(nums(i + 1))}.`, i ? `${i + 1}.` : "Count 3 eighths. 1."); }
+  sc.end(undefined, "top");
+  for (let i = 0; i < 5; i++) { sc.set("Bp" + i, { fill: COL.aF }).set("Bb" + i, { op: 1 }); sc.f(`Count ${A_("5 eighths")}: ${A_(nums(i + 1))}.`, i ? `${i + 1}.` : "Count 5 eighths. 1."); }
+  sc.end(undefined, "bottom");
+  sc.f(`The parts are the same size. ${A_("3 parts")} is less than ${A_("5 parts")}.`); sc.end(undefined, "less");
+  sc.set("sym", { op: 1 }); sc.f(`${F(3, 8)} &lt; ${F(5, 8)}`); sc.end(`${F(3, 8)} &lt; ${F(5, 8)}`, "sym");
+  return sc;
+}
+function u5b() {
+  const sc = new Sc(380, 215), x = 30, w = 240, h = 50;
+  bar(sc, "T", x, 36, w, h, 3, { blue: [0] }); bar(sc, "B", x, 128, w, h, 6, { blue: [0] });
+  frs(sc, "ft", 300, 62, 1, 3, { op: 1, fs: 22 }); frs(sc, "fb", 300, 154, 1, 6, { op: 1, fs: 22 });
+  sc.add("cp", "rect", { x, y: 128, width: w / 6, height: h, "stroke-dasharray": "6 4" }, { op: 0, fill: "rgba(91,130,232,.55)", stroke: COL.c, sw: 3, tf: T(0) });
+  sc.add("rest", "rect", { x: x + w / 6, y: 34, width: w / 6, height: h + 4, rx: 4, fill: "none" }, { op: 0, stroke: COL.c, sw: 3.5 });
+  txt(sc, "sym", 345, 116, ">", { fs: 34, fill: COL.cT });
+  sc.f(`${F(1, 3)} and ${F(1, 6)}. Both are ${A_("1 part")}. Same whole.`); sc.end();
+  sc.set("cp", { op: 1 }); sc.f(`Lay ${A_("1 sixth")} on ${A_("1 third")}.`); sc.set("cp", { tf: T(0, -92) }); sc.f(null, ""); sc.end(undefined, "lay");
+  sc.set("rest", { op: 1 }); sc.f(`${A_("1 sixth")} covers only part of ${A_("1 third")}.`); sc.end(undefined, "part");
+  sc.f(`More parts make smaller parts. ${A_("1 sixth")} is smaller.`); sc.end(undefined, "more");
+  sc.set("sym", { op: 1 }); sc.f(`${F(1, 3)} &gt; ${F(1, 6)}`); sc.end(`${F(1, 3)} &gt; ${F(1, 6)}`, "sym");
+  return sc;
+}
+function u5c() {
+  const sc = new Sc(380, 215), x = 30, h = 50;
+  bar(sc, "T", x, 40, 240, h, 4, { blue: [0] });
+  sc.add("sg", "g", { origin: `${x}px 130px` }, { op: 1, tf: "scaleX(1)" });
+  bar(sc, "S", x, 130, 100, h, 2, { blue: [0], parent: "sg" });
+  frs(sc, "ft", 310, 66, 1, 4, { op: 1, fs: 22 }); frs(sc, "fb", 310, 156, 1, 2, { op: 1, fs: 22 });
+  sc.add("ring", "rect", { x: x - 4, y: 36, width: 68, height: h + 8, rx: 5, fill: "none" }, { op: 0, stroke: COL.c, sw: 3.5 });
+  txt(sc, "big", x + 120, 30, "a big bar", { fs: 14, fill: COL.cT }); txt(sc, "sm", x + 50, 122, "a small bar", { fs: 14, fill: COL.cT });
+  sc.set("big", { op: 1 }).set("sm", { op: 1 });
+  sc.f(`${A_("1 fourth")} of a big bar. ${A_("1 half")} of a small bar.`); sc.end();
+  sc.set("ring", { op: 1 }); sc.f(`The ${A_("1 fourth")} looks bigger. Is it?`); sc.end(undefined, "looks");
+  sc.set("ring", { op: 0 }).set("sm", { op: 0 }).set("sg", { tf: "scaleX(2.4)" }); sc.f(`Compare on the ${V_("same whole")}. Make the bars the same size.`); sc.end(undefined, "same");
+  sc.f(`On the same whole, ${A_("1 half")} is bigger. ${F(1, 4)} &lt; ${F(1, 2)}`); sc.end(`${F(1, 4)} &lt; ${F(1, 2)}`, "sym");
+  return sc;
+}
+
+/* =============================== build the Watch players =============================== */
+function gateDone(unit) { const g = document.querySelector(`#cfu${unit[1]} .gate`); if (g) g.remove(); }
+new Player("u1a", "Count the fourths", u1a(), { onSeen: () => gateDone("u1") });
+new Player("u1b", "Not fourths", u1b());
+new Player("u1c", "Show 5 eighths (cut in half, again, again)", u1c());
+new Player("u2a", "From a bar to a line", u2a(), { onSeen: () => gateDone("u2") });
+new Player("u2b", "Count the spaces, not the marks", u2b());
+new Player("u2c", "Past 1", u2c());
+new Player("u2d", "Make the marks", u2d());
+new Player("u3a", "4 fourths make 1 whole", u3a(), { onSeen: () => gateDone("u3") });
+new Player("u3b", "6 thirds make 2 wholes", u3b());
+new Player("u3c", "Not a whole number", u3c());
+new Player("u3d", "Write 3 as a fraction", u3d());
+new Player("u4a", "Cut each part again", u4a(), { onSeen: () => gateDone("u4") });
+new Player("u4b", "Same point", u4b());
+new Player("u4c", "Not the same", u4c());
+new Player("u5a", "Same bottom number", u5a(), { onSeen: () => gateDone("u5") });
+new Player("u5b", "Same top number", u5b());
+new Player("u5c", "Same whole?", u5c());
+["u1", "u2", "u3", "u4", "u5"].forEach(tabs);
+syncPace();
+
+/* =============================== Check pictures =============================== */
+function cfu1Pic() {   // 6 equal parts, 4 blue
+  const sc = new Sc(330, 170), x = 20, y = 40, w = 240, h = 60;
+  bar(sc, "", x, y, w, h, 6, { blue: [0, 1, 2, 3] });
+  for (let i = 0; i < 4; i++) sc.add("u" + i, "text", { x: x + (i + .5) * 40, y: y - 10, txt: String(i + 1), "text-anchor": "middle", "font-size": 15, "font-weight": 800 }, { op: 0, fill: COL.aT });
+  frs(sc, "fr", 296, 76, 4, 6, { fs: 28 });
+  sc.f(""); sc.end();
+  for (let i = 0; i < 6; i++) { sc.set("n" + i, { op: 1 }); sc.f(`Watch: count every part, blue or white: ${O_(nums(i + 1))}.`, i ? `${i + 1}.` : "Watch. Count every part. 1."); }
+  sc.end();                                                    // 1 count all
+  for (let i = 0; i < 4; i++) { sc.set("u" + i, { op: 1 }); sc.f(`Watch: count only the blue parts: ${A_(nums(i + 1))}.`, i ? `${i + 1}.` : "Watch. Count only the blue parts. 1."); }
+  sc.end();                                                    // 2 count blue
+  sc.set("fr", { op: 1 }); sc.f(`${A_("4")} blue on top. ${O_("6")} equal parts on the bottom. ${F(4, 6)}`); sc.end(); // 3 write
+  return sc;
+}
+function cfu2Pic() {   // 0..1 in eighths, dot at 5 eighths
+  const sc = new Sc(340, 170), x0 = 30, x1 = 290, ly = 100;
+  const X = nline(sc, "L", x0, x1, ly, 8, 1);
+  sc.add("dt", "circle", { cx: X(5), cy: ly, r: 8 }, { op: 1, fill: COL.a, stroke: "#fff", sw: 2 });
+  for (let k = 0; k < 8; k++) { sc.add("band" + k, "rect", { x: X(k) + 3, y: ly - 6, width: X(1) - X(0) - 6, height: 12, rx: 5 }, { op: 0, fill: COL.bL, stroke: COL.b, sw: 1.5 }); txt(sc, "bn" + k, (X(k) + X(k + 1)) / 2, ly - 14, String(k + 1), { fs: 13, fill: COL.bT }); }
+  arcs(sc, "a", X, 0, 5, ly);
+  frs(sc, "lab", X(5), ly + 44, 5, 8, { fs: 20 });
+  sc.f(""); sc.end();
+  for (let k = 0; k < 8; k++) { sc.set("band" + k, { op: 1 }).set("bn" + k, { op: 1 }); sc.f(`Watch: count the ${O_("spaces")}, not the marks: ${O_(nums(k + 1))}.`, k ? `${k + 1}.` : "Watch. Count the spaces, not the marks. 1."); }
+  sc.end();                                                    // 1 spaces
+  for (let k = 0; k < 8; k++) sc.set("band" + k, { op: 0 }).set("bn" + k, { op: 0 });
+  for (let k = 0; k < 5; k++) { sc.set("a" + k, { dash: 0 }).set("ak" + k, { op: 1 }); sc.f(`Watch: start at 0 and count the eighths: ${A_(nums(k + 1))}.`, k ? `${k + 1}.` : "Watch. Start at 0 and count the eighths. 1."); }
+  sc.set("lab", { op: 1 }); sc.f(null, ""); sc.end();          // 2 hops + label
+  return sc;
+}
+function cfu3Pic() {   // 7 sixths on 2 bars
+  const sc = new Sc(340, 150), y = 46, w = 150, h = 52;
+  bar(sc, "L", 14, y, w, h, 6, { blue: [0, 1, 2, 3, 4, 5] }); bar(sc, "R", 176, y, w, h, 6, { blue: [0] });
+  sc.add("ring", "rect", { x: 176 + 25 - 2, y: y - 3, width: 129, height: h + 6, rx: 5, fill: "none", "stroke-dasharray": "6 4" }, { op: 0, stroke: COL.c, sw: 3 });
+  txt(sc, "w1", 89, 30, "1 whole", { fs: 14, fill: COL.cT });
+  for (let i = 0; i < 5; i++) sc.add("e" + i, "text", { x: 176 + (i + 1.5) * 25, y: y + h / 2 + 6, txt: String(i + 1), "text-anchor": "middle", "font-size": 15, "font-weight": 800 }, { op: 0, fill: COL.cT });
+  sc.f(""); sc.end();
+  for (let i = 0; i < 7; i++) { const B = i < 6 ? "L" : "R", j = i % 6; sc.set(B + "b" + j, { op: 1, txt: String(i + 1) }); if (i === 5) sc.set("w1", { op: 1 }); sc.f(`Watch: count the sixths: ${A_(nums(i + 1))}.`, i ? `${i + 1}.` : "Watch. Count the sixths. 1."); }
+  sc.end();                                                    // 1 count
+  sc.set("ring", { op: 1 }); sc.f(`${A_("6 sixths")} is ${V_("1 whole")}. The 2nd bar is not full. Not a whole number.`); sc.end(); // 2 not full
+  for (let i = 0; i < 5; i++) { sc.set("e" + i, { op: 1 }); sc.f(`Watch: count the white parts: ${V_(nums(i + 1))}.`, i ? `${i + 1}.` : "Watch. Count the white parts. 1."); }
+  sc.end();                                                    // 3 count white
+  return sc;
+}
+function cfu4Pic() {   // 2 thirds (top) and 3 sixths (bottom)
+  const sc = new Sc(340, 170), x = 20, w = 240, h = 48;
+  bar(sc, "T", x, 30, w, h, 6, { blue: [0, 1, 2, 3], cut: false }); sc.set("Tc2", { dash: 0 }).set("Tc4", { dash: 0 });
+  bar(sc, "B", x, 108, w, h, 6, { blue: [0, 1, 2] });
+  frs(sc, "ft", 296, 54, 2, 3, { op: 1, fs: 22 }); frs(sc, "fb", 296, 132, 3, 6, { op: 1, fs: 22 });
+  sc.add("e1", "line", { x1: x + w * 2 / 3, y1: 22, x2: x + w * 2 / 3, y2: 164, "stroke-dasharray": "6 5" }, { op: 0, stroke: COL.c, sw: 3 });
+  sc.add("e2", "line", { x1: x + w / 2, y1: 22, x2: x + w / 2, y2: 164, "stroke-dasharray": "6 5" }, { op: 0, stroke: COL.c, sw: 3 });
+  sc.add("gap", "rect", { x: x + w / 2 - 2, y: 104, width: w / 6 + 4, height: h + 8, rx: 5, fill: "none" }, { op: 0, stroke: COL.r, sw: 3.5 });
+  sc.f(""); sc.end();
+  for (const i of [1, 3, 5]) sc.set("Tc" + i, { dash: 0 }); sc.f("Watch: cut each third into 2 parts.", "Watch. Cut each third into 2 parts.");
+  for (let i = 0; i < 4; i++) { sc.set("Tb" + i, { op: 1 }); sc.f(`Watch: count the blue sixths on top: ${A_(nums(i + 1))}.`, i ? `${i + 1}.` : "Count the blue sixths on top. 1."); }
+  sc.end();                                                    // 1 cut + count
+  sc.set("e1", { op: 1 }).set("e2", { op: 1 }).set("gap", { op: 1 }); sc.f(`The blue parts do not end at the same place. ${A_("4 sixths")}, not ${A_("3 sixths")}.`); sc.end(); // 2 ends
+  return sc;
+}
+function cfu5Pic() {   // 1 fourth (top) and 1 eighth (bottom)
+  const sc = new Sc(340, 175), x = 20, w = 240, h = 48;
+  bar(sc, "T", x, 34, w, h, 4, { blue: [0] }); bar(sc, "B", x, 116, w, h, 8, { blue: [0] });
+  frs(sc, "ft", 296, 58, 1, 4, { op: 1, fs: 22 }); frs(sc, "fb", 296, 140, 1, 8, { op: 1, fs: 22 });
+  for (let k = 0; k < 2; k++) { sc.add("cp" + k, "rect", { x: x + k * 30, y: 116, width: 30, height: h, "stroke-dasharray": "5 4" }, { op: 0, fill: "rgba(91,130,232,.5)", stroke: COL.c, sw: 3, tf: T(0) }); txt(sc, "cn" + k, x + k * 30 + 15, 66, String(k + 1), { fs: 17, fill: "#fff" }); }
+  txt(sc, "sym", 296, 104, ">", { fs: 28, fill: COL.cT });
+  sc.f(""); sc.end();
+  for (let k = 0; k < 2; k++) { sc.set("cp" + k, { op: 1 }); sc.f(null, ""); sc.set("cp" + k, { tf: T(0, -82) }).set("cn" + k, { op: 1 }); sc.f(`Watch: lay eighths on ${A_("1 fourth")}: ${A_(nums(k + 1))}.`, k ? "2." : "Watch. Lay eighths on 1 fourth. 1."); }
+  sc.f(`${A_("2 eighths")} cover ${A_("1 fourth")}. ${A_("1 fourth")} is bigger.`); sc.end(); // 1 lay
+  sc.set("sym", { op: 1 }); sc.f(`${F(1, 4)} &gt; ${F(1, 8)}. The open side faces the bigger one.`); sc.end(); // 2 sign
+  return sc;
+}
+
+/* =============================== the Check =============================== */
+// step: { q, ans | frac:"n/d", choices:[{v,h}]|strings, show:[picture steps], after, hint, why:{answer: reason}, look:[player, mark], ok }
+let REPLAY_ON_RIGHT = true;
+function buildCheck(hostId, unit, questions) {
+  const host = document.getElementById(hostId);
+  host.innerHTML = `<div class="cfu"><div class="gate">Watch first: play the left example once.<button>Open it anyway (mockup only)</button></div><div class="picCol"></div><div class="qCol"></div></div>`;
+  host.querySelector(".gate button").onclick = () => gateDone(unit);
+  const picCol = host.querySelector(".picCol"), qCol = host.querySelector(".qCol");
+  let qi = 0, si = 0, miss = 0, val = "", top = "", bot = "", act = 0, tried = [], watched = false, pic = null, doneLines = [];
+  function newPic() { picCol.innerHTML = `<div id="${hostId}-pic${qi}"></div>`; pic = new Player(`${hostId}-pic${qi}`, "", questions[qi].pic(), { bare: true, maxH: 250 }); delete PLAYERS[pic.id]; PLAYERS["cfu-" + hostId] = pic; }
+  const ch = c => typeof c === "string" ? { v: c, h: c } : c;
+  function render(fb) {
+    const Q = questions[qi];
+    if (qi >= questions.length) { qCol.innerHTML = doneLines.join("") + `<div class="fb ok">Check passed. It stays on screen until you leave Explore.</div><button class="btn" style="margin-top:8px">Try the Check again</button>`; qCol.querySelector("button").onclick = () => { qi = 0; si = 0; miss = 0; tried = []; watched = false; doneLines = []; newPic(); render(); }; return; }
+    const S = Q.steps[si];
+    const pad = `<div class="pad">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0"].map(k => `<button data-p="${k}">${k}</button>`).join("")}</div>`;
+    let input;
+    if (S.choices) input = `<div class="row">${S.choices.map(ch).map(c => `<button class="btn${tried.includes(c.v) ? " wrong" : ""}" data-c="${c.v}" ${tried.includes(c.v) ? "disabled" : ""}>${c.h}</button>`).join("")}</div>`;
+    else if (S.frac) input = `<div class="row"><span class="fbox"><input class="ans top${act === 0 ? " act" : ""}" data-box="0" readonly value="${top}"><span class="barline"></span><input class="ans bot${act === 1 ? " act" : ""}" data-box="1" readonly value="${bot}"></span><button class="btn primary" data-k="1" ${top && bot ? "" : "disabled"}>Check</button></div><div class="note">Tap a box, then type. Top first.</div>${pad}`;
+    else input = `<div class="row"><input class="ans" readonly value="${val}"><button class="btn primary" data-k="1" ${val ? "" : "disabled"}>Check</button></div>${pad}`;
+    qCol.innerHTML = doneLines.join("") + `<div class="qnow"><p class="q">${S.q}</p>${input}<div class="fbx">${fb || ""}</div>${Q.steps.length > 1 ? `<div class="note">Step ${si + 1} of ${Q.steps.length} of question ${Q.n}. Each next step comes here, to the right of the picture.</div>` : ""}</div>`;
+    qCol.querySelectorAll("[data-p]").forEach(b => b.onclick = () => {
+      const k = b.dataset.p, ed = s => k === "⌫" ? s.slice(0, -1) : (s + k).slice(0, 2);
+      if (S.frac) { if (act === 0) { top = ed(top); if (top.length === 1 && k !== "⌫" && !bot) act = 1; } else bot = ed(bot); } else val = ed(val);
+      render(fb);
+    });
+    qCol.querySelectorAll("[data-box]").forEach(b => b.onclick = () => { act = +b.dataset.box; render(fb); });
+    const k = qCol.querySelector("[data-k]"); if (k) k.onclick = () => answer(S.frac ? `${top}/${bot}` : val);
+    qCol.querySelectorAll("[data-c]").forEach(b => b.onclick = () => answer(b.dataset.c));
+    const lk = qCol.querySelector("[data-look]"); if (lk) lk.onclick = () => lookHere(S.look[0], S.look[1]);
+    const sm = qCol.querySelector("[data-show]"); if (sm) sm.onclick = () => { sm.disabled = true; watched = true; pic.playSeq(S.show, () => { render(`<div class="fb bad">Now you answer.</div>`); speak("Now you answer."); }); };
+  }
+  function advance(Q) {
+    si++; miss = 0; tried = []; watched = false;
+    if (si >= Q.steps.length) { si = 0; qi++; if (qi < questions.length) { doneLines = [`<p class="qdone">✓ Question ${Q.n} done.</p>`]; newPic(); } }
+    render(); if (qi < questions.length) speak(plain(questions[qi].steps[si].q));
+  }
+  function answer(v) {
+    pauseAll();
+    const Q = questions[qi], S = Q.steps[si], two = S.choices && S.choices.length === 2;
+    const ok = v === S.ans || (S.accept && S.accept(v));
+    if (ok) {
+      const shown = S.choices ? ch(S.choices.find(c => ch(c).v === v)).h : S.frac ? F(...v.split("/").map(Number)) : `<b>${v}</b>`;
+      doneLines.push(`<p class="qdone">✓ ${S.q} ${shown}</p>`);
+      val = ""; top = ""; bot = ""; act = 0;
+      qCol.querySelector(".fbx").innerHTML = `<div class="fb ok">${S.ok}</div>`;
+      qCol.querySelectorAll("button").forEach(b => b.disabled = true);
+      speak(plain(S.ok), () => {
+        if (REPLAY_ON_RIGHT && !watched && S.show) { quick = true; pic.playSeq(S.show, () => { quick = false; setTimeout(() => advance(Q), 500); }); }
+        else { pic.show(S.after, pic.sc.steps[S.after].frames.length - 1, false); setTimeout(() => advance(Q), 900); }
+      });
+      return;
+    }
+    const look = `<a data-look>👉 Look here</a>`;
+    if (S.choices) tried.push(v);
+    if (two) {   // a two-button question keeps the question: mark ✗, say the show line, play the show-it
+      watched = true;
+      render(`<div class="fb bad">${S.showLine} ${look}</div>`); speak(plain(S.showLine));
+      qCol.querySelectorAll("[data-c]").forEach(b => b.disabled = true);
+      pic.playSeq(S.show, () => render(`<div class="fb bad">${S.showLine} Now tap again. ${look}</div>`));
+      return;
+    }
+    miss++; val = ""; top = ""; bot = ""; act = 0;
+    const why = S.why && S.why[v];
+    render(miss === 1 ? `<div class="fb bad">${why || S.hint} ${look}</div>` : `<div class="fb bad">${why ? why + " " : ""}Let's watch it on this picture. <button class="btn" data-show>▶ Show me</button> ${look}</div>`);
+    speak(plain(miss === 1 ? (why || S.hint) : (why ? why + " " : "") + "Let's watch it on this picture."));
+  }
+  newPic(); render();
+}
+const SYM = [{ v: "gt", h: "&gt;" }, { v: "eq", h: "=" }, { v: "lt", h: "&lt;" }];
+buildCheck("cfu1", "u1", [{ n: 1, pic: cfu1Pic, steps: [
+  { q: `How many ${O_("equal parts")} make the whole bar?`, ans: "6", show: [1], after: 1, hint: "Count every part, blue or white.", why: { "4": `${A_("4")} parts are blue. Count all the parts.` }, look: ["u1a", "cut"], ok: `Yes! ${O_("6 equal parts")}.` },
+  { q: `How many parts are ${A_("blue")}?`, ans: "4", show: [2], after: 2, hint: "Count only the blue parts.", why: { "6": "That is all the parts. Count only the blue ones." }, look: ["u1a", "count"], ok: `Yes! ${A_("4")} are blue.` },
+  { q: "Write the fraction for the blue parts.", frac: true, ans: "4/6", show: [3], after: 3, hint: `Top: the ${A_("blue")} parts. Bottom: ${O_("all the equal parts")}.`, why: { "6/4": "The numbers are switched. The blue parts go on top." }, look: ["u1a", "write"], ok: `Yes! ${F(4, 6)}, ${A_("4 sixths")}.` },
+] }]);
+buildCheck("cfu2", "u2", [{ n: 2, pic: cfu2Pic, steps: [
+  { q: `How many equal ${O_("spaces")} are from 0 to 1?`, ans: "8", show: [1], after: 1, hint: "Count the spaces between the marks.", why: { "9": "That counts the marks. Count the spaces between them.", "7": "That counts the marks between 0 and 1. Count the spaces." }, look: ["u2b", "spaces"], ok: `Yes! ${O_("8 spaces")}. Each one is ${A_("1 eighth")}.` },
+  { q: "Write the number at the dot.", frac: true, ans: "5/8", show: [2], after: 2, hint: "Start at 0. Count the eighths to the dot.", why: { "6/8": "Start at 0. Count the spaces, not the marks.", "5/9": `The bottom number is the ${O_("spaces")} from 0 to 1.` }, look: ["u2a", "hop"], ok: `Yes! The dot is at ${F(5, 8)}.` },
+] }]);
+buildCheck("cfu3", "u3", [{ n: 3, pic: cfu3Pic, steps: [
+  { q: `Is ${F(7, 6)} a whole number?`, choices: ["Yes", "No"], ans: "No", show: [1, 2], after: 2, showLine: "Watch: count the sixths.", look: ["u3c", "left"], ok: `Right! ${A_("6 sixths")} is ${V_("1 whole")}, and 1 more sixth.` },
+  { q: "How many more sixths make 2 wholes?", ans: "5", show: [3], after: 3, hint: "Count the white parts in the 2nd bar.", why: { "7": "That is all the blue parts. Count the white parts.", "1": "That is the blue part in the 2nd bar. Count the white parts." }, look: ["u3b", "two"], ok: `Yes! ${A_("5")} more. ${F(12, 6)} = ${V_("2")}.` },
+] }]);
+buildCheck("cfu4", "u4", [{ n: 2, pic: cfu4Pic, steps: [
+  { q: `Cut each third into 2 parts. How many ${A_("sixths")} are in ${F(2, 3)}?`, ans: "4", show: [1], after: 1, hint: "Each third makes 2 sixths. Count the blue sixths on top.", why: { "3": "That is the bottom bar. Count the top bar's sixths.", "2": "Cut each third into 2 parts first." }, look: ["u4a", "cut"], ok: `Yes! ${F(2, 3)} = ${F(4, 6)}.` },
+  { q: `Is ${F(2, 3)} equivalent to ${F(3, 6)}?`, choices: ["Yes", "No"], ans: "No", show: [2], after: 2, showLine: "Watch where the blue parts end.", look: ["u4c", "ends"], ok: `Right! ${F(2, 3)} is ${A_("4 sixths")}, not 3.` },
+] }]);
+buildCheck("cfu5", "u5", [{ n: 2, pic: cfu5Pic, steps: [
+  { q: `How many ${A_("eighths")} cover ${A_("1 fourth")}?`, ans: "2", show: [1], after: 1, hint: `Lay eighths on the blue fourth. Count them.`, why: { "1": "1 eighth covers only part. Keep laying them on.", "8": "That is all the eighths. Count the ones that cover the blue fourth." }, look: ["u5b", "lay"], ok: `Yes! ${A_("2 eighths")} cover ${A_("1 fourth")}.` },
+  { q: "Which part is bigger?", choices: [{ v: "1/4", h: F(1, 4) }, { v: "1/8", h: F(1, 8) }], ans: "1/4", show: [1], after: 1, showLine: "Watch: lay the eighths on the fourth.", look: ["u5b", "more"], ok: "Yes! More parts make smaller parts." },
+  { q: `Pick the sign: ${F(1, 4)} ☐ ${F(1, 8)}`, choices: SYM, ans: "gt", show: [2], after: 2, hint: `${A_("1 fourth")} is bigger. The open side faces the bigger one.`, look: ["u5b", "sym"], ok: `Yes! ${F(1, 4)} &gt; ${F(1, 8)}.` },
+] }]);
+
+/* =============================== Unit 1: Now you try (shade a fraction) =============================== */
+(function () {
+  const host = document.getElementById("try1");
+  const D = [2, 3, 4, 6, 8];
+  let di = 0, shaded = [], fb = "";
+  const goal = [2, 3];
+  function draw() {
+    const d = D[di], w = 300, h = 70, pw = w / d;
+    let svg = `<svg viewBox="0 0 ${w + 20} ${h + 40}" style="width:100%;max-width:340px;background:#fff;border:2px dashed #c7cde0;border-radius:12px">`;
+    for (let i = 0; i < d; i++) svg += `<rect data-i="${i}" x="${10 + i * pw}" y="10" width="${pw}" height="${h}" fill="${shaded.includes(i) ? COL.aF : "#fff"}" style="cursor:pointer"/>`;
+    for (let i = 1; i < d; i++) svg += `<line x1="${10 + i * pw}" x2="${10 + i * pw}" y1="10" y2="${10 + h}" stroke="${COL.b}" stroke-width="3.5" pointer-events="none"/>`;
+    svg += `<rect x="10" y="10" width="${w}" height="${h}" fill="none" stroke="${INK}" stroke-width="3" pointer-events="none"/><text x="${10 + w / 2}" y="${h + 34}" text-anchor="middle" font-size="16" font-weight="800" fill="${COL.bT}">${d} equal parts</text></svg>`;
+    host.innerHTML = `<div>${svg}</div><div>
+      <p style="margin:0 0 8px;font-size:16px">Show ${F(...goal)} on the bar. Cut it, then tap parts to make them blue.</p>
+      <div class="row" style="margin-bottom:10px"><span style="width:110px" class="wb">Equal parts</span><button class="step-btn" data-d="-1">−</button><b style="width:24px;text-align:center">${d}</b><button class="step-btn" data-d="1">+</button></div>
+      <div class="row"><button class="btn primary" id="t1c" ${shaded.length ? "" : "disabled"}>Check</button><span style="font-size:14px;color:#475569">${shaded.length} of ${d} blue</span></div>${fb}
+      <p class="note">The stepper only offers 2, 3, 4, 6 and 8 parts (this lab's set). The built version checks each part: a wrong count says what to fix, never the answer.</p></div>`;
+    host.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { di = Math.min(D.length - 1, Math.max(0, di + +b.dataset.d)); shaded = []; fb = ""; draw(); });
+    host.querySelectorAll("rect[data-i]").forEach(r => r.onclick = () => { const i = +r.dataset.i; shaded = shaded.includes(i) ? shaded.filter(x => x !== i) : shaded.concat(i); fb = ""; draw(); });
+    host.querySelector("#t1c").onclick = () => {
+      const d = D[di];
+      fb = d !== goal[1] ? `<div class="fb bad">Look at the bottom number. Cut the bar into ${O_(goal[1] + " equal parts")}.</div>`
+        : shaded.length !== goal[0] ? `<div class="fb bad">Look at the top number. Make ${A_(goal[0] + " parts")} blue.</div>`
+        : `<div class="fb ok">Yes! ${A_(goal[0])} of ${O_(goal[1] + " equal parts")}: ${F(...goal)}.</div>`;
+      speak(plain(fb)); draw();
+    };
+  }
+  draw();
+})();
+
+/* =============================== all 20 questions =============================== */
+const QT = [
+  ["1", "1", "bar, 6 equal parts, 4 blue", `equal parts <b>6</b> → blue parts <b>4</b> → write ${F(4, 6)}`, "—", "Count the fourths: cut / count / write", "bottom = all the equal parts; top = parts counted"],
+  ["1", "2", "bar, 3 parts not equal, 1 blue", "How many parts? <b>3</b>", `Is the blue part ${F(1, 3)}? Yes / <b>No</b>`, "Not fourths: lay on", "equal parts are required"],
+  ["1", "3", `circle, 8 equal parts, 3 blue, ${F(3, 8)} shown`, "How many eighths are white? <b>5</b>", `What does the ${O_("8")} tell? <b>how many equal parts make the whole</b> / how many are blue / how many are white`, "Show 5 eighths: denominator step", "numerator vs denominator (vocabulary)"],
+  ["1", "4", "bar, 4 equal parts, parts 1 and 3 blue (apart)", `How many fourths are blue? <b>2</b> → write ${F(2, 4)}`, `Is it still ${F(2, 4)} with the parts apart? <b>Yes</b> / No`, "Count the fourths: count", "blue parts need not touch"],
+  ["2", "1", `line 0–1 in sixths, dot at ${F(4, 6)}`, `spaces <b>6</b> → sixths to the dot <b>4</b> → write ${F(4, 6)}`, "—", "Bar to line: spaces, hop", "a fraction is a point"],
+  ["2", "2", `line 0–1 in eighths, dot at ${F(5, 8)}`, `spaces <b>8</b> (9 is named: "That counts the marks") → write ${F(5, 8)}`, "—", "Count the spaces", "marks vs spaces"],
+  ["2", "3", "blank line 0–1", "How many spaces for fourths? <b>4</b> → the middle mark is ☐ fourths: <b>2</b>", "—", "Make the marks: half, again", "make the marks yourself"],
+  ["2", "4", `line 0–2 in thirds, dot at ${F(4, 3)}`, `thirds to the dot <b>4</b> → write ${F(4, 3)}`, "Is it more than 1? <b>Yes</b> / No", "Past 1", "the line goes past 1, same spaces"],
+  ["3", "1", "bar of 6 sixths, all blue", `blue sixths <b>6</b> → write ${F(6, 6)} → ${F(6, 6)} = ☐ <b>1</b>`, "—", "4 fourths: count, eq", "a/a = 1"],
+  ["3", "2", `2 bars of fourths, all blue; line 0–2`, `fourths <b>8</b> → whole bars <b>2</b>`, `Are ${F(8, 4)} and 2 at the same point? <b>Yes</b> / No`, "6 thirds: one whole at a time", "a/b = a whole number > 1"],
+  ["3", "3", "2 bars of sixths, 7 blue", "more sixths for 2 wholes <b>5</b>", `Is ${F(7, 6)} a whole number? Yes / <b>No</b>`, "Not a whole number", "top bigger than bottom is not always a whole"],
+  ["3", "4", "3 whole bars, line 0–3", `${V_("3")} = ☐ over 1: <b>3</b> → ${V_("3")} = ☐ over 2: <b>6</b>`, "—", "Write 3 as a fraction", "whole numbers as fractions"],
+  ["4", "1", "bar, 1 half blue", `cut each half into 4: blue eighths <b>4</b> → ${F(1, 2)} = ${F("☐", 8)}: <b>4</b>`, "—", "Cut each part again", "make an equivalent fraction"],
+  ["4", "2", `bars ${F(2, 3)} and ${F(3, 6)}`, "sixths in 2 thirds <b>4</b>", "equivalent? Yes / <b>No</b>", "Cut again; Not the same", "near miss"],
+  ["4", "3", `lines in halves and sixths, dots at ${F(1, 2)} and ${F(3, 6)}`, "sixths to the dot <b>3</b>", "same point? <b>Yes</b> / No", "Same point", "equivalent = same point"],
+  ["4", "4", `bars ${F(1, 4)} and ${F(2, 8)}`, `${F(1, 4)} = ${F("☐", 8)}: <b>2</b>`, `What does equivalent mean? <b>the same point, the same size</b> / the same top number / the same number of parts`, "Same point, last step", "vocabulary: equivalent"],
+  ["5", "1", `bars ${F(4, 6)} and ${F(2, 6)}`, "blue sixths top <b>4</b>, bottom <b>2</b>", "sign <b>&gt;</b> / = / &lt;", "Same bottom number", "same bottom: count the parts"],
+  ["5", "2", `bars ${F(1, 4)} and ${F(1, 8)}`, "eighths that cover 1 fourth <b>2</b>", `bigger: <b>${F(1, 4)}</b> / ${F(1, 8)}; sign <b>&gt;</b>`, "Same top number: lay on", "bigger bottom number = smaller part"],
+  ["5", "3", `${F(1, 3)} of a big bar, ${F(1, 2)} of a small bar`, `on the same bar: thirds in the blue <b>1</b>, halves <b>1</b> (then sign)`, "Sam says the blue third is bigger. Is he right? Yes / <b>No</b>; sign <b>&lt;</b>", "Same whole?", "compare only the same whole"],
+  ["5", "4", "bar in eighths", `Type a top number to make it true: ${F(3, 8)} &lt; ${F("☐", 8)} (any of <b>4–8</b>)`, "—", "Same bottom number", "write your own comparison; = case in Practice"],
+];
+document.getElementById("qtable").innerHTML = `<table class="ex"><tr><th>Unit</th><th>#</th><th>Picture</th><th>Typed steps</th><th>Pick step</th><th>Look here goes to</th><th>Idea it checks</th></tr>${QT.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</table>`;
+
+/* =============================== decisions (pre-set to Claude's call) =============================== */
+const DEC = [
+  { id: "1", title: "Read-aloud and the number pad in a grade-3 lab", def: "A",
+    p: "The builder file says MG6 and up get no read-aloud and no early-learner number pad. You asked for read-aloud here, and typed fractions need the pad on an iPad.",
+    where: "The whole lab: shell, all 5 units, Tests.",
+    opts: ["A: same shell as the grade-2 MG5 labs: read-aloud (Turn on sound, Read to me) and the on-screen number pad with plain feedback; normal sizes (no big early-learner buttons). The builder rule gets a line: MG6 labs follow MG5's shell.", "B: no read-aloud (builder rule as written); number pad only."] },
+  { id: "2", title: "How the voice says a fraction", def: "A",
+    p: "The shared reader says \"3 over 4\" today (MathText spokenFraction), in every lab with fractions (MG9 to MG11 too).",
+    where: "Every spoken fraction: Watch, Check, Practice, Tests.",
+    opts: ["A: \"3 fourths\", \"1 half\", \"5 eighths\" in every lab (one shared change: names for halves to twelfths and hundredths; other bottoms keep \"over\").", "B: only in this lab (a lab switch); older labs keep \"over\"."] },
+  { id: "3", title: "Colors", def: "A",
+    where: "Every Watch, Check and Practice line and picture (Tests plain).",
+    opts: ["A: blue = parts we count and the top number; orange = cuts, equal parts / spaces and the bottom number; violet = the whole, 1, and look-here rings (as in this mockup).", "B: each part its own color, like Shapes & Equal Shares Unit 3 (hard past 4 parts, and the top number has no color)."] },
+  { id: "4", title: "\"Equal parts\" or \"equal shares\"", def: "A",
+    p: "Shapes & Equal Shares taught \"Equal parts are called equal shares.\" The 3rd-grade standard says \"equal parts\".",
+    where: "All units.",
+    opts: ["A: \"equal parts\", with one bridge line in Unit 1's first Watch: \"Equal shares are equal parts.\"", "B: keep \"equal shares\" in Unit 1, \"equal parts\" from Unit 2."] },
+  { id: "5", title: "When do \"numerator\" and \"denominator\" come in?", def: "A",
+    p: "One new math word per screen (grade-3 English). The plan wants a vocabulary check.",
+    where: "Unit 1 Watch tab \"Show 5 eighths\", Check Q3, Practice prompts, Tests.",
+    opts: ["A: Unit 1 says \"top number\" and \"bottom number\"; the \"Show 5 eighths\" tab names each once, a step apart (bottom = denominator, top = numerator). Prompts then say \"the top number (numerator)\" until Unit 2.", "B: \"top number\" / \"bottom number\" only; the words wait for Intro to Fractions."] },
+  { id: "6", title: "Whole numbers written over 1 (3 = 3 over 1)", def: "A",
+    p: "3.NF.3c asks for it (\"Express 3 in the form 3 = 3/1\"). The plan's Unit 3 buckets leave it out.",
+    where: "Unit 3: Watch tab \"Write 3 as a fraction\", Check Q4, Practice \"Write a whole number\" (about 1 in 3 draws), 1 Test question.",
+    opts: ["A: add it (Watch, Check Q4, inside the existing \"Write a whole number\" group; no new star group).", "B: leave it out, as the plan has it."] },
+  { id: "7", title: "\"Now you try\" in Explore", def: "A",
+    p: "Rule: when the math is an action (cut, shade, hop), the student does it once in Explore. Try the Unit 1 prototype above.",
+    where: "Once per unit, after the Watch, before the Check.",
+    opts: ["A: one per unit. 1: cut and shade a fraction. 2: tap marks to cut the line, then hop to a fraction. 3: shade bars until a whole is full. 4: tap \"cut again\" and name the new fraction. 5: lay one part on another, then pick the sign.", "B: Units 1 and 2 only.", "C: none."] },
+  { id: "8", title: "A right Check answer still plays its show-it", def: "A",
+    p: "You said yes for Shapes & Equal Shares (a little faster).",
+    where: "All 20 Check questions.",
+    opts: ["A: yes, a little faster, as in Shapes & Equal Shares.", "B: no."] },
+  { id: "9", title: "True/False and \"Fill in both blanks\" Test questions", def: "A",
+    p: "Every unit Test has a True/False rule question and a two-dropdown \"Fill in both blanks\" question (e.g. \"Any fraction where the numerator is bigger … equals a whole number\").",
+    where: "Unit Tests 1–5 (about 2 of 10 each), Module Test.",
+    opts: ["A: replace them with Yes/No questions about one drawn case (\"Is 7 sixths a whole number?\"), answers Yes 40–60% of the time, plus the same kind in Practice.", "B: keep them, reworded for grade 3."] },
+  { id: "10", title: "Find an equivalent fraction: which way?", def: "A",
+    where: "Unit 4 Watch, Check Q1–Q2 and Q4, Practice \"Find the equivalent fraction\", Test.",
+    opts: ["A: cut each part again (1 third → 2 sixths) and check the same point on the line. No \"multiply top and bottom\" (Intro to Fractions teaches that).", "B: also show \"top and bottom × 2\" as a pattern at the end."] },
+  { id: "11", title: "Unit 5: different-size wholes", def: "A",
+    p: "The plan's trap group is two different-size wholes. The current Practice asks \"Is it fair?\" (always No).",
+    where: "Unit 5 Watch tab \"Same whole?\", Check Q3, Practice, Test.",
+    opts: ["A: keep it as its own tab and group; the question is \"Sam says … Is he right?\" with Sam right about half the time (same-size wholes too), then the sign on the same whole.", "B: teach it in the Key Idea and hints only."] },
+];
+document.getElementById("decisions").innerHTML = DEC.map(d => `<div class="decision" data-id="${d.id}" data-def="${d.def}"><h3>${d.id}. ${d.title}<span class="tag">Claude's call (you were away): ${d.def}</span></h3>${d.p ? `<p>${d.p}</p>` : ""}<p class="where"><b>Where and how often:</b> ${d.where}</p>
+  ${d.opts.map(o => `<label><input type="radio" name="dec${d.id}" value="${o[0]}" ${o[0] === d.def ? "checked" : ""}> ${o}</label>`).join("")}
+  <textarea placeholder="Change note (optional)"></textarea></div>`).join("");
+function upd() {
+  const parts = [];
+  document.querySelectorAll(".decision").forEach(d => { const v = (d.querySelector("input:checked") || {}).value, n = d.querySelector("textarea").value.trim(); if (v !== d.dataset.def || n) parts.push(`${d.dataset.id}${v || "?"}${v !== d.dataset.def ? " (changed)" : ""}${n ? ` (${n})` : ""}`); });
+  document.querySelectorAll("[data-note]").forEach(t => { if (t.value.trim()) parts.push(`${t.dataset.note} note`); });
+  document.getElementById("ans").textContent = parts.length ? "Changed from Claude's call: " + parts.join(", ") + "." : "All cards are on Claude's call.";
+}
+document.addEventListener("input", e => { if (!e.target.closest("[data-nosave]")) upd(); });
+document.addEventListener("change", e => { if (!e.target.closest("[data-nosave]")) upd(); });
+document.getElementById("voiceOn").onchange = () => { if (!voiceOn()) hush(); };
+/* review aids: ?step=end shows the last step of every Watch; ?open=1 opens the Checks; ?tab=0,1,... */
+const want = new URLSearchParams(location.search);
+if (want.get("step")) Object.values(PLAYERS).forEach(p => { if (p.list) p.jump(want.get("step") === "end" ? p.sc.steps.length - 1 : Math.min(+want.get("step"), p.sc.steps.length - 1), false); });
+if (want.get("open")) ["u1", "u2", "u3", "u4", "u5"].forEach(gateDone);
+if (want.get("tab")) want.get("tab").split(",").forEach((t, i) => openTab(["u1", "u2", "u3", "u4", "u5"][i], +t, true));
+/* ?demo=1..5 clicks through that unit's sample Check (review aid for headless screenshots) */
+if (want.get("demo")) {
+  const u = want.get("demo"), host = document.getElementById("cfu" + u); gateDone("u" + u);
+  const plans = {
+    "1": [["pad", "4"], ["check"], ["w", 3000], ["pad", "5"], ["check"], ["w", 3000], ["show"], ["w", 14000], ["pad", "6"], ["check"], ["w", 16000], ["pad", "4"], ["check"], ["w", 14000], ["pad", "6"], ["pad", "4"], ["check"], ["w", 4000]],
+    "2": [["pad", "9"], ["check"], ["w", 3000]],
+    "3": [["pick", "Yes"], ["w", 18000], ["pick", "No"], ["w", 4000], ["pad", "7"], ["check"], ["w", 3000]],
+    "4": [["pad", "4"], ["check"], ["w", 14000], ["pick", "Yes"], ["w", 3000]],
+    "5": [["pad", "2"], ["check"], ["w", 14000], ["pick", "1/8"], ["w", 3000]],
+  };
+  const run = (list, i) => { if (i >= list.length) return; const [a, v] = list[i]; let w = 400;
+    if (a === "pad") host.querySelector(`[data-p="${v}"]`).click();
+    if (a === "check") host.querySelector("[data-k]").click();
+    if (a === "pick") host.querySelector(`[data-c="${v}"]`).click();
+    if (a === "show") host.querySelector("[data-show]").click();
+    if (a === "w") w = v;
+    setTimeout(() => run(list, i + 1), w); };
+  host.scrollIntoView(); setTimeout(() => run(plans[u], 0), 300);
+}
+if (want.get("only")) { const keep = want.get("only").split(","); document.querySelector("header.top").style.display = "none"; document.querySelectorAll("section.block").forEach(s => { if (!keep.includes(s.id)) s.style.display = "none"; }); }
+hush();
+</script>
+<script src="/_kit/answers.js"></script>
+<script>
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: "MG6 Fractions Foundations: Watch and Check mockup",
+  collect: () => { const o = {}; document.querySelectorAll(".decision").forEach(d => { const c = (d.querySelector("input:checked") || {}).value || null; o["decision " + d.dataset.id + ": " + d.querySelector("h3").firstChild.textContent.replace(/^\d+\.\s*/, "")] = { choice: c, claudesCall: d.dataset.def, changed: c !== d.dataset.def, note: d.querySelector("textarea").value.trim() }; }); document.querySelectorAll("[data-note]").forEach(t => { o["notes " + t.dataset.note] = t.value.trim(); }); return o; },
+  apply: a => { document.querySelectorAll(".decision").forEach(d => { const v = a["decision " + d.dataset.id + ": " + d.querySelector("h3").firstChild.textContent.replace(/^\d+\.\s*/, "")]; if (!v) return; const r = v.choice && d.querySelector(`input[value="${v.choice}"]`); if (r) r.checked = true; d.querySelector("textarea").value = v.note || ""; }); document.querySelectorAll("[data-note]").forEach(t => { t.value = a["notes " + t.dataset.note] || ""; }); upd(); },
+  summary: () => document.getElementById("ans").textContent,
+});
+</script>
+</body>
+</html>

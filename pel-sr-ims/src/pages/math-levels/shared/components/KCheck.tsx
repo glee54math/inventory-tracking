@@ -6,6 +6,7 @@ import { WatchFirstGate } from "../anim/watchFirst";
 import { SpeakSteps } from "../anim/voice";
 import { StuckBox, useCfuPointers, type ExploreTarget } from "./CfuPointers";
 import { FitWidth } from "../anim/FitWidth";
+import { StackedNumber } from "./MathText";
 import { palette } from "../lib/palette";
 
 // Check-for-understanding questions built for Kindergarten (the K-1 labs): one short
@@ -472,6 +473,13 @@ export interface TypeStep {
    */
   place?: "middle";
   /**
+   * Optional (2026-12-05, MG6 Fractions Foundations decision 14; additive): the
+   * answer is a fraction typed top first into two stacked boxes (top over a bar
+   * over bottom). `answer` is then "n/d" (e.g. "4/6") and `why` is keyed by the
+   * typed "n/d" ("6/4": "The numbers are switched."). Steps without it are unchanged.
+   */
+  frac?: boolean;
+  /**
    * @deprecated Ignored since 2026-12-05 (Mr. Lee: a wrong tap on a two-button
    * step keeps the same step, marks it wrong and plays the show-it).
    */
@@ -503,7 +511,73 @@ function activeStep(step: TypeStep, onTwin: boolean): TypeStep {
 
 /** How a finished step's answer shows in its chip (the option's label for a pick). */
 function stepAnswerLabel(step: TypeStep): ReactNode {
+  if (step.frac) return fracChip(step.answer);
   return step.options?.find((o) => o.id === step.answer)?.label ?? step.answer;
+}
+
+/** A typed fraction answer ("4/6") drawn stacked in its answer chip (`frac` questions). */
+function fracChip(answer: number | string): ReactNode {
+  const [n, d] = String(answer).split("/");
+  return d === undefined ? answer : <StackedNumber n={n} d={d} />;
+}
+
+/**
+ * Two stacked boxes for a fraction answer (`frac` on TypeCheck / TypeStep;
+ * MG6 Fractions Foundations 2026-12-05, additive): top over a bar over bottom,
+ * typed top first (Enter in the top box goes to the bottom box). The top box
+ * takes the "a" color, the bottom box the "b" color (the lab's top / bottom
+ * number colors). Check stays off until both boxes have a number; it sends
+ * "n/d". With the early-learner pad, the pad types into the box last tapped.
+ */
+function FracBox({ onCheck }: { onCheck: (v: string) => void }) {
+  const early = useEarlyLearner();
+  const topRef = useRef<HTMLInputElement>(null);
+  const botRef = useRef<HTMLInputElement>(null);
+  const activeRef = useRef<HTMLInputElement | null>(null);
+  const [top, setTop] = useState("");
+  const [bot, setBot] = useState("");
+  const filled = top !== "" && bot !== "";
+  const check = () => {
+    if (!filled) return;
+    onCheck(`${Number(top)}/${Number(bot)}`);
+    setTop("");
+    setBot("");
+    topRef.current?.focus();
+  };
+  const box = (which: "top" | "bot") => (
+    <input
+      ref={which === "top" ? topRef : botRef}
+      className={`answer frac-entry-box ${which === "top" ? "qa" : "qb"}`}
+      inputMode="numeric"
+      {...numberPadProps(early, "inline")}
+      autoComplete="off"
+      aria-label={which === "top" ? "Top number" : "Bottom number"}
+      value={which === "top" ? top : bot}
+      maxLength={2}
+      onFocus={(e) => (activeRef.current = e.currentTarget)}
+      onChange={(e) => /^\d{0,2}$/.test(e.target.value) && (which === "top" ? setTop : setBot)(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter") return;
+        if (which === "top") botRef.current?.focus();
+        else check();
+      }}
+    />
+  );
+  return (
+    <>
+      <div className="control-row" style={{ alignItems: "center", gap: 8 }}>
+        <span className="frac-entry-stack kc-frac-entry">
+          {box("top")}
+          <span className="frac-entry-bar" aria-hidden />
+          {box("bot")}
+        </span>
+      </div>
+      {early && <InlineNumberPad inputRef={activeRef} />}
+      <button className="btn primary" type="button" disabled={!filled} onClick={check}>
+        Check
+      </button>
+    </>
+  );
 }
 
 /**
@@ -641,6 +715,8 @@ function FollowStep({
             );
           })}
         </div>
+      ) : step.frac ? (
+        <FracBox onCheck={check} />
       ) : (
         <TypeBox tone={t} onCheck={check} />
       )}
@@ -796,16 +872,19 @@ export function TypeCheck({
   praise,
   look,
   then = [],
+  frac = false,
+  accept,
   onComplete,
 }: {
   n: number;
   prompt: ReactNode;
-  answer: number;
+  /** A number, or "n/d" with `frac`. */
+  answer: number | string;
   picture: (mode: CheckMode) => ReactNode;
   tone?: Tone;
   /** Said after the first wrong try, e.g. "Not yet. Tap each one as you count." */
   nudge: ReactNode;
-  why?: Record<number, ReactNode>;
+  why?: Record<number | string, ReactNode>;
   /** Said with the "show" picture, e.g. "Watch and listen: 1, 2, 3, 4, 5." */
   showText: ReactNode;
   praise: ReactNode;
@@ -813,10 +892,14 @@ export function TypeCheck({
   look?: ExploreTarget;
   /** Optional: the rest of the problem, asked after this answer is right (see above). */
   then?: TypeStep[];
+  /** Optional (2026-12-05, MG6 Fractions Foundations; additive): a fraction typed in two stacked boxes; `answer` is "n/d". */
+  frac?: boolean;
+  /** Optional (2026-12-05, MG6 Fractions Foundations; additive): more right answers than `answer` (the chip then shows what was typed). */
+  accept?: (v: number | string) => boolean;
   onComplete?: () => void;
 }) {
   const [wrong, setWrong] = useState(0);
-  const [last, setLast] = useState<number | null>(null);
+  const [last, setLast] = useState<number | string | null>(null);
   const [done, setDone] = useState(false);
   const ptr = useCfuPointers(look ? [{ key: "q", to: look }] : [], { done, early: true });
   const playOnRight = useContext(PlayShowOnRight);
@@ -825,10 +908,13 @@ export function TypeCheck({
   const follow = useFollowUps(then, tone, boxRef, onComplete);
   useCompleteWhenSettled(done, replay, boxRef, follow.start);
 
-  const check = (v: number) => {
-    ptr.record(() => v === answer);
-    if (v === answer) setDone(true);
-    else {
+  const check = (v: number | string) => {
+    const ok = v === answer || !!accept?.(v);
+    ptr.record(() => ok);
+    if (ok) {
+      if (accept) setLast(v);
+      setDone(true);
+    } else {
       setWrong((w) => w + 1);
       setLast(v);
     }
@@ -850,8 +936,10 @@ export function TypeCheck({
       </PictureBox>
       {done ? (
         <div className="control-row" style={{ alignItems: "center", gap: 8 }}>
-          <span style={chip(true, tone)}>{answer}</span>
+          <span style={chip(true, tone)}>{frac ? fracChip(accept && last !== null ? String(last) : answer) : accept && last !== null ? last : answer}</span>
         </div>
+      ) : frac ? (
+        <FracBox onCheck={check} />
       ) : (
         <TypeBox tone={tone} onCheck={check} />
       )}

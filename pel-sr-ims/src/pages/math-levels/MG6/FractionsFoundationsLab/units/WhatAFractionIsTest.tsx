@@ -1,194 +1,135 @@
-import { FractionBar, UnequalPartsBar } from "../diagrams";
-import { randInt } from "../../../shared/lib/math";
-import { choice, selectBlank, sentence, type TestQuestion } from "../../../shared/engine/types";
+import { pick, shuffle } from "../../../shared/lib/math";
+import { pictureChoice, type RatioStep, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
+import { still } from "../../../shared/anim/GeoCheck";
+import { many, one } from "../diagrams/ff";
+import { nameFrames, unequalFrames } from "../diagrams/scenes1";
+import { Shade } from "../diagrams/tools";
+import { distinctTest, keyed } from "./testKit";
 
-// Own local copies — *Test.tsx files never import generators back from their
-// paired main unit file (see FractionForms-style convention across this app;
-// doing so creates a circular import that silently breaks the level at
-// runtime — see MATH_TSX_STYLE_GUIDE.txt / MM1_RatioLab's ConversionsTest fix).
-const DENOMS = [2, 3, 4, 6, 8] as const;
+// ---------- Unit 1 Test: What a Fraction Is (3.NF.1) ----------
+// Rebuilt 2026-12-05 (decisions 9 and 14): no True / False and no dropdowns;
+// fractions typed top first in two stacked boxes; Yes / No about one drawn
+// case, right half the time. Self-contained (never imports the unit file).
+// Plain words (a picture keeps its blue parts so they can be seen).
+// Round 1 (2026-12-05): no repeats in a sitting (C1-07); "Each part is 1/6"
+// (E1-17); "Then shade the parts blue" (E1-35 / E1-23); picture labels no
+// longer say how many parts are blue.
 
-function unequalSegments(d: number): number[] {
-  const segments = Array.from({ length: d }, () => 1);
-  const idx = randInt(0, d - 1);
-  segments[idx] = 2.2;
-  let idx2 = randInt(0, d - 1);
-  while (idx2 === idx) idx2 = randInt(0, d - 1);
-  segments[idx2] = 0.5;
-  return segments;
-}
+const PEOPLE = ["Ana", "Ben", "Kim", "Luis", "Maya", "Sam"];
 
-// Q1, Q5 — unit fraction naming (choice)
-export function unitFractionQuestion(difficulty: "easy" | "medium"): () => TestQuestion[] {
-  return () => {
-    const d = DENOMS[randInt(0, DENOMS.length - 1)];
-    return [
-      {
-        visual: <FractionBar numerator={1} denominator={d} />,
-        difficulty,
-        step: choice(
-          {
-            prompt: "Which fraction does this picture show?",
-            hint: "Count the equal parts (bottom), then how many are shaded (top).",
-            explain: `1 part out of ${d} equal parts is shaded, so this shows 1/${d}.`,
-          },
-          `1/${d}`,
-          // "d/1" swaps numerator/denominator (the named vocabulary mix-up); "(d-1)/d"
-          // names the UNSHADED parts instead (2/2 for halves, where that would collide).
-          [`${d}/1`, d > 2 ? `${d - 1}/${d}` : `2/2`]
-        ),
-      },
-    ];
-  };
-}
+export const typedFrac = (n: number, d: number, prompt: string): RatioStep => ({
+  kind: "ratio",
+  prompt,
+  hint: "",
+  explain: `${n}/${d}.`,
+  answer: [n, d],
+  stacked: true,
+  tones: "none",
+});
 
-// Q2 — non-unit fraction naming (choice, visual)
-export function nonUnitFractionQuestion(difficulty: "easy" | "medium"): () => TestQuestion[] {
-  return () => {
-    const d = [3, 4, 6, 8][randInt(0, 3)];
-    const a = randInt(2, d - 1);
-    return [
-      {
-        visual: <FractionBar numerator={a} denominator={d} />,
-        difficulty,
-        step: choice(
-          {
-            prompt: "Which fraction does this picture show?",
-            hint: "Count the equal parts (bottom) and the shaded parts (top).",
-            explain: `${a} parts out of ${d} equal parts are shaded, so this shows ${a}/${d}.`,
-          },
-          `${a}/${d}`,
-          // "d/a" swaps numerator/denominator; "(a-1)/d" undercounts the shaded parts by one.
-          [`${d}/${a}`, `${a - 1}/${d}`]
-        ),
-      },
-    ];
-  };
-}
+export const yesNo = (yes: boolean, prompt: string, explain: string) => pictureChoice({ prompt, hint: "", explain }, [["Yes", "Yes"], ["No", "No"]], yes ? 0 : 1);
 
-// Q6 — non-unit fraction naming, text-only (no picture)
-export function nonUnitTextQuestion(): TestQuestion[] {
-  const d = [3, 4, 6, 8][randInt(0, 3)];
-  const a = randInt(2, d - 1);
+const bluePick = (d: number, n: number, apart: boolean) =>
+  apart ? shuffle(Array.from({ length: d }, (_, i) => i)).slice(0, n).sort((a, b) => a - b) : Array.from({ length: n }, (_, i) => i);
+
+/** How many equal parts (a circle). */
+export const countPartsQuestion = (): TestQuestion[] => {
+  const d = pick([4, 6, 8]);
+  const f = nameFrames(d, [0, 1], { pie: true });
+  return [{ visual: still(f.frames, f.at.ask, "A circle cut into equal parts"), difficulty: "easy", step: { kind: "number", prompt: "How many equal parts?", hint: "", explain: `${d} equal parts.`, answer: d } }];
+};
+
+/** Write the blue fraction (a bar or a circle; some blue parts apart). */
+export const writeFractionQuestion = (o: { pie?: boolean; apart?: boolean } = {}): TestQuestion[] => {
+  const d = pick([3, 4, 6, 8]);
+  const n = 1 + Math.floor(Math.random() * (d - 1));
+  const f = nameFrames(d, bluePick(d, n, !!o.apart && n > 1), { pie: o.pie });
+  return keyed(
+    [{ visual: still(f.frames, f.at.ask, `A ${o.pie ? "circle" : "bar"} in equal parts, some blue`), difficulty: o.apart ? "hard" : "medium", step: typedFrac(n, d, "What fraction is blue?") }],
+    `write:${n}/${d}`
+  );
+};
+
+/** No picture: n parts of size 1 / d (3.NF.1). */
+export const partsOfSizeQuestion = (): TestQuestion[] => {
+  const d = pick([3, 4, 6, 8]);
+  const n = 2 + Math.floor(Math.random() * (d - 2));
+  const who = pick(PEOPLE);
   return [
     {
       visual: null,
       difficulty: "medium",
-      step: choice(
-        {
-          prompt: `A whole is split into ${d} equal parts, and ${a} of them are shaded. What fraction is shown?`,
-          hint: "The bottom number is the total equal parts; the top number is how many are shaded.",
-          explain: `${a} of ${d} equal parts shaded is ${a}/${d}.`,
-        },
-        `${a}/${d}`,
-        [`${d}/${a}`, `${a + 1}/${d}`]
-      ),
+      step: typedFrac(n, d, `${who} cuts a bar into ${d} equal parts. Each part is 1/${d} of the bar. ${who} takes ${n} parts. What fraction of the bar does ${who} take?`),
     },
   ];
-}
+};
 
-// Q3, Q10 — build/shade a fraction (number step)
-export function buildFractionQuestion(difficulty: "easy" | "hard"): () => TestQuestion[] {
-  return () => {
-    const d = DENOMS[randInt(0, DENOMS.length - 1)];
-    const a = randInt(1, d - 1);
-    return [
-      {
-        visual: <FractionBar numerator={0} denominator={d} label={`Show ${a}/${d}`} />,
-        difficulty,
-        step: {
-          kind: "number",
-          prompt: `The bar is split into ${d} equal parts. How many should you shade to show ${a}/${d}?`,
-          hint: `The top number, ${a}, tells you how many parts to shade.`,
-          explain: `${a}/${d} means ${a} of the ${d} equal parts are shaded.`,
-          answer: a,
-        },
-      },
-    ];
-  };
-}
+/** No picture: how many parts of size 1 / d make n / d. */
+export const howManyPartsQuestion = (): TestQuestion[] => {
+  const d = pick([4, 6, 8]);
+  const n = 2 + Math.floor(Math.random() * (d - 2));
+  return [{ visual: null, difficulty: "medium", step: { kind: "number", prompt: `Each part is 1/${d}. How many parts make ${n}/${d}⁠?`, hint: "", explain: `${n} parts.`, answer: n } }];
+};
 
-// Q4, Q7 — equal-parts trap (choice, visual)
-export function trapQuestion(difficulty: "medium" | "hard"): () => TestQuestion[] {
-  return () => {
-    const d = DENOMS[randInt(0, DENOMS.length - 1)];
-    const segments = unequalSegments(d);
-    const a = randInt(1, d - 1);
-    const shadedIndices = Array.from({ length: a }, (_, i) => i);
-    return [
-      {
-        visual: <UnequalPartsBar segments={segments} shadedIndices={shadedIndices} />,
-        difficulty,
-        step: choice(
-          {
-            prompt: `This whole is split into ${d} parts, and ${a} are shaded. Does this picture correctly show ${a}/${d}?`,
-            hint: "Look closely at the SIZE of each part, not just how many are shaded.",
-            explain: `No — the ${d} parts aren't all the same size, so this picture doesn't show a valid fraction. A fraction's parts must be equal size.`,
-          },
-          "No — the parts aren't all the same size",
-          // The "shaded count matches" trap, and a second distractor that tries to
-          // excuse the mismatch by appealing to adjacency instead of size.
-          [`Yes — ${a} of the ${d} parts are shaded, so it's ${a}/${d}`, "Yes, as long as the shaded parts are next to each other"]
-        ),
-      },
-    ];
-  };
-}
+/** "Is the blue part 1 …?" `yes` decides the answer. */
+export const equalPartsQuestion = (yes: boolean): TestQuestion[] => {
+  const d = pick([2, 3, 4, 6]);
+  const f = unequalFrames(d, yes, { variant: Math.floor(Math.random() * 2) });
+  return [
+    {
+      visual: still(f.frames, f.at.ask, `A bar in parts, 1 blue`),
+      difficulty: yes ? "medium" : "hard",
+      step: yesNo(yes, `Is the blue part 1 ${one(d)}?`, yes ? "Yes. The parts are equal." : "No. The parts are not equal."),
+    },
+  ];
+};
 
-// Q8 — vocabulary, two-part dropdown sentence
-export function vocabularySentenceQuestion(): TestQuestion[] {
+/** Count the white parts. */
+export const whitePartsQuestion = (): TestQuestion[] => {
+  const d = pick([4, 6, 8]);
+  const n = 1 + Math.floor(Math.random() * (d - 1));
+  const f = nameFrames(d, bluePick(d, n, true));
+  return [{ visual: still(f.frames, f.at.ask, `A bar in equal parts, some blue`), difficulty: "easy", step: { kind: "number", prompt: `How many ${many(d)} are white?`, hint: "", explain: `${d - n} white parts.`, answer: d - n } }];
+};
+
+/** Shade a fraction (the student picks the equal parts and shades; graded on Submit). */
+export const shadeQuestion = (): TestQuestion[] => {
+  const d = pick([3, 4, 6, 8]);
+  const n = 1 + Math.floor(Math.random() * (d - 1));
   return [
     {
       visual: null,
       difficulty: "hard",
-      step: sentence(
-        {
-          prompt: "Fill in both blanks about what a fraction's two numbers mean.",
-          hint: "The bottom number is about splitting the whole; the top number is about how many of those parts are counted.",
-          explain: "The bottom number (denominator) is how many equal parts the whole is split into; the top number (numerator) is how many of those parts are shaded.",
-        },
-        "In a fraction, the bottom number tells you ",
-        selectBlank("how many equal parts the whole is split into", ["how many parts are shaded", "how many wholes there are"]),
-        ", and the top number tells you ",
-        selectBlank("how many of those equal parts are shaded", ["how many equal parts the whole is split into", "the size of the whole"]),
-        "."
-      ),
+      step: {
+        kind: "custom",
+        prompt: `Show ${n}/${d}. Pick the equal parts. Then shade the parts blue.`,
+        hint: "",
+        explain: `${d} equal parts, ${n} blue.`,
+        resultText: `${n}/${d}`,
+        grade: (inputs) => Number(inputs[0]) === d && Number(inputs[1]) === n,
+        inputText: (inputs) => `${inputs[1] ?? 0} of ${inputs[0] ?? 0} parts blue`,
+        render: (onDone) => <Shade ds={[2, 3, 4, 6, 8]} plain label="Done" onCheck={(gd, gn) => onDone([String(gd), String(gn)])} />,
+      },
     },
   ];
-}
-
-// Q9 — generalization/true-false trap (choice, no visual)
-export function generalizationTrapQuestion(): TestQuestion[] {
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: choice(
-        {
-          prompt: "True or False: As long as you shade some parts of a shape, you can call the shaded amount a fraction.",
-          hint: "Think about the unequal-parts picture — does shading some parts always count?",
-          explain: "False — the shape has to be split into EQUAL parts first. Shading some unequal parts doesn't name a fraction.",
-        },
-        "False",
-        ["True"]
-      ),
-    },
-  ];
-}
+};
 
 export const whatAFractionIsTest: Unit["test"] = {
-  questions: [
-    unitFractionQuestion("easy"),
-    nonUnitFractionQuestion("easy"),
-    buildFractionQuestion("easy"),
-    trapQuestion("medium"),
-    unitFractionQuestion("medium"),
-    nonUnitTextQuestion,
-    trapQuestion("hard"),
-    vocabularySentenceQuestion,
-    generalizationTrapQuestion,
-    buildFractionQuestion("hard"),
-  ],
+  questions: distinctTest(
+    [
+      () => countPartsQuestion(),
+      () => writeFractionQuestion(),
+      () => writeFractionQuestion({ pie: true }),
+      () => partsOfSizeQuestion(),
+      () => howManyPartsQuestion(),
+      (s) => equalPartsQuestion(s.yes(0)),
+      (s) => equalPartsQuestion(s.yes(1)),
+      () => whitePartsQuestion(),
+      () => shadeQuestion(),
+      () => writeFractionQuestion({ apart: true }),
+    ],
+    2
+  ),
   passScore: 9,
 };

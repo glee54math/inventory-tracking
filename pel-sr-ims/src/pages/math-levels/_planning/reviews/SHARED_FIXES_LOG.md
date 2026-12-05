@@ -5,6 +5,15 @@ Fixes made once in shared code, so every lab already has them. They are **not ru
 again should look at the file listed, since something has bypassed or broken the shared fix.
 Newest first.
 
+## 2026-12-05 (MG6 reviews: Fractions Foundations, Place Value & Fluency, Area & Perimeter; made while Mr. Lee was away)
+| Fix | Where it lives | From |
+|---|---|---|
+| × and ÷ are read "times" / "divided by". They sat inside the word letter range, so the raw sign went to the device voice in every lab (1,431 lines changed, none still raw). | `shared/tts/mathSpeech.ts` (`word` token range, `isWordSlash`) | MG6 Place Value E1-01, Area E1-01 |
+| Screen readers say fraction names ("3 fourths", "one half", "2 and 3 fourths"; 428 lines in 10 labs); a "?" fraction is said "blank sixths" (was "what number 6"). | `shared/components/MathText.tsx` (`spokenFraction`, `StackedNumber`) | MG6 Fractions decision 2, E2-38 |
+| A "?" at the start of a text node right after a word (a colored word, a fraction or a value in its own span) is the question's punctuation, not "what number". "= ?" still says "what number". | `shared/tts/reading.ts` (`visit`, `Builder.tail`), `shared/tts/mathSpeech.ts` (`tokenizeForSpeech` `glued`) | MG6 Fractions round 2 fixer |
+| KCheck: optional `frac` (two stacked boxes, top number first) and `accept` (more than one right answer). | `shared/components/KCheck.tsx` | MG6 Fractions build |
+| New shared kits: place-colored words and digits; Check / Practice picture helpers for GeoScene frames. | `shared/components/placeWords.tsx`, `shared/anim/GeoCheck.tsx` | MG6 Place Value, Area builds |
+
 ## 2026-12-05 (Mr. Lee's decisions on the rule-ideas page)
 | Fix | Where it lives | From |
 |---|---|---|

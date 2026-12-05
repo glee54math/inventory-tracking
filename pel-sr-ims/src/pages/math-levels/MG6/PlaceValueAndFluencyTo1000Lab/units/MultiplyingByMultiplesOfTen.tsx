@@ -1,180 +1,195 @@
-import { useEffect, useState, type CSSProperties } from "react";
-import { randInt, pick } from "../../../shared/lib/math";
-import { allFilled, answerBorder } from "../../../shared/lib/answerChecks";
-import { type Problem } from "../../../shared/engine/types";
-import { Stepper } from "../../../shared/engine/controls";
+import { useState } from "react";
+import { StepCarousel } from "../../../shared/anim/StepFramePlayer";
+import { TONE_H } from "../../../shared/anim/placeColors";
+import { CheckSequence, TypeCheck } from "../../../shared/components/KCheck";
+import { pick } from "../../../shared/lib/math";
+import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
+import { pointing, type NumberStep, type Problem, type Step } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
-import { TensGroupArray } from "../diagrams/PlaceValueBlocks";
+import { pv } from "../../../shared/components/placeWords";
+import { checkPic, idStarts, planVisual, showMs, type PicPlan } from "../diagrams/pics";
+import { FactsTable, missFrames, multFrames } from "../diagrams/groups";
+import { drawMult, drawReverse, hundredsW, placesW, tensW, type MultKind } from "../logic";
 import { multiplyMultiplesOfTenTest } from "./MultiplyingByMultiplesOfTenTest";
 
-export const MULT10_BUCKETS = ["byTen", "easyFact", "hardFact", "reverse"] as const;
-export type Mult10Bucket = (typeof MULT10_BUCKETS)[number];
+// ============================================================================
+// Unit 4: Multiplying by Tens (3.NBT.3). Rebuilt 2026-12-05 from the approved
+// mockup. 6 × 70 means 6 groups of 70; 70 is 7 tens; 6 × 7 = 42, so 42 tens;
+// 10 tens make 1 hundred; 42 tens = 420. Never the word "multiple"
+// (decision 3). The times-facts table is help in Explore and after a Practice
+// miss, never on a Test (decision 12). Unit id kept, so saved progress is kept.
+// ============================================================================
 
-/** "Easy" one-digit facts: an anchor factor of 2 or 5, or both factors 5 or under
- *  (and never a ×1, which is the byTen bucket's job). "Hard" facts: both factors
- *  6-9 — the hardest one-digit-fact band, deliberately its own bucket per the plan. */
-export const isHardFact = (a: number, m: number): boolean => a >= 6 && m >= 6;
-export const isEasyFact = (a: number, m: number): boolean => a >= 2 && m >= 2 && !isHardFact(a, m) && (a === 2 || a === 5 || m === 2 || m === 5 || (a <= 5 && m <= 5));
+// Watch numbers (never Check numbers): 6 × 70, 5 × 60, 4 × ☐ = 280. Their answers on the way (42 tens,
+// 420, 30 tens, 300, 28 tens, 70) are not Check answers either (round 1, C1-12: Check Q2 is 8 × 50).
+const ex70 = multFrames(6, 7, { factWord: true });
+const ex60 = multFrames(5, 6, { zero: true });
+const exMiss = missFrames(4, 280);
 
-export const randEasyFact = (): [number, number] => {
-  let a: number, m: number;
-  do {
-    a = randInt(2, 9);
-    m = randInt(2, 9);
-  } while (!isEasyFact(a, m));
-  return [a, m];
+const LOOK = {
+  groups: { target: "u4-groups", label: "Explore: 6 × 70", say: "Look here. 70 is 7 tens. 6 × 7 = 42 tens." },
+  hund: { target: "u4-groups-hund", label: "Explore: 6 × 70", say: "Look here. 10 tens make 1 hundred." },
+  end: { target: "u4-groups-end", label: "Explore: 6 × 70", say: "Look here. 42 tens = 420." },
+  zero: { target: "u4-zero", label: "Explore: 5 × 60", say: "Look here. The fact already ends in 0. Count the zeros." },
+  facts: { target: "u4-facts", label: "Explore: Times facts", say: "Look here. Find the times fact." },
+  missTens: { target: "u4-miss", label: "Explore: Missing number", say: "Look here. 280 is 28 tens." },
+  missShare: { target: "u4-miss-share", label: "Explore: Missing number", say: "Look here. Share the tens into the groups." },
+  missEnd: { target: "u4-miss-end", label: "Explore: Missing number", say: "Look here. 7 tens in each group. 70." },
 };
-export const randHardFact = (): [number, number] => [randInt(6, 9), randInt(6, 9)];
+
+const sticks = idStarts("s", "fl", "big");
 
 // ============================================================================
-// ONE-DIGIT FACTS REFRESHER — self-contained, since Grade 3's
-// MultiplicationFoundationsLab (the intended source of these facts) is being
-// built concurrently elsewhere and can't be assumed finished. Reference only:
-// not graded, not part of the gate.
+// CHECK FOR UNDERSTANDING (mockup table, Unit 4): 4 × 80, 8 × 50 (was 6 × 50; round 1,
+// C1-12), 9 × 70, 3 × ☐ = 240.
 // ============================================================================
 
-function FactsRefresher() {
-  const nums = [2, 3, 4, 5, 6, 7, 8, 9];
+function TimesTensCheck({ onComplete }: { onComplete?: () => void }) {
+  const q1 = multFrames(4, 8);
+  const q2 = multFrames(8, 5, { zero: true });
+  const q3 = multFrames(9, 7);
+  const q4 = missFrames(3, 240);
   return (
-    <div className="pvf-facts">
-      <p className="small muted" style={{ marginBottom: 6 }}>
-        Every strategy in this unit starts from a one-digit fact. The shaded facts (both numbers 6 or more) are the hardest ones — worth an extra look.
-      </p>
-      <table className="pvf-facts-table">
-        <thead>
-          <tr>
-            <th>×</th>
-            {nums.map((n) => (
-              <th key={n}>{n}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {nums.map((r) => (
-            <tr key={r}>
-              <th>{r}</th>
-              {nums.map((c) => (
-                <td key={c} className={isHardFact(r, c) ? "hard" : ""}>
-                  {r * c}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-// ============================================================================
-// CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
-// ============================================================================
-
-/**
- * 4 fixed questions: place-value vocabulary as a 2-part dropdown (Q1), explain
- * WHY the shortcut works rather than just producing the answer (Q2 — the
- * plan's explicit requirement), the 6×50=300 vs. 6×5=30 zero-count error (Q3,
- * also named in the plan), and a generalization trap (Q4: the strategy isn't
- * limited to small/easy facts).
- */
-function Mult10Gate({ onComplete }: { onComplete?: () => void }) {
-  const [q1a, setQ1a] = useState("");
-  const [q1b, setQ1b] = useState("");
-  const [q1Checked, setQ1Checked] = useState(false);
-  const q1Filled = allFilled(q1a, q1b);
-  const q1Done = q1Checked && q1a === "tens" && q1b === "tens";
-  const [q2, setQ2] = useState("");
-  const q2Done = q2 === "place";
-  const [q3, setQ3] = useState("");
-  const q3Done = q3 === "300";
-  const [q4, setQ4] = useState("");
-  const q4Done = q4 === "false";
-
-  const allDone = q1Done && q2Done && q3Done && q4Done;
-  useEffect(() => {
-    if (allDone) onComplete?.();
-  }, [allDone, onComplete]);
-
-  // `border` (optional) gives this one box its own green/red outline after a Check.
-  const sel = (value: string, set: (v: string) => void, label: string, options: [string, string][], border?: CSSProperties, disabled?: boolean) => (
-    <select className="answer" aria-label={label} value={value} onChange={(e) => set(e.target.value)} style={border} disabled={disabled}>
-      <option value="" disabled>
-        choose
-      </option>
-      {options.map(([v, t]) => (
-        <option key={v} value={v}>
-          {t}
-        </option>
-      ))}
-    </select>
-  );
-
-  return (
-    <div className="align-drill">
-      <p className="intro-gate-title">Quick check: let's make sure you know WHY multiplying by a multiple of ten works, not just the shortcut.</p>
-
-      <div className="align-stack-wrap">
-        <p>
-          <b>1.</b> 7 × 80 is the same as 7 × 8{" "}
-          {sel(q1a, setQ1a, "first unit", [["ones", "ones"], ["tens", "tens"]], answerBorder(q1a === "tens", q1Checked), q1Done)}, which is 56{" "}
-          {sel(q1b, setQ1b, "second unit", [["ones", "ones"], ["tens", "tens"]], answerBorder(q1b === "tens", q1Checked), q1Done)} — so 7 × 80 = 560.
-        </p>
-        <div className="control-row">
-          <button className="btn primary" type="button" disabled={q1Done || !q1Filled} onClick={() => setQ1Checked(true)}>
-            Check Answer
-          </button>
-        </div>
-        {q1Checked && q1Filled && (
-          <p className={`feedback ${q1Done ? "good" : "bad"}`} role="alert">
-            {q1Done ? "Right — 80 is 8 tens, so 7 × 80 is 56 tens, and 56 tens is 560." : "Not quite — how many tens are in 80?"}
-          </p>
-        )}
-      </div>
-
-      <div className="align-stack-wrap">
-        <p>
-          <b>2.</b> Why does 6 × 70 = 420?{" "}
-          {sel(q2, setQ2, "why 6 times 70 is 420", [
-            ["zero", "Because you always just stick a zero on the end"],
-            ["place", "Because 70 is 7 tens, so 6 × 70 = 6 × 7 tens = 42 tens = 420"],
-            ["split", "Because you do 6 × 7 and then 6 × 0 and put them together"],
-          ])}
-        </p>
-        {q2 && (
-          <p className={`feedback ${q2Done ? "good" : "bad"}`} role="alert">
-            {q2Done
-              ? "Right — the \"zero on the end\" is just what 42 TENS looks like when you write it as a number."
-              : "That gets the right number, but doesn't explain it. What does the 7 in 70 actually stand for?"}
-          </p>
-        )}
-      </div>
-
-      <div className="align-stack-wrap">
-        <p>
-          <b>3.</b> 6 × 5 = 30. So 6 × 50 = {sel(q3, setQ3, "6 times 50", [["30", "30"], ["300", "300"], ["3000", "3000"]])}
-        </p>
-        {q3 && (
-          <p className={`feedback ${q3Done ? "good" : "bad"}`} role="alert">
-            {q3Done
-              ? "Right — 6 × 50 is 6 × 5 tens = 30 tens = 300. The fact 6 × 5 already ends in 0, and that's a different zero from the one 50 brings."
-              : q3 === "30"
-              ? "That's 6 × 5. But 50 is 5 TENS, so the answer is 30 tens — how much is that?"
-              : "Too many zeros — 6 × 50 is 30 tens. How much is 30 tens?"}
-          </p>
-        )}
-      </div>
-
-      <div className="align-stack-wrap">
-        <p>
-          <b>4.</b> True or False: {sel(q4, setQ4, "true or false", [["true", "True"], ["false", "False"]])} — This strategy only works with small, easy facts like 2 × 30 or 3 × 40, not with something like 8 × 90.
-        </p>
-        {q4 && (
-          <p className={`feedback ${q4Done ? "good" : "bad"}`} role="alert">
-            {q4Done ? "False — 8 × 90 = 8 × 9 tens = 72 tens = 720. It works for every one-digit fact." : "Try it: 8 × 90 is 8 × 9 tens. Does that work?"}
-          </p>
-        )}
-      </div>
-    </div>
+    <CheckSequence
+      onComplete={onComplete}
+      items={[
+        (done) => (
+          <TypeCheck
+            n={1}
+            prompt={pv("4 × 80. How many tens in all? 4 × 8 = ☐ tens")}
+            answer={32}
+            tone="a"
+            picture={checkPic(q1.frames, { ask: q1.at.count, from: q1.at.count, to: q1.at.fact, ring: idStarts("s") }, { label: "4 groups of 8 tens" })}
+            nudge={pv("80 is 8 tens. 4 groups of 8 tens.")}
+            why={{ 12: "4 groups of 8 tens. Not 4 + 8.", 8: pv("That is one group. There are 4 groups.") }}
+            showText={pv("Watch: 4 groups of 8 tens. 4 × 8 = 32. 32 tens.")}
+            praise={pv("Yes! 32 tens.")}
+            look={LOOK.groups}
+            then={[
+              {
+                prompt: pv("32 tens = 3 hundreds and ☐ tens"),
+                answer: 2,
+                tone: "a",
+                picture: checkPic(q1.frames, { ask: q1.at.fact, from: q1.at.fact, to: q1.at.hund, ring: idStarts("s") }),
+                nudge: pv("10 tens make 1 hundred. 30 tens make 3 hundreds. How many tens are left?"),
+                why: { 32: pv("3 hundreds use 30 of the tens. How many are left?"), 20: pv("Type only how many tens are left.") },
+                showText: pv("Watch: 30 tens make 3 hundreds. 2 tens are left."),
+                praise: pv("Yes! 3 hundreds and 2 tens."),
+                look: LOOK.hund,
+              },
+              {
+                prompt: "4 × 80 = ☐",
+                answer: 320,
+                tone: "c",
+                picture: checkPic(q1.frames, { ask: q1.at.hund, from: q1.at.hund, to: q1.at.end, ring: sticks }),
+                nudge: pv("3 hundreds and 2 tens. 300 + 20."),
+                why: { 32: pv("32 tens is not 32. What is 32 tens?"), 3200: pv("32 tens has one 0 at the end, not two. Try again."), 302: pv("2 tens is 20, not 2.") },
+                showText: pv("Watch: 32 tens = 3 hundreds and 2 tens = 320."),
+                praise: "Yes! 4 × 80 = 320.",
+                look: LOOK.end,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={2}
+            prompt={pv("8 × 50. How many tens in all?")}
+            answer={40}
+            tone="a"
+            picture={checkPic(q2.frames, { ask: q2.at.count, from: q2.at.count, to: q2.at.fact, ring: idStarts("s") }, { label: "8 groups of 5 tens" })}
+            nudge={pv("50 is 5 tens. 8 groups of 5 tens. 8 × 5.")}
+            why={{ 13: "8 groups of 5 tens. Not 8 + 5.", 400: pv("That is 8 × 50. How many tens is that?") }}
+            showText={pv("Watch: 8 groups of 5 tens. 8 × 5 = 40. 40 tens.")}
+            praise={pv("Yes! 40 tens.")}
+            look={LOOK.groups}
+            then={[
+              // Round 1 (C1-13): typed, not a 40 / 400 / 4000 pick (the middle one was always right).
+              {
+                prompt: "So 8 × 50 = ☐",
+                answer: 400,
+                tone: "c",
+                picture: checkPic(q2.frames, { ask: q2.at.fact, from: q2.at.fact, to: q2.at.end, ring: sticks }),
+                nudge: pv("40 tens. 10 tens make 1 hundred."),
+                why: { 40: pv("40 tens, not 40 ones."), 4000: pv("40 tens. 10 tens make 1 hundred. Try again.") },
+                showText: pv("Watch: 8 × 5 = 40. 40 already ends in 0. 40 tens = 400. 400 has two zeros."),
+                praise: "Yes! 8 × 50 = 400.",
+                look: LOOK.zero,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={3}
+            prompt="9 × 7 = ☐"
+            answer={63}
+            tone="a"
+            picture={checkPic(q3.frames, { ask: q3.at.count, from: q3.at.count, to: q3.at.fact, ring: idStarts("s") }, { words: true, label: "9 groups of 7 tens" })}
+            nudge="Use the times facts. 9 × 7 is the same as 7 × 9."
+            why={{ 16: "9 groups of 7. Not 9 + 7.", 56: "That is 8 × 7. Add one more 7.", 72: "That is 9 × 8. Take away one 9." }}
+            showText="Watch: 9 groups of 7. 9 × 7 = 63."
+            praise="Yes! 9 × 7 = 63."
+            look={LOOK.facts}
+            then={[
+              {
+                prompt: "9 × 70 = ☐",
+                answer: 630,
+                tone: "c",
+                picture: checkPic(q3.frames, { ask: q3.at.fact, from: q3.at.fact, to: q3.at.end, ring: sticks }, { words: true }),
+                nudge: pv("70 is 7 tens. 9 × 7 = 63, so 63 tens."),
+                why: { 63: pv("63 tens is not 63. What is 63 tens?"), 6300: pv("63 tens has one 0 at the end, not two. Try again.") },
+                showText: pv("Watch: 63 tens = 6 hundreds and 3 tens = 630."),
+                praise: "Yes! 9 × 70 = 630.",
+                look: LOOK.end,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={4}
+            prompt={pv("240 = ☐ tens")}
+            answer={24}
+            tone="a"
+            picture={checkPic(q4.frames, { ask: q4.at.start, from: q4.at.start, to: q4.at.tens, ring: idStarts("mf", "ms") }, { words: true, label: "240 shared into 3 groups" })}
+            nudge={pv("2 hundreds is 20 tens. Then 4 more tens.")}
+            why={{ 240: pv("How many tens make 240?"), 6: pv("2 hundreds is 20 tens, not 2.") }}
+            showText={pv("Watch: break the hundreds. 240 is 24 tens.")}
+            praise={pv("Yes! 240 = 24 tens.")}
+            look={LOOK.missTens}
+            then={[
+              {
+                prompt: pv("3 groups. 24 tens. How many tens in each group?"),
+                answer: 8,
+                tone: "a",
+                picture: checkPic(q4.frames, { ask: q4.at.tens, from: q4.at.tens, to: q4.at.share, ring: idStarts("mb", "ms") }, { words: true }),
+                nudge: "3 × ☐ = 24. Share 24 into 3 equal groups.",
+                why: { 80: pv("Type how many tens, not the number."), 21: "Share them. Do not take away." },
+                showText: pv("Watch: share the 24 tens. 8 tens in each group."),
+                praise: pv("Yes! 8 tens in each group."),
+                look: LOOK.missShare,
+              },
+              {
+                prompt: "3 × ☐ = 240",
+                answer: 80,
+                tone: "c",
+                picture: checkPic(q4.frames, { ask: q4.at.share, from: q4.at.share, to: q4.at.end, ring: idStarts("gl") }, { words: true }),
+                nudge: pv("8 tens in each group. 8 tens is what number?"),
+                why: { 8: pv("8 tens is not 8. What is 8 tens?"), 800: pv("8 tens has one 0 at the end, not two. Try again.") },
+                showText: pv("Watch: 8 tens = 80. 3 × 80 = 240."),
+                praise: "Yes! 3 × 80 = 240.",
+                look: LOOK.missEnd,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+      ]}
+    />
   );
 }
 
@@ -182,170 +197,270 @@ function Mult10Gate({ onComplete }: { onComplete?: () => void }) {
 // EXPLORE
 // ============================================================================
 
+function Watch() {
+  return (
+    <StepCarousel
+      label="Watch"
+      layout="pair"
+      pairLabel="6 × 70 and 5 × 60"
+      examples={[
+        {
+          id: "groups",
+          label: "6 × 70",
+          spot: LOOK.groups.target,
+          lookFrom: ex70.at.count,
+          frames: ex70.frames,
+          moreSpots: [
+            { spot: LOOK.hund.target, lookFrom: ex70.at.hund },
+            { spot: LOOK.end.target, lookFrom: ex70.at.result },
+          ],
+        },
+        {
+          id: "zero",
+          label: "5 × 60: the times fact ends in 0",
+          spot: LOOK.zero.target,
+          lookFrom: ex60.at.zero,
+          frames: ex60.frames,
+        },
+        {
+          id: "miss",
+          label: "Missing number: 4 × ☐ = 280",
+          spot: LOOK.missTens.target,
+          lookFrom: exMiss.at.tens,
+          frames: exMiss.frames,
+          moreSpots: [
+            { spot: LOOK.missShare.target, lookFrom: exMiss.at.share },
+            { spot: LOOK.missEnd.target, lookFrom: exMiss.at.each },
+          ],
+        },
+      ]}
+    />
+  );
+}
+
+function FactsButton() {
+  const [open, setOpen] = useState(false);
+  // Check Q3's "Look here" opens the table (round 1, C1-14); no fact is marked.
+  useLookHereRequest((id) => {
+    if (id === LOOK.facts.target) setOpen(true);
+  });
+  return (
+    <div {...lookHereSpot(LOOK.facts.target)} style={{ display: "flex", flexDirection: "column", gap: 8, alignItems: "flex-start" }}>
+      <button type="button" className="btn ghost" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        Times facts
+      </button>
+      {open && <FactsTable />}
+    </div>
+  );
+}
+
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
-  const [showFacts, setShowFacts] = useState(false);
-  const [groups, setGroups] = useState(6);
-  const [tensEach, setTensEach] = useState(7);
-  const product = groups * tensEach;
-
-  const toggleStyle = (on: boolean) => ({ width: "fit-content", ...(on ? { background: "var(--good-soft)", borderColor: "var(--good)" } : undefined) });
-
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div className="control-row">
-        {!introActive && (
-          <button type="button" className="btn ghost" style={toggleStyle(showCheck)} onClick={() => setShowCheck((v) => !v)}>
-            Quick Check
+      <Watch />
+      <FactsButton />
+      {!introActive && (
+        <div className="control-row">
+          <button type="button" className="btn ghost" style={showCheck ? { background: "var(--good-soft)", borderColor: "var(--good)" } : undefined} onClick={() => setShowCheck((v) => !v)}>
+            Check for Understanding
           </button>
-        )}
-        <button type="button" className="btn ghost" style={toggleStyle(showFacts)} onClick={() => setShowFacts((v) => !v)}>
-          One-digit facts refresher
-        </button>
-      </div>
-      {showFacts && <FactsRefresher />}
-      <div className="control-row">
-        <Stepper label="Groups" value={groups} min={1} max={9} onChange={setGroups} tone="a" />
-        <Stepper label="Tens in each group" value={tensEach} min={1} max={9} onChange={setTensEach} tone="b" />
-      </div>
-      <TensGroupArray groups={groups} perGroup={tensEach} tone="a" caption={`${groups} × ${tensEach} = ${product} tens`} />
-      <p className="muted small">
-        {groups} × {tensEach * 10} means {groups} groups of {tensEach} tens. That's {groups} × {tensEach} = {product} tens in all, and {product} tens is {product * 10}. So{" "}
-        <b>
-          {groups} × {tensEach * 10} = {product * 10}
-        </b>
-        .
-      </p>
-      {/* Below the picture, so students explore first, then check. */}
-      {(introActive || showCheck) && <Mult10Gate onComplete={onIntroDone} />}
+        </div>
+      )}
+      {(introActive || showCheck) && <TimesTensCheck onComplete={onIntroDone} />}
     </div>
   );
 }
 
 // ============================================================================
-// PROBLEM TYPE
+// PRACTICE
 // ============================================================================
 
-function makeMult10Problem(targetBucket?: string): Problem {
-  const bucket = (targetBucket as Mult10Bucket) ?? pick(MULT10_BUCKETS);
+export const MULT10_BUCKETS = ["byTen", "easyFact", "hardFact", "reverse", "zeroFact"] as const;
+const GROUP_BUCKETS = ["byTen", "easyFact", "hardFact", "zeroFact"] as const;
+type GroupBucket = (typeof GROUP_BUCKETS)[number];
 
-  if (bucket === "byTen") {
-    const a = randInt(2, 9);
-    return {
-      title: "Multiply by 10",
-      bucket,
-      story: `${a} × 10 = ?`,
-      visual: (done: number) => <TensGroupArray groups={a} perGroup={1} tone="a" caption={done >= 1 ? `${a} tens` : undefined} />,
-      steps: [
-        {
-          kind: "number",
-          prompt: `${a} × 10 means ${a} groups of 10. How many tens is that?`,
-          hint: "Count the ten-chips in the picture — one per group.",
-          explain: `${a} groups of 10 is ${a} tens.`,
-          answer: a,
-          suffix: "tens",
-        },
-        {
-          kind: "number",
-          prompt: `So what is ${a} × 10?`,
-          hint: `${a} tens is the same number as writing ${a} in the tens place, with 0 ones.`,
-          explain: `${a} tens = ${a * 10}, so ${a} × 10 = ${a * 10}.`,
-          answer: a * 10,
-        },
-      ],
-      wrapUp: `${a} × 10 = ${a} tens = ${a * 10}.`,
-    };
-  }
+const hold = (steps: Step[], frames: Parameters<typeof showMs>[0], plan: PicPlan[]) =>
+  steps.forEach((st, i) => {
+    if (plan[i]) st.showMeHoldMs = showMs(plan[i].frames ?? frames, plan[i].from, plan[i].to);
+  });
 
-  // reverse draws from both fact bands (50/50) so missing-factor work also hits the hard facts.
-  const [a, m] = bucket === "hardFact" || (bucket === "reverse" && Math.random() < 0.5) ? randHardFact() : randEasyFact();
-  const fact = a * m;
-
-  if (bucket === "reverse") {
-    const product = fact * 10;
-    return {
-      title: "Find the missing multiple of ten",
-      bucket,
-      story: `${a} × ___ = ${product}. The missing number is a multiple of ten.`,
-      visual: (done: number) =>
-        done >= 2 ? <TensGroupArray groups={a} perGroup={m} tone="a" caption={`${a} × ${m} = ${fact} tens`} /> : <p className="muted small">{product} = {fact} tens</p>,
-      steps: [
-        {
-          kind: "number",
-          prompt: `First, ${product} is how many tens?`,
-          hint: `Every 10 is one ten — so ${product} is the number without its final 0, counted in tens.`,
-          explain: `${product} = ${fact} tens.`,
-          answer: fact,
-          suffix: "tens",
-        },
-        {
-          kind: "number",
-          prompt: `${a} × ___ = ${fact}. What one-digit number goes in the blank?`,
-          hint: `Which one-digit fact with ${a} makes ${fact}? Check the facts refresher in Explore if you need it.`,
-          explain: `${a} × ${m} = ${fact}.`,
-          answer: m,
-        },
-        {
-          kind: "number",
-          prompt: `So ${a} × ___ = ${product}. What's the missing multiple of ten?`,
-          hint: `You need ${m} TENS in each group, not ${m} ones.`,
-          explain: `${a} × ${m * 10} = ${a} × ${m} tens = ${fact} tens = ${product}.`,
-          answer: m * 10,
-        },
-      ],
-      wrapUp: `${a} × ${m * 10} = ${product}.`,
-    };
-  }
-
-  const big = m * 10;
+/** "How many tens in all?" */
+function tensStep(g: number, m: number): NumberStep {
+  const f = g * m;
   return {
-    title: "Multiply by a multiple of ten",
-    bucket,
-    story: `${a} × ${big} = ?`,
-    visual: (done: number) => <TensGroupArray groups={a} perGroup={m} tone="a" caption={done >= 2 ? `${fact} tens` : `${a} groups of ${m} tens`} />,
-    steps: [
-      {
-        kind: "number",
-        prompt: `Start with the one-digit fact: ${a} × ${m} = ?`,
-        hint: bucket === "hardFact" ? "This is one of the harder facts — the refresher table in Explore has it if you need to check." : `Count by ${a}s, ${m} times.`,
-        explain: `${a} × ${m} = ${fact}.`,
-        answer: fact,
-      },
-      {
-        kind: "number",
-        prompt: `${big} is ${m} tens. So ${a} × ${big} = ${a} × ${m} tens = how many tens?`,
-        hint: `Same fact as step 1 — just counting tens instead of ones.`,
-        explain: `${a} × ${m} tens = ${fact} tens.`,
-        answer: fact,
-        suffix: "tens",
-      },
-      {
-        kind: "number",
-        prompt: `${fact} tens is what number? So ${a} × ${big} = ?`,
-        hint: `${fact} tens is ${fact} groups of ten. Watch your zeros: ${fact} is the number of tens, not the answer.`,
-        explain: `${fact} tens = ${fact * 10}, so ${a} × ${big} = ${fact * 10}.`,
-        answer: fact * 10,
-      },
-    ],
-    wrapUp: `${a} × ${big} = ${a} × ${m} tens = ${fact} tens = ${fact * 10}.`,
+    kind: "number",
+    prompt: pv(`${g} × ${m * 10}. ${m * 10} is ${tensW(m)}. How many tens in all?`),
+    hint: m === 1 ? pv(`${g} groups of 1 ten.`) : pv(`${g} groups of ${tensW(m)}. Use the fact ${g} × ${m}.`),
+    showMe: pv(`${g} × ${m} = ${f}. That is ${tensW(f)}.`),
+    explain: pv(`${g} × ${m} = ${f}. ${tensW(f)}.`),
+    answer: f,
+    tone: "a",
+    diagnose: (v) => (v === g + m ? `${g} groups of ${tensW(m)}. Not ${g} + ${m}.` : v === f * 10 ? "Type how many tens." : null),
   };
+}
+
+/** "42 tens = ☐ hundreds and 2 tens" or "… 4 hundreds and ☐ tens" (one place asked, at random). */
+function splitStep(f: number): NumberStep {
+  const H = Math.floor(f / 10);
+  const T = f % 10;
+  const askH = Math.random() < 0.5;
+  return {
+    kind: "number",
+    // Round 1 (E1-02): ☐ for a blank inside a sentence (a "?" before a word is read "question mark").
+    // Round 2 (E2-29): the word after ☐ agrees with the answer ("☐ hundred" when it is 1; grammar wins).
+    prompt: askH ? pv(`${f} tens = ☐ ${H === 1 ? "hundred" : "hundreds"} and ${tensW(T)}`) : pv(`${f} tens = ${hundredsW(H)} and ☐ ${T === 1 ? "ten" : "tens"}`),
+    // Lead, after round 2: when the hundreds are asked, the hint doesn't say them.
+    hint: askH || H === 1 ? pv(`10 tens make 1 hundred. How many hundreds can you make with ${f} tens?`) : pv(`10 tens make 1 hundred. ${H * 10} tens make ${hundredsW(H)}.`),
+    showMe: pv(`${f} tens = ${hundredsW(H)} and ${tensW(T)}.`),
+    explain: pv(`${f} tens = ${hundredsW(H)} and ${tensW(T)}.`),
+    answer: askH ? H : T,
+    tone: askH ? TONE_H : "a",
+    diagnose: (v) => (askH && v === H * 100 ? "Type how many hundreds." : !askH && v === T * 10 ? "Type how many tens." : null),
+  };
+}
+
+/**
+ * "So 4 × 20 = ?" typed. `zero` (the fact already ends in 0, 5 × 60): typed too (round 1, C1-13; it
+ * was a 30 / 300 / 3000 pick whose middle one was always right). The miss lines say how to find it,
+ * never the answer (E1-03).
+ */
+function productStep(g: number, m: number, o: { zero?: boolean } = {}): NumberStep {
+  const f = g * m;
+  return {
+    kind: "number",
+    prompt: `So ${g} × ${m * 10} = ?`,
+    hint: o.zero ? pv(`${tensW(f)}. 10 tens make 1 hundred.`) : pv(`${tensW(f)}. What number is ${tensW(f)}?`),
+    showMe: o.zero ? pv(`${g} × ${m} = ${f}. ${f} already ends in 0. ${tensW(f)} = ${f * 10}. ${f * 10} has two zeros.`) : pv(`${tensW(f)} = ${f * 10}.`),
+    explain: `${g} × ${m * 10} = ${f * 10}.`,
+    answer: f * 10,
+    tone: "c",
+    diagnose: (v) =>
+      v === f
+        ? o.zero
+          ? `${tensW(f)}, not ${f} ones. What number is ${tensW(f)}?`
+          : `${tensW(f)} is not ${f}. What is ${tensW(f)}?`
+        : v === f * 100
+          ? `${tensW(f)} is not ${f * 100}. 10 tens make 1 hundred.`
+          : null,
+  };
+}
+
+function groupProblem(bucket: GroupBucket): Problem {
+  const [g, m] = drawMult(bucket as MultKind);
+  const f = g * m;
+  const zero = bucket === "zeroFact";
+  const { frames, at } = multFrames(g, m, { zero });
+  const steps: Step[] = [tensStep(g, m)];
+  const plan: PicPlan[] = [{ ask: at.count, from: at.count, to: at.fact, ring: idStarts("s") }];
+  if (zero) {
+    steps.push(productStep(g, m, { zero: true }));
+    // Round 2 (C2-04): Show me plays only the "already ends in 0" line and "So …" (step 1 already did the
+    // fact; the zero line is the strategy). Playing every bundle again held "Got it" for about 47 s at Slow.
+    plan.push({ ask: at.fact, from: at.zero ?? at.result, to: at.end, ring: idStarts("s", "fl") });
+  } else if (f >= 10) {
+    steps.push(splitStep(f), productStep(g, m));
+    plan.push({ ask: at.fact, from: at.fact, to: at.hund, ring: idStarts("s") }, { ask: at.hund, from: at.hund, to: at.end, ring: idStarts("s", "fl", "big") });
+  } else {
+    steps.push(productStep(g, m));
+    plan.push({ ask: at.fact, from: at.fact, to: at.end, ring: idStarts("s", "big") });
+  }
+  hold(steps, frames, plan);
+  return {
+    title: "Multiply by tens",
+    bucket,
+    story: `${g} × ${m * 10}`,
+    steps,
+    // Half the draws are words only at first, as on the Test. The times facts come in as help after a miss or
+    // the hint on the tens step, for every fact (round 1, C1-14; most "easy" facts have a 6-9). Never on a Test.
+    visual: planVisual(frames, plan, {
+      words: Math.random() < 0.5,
+      label: `${g} groups of ${tensW(m)}`,
+      extra: m > 1 ? (i, help) => (i === 0 && pointing(help, 0) ? <FactsTable /> : null) : undefined,
+    }),
+    wrapUp: `${g} × ${m * 10} = ${g} × ${tensW(m)} = ${tensW(f)} = ${f * 10}.`,
+  };
+}
+
+function reverseProblem(): Problem {
+  const { g, m, total } = drawReverse();
+  const tens = total / 10;
+  const { frames, at } = missFrames(g, total);
+  const steps: Step[] = [
+    {
+      kind: "number",
+      prompt: pv(`How many tens make ${total}?`),
+      // Round 2 (E2-32): under 100, "60 has 6 tens" is the answer, so the hint says how to count.
+      hint: total < 100 ? pv(`Count by tens to ${total}. How many tens did you count?`) : pv(`1 hundred is 10 tens. ${total} has ${placesW(Math.floor(tens / 10), tens % 10, 0)}.`),
+      showMe: pv(`${total} is ${tens} tens.`),
+      explain: pv(`${total} is ${tens} tens.`),
+      answer: tens,
+      tone: "a",
+      diagnose: (v) => (v === total ? "Type how many tens." : null),
+    },
+    {
+      kind: "number",
+      prompt: pv(`${g} groups. ${tens} tens. How many tens in each group?`),
+      hint: `${g} × ☐ = ${tens}. Share ${tens} into ${g} equal groups.`,
+      showMe: pv(`${tensW(m)} in each group.`),
+      explain: pv(`${g} × ${m} = ${tens}. ${tensW(m)} in each group.`),
+      answer: m,
+      tone: "a",
+      diagnose: (v) => (v === m * 10 ? "Type how many tens." : v === tens - g ? "Share them. Do not take away." : null),
+    },
+    {
+      kind: "number",
+      prompt: `${g} × ☐ = ${total}`,
+      hint: pv(`${tensW(m)} in each group. What number is ${tensW(m)}?`),
+      showMe: pv(`${tensW(m)} = ${m * 10}. ${g} × ${m * 10} = ${total}.`),
+      explain: `${g} × ${m * 10} = ${total}.`,
+      answer: m * 10,
+      tone: "c",
+      diagnose: (v) => (v === m ? `${tensW(m)} is not ${m}. What number is ${tensW(m)}?` : v === m * 100 ? `${tensW(m)} is not ${m * 100}. What number is ${tensW(m)}?` : null),
+    },
+  ];
+  const plan: PicPlan[] = [
+    { ask: at.start, from: at.start, to: at.tens, ring: idStarts("mf", "ms") },
+    { ask: at.tens, from: at.tens, to: at.share, ring: idStarts("gx") },
+    { ask: at.share, from: at.share, to: at.end, ring: idStarts("gl") },
+  ];
+  hold(steps, frames, plan);
+  return {
+    title: "Missing number",
+    bucket: "reverse",
+    story: `${g} × ☐ = ${total}`,
+    steps,
+    // The tens count is never printed before step 1 asks it (look, Blocker fixed): the picture starts with the hundreds and tens.
+    visual: planVisual(frames, plan, { words: Math.random() < 0.5, label: `${total} shared into ${g} groups` }),
+    wrapUp: `${total} is ${tens} tens. ${tensW(m)} in each group. ${g} × ${m * 10} = ${total}.`,
+  };
+}
+
+export function groupsMake(targetBucket?: string): Problem {
+  return groupProblem((targetBucket as GroupBucket) ?? pick(GROUP_BUCKETS));
+}
+export function reverseMake(): Problem {
+  return reverseProblem();
 }
 
 export const multiplyMultiplesOfTen: Unit = {
   id: "multiplyMultiplesOfTen",
-  title: "Multiplying by Multiples of Ten",
-  goal: "Multiply any one-digit number by a multiple of 10 (like 6 × 70) by using what you know about 6 × 7 and place value.",
+  title: "Multiplying by Tens",
+  goal: "Multiply a number by a tens number like 70.",
   standard: "3.NBT.3",
   keyIdea: (
     <>
-      <p>A multiple of ten counts tens: 70 is 7 tens. So 6 × 70 is 6 groups of 7 tens — that's 6 × 7 = 42 tens.</p>
-      <p>42 tens is 420. The 0 at the end isn't magic — it's just how 42 tens looks when written as a number.</p>
+      <p>{pv("6 × 70 means 6 groups of 70. 70 is 7 tens.")}</p>
+      <p>{pv("Use the times fact to find how many tens. Then 10 tens make 1 hundred.")}</p>
     </>
   ),
   Explore,
   requiresIntro: true,
-  problems: [{ label: "Multiples of Ten", make: makeMult10Problem, buckets: [...MULT10_BUCKETS] }],
+  problems: [
+    { label: "Multiply by tens", make: groupsMake, buckets: [...GROUP_BUCKETS] },
+    { label: "Missing number", make: reverseMake, buckets: ["reverse"] },
+  ],
   requiredBuckets: [...MULT10_BUCKETS],
   test: multiplyMultiplesOfTenTest,
 };

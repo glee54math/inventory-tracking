@@ -1,408 +1,280 @@
-import { useEffect, useState } from "react";
-import { randInt, pick } from "../../../shared/lib/math";
-import { allFilled } from "../../../shared/lib/answerChecks";
-import { customStep, type Problem } from "../../../shared/engine/types";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { StepCarousel } from "../../../shared/anim/StepFramePlayer";
+import { BLUE, GREEN, ORANGE, VIOLET } from "../../../shared/anim/placeColors";
+import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
+import { pick } from "../../../shared/lib/math";
+import { choice, type ChoiceStep, type NumberStep, type Problem, type Step } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
-import { PlaceValueBlocks } from "../diagrams/PlaceValueBlocks";
+import { ReadAloud } from "../../../shared/tts/ReadAloud";
+import { lookHereSpot } from "../../../shared/lib/lookHere";
+import { Digits, DigitsSum, T3, pv } from "../../../shared/components/placeWords";
+import { Show, Still, checkPic, planVisual, showMs, type PicPlan, type Piece } from "../diagrams/pics";
+import { addFrames, matRing, takeBackFrames, takeFrames } from "../diagrams/blocks";
+import { addPlan, drawAdd, drawAna, drawTake, flipOf, hundredsW, leftW, oneMore, onesW, placesW, takePlan, tensW, thereAre, type AddKind, type TakeKind } from "../logic";
 import { addSubWithin1000Test } from "./AddingAndSubtractingWithin1000Test";
 
 // ============================================================================
-// ALGORITHM BREAKDOWN — the ONE function shared by the widget's render AND
-// its own checking logic (see MATH_TSX_STYLE_GUIDE.txt's "algorithm-
-// intermediate-state diagrams" guidance), so the picture and the grading can
-// never disagree. Column order is ones-first internally (easiest to carry/
-// borrow left-to-right through), reversed to most-significant-first only for
-// display/indexing in the widget below.
+// Unit 3: Adding and Subtracting Within 1000 (3.NBT.2). Rebuilt 2026-12-05 from
+// the approved mockup: blocks on a hundreds / tens / ones mat and the written
+// column growing beside them (decision 4). Words from MG2 / MG5: "make a new
+// ten / hundred", "break a ten / a hundred" (decision 5; never carry, borrow,
+// regroup). Check by adding: add back the part you took away.
 // ============================================================================
 
-export interface OpBreakdown {
-  /** Result digits, most-significant digit first. */
-  digitsMSB: number[];
-  /** [intoTens, intoHundreds] — 1 if that column carried (addition) or
-   *  borrowed (subtraction), 0 otherwise. A 3rd entry (into thousands) is
-   *  tracked internally but never surfaced as a checked input — every
-   *  generator below keeps sums at or under 999, so it's always 0. */
-  marks: number[];
-  result: number;
-}
+// Watch numbers (never Check numbers): 367 + 258, 503 − 168, 524 − 251 then 273 + 251; Now you try 248 + 175.
+// 503 − 168 has no tens (break a hundred first); 524 − 251 has enough ones but not enough TENS (break a
+// hundred), then adds back (round 1, C1-08). Its numbers and answers (273, 7, 3) are not Check answers.
+const exAdd = addFrames(367, 258);
+const exTake = takeFrames(503, 168);
+const exBack = takeBackFrames(524, 251);
 
-export const addBreakdown = (a: number, b: number): OpBreakdown => {
-  const ad = String(a).padStart(3, "0").split("").map(Number).reverse();
-  const bd = String(b).padStart(3, "0").split("").map(Number).reverse();
-  const digits: number[] = [];
-  const marks: number[] = [];
-  let carry = 0;
-  for (let i = 0; i < 3; i++) {
-    const sum = ad[i] + bd[i] + carry;
-    digits.push(sum % 10);
-    carry = sum >= 10 ? 1 : 0;
-    marks.push(carry);
-  }
-  if (carry) digits.push(carry);
-  return { digitsMSB: [...digits].reverse(), marks, result: a + b };
+const LOOK = {
+  addOnes: { target: "u3-add", label: "Explore: Add 367 + 258", say: "Look here. Start with the ones." },
+  addTens: { target: "u3-add-tens", label: "Explore: Add 367 + 258", say: "Look here. Add the tens. Count the new ten too." },
+  addEnd: { target: "u3-add-end", label: "Explore: Add 367 + 258", say: "Look here. 10 tens make a new hundred." },
+  takeStart: { target: "u3-take", label: "Explore: Take away 503 − 168", say: "Look here. Not enough ones." },
+  takeNoTens: { target: "u3-take-notens", label: "Explore: Take away 503 − 168", say: "Look here. No tens. Break a hundred first." },
+  takeBreak: { target: "u3-take-break", label: "Explore: Take away 503 − 168", say: "Look here. Break a ten." },
+  takeOnes: { target: "u3-take-ones", label: "Explore: Take away 503 − 168", say: "Look here. Take away the ones." },
+  takeTens: { target: "u3-take-tens", label: "Explore: Take away 503 − 168", say: "Look here. Take away the tens." },
+  takeEnd: { target: "u3-take-end", label: "Explore: Take away 503 − 168", say: "Look here. What is left?" },
+  tensShort: { target: "u3-back-tens", label: "Explore: Take away and check", say: "Look here. Not enough tens. Break a hundred." },
+  back: { target: "u3-back", label: "Explore: Take away and check", say: "Look here. Add back the part you took away." },
 };
 
-export const subBreakdown = (a: number, b: number): OpBreakdown => {
-  const ad = String(a).padStart(3, "0").split("").map(Number).reverse();
-  const bd = String(b).padStart(3, "0").split("").map(Number).reverse();
-  const digits: number[] = [];
-  const marks: number[] = [];
-  let borrow = 0;
-  for (let i = 0; i < 3; i++) {
-    let top = ad[i] - borrow;
-    if (top < bd[i]) {
-      top += 10;
-      borrow = 1;
-    } else {
-      borrow = 0;
-    }
-    digits.push(top - bd[i]);
-    marks.push(borrow);
-  }
-  return { digitsMSB: [...digits].reverse(), marks, result: a - b };
-};
+const YES_NO = [
+  { id: "yes", label: "Yes" },
+  { id: "no", label: "No" },
+];
+
+const colRing = (k: "h" | "t" | "o") => matRing.column(k);
+const either = (...fs: ((p: Piece) => boolean)[]) => (p: Piece) => fs.some((f) => f(p));
 
 // ============================================================================
-// VERTICAL ALGORITHM WIDGET — a CustomStep (shared/engine/types.ts's escape
-// hatch for a self-validating widget), not a run of NumberSteps, since this
-// problem needs one checked box PER DIGIT of the result AND per regroup mark
-// (the carry/borrow itself), not just one box for the final answer. Self-
-// contained: grades itself against addBreakdown/subBreakdown above and only
-// calls onDone once every box is correct.
+// CHECK FOR UNDERSTANDING (mockup table, Unit 3): 476 + 185, 600 − 247,
+// 702 − 156 (Ana), 538 − 172.
 // ============================================================================
 
-function VerticalOpWidget({ a, b, op, onDone }: { a: number; b: number; op: "add" | "sub"; onDone: () => void }) {
-  const breakdown = op === "add" ? addBreakdown(a, b) : subBreakdown(a, b);
-  const totalCols = Math.max(3, breakdown.digitsMSB.length);
-  const [digitVals, setDigitVals] = useState<string[]>(() => Array(breakdown.digitsMSB.length).fill(""));
-  const [mark1, setMark1] = useState(""); // into tens (add) / borrowed from tens (sub)
-  const [mark2, setMark2] = useState(""); // into hundreds (add) / borrowed from hundreds (sub)
-  const [checked, setChecked] = useState(false);
-
-  const digitsOk = digitVals.every((v, i) => v === String(breakdown.digitsMSB[i]));
-  const mark1Ok = mark1 === String(breakdown.marks[0]);
-  const mark2Ok = mark2 === String(breakdown.marks[1]);
-  const allOk = digitsOk && mark1Ok && mark2Ok;
-  const filled = allFilled(mark1, mark2, ...digitVals);
-
-  useEffect(() => {
-    if (checked && allOk) onDone();
-  }, [checked, allOk, onDone]);
-
-  const tensColIdx = totalCols - 2;
-  const hundredsColIdx = totalCols - 3;
-
-  const renderRow = (value: number, opSymbol?: string) => {
-    const text = String(value).padStart(totalCols, " ");
-    return (
-      <div className="vreg-row">
-        <span className="vreg-opcell">{opSymbol ?? ""}</span>
-        <div className="align-row">
-          {text.split("").map((ch, i) => (
-            <span key={i} className="align-slot align-slot-static">
-              {ch === " " ? "" : ch}
-            </span>
-          ))}
-        </div>
-      </div>
-    );
-  };
-
-  const markBox = (value: string, setValue: (v: string) => void, ok: boolean, label: string) => (
-    <input
-      className={`align-slot vreg-mark-input ${checked ? (ok ? "ok" : "bad") : ""}`}
-      inputMode="numeric"
-      maxLength={1}
-      aria-label={label}
-      value={value}
-      onChange={(e) => {
-        setValue(e.target.value.replace(/[^01]/g, "").slice(-1));
-        setChecked(false);
-      }}
+function Within1000Check({ onComplete }: { onComplete?: () => void }) {
+  const q1 = addFrames(476, 185);
+  const q2 = takeFrames(600, 247);
+  const q3 = takeFrames(702, 156);
+  const q3b = addFrames(654, 156);
+  const q4 = takeFrames(538, 172);
+  return (
+    <CheckSequence
+      onComplete={onComplete}
+      items={[
+        (done) => (
+          <TypeCheck
+            n={1}
+            prompt={
+              <>
+                <DigitsSum nums={[476, 185]} />. <T3 tone="b">Ones: 6 + 5</T3> = ☐
+              </>
+            }
+            answer={11}
+            tone="b"
+            picture={checkPic(q1.frames, { ask: q1.at.start, from: q1.at.start, to: q1.at.ones, ring: matRing.ones }, { label: "Blocks for 476 + 185" })}
+            nudge="Make a ten: 6 + 4 = 10. Then 1 more."
+            why={{ 1: "6 + 5 is more than 10. Type all the ones.", 12: "Start at 6. Count on 5." }}
+            showText={pv("Watch: put the ones together. 11 ones.")}
+            praise="Yes! 6 + 5 = 11."
+            look={LOOK.addOnes}
+            then={[
+              {
+                prompt: (
+                  <>
+                    {pv("11 ones is 1 ten and 1 one.")} <T3 tone="a">Tens: 7 + 8 + 1</T3> = ☐ tens
+                  </>
+                ),
+                answer: 16,
+                tone: "a",
+                picture: checkPic(q1.frames, { ask: q1.at.newTen!, from: q1.at.newTen!, to: q1.at.tens, ring: matRing.tens }),
+                nudge: pv("Add the tens: 7 + 8 = 15. Then the new ten."),
+                why: { 15: "Count the new ten too.", 6: "7 + 8 + 1 is more than 10. Type all the tens." },
+                showText: pv("Watch: 7 tens, 8 tens and the new ten. 16 tens."),
+                praise: "Yes! 7 + 8 + 1 = 16 tens.",
+                look: LOOK.addTens,
+              },
+              {
+                prompt: (
+                  <>
+                    <DigitsSum nums={[476, 185]} /> = ☐
+                  </>
+                ),
+                answer: 661,
+                tone: "c",
+                picture: checkPic(q1.frames, { ask: q1.at.tens, from: q1.at.tens, to: q1.at.end, ring: either(matRing.tens, matRing.hundreds) }),
+                nudge: pv("16 tens is 1 hundred and 6 tens. Hundreds: 4 + 1 + 1."),
+                why: { 561: "10 tens make a new hundred. Count it.", 5161: pv("You wrote 5, then 16, then 1. 10 tens make a new hundred."), 651: "Count the new ten." },
+                showText: pv("Watch: 10 tens make a new hundred. 6 hundreds, 6 tens, 1 one. 661."),
+                praise: "Yes! 476 + 185 = 661.",
+                look: LOOK.addEnd,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <PickCheck
+            n={2}
+            prompt={
+              <>
+                <DigitsSum nums={[600, 247]} op="−" />. {pv("Ones: 0 − 7. Do you need to break something first?")}
+              </>
+            }
+            picture={(m) => <Still frames={q2.frames} k={q2.at.start} ring={m === "wrong" ? matRing.ones : undefined} label="Blocks for 600 − 247" />}
+            showPicture={<Show frames={q2.frames} from={q2.at.start} to={q2.at.notEnough!} />}
+            options={YES_NO}
+            answer="yes"
+            why={{ no: pv("There are no ones. You cannot take away 7.") }}
+            showText={pv("Watch: there are no ones. Not enough to take away 7.")}
+            praise={pv("Yes! No ones. Not enough.")}
+            look={LOOK.takeStart}
+            then={[
+              {
+                prompt: pv("There are no tens. What do you break?"),
+                answer: "hundred",
+                options: [
+                  { id: "ten", label: "A ten" },
+                  { id: "hundred", label: "A hundred" },
+                ],
+                picture: checkPic(q2.frames, { ask: q2.at.notEnough!, from: q2.at.notEnough!, to: q2.at.noTens!, ring: either(matRing.tens, matRing.hundreds) }),
+                nudge: pv("Look at the tens. Are there any tens to break?"),
+                why: { ten: pv("There are no tens to break. Break a hundred first.") },
+                showText: pv("Watch: no tens. Break a hundred first."),
+                praise: pv("Yes! Break a hundred into 10 tens."),
+                look: LOOK.takeNoTens,
+              },
+              {
+                prompt: pv("Break a hundred, then a ten. 600 = 5 hundreds, ☐ tens and 10 ones."),
+                answer: 9,
+                tone: "a",
+                picture: checkPic(q2.frames, { ask: q2.at.noTens!, from: q2.at.noTens!, to: q2.at.breakT!, ring: matRing.tens }),
+                nudge: pv("1 hundred is 10 tens. Then 1 ten breaks into 10 ones."),
+                why: { 10: pv("Break 1 of the 10 tens into ones. How many tens are left?"), 0: pv("Break a hundred: that makes 10 tens.") },
+                showText: pv("Watch: 10 tens. Break 1 ten into 10 ones. 9 tens left."),
+                praise: pv("Yes! 5 hundreds, 9 tens and 10 ones."),
+                look: LOOK.takeBreak,
+              },
+              {
+                prompt: (
+                  <>
+                    <DigitsSum nums={[600, 247]} op="−" /> = ☐
+                  </>
+                ),
+                answer: 353,
+                tone: "c",
+                picture: checkPic(q2.frames, { ask: q2.at.breakT!, from: q2.at.breakT!, to: q2.at.end, ring: either(matRing.ones, matRing.tens) }),
+                nudge: pv("Ones: 10 − 7. Tens: 9 − 4. Hundreds: 5 − 2."),
+                why: { 447: pv("Not 7 − 0. Break a hundred, then a ten."), 453: "You broke a hundred. There are 5 hundreds now.", 363: "You broke a ten. There are 9 tens now." },
+                showText: pv("Watch: take away 7 ones, 4 tens and 2 hundreds. 353 is left."),
+                praise: "Yes! 600 − 247 = 353.",
+                look: LOOK.takeEnd,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={3}
+            prompt="702 − 156 = ☐"
+            answer={546}
+            tone="c"
+            picture={checkPic(q3.frames, { ask: q3.at.start, from: q3.at.start, to: q3.at.end, ring: matRing.ones }, { words: true, label: "Blocks for 702 − 156" })}
+            nudge="Ones first: 2 − 6. Not enough. No tens: break a hundred first."
+            why={{ 654: pv("Not 6 − 2. Break a hundred, then a ten. Then do 12 − 6."), 646: "You broke a hundred. There are 6 hundreds now.", 556: "You broke a ten. There are 9 tens now." }}
+            showText={pv("Watch: break a hundred, then a ten. 702 − 156 = 546.")}
+            praise="Yes! 702 − 156 = 546."
+            look={LOOK.takeNoTens}
+            then={[
+              // Round 1 (C1-09): check ANA's number by adding (654 + 156 = 810), so the sum is not
+              // already on screen and shows why she is wrong. Then "Is she right?".
+              {
+                prompt: (
+                  <>
+                    Ana did 702 − 156. She wrote 654. Check her answer by adding: <DigitsSum nums={[654, 156]} /> = ☐
+                  </>
+                ),
+                answer: 810,
+                tone: "c",
+                picture: checkPic(q3b.frames, { frames: q3b.frames, ask: q3b.at.start, from: q3b.at.start, to: q3b.at.end, ring: matRing.ones }, { words: true, caption: "Check by adding: 654 + 156", label: "Blocks for 654 + 156" }),
+                nudge: pv("Ones: 4 + 6 = 10. 10 ones make a new ten."),
+                why: { 800: "Count the new ten.", 710: "Count the new hundred.", 702: "Add 654 + 156. Do not copy the start number." },
+                showText: pv("Watch: add back the part Ana took away. 654 + 156 = 810."),
+                praise: "Yes! 654 + 156 = 810.",
+                look: LOOK.back,
+              },
+              {
+                prompt: "Adding back gives 810. Ana started with 702. Is Ana right?",
+                answer: "no",
+                options: YES_NO,
+                picture: checkPic(q3.frames, { ask: q3.at.end, from: q3.at.notEnough!, to: q3.at.breakT!, ring: matRing.ones }, { words: true }),
+                nudge: "Adding back must give 702 again. Did it?",
+                why: { yes: pv("810 is not 702. Ana did 6 − 2 in the ones. Not enough ones: break first.") },
+                showText: pv("Watch: 2 ones. Not enough to take away 6. Ana did 6 − 2."),
+                praise: "Yes! Ana made a mistake. She did 6 − 2.",
+                look: LOOK.takeStart,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <PickCheck
+            n={4}
+            prompt={
+              <>
+                <DigitsSum nums={[538, 172]} op="−" />. {pv("Ones: 8 − 2. Do you need to break something?")}
+              </>
+            }
+            picture={(m) => <Still frames={q4.frames} k={q4.at.start} ring={m === "wrong" ? matRing.ones : undefined} label="Blocks for 538 − 172" />}
+            showPicture={<Show frames={q4.frames} from={q4.at.start} to={q4.at.notEnough!} />}
+            options={YES_NO}
+            answer="no"
+            why={{ yes: pv("There are 8 ones. You can take away 2.") }}
+            showText={pv("Watch: 8 ones. That is enough to take away 2.")}
+            praise={pv("Right! 8 ones is enough. No need to break.")}
+            look={LOOK.takeStart}
+            then={[
+              {
+                prompt: (
+                  <>
+                    {pv("Tens: 3 − 7. Not enough. Break a hundred.")} <T3 tone="a">Tens: 13 − 7</T3> = ☐
+                  </>
+                ),
+                answer: 6,
+                tone: "a",
+                picture: checkPic(q4.frames, { ask: q4.at.ones, from: q4.at.ones, to: q4.at.tens, ring: matRing.tens }),
+                nudge: "Start at 13. Take away 7.",
+                why: { 4: pv("Not 7 − 3. Break a hundred: 13 tens. Then 13 − 7.") },
+                showText: pv("Watch: break a hundred. 13 tens. Take away 7 tens. 6 tens left."),
+                praise: "Yes! 13 − 7 = 6.",
+                look: LOOK.tensShort,
+              },
+              {
+                prompt: (
+                  <>
+                    <DigitsSum nums={[538, 172]} op="−" /> = ☐
+                  </>
+                ),
+                answer: 366,
+                tone: "c",
+                picture: checkPic(q4.frames, { ask: q4.at.tens, from: q4.at.tens, to: q4.at.end, ring: matRing.hundreds }),
+                nudge: pv("You broke a hundred. 4 hundreds − 1 hundred."),
+                why: { 466: "You broke a hundred. There are 4 hundreds now.", 446: pv("Not 7 − 3. Break a hundred.") },
+                showText: pv("Watch: 3 hundreds, 6 tens and 6 ones are left. 366."),
+                praise: "Yes! 538 − 172 = 366.",
+                look: LOOK.takeEnd,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+      ]}
     />
-  );
-
-  const markLabel = op === "add" ? "carried into" : "borrowed from";
-
-  return (
-    <div className="vreg-widget">
-      <div className="vreg-row">
-        <span className="vreg-opcell" />
-        <div className="align-row">
-          {Array.from({ length: totalCols }, (_, i) => {
-            if (i === hundredsColIdx && hundredsColIdx >= 0) return <span key={i}>{markBox(mark2, setMark2, mark2Ok, `${markLabel} the hundreds column`)}</span>;
-            if (i === tensColIdx) return <span key={i}>{markBox(mark1, setMark1, mark1Ok, `${markLabel} the tens column`)}</span>;
-            return <span key={i} className="align-slot" />;
-          })}
-        </div>
-      </div>
-      {renderRow(a)}
-      {renderRow(b, op === "add" ? "+" : "−")}
-      <div className="vreg-row">
-        <span className="vreg-opcell" />
-        <div className="align-rule" style={{ width: `${totalCols * 1.1}em` }} />
-      </div>
-      <div className="vreg-row">
-        <span className="vreg-opcell" />
-        <div className="align-row">
-          {breakdown.digitsMSB.map((_, i) => (
-            <input
-              key={i}
-              className={`align-slot align-slot-input ${checked ? (digitVals[i] === String(breakdown.digitsMSB[i]) ? "ok" : "bad") : ""}`}
-              inputMode="numeric"
-              maxLength={1}
-              aria-label={`result digit ${i + 1}`}
-              value={digitVals[i]}
-              onChange={(e) => {
-                const v = e.target.value.replace(/[^0-9]/g, "").slice(-1);
-                setDigitVals((arr) => arr.map((x, k) => (k === i ? v : x)));
-                setChecked(false);
-              }}
-            />
-          ))}
-        </div>
-      </div>
-      <button type="button" className="btn primary" style={{ marginTop: 10 }} disabled={!filled} onClick={() => setChecked(true)}>
-        Check
-      </button>
-      {checked && filled && !allOk && (
-        <p className="feedback bad" role="alert">
-          Not yet — check the small {op === "add" ? "carry" : "borrow"} boxes first (0 if that column didn't need to regroup, 1 if it did), then each result digit.
-        </p>
-      )}
-    </div>
-  );
-}
-
-// ============================================================================
-// GENERATORS
-// ============================================================================
-
-export const ADDSUB_BUCKETS = ["addNoRegroup", "addSingleRegroup", "addDoubleRegroup", "subNoRegroup", "subSingleBorrow", "subDoubleBorrow"] as const;
-export type AddSubBucket = (typeof ADDSUB_BUCKETS)[number];
-
-const randAddNoRegroup = (): { a: number; b: number } => {
-  let a = 0, b = 0, ok = false;
-  do {
-    const o1 = randInt(0, 9), o2 = randInt(0, 9);
-    const t1 = randInt(0, 9), t2 = randInt(0, 9);
-    const h1 = randInt(1, 9), h2 = randInt(0, 9);
-    ok = o1 + o2 < 10 && t1 + t2 < 10 && h1 + h2 < 10;
-    if (ok) {
-      a = h1 * 100 + t1 * 10 + o1;
-      b = h2 * 100 + t2 * 10 + o2;
-    }
-  } while (!ok);
-  return { a, b };
-};
-
-const randAddSingleRegroup = (): { a: number; b: number } => {
-  const onesRegroup = Math.random() < 0.5;
-  let a = 0, b = 0, ok = false;
-  do {
-    const o1 = randInt(0, 9), o2 = randInt(0, 9);
-    const t1 = randInt(0, 9), t2 = randInt(0, 9);
-    const h1 = randInt(1, 9), h2 = randInt(0, 9);
-    const onesCarry = o1 + o2 >= 10 ? 1 : 0;
-    const tensCarry = t1 + t2 + onesCarry >= 10 ? 1 : 0;
-    const noOverflow = h1 + h2 + tensCarry <= 9;
-    ok = noOverflow && ((onesRegroup && onesCarry === 1 && tensCarry === 0) || (!onesRegroup && onesCarry === 0 && tensCarry === 1));
-    if (ok) {
-      a = h1 * 100 + t1 * 10 + o1;
-      b = h2 * 100 + t2 * 10 + o2;
-    }
-  } while (!ok);
-  return { a, b };
-};
-
-const randAddDoubleRegroup = (): { a: number; b: number } => {
-  let a = 0, b = 0, ok = false;
-  do {
-    const o1 = randInt(0, 9), o2 = randInt(0, 9);
-    const t1 = randInt(0, 9), t2 = randInt(0, 9);
-    const h1 = randInt(1, 8), h2 = randInt(0, 8);
-    const onesCarry = o1 + o2 >= 10 ? 1 : 0;
-    const tensCarry = t1 + t2 + onesCarry >= 10 ? 1 : 0;
-    const noOverflow = h1 + h2 + tensCarry <= 9;
-    ok = noOverflow && onesCarry === 1 && tensCarry === 1;
-    if (ok) {
-      a = h1 * 100 + t1 * 10 + o1;
-      b = h2 * 100 + t2 * 10 + o2;
-    }
-  } while (!ok);
-  return { a, b };
-};
-
-const randSubNoRegroup = (): { a: number; b: number } => {
-  const ha = randInt(1, 9);
-  const ta = randInt(0, 9);
-  const oa = randInt(0, 9);
-  const hb = randInt(0, ha);
-  const tb = randInt(0, ta);
-  const ob = randInt(0, oa);
-  return { a: ha * 100 + ta * 10 + oa, b: hb * 100 + tb * 10 + ob };
-};
-
-const randSubSingleBorrow = (): { a: number; b: number } => {
-  const onesBorrow = Math.random() < 0.5;
-  let a = 0, b = 0, ok = false;
-  do {
-    const ha = randInt(1, 9);
-    const ta = randInt(0, 9);
-    const oa = randInt(0, 9);
-    const hb = randInt(0, ha);
-    const tb = randInt(0, 9);
-    const ob = randInt(0, 9);
-    const ones0 = oa < ob ? 1 : 0;
-    const tensTop = ta - ones0;
-    const tens0 = tensTop < tb ? 1 : 0;
-    const hundredsTop = ha - tens0;
-    const noUnderflow = hundredsTop >= hb;
-    ok = noUnderflow && ((onesBorrow && ones0 === 1 && tens0 === 0) || (!onesBorrow && ones0 === 0 && tens0 === 1));
-    if (ok) {
-      a = ha * 100 + ta * 10 + oa;
-      b = hb * 100 + tb * 10 + ob;
-    }
-  } while (!ok);
-  return { a, b };
-};
-
-/**
- * Forces BOTH the ones->tens AND tens->hundreds regroup to happen in the same
- * problem. Half the draws also force the tens digit of `a` to 0 — the
- * "borrow-through-zero" sub-case (e.g. 500 - 237) the plan deliberately names
- * as the single hardest edge case in this unit, since a tens digit of 0 means
- * that column must ALSO borrow from the hundreds just to have anything to
- * lend the ones column, not just pass along a borrow of its own.
- */
-const randSubDoubleBorrow = (): { a: number; b: number } => {
-  const throughZero = Math.random() < 0.5;
-  const ha = randInt(2, 9);
-  const ta = throughZero ? 0 : randInt(0, 9);
-  const oa = randInt(0, 8);
-  const ob = randInt(oa + 1, 9); // forces the ones column to borrow
-  const tb = throughZero ? randInt(0, 9) : randInt(ta, 9); // forces the tens column to borrow too
-  const hb = randInt(0, ha - 1); // leaves enough in the hundreds column after it lends one
-  return { a: ha * 100 + ta * 10 + oa, b: hb * 100 + tb * 10 + ob };
-};
-
-const genForBucket = (bucket: AddSubBucket): { a: number; b: number; op: "add" | "sub" } => {
-  switch (bucket) {
-    case "addNoRegroup":
-      return { ...randAddNoRegroup(), op: "add" };
-    case "addSingleRegroup":
-      return { ...randAddSingleRegroup(), op: "add" };
-    case "addDoubleRegroup":
-      return { ...randAddDoubleRegroup(), op: "add" };
-    case "subNoRegroup":
-      return { ...randSubNoRegroup(), op: "sub" };
-    case "subSingleBorrow":
-      return { ...randSubSingleBorrow(), op: "sub" };
-    case "subDoubleBorrow":
-      return { ...randSubDoubleBorrow(), op: "sub" };
-  }
-};
-
-// ============================================================================
-// CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
-// ============================================================================
-
-/**
- * 4 fixed questions: vocabulary (Q1), the commonly-conflated carry-vs-borrow
- * direction (Q2), a required walkthrough of a fixed borrow-through-zero
- * subtraction using the SAME widget Practice uses (Q3 — per the plan, this
- * gate must specifically confirm the student can walk through a
- * double-regroup/borrow-through-zero case, not just answer about it), and a
- * generalization true/false trap (Q4).
- */
-function AddSubGate({ onComplete }: { onComplete?: () => void }) {
-  const [q1, setQ1] = useState("");
-  const q1Done = q1 === "bundle";
-
-  const [q2, setQ2] = useState("");
-  const q2Done = q2 === "match";
-
-  const [q3Done, setQ3Done] = useState(false);
-
-  const [q4, setQ4] = useState("");
-  const q4Done = q4 === "false";
-
-  const allDone = q1Done && q2Done && q3Done && q4Done;
-  useEffect(() => {
-    if (allDone) onComplete?.();
-  }, [allDone, onComplete]);
-
-  return (
-    <div className="align-drill">
-      <p className="intro-gate-title">Quick check: let's make sure regrouping makes sense before you try practice problems.</p>
-
-      <div className="align-stack-wrap">
-        <p>
-          <b>1.</b> What does it mean to "regroup" 10 ones into 1 ten (or 10 tens into 1 hundred)?
-        </p>
-        <select className="answer" aria-label="what regrouping means" value={q1} onChange={(e) => setQ1(e.target.value)}>
-          <option value="" disabled>
-            choose
-          </option>
-          <option value="bundle">Bundle 10 of the smaller place value together to make 1 of the next bigger place value</option>
-          <option value="restart">Start the whole problem over because something went wrong</option>
-        </select>
-        {q1 && (
-          <p className={`feedback ${q1Done ? "good" : "bad"}`} role="alert">
-            {q1Done ? "Right — 10 ones really do equal exactly 1 ten, so bundling them is always a fair trade." : "Not quite — regrouping isn't a sign of a mistake, it's a normal trade of 10 smaller units for 1 bigger one."}
-          </p>
-        )}
-      </div>
-
-      <div className="align-stack-wrap">
-        <p>
-          <b>2.</b> "Carrying" and "borrowing" both move a ten between columns. Which statement matches each term to its direction?
-        </p>
-        <select className="answer" aria-label="carry vs borrow direction" value={q2} onChange={(e) => setQ2(e.target.value)}>
-          <option value="" disabled>
-            choose
-          </option>
-          <option value="match">Carrying moves a group UP into the next column while adding; borrowing moves a group DOWN from the next column while subtracting</option>
-          <option value="swap">Carrying and borrowing both always move a group from left to right, regardless of the operation</option>
-        </select>
-        {q2 && (
-          <p className={`feedback ${q2Done ? "good" : "bad"}`} role="alert">
-            {q2Done
-              ? "Right — adding, a full group of 10 moves UP a column (carry); subtracting, you move a group DOWN from the next column to have enough to subtract (borrow)."
-              : "Not quite — carrying and borrowing happen for different reasons (too much vs. not enough) and move in opposite directions."}
-          </p>
-        )}
-      </div>
-
-      <div className="align-stack-wrap">
-        <p>
-          <b>3.</b> Try the hardest case: solve 500 − 237. Notice the tens digit of 500 is 0 — there's nothing to borrow from there until it borrows from the hundreds first.
-        </p>
-        <VerticalOpWidget a={500} b={237} op="sub" onDone={() => setQ3Done(true)} />
-        {q3Done && <p className="feedback good" role="alert">Right — 500 − 237 = 263. When the tens digit is 0, it has to borrow from the hundreds BEFORE it can lend anything to the ones.</p>}
-      </div>
-
-      <div className="align-stack-wrap">
-        <p>
-          <b>4.</b> True or False:{" "}
-          <select className="answer" aria-label="true or false" value={q4} onChange={(e) => setQ4(e.target.value)}>
-            <option value="" disabled>
-              choose
-            </option>
-            <option value="true">True</option>
-            <option value="false">False</option>
-          </select>{" "}
-          — If a subtraction problem's tens digit is 0, you can just skip that column since there's nothing there to borrow.
-        </p>
-        {q4 && (
-          <p className={`feedback ${q4Done ? "good" : "bad"}`} role="alert">
-            {q4Done
-              ? "False — like you just saw in 500 − 237, a 0 in the tens place means it has to borrow from the hundreds column first, not get skipped."
-              : "Think back to question 3 — did the tens column of 500 get skipped?"}
-          </p>
-        )}
-      </div>
-    </div>
   );
 }
 
@@ -410,138 +282,493 @@ function AddSubGate({ onComplete }: { onComplete?: () => void }) {
 // EXPLORE
 // ============================================================================
 
+function Watch() {
+  return (
+    <StepCarousel
+      label="Watch"
+      layout="pair"
+      pairLabel="Add 367 + 258 and Take away 503 − 168"
+      examples={[
+        {
+          id: "add",
+          label: "Add: 367 + 258",
+          spot: LOOK.addOnes.target,
+          lookFrom: exAdd.at.ones,
+          frames: exAdd.frames,
+          moreSpots: [
+            { spot: LOOK.addTens.target, lookFrom: exAdd.at.tens },
+            { spot: LOOK.addEnd.target, lookFrom: exAdd.at.hRing },
+          ],
+        },
+        {
+          id: "take",
+          label: "Take away: 503 − 168",
+          spot: LOOK.takeStart.target,
+          lookFrom: exTake.at.notEnough,
+          frames: exTake.frames,
+          moreSpots: [
+            { spot: LOOK.takeNoTens.target, lookFrom: exTake.at.noTens },
+            { spot: LOOK.takeBreak.target, lookFrom: (exTake.at.breakT ?? 1) - 1 },
+            { spot: LOOK.takeOnes.target, lookFrom: exTake.at.ones },
+            { spot: LOOK.takeTens.target, lookFrom: exTake.at.tens },
+            { spot: LOOK.takeEnd.target, lookFrom: exTake.at.end },
+          ],
+        },
+        {
+          id: "back",
+          label: "Take away and check: 524 − 251",
+          spot: LOOK.tensShort.target,
+          lookFrom: exBack.at.take.tensShort ?? exBack.at.take.ones,
+          frames: exBack.frames,
+          moreSpots: [{ spot: LOOK.back.target, lookFrom: exBack.at.back.start }],
+        },
+      ]}
+    />
+  );
+}
+
+// ---------- Now you try (decision 11): tap 10 ones, then 10 tens, in 248 + 175 ----------
+
+const TRY_A = 248;
+const TRY_B = 175;
+
+const tapBox = (on: boolean, c: string, w: number, h: number): CSSProperties => ({
+  width: w,
+  height: h,
+  padding: 0,
+  borderRadius: 3,
+  border: on ? `3px solid ${VIOLET}` : "1px solid rgba(0,0,0,.25)",
+  background: on ? VIOLET : c,
+  cursor: "pointer",
+  touchAction: "manipulation",
+});
+
+function TryIt() {
+  const p = addPlan(TRY_A, TRY_B);
+  // stage 0: tap 10 ones; 1: tap 10 tens; 2: done.
+  const [stage, setStage] = useState(0);
+  const [picked, setPicked] = useState<number[]>([]);
+  const onesLeft = stage === 0 ? p.onesSum : p.onesSum - 10;
+  const tensNow = stage === 0 ? p.A.t + p.B.t : p.tensSum;
+  const tensLeft = stage < 2 ? tensNow : p.tensSum - 10;
+  const hundNow = stage < 2 ? p.A.h + p.B.h : p.hundSum;
+  const tap = (i: number) => {
+    const next = picked.includes(i) ? picked.filter((x) => x !== i) : [...picked, i];
+    if (next.length >= 10) {
+      setPicked([]);
+      setStage((s) => s + 1);
+    } else setPicked(next);
+  };
+  const say: ReactNode =
+    stage === 0
+      ? pv(`${TRY_A} + ${TRY_B}. Ones: ${p.A.o} + ${p.B.o} = ${p.onesSum}. Tap 10 ones to make a new ten. ${picked.length} of 10.`)
+      : stage === 1
+        ? pv(`10 ones make a new ten. Tens: ${p.A.t} + ${p.B.t} + 1 = ${p.tensSum}. Tap 10 tens to make a new hundred. ${picked.length} of 10.`)
+        : pv(`10 tens make a new hundred. ${hundredsW(p.hundSum)}, ${tensW(p.tensSum - 10)}, ${onesW(p.onesSum - 10)}.`);
+  return (
+    <div {...lookHereSpot("u3-try")} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <ReadAloud as="p" style={{ fontWeight: 800, margin: 0 }}>
+        Now you try. Make the new ten and the new hundred.
+      </ReadAloud>
+      <ReadAloud as="p" style={{ margin: 0, fontSize: 18 }} key={`${stage}-${picked.length === 0}`}>
+        {say}
+      </ReadAloud>
+      <div style={{ display: "flex", gap: 22, alignItems: "flex-start", flexWrap: "wrap" }} data-tts-skip>
+        <div aria-label={`${hundNow} hundreds`} style={{ display: "flex", gap: 4, flexWrap: "wrap", maxWidth: 140 }}>
+          {Array.from({ length: hundNow }, (_, i) => (
+            <span key={i} style={{ width: 40, height: 40, borderRadius: 3, background: stage === 2 && i === hundNow - 1 ? VIOLET : GREEN, border: "1px solid rgba(0,0,0,.25)" }} />
+          ))}
+        </div>
+        {/* Round 1 (C1-10): a gap after 5 tens; the ones in stacks of 5, as on the mat. */}
+        <div aria-label={`${tensLeft} tens`} style={{ display: "grid", gridTemplateColumns: "repeat(5, 12px) 6px repeat(5, 12px)", gap: 4 }}>
+          {Array.from({ length: tensLeft }, (_, i) => {
+            const isNew = stage >= 1 && i === tensLeft - 1 && stage === 1;
+            return stage === 1 ? (
+              <button key={i} type="button" aria-label={`Ten ${i + 1}`} aria-pressed={picked.includes(i)} onClick={() => tap(i)} style={{ ...tapBox(picked.includes(i), isNew ? VIOLET : BLUE, 12, 44), gridColumn: (i % 10) + (i % 10 >= 5 ? 2 : 1) }} />
+            ) : (
+              <span key={i} style={{ width: 12, height: 44, borderRadius: 2, background: BLUE, border: "1px solid rgba(0,0,0,.25)", gridColumn: (i % 10) + (i % 10 >= 5 ? 2 : 1) }} />
+            );
+          })}
+        </div>
+        <div aria-label={`${onesLeft} ones`} style={{ display: "grid", gridTemplateRows: "repeat(5, 26px)", gridAutoFlow: "column", gap: 6 }}>
+          {Array.from({ length: onesLeft }, (_, i) =>
+            stage === 0 ? (
+              <button key={i} type="button" aria-label={`One ${i + 1}`} aria-pressed={picked.includes(i)} onClick={() => tap(i)} style={tapBox(picked.includes(i), ORANGE, 26, 26)} />
+            ) : (
+              <span key={i} style={{ width: 26, height: 26, borderRadius: 3, background: ORANGE, border: "1px solid rgba(0,0,0,.25)" }} />
+            )
+          )}
+        </div>
+      </div>
+      {stage === 2 && (
+        <ReadAloud as="p" style={{ fontWeight: 800, fontSize: 20, margin: 0 }}>
+          So <Digits n={TRY_A} /> + <Digits n={TRY_B} /> = <Digits n={TRY_A + TRY_B} />.
+        </ReadAloud>
+      )}
+      {(stage > 0 || picked.length > 0) && (
+        <div className="control-row">
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={() => {
+              setStage(0);
+              setPicked([]);
+            }}
+          >
+            Start over
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
-  const [a, setA] = useState(347);
-  const [b, setB] = useState(286);
-  const [op, setOp] = useState<"add" | "sub">("add");
-
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <Watch />
+      <TryIt />
       {!introActive && (
-        <button
-          type="button"
-          className="btn ghost"
-          style={{ width: "fit-content", ...(showCheck ? { background: "var(--good-soft)", borderColor: "var(--good)" } : undefined) }}
-          onClick={() => setShowCheck((v) => !v)}
-        >
-          Quick Check
-        </button>
+        <div className="control-row">
+          <button type="button" className="btn ghost" style={showCheck ? { background: "var(--good-soft)", borderColor: "var(--good)" } : undefined} onClick={() => setShowCheck((v) => !v)}>
+            Check for Understanding
+          </button>
+        </div>
       )}
-      <div className="control-row">
-        <label className="select">
-          <span className="stepper-label">Operation</span>
-          <select className="answer" value={op} onChange={(e) => setOp(e.target.value as "add" | "sub")}>
-            <option value="add">Add</option>
-            <option value="sub">Subtract</option>
-          </select>
-        </label>
-      </div>
-      <div className="control-row">
-        <label className="select">
-          <span className="stepper-label">First number</span>
-          <input className="answer" inputMode="numeric" value={a} onChange={(e) => setA(Math.max(0, Math.min(999, Number(e.target.value.replace(/\D/g, "")) || 0)))} />
-        </label>
-        <label className="select">
-          <span className="stepper-label">{op === "add" ? "Second number" : "Subtract"}</span>
-          <input
-            className="answer"
-            inputMode="numeric"
-            value={b}
-            onChange={(e) => setB(Math.max(0, Math.min(op === "sub" ? a : 999, Number(e.target.value.replace(/\D/g, "")) || 0)))}
-          />
-        </label>
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <PlaceValueBlocks hundreds={Math.floor(a / 100)} tens={Math.floor((a % 100) / 10)} ones={a % 10} tone="a" caption={`${a}`} />
-        <div className="muted small center">{op === "add" ? "+" : "−"}</div>
-        <PlaceValueBlocks hundreds={Math.floor(b / 100)} tens={Math.floor((b % 100) / 10)} ones={b % 10} tone="b" caption={`${b}`} />
-      </div>
-      <p className="muted small">
-        {op === "add"
-          ? `${a} + ${b} = ${a + b}. Look at the blocks above — when one place has 10 or more, it bundles into the next place up.`
-          : `${a} − ${b} = ${Math.max(0, a - b)}. Look at the blocks above — when a place doesn't have enough, it borrows a bundle from the next place up.`}
-      </p>
-      {/* Below the picture, so students explore first, then check. */}
-      {(introActive || showCheck) && <AddSubGate onComplete={onIntroDone} />}
+      {(introActive || showCheck) && <Within1000Check onComplete={onIntroDone} />}
     </div>
   );
 }
 
 // ============================================================================
-// PROBLEM TYPE
+// PRACTICE
 // ============================================================================
 
-function makeAddSubProblem(targetBucket?: string): Problem {
-  const bucket = (targetBucket as AddSubBucket) ?? pick(ADDSUB_BUCKETS);
-  const { a, b, op } = genForBucket(bucket);
-  const breakdown = op === "add" ? addBreakdown(a, b) : subBreakdown(a, b);
-  const result = breakdown.result;
-  const regroups = breakdown.marks[0] + breakdown.marks[1];
-  const symbol = op === "add" ? "+" : "−";
+export const ADD_BUCKETS = ["addNoRegroup", "addSingleRegroup", "addDoubleRegroup"] as const;
+export const SUB_BUCKETS = ["subNoRegroup", "subSingleBorrow", "subDoubleBorrow"] as const;
+export const ADDSUB_BUCKETS = [...ADD_BUCKETS, ...SUB_BUCKETS, "checkAdd"] as const;
+type AddBucket = (typeof ADD_BUCKETS)[number];
+type SubBucket = (typeof SUB_BUCKETS)[number];
 
-  return {
-    title: op === "add" ? "Add within 1000" : "Subtract within 1000",
-    bucket,
-    story: `${a} ${symbol} ${b} = ?`,
-    visual: (done: number) => (
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <PlaceValueBlocks hundreds={Math.floor(a / 100)} tens={Math.floor((a % 100) / 10)} ones={a % 10} tone="a" caption={`${a}`} />
-        <div className="muted small center">{symbol}</div>
-        <PlaceValueBlocks hundreds={Math.floor(b / 100)} tens={Math.floor((b % 100) / 10)} ones={b % 10} tone="b" caption={`${b}`} />
-        {done >= 1 && (
-          <>
-            <div className="muted small center">=</div>
-            <PlaceValueBlocks hundreds={Math.floor(result / 100)} tens={Math.floor((result % 100) / 10)} ones={result % 10} tone="c" caption={`${result}`} />
-          </>
-        )}
-      </div>
-    ),
-    steps: [
-      customStep(
-        {
-          prompt: `Solve ${a} ${symbol} ${b} using the written ${op === "add" ? "addition" : "subtraction"} algorithm. Fill in every digit box, and the small ${
-            op === "add" ? "carry" : "borrow"
-          } boxes above the columns (use 0 when a column doesn't need to regroup).`,
-          hint:
-            op === "add"
-              ? "Add the ones first. If that sum is 10 or more, write 1 in the small carry box above the tens column and carry that 1 into the tens column's own sum."
-              : "Subtract the ones first. If the top digit is smaller than the bottom digit, borrow 1 ten from the next column — write 1 in the small borrow box above that column, and remember it reduces that column's own top digit by 1 too.",
-          explain: `${a} ${symbol} ${b} = ${result}.`,
-        },
-        (onDone) => <VerticalOpWidget a={a} b={b} op={op} onDone={onDone} />,
-        String(result)
-      ),
-      {
-        kind: "number",
-        prompt: `How many times did you have to ${op === "add" ? "carry a ten" : "borrow from the next place"} while solving this?`,
-        hint: "Count the small boxes where you wrote a 1, not a 0.",
-        explain:
-          regroups === 0
-            ? "No regrouping was needed here — every column's digits already fit without carrying or borrowing."
-            : `You had to regroup ${regroups} time${regroups === 1 ? "" : "s"}.`,
-        answer: regroups,
-      },
-    ],
-    wrapUp: `${a} ${symbol} ${b} = ${result}.`,
+const yesNo = (base: Parameters<typeof choice>[0], yes: boolean): Step => choice(base, yes ? "Yes" : "No", [yes ? "No" : "Yes"]);
+
+const hold = (steps: Step[], frames: Parameters<typeof showMs>[0], plan: PicPlan[]) =>
+  steps.forEach((st, i) => {
+    if (plan[i]) st.showMeHoldMs = showMs(plan[i].frames ?? frames, plan[i].from, plan[i].to);
+  });
+
+/** "Start at 8. Count on 5." or (over 10) "Make a ten: 8 + 2 = 10. Then 3 more." (MG2 words). */
+function onesHint(x: number, y: number): string {
+  const big = Math.max(x, y);
+  const small = Math.min(x, y);
+  // Round 1 (E1-14): never "Count on 0".
+  // Round 2 (E2-31): the rule only; "9 + 0 = 9" would be the answer on the first tap.
+  if (small === 0) return "Adding 0 keeps the same number.";
+  if (big + small > 10 && big < 10) return `Make a ten: ${big} + ${10 - big} = 10. Then ${small - (10 - big)} more.`;
+  return `Start at ${big}. Count on ${small}.`;
+}
+
+function addSteps(a: number, b: number): Step[] {
+  const p = addPlan(a, b);
+  const ones: NumberStep = {
+    kind: "number",
+    prompt: <T3 tone="b">{`Ones: ${p.A.o} + ${p.B.o} = ?`}</T3>,
+    hint: onesHint(p.A.o, p.B.o),
+    showMe: pv(`Put the ones together. ${onesW(p.onesSum)}.`),
+    explain: <T3 tone="b">{`Ones: ${p.A.o} + ${p.B.o} = ${p.onesSum}.`}</T3>,
+    answer: p.onesSum,
+    tone: "b",
   };
+  const newTen = yesNo(
+    {
+      prompt: pv(`${onesW(p.onesSum)}. Do you make a new ten?`),
+      hint: pv("10 ones make a new ten. Are there 10 ones or more?"),
+      showMe: p.newTen ? pv(oneMore(p.onesSum, onesW, "ones", "ten")) : pv(`Only ${onesW(p.onesSum)}. Less than 10.`),
+      explain: p.newTen ? pv(`Yes. ${oneMore(p.onesSum, onesW, "ones", "ten")}`) : pv(`No. ${onesW(p.onesSum)} is less than 10.`),
+    },
+    p.newTen
+  );
+  const tensLine = `Tens: ${p.A.t} + ${p.B.t}${p.newTen ? " + 1" : ""}`;
+  const tens: NumberStep = {
+    kind: "number",
+    prompt: (
+      <>
+        <T3 tone="a">{tensLine}</T3> = ☐ {p.tensSum === 1 ? "ten" : "tens"}
+      </>
+    ),
+    hint: p.newTen ? pv(`${onesHint(p.A.t, p.B.t)} Then add the new ten.`) : onesHint(p.A.t, p.B.t),
+    showMe: pv(`Put the tens together. ${p.tensSum ? `${tensW(p.tensSum)}.` : "There are no tens."}`),
+    explain: <T3 tone="a">{`${tensLine} = ${p.tensSum}.`}</T3>,
+    answer: p.tensSum,
+    tone: "a",
+    diagnose: (v) => (p.newTen && v === p.A.t + p.B.t ? "Count the new ten too." : null),
+  };
+  const newHundred = yesNo(
+    {
+      prompt: pv(`${tensW(p.tensSum)}. Do you make a new hundred?`),
+      hint: pv("10 tens make a new hundred. Are there 10 tens or more?"),
+      showMe: p.newHundred ? pv(oneMore(p.tensSum, tensW, "tens", "hundred")) : pv(`Only ${tensW(p.tensSum)}. Less than 10.`),
+      explain: p.newHundred ? pv(`Yes. ${oneMore(p.tensSum, tensW, "tens", "hundred")}`) : pv(`No. ${tensW(p.tensSum)} is less than 10.`),
+    },
+    p.newHundred
+  );
+  const flat = Number(`${p.A.h + p.B.h}${p.A.t + p.B.t}${p.A.o + p.B.o}`);
+  const total: NumberStep = {
+    kind: "number",
+    prompt: (
+      <>
+        So <DigitsSum nums={[a, b]} /> = ?
+      </>
+    ),
+    hint: pv(`Hundreds: ${p.A.h} + ${p.B.h}${p.newHundred ? " + 1" : ""}. Then write the tens and the ones.`),
+    showMe: pv(`${placesW(p.hundSum, p.tensSum % 10, p.onesSum % 10)}. ${p.total}.`),
+    explain: `${a} + ${b} = ${p.total}.`,
+    answer: p.total,
+    tone: "c",
+    diagnose: (v) => {
+      if (p.newTen && v === p.total - 10) return "Count the new ten too.";
+      if (p.newHundred && v === p.total - 100) return "10 tens make a new hundred. Count it.";
+      if (v === flat && (p.newTen || p.newHundred)) return "You wrote each place as it was. Make the new ten or hundred first.";
+      if (v === a - b) return "Add. Do not take away.";
+      return null;
+    },
+  };
+  return [ones, newTen, tens, newHundred, total];
+}
+
+function addProblem(bucket: AddBucket): Problem {
+  const kind: AddKind = bucket === "addNoRegroup" ? "none" : bucket === "addDoubleRegroup" ? "both" : pick(["ten", "hundred"] as const);
+  const [a, b] = drawAdd(kind);
+  const { frames, at } = addFrames(a, b);
+  const all = addSteps(a, b);
+  const fullPlan: PicPlan[] = [
+    { ask: at.start, from: at.start, to: at.ones, ring: matRing.ones },
+    // Round 2 (C2-03): the Yes / No steps play their show-it on a wrong tap, then ask the same question again.
+    { ask: at.ones, from: at.ones, to: at.newTen ?? at.ones, ring: matRing.ones, playOnMiss: true },
+    { ask: at.newTen ?? at.ones, from: at.newTen ?? at.ones, to: at.tens, ring: matRing.tens },
+    { ask: at.tens, from: at.tens, to: at.newHundred ?? at.tens, ring: matRing.tens, playOnMiss: true },
+    { ask: at.newHundred ?? at.tens, from: at.newHundred ?? at.tens, to: at.end, ring: either(matRing.hundreds, colRing("h")) },
+  ];
+  // The "new ten? new hundred?" Yes / No steps only where the answer is in doubt (one of the two
+  // is Yes): with none or both, they would always be No or always Yes. The pictures still make them.
+  const keep = kind === "ten" || kind === "hundred" ? [0, 1, 2, 3, 4] : [0, 2, 4];
+  const steps = keep.map((i) => all[i]);
+  const plan = keep.map((i, j) => (j > 0 && keep[j - 1] !== i - 1 ? { ...fullPlan[i], from: fullPlan[keep[j - 1]].to, ask: fullPlan[keep[j - 1]].to } : fullPlan[i]));
+  hold(steps, frames, plan);
+  return {
+    title: "Add within 1000",
+    bucket,
+    story: (
+      <>
+        Add: <DigitsSum nums={[a, b]} />
+      </>
+    ),
+    steps,
+    // Half the draws are words only at first, as on the Test; the blocks come in as help.
+    visual: planVisual(frames, plan, { words: Math.random() < 0.5, label: `Blocks for ${a} + ${b}` }),
+    wrapUp: `${a} + ${b} = ${a + b}.`,
+  };
+}
+
+const BREAK = { none: "No", ten: "Yes, a ten", hundred: "Yes, a hundred" } as const;
+
+/** Round 2 (E2-30): the "smaller digit from the bigger one" slip names the place that is short. */
+function flipWhy(a: number, b: number): string {
+  const short = takePlan(a, b).breakTen ? "Not enough ones? Break a ten first." : "Not enough tens? Break a hundred first.";
+  return `Do not take the smaller digit from the bigger one. ${short}`;
+}
+
+function takeSteps(a: number, b: number): Step[] {
+  const p = takePlan(a, b);
+  const opts = [BREAK.none, BREAK.ten, BREAK.hundred];
+  const first: ChoiceStep = {
+    kind: "choice",
+    prompt: pv(`${a} − ${b}. Take away ${onesW(p.B.o)}. Do you need to break something first?`),
+    hint: p.zeroTens ? pv("Not enough ones. Are there tens to break?") : pv(`Count the ones in ${a}. Can you take away ${onesW(p.B.o)}?`),
+    showMe: p.zeroTens ? pv("Not enough ones. No tens. Break a hundred first.") : p.breakTen ? pv(`${p.A.o === 0 ? "No ones" : `Only ${onesW(p.A.o)}`}. Not enough. Break a ten.`) : pv(`${onesW(p.A.o)}. That is enough.`),
+    explain: p.zeroTens ? pv("Yes. No tens. Break a hundred, then a ten.") : p.breakTen ? pv("Yes. Break a ten.") : pv("No. There are enough ones."),
+    choices: opts,
+    correct: opts.indexOf(BREAK[p.first]),
+  };
+  const ones: NumberStep = {
+    kind: "number",
+    prompt: <T3 tone="b">{`Ones: ${p.onesNow} − ${p.B.o} = ?`}</T3>,
+    hint: `Start at ${p.onesNow}. Take away ${p.B.o}.`,
+    showMe: pv(`Take away ${onesW(p.B.o)}. ${leftW(p.onesLeft, onesW, "ones")}`),
+    explain: <T3 tone="b">{`Ones: ${p.onesNow} − ${p.B.o} = ${p.onesLeft}.`}</T3>,
+    answer: p.onesLeft,
+    tone: "b",
+    diagnose: (v) => (p.breakTen && v === p.B.o - p.A.o ? `Not ${p.B.o} − ${p.A.o}. You broke a ten: ${p.onesNow} − ${p.B.o}.` : null),
+  };
+  const breakH = yesNo(
+    {
+      prompt: (
+        <>
+          <T3 tone="a">{`Tens: ${p.tensAfterOnes} − ${p.B.t}`}</T3>. {pv("Do you need to break a hundred?")}
+        </>
+      ),
+      hint: p.B.t === 0 ? pv("There are no tens to take away.") : pv(`${thereAre(p.tensAfterOnes, "ten", "tens")} Can you take away ${tensW(p.B.t)}?`),
+      showMe: p.breakHundred ? pv(`${p.tensAfterOnes === 0 ? "No tens" : `Only ${tensW(p.tensAfterOnes)}`}. Not enough. Break a hundred.`) : p.tensAfterOnes === 0 ? pv("No tens to take away. You do not need to break.") : pv(`${tensW(p.tensAfterOnes)}. That is enough.`),
+      explain: p.breakHundred ? pv(`Yes. Break a hundred. Now ${tensW(p.tensNow)}.`) : pv("No. There are enough tens."),
+    },
+    p.breakHundred
+  );
+  const tens: NumberStep = {
+    kind: "number",
+    prompt: <T3 tone="a">{`Tens: ${p.tensNow} − ${p.B.t} = ?`}</T3>,
+    hint: p.B.t === 0 ? "Taking away 0 keeps the same number." : `Start at ${p.tensNow}. Take away ${p.B.t}.`,
+    showMe: p.B.t === 0 ? pv(`No tens to take away. ${p.tensNow ? `${tensW(p.tensNow)} ${p.tensNow === 1 ? "stays" : "stay"}.` : "No tens are left."}`) : pv(`Take away ${tensW(p.B.t)}. ${leftW(p.tensLeft, tensW, "tens")}`),
+    explain: <T3 tone="a">{`Tens: ${p.tensNow} − ${p.B.t} = ${p.tensLeft}.`}</T3>,
+    answer: p.tensLeft,
+    tone: "a",
+    diagnose: (v) => (p.breakHundred && v === p.B.t - p.tensAfterOnes ? `Not ${p.B.t} − ${p.tensAfterOnes}. You broke a hundred: ${p.tensNow} − ${p.B.t}.` : null),
+  };
+  const flip = flipOf(a, b);
+  const total: NumberStep = {
+    kind: "number",
+    prompt: `So ${a} − ${b} = ?`,
+    hint: pv(`Hundreds: ${p.hundNow} − ${p.B.h}. Then write the tens and the ones that are left.`),
+    showMe: pv(`${placesW(p.hundLeft, p.tensLeft, p.onesLeft)}. ${p.diff}.`),
+    explain: `${a} − ${b} = ${p.diff}.`,
+    answer: p.diff,
+    tone: "c",
+    diagnose: (v) => {
+      if (v === flip && flip !== p.diff) return flipWhy(a, b);
+      if (v === a + b) return "Take away. Do not add.";
+      if ((p.zeroTens || p.breakHundred) && v === p.diff + 100) return "You broke a hundred. Take 1 from the hundreds.";
+      return null;
+    },
+  };
+  return [first, ones, breakH, tens, total];
+}
+
+function takeProblem(bucket: SubBucket): Problem {
+  const kind: TakeKind = bucket === "subNoRegroup" ? "none" : bucket === "subSingleBorrow" ? pick(["ten", "hundred"] as const) : pick(["both", "zeroTens"] as const);
+  const [a, b] = drawTake(kind);
+  const { frames, at } = takeFrames(a, b);
+  const all = takeSteps(a, b);
+  const afterOnesBreak = at.breakT ?? at.notEnough ?? at.start;
+  const fullPlan: PicPlan[] = [
+    { ask: at.start, from: at.start, to: afterOnesBreak, ring: matRing.ones },
+    { ask: afterOnesBreak, from: afterOnesBreak, to: at.ones, ring: matRing.ones },
+    { ask: at.ones, from: at.ones, to: at.breakH2 ?? at.ones, ring: matRing.tens, playOnMiss: true },
+    { ask: at.breakH2 ?? at.ones, from: at.breakH2 ?? at.ones, to: at.tens, ring: matRing.tens },
+    { ask: at.tens, from: at.tens, to: at.end, ring: either(matRing.hundreds, colRing("h")) },
+  ];
+  // No break at all: the two "break?" questions would always be No, so they are left out here
+  // (the other two buckets ask them, Yes or No about half each).
+  const keep = kind === "none" ? [1, 3, 4] : [0, 1, 2, 3, 4];
+  const steps = keep.map((i) => all[i]);
+  const plan = keep.map((i, j) => (j === 0 && i > 0 ? { ...fullPlan[i], ask: at.start, from: at.start } : j > 0 && keep[j - 1] !== i - 1 ? { ...fullPlan[i], from: fullPlan[keep[j - 1]].to, ask: fullPlan[keep[j - 1]].to } : fullPlan[i]));
+  hold(steps, frames, plan);
+  return {
+    title: "Take away within 1000",
+    bucket,
+    story: (
+      <>
+        Take away: <DigitsSum nums={[a, b]} op="−" />
+      </>
+    ),
+    steps,
+    visual: planVisual(frames, plan, { words: Math.random() < 0.5, label: `Blocks for ${a} − ${b}` }),
+    wrapUp: `${a} − ${b} = ${a - b}.`,
+  };
+}
+
+/**
+ * Ana's answer: type the difference first, then check ANA's number by adding it back (round 1,
+ * C1-09: the sum is never already printed; when she is wrong it shows why), then judge Ana (right
+ * half the time). Words only at first, as on the Test.
+ */
+function anaProblem(): Problem {
+  const d = drawAna();
+  const diff = d.a - d.b;
+  const back = d.said + d.b;
+  const t = takeFrames(d.a, d.b);
+  const add = addFrames(d.said, d.b);
+  const steps: Step[] = [
+    {
+      kind: "number",
+      prompt: `${d.a} − ${d.b} = ?`,
+      hint: "Ones first. Not enough? Break a ten. No tens? Break a hundred.",
+      showMe: `${d.a} − ${d.b} = ${diff}.`,
+      explain: `${d.a} − ${d.b} = ${diff}.`,
+      answer: diff,
+      tone: "c",
+      diagnose: (v) => (v === flipOf(d.a, d.b) && v !== diff ? flipWhy(d.a, d.b) : null),
+    },
+    {
+      kind: "number",
+      prompt: (
+        <>
+          Ana wrote {d.said}. Check her answer by adding: <DigitsSum nums={[d.said, d.b]} /> = ?
+        </>
+      ),
+      hint: "Add back the part she took away. Ones first.",
+      showMe: `${d.said} + ${d.b} = ${back}.`,
+      explain: `${d.said} + ${d.b} = ${back}.`,
+      answer: back,
+      tone: "c",
+      diagnose: (v) => (!d.right && v === d.a ? "Add Ana's number. Do not copy the start number." : null),
+    },
+    yesNo(
+      {
+        prompt: `Adding back gives ${back}. Ana started with ${d.a}. Is Ana right?`,
+        hint: `Adding back must give ${d.a} again. Did it?`,
+        showMe: d.right ? `Yes. Adding back gives ${d.a} again.` : `No. Adding back gives ${back}, not ${d.a}. Ana took the smaller digit from the bigger one.`,
+        explain: d.right ? `Yes. ${d.a} − ${d.b} = ${diff}.` : `No. ${d.a} − ${d.b} = ${diff}, not ${d.said}.`,
+      },
+      d.right
+    ),
+  ];
+  const plan: PicPlan[] = [
+    { ask: t.at.start, from: t.at.start, to: t.at.end, ring: matRing.ones },
+    { frames: add.frames, ask: add.at.start, from: add.at.start, to: add.at.end, ring: matRing.ones },
+    { frames: add.frames, ask: add.at.end, from: add.at.hund, to: add.at.end, ring: either(colRing("h"), colRing("t"), colRing("o")), playOnMiss: true },
+  ];
+  hold(steps, t.frames, plan);
+  return {
+    title: "Is Ana right?",
+    bucket: "checkAdd",
+    story: `Ana finds ${d.a} − ${d.b}. Find it too. Then check Ana's answer.`,
+    steps,
+    visual: planVisual(t.frames, plan, { words: true, label: `Blocks for ${d.a} − ${d.b}` }),
+    wrapUp: d.right ? `${d.a} − ${d.b} = ${diff}. ${diff} + ${d.b} = ${d.a}. Ana is right.` : `${d.a} − ${d.b} = ${diff}. ${d.said} + ${d.b} = ${back}, not ${d.a}. Ana made a mistake.`,
+  };
+}
+
+export function addMake(targetBucket?: string): Problem {
+  return addProblem((targetBucket as AddBucket) ?? pick(ADD_BUCKETS));
+}
+export function takeMake(targetBucket?: string): Problem {
+  return takeProblem((targetBucket as SubBucket) ?? pick(SUB_BUCKETS));
+}
+export function anaMake(): Problem {
+  return anaProblem();
 }
 
 export const addSubWithin1000: Unit = {
   id: "addSubWithin1000",
   title: "Adding and Subtracting Within 1000",
-  goal: "Add and subtract any two numbers up to 1000, using place value to keep track of hundreds, tens, and ones.",
+  goal: "Add and take away numbers within 1000, one place at a time.",
   standard: "3.NBT.2",
   keyIdea: (
     <>
-      <p>Line numbers up by place value — hundreds with hundreds, tens with tens, ones with ones — then work one column at a time, starting from the ones.</p>
-      <p>When a column has too much (adding) or too little (subtracting), it regroups with its neighbor: 10 ones trade for 1 ten, and 10 tens trade for 1 hundred, in either direction.</p>
+      <p>{pv("Add: ones first, then tens, then hundreds. 10 ones make a new ten. 10 tens make a new hundred.")}</p>
+      <p>{pv("Take away: ones first. Not enough ones? Break a ten. No tens? Break a hundred first.")}</p>
+      <p>{pv("Not enough tens? Break a hundred.")}</p>
+      <p>Check a take-away by adding back the part you took away.</p>
     </>
   ),
   Explore,
   requiresIntro: true,
-  problems: [{ label: "Add & Subtract", make: makeAddSubProblem, buckets: [...ADDSUB_BUCKETS] }],
+  problems: [
+    { label: "Add", make: addMake, buckets: [...ADD_BUCKETS] },
+    { label: "Take away", make: takeMake, buckets: [...SUB_BUCKETS] },
+    { label: "Is Ana right?", make: anaMake, buckets: ["checkAdd"] },
+  ],
   requiredBuckets: [...ADDSUB_BUCKETS],
   test: addSubWithin1000Test,
 };

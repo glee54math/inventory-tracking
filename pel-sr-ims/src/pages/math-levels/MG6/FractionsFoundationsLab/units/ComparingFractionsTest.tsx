@@ -1,241 +1,140 @@
-import { FractionBar } from "../diagrams";
-import { pick, randInt } from "../../../shared/lib/math";
-import { choice, selectBlank, sentence, type TestQuestion } from "../../../shared/engine/types";
+import type { ReactNode } from "react";
+import { pick, shuffle } from "../../../shared/lib/math";
+import { pictureChoice, type ChoiceStep, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
+import { still } from "../../../shared/anim/GeoCheck";
+import { many, one } from "../diagrams/ff";
+import { samDraw, sameBottomFrames, sameTopFrames, sameWholeFrames, signOf, type Sign } from "../diagrams/scenes5";
+import { yesNo } from "./WhatAFractionIsTest";
+import { distinctTest, keyed, pairKey } from "./testKit";
 
-// Own local copies — see WhatAFractionIsTest.tsx's comment on why *Test.tsx
-// files never import back from their paired main unit file. Keep in sync
-// with ComparingFractions.tsx.
-const DENOMS = [2, 3, 4, 6, 8] as const;
-const SYMBOLS = ["<", ">", "="];
-const BIG_W = 320;
+// ---------- Unit 5 Test: Comparing Fractions (3.NF.3d) ----------
+// Rebuilt 2026-12-05: signs always in the order > = < (no dropdowns); "Sam
+// says" Yes / No right half the time; "=" folds into the sign pick.
+// Round 1 (2026-12-05): "Which sign goes in the blank?" (E1-04; "blank" since
+// round 2 E2-40, the word the voice says for ☐); Sam names the
+// fractions and some wholes are the same size (E1-01 / C1-05); no repeats in a
+// sitting, the same pair in the other order counts (C1-07); plain fractions on
+// the pictures (C1-27).
 
-function compareSymbol(n1: number, d1: number, n2: number, d2: number): "<" | ">" | "=" {
-  const a = n1 * d2;
-  const b = n2 * d1;
-  return a < b ? "<" : a > b ? ">" : "=";
-}
-function sameDenomPair(): { n1: number; n2: number; d: number } {
-  const d = pick(DENOMS.filter((x) => x >= 3));
-  const n1 = randInt(1, d - 1);
-  let n2 = randInt(1, d - 1);
-  while (n2 === n1) n2 = randInt(1, d - 1);
-  return { n1, n2, d };
-}
-function sameNumPair(): { n: number; d1: number; d2: number } {
-  const d1 = pick(DENOMS);
-  let d2 = pick(DENOMS);
-  while (d2 === d1) d2 = pick(DENOMS);
-  const n = randInt(1, Math.min(d1, d2) - 1);
-  return { n, d1, d2 };
-}
-function smallWholeWidth(smallFrac: number, bigFrac: number): number {
-  return Math.max(70, Math.round((BIG_W * smallFrac * 0.7) / bigFrac));
-}
-function diffWholePair(): { a: [number, number]; b: [number, number]; smallW: number } {
-  for (;;) {
-    let a: [number, number];
-    let b: [number, number];
-    if (Math.random() < 0.5) {
-      const { n, d1, d2 } = sameNumPair();
-      const [big, small] = d1 > d2 ? [d1, d2] : [d2, d1];
-      a = [n, big];
-      b = [n, small];
-    } else {
-      const { n1, n2, d } = sameDenomPair();
-      a = [Math.min(n1, n2), d];
-      b = [Math.max(n1, n2), d];
-    }
-    const fa = a[0] / a[1];
-    const fb = b[0] / b[1];
-    const smallW = smallWholeWidth(fa, fb);
-    if (fa * BIG_W > fb * smallW) return { a, b, smallW };
+const SIGNS: Sign[] = [">", "=", "<"];
+
+export const signPick = (a: [number, number], b: [number, number], prompt?: string): ChoiceStep => {
+  const s = signOf(a[0] * b[1], b[0] * a[1]);
+  return pictureChoice(
+    { prompt: prompt ?? `${a[0]}/${a[1]} ☐ ${b[0]}/${b[1]}. Which sign goes in the blank?`, hint: "", explain: `${a[0]}/${a[1]} ${s} ${b[0]}/${b[1]}.` },
+    SIGNS.map((g) => [g, <span key={g} className="ff-sign">{g}</span>] as [string, ReactNode]),
+    SIGNS.indexOf(s)
+  );
+};
+
+const twoTops = (d: number): [number, number] => {
+  if (Math.random() < 0.34) {
+    const v = 1 + Math.floor(Math.random() * (d - 1));
+    return [v, v];
   }
-}
+  const [a, b] = shuffle(Array.from({ length: d }, (_, i) => i + 1)).slice(0, 2);
+  return [a, b];
+};
 
-const twoBars = (n1: number, d1: number, n2: number, d2: number) => (
-  <div className="control-row">
-    <FractionBar numerator={n1} denominator={d1} width={180} label={`${n1}/${d1}`} />
-    <FractionBar numerator={n2} denominator={d2} width={180} label={`${n2}/${d2}`} />
-  </div>
-);
+/** Same bottom number (with a picture, or words only). */
+export const sameDenomQuestion = (picture: boolean): TestQuestion[] => {
+  const d = pick([3, 4, 6, 8]);
+  const [a, b] = twoTops(d);
+  const f = sameBottomFrames(a, b, d, { plain: true });
+  return keyed([{ visual: picture ? still(f.frames, f.at.ask, `Two bars in ${many(d)}`) : null, difficulty: picture ? "easy" : "medium", step: signPick([a, d], [b, d]) }], pairKey("cmp", [a, d], [b, d]));
+};
 
-// Q1, Q5 — same denominator, symbol (choice)
-export function sameDenomQuestion(difficulty: "easy" | "medium", withVisual: boolean): () => TestQuestion[] {
-  return () => {
-    const { n1, n2, d } = sameDenomPair();
-    const sym = compareSymbol(n1, d, n2, d);
-    return [
+const COVER_PAIRS: [number, number][] = [
+  [2, 4],
+  [2, 6],
+  [2, 8],
+  [3, 6],
+  [4, 8],
+];
+
+/** Same top number (with a picture, or words only). */
+export const sameNumQuestion = (picture: boolean): TestQuestion[] => {
+  const [d1, d2] = pick(COVER_PAIRS);
+  const n = 1 + Math.floor(Math.random() * (d1 - 1 || 1));
+  const flip = Math.random() < 0.5;
+  const f = sameTopFrames(n, d1, d2, { plain: true, flip });
+  return keyed(
+    [
       {
-        visual: withVisual ? twoBars(n1, d, n2, d) : null,
-        difficulty,
-        step: choice(
-          {
-            prompt: `Which symbol goes in the blank? ${n1}/${d} ___ ${n2}/${d}`,
-            hint: "Same-size pieces — compare the top numbers.",
-            explain: `Both are cut into ${d} equal pieces, so more pieces shaded is greater: ${n1}/${d} ${sym} ${n2}/${d}.`,
-          },
-          sym,
-          // The flipped symbol (reading it backwards) and "=" (ignoring the numerators).
-          SYMBOLS
-        ),
+        visual: picture ? still(f.frames, f.at.ask, "Two bars, the same whole") : null,
+        difficulty: picture ? "medium" : "hard",
+        step: flip ? signPick([n, d2], [n, d1]) : signPick([n, d1], [n, d2]),
       },
-    ];
-  };
-}
+    ],
+    pairKey("cmp", [n, d1], [n, d2])
+  );
+};
 
-// Q2, Q6 — same numerator, symbol (choice) — the counterintuitive case
-export function sameNumQuestion(difficulty: "easy" | "medium" | "hard", withVisual: boolean): () => TestQuestion[] {
-  return () => {
-    const { n, d1, d2 } = sameNumPair();
-    const sym = compareSymbol(n, d1, n, d2);
-    return [
-      {
-        visual: withVisual ? twoBars(n, d1, n, d2) : null,
-        difficulty,
-        step: choice(
-          {
-            prompt: `Which symbol goes in the blank? ${n}/${d1} ___ ${n}/${d2}`,
-            hint: "Same number of pieces — a whole cut into more parts has smaller pieces.",
-            explain: `${n}/${d1} ${sym} ${n}/${d2} — fewer, bigger pieces wins.`,
-          },
-          sym,
-          // The opposite symbol is exactly the "bigger denominator = bigger fraction" mistake.
-          SYMBOLS
-        ),
-      },
-    ];
-  };
-}
+/** Cover counts 2, 3, 4 about a third each (round 1: "2" was 60%). */
+const COVER_COUNT: [number, number][] = [
+  [2, 4],
+  [3, 6],
+  [4, 8],
+  [2, 6],
+  [2, 6],
+  [2, 6],
+  [2, 8],
+  [2, 8],
+  [2, 8],
+];
 
-// Q3 — which has bigger pieces (choice, visual)
-export function biggerPiecesQuestion(): TestQuestion[] {
-  const { n, d1, d2 } = sameNumPair();
-  const fewer = Math.min(d1, d2);
-  const more = Math.max(d1, d2);
+/** How many smaller parts cover 1 bigger part. */
+export const coverQuestion = (): TestQuestion[] => {
+  const [d1, d2] = pick(COVER_COUNT);
+  const f = sameTopFrames(1, d1, d2, { plain: true });
+  return [{ visual: still(f.frames, f.at.ask, "Two bars, the same whole"), difficulty: "medium", step: { kind: "number", prompt: `How many ${many(d2)} cover 1 ${one(d1)}?`, hint: "", explain: `${d2 / d1}.`, answer: d2 / d1 } }];
+};
+
+/** "Sam says…": `yes` decides whether Sam is right (the same draw as Practice, `samDraw`). */
+export const samQuestion = (yes: boolean): TestQuestion[] => {
+  const sd = samDraw(yes);
+  const f = sameWholeFrames(sd.dTop, sd.dBot, sd.botW, { sam: sd.claim, plain: true });
+  const sizes = sd.kind === "same" ? "The bars are the same size." : "The bars are not the same size.";
   return [
     {
-      visual: twoBars(n, d1, n, d2),
-      difficulty: "medium",
-      step: choice(
-        {
-          prompt: `${n}/${d1} and ${n}/${d2} have the same number of pieces shaded. Which whole has the BIGGER pieces?`,
-          hint: "Cutting the same whole into more parts makes each part smaller.",
-          explain: `Cutting into ${fewer} parts makes bigger pieces than cutting into ${more}.`,
-        },
-        `The one cut into ${fewer} parts`,
-        // Whole-number intuition: bigger number = bigger piece.
-        [`The one cut into ${more} parts`, "The pieces are the same size"]
-      ),
-    },
-  ];
-}
-
-// Q4, Q8 — different-size wholes trap (choice, visual)
-export function diffWholeQuestion(difficulty: "medium" | "hard"): () => TestQuestion[] {
-  return () => {
-    const { a, b, smallW } = diffWholePair();
-    return [
-      {
-        visual: (
-          <div className="control-row">
-            <FractionBar numerator={a[0]} denominator={a[1]} width={BIG_W} label={`${a[0]}/${a[1]} of a BIG whole`} />
-            <FractionBar numerator={b[0]} denominator={b[1]} width={smallW} label={`${b[0]}/${b[1]}`} />
-          </div>
-        ),
-        difficulty,
-        step: choice(
-          {
-            prompt: `Sam says ${a[0]}/${a[1]} > ${b[0]}/${b[1]} because its shaded part looks bigger. Is Sam right?`,
-            hint: "Look at the two wholes themselves, not the shaded parts.",
-            explain: `No — the wholes are different sizes, so the pictures can't be compared. On the same-size whole, ${a[0]}/${a[1]} < ${b[0]}/${b[1]}.`,
-          },
-          "No — the wholes aren't the same size, and on the same whole it's actually smaller",
-          // Trusting the misleading shaded area; and a "both equal parts" excuse.
-          ["Yes — its shaded part is bigger", "Yes — both wholes are split into equal parts, so it's fair"]
-        ),
-      },
-    ];
-  };
-}
-
-// Q7 — the equal case (choice, no visual)
-export function equalQuestion(): TestQuestion[] {
-  const d = pick(DENOMS);
-  const n = randInt(1, d - 1);
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: choice(
-        {
-          prompt: `Which symbol goes in the blank? ${n}/${d} ___ ${n}/${d}`,
-          hint: "Is either one actually bigger?",
-          explain: `Same top number and same bottom number — ${n}/${d} = ${n}/${d}.`,
-        },
-        "=",
-        // Defaulting to < or > out of habit.
-        ["<", ">"]
-      ),
-    },
-  ];
-}
-
-// Q9 — true/false generalization trap
-export function generalizationQuestion(): TestQuestion[] {
-  return [
-    {
-      visual: null,
+      visual: still(f.frames, f.at.ask, sd.kind === "same" ? "Two bars, the same size" : "A big bar and a small bar"),
       difficulty: "hard",
-      step: choice(
-        {
-          prompt: "True or False: When two fractions have the same top number, the one with the bigger bottom number is bigger.",
-          hint: "Think of 1/3 and 1/6.",
-          explain: "False — a bigger bottom number means smaller pieces, so 1/6 < 1/3.",
-        },
-        "False",
-        ["True"]
-      ),
+      step: yesNo(yes, `${sizes} Sam says 1/${sd.named} is ${sd.bigger ? "bigger" : "smaller"} than 1/${sd.other}. Is Sam right?`, yes ? "Yes." : "No. On the same whole it is the other way."),
     },
   ];
-}
+};
 
-// Q10 — reasoning sentence (two dropdowns)
-function reasoningSentenceQuestion(): TestQuestion[] {
-  const { n, d1, d2 } = sameNumPair();
-  const [small, big] = d1 < d2 ? [d1, d2] : [d2, d1];
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: sentence(
-        {
-          prompt: `Fill in both blanks comparing ${n}/${small} and ${n}/${big}.`,
-          hint: "A whole cut into more parts has smaller parts.",
-          explain: `A whole cut into ${big} parts has smaller pieces than one cut into ${small}, so ${n}/${big} < ${n}/${small}.`,
-        },
-        `A whole cut into ${big} parts has `,
-        selectBlank("smaller", ["bigger", "the same size"]),
-        ` pieces than one cut into ${small} parts, so ${n}/${big} is `,
-        selectBlank(`less than ${n}/${small}`, [`greater than ${n}/${small}`, `equal to ${n}/${small}`]),
-        "."
-      ),
-    },
-  ];
-}
+/**
+ * Same bottom number, typed (round 2 C2-16: Practice's "How many more sixths…?"
+ * was never tested). The difference is drawn evenly from 1 to d − 1.
+ */
+export const howManyMoreQuestion = (): TestQuestion[] => {
+  const d = pick([3, 4, 6, 8]);
+  const diff = 1 + Math.floor(Math.random() * (d - 1));
+  const b = 1 + Math.floor(Math.random() * (d - diff));
+  const a = b + diff;
+  return keyed(
+    [{ visual: null, difficulty: "medium", step: { kind: "number", prompt: `How many more ${many(d)} are in ${a}/${d} than in ${b}/${d}⁠?`, hint: "", explain: `${a} − ${b} = ${diff}.`, answer: diff } }],
+    pairKey("cmp", [a, d], [b, d])
+  );
+};
 
 export const comparingFractionsTest: Unit["test"] = {
-  questions: [
-    sameDenomQuestion("easy", true),
-    sameNumQuestion("easy", true),
-    biggerPiecesQuestion,
-    diffWholeQuestion("medium"),
-    sameDenomQuestion("medium", false),
-    sameNumQuestion("medium", false),
-    equalQuestion,
-    diffWholeQuestion("hard"),
-    generalizationQuestion,
-    reasoningSentenceQuestion,
-  ],
+  questions: distinctTest(
+    [
+      () => sameDenomQuestion(true),
+      () => sameDenomQuestion(false),
+      () => sameDenomQuestion(true),
+      () => coverQuestion(),
+      () => sameNumQuestion(true),
+      () => sameNumQuestion(false),
+      () => sameNumQuestion(true),
+      (s) => samQuestion(s.yes(0)),
+      (s) => samQuestion(s.yes(1)),
+      () => howManyMoreQuestion(),
+    ],
+    2
+  ),
   passScore: 9,
 };

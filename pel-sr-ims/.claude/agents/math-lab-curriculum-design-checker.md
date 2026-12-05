@@ -363,6 +363,38 @@ Measurement, MG5 Place Value, MG2 Unit 7 and MG5 Shapes. A miss is a finding; ra
 - **New question kinds are taught.** A fix that adds a question kind also adds a Show me and a
   Watch step for it; a Check idea shows up in the Watch tour before the Check asks it.
 
+### Review checklist, more (from the 2026-12-05 MG6 reviews; all grades)
+From MG6 Fractions Foundations, Place Value & Fluency and Area & Perimeter (all decided while Mr. Lee
+was away; filed by the lead as checks, not rules).
+- **Labels on ask and stop frames.** The brute force reads each step's ask picture (labels,
+  caption, screen-reader label) and every Look-here stop frame: no label equals that step's
+  answer or any Check step answer on the way (tens in all, a product, a part's area). A label
+  for the asked point or part shows only on the hint, show-it or done frame. Number lines run
+  past the answer by a random amount, so "the label before the end" is never the rule.
+- **Spreads on every path.** The 40% check runs on every typed Practice step too, and on the
+  path the unit teaches (the cut after 5), not only on the default draw. Re-check after any fix
+  that narrows sizes. A "how many zeros" pick (30 / 300 / 3000) is typed instead.
+- **Tests never repeat.** Report the share of 100,000 sittings with a repeated prompt for every
+  Unit Test and the Module Test; above 0 is a finding. An order swap or a picture-only change is
+  the same question. Two slots from one generator use ranges that don't overlap.
+- **Practice two-button steps teach.** A wrong Yes/No tap in Practice plays the step's show-it
+  and keeps the same question, like the Check.
+- **Picks carry forward on every path.** When a pick decides later pictures, test: wrong, wrong,
+  Show me, Got it, then a miss on the next step. No step shows an empty picture box or a
+  Look-here ring around an empty box.
+- **Named parts are colored when asked.** "The green part" is asked over a picture where that
+  part is already green (Tests too).
+- **Tools stay in the unit's numbers.** Every button of a hands-on tool gives a value in the
+  unit's number set; the others are grayed out.
+- **Stretched pictures** keep thin outlines and cuts (non-scaling strokes).
+- **Unit words wait for the unit pick:** no "N square feet" in a prompt, picture label, praise or
+  show-it before the step that asks for the unit.
+- **Watch shows both outcomes.** When a decision has two outcomes (round down / up, break / no
+  break), the Watch shows each once and the Key Idea names both. After a Watch example changes,
+  re-check every Look here that opens it.
+- **Mat labels follow the blocks:** a row label never sits beside blocks that show a different
+  number.
+
 ## Step 3: Rate and rank findings
 
 Every finding has:

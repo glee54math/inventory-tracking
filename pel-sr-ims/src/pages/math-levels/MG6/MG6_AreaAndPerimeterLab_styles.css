@@ -2,16 +2,15 @@
    :root/html/body, since this file is imported into one page of a much larger app —
    same reasoning as every other lab stylesheet. Shared engine chrome comes from
    shared/styles/lab-base.css; this file only holds this lab's own palette (light +
-   dark) and the small handful of classes lab-base.css doesn't have yet
-   (.align-drill/.intro-gate-title/.align-stack-wrap/.feedback.good for the gated
-   Check for Understanding drills, select.answer, and the module-test nav/card),
-   copied from MM1_ExponentsAndExpressionsLab_styles.css since the markup is identical.
+   dark) and a few classes of its own (the module-test nav/card, the colored words,
+   the "Now you try" box). Import BOTH stylesheets, and add "lab-base" alongside
+   "aap-lab" on the wrapper div.
 
-   Palette note: --qc (violet) is the PERIMETER color everywhere in this lab (the
-   border trace in TilingGrid, the outline in PolygonOutline), deliberately distinct
-   from --good (green), so "this is the perimeter" never reads as "this is correct".
-   --qa-soft (blue) is the AREA fill. Import BOTH stylesheets, and add "lab-base"
-   alongside "aap-lab" on the wrapper div. */
+   Palette (decision 5, 2026-12-05 build): squares and rows BLUE (--qa), the top side /
+   squares in a row ORANGE (--qb), the area total VIOLET (--qc). Units 3-4: the two
+   parts GREEN (--qh) and PINK (--aap-pink), a 3rd part TEAL (--aap-teal).
+   Unit 5: PERIMETER is ORANGE (it goes around); area stays blue squares, violet total.
+   --aap-five is the thicker line after every 5th square (decision 6). */
 
 .aap-lab {
   --bg: #f3f7fc;
@@ -34,6 +33,21 @@
   --bad: #c93848;
   --bad-soft: #fbe1e4;
   --on-q: #ffffff;
+  --qh: #16a34a;
+  --qh-soft: #c6ebd5;
+  --qh-text: #15803d;
+  --aap-pink: #db2777;
+  --aap-pink-soft: #fbd0e3;
+  --aap-pink-text: #be185d;
+  --aap-teal: #0d9488;
+  --aap-teal-soft: #c3ece7;
+  --aap-teal-text: #0f766e;
+  --aap-shape: #f8fafc;
+  --aap-plain: #f1f5f9;
+  --aap-gridline: #94a3b8;
+  --aap-five: #1e3a8a;
+  --aap-rug: #fde68a;
+  --aap-red-text: #b91c1c;
   --radius-lg: 18px;
   --radius-sm: 10px;
   --font: "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -141,6 +155,21 @@
     --bad: #ff6b7a;
     --bad-soft: #45202a;
     --on-q: #0e1522;
+    --qh: #4ade80;
+    --qh-soft: #173d2e;
+    --qh-text: #86efac;
+    --aap-pink: #f472b6;
+    --aap-pink-soft: #4a1d35;
+    --aap-pink-text: #f9a8d4;
+    --aap-teal: #2dd4bf;
+    --aap-teal-soft: #123a37;
+    --aap-teal-text: #5eead4;
+    --aap-shape: #1e2b3f;
+    --aap-plain: #223149;
+    --aap-gridline: #64748b;
+    --aap-five: #a5b4fc;
+    --aap-rug: #5c4a1a;
+    --aap-red-text: #fca5a5;
   }
 }
 .aap-lab[data-theme="dark"] {
@@ -164,4 +193,46 @@
   --bad: #ff6b7a;
   --bad-soft: #45202a;
   --on-q: #0e1522;
+  --qh: #4ade80;
+  --qh-soft: #173d2e;
+  --qh-text: #86efac;
+  --aap-pink: #f472b6;
+  --aap-pink-soft: #4a1d35;
+  --aap-pink-text: #f9a8d4;
+  --aap-teal: #2dd4bf;
+  --aap-teal-soft: #123a37;
+  --aap-teal-text: #5eead4;
+  --aap-shape: #1e2b3f;
+  --aap-plain: #223149;
+  --aap-gridline: #64748b;
+  --aap-five: #a5b4fc;
+  --aap-rug: #5c4a1a;
+  --aap-red-text: #fca5a5;
+}
+
+/* Colored words that match the picture (Explore, Check, Practice; never Tests). */
+.aap-lab .aap-pink-text {
+  color: var(--aap-pink-text);
+  font-weight: 700;
+}
+.aap-lab .aap-teal-text {
+  color: var(--aap-teal-text);
+  font-weight: 700;
+}
+.aap-lab .aap-red-text {
+  color: var(--aap-red-text);
+  font-weight: 700;
+}
+/* "Now you try" (decision 9): one box per unit under the Watch. */
+.aap-lab .aap-try {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 2px dashed var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+}
+.aap-lab .aap-try input.answer {
+  width: 4.5em;
 }

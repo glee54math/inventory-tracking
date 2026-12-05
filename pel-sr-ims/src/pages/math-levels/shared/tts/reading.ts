@@ -70,6 +70,8 @@ class Builder {
   chunks: Chunk[] = [];
   private words: SpokenWord[] = [];
   private root: Element;
+  /** The last text node read in this block ("" after a block break); see tokenizeForSpeech `glued`. */
+  tail = "";
   constructor(root: Element) {
     this.root = root;
   }
@@ -88,6 +90,7 @@ class Builder {
 
   /** Block boundary: end the sentence so the voice pauses. */
   brk() {
+    this.tail = "";
     const last = this.words[this.words.length - 1];
     if (last && !/[.,!?;:]$/.test(last.spoken)) last.spoken += ".";
     this.flush();
@@ -110,7 +113,9 @@ class Builder {
 function visit(node: Node, b: Builder) {
   if (node.nodeType === Node.TEXT_NODE) {
     const text = node.nodeValue ?? "";
-    for (const t of tokenizeForSpeech(text)) {
+    const glued = b.tail !== "" && !/\s$/.test(b.tail);
+    if (text !== "") b.tail = text;
+    for (const t of tokenizeForSpeech(text, { glued })) {
       if (t.punct) {
         b.punct(t.spoken);
         continue;
@@ -127,18 +132,23 @@ function visit(node: Node, b: Builder) {
   if (isHidden(el)) return;
 
   const say = el.getAttribute("data-tts-say");
+  // An element read as one piece (a stacked fraction, a dropdown, a typed box) counts as a word
+  // for a "?" right after it (round 3, E3-63, 2026-12-05).
   if (say !== null) {
     b.push({ spoken: speakableText(say), el });
+    if (say.trim()) b.tail = say;
     return;
   }
   if (el instanceof HTMLSelectElement) {
     b.push({ spoken: optionList(el), el });
+    b.tail = "x";
     return;
   }
   if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
     const type = el instanceof HTMLInputElement ? el.type : "text";
     if (["text", "number", "search", "tel", "textarea"].includes(type)) {
       b.push({ spoken: el.value.trim() ? speakableText(el.value) : "blank", el });
+      b.tail = "x";
     }
     return;
   }

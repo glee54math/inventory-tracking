@@ -1,7 +1,10 @@
-/* Scoped under .pvf-lab (wrapper div in MG6_PlaceValueAndFluencyTo1000Lab.tsx). Palette + gate/select/module-test
-   chrome copied from MM1_NegativeNumbersLab_styles.css (same shared lab-base.css engine chrome); lab-specific
-   classes for the vertical add/subtract widget and the one-digit facts refresher are at the bottom. */
-
+/* Scoped under .pvf-lab (the wrapper div in MG6_PlaceValueAndFluencyTo1000Lab.tsx).
+   Rebuilt 2026-12-05 from MG5 Extending's stylesheet (decision 9: the same palette as
+   MG5 Place Value to 1000 and MG5 Extending, so the blocks look the same): hundreds
+   green (tone "h", --qh), tens blue (--qa), ones orange (--qb), violet (--qc) for
+   pieces that move, are new or are broken apart, and for the rounded answer.
+   Shared button/tone rules live in shared/styles/lab-base.css; this file holds the
+   lab's colors (light + dark), its own chrome and the times-facts table. */
 .pvf-lab {
   --bg: #f2f6fb;
   --card: #ffffff;
@@ -18,6 +21,10 @@
   --qc: #7b4fd8;
   --qc-soft: #e9e0fa;
   --qc-text: #6334b8;
+  /* Hundreds are green (Mr. Lee 2026-12-03, MG5 Place Value look): tone "h", lab-local. */
+  --qh: #16a34a;
+  --qh-soft: #dcfce7;
+  --qh-text: #15803d;
   --good: #1f8f5f;
   --good-soft: #d7f2e4;
   --bad: #c93848;
@@ -47,7 +54,8 @@
 }
 /* .align-drill/.align-stack-wrap/.intro-gate-title aren't in lab-base.css —
    they're the box chrome AlignDecimalsDrill (MG11) introduced for a mandatory
-   gated exercise, reused here for PositiveNegativePreCheck's same role. */
+   gated exercise, reused here (and by every gated unit's CFU in this lab)
+   the same way MM1_NegativeNumbersLab reuses them for its own PreCheck. */
 .pvf-lab .align-drill {
   padding: 16px 18px;
   border-radius: var(--radius-sm);
@@ -63,26 +71,9 @@
 .pvf-lab .feedback.good {
   color: var(--good);
 }
-/* lab-base.css's .answer styling is scoped to `input.answer` only — the
-   Coordinate Plane Check for Understanding's dropdowns are <select>s, which
-   that selector doesn't match, so they need their own rule (same pattern as
-   MG9_IntroToFractionsLab_styles.css's .itf-lab select.answer). */
-.pvf-lab select.answer {
-  padding: 9px 12px;
-  font-size: 16px;
-  font-weight: 600;
-  border: 2px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--card);
-  color: var(--ink);
-}
-.pvf-lab select.answer:focus {
-  border-color: var(--qa);
-  outline: none;
-  box-shadow: 0 0 0 3px var(--qa-soft);
-}
-/* Module test nav/card — same rules as MM1_RatioLab_styles.css's own module
-   test chrome, since the two labs share this feature's markup verbatim. */
+/* Hundreds tone "h" (green): the rules live in shared lab-base.css since
+   2026-12-03; this lab only sets the --qh colors above (light and dark). */
+/* Module test nav/card — same rules as every other lab's own module test chrome. */
 .pvf-lab .module-test-nav {
   display: flex;
   flex-direction: column;
@@ -139,6 +130,9 @@
     --qc: #b696f5;
     --qc-soft: #382a5c;
     --qc-text: #c7a8fa;
+    --qh: #4ade80;
+    --qh-soft: #14361f;
+    --qh-text: #86efac;
     --good: #4cc98f;
     --good-soft: #173d2e;
     --bad: #ff6b7a;
@@ -171,6 +165,9 @@
   --qc: #b696f5;
   --qc-soft: #382a5c;
   --qc-text: #c7a8fa;
+  --qh: #4ade80;
+  --qh-soft: #14361f;
+  --qh-text: #86efac;
   --good: #4cc98f;
   --good-soft: #173d2e;
   --bad: #ff6b7a;
@@ -186,60 +183,24 @@
   --item-yellow-text: #f2d98a;
   --on-q: #0e1626;
 }
-/* ---- Vertical add/subtract CustomStep widget (AddingAndSubtractingWithin1000.tsx) ----
-   Reuses lab-base.css's .align-row/.align-slot/.align-slot-input/.align-rule digit grid;
-   adds an operator gutter column and the small carry/borrow mark row above it. */
-.pvf-lab .vreg-widget {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  margin: 6px 0;
-}
-.pvf-lab .vreg-row {
-  display: flex;
-  align-items: center;
-}
-.pvf-lab .vreg-opcell {
-  display: inline-block;
-  width: 1.4em;
-  font-family: "Courier New", monospace;
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--muted);
-  text-align: center;
-}
-.pvf-lab .vreg-widget .align-slot {
-  width: 1.4em;
-  height: 1.6em;
-}
-.pvf-lab .vreg-widget .align-row {
-  gap: 6px;
-}
-.pvf-lab input.vreg-mark-input {
-  padding: 0;
-  width: 1.4em;
-  height: 1.3em;
-  font-size: 15px;
-  border: 2px dashed var(--qb);
-  border-radius: 4px;
-  background: var(--qb-soft);
+/* Unit 1 (Fast Facts to 20) still uses <select> in its Check (not rebuilt yet; Mr. Lee
+   is deciding whether to keep the unit), so its select.answer rule stays. */
+.pvf-lab select.answer {
+  padding: 9px 12px;
+  font-size: 16px;
+  font-weight: 600;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
   color: var(--ink);
-  text-align: center;
 }
-.pvf-lab input.align-slot-input.ok,
-.pvf-lab input.vreg-mark-input.ok {
-  border-color: var(--good);
-  border-style: solid;
-  background: var(--good-soft);
+.pvf-lab select.answer:focus {
+  border-color: var(--qa);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--qa-soft);
 }
-.pvf-lab input.align-slot-input.bad,
-.pvf-lab input.vreg-mark-input.bad {
-  border-color: var(--bad);
-  border-style: solid;
-  background: var(--bad-soft);
-}
-/* ---- One-digit facts refresher (MultiplyingByMultiplesOfTen.tsx) ---- */
+
+/* ---- Times facts table (Unit 4 "Times facts" button; Practice help after a miss; never on a Test) ---- */
 .pvf-lab .pvf-facts {
   padding: 12px 14px;
   border-radius: var(--radius-sm);
@@ -265,4 +226,9 @@
   background: var(--qb-soft);
   color: var(--qb-text);
   font-weight: 700;
+}
+
+/* Words-first Practice problems hold the picture back until a miss: no empty dashed box meanwhile. */
+.pvf-lab .problem-visual:empty {
+  display: none;
 }

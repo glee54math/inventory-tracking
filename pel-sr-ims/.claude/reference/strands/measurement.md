@@ -9,3 +9,14 @@ measurement in most draws.
 
 See also `reference/english-for-math/grade-2.md`: the short forms in, cm, ft, m are taught once
 or written out.
+
+## Area and perimeter (grade 3 start)
+Decided while Mr. Lee was away (2026-12-05); each is easy to undo.
+- **Grid squares stay even:** no gap after the 5th square; a thicker line after every 5th
+  square instead, so the scale is the same all the way across.
+- **Perimeter is walked, not a formula:** a rectangle's perimeter is "5 + 3 = 8, 8 + 8 = 16",
+  and perimeter is kept out of the area units (Unit 5 only).
+- **Units in words:** "square feet", never "sq ft". On a unit pick, no "N square feet" appears
+  anywhere before the pick.
+- **Source:** MG6 Area & Perimeter, 2026-12-05. Scope: grades 3–5. Whether area is taught with
+  "rows of" and × before MG7 is an open question on the 2026-12-05 rule page.

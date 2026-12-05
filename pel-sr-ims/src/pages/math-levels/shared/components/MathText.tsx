@@ -1,4 +1,5 @@
 import { Children, cloneElement, createContext, Fragment, isValidElement, useContext, type ReactElement, type ReactNode } from "react";
+import { fractionWords } from "../tts/mathSpeech";
 
 // ============================================================================
 // Opt-in "handwritten" fractions. A lab that wraps its content in
@@ -45,18 +46,38 @@ export const hasFraction = (s: string): boolean => {
 
 const spokenPart = (p: string) => (p === "?" ? "blank" : p);
 
-/** Screen-reader words for one fraction: "3 over 4", "2 and 3 over 4". */
-export const spokenFraction = (n: string | number, d: string | number, w?: string | number): string =>
-  `${w !== undefined && w !== "" ? `${w} and ` : ""}${spokenPart(String(n))} over ${spokenPart(String(d))}`;
+/**
+ * Screen-reader words for one fraction: "3 fourths", "one half", "2 and 3 fourths"
+ * (Mr. Lee 2026-12-05, MG6 Fractions Foundations decision 2; all labs). The names
+ * are the read-aloud voice's own (`fractionWords` in shared/tts/mathSpeech.ts:
+ * halves to twelfths and hundredths), so the label and the voice say the same
+ * words. Other bottom numbers ("5 over 9", "7 over 16") and a "?" part
+ * ("blank over 12") keep "over", as before.
+ */
+export const spokenFraction = (n: string | number, d: string | number, w?: string | number): string => {
+  const whole = w !== undefined && w !== "" ? `${w} and ` : "";
+  const N = String(n);
+  const D = String(d);
+  if (/^\d+$/.test(N) && /^\d+$/.test(D)) return `${whole}${fractionWords(Number(N), Number(D))}`;
+  // "?/6" -> "blank sixths" when the bottom has a name (MG6 Fractions round 2, E2-38, 2026-12-05).
+  if (N === "?" && /^\d+$/.test(D)) {
+    const named = fractionWords(2, Number(D));
+    if (!named.includes(" over ")) return `${whole}blank ${named.slice(2)}`;
+  }
+  return `${whole}${spokenPart(N)} over ${spokenPart(D)}`;
+};
 
-/** Every fraction in a sentence said in words: "3/8 is near 1/2" -> "3 over 8 is near 1 over 2". */
+/** Every fraction in a sentence said in words: "3/8 is near 1/2" -> "3 eighths is near one half". */
 export const spokenFractions = (s: string): string => s.replace(FRAC_RE, (_m, pre: string, w: string | undefined, n: string, d: string) => `${pre}${spokenFraction(n, d, w)}`);
 
 /** One stacked fraction (with its whole number, if any) for running text. */
 export function StackedNumber({ w, n, d }: { w?: string | number; n: string | number; d: string | number }) {
   const hasWhole = w !== undefined && w !== "";
+  // A "?" part goes to the voice in words ("blank sixths"); raw "?/6" was spoken "what number 6"
+  // (MG6 Fractions round 2, E2-38, 2026-12-05). Number fractions keep "n/d" for the voice's own reading.
+  const unknown = String(n) === "?" || String(d) === "?";
   return (
-    <span className="frac-text" role="math" aria-label={spokenFraction(n, d, w)} data-tts-say={`${hasWhole ? `${w} ` : ""}${n}/${d}`}>
+    <span className="frac-text" role="math" aria-label={spokenFraction(n, d, w)} data-tts-say={unknown ? spokenFraction(n, d, w) : `${hasWhole ? `${w} ` : ""}${n}/${d}`}>
       {hasWhole && (
         <span className="frac-whole" aria-hidden>
           {w}

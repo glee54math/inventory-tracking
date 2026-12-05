@@ -1,193 +1,164 @@
-import { TilingGrid } from "../diagrams/TilingGrid";
-import { randInt, pick } from "../../../shared/lib/math";
+import { pick, randInt, shuffle } from "../../../shared/lib/math";
 import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
+import { still, yesNoSlots } from "../../../shared/anim/GeoCheck";
+import { missingSideFrames, sidesFrames, tiledFrames } from "../diagrams/scenes2";
 
-// Own local copies of AreaMultiplyingSideLengths.tsx's data — not an import,
-// same "every *Test.tsx keeps its own local data" convention this codebase
-// uses to avoid a *Test.tsx <-> unit-file circular import.
-const RUG_ITEMS = ["rug", "tile floor", "garden bed", "bulletin board", "poster"] as const;
+// ---------- Unit 2 Test: Area = Rows × Squares in a Row ----------
+// Self-contained (never imports the unit file). Plain words (no colors).
+// Rows first (decision 1): sizes stay addable (up to 6 rows, up to 10 in a
+// row); a missing side is found by adding rows (no ÷).
 
-// Q1, Q2 — direct multiply
-function directMultiplyQuestion(difficulty: "easy" | "medium"): () => TestQuestion[] {
-  return () => {
-    const length = randInt(3, difficulty === "easy" ? 6 : 9);
-    const width = randInt(3, difficulty === "easy" ? 6 : 9);
-    const area = length * width;
-    return [
-      {
-        visual: <TilingGrid rows={length} cols={width} mode="full" dimLabels />,
-        difficulty,
-        step: {
-          kind: "number",
-          prompt: `A rectangle has a length of ${length} and a width of ${width}. What is its area?`,
-          hint: `${length} × ${width} = ?`,
-          explain: `${length} × ${width} = ${area} square units.`,
-          answer: area,
-        },
-      },
-    ];
-  };
-}
+const runs = (c: number, r: number) => Array.from({ length: r }, (_, k) => c * (k + 1)).join(", ");
 
-// Q3 — choice, the named misconception: multiply for area, not add
-function multiplyNotAddQuestion(): TestQuestion[] {
-  // Reroll rectangles whose area equals their perimeter (4 × 4, 6 × 3), or
-  // the perimeter distractor would collide with the correct answer.
-  let length = randInt(4, 9);
-  let width = randInt(3, 8);
-  while (length * width === 2 * length + 2 * width) {
-    length = randInt(4, 9);
-    width = randInt(3, 8);
-  }
-  const area = length * width;
-  const perimeter = 2 * length + 2 * width;
-  return [
-    {
-      visual: <TilingGrid rows={length} cols={width} mode="full" dimLabels />,
-      difficulty: "medium",
-      step: choice(
-        {
-          prompt: `This rectangle is ${length} by ${width}. What is its AREA?`,
-          hint: "Area multiplies the two side lengths — it doesn't add them.",
-          explain: `Area = ${length} × ${width} = ${area}. (${perimeter} would be the perimeter — ${length} + ${width} + ${length} + ${width} — not the area.)`,
-        },
-        String(area),
-        [String(perimeter), String(length + width)]
-      ),
-    },
-  ];
-}
+/** R rows of Cn with Cn > R: the top (long, across) is never shorter than the side (wide) (round 1, E1-03). */
+const size = (rLo: number, rHi: number, cLo: number, cHi: number): [number, number] => {
+  const R = randInt(rLo, rHi);
+  const Cn = randInt(Math.max(cLo, R + 1), Math.max(cHi, R + 1));
+  return [R, Cn];
+};
 
-// Q4, Q5 — missing side (unknown-factor / division)
-function missingSideQuestion(difficulty: "medium" | "hard"): () => TestQuestion[] {
-  return () => {
-    const known = randInt(3, 9);
-    const other = randInt(3, difficulty === "hard" ? 9 : 7);
-    const area = known * other;
-    return [
-      {
-        visual: <TilingGrid rows={known} cols={other} mode="edges-only" dimLabels />,
-        difficulty,
-        step: {
-          kind: "number",
-          prompt: `A rectangle has an area of ${area} square units. One side is ${known} units. What is the other side?`,
-          hint: `${known} × what = ${area}? Divide: ${area} ÷ ${known} = ?`,
-          explain: `${area} ÷ ${known} = ${other}.`,
-          answer: other,
-        },
-      },
-    ];
-  };
-}
+/** Sides marked, nothing inside: the area. */
+export const sidesAreaQuestion = (): TestQuestion[] => {
+  const [R, Cn] = size(2, 4, 3, 7);
+  const f = sidesFrames(R, Cn);
+  return [{ visual: still(f.frames, f.at.ask, `A rectangle ${Cn} units long and ${R} units wide`), difficulty: "easy", step: { kind: "number", prompt: "What is the area of this rectangle?", hint: "", explain: `${R} rows of ${Cn}: ${runs(Cn, R)}. ${R} × ${Cn} = ${R * Cn}.`, answer: R * Cn, suffix: "square units" } }];
+};
 
-// Q6 — choice, division-as-inverse named directly
-function inverseOperationQuestion(): TestQuestion[] {
-  const known = randInt(4, 8);
-  const other = randInt(4, 8);
-  const area = known * other;
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: choice(
-        {
-          prompt: `A rectangle's area is ${area} and one side is ${known}. What operation finds the other side?`,
-          hint: "Which operation undoes multiplication?",
-          explain: `Division undoes multiplication: ${area} ÷ ${known} = ${other}.`,
-        },
-        "Divide the area by the known side",
-        ["Subtract the known side from the area", "Multiply the area by the known side"]
-      ),
-    },
-  ];
-}
+/** A bigger one (5–6 rows). */
+export const bigSidesQuestion = (): TestQuestion[] => {
+  const [R, Cn] = size(5, 6, 6, 9);
+  const f = sidesFrames(R, Cn);
+  return [{ visual: still(f.frames, f.at.ask, `A rectangle ${Cn} units long and ${R} units wide`), difficulty: "hard", step: { kind: "number", prompt: "What is the area of this rectangle?", hint: "", explain: `${R} rows of ${Cn}: ${runs(Cn, R)}. ${R} × ${Cn} = ${R * Cn}.`, answer: R * Cn, suffix: "square units" } }];
+};
 
-// Q7, Q8 — real-world word problems
-function wordProblemQuestion(difficulty: "medium" | "hard"): () => TestQuestion[] {
-  return () => {
-    const item = pick(RUG_ITEMS);
-    const length = randInt(4, 10);
-    const width = randInt(3, 8);
-    const area = length * width;
-    return [
-      {
-        visual: <TilingGrid rows={length} cols={width} mode="edges-only" dimLabels />,
-        difficulty,
-        step: {
-          kind: "number",
-          prompt: `A ${item} is ${length} feet long and ${width} feet wide. How many square feet of floor space does it cover?`,
-          hint: `${length} × ${width} = ?`,
-          explain: `${length} × ${width} = ${area} square feet.`,
-          answer: area,
-        },
-      },
-    ];
-  };
-}
+/** No picture: the sides, the area. */
+export const wordsAreaQuestion = (): TestQuestion[] => {
+  const [R, Cn] = size(2, 6, 3, 8);
+  return [{ visual: null, difficulty: "medium", step: { kind: "number", prompt: `A rectangle is ${Cn} units long and ${R} units wide. What is its area?`, hint: "", explain: `${R} rows of ${Cn}. ${R} × ${Cn} = ${R * Cn}.`, answer: R * Cn, suffix: "square units" } }];
+};
 
-// Q9 — verify-by-tiling: judge a claimed product against the actual tiled count
-function verifyTilingQuestion(): TestQuestion[] {
-  const rows = randInt(3, 7);
-  const cols = randInt(3, 7);
-  const correctProduct = rows * cols;
-  const candidates = [-2, -1, 1, 2].filter((d) => correctProduct + d > 0);
-  const wrongProduct = correctProduct + pick(candidates);
-  const claimedIsRight = Math.random() < 0.5;
-  const claimed = claimedIsRight ? correctProduct : wrongProduct;
-  return [
-    {
-      visual: <TilingGrid rows={rows} cols={cols} mode="full" dimLabels />,
-      difficulty: "hard",
-      step: choice(
-        {
-          prompt: `A classmate says this ${rows} × ${cols} rectangle has an area of ${claimed} square units. Are they correct?`,
-          hint: `${rows} × ${cols} = ?`,
-          explain: claimedIsRight ? `Yes — ${rows} × ${cols} = ${correctProduct}, which matches.` : `No — ${rows} × ${cols} = ${correctProduct}, not ${claimed}.`,
-        },
-        claimedIsRight ? "Yes, that's correct" : "No, that's not correct",
-        [claimedIsRight ? "No, that's not correct" : "Yes, that's correct"]
-      ),
-    },
-  ];
-}
-
-// Q10 — hard missing-side word problem, combines the real-world framing
-// with the division-as-inverse skill
-function missingSideWordQuestion(): TestQuestion[] {
-  const width = randInt(4, 9);
-  const length = randInt(4, 9);
-  const area = width * length;
+/** No picture: 1 unit longer, the new area. */
+export const longerQuestion = (): TestQuestion[] => {
+  const [R, Cn] = size(2, 5, 3, 7);
   return [
     {
       visual: null,
       difficulty: "hard",
+      step: { kind: "number", prompt: `A rectangle is ${Cn} units long and ${R} units wide. It gets 1 unit longer. What is its area now?`, hint: "", explain: `Each of the ${R} rows gets 1 more. ${R} × ${Cn + 1} = ${R * (Cn + 1)}.`, answer: R * (Cn + 1), suffix: "square units" },
+    },
+  ];
+};
+
+/** The area and the top are marked: the other side. */
+export const missingSideQuestion = (): TestQuestion[] => {
+  const [R, Cn] = size(2, 5, 3, 8);
+  const f = missingSideFrames(R * Cn, Cn);
+  return [{ visual: still(f.frames, f.at.ask, `A rectangle: area ${R * Cn}, top ${Cn}, the other side unknown`), difficulty: "medium", step: { kind: "number", prompt: "How long is the side with the question mark?", hint: "", explain: `Add rows of ${Cn}: ${runs(Cn, R)}. ${R} rows. ${R} × ${Cn} = ${R * Cn}.`, answer: R, suffix: "units" } }];
+};
+
+/** No picture: a missing side. */
+export const missingSideWordsQuestion = (): TestQuestion[] => {
+  const [R, Cn] = size(2, 6, 3, 7);
+  return [
+    {
+      visual: null,
+      difficulty: "hard",
+      step: { kind: "number", prompt: `A rectangle has an area of ${R * Cn} square units. Its top side is ${Cn} units. How long is its other side?`, hint: "", explain: `Add rows of ${Cn}: ${runs(Cn, R)}. ${R} rows. The side is ${R}.`, answer: R, suffix: "units" },
+    },
+  ];
+};
+
+/** Which sentence matches the squares (rows first). */
+export const writeQuestion = (): TestQuestion[] => {
+  const [R, Cn] = size(2, 5, 3, 8);
+  const t = tiledFrames(R, Cn);
+  return [
+    {
+      visual: still(t.frames, t.at.ask, `${R} rows of ${Cn} squares`),
+      difficulty: "medium",
+      // Distractors: the sides added; the wrong number of rows; the squares in a row twice.
+      step: choice({ prompt: "Which number sentence matches the squares?", hint: "", explain: `${R} rows of ${Cn}: ${R} × ${Cn}.` }, `${R} × ${Cn}`, shuffle([`${R} + ${Cn}`, Cn === R + 1 ? `${R} × ${Cn + 1}` : `${R + 1} × ${Cn}`, `${Cn} × ${Cn}`])),
+    },
+  ];
+};
+
+/** Pick the area: "add the sides" is the trap. */
+export const addSidesTrapQuestion = (): TestQuestion[] => {
+  const [R, Cn] = size(3, 5, 4, 8);
+  const f = sidesFrames(R, Cn);
+  return [
+    {
+      visual: still(f.frames, f.at.ask, `A rectangle ${Cn} units long and ${R} units wide`),
+      difficulty: "medium",
+      // Distractors: the two sides added; one row only.
+      step: choice({ prompt: "What is the area?", hint: "", explain: `${R} rows of ${Cn}. ${R} × ${Cn} = ${R * Cn}. Adding the sides leaves gaps.` }, `${R * Cn} square units`, [`${R + Cn} square units`, `${Cn} square units`]),
+    },
+  ];
+};
+
+const THINGS = [
+  { thing: "A rug", unit: "feet" },
+  { thing: "A garden", unit: "meters" },
+  { thing: "A poster", unit: "feet" },
+  { thing: "A play mat", unit: "meters" },
+];
+
+/** A story: how many square feet (or meters). */
+export const storyQuestion = (): TestQuestion[] => {
+  const [R, Cn] = size(2, 6, 3, 9);
+  const st = pick(THINGS);
+  return [
+    {
+      visual: null,
+      difficulty: "medium",
+      step: { kind: "number", prompt: `${st.thing} is ${Cn} ${st.unit} long and ${R} ${st.unit} wide. How many square ${st.unit} does it cover?`, hint: "", explain: `${R} × ${Cn} = ${R * Cn} square ${st.unit}.`, answer: R * Cn },
+    },
+  ];
+};
+
+/**
+ * A length or an area? `side` decides which: "N feet" (a side) or "N square
+ * feet" (the area). Round 1 (E1-08): the side item gives the area and one
+ * side, so the answer is not copied from the story.
+ */
+export const unitQuestion = (side: boolean): TestQuestion[] => {
+  const [R, Cn] = size(2, 5, 3, 8);
+  const st = pick(THINGS);
+  const area = R * Cn;
+  const opts = side ? [`${R} ${st.unit}`, `${R} square ${st.unit}`] : [`${area} ${st.unit}`, `${area} square ${st.unit}`];
+  return [
+    {
+      visual: null,
+      difficulty: "medium",
       step: {
-        kind: "number",
-        prompt: `A garden bed covers ${area} square feet. It is ${width} feet wide. How long is it?`,
-        hint: `${width} × what = ${area}? Divide: ${area} ÷ ${width} = ?`,
-        explain: `${area} ÷ ${width} = ${length} feet.`,
-        answer: length,
+        kind: "choice",
+        prompt: side
+          ? `${st.thing} covers ${area} square ${st.unit}. One side is ${Cn} ${st.unit}. How long is the other side?`
+          : `${st.thing} is ${Cn} ${st.unit} long and ${R} ${st.unit} wide. How much space does it cover?`,
+        hint: "",
+        explain: side ? `${R} rows of ${Cn} make ${area}. ${R} ${st.unit}. A side is a length.` : `${area} square ${st.unit}. Area counts squares.`,
+        choices: opts,
+        correct: side ? 0 : 1,
       },
     },
   ];
-}
+};
+
+const yn = yesNoSlots(2);
 
 export const areaMultiplyingSideLengthsTest: Unit["test"] = {
   questions: [
-    directMultiplyQuestion("easy"),
-    directMultiplyQuestion("easy"),
-    multiplyNotAddQuestion,
-    missingSideQuestion("medium"),
-    missingSideQuestion("medium"),
-    inverseOperationQuestion,
-    wordProblemQuestion("medium"),
-    wordProblemQuestion("hard"),
-    verifyTilingQuestion,
-    missingSideWordQuestion,
+    () => sidesAreaQuestion(),
+    () => writeQuestion(),
+    () => missingSideQuestion(),
+    () => wordsAreaQuestion(),
+    () => unitQuestion(yn(0)),
+    () => addSidesTrapQuestion(),
+    () => storyQuestion(),
+    () => missingSideWordsQuestion(),
+    () => unitQuestion(yn(1)),
+    () => bigSidesQuestion(),
   ],
   passScore: 9,
 };
-
-// Generators re-exported for the cumulative Module Test.
-export { directMultiplyQuestion, multiplyNotAddQuestion, missingSideQuestion, inverseOperationQuestion, wordProblemQuestion, verifyTilingQuestion, missingSideWordQuestion };

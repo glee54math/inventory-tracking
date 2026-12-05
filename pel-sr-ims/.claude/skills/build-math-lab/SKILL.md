@@ -25,7 +25,7 @@ Stage 3  Review round N            curriculum checker ∥ English checker
 Stage 4  Merge into one fix list   you (+ user, only for "Ask user" items)
 Stage 5  Fix                       math-lab-fixer
          → back to Stage 3 for round N+1, until the stopping rule
-Stage 6  Wrap up                   you (+ user approves rule changes)
+Stage 6  Wrap up                   you: sort rule ideas → summary → rule-proposals page (user decides)
 ```
 
 **Reports.** Everything for one lab goes in
@@ -236,26 +236,8 @@ the agreed change — sorted Blocker → Polish.
        "count by 100s", which matters for "count the fourths" in fractions.
    - **Ask him** only about real choices between teaching approaches, or
      changes to one of his own rules.
-   **Show what he must decide as pictures** (Mr. Lee, 2026-12-04, from MG5
-   Extending; every lab and grade): make an HTML page
-   `{review folder}/rules-mockup/index.html`. Model it on
-   `_planning/reviews/MG5_ExtendingAdditionAndSubtractionLab/rules-mockup/`.
-   Each rule gets a card with:
-   - the rule, its grade range and the findings it came from;
-   - where it happened (app click path, file:line) and how often;
-   - a "what students saw" screen next to a "what they see now" screen, in
-     the lab's look, using the exact words and numbers from the reports;
-   - any real review screenshot of that spot;
-   - one "why a rule" line;
-   - Add / Skip / Change buttons that build the answer to paste back.
-   Check it with a headless Edge screenshot before you share it.
-   **Saving answers (every mockup; Mr. Lee, 2026-12-04):** load
-   `<script src="/_kit/answers.js"></script>` and call
-   `MockupAnswers.init({ mockup, collect, apply, summary })`. Run
-   `node scripts/mockup-kit/server.mjs` from `pel-sr-ims` in the background
-   and give the link `http://localhost:5178/<review folder>/<mockup folder>/`.
-   Every choice and note saves itself to `answers.json` next to the page.
-   Read that file instead of asking Mr. Lee to paste his answers.
+   Do this sorting and the add-and-note changes now; the rules he must see go
+   on the rule-proposals page in step 3.
 2. **Summary.** Write `{review folder}/summary.md` and give the user a short
    version: rounds run, what was found and fixed per round, what was
    skipped and why, anything still open, and the review folder path.
@@ -266,10 +248,41 @@ the agreed change — sorted Blocker → Polish.
    `src/pages/admin-glossary/glossaryData.ts` (the Glossary board on the
    All Levels page) and bump `GLOSSARY_UPDATED`. When talking to the user,
    use the glossary's plain names, not finding IDs or code names alone.
-3. Close with: a manual pass in the running app is still needed, then a
+3. **Rule-proposals page** (after the summary, every review; Mr. Lee
+   2026-12-04/05). Make one HTML page of what he must see or decide from
+   step 1. When several labs are reviewed in one sitting, make one page for
+   all of them: `_planning/reviews/AllLabs_RuleProposals_{date}/index.html`.
+   For a single lab, use `{review folder}/rules-mockup/index.html`. Model it on
+   `_planning/reviews/AllLabs_RuleProposals_2026-12-04/index.html` (its sorted
+   layout: 1. real rules by concept strand, with "Helps later" and "Why it
+   passes the test" lines; 2. questions for him; 3. short lists of what was
+   added and noted, the reviewer checklist count and the shared-fixes count,
+   collapsed, no per-card decisions).
+   Each card he decides on gets:
+   - the rule, its grade range and the findings it came from;
+   - where it happened (app click path, file:line) and how often;
+   - a "what students saw" screen next to a "what they see now" screen, in
+     the lab's look, using the exact words and numbers from the reports;
+   - **real screenshots** of that spot, before (from the review rounds) and now.
+     Copy them into the page's `img/` folder;
+   - one "why a rule" line;
+   - Add / Skip / Change buttons.
+   **Keep the pictures.** Never delete the review screenshots or the page's
+   `img/` folder at wrap-up; Mr. Lee decides when to delete them. They stay
+   out of git (commit code and reports without them).
+   Check the page with a headless Edge screenshot before you share it, and
+   confirm every `img/` file it names exists.
+   **Saving answers (every mockup; Mr. Lee, 2026-12-04):** load
+   `<script src="/_kit/answers.js"></script>` and call
+   `MockupAnswers.init({ mockup, collect, apply, summary })`. Run
+   `node scripts/mockup-kit/server.mjs` from `pel-sr-ims` in the background
+   and give the link `http://localhost:5178/<review folder>/<mockup folder>/`.
+   Every choice and note saves itself to `answers.json` next to the page.
+   Read that file instead of asking Mr. Lee to paste his answers.
+4. Close with: a manual pass in the running app is still needed, then a
    real student on a real iPad. Headless checks can't confirm iOS Safari
    speech, real touch feel, or how a young student actually uses it.
-4. Don't commit. Offer to commit only if the user asks.
+5. Don't commit. Offer to commit only if the user asks.
 
 ## Cost
 

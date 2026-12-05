@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Area &amp; Perimeter: Watch and Check mockup</title>
+<style>
+  :root { --a:#3157D5; --b:#E39A1E; --c:#8A4FD8; --ink:#1B2540; --mute:#64748b; --line:#cbd5e1; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; color:var(--ink); background:#eef1f7; }
+  header.top { background:#1e293b; color:#fff; padding:18px 28px; }
+  header.top h1 { margin:0 0 8px; font-size:22px; }
+  header.top p, header.top li { color:#cbd5e1; font-size:14px; max-width:1150px; line-height:1.45; }
+  header.top b { color:#fff; }
+  .away { background:#fef3c7; color:#78350f; border-radius:10px; padding:10px 14px; margin:10px 0 0; max-width:1150px; font-size:14px; line-height:1.45; }
+  header.top .away b { color:#78350f; }
+  .settings { position:sticky; top:0; z-index:9; background:#fff; border-bottom:1px solid var(--line); padding:8px 28px; display:flex; gap:14px; align-items:center; font-size:14px; flex-wrap:wrap; }
+  .settings label { display:flex; gap:6px; align-items:center; }
+  .settings a { color:var(--a); text-decoration:none; font-size:13px; }
+  main { padding:16px 28px 110px; max-width:1320px; }
+  section.block { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin:0 0 22px; }
+  section.block > h2 { margin:0 0 4px; font-size:20px; }
+  h3.part { font-size:16px; margin:16px 0 6px; }
+  .sub { color:var(--mute); font-size:13.5px; margin:0 0 10px; line-height:1.45; }
+  .pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+  .single { max-width:640px; }
+  @media (max-width:980px){ .pair { grid-template-columns:1fr; } }
+  .wa { color:#1f4fc4; font-weight:700; } .wb { color:#b45309; font-weight:700; } .wc { color:#6d28d9; font-weight:700; }
+  .wg { color:#15803d; font-weight:700; } .wr { color:#be185d; font-weight:700; } .wt { color:#0f766e; font-weight:700; }
+  .qbox { display:inline-block; min-width:26px; padding:0 5px; border:2px dashed #8A4FD8; border-radius:6px; text-align:center; color:#6d28d9; font-weight:800; }
+  .tabs { display:flex; gap:6px; margin:6px 0 10px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:14px; font-weight:700; padding:6px 14px; border-radius:12px; border:2px solid var(--c); background:#fff; color:var(--c); cursor:pointer; }
+  .tabs button.on { background:var(--c); color:#fff; }
+  .pane { display:none; } .pane.on { display:block; }
+  .player { border:2px solid #c7cde0; border-radius:14px; padding:10px; background:#f6f7fb; }
+  .player.flash { animation:flash 1.6s ease 2; }
+  @keyframes flash { 50% { box-shadow:0 0 0 6px rgba(138,79,216,.45); } }
+  .ptitle { font-weight:700; font-size:16px; margin:0 0 6px; }
+  .eqbar { min-height:34px; font-size:20px; font-weight:700; text-align:center; padding:3px 6px; margin:0 0 6px; background:#fff; border:1px solid #dbe1ec; border-radius:10px; }
+  .stagebox { background:#fff; border:2px dashed #c7cde0; border-radius:12px; }
+  .stagebox svg { display:block; width:100%; height:auto; font-family:"Segoe UI",system-ui,sans-serif; }
+  svg .el { transition: opacity .6s ease, transform 1s ease, fill .5s ease, stroke .4s ease, stroke-dashoffset .9s ease, stroke-width .3s; }
+  svg.fast .el { transition-duration:.01s !important; }
+  @media (prefers-reduced-motion: reduce) { svg .el { transition:none !important; } }
+  .controls { display:flex; gap:5px; align-items:center; margin:8px 0 6px; flex-wrap:wrap; }
+  .controls button { font:inherit; font-size:13.5px; font-weight:600; border:2px solid #c7cde0; background:#fff; border-radius:999px; padding:5px 11px; cursor:pointer; }
+  .controls button.primary { background:var(--a); color:#fff; border-color:var(--a); min-width:92px; }
+  .controls button:disabled { opacity:.4; cursor:default; }
+  .controls .count { font-size:12.5px; color:var(--mute); }
+  .pace { display:inline-flex; border:2px solid #c7cde0; border-radius:999px; overflow:hidden; margin-left:auto; }
+  .pace span { font-size:12px; color:var(--mute); padding:5px 6px 5px 10px; background:#fff; }
+  .pace button { border:0 !important; border-radius:0 !important; padding:5px 9px !important; font-size:12.5px !important; }
+  .pace button.on { background:#ede9fe !important; color:#5b21b6; }
+  .dots { display:flex; gap:3px; margin:0 0 8px; }
+  .dots i { flex:1; height:7px; border-radius:4px; background:#dfe4ee; cursor:pointer; }
+  .dots i.on { background:#93b4ea; } .dots i.cur { background:var(--a); }
+  ol.steps { margin:0; padding:0; list-style:none; display:grid; gap:5px; }
+  ol.steps li { display:flex; gap:8px; align-items:flex-start; background:#fff; border:1px solid #dbe1ec; border-radius:9px; padding:6px 9px; font-size:15px; line-height:1.4; cursor:pointer; }
+  ol.steps li.new { animation:rise .8s ease; }
+  ol.steps li.future { display:none; }
+  ol.steps li.cur { border:2px solid var(--c); background:#f5f3ff; }
+  ol.steps li .k { flex:none; width:22px; height:22px; border-radius:50%; background:#94a3b8; color:#fff; font-size:12px; font-weight:700; display:grid; place-items:center; margin-top:1px; }
+  ol.steps li.cur .k { background:var(--c); }
+  ol.steps li .work { display:block; font-size:14px; margin-top:2px; padding:1px 8px; border-left:3px solid #c4b5fd; background:#faf8ff; width:fit-content; border-radius:4px; }
+  ol.steps li .spk { margin-left:auto; flex:none; border:1px solid #c4b5fd; border-radius:50%; width:26px; height:26px; display:grid; place-items:center; font-size:13px; background:#fff; }
+  @keyframes rise { from { opacity:0; transform:translateY(6px); } }
+  .cfu { display:grid; grid-template-columns:minmax(0,330px) minmax(0,1fr); gap:18px; align-items:start; position:relative; }
+  @media (max-width:820px){ .cfu { grid-template-columns:1fr; } }
+  .cfu .cap { min-height:24px; font-size:15px; margin-top:6px; }
+  .gate { position:absolute; inset:0; background:rgba(241,245,249,.92); border-radius:12px; display:flex; flex-direction:column; gap:8px; align-items:center; justify-content:center; font-size:16px; font-weight:700; color:#475569; z-index:2; }
+  .gate button { font:inherit; font-size:13px; font-weight:600; border:1px solid var(--line); background:#fff; border-radius:8px; padding:4px 10px; cursor:pointer; }
+  .qdone { font-size:14.5px; color:#475569; margin:0 0 6px; }
+  .qdone b { color:#166534; }
+  .qnow { background:#fff; border:2px solid var(--a); border-radius:12px; padding:10px 12px; }
+  .qnow .q { font-size:17px; font-weight:600; margin:0 0 8px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .ans { width:84px; height:44px; font-size:22px; font-weight:700; text-align:center; border:2px solid #94a3b8; border-radius:10px; background:#fff; }
+  .btn { font:inherit; font-size:15px; font-weight:700; min-height:42px; padding:6px 16px; border-radius:12px; border:2px solid var(--c); background:#fff; color:var(--c); cursor:pointer; }
+  .btn.primary { background:var(--c); color:#fff; }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .btn.wrong { border-color:#dc2626; color:#dc2626; background:#fef2f2; opacity:1; }
+  .pad { display:grid; grid-template-columns:repeat(3,52px); gap:5px; margin-top:8px; }
+  .pad button { height:46px; font-size:21px; font-weight:700; border-radius:10px; border:2px solid #c4b5fd; background:#fff; cursor:pointer; }
+  .fb { margin-top:8px; font-size:15px; padding:7px 10px; border-radius:8px; }
+  .fb.ok { background:#f0fdf4; color:#166534; } .fb.bad { background:#fef2f2; color:#991b1b; }
+  .fb a { color:#6d28d9; font-weight:700; cursor:pointer; text-decoration:underline; }
+  .fb .btn { margin-left:6px; min-height:34px; padding:3px 12px; font-size:14px; }
+  .note { font-size:12.5px; color:#7c3aed; margin-top:6px; }
+  table.ex { width:100%; border-collapse:collapse; font-size:13.5px; }
+  table.ex th, table.ex td { border-bottom:1px solid #e2e8f0; padding:5px 7px; text-align:left; vertical-align:top; }
+  table.ex th { background:#f8fafc; }
+  .decision { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:0 0 10px; }
+  .decision.changed { border-color:#7c3aed; box-shadow:0 0 0 2px #ede9fe; }
+  .decision h3 { margin:0 0 4px; font-size:16px; }
+  .cc { display:inline-block; font-size:12px; font-weight:700; color:#92400e; background:#fef3c7; border:1px solid #fcd34d; border-radius:999px; padding:1px 9px; margin-left:6px; vertical-align:2px; }
+  .decision p { margin:2px 0 6px; font-size:13.5px; color:#334155; }
+  .decision p.where { color:#64748b; font-size:13px; }
+  .decision p.why { color:#92400e; font-size:13px; }
+  .decision label { display:block; font-size:14.5px; margin:4px 0; cursor:pointer; }
+  .decision textarea, .unote textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:5px 8px; font:inherit; font-size:14px; margin-top:4px; min-height:34px; }
+  .unote { margin-top:10px; font-size:13.5px; color:#475569; }
+  #answers { position:fixed; bottom:0; left:0; right:0; background:#1e293b; color:#fff; padding:9px 28px; font-size:13.5px; display:flex; gap:12px; align-items:center; z-index:10; }
+  #answers code { flex:1; background:#0f172a; padding:6px 10px; border-radius:6px; white-space:pre-wrap; color:#e2e8f0; max-height:60px; overflow:auto; }
+  .try { border:2px solid #c7cde0; border-radius:14px; padding:12px; background:#f6f7fb; display:grid; grid-template-columns:minmax(0,330px) minmax(0,1fr); gap:16px; }
+  @media (max-width:820px){ .try { grid-template-columns:1fr; } }
+  .owed { font-size:13.5px; color:#334155; margin:8px 0 0; padding-left:18px; }
+  .owed li { margin:2px 0; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Area &amp; Perimeter (MG6): Watch and Check mockup (before the build)</h1>
+  <p>Nothing in the lab has changed yet. Each of the 5 units gets: a <b>Watch</b> on the same step-by-step player as MG5 (Place Value, Extending, Shapes, Measurement), a <b>sample Check for Understanding</b> asked one question at a time with the number pad, and <b>decisions</b> at the bottom.</p>
+  <ul>
+    <li><b>Every step stays listed</b> under the picture. Start over, Back, Play / Pause, Next, and a pace switch. Tap a step to jump to it.</li>
+    <li><b>Two examples side by side; only one moves at a time.</b> Extra tabs only for a different idea.</li>
+    <li><b>Efficient way shown:</b> count the first row once, then <b>add the rows</b> (never count every square by ones); break a hard row into 5 and the rest; walk around a shape and keep a running total.</li>
+    <li><b>Check:</b> one question at a time, typed answers. 1st wrong try: a hint and <b>Look here</b> (jumps to the Watch step and plays it). 2nd wrong try: <b>Show me</b> plays it on the Check picture. Yes / No questions: a wrong tap is marked ✗ and the show-it plays at once; same question. A right answer still plays its show-it once, a little faster.</li>
+  </ul>
+  <div class="away"><b>You were away, so every choice is already made.</b> Each decision card at the bottom is set to my call and marked <span class="cc">Claude's call (you were away)</span>. The build goes ahead with these calls. If you disagree, pick another option and/or write a change note: it saves itself to <code>answers.json</code>, and the next fix round follows it. <b>Read decision 1 first:</b> this lab comes <i>before</i> Multiplication Foundations (MG7) in the lab order, but today it uses × and ÷ everywhere.</div>
+</header>
+<div class="settings" data-nosave>
+  <label><input type="checkbox" id="voiceOn" checked> Voice (browser voice)</label>
+  <span style="color:#64748b">Jump to:</span>
+  <a href="#u1">1 Area as Tiling</a><a href="#u2">2 Rows × Columns</a><a href="#u3">3 Split a Rectangle</a><a href="#u4">4 L-Shapes</a><a href="#u5">5 Perimeter</a><a href="#qs">All 20 Check questions</a><a href="#dec">Decisions</a>
+</div>
+<main>
+
+<section class="block" id="u1">
+  <h2>Unit 1 · Understanding Area as Tiling (3.MD.5, 3.MD.6)</h2>
+  <p class="sub"><b>Today:</b> a "What to explore" switch (4 modes) and Rows / Columns steppers over a still grid; a "Lay down next row" button; sentences already use "4 × 5" before multiplying is taught; the Check asks about perimeter (Unit 5's idea) and has a dropdown and a True/False. <b>New:</b> squares slide in to cover a rectangle; the first row is counted once, then the rows are added. The right side shows why gaps and overlaps don't count. Tabs: the same 12 squares moved into new shapes (same area), and a rectangle with only a few marks drawn. Squares and rows <span class="wa">blue</span>, the area total <span class="wc">violet</span>, side counts along the top <span class="wb">orange</span>.</p>
+  <div class="tabs" data-unit="u1"></div>
+  <div class="pane" data-tab="Cover it · No gaps"><div class="pair"><div id="u1a"></div><div id="u1b"></div></div></div>
+  <div class="pane" data-tab="Same area, new shape"><div class="single"><div id="u1c"></div></div></div>
+  <div class="pane" data-tab="Picture the lines"><div class="single"><div id="u1d"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 3 of 4)</h3>
+  <div id="cfu1" data-nosave></div>
+  <div class="unote">Your notes on Unit 1 (optional)<textarea data-note="u1"></textarea></div>
+</section>
+
+<section class="block" id="u2">
+  <h2>Unit 2 · Area = Rows × Squares in a Row (3.MD.7a, 7b)</h2>
+  <p class="sub"><b>Today:</b> a paragraph ("A rectangle's area is its length times its width…"), a still 3 × 5 grid, and Length / Width steppers; the Check is 3 dropdowns ("Which operation…", "Divide / Subtract"). <b>New (decision 1):</b> the side lengths tell the row and the number of rows; the rows are added; then "3 rows of 7. We write 3 × 7." Right side: the area is known, a side is not; add rows until you reach the area (no ÷ sign). Tab: a rug in square feet.</p>
+  <div class="tabs" data-unit="u2"></div>
+  <div class="pane" data-tab="Rows of squares · Missing side"><div class="pair"><div id="u2a"></div><div id="u2b"></div></div></div>
+  <div class="pane" data-tab="A rug: square feet"><div class="single"><div id="u2c"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 3 of 4)</h3>
+  <div id="cfu2" data-nosave></div>
+  <div class="unote">Your notes on Unit 2 (optional)<textarea data-note="u2"></textarea></div>
+</section>
+
+<section class="block" id="u3">
+  <h2>Unit 3 · Split a Rectangle (3.MD.7c)</h2>
+  <p class="sub"><b>Today:</b> titled "Area and the Distributive Property" (grade-3 English: property names are not asked for); three steppers and a drag handle over a still split; the Check has 2 dropdown sentences and a True/False. <b>New:</b> 6 rows of 7 is hard to add, so the 7 breaks into <span class="wg">5</span> and <span class="wr">2</span>; count the <span class="wg">green</span> part by 5s, the <span class="wr">pink</span> part by 2s, then add. Both parts keep all <span class="wa">6 rows</span>. Right side: cut somewhere else, same total. Tab: two rectangles joined (each with its own rows). Then a "Now you try": the student picks where to cut.</p>
+  <div class="tabs" data-unit="u3"></div>
+  <div class="pane" data-tab="Break it into 5s · Cut anywhere"><div class="pair"><div id="u3a"></div><div id="u3b"></div></div></div>
+  <div class="pane" data-tab="Two rectangles joined"><div class="single"><div id="u3c"></div></div></div>
+  <h3 class="part">Now you try (decision 9): the student makes the cut</h3>
+  <div class="try" id="try3" data-nosave></div>
+  <h3 class="part">Sample Check for Understanding (question 1 of 4, finished on the right)</h3>
+  <div id="cfu3" data-nosave></div>
+  <div class="unote">Your notes on Unit 3 (optional)<textarea data-note="u3"></textarea></div>
+</section>
+
+<section class="block" id="u4">
+  <h2>Unit 4 · Composite and Rectilinear Areas (3.MD.7d)</h2>
+  <p class="sub"><b>Today:</b> a Strategy switch and 4 steppers over a still L-shape; Explore's opening shape (8 by 6, corner 3 by 2) is the same as the Check's, so Explore shows the Check answers; the Check asks about "perimeters" (Unit 5). <b>New:</b> cut the L into 2 rectangles; each part uses <b>its own</b> side. Right side: a side with no number is found first (8 − 5 = 3, bars slide under the shape). Tabs: fill in the missing corner and take it away (the same 29), and stairs cut into 3 rectangles.</p>
+  <div class="tabs" data-unit="u4"></div>
+  <div class="pane" data-tab="Cut the L · Side with no number"><div class="pair"><div id="u4a"></div><div id="u4b"></div></div></div>
+  <div class="pane" data-tab="Take away the corner"><div class="single"><div id="u4c"></div></div></div>
+  <div class="pane" data-tab="Three rectangles"><div class="single"><div id="u4d"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 2 of 4)</h3>
+  <div id="cfu4" data-nosave></div>
+  <div class="unote">Your notes on Unit 4 (optional)<textarea data-note="u4"></textarea></div>
+</section>
+
+<section class="block" id="u5">
+  <h2>Unit 5 · Perimeter (3.MD.8)</h2>
+  <p class="sub"><b>Today:</b> two modes ("Area vs. perimeter", "Same perimeter, different area") with steppers; the Key Idea prints the Check's answers (7 × 3: area 21, perimeter 20). <b>New:</b> a dot walks around the rectangle; each side lights <span class="wb">orange</span> with a running total; then the faster way (5 + 3 = 8, 8 + 8 = 16). Right side: the same rectangle, area fills the inside (<span class="wa">blue</span>), perimeter goes around (<span class="wb">orange</span>). Tabs: find a missing side; same fence, different space (and the other way round).</p>
+  <div class="tabs" data-unit="u5"></div>
+  <div class="pane" data-tab="Walk around · Area or perimeter?"><div class="pair"><div id="u5a"></div><div id="u5b"></div></div></div>
+  <div class="pane" data-tab="Find the missing side"><div class="single"><div id="u5c"></div></div></div>
+  <div class="pane" data-tab="Same fence, different space"><div class="single"><div id="u5d"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 2 of 4: area, then perimeter, same rectangle)</h3>
+  <div id="cfu5" data-nosave></div>
+  <div class="unote">Your notes on Unit 5 (optional)<textarea data-note="u5"></textarea></div>
+</section>
+
+<section class="block" id="qs">
+  <h2>All 20 Check questions (proposed)</h2>
+  <p class="sub">One question at a time; follow-up steps appear on the right of the picture. Every question has at least one typed step (20 of 20; the rule is 40%). No dropdowns, no True/False. Yes / No and pick steps: a wrong tap is marked ✗ and the show-it plays; same question. Watch numbers are kept off the Check answers (checked per unit). <b>Perimeter is only in Unit 5</b> (decision 2).</p>
+  <table class="ex">
+    <tr><th>Unit</th><th>#</th><th>Picture</th><th>Steps (typed unless marked pick)</th><th>Look here goes to</th><th>Idea / trap it checks</th></tr>
+    <tr><td>1</td><td>1</td><td>4 rows of 4 squares</td><td>Squares in one row? <b>4</b> → Add the rows: 4 + 4 + 4 + 4 = <b>16</b></td><td>Cover it, steps 3–4</td><td>count a row once, then add rows</td></tr>
+    <tr><td>1</td><td>2</td><td>3 by 3 rectangle, squares with a gap</td><td>pick: Are the squares laid right? Yes / <b>No</b> → With no gaps, how many squares cover it? <b>9</b></td><td>No gaps, steps 2–4</td><td>no gaps, no overlaps</td></tr>
+    <tr><td>1</td><td>3</td><td>3 rows of 6, edge squares pink</td><td>pick: Do the middle squares count too? <b>Yes</b> / No → What is the area? <b>18</b></td><td>Cover it, steps 4 and 6</td><td>counting only the edge (14)</td></tr>
+    <tr><td>1</td><td>4</td><td>A: 2 rows of 5; B: an L of 10 squares</td><td>Area of A? <b>10</b> → Area of B? <b>10</b> → pick: Which has more area? A / B / <b>Same</b></td><td>Same area, new shape, step 6</td><td>looks different ≠ more area</td></tr>
+    <tr><td>2</td><td>1</td><td>4 by 5 rectangle, sides labeled, no lines inside</td><td>Squares in one row? <b>5</b> → How many rows? <b>4</b> → 4 × 5 = <b>20</b></td><td>Rows of squares, steps 2–5</td><td>the sides tell the rows</td></tr>
+    <tr><td>2</td><td>2</td><td>area 15, top 5, side ?</td><td>How long is the side? <b>3</b> → Check: <b>3</b> × 5 = 15 (pick the matching sentence: <b>3 × 5 = 15</b> / 15 + 5 = 20 / 3 + 5 = 8)</td><td>Missing side, steps 2–4</td><td>missing side (unknown factor) without ÷</td></tr>
+    <tr><td>2</td><td>3</td><td>4 by 7 rectangle</td><td>pick: How do we find the area? Add the sides 4 + 7 / <b>Add the rows of 7</b> → 7 + 7 + 7 + 7 = <b>28</b></td><td>Rows of squares, step 4</td><td>adding the two sides (11)</td></tr>
+    <tr><td>2</td><td>4</td><td>a rug 2 feet by 8 feet</td><td>How many square feet? <b>16</b> → pick: 16 feet / <b>16 square feet</b></td><td>A rug: square feet, steps 2 and 5</td><td>square units, not units</td></tr>
+    <tr><td>3</td><td>1</td><td>3 by 8, cut after 5</td><td><span class="wg">Green</span>: 3 rows of 5 = <b>15</b> → <span class="wr">Pink</span>: 3 rows of 3 = <b>9</b> → 3 × 8 = 15 + 9 = <b>24</b></td><td>Break it into 5s, steps 4–6</td><td>split, then add</td></tr>
+    <tr><td>3</td><td>2</td><td>4 by 9, cut after 5, pink side "?"</td><td>How many rows tall is the pink part? <b>4</b> → Pink: 4 rows of 4 = <b>16</b></td><td>Break it into 5s, step 3</td><td>both parts keep all the rows</td></tr>
+    <tr><td>3</td><td>3</td><td>the same 5 by 6, cut two ways (5 + 1, 3 + 3)</td><td>Cut 1 makes <b>30</b> → Cut 2 makes <b>30</b> → pick: Same area? <b>Yes</b> / No</td><td>Cut anywhere, steps 4–5</td><td>always true, not one lucky cut</td></tr>
+    <tr><td>3</td><td>4</td><td>Leo's cut of 3 by 7: the pink part drawn 2 rows tall</td><td>pick: Is Leo's pink part right? Yes / <b>No</b> → 3 × 7 = 15 + <b>6</b> → = <b>21</b></td><td>Break it into 5s, step 3</td><td>the wrong height</td></tr>
+    <tr><td>4</td><td>1</td><td>L: green 3 by 4, pink 4 by 2</td><td>Green area <b>12</b> → Pink area <b>8</b> → Whole shape <b>20</b></td><td>Cut the L, steps 3–6</td><td>cut, find each, add</td></tr>
+    <tr><td>4</td><td>2</td><td>L: bottom 9, green top 4, pink width "?"</td><td>Pink width? <b>5</b> → Pink: 2 rows of 5 = <b>10</b> → Whole: 24 + 10 = <b>34</b></td><td>Side with no number, steps 2–4</td><td>a side not labeled (9 or 4 named)</td></tr>
+    <tr><td>4</td><td>3</td><td>L: green 2 wide 5 tall, pink 4 wide 3 tall</td><td>Pink part: how many rows? <b>3</b> → Pink area <b>12</b> → Whole <b>22</b></td><td>Cut the L, step 4 (its own side)</td><td>reusing the tall side (5 named)</td></tr>
+    <tr><td>4</td><td>4</td><td>6 by 4 with a 2 by 2 corner missing</td><td>pick: Add the corner or <b>take it away</b>? → Whole rectangle <b>24</b> → Corner <b>4</b> → Shape <b>20</b></td><td>Take away the corner, steps 2–4</td><td>take away, don't add</td></tr>
+    <tr><td>5</td><td>1</td><td>a garden 9 m by 3 m</td><td>9 + 3 + 9 + 3 = <b>24</b> → pick: <b>24 meters</b> / 24 square meters</td><td>Walk around, step 6</td><td>perimeter is a length</td></tr>
+    <tr><td>5</td><td>2</td><td>a floor 7 m by 4 m</td><td>Rug covers it: square meters? <b>28</b> → Tape goes around: meters? <b>22</b></td><td>Area or perimeter?, steps 3 and 5</td><td>same numbers, two questions</td></tr>
+    <tr><td>5</td><td>3</td><td>4 sides: 3, 7, 4, ?; perimeter 20 cm</td><td>Add the sides you know: <b>14</b> → Missing side <b>6</b></td><td>Find the missing side, steps 2–3</td><td>unknown side</td></tr>
+    <tr><td>5</td><td>4</td><td>7 by 3 and 6 by 4, both perimeter 20</td><td>Area of the 7 by 3 <b>21</b> → Area of the 6 by 4 <b>24</b> → pick: Same area? Yes / <b>No</b></td><td>Same fence, different space, step 5</td><td>same perimeter ≠ same area</td></tr>
+  </table>
+  <p class="sub" style="margin-top:8px">Yes / No answers: Unit 1 No, Yes; Unit 3 Yes, No; Unit 5 No. Explore numbers vs Check answers: Unit 1 Watch 15, 8, 12, 20 vs Check 4, 16, 9, 18, 10; Unit 2 Watch 21, 18 (3 rows), 24 vs 5, 4, 20, 3, 28, 16; Unit 3 Watch 30, 12, 42, 18, 24, 22 vs 15, 9, 24*, 4, 16, 30*, 6, 21; Unit 4 Watch 20, 9, 29, 30, 6, 36, 35, 18 vs 12, 8, 20*, 5, 10, 34, 3, 22, 24, 4; Unit 5 Watch 16, 15, 5, 12, 8, 9, 14 vs 24, 28, 22, 14*, 6, 21. * = the same number as a Watch part, but the Look here for that step points to a step that does not show it (checked at build).</p>
+</section>
+
+<section class="block" id="dec">
+  <h2>Decisions (all already set to my call)</h2>
+  <p class="sub">Each card is pre-set to the call I made while you were away. Change the pick or add a note; it saves to answers.json by itself. Changed cards get a violet outline.</p>
+  <div id="decisions"></div>
+</section>
+</main>
+<div id="answers"><span>Your answers:</span><code id="ans">All at Claude's calls.</code></div>
+
+<script>
+/* =============================== words and colors =============================== */
+const INK = "#1B2540", COL = { a:"#3157D5", aL:"#c9d6fa", b:"#E39A1E", bL:"#fbdfb3", c:"#8A4FD8", cL:"#e6dafb", g:"#2f9e5a", gL:"#c6ebd5", r:"#db2777", rL:"#fbd0e3", t:"#0d9488", tL:"#c3ece7", n:"#f1f5f9", ln:"#94a3b8" };
+const TX = { a:"#1f4fc4", b:"#b45309", c:"#6d28d9", g:"#15803d", r:"#be185d", t:"#0f766e" };
+const A_ = s => `<span class="wa">${s}</span>`, O_ = s => `<span class="wb">${s}</span>`, V_ = s => `<span class="wc">${s}</span>`, G_ = s => `<span class="wg">${s}</span>`, R_ = s => `<span class="wr">${s}</span>`, T_ = s => `<span class="wt">${s}</span>`;
+const Q = `<span class="qbox">?</span>`;
+const plain = h => h.replace(/<[^>]+>/g, "").replace(/☐/g, " blank ").replace(/−/g, " minus ").replace(/×/g, " times ").replace(/\s+/g, " ").trim();
+const P = pts => pts.map(p => p.join(",")).join(" ");
+const T = (x, y = 0) => `translate(${x}px, ${y}px)`;
+const upto = (step, k) => Array.from({ length: k }, (_, i) => step * (i + 1));
+
+/* =============================== scene builder =============================== */
+class Sc {
+  constructor(W, H) { Object.assign(this, { W, H, defs: [], cur: {}, steps: [], fr: [], eq: "" }); }
+  add(id, tag, attrs = {}, st = {}, parent = null) { this.defs.push({ id, tag, attrs, parent }); this.cur[id] = Object.assign({ op: 0 }, st); return id; }
+  set(id, st) { Object.assign(this.cur[id], st); return this; }
+  each(ids, st) { ids.forEach((id, k) => this.set(id, typeof st === "function" ? st(id, k) : st)); return this; }
+  E(h) { this.eq = h; return this; }
+  f(text, say) { const prev = this.fr.length ? this.fr[this.fr.length - 1].text : ""; const t = text == null ? prev : text; this.fr.push({ P: JSON.parse(JSON.stringify(this.cur)), text: t, eq: this.eq, say: say === undefined ? (text == null ? "" : plain(t)) : say }); return this; }
+  end(work) { const last = this.fr[this.fr.length - 1]; this.steps.push({ frames: this.fr, text: last.text, work, say: plain(last.text) }); this.fr = []; return this.steps.length - 1; }
+}
+function tx(sc, id, x, y, s, col, size = 18, st = {}, anchor = "middle") { return sc.add(id, "text", { x, y, txt: s, "text-anchor": anchor, "font-size": size, "font-weight": 800 }, Object.assign({ op: 0, fill: col }, st)); }
+/* Unit squares: each its own rect (so a row can slide in, and one square can move). 6+ in a row: a thicker line after the 5th, no gap (decision 6). */
+function tiles(sc, pre, x0, y0, R, C, s, o = {}) {
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++)
+    sc.add(`${pre}${r}_${c}`, "rect", { x: x0 + c * s, y: y0 + r * s, width: s, height: s }, { op: o.op ?? 0, fill: o.fill || COL.aL, stroke: o.stroke || COL.a, sw: 1.5, tf: o.op ? T(0) : T(0, -18) });
+  if (C > 5 && !o.noFive) for (let r = 0; r < R; r++) sc.add(`${pre}five${r}`, "line", { x1: x0 + 5 * s, y1: y0 + r * s, x2: x0 + 5 * s, y2: y0 + (r + 1) * s }, { op: o.op ?? 0, stroke: "#1e3a8a", sw: 3.5 });
+}
+const rowIds = (pre, r, C, c0 = 0, c1 = C) => { const ids = []; for (let c = c0; c < c1; c++) ids.push(`${pre}${r}_${c}`); return ids; };
+function showRow(sc, pre, r, C) { sc.each(rowIds(pre, r, C), { op: 1, tf: T(0) }); if (sc.cur[`${pre}five${r}`]) sc.set(`${pre}five${r}`, { op: 1 }); }
+function tint(sc, pre, r, c0, c1, k) { sc.each(rowIds(pre, r, c1, c0, c1), { fill: COL[k + "L"], stroke: COL[k] }); }
+function box(sc, id, x, y, w, h, st = {}) { return sc.add(id, "rect", { x, y, width: w, height: h, fill: "none" }, Object.assign({ op: 1, stroke: INK, sw: 3 }, st)); }
+function line(sc, id, x1, y1, x2, y2, st = {}, draw) { return sc.add(id, "line", Object.assign({ x1, y1, x2, y2, "stroke-linecap": "round" }, draw ? { draw: 1 } : {}), Object.assign({ op: 1, stroke: INK, sw: 4 }, draw ? { dash: 1 } : {}, st)); }
+function poly(sc, id, pts, st = {}) { return sc.add(id, "polygon", { points: P(pts), fill: "none" }, Object.assign({ op: 1, stroke: INK, sw: 3 }, st)); }
+
+/* =============================== voice and pace =============================== */
+let PACE = "slow";
+const BEAT = { slow: 1150, normal: 850, fast: 600 }, HOLD = { slow: 2500, normal: 1500, fast: 1000 }, RATE = { slow: 0.78, normal: 0.95, fast: 1.1 };
+const voiceOn = () => document.getElementById("voiceOn").checked;
+let speechTok = 0;
+function speak(text, done) {
+  const my = ++speechTok;
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  const est = Math.max(700, text.split(/\s+/).filter(Boolean).length * 430 / RATE[PACE]);
+  let fired = false; const fin = () => { if (fired || my !== speechTok) return; fired = true; done && done(); };
+  if (!text) { setTimeout(fin, 0); return; }
+  if (!voiceOn() || !window.speechSynthesis) { setTimeout(fin, est); return; }
+  const u = new SpeechSynthesisUtterance(text); u.rate = RATE[PACE];
+  u.onend = fin; u.onerror = fin;
+  speechSynthesis.speak(u);
+  setTimeout(fin, est * 1.8 + 1500);
+}
+function hush() { speechTok++; if (window.speechSynthesis) speechSynthesis.cancel(); }
+
+/* =============================== the step player =============================== */
+const PLAYERS = {};
+class Player {
+  constructor(id, title, sc, opt = {}) {
+    const el = document.getElementById(id);
+    Object.assign(this, { id, sc, i: 0, fi: 0, playing: false, tok: 0, fresh: true, opt, seen: false });
+    PLAYERS[id] = this;
+    el.innerHTML = `<div class="player">${title ? `<div class="ptitle">${title}</div>` : ""}${opt.bare ? "" : `<div class="eqbar"></div>`}<div class="stagebox"></div>
+      ${opt.bare ? `<div class="cap"></div>` : `<div class="controls">
+        <button data-a="start">⏮ Start over</button><button data-a="back">◀ Back</button>
+        <button data-a="play" class="primary">▶ Play</button><button data-a="next">Next ▶</button>
+        <span class="count"></span>
+        <span class="pace"><span>Pace</span><button data-p="slow">Slow</button><button data-p="normal">Normal</button><button data-p="fast">Fast</button></span></div>
+      <div class="dots"></div><ol class="steps"></ol>`}</div>`;
+    this.root = el.querySelector(".player"); this.eqEl = el.querySelector(".eqbar");
+    const svg = this.svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", `0 0 ${sc.W} ${sc.H}`); svg.style.maxHeight = (opt.maxH || 320) + "px";
+    el.querySelector(".stagebox").appendChild(svg);
+    this.nodes = {};
+    for (const d of sc.defs) {
+      const n = document.createElementNS("http://www.w3.org/2000/svg", d.tag); n.classList.add("el");
+      for (const [k, v] of Object.entries(d.attrs)) {
+        if (k === "txt") n.textContent = v; else if (k === "origin") { n.style.transformOrigin = v; n.style.transformBox = "view-box"; }
+        else if (k === "draw") { n.setAttribute("pathLength", "1"); n.style.strokeDasharray = "1 1"; } else n.setAttribute(k, v);
+      }
+      (d.parent ? this.nodes[d.parent] : svg).appendChild(n); this.nodes[d.id] = n;
+    }
+    if (opt.bare) { this.cap = el.querySelector(".cap"); this.apply(sc.steps[0].frames[0].P, true); return; }
+    this.btn = el.querySelector("[data-a=play]"); this.cnt = el.querySelector(".count"); this.dots = el.querySelector(".dots"); this.list = el.querySelector("ol.steps");
+    sc.steps.forEach((st, k) => {
+      const li = document.createElement("li"); li.className = "future";
+      li.innerHTML = `<span class="k">${k + 1}</span><span class="tx"></span><span class="spk" title="Read this step">🔊</span>`;
+      li.onclick = e => { if (e.target.classList.contains("spk")) { pauseAll(); speak(st.say); return; } this.jump(k, true); };
+      this.list.appendChild(li);
+      const d = document.createElement("i"); d.title = "Step " + (k + 1); d.onclick = () => this.jump(k, true); this.dots.appendChild(d);
+    });
+    el.querySelector(".controls").onclick = e => {
+      const a = e.target.dataset.a, p = e.target.dataset.p;
+      if (p) { PACE = p; syncPace(); return; }
+      if (a === "play") this.playing ? this.pause() : this.play();
+      if (a === "start") { this.jump(0, true); this.fresh = true; }
+      if (a === "back") this.jump(Math.max(0, this.i - 1), true);
+      if (a === "next" && this.i < sc.steps.length - 1) { pauseAll(); this.playStep(this.i + 1, false); }
+    };
+    this.show(0, 0, true);
+  }
+  apply(Pp, instant) {
+    this.svg.classList.toggle("fast", !!instant);
+    for (const [id, n] of Object.entries(this.nodes)) {
+      const p = Pp[id]; if (!p) continue;
+      n.style.opacity = p.op;
+      if (p.tf !== undefined) n.style.transform = p.tf || "none";
+      if (p.fill !== undefined) n.style.fill = p.fill;
+      if (p.stroke !== undefined) n.style.stroke = p.stroke;
+      if (p.sw !== undefined) n.style.strokeWidth = p.sw;
+      if (p.dash !== undefined) n.style.strokeDashoffset = p.dash;
+      if (p.txt !== undefined && n.textContent !== p.txt) n.textContent = p.txt;
+    }
+    if (instant) void this.svg.getBoundingClientRect();
+  }
+  show(k, j, instant) {
+    const st = this.sc.steps[k], F = st.frames[j];
+    this.i = k; this.fi = j; this.apply(F.P, instant);
+    if (this.opt.bare) { this.cap.innerHTML = F.text || ""; return; }
+    this.eqEl.innerHTML = F.eq || "&nbsp;";
+    [...this.list.children].forEach((li, n) => {
+      const was = li.classList.contains("future");
+      li.className = n < k ? "" : n === k ? "cur" : "future";
+      if (was && n <= k && !instant) li.classList.add("new");
+      const s = this.sc.steps[n], txt = n === k ? F.text : s.text;
+      const full = n < k || (n === k && j === st.frames.length - 1);
+      li.querySelector(".tx").innerHTML = txt + (s.work && full ? `<span class="work">${s.work}</span>` : "");
+    });
+    [...this.dots.children].forEach((d, n) => d.className = n < k ? "on" : n === k ? "cur" : "");
+    this.cnt.textContent = `Step ${k + 1} of ${this.sc.steps.length}`;
+    this.root.querySelector("[data-a=back]").disabled = k === 0;
+    this.root.querySelector("[data-a=next]").disabled = k === this.sc.steps.length - 1;
+  }
+  jump(k, read) { pauseAll(); this.fresh = false; this.show(k, this.sc.steps[k].frames.length - 1, true); if (read) speak(this.sc.steps[k].say); }
+  playStep(k, cont, from = 0, onDone) {
+    const tok = ++this.tok, fr = this.sc.steps[k].frames;
+    if (from === 0 && k > 0 && this.i !== k - 1) this.show(k - 1, this.sc.steps[k - 1].frames.length - 1, true);
+    if (from === 0 && k === 0) this.apply(fr[0].P, true);
+    this.fresh = false;
+    let j = from;
+    const next = () => {
+      if (tok !== this.tok) return;
+      this.show(k, j, false);
+      const t0 = Date.now(), F = fr[j];
+      const go = () => setTimeout(() => {
+        if (tok !== this.tok) return;
+        j++;
+        if (j < fr.length) return next();
+        if (onDone) return onDone();
+        if (cont && this.playing && k < this.sc.steps.length - 1) { this.timer = setTimeout(() => { if (tok === this.tok) this.playStep(k + 1, true); }, HOLD[PACE]); return; }
+        if (k === this.sc.steps.length - 1) { this.seen = true; this.opt.onSeen && this.opt.onSeen(); }
+        this.playing = false; this.upd();
+      }, Math.max(0, BEAT[PACE] - (Date.now() - t0)));
+      if (F.say) speak(F.say, go); else go();
+    };
+    next();
+  }
+  play() {
+    pauseAll(this); this.playing = true; this.upd();
+    const last = this.sc.steps.length - 1, frs = this.sc.steps[this.i].frames.length;
+    if (this.fresh) this.playStep(this.i, true);
+    else if (this.fi < frs - 1) this.playStep(this.i, true, this.fi + 1);
+    else if (this.i >= last) { this.show(0, 0, true); this.playStep(0, true); }
+    else this.playStep(this.i + 1, true);
+  }
+  pause() { this.playing = false; this.tok++; clearTimeout(this.timer); hush(); this.upd(); }
+  upd() { if (this.btn) this.btn.textContent = this.playing ? "⏸ Pause" : (this.i >= this.sc.steps.length - 1 && this.fi === this.sc.steps[this.i].frames.length - 1 ? "▶ Play again" : "▶ Play"); }
+  flash() { this.root.classList.remove("flash"); void this.root.offsetWidth; this.root.classList.add("flash"); }
+  playSeq(list, done) { pauseAll(); const go = n => { if (n >= list.length) return done && done(); this.playStep(list[n], false, 0, () => go(n + 1)); }; go(0); }
+}
+function pauseAll(except) { Object.values(PLAYERS).forEach(p => { if (p !== except) { p.playing = false; p.tok++; clearTimeout(p.timer); p.upd(); } }); hush(); }
+function syncPace() { document.querySelectorAll(".pace button").forEach(b => b.classList.toggle("on", b.dataset.p === PACE)); }
+function tabs(unit) {
+  const bar = document.querySelector(`.tabs[data-unit=${unit}]`), sec = document.getElementById(unit), panes = [...sec.querySelectorAll(".pane")];
+  panes.forEach((p, k) => { const b = document.createElement("button"); b.textContent = p.dataset.tab; b.onclick = () => openTab(unit, k); bar.appendChild(b); });
+  openTab(unit, 0, true);
+}
+function openTab(unit, k, quiet) {
+  const sec = document.getElementById(unit);
+  if (!quiet) pauseAll();
+  sec.querySelectorAll(".pane").forEach((p, n) => p.classList.toggle("on", n === k));
+  sec.querySelectorAll(`.tabs[data-unit=${unit}] button`).forEach((b, n) => b.classList.toggle("on", n === k));
+}
+function lookHere(pid, k) {
+  const p = PLAYERS[pid], pane = document.getElementById(pid).closest(".pane"), sec = pane.closest("section");
+  openTab(sec.id, [...sec.querySelectorAll(".pane")].indexOf(pane));
+  p.root.scrollIntoView({ behavior: "smooth", block: "center" });
+  setTimeout(() => { p.flash(); p.playStep(k, false); }, 600);
+}
+
+/* =============================== Unit 1 =============================== */
+function u1a() {
+  const sc = new Sc(390, 225), s = 40, x0 = 30, y0 = 50, R = 3, C = 5;
+  tiles(sc, "t", x0, y0, R, C, s);
+  box(sc, "box", x0, y0, C * s, R * s);
+  for (let c = 0; c < C; c++) tx(sc, "n" + c, x0 + c * s + s / 2, y0 + s / 2 + 6, String(c + 1), TX.a, 16);
+  for (let r = 0; r < R; r++) tx(sc, "run" + r, x0 + C * s + 26, y0 + r * s + s / 2 + 7, String(5 * (r + 1)), TX.c, 20);
+  sc.add("us", "rect", { x: 300, y: 62, width: s, height: s }, { op: 0, fill: COL.aL, stroke: COL.a, sw: 2 });
+  tx(sc, "usl", 320, 124, "1 unit", INK, 14); tx(sc, "usl2", 344, 87, "1 unit", INK, 14, {}, "start");
+  tx(sc, "cap", x0 + C * s / 2, y0 - 16, "15 square units", TX.c, 18);
+  sc.E(`Area = ${Q} square units`);
+  sc.f("How much space is inside? Let's cover it with squares."); sc.end();
+  sc.set("us", { op: 1 }).set("usl", { op: 1 }).set("usl2", { op: 1 }); sc.f(`This is a ${A_("unit square")}. Each side is 1 unit long.`); sc.end();
+  for (let c = 0; c < C; c++) { sc.set(`t0_${c}`, { op: 1, tf: T(0) }).set("n" + c, { op: 1 }); sc.f(`${A_("Row")} 1: ${upto(1, c + 1).join(", ")}.`, c ? `${c + 1}.` : "Row 1. 1."); }
+  sc.set("run0", { op: 1 }).E(`${A_("5")}`); sc.f(null, ""); sc.end(A_("5"));
+  showRow(sc, "t", 1, C); sc.set("run1", { op: 1 }).E(`${A_("5")} + ${A_("5")} = ${V_("10")}`); sc.f(`${A_("Row")} 2 is the same. 5 more: ${V_("10")}.`); sc.end();
+  showRow(sc, "t", 2, C); sc.set("run2", { op: 1 }).E(`${A_("5")} + ${A_("5")} + ${A_("5")} = ${V_("15")}`); sc.f(`${A_("Row")} 3: 5 more. ${V_("15")}.`); sc.end(`5 + 5 + 5 = ${V_("15")}`);
+  sc.f("No gaps. No overlaps. Every space inside is covered."); sc.end();
+  sc.set("cap", { op: 1 }).E(`Area = ${V_("15")} square units`); sc.f(`The ${V_("area")} is ${V_("15")} square units.`); sc.end();
+  return sc;
+}
+function u1b() {
+  const sc = new Sc(390, 205), s = 44, x0 = 30, y0 = 50;
+  sc.add("bg", "rect", { x: x0, y: y0, width: 4 * s, height: 2 * s }, { op: 1, fill: "#fff", stroke: INK, sw: 3 });
+  const tile = (id, x, y, fill = COL.aL) => sc.add(id, "rect", { x, y, width: s, height: s }, { op: 1, fill, stroke: COL.a, sw: 1.5, tf: T(0) });
+  tile("a0", x0, y0); tile("a1", x0 + s, y0); tile("a3", x0 + 3 * s, y0);
+  tile("b0", x0, y0 + s); tile("b1", x0 + s, y0 + s); tile("b3", x0 + 3 * s, y0 + s);
+  tile("p", 300, y0); tile("o", x0 + s + 20, y0 + s, "rgba(160,184,246,.85)");
+  sc.add("gap", "rect", { x: x0 + 2 * s + 3, y: y0 + 3, width: s - 6, height: s - 6, rx: 4, fill: "none", "stroke-dasharray": "5 4" }, { op: 0, stroke: "#dc2626", sw: 3 });
+  sc.add("ov", "rect", { x: x0 + s + 18, y: y0 + s + 2, width: 28, height: s - 4, rx: 4, fill: "rgba(219,39,119,.25)" }, { op: 0, stroke: COL.r, sw: 3 });
+  for (let r = 0; r < 2; r++) tx(sc, "run" + r, x0 + 4 * s + 26, y0 + r * s + s / 2 + 7, String(4 * (r + 1)), TX.c, 20);
+  tx(sc, "cap", x0 + 2 * s, y0 + 2 * s + 32, "8 square units", TX.c, 18);
+  sc.E("&nbsp;");
+  sc.f("Some squares are on this rectangle. Are they laid right?"); sc.end();
+  sc.set("gap", { op: 1 }); sc.f(`A ${R_("gap")}! This space is not covered.`); sc.end();
+  sc.set("ov", { op: 1 }); sc.f(`These two ${R_("overlap")}. That part is covered two times.`); sc.end();
+  sc.set("gap", { op: 0 }).set("ov", { op: 0 }).set("p", { tf: T(x0 + 2 * s - 300, 0) }).set("o", { tf: T(s - 20, 0), fill: COL.aL }); sc.f("Slide them into place. No gaps. No overlaps."); sc.end();
+  sc.set("run0", { op: 1 }).E(`${A_("4")}`); sc.f(`Add the ${A_("rows")}: 4.`, "Add the rows. 4.");
+  sc.set("run1", { op: 1 }).E(`${A_("4")} + ${A_("4")} = ${V_("8")}`); sc.f(`Add the ${A_("rows")}: 4, ${V_("8")}.`, "8."); sc.end(`4 + 4 = ${V_("8")}`);
+  sc.set("cap", { op: 1 }); sc.f(`The ${V_("area")} is ${V_("8")} square units.`); sc.end();
+  return sc;
+}
+function u1c() {
+  const sc = new Sc(380, 175), s = 32, x0 = 40, y0 = 30;
+  const A = i => [Math.floor(i / 4), i % 4], B = i => [Math.floor(i / 6), i % 6], Cc = i => i < 2 ? [0, i] : i < 6 ? [1, i - 2] : [2, i - 6];
+  for (let i = 0; i < 12; i++) { const [r, c] = A(i); sc.add("q" + i, "rect", { x: x0 + c * s, y: y0 + r * s, width: s, height: s }, { op: 1, fill: COL.aL, stroke: COL.a, sw: 1.5, tf: T(0) }); }
+  for (let r = 0; r < 2; r++) line(sc, "fB" + r, x0 + 5 * s, y0 + r * s, x0 + 5 * s, y0 + (r + 1) * s, { op: 0, stroke: "#1e3a8a", sw: 3.5 });
+  line(sc, "fC", x0 + 5 * s, y0 + 2 * s, x0 + 5 * s, y0 + 3 * s, { op: 0, stroke: "#1e3a8a", sw: 3.5 });
+  ["a0", "a1", "a2"].forEach((id, r) => tx(sc, id, 300, y0 + r * s + 23, String(4 * (r + 1)), TX.c, 19));
+  ["b0", "b1"].forEach((id, r) => tx(sc, id, 300, y0 + r * s + 23, String(6 * (r + 1)), TX.c, 19));
+  ["c0", "c1", "c2"].forEach((id, r) => tx(sc, id, 300, y0 + r * s + 23, String([2, 6, 12][r]), TX.c, 19));
+  const move = f => { for (let i = 0; i < 12; i++) { const [r0, c0] = A(i), [r1, c1] = f(i); sc.set("q" + i, { tf: T((c1 - c0) * s, (r1 - r0) * s) }); } };
+  sc.E(`Area = ${Q} square units`);
+  sc.f(`Here are 3 ${A_("rows")} of 4 squares.`); sc.end();
+  sc.set("a0", { op: 1 }); sc.f(`Add the ${A_("rows")}: 4.`, "Add the rows. 4."); sc.set("a1", { op: 1 }); sc.f(`Add the ${A_("rows")}: 4, 8.`, "8."); sc.set("a2", { op: 1 }).E(`Area = ${V_("12")} square units`); sc.f(`Add the ${A_("rows")}: 4, 8, ${V_("12")}.`, "12."); sc.end();
+  sc.each(["a0", "a1", "a2"], { op: 0 }); move(B); sc.each(["fB0", "fB1"], { op: 1 }); sc.f(`Move the squares into 2 ${A_("rows")} of 6.`); sc.end();
+  sc.set("b0", { op: 1 }); sc.f(`Add the ${A_("rows")}: 6.`, "Add the rows. 6."); sc.set("b1", { op: 1 }); sc.f(`Add the ${A_("rows")}: 6, ${V_("12")}. Still 12.`, "12. Still 12."); sc.end();
+  sc.each(["b0", "b1", "fB0", "fB1"], { op: 0 }); move(Cc); sc.set("fC", { op: 1 }); sc.f("Move them again. Now it is not a rectangle."); sc.end();
+  sc.set("c0", { op: 1 }); sc.f(`Add the ${A_("rows")}: 2.`, "Add the rows. 2."); sc.set("c1", { op: 1 }); sc.f(`Add the ${A_("rows")}: 2, 6.`, "6."); sc.set("c2", { op: 1 }); sc.f(`Add the ${A_("rows")}: 2, 6, ${V_("12")}.`, "12."); sc.end();
+  sc.f(`Still ${V_("12")} square units. Same area, new shape.`); sc.end();
+  return sc;
+}
+function u1d() {
+  const sc = new Sc(390, 225), s = 38, x0 = 60, y0 = 46, R = 4, C = 5;
+  for (let r = 0; r < R; r++) sc.add("rt" + r, "rect", { x: x0, y: y0 + r * s, width: C * s, height: s }, { op: 0, fill: COL.aL });
+  for (let c = 1; c < C; c++) line(sc, "gv" + c, x0 + c * s, y0, x0 + c * s, y0 + R * s, { stroke: COL.ln, sw: 1.5 }, true);
+  for (let r = 1; r < R; r++) line(sc, "gh" + r, x0, y0 + r * s, x0 + C * s, y0 + r * s, { stroke: COL.ln, sw: 1.5 }, true);
+  box(sc, "box", x0, y0, C * s, R * s);
+  for (let c = 1; c < C; c++) line(sc, "tt" + c, x0 + c * s, y0, x0 + c * s, y0 + 10, { sw: 2 });
+  for (let r = 1; r < R; r++) line(sc, "tl" + r, x0, y0 + r * s, x0 + 10, y0 + r * s, { sw: 2 });
+  for (let c = 0; c < C; c++) tx(sc, "nt" + c, x0 + c * s + s / 2, y0 - 9, String(c + 1), TX.b, 16);
+  for (let r = 0; r < R; r++) tx(sc, "nl" + r, x0 - 14, y0 + r * s + s / 2 + 6, String(r + 1), TX.a, 16);
+  for (let r = 0; r < R; r++) tx(sc, "run" + r, x0 + C * s + 26, y0 + r * s + s / 2 + 7, String(5 * (r + 1)), TX.c, 20);
+  sc.E(`Area = ${Q} square units`);
+  sc.f("Only a few marks are drawn. How many squares would cover it?"); sc.end();
+  sc.each(upto(1, C).map(n => "nt" + (n - 1)), { op: 1 }); sc.f(`The top has ${O_("5")} units. So ${O_("5")} squares fit in each ${A_("row")}.`); sc.end();
+  sc.each(upto(1, R).map(n => "nl" + (n - 1)), { op: 1 }); sc.f(`The side has ${A_("4")} units. So there are ${A_("4")} rows.`); sc.end();
+  for (let c = 1; c < C; c++) sc.set("gv" + c, { dash: 0 }); for (let r = 1; r < R; r++) sc.set("gh" + r, { dash: 0 }); sc.f("Draw the other lines in your head."); sc.end();
+  for (let r = 0; r < R; r++) { sc.set("rt" + r, { op: 1 }).set("run" + r, { op: 1 }); sc.f(`Add the ${A_("rows")}: ${upto(5, r + 1).join(", ")}.`, r ? `${5 * (r + 1)}.` : "Add the rows. 5."); }
+  sc.E(`${A_("5")} + ${A_("5")} + ${A_("5")} + ${A_("5")} = ${V_("20")}`); sc.f(null, ""); sc.end();
+  sc.E(`Area = ${V_("20")} square units`); sc.f(`The ${V_("area")} is ${V_("20")} square units.`); sc.end();
+  return sc;
+}
+
+/* =============================== Unit 2 =============================== */
+function u2a() {
+  const sc = new Sc(400, 200), s = 34, x0 = 50, y0 = 52, R = 3, C = 7;
+  tiles(sc, "t", x0, y0, R, C, s);
+  box(sc, "box", x0, y0, C * s, R * s);
+  tx(sc, "top", x0 + C * s / 2, y0 - 12, "7 units", TX.b, 17, { op: 1 }); tx(sc, "left", x0 - 10, y0 + R * s / 2 + 6, "3", TX.a, 18, { op: 1 }, "end");
+  for (let r = 0; r < R; r++) tx(sc, "run" + r, x0 + C * s + 28, y0 + r * s + s / 2 + 7, String(7 * (r + 1)), TX.c, 20);
+  sc.E(`Area = ${Q} square units`);
+  sc.f(`This rectangle is ${O_("7 units")} long and ${A_("3 units")} wide. What is its area?`); sc.end();
+  showRow(sc, "t", 0, C); sc.f(`The top side is ${O_("7")}. So ${O_("7")} squares fit in each ${A_("row")}.`); sc.end();
+  showRow(sc, "t", 1, C); showRow(sc, "t", 2, C); sc.f(`The side is ${A_("3")}. So there are ${A_("3")} rows.`); sc.end();
+  for (let r = 0; r < R; r++) { sc.set("run" + r, { op: 1 }).E(upto(7, r + 1).map(() => O_("7")).join(" + ") + (r ? ` = ${V_(7 * (r + 1))}` : "")); sc.f(`Add the ${A_("rows")}: ${upto(7, r + 1).join(", ")}.`, r ? `${7 * (r + 1)}.` : "Add the rows. 7."); }
+  sc.end(`7 + 7 + 7 = ${V_("21")}`);
+  sc.E(`${A_("3")} rows of ${O_("7")} = ${A_("3")} × ${O_("7")}`); sc.f(`${A_("3")} rows of ${O_("7")}. We write ${A_("3")} × ${O_("7")}. We say "3 times 7".`); sc.end();
+  sc.E(`${A_("3")} × ${O_("7")} = ${V_("21")}`); sc.f(`Multiply the sides: ${A_("3")} × ${O_("7")} = ${V_("21")}. The ${V_("area")} is ${V_("21")} square units.`); sc.end(`${A_("3")} × ${O_("7")} = ${V_("21")}`);
+  return sc;
+}
+function u2b() {
+  const sc = new Sc(390, 200), s = 36, x0 = 64, y0 = 48, R = 3, C = 6;
+  tiles(sc, "t", x0, y0, R, C, s);
+  box(sc, "box", x0, y0, C * s, R * s);
+  tx(sc, "top", x0 + C * s / 2, y0 - 12, "6", TX.b, 18, { op: 1 });
+  sc.add("lq", "rect", { x: x0 - 42, y: y0 + R * s / 2 - 15, width: 32, height: 30, rx: 6, fill: "#fff", "stroke-dasharray": "5 4" }, { op: 1, stroke: COL.c, sw: 2.5 });
+  tx(sc, "left", x0 - 26, y0 + R * s / 2 + 7, "?", TX.c, 20, { op: 1 });
+  for (let r = 0; r < R; r++) { tx(sc, "run" + r, x0 + C * s + 28, y0 + r * s + s / 2 + 7, String(6 * (r + 1)), TX.c, 20); tx(sc, "rn" + r, x0 + s / 2, y0 + r * s + s / 2 + 6, String(r + 1), TX.a, 16); }
+  sc.E(`${Q} × ${O_("6")} = ${V_("18")}`);
+  sc.f(`The ${V_("area")} is ${V_("18")} square units. The top is ${O_("6")}. How long is the side?`); sc.end();
+  showRow(sc, "t", 0, C); sc.set("run0", { op: 1 }); sc.f(`${O_("6")} squares fit in each ${A_("row")}. One row is 6.`); sc.end();
+  showRow(sc, "t", 1, C); sc.set("run1", { op: 1 }); sc.f(`Add rows until you reach ${V_("18")}: 6, 12.`, "Add rows until you reach 18. 12.");
+  showRow(sc, "t", 2, C); sc.set("run2", { op: 1 }); sc.f(`Add rows until you reach ${V_("18")}: 6, 12, 18.`, "18. That is all 18."); sc.end();
+  sc.each(["rn0", "rn1", "rn2"], { op: 1 }).set("left", { txt: "3", fill: TX.a }).set("lq", { stroke: COL.a }).E(`${A_("3")} × ${O_("6")} = ${V_("18")}`); sc.f(`That is ${A_("3")} rows. The side is ${A_("3")} units long.`); sc.end(`${A_("3")} × ${O_("6")} = ${V_("18")}`);
+  return sc;
+}
+function u2c() {
+  const sc = new Sc(400, 215), s = 32, x0 = 80, y0 = 50, R = 4, C = 6;
+  sc.add("rug", "rect", { x: x0 - 6, y: y0 - 6, width: C * s + 12, height: R * s + 12, rx: 6 }, { op: 1, fill: "#fde68a", stroke: "#b45309", sw: 2 });
+  tiles(sc, "t", x0, y0, R, C, s, { fill: "rgba(201,214,250,.85)" });
+  tx(sc, "top", x0 + C * s / 2, y0 - 14, "6 feet", TX.b, 16, { op: 1 }); tx(sc, "left", x0 - 12, y0 + R * s / 2 + 6, "4 feet", TX.a, 16, { op: 1 }, "end");
+  sc.add("one", "rect", { x: x0, y: y0, width: s, height: s }, { op: 0, fill: "none", stroke: COL.c, sw: 4 });
+  tx(sc, "onel", x0 + C * s + 30, y0 + 20, "1 square foot", TX.c, 14, {}, "start");
+  for (let r = 0; r < R; r++) tx(sc, "run" + r, x0 + C * s + 30, y0 + r * s + s / 2 + 7 + 14, String(6 * (r + 1)), TX.c, 19, {}, "start");
+  sc.E(`Area = ${Q} square feet`);
+  sc.f(`A rug is ${O_("6 feet")} long and ${A_("4 feet")} wide. How much floor does it cover?`); sc.end();
+  showRow(sc, "t", 0, C); sc.each(rowIds("t", 0, C).slice(1).concat(["tfive0"]), { op: 0 }); sc.set("one", { op: 1 }).set("onel", { op: 1 });
+  sc.f(`Use squares that are 1 foot on each side. Each one is 1 ${A_("square foot")}.`); sc.end();
+  sc.set("one", { op: 0 }).set("onel", { op: 0 });
+  for (let r = 0; r < R; r++) { showRow(sc, "t", r, C); sc.set("run" + r, { op: 1 }); sc.f(`${O_("6")} in each ${A_("row")}. Add the rows: ${upto(6, r + 1).join(", ")}.`, r ? `${6 * (r + 1)}.` : "6 in each row. Add the rows. 6."); }
+  sc.end(`6 + 6 + 6 + 6 = ${V_("24")}`);
+  sc.E(`${A_("4")} × ${O_("6")} = ${V_("24")} square feet`); sc.f(`${A_("4")} × ${O_("6")} = ${V_("24")}. The rug covers ${V_("24 square feet")}.`); sc.end();
+  return sc;
+}
+
+/* =============================== Unit 3 =============================== */
+function splitScene(cutAt, title) {
+  const sc = new Sc(400, 250), s = 28, x0 = 50, y0 = 48, R = 6, C = 7;
+  tiles(sc, "t", x0, y0, R, C, s, { op: 1, fill: COL.n, stroke: COL.ln, noFive: true });
+  box(sc, "box", x0, y0, C * s, R * s);
+  line(sc, "cut", x0 + cutAt * s, y0 - 8, x0 + cutAt * s, y0 + R * s + 8, { sw: 4.5 }, true);
+  tx(sc, "top", x0 + C * s / 2, y0 - 14, "7", TX.b, 19, { op: 1 });
+  tx(sc, "tg", x0 + cutAt * s / 2, y0 - 14, String(cutAt), TX.g, 19); tx(sc, "tp", x0 + cutAt * s + (C - cutAt) * s / 2, y0 - 14, String(C - cutAt), TX.r, 19);
+  tx(sc, "left", x0 - 12, y0 + R * s / 2 + 6, "6", TX.a, 19, { op: 1 }, "end");
+  tx(sc, "right", x0 + C * s + 12, y0 + R * s / 2 + 6, "6", TX.a, 19, {}, "start");
+  sc.add("ringL", "rect", { x: x0 - 30, y: y0 + R * s / 2 - 14, width: 24, height: 28, rx: 8, fill: "none" }, { op: 0, stroke: COL.c, sw: 3 });
+  sc.add("ringR", "rect", { x: x0 + C * s + 6, y: y0 + R * s / 2 - 14, width: 24, height: 28, rx: 8, fill: "none" }, { op: 0, stroke: COL.c, sw: 3 });
+  tx(sc, "gt", x0 + cutAt * s / 2, y0 + R * s / 2 + 9, "", TX.g, 26); tx(sc, "pt", x0 + cutAt * s + (C - cutAt) * s / 2, y0 + R * s / 2 + 9, "", TX.r, 26);
+  return { sc, s, x0, y0, R, C };
+}
+function countPart(sc, cutAt, C, R, k, id, per, label, eqPre) {
+  for (let r = 0; r < R; r++) {
+    tint(sc, "t", r, k === "g" ? 0 : cutAt, k === "g" ? cutAt : C, k);
+    sc.set(id, { op: 1, txt: String(per * (r + 1)) });
+    sc.f(`${label}: ${upto(per, r + 1).join(", ")}.`, r ? `${per * (r + 1)}.` : `${plain(label)}. ${per}.`);
+  }
+}
+function u3a() {
+  const { sc, C, R } = splitScene(5);
+  sc.E(`${A_("6")} × ${O_("7")} = ${Q}`);
+  sc.f(`${A_("6")} rows of ${O_("7")}. Adding 7s is hard. Break the 7 apart.`); sc.end();
+  sc.set("cut", { dash: 0 }).set("top", { op: 0 }).set("tg", { op: 1 }).set("tp", { op: 1 }); sc.f(`${O_("7")} is ${G_("5")} and ${R_("2")}. Cut after ${G_("5")}.`); sc.end();
+  sc.set("right", { op: 1 }).set("ringL", { op: 1 }).set("ringR", { op: 1 }); sc.f(`Both parts keep all ${A_("6")} rows.`); sc.end();
+  sc.set("ringL", { op: 0 }).set("ringR", { op: 0 });
+  countPart(sc, 5, C, R, "g", "gt", 5, `${G_("6 rows of 5")}`); sc.E(`${A_("6")} × ${G_("5")} = ${G_("30")}`); sc.f(null, ""); sc.end(`${A_("6")} × ${G_("5")} = ${G_("30")}`);
+  countPart(sc, 5, C, R, "r", "pt", 2, `${R_("6 rows of 2")}`); sc.E(`${A_("6")} × ${R_("2")} = ${R_("12")}`); sc.f(null, ""); sc.end(`${A_("6")} × ${R_("2")} = ${R_("12")}`);
+  sc.E(`${A_("6")} × ${O_("7")} = ${G_("30")} + ${R_("12")} = ${V_("42")}`); sc.f(`Add the parts: ${G_("30")} + ${R_("12")} = ${V_("42")}.`); sc.end();
+  sc.E(`${A_("6")} × ${O_("7")} = ${A_("6")} × ${G_("5")} + ${A_("6")} × ${R_("2")} = ${V_("42")}`); sc.f(`No squares were lost. ${A_("6")} × ${O_("7")} = ${V_("42")} square units.`); sc.end();
+  return sc;
+}
+function u3b() {
+  const { sc, C, R } = splitScene(3);
+  sc.E(`${A_("6")} × ${O_("7")} = ${Q}`);
+  sc.set("cut", { dash: 0 }).set("top", { op: 0 }).set("tg", { op: 1 }).set("tp", { op: 1 }); sc.f(`The same ${A_("6")} × ${O_("7")}. This time cut after ${G_("3")}.`); sc.end();
+  countPart(sc, 3, C, R, "g", "gt", 3, `${G_("6 rows of 3")}`); sc.E(`${A_("6")} × ${G_("3")} = ${G_("18")}`); sc.f(null, ""); sc.end();
+  countPart(sc, 3, C, R, "r", "pt", 4, `${R_("6 rows of 4")}`); sc.E(`${A_("6")} × ${R_("4")} = ${R_("24")}`); sc.f(null, ""); sc.end();
+  sc.E(`${G_("18")} + ${R_("24")} = ${V_("42")}`); sc.f(`${G_("18")} + ${R_("24")} = ${V_("42")}. The same area as before!`); sc.end();
+  sc.f("Cut it anywhere. The parts always add up to the whole."); sc.end();
+  return sc;
+}
+function u3c() {
+  const sc = new Sc(380, 230), s = 32, x0 = 80, y0 = 40;
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 6; c++) { const green = c < 4 && r >= 2, pink = c >= 4; if (green || pink) sc.add(`t${r}_${c}`, "rect", { x: x0 + c * s, y: y0 + r * s, width: s, height: s }, { op: 1, fill: COL.n, stroke: COL.ln, sw: 1.5 }); }
+  poly(sc, "out", [[x0, y0 + 2 * s], [x0 + 4 * s, y0 + 2 * s], [x0 + 4 * s, y0], [x0 + 6 * s, y0], [x0 + 6 * s, y0 + 5 * s], [x0, y0 + 5 * s]]);
+  tx(sc, "gw", x0 + 2 * s, y0 + 2 * s - 10, "4", TX.g, 18, { op: 1 }); tx(sc, "gh", x0 - 12, y0 + 3.5 * s + 6, "3", TX.a, 18, { op: 1 }, "end");
+  tx(sc, "pw", x0 + 5 * s, y0 - 10, "2", TX.r, 18, { op: 1 }); tx(sc, "ph", x0 + 6 * s + 12, y0 + 2.5 * s + 6, "5", TX.a, 18, { op: 1 }, "start");
+  tx(sc, "gt", x0 + 2 * s, y0 + 3.5 * s + 9, "", TX.g, 26); tx(sc, "pt", x0 + 5 * s, y0 + 2.5 * s + 9, "", TX.r, 26);
+  sc.E(`Area = ${Q} square units`);
+  sc.f("This shape is two rectangles joined together."); sc.end();
+  for (let r = 2; r < 5; r++) { tint(sc, "t", r, 0, 4, "g"); sc.set("gt", { op: 1, txt: String(4 * (r - 1)) }); sc.f(`${G_("Green")}: 3 rows of 4. ${upto(4, r - 1).join(", ")}.`, r > 2 ? `${4 * (r - 1)}.` : "Green. 3 rows of 4. 4."); }
+  sc.E(`${G_("12")} + ${Q}`); sc.f(null, ""); sc.end();
+  for (let r = 0; r < 5; r++) { tint(sc, "t", r, 4, 6, "r"); sc.set("pt", { op: 1, txt: String(2 * (r + 1)) }); sc.f(`${R_("Pink")}: 5 rows of 2. ${upto(2, r + 1).join(", ")}.`, r ? `${2 * (r + 1)}.` : "Pink. 5 rows of 2. 2."); }
+  sc.E(`${G_("12")} + ${R_("10")}`); sc.f(null, ""); sc.end();
+  sc.E(`${G_("12")} + ${R_("10")} = ${V_("22")}`); sc.f(`Each part has its own rows. ${G_("12")} + ${R_("10")} = ${V_("22")} square units.`); sc.end();
+  return sc;
+}
+
+/* =============================== Unit 4 =============================== */
+// L shape on a grid: cells in [x0..x1) x [y0..y1) for each part; tiles neutral; outline polygon.
+function lScene(W, H, parts, outline, s, x0, y0) {
+  const sc = new Sc(W, H);
+  parts.forEach(([pre, cx0, cx1, cy0, cy1]) => { for (let r = cy0; r < cy1; r++) for (let c = cx0; c < cx1; c++) sc.add(`${pre}${r}_${c}`, "rect", { x: x0 + c * s, y: y0 + r * s, width: s, height: s }, { op: 1, fill: COL.n, stroke: COL.ln, sw: 1.2 }); });
+  poly(sc, "out", outline.map(([c, r]) => [x0 + c * s, y0 + r * s]));
+  return sc;
+}
+function tintPart(sc, pre, r, c0, c1, k) { for (let c = c0; c < c1; c++) sc.set(`${pre}${r}_${c}`, { fill: COL[k + "L"], stroke: COL[k] }); }
+function u4a() {
+  const s = 30, x0 = 50, y0 = 40;
+  const sc = lScene(380, 240, [["g", 0, 4, 0, 5], ["p", 4, 7, 2, 5]], [[0, 0], [4, 0], [4, 2], [7, 2], [7, 5], [0, 5]], s, x0, y0);
+  line(sc, "cut", x0 + 4 * s, y0 + 2 * s, x0 + 4 * s, y0 + 5 * s, { sw: 4.5 }, true);
+  tx(sc, "lt", x0 + 2 * s, y0 - 9, "4", INK, 17, { op: 1 }); tx(sc, "ll", x0 - 10, y0 + 2.5 * s + 6, "5", INK, 17, { op: 1 }, "end");
+  tx(sc, "lb", x0 + 3.5 * s, y0 + 5 * s + 22, "7", INK, 17, { op: 1 }); tx(sc, "lr", x0 + 7 * s + 10, y0 + 3.5 * s + 6, "3", INK, 17, { op: 1 }, "start");
+  tx(sc, "ln", x0 + 4 * s + 8, y0 + s + 6, "2", INK, 15, { op: 1 }, "start"); tx(sc, "lnt", x0 + 5.5 * s, y0 + 2 * s - 9, "3", INK, 15, { op: 1 });
+  sc.add("ringR", "rect", { x: x0 + 7 * s + 3, y: y0 + 3.5 * s - 14, width: 22, height: 28, rx: 8, fill: "none" }, { op: 0, stroke: COL.c, sw: 3 });
+  tx(sc, "gt", x0 + 2 * s, y0 + 2.5 * s + 9, "", TX.g, 26); tx(sc, "pt", x0 + 5.5 * s, y0 + 3.5 * s + 9, "", TX.r, 24);
+  sc.E(`Area = ${Q} square units`);
+  sc.f("This shape is not a rectangle. Find its area."); sc.end();
+  sc.set("cut", { dash: 0 }); sc.f("Cut it into 2 rectangles."); sc.end();
+  for (let r = 0; r < 5; r++) { tintPart(sc, "g", r, 0, 4, "g"); sc.set("gt", { op: 1, txt: String(4 * (r + 1)) }); sc.f(`${G_("Green")}: 5 rows of 4. ${upto(4, r + 1).join(", ")}.`, r ? `${4 * (r + 1)}.` : "Green. 5 rows of 4. 4."); }
+  sc.E(`${G_("20")} + ${Q}`); sc.f(null, ""); sc.end();
+  sc.set("ringR", { op: 1 }).set("lr", { fill: TX.r }); sc.f(`How many rows is ${R_("pink")}? Look at its own side: ${R_("3")}.`); sc.end();
+  sc.set("ringR", { op: 0 });
+  for (let r = 2; r < 5; r++) { tintPart(sc, "p", r, 4, 7, "r"); sc.set("pt", { op: 1, txt: String(3 * (r - 1)) }); sc.f(`${R_("Pink")}: 3 rows of 3. ${upto(3, r - 1).join(", ")}.`, r > 2 ? `${3 * (r - 1)}.` : "Pink. 3 rows of 3. 3."); }
+  sc.E(`${G_("20")} + ${R_("9")}`); sc.f(null, ""); sc.end();
+  sc.E(`${G_("20")} + ${R_("9")} = ${V_("29")}`); sc.f(`Add the parts: ${G_("20")} + ${R_("9")} = ${V_("29")} square units.`); sc.end();
+  return sc;
+}
+function u4b() {
+  const s = 24, x0 = 50, y0 = 30;
+  const sc = lScene(380, 285, [["g", 0, 5, 0, 6], ["p", 5, 8, 4, 6]], [[0, 0], [5, 0], [5, 4], [8, 4], [8, 6], [0, 6]], s, x0, y0);
+  line(sc, "cut", x0 + 5 * s, y0 + 4 * s, x0 + 5 * s, y0 + 6 * s, { sw: 4 });
+  tx(sc, "lt", x0 + 2.5 * s, y0 - 8, "5", INK, 17, { op: 1 }); tx(sc, "ll", x0 - 10, y0 + 3 * s + 6, "6", INK, 17, { op: 1 }, "end");
+  tx(sc, "lb", x0 + 4 * s, y0 + 6 * s + 20, "8", INK, 17, { op: 1 }); tx(sc, "lr", x0 + 8 * s + 10, y0 + 5 * s + 6, "2", INK, 17, { op: 1 }, "start");
+  tx(sc, "ln", x0 + 5 * s + 8, y0 + 2 * s + 6, "4", INK, 15, { op: 1 }, "start");
+  sc.add("pq", "rect", { x: x0 + 6.5 * s - 15, y: y0 + 4 * s - 30, width: 30, height: 24, rx: 6, fill: "#fff", "stroke-dasharray": "5 4" }, { op: 1, stroke: COL.c, sw: 2.5 });
+  tx(sc, "pw", x0 + 6.5 * s, y0 + 4 * s - 12, "?", TX.c, 18, { op: 1 });
+  const by = y0 + 6 * s + 34;
+  sc.add("bar8", "rect", { x: x0, y: by, width: 8 * s, height: 14, rx: 3 }, { op: 0, fill: COL.bL, stroke: COL.b, sw: 2 });
+  tx(sc, "b8", x0 + 8 * s + 10, by + 12, "8", TX.b, 16, {}, "start");
+  sc.add("bar5", "rect", { x: x0, y: y0 - 2, width: 5 * s, height: 14, rx: 3 }, { op: 0, fill: COL.gL, stroke: COL.g, sw: 2, tf: T(0) });
+  tx(sc, "b5", x0 + 2.5 * s, by + 52, "5", TX.g, 15);
+  sc.add("bar3", "rect", { x: x0 + 5 * s, y: by + 20, width: 3 * s, height: 14, rx: 3 }, { op: 0, fill: COL.rL, stroke: COL.r, sw: 2 });
+  tx(sc, "b3", x0 + 6.5 * s, by + 52, "3", TX.r, 15);
+  tx(sc, "gt", x0 + 2.5 * s, y0 + 3 * s + 9, "", TX.g, 24); tx(sc, "pt", x0 + 6.5 * s, y0 + 5 * s + 8, "", TX.r, 20);
+  sc.E(`Area = ${Q} square units`);
+  sc.f(`The ${R_("pink")} part's width has no number. Find it first.`); sc.end();
+  sc.set("bar8", { op: 1 }).set("b8", { op: 1 }); sc.f(`The whole bottom is ${O_("8")}.`); sc.end();
+  sc.set("bar5", { op: 1, tf: T(0, by + 20 - (y0 - 2)) }).set("b5", { op: 1 }); sc.f(`The top of the ${G_("green")} part is ${G_("5")}. Slide it down.`); sc.end();
+  sc.set("bar3", { op: 1 }).set("b3", { op: 1 }).set("pw", { txt: "3", fill: TX.r }).set("pq", { stroke: COL.r }).E(`${O_("8")} − ${G_("5")} = ${R_("3")}`); sc.f(`${O_("8")} − ${G_("5")} = ${R_("3")}. The ${R_("pink")} part is ${R_("3")} wide.`); sc.end(`8 − 5 = ${R_("3")}`);
+  for (let r = 0; r < 6; r++) tintPart(sc, "g", r, 0, 5, "g"); sc.set("gt", { op: 1, txt: "30" }).E(`${G_("30")} + ${Q}`); sc.f(`${G_("Green")}: 6 rows of 5 = ${G_("30")}.`); sc.end();
+  for (let r = 4; r < 6; r++) tintPart(sc, "p", r, 5, 8, "r"); sc.set("pt", { op: 1, txt: "6" }).E(`${G_("30")} + ${R_("6")}`); sc.f(`${R_("Pink")}: 2 rows of 3 = ${R_("6")}.`); sc.end();
+  sc.E(`${G_("30")} + ${R_("6")} = ${V_("36")}`); sc.f(`${G_("30")} + ${R_("6")} = ${V_("36")} square units.`); sc.end();
+  return sc;
+}
+function u4c() {
+  const s = 30, x0 = 50, y0 = 40;
+  const sc = lScene(390, 240, [["g", 0, 4, 0, 5], ["p", 4, 7, 2, 5]], [[0, 0], [4, 0], [4, 2], [7, 2], [7, 5], [0, 5]], s, x0, y0);
+  for (let r = 0; r < 2; r++) for (let c = 4; c < 7; c++) sc.add(`k${r}_${c}`, "rect", { x: x0 + c * s, y: y0 + r * s, width: s, height: s, "stroke-dasharray": "4 3" }, { op: 0, fill: "#f8fafc", stroke: "#64748b", sw: 1.5 });
+  line(sc, "sl1", x0 + 4 * s + 4, y0 + 2 * s - 4, x0 + 7 * s - 4, y0 + 4, { op: 0, stroke: "#dc2626", sw: 4 });
+  line(sc, "sl2", x0 + 4 * s + 4, y0 + 4, x0 + 7 * s - 4, y0 + 2 * s - 4, { op: 0, stroke: "#dc2626", sw: 4 });
+  tx(sc, "lt", x0 + 2 * s, y0 - 9, "4", INK, 17, { op: 1 }); tx(sc, "ll", x0 - 10, y0 + 2.5 * s + 6, "5", INK, 17, { op: 1 }, "end");
+  tx(sc, "lb", x0 + 3.5 * s, y0 + 5 * s + 22, "7", INK, 17, { op: 1 }); tx(sc, "lr", x0 + 7 * s + 10, y0 + 3.5 * s + 6, "3", INK, 17, { op: 1 }, "start");
+  for (let r = 0; r < 5; r++) tx(sc, "run" + r, x0 + 7 * s + 40, y0 + r * s + 21, String(7 * (r + 1)), TX.c, 18, {}, "start");
+  sc.E(`Area = ${Q} square units`);
+  sc.f("The same L shape. Fill in the missing corner."); for (let r = 0; r < 2; r++) for (let c = 4; c < 7; c++) sc.set(`k${r}_${c}`, { op: 1 }); sc.f(null, ""); sc.end();
+  const all = r => { const ids = []; for (let c = 0; c < 7; c++) ids.push(c < 4 ? `g${r}_${c}` : r < 2 ? `k${r}_${c}` : `p${r}_${c}`); return ids; };
+  for (let r = 0; r < 5; r++) { sc.each(all(r), { fill: COL.aL, stroke: COL.a }).set("run" + r, { op: 1 }); sc.f(`Now it is a big rectangle: 5 rows of 7. ${upto(7, r + 1).join(", ")}.`, r ? `${7 * (r + 1)}.` : "Now it is a big rectangle. 5 rows of 7. 7."); }
+  sc.E(`${A_("35")}`); sc.f(null, ""); sc.end(`5 rows of 7 = ${A_("35")}`);
+  sc.set("sl1", { op: 1 }).set("sl2", { op: 1 }).E(`${A_("35")} − ${R_("6")}`); sc.f(`The corner is not part of the shape. 2 rows of 3 = ${R_("6")}. Take it away.`); sc.end();
+  sc.E(`${A_("35")} − ${R_("6")} = ${V_("29")}`); sc.f(`${A_("35")} − ${R_("6")} = ${V_("29")} square units.`); sc.end();
+  sc.f(`The same as cutting it into parts: 20 + 9 = ${V_("29")}.`); sc.end();
+  return sc;
+}
+function u4d() {
+  const s = 30, x0 = 70, y0 = 40;
+  const sc = lScene(380, 210, [["a", 0, 2, 0, 4], ["b", 2, 4, 1, 4], ["c", 4, 6, 2, 4]], [[0, 0], [2, 0], [2, 1], [4, 1], [4, 2], [6, 2], [6, 4], [0, 4]], s, x0, y0);
+  line(sc, "cut1", x0 + 2 * s, y0 + s, x0 + 2 * s, y0 + 4 * s, { sw: 4.5 }, true); line(sc, "cut2", x0 + 4 * s, y0 + 2 * s, x0 + 4 * s, y0 + 4 * s, { sw: 4.5 }, true);
+  tx(sc, "h1", x0 - 10, y0 + 2 * s + 6, "4", INK, 16, { op: 1 }, "end");
+  [["w1", 1, 0], ["w2", 3, 1], ["w3", 5, 2]].forEach(([id, c, r]) => tx(sc, id, x0 + c * s, y0 + r * s - 8, "2", INK, 15, { op: 1 }));
+  tx(sc, "h3", x0 + 6 * s + 10, y0 + 3 * s + 6, "2", INK, 16, { op: 1 }, "start");
+  tx(sc, "h2", x0 + 4 * s + 6, y0 + 1.5 * s + 6, "3", INK, 15, { op: 1 }, "start");
+  tx(sc, "ta", x0 + s, y0 + 2 * s + 9, "", TX.g, 22); tx(sc, "tb", x0 + 3 * s, y0 + 2.5 * s + 9, "", TX.r, 22); tx(sc, "tc", x0 + 5 * s, y0 + 3 * s + 9, "", TX.t, 22);
+  sc.E(`Area = ${Q} square units`);
+  sc.set("cut1", { dash: 0 }).set("cut2", { dash: 0 }); sc.f("This shape looks like stairs. Cut it into 3 rectangles."); sc.end();
+  for (let r = 0; r < 4; r++) tintPart(sc, "a", r, 0, 2, "g"); sc.set("ta", { op: 1, txt: "8" }).E(`${G_("8")}`); sc.f(`${G_("4 rows of 2")} = ${G_("8")}.`); sc.end();
+  for (let r = 1; r < 4; r++) tintPart(sc, "b", r, 2, 4, "r"); sc.set("tb", { op: 1, txt: "6" }).E(`${G_("8")} + ${R_("6")}`); sc.f(`${R_("3 rows of 2")} = ${R_("6")}.`); sc.end();
+  for (let r = 2; r < 4; r++) tintPart(sc, "c", r, 4, 6, "t"); sc.set("tc", { op: 1, txt: "4" }).E(`${G_("8")} + ${R_("6")} + ${T_("4")}`); sc.f(`${T_("2 rows of 2")} = ${T_("4")}.`); sc.end();
+  sc.E(`${G_("8")} + ${R_("6")} + ${T_("4")} = ${V_("18")}`); sc.f(`${G_("8")} + ${R_("6")} + ${T_("4")} = ${V_("18")} square units.`); sc.end();
+  return sc;
+}
+
+/* =============================== Unit 5 =============================== */
+function rectSides(sc, x0, y0, w, h, pre = "s") {
+  [[x0, y0, x0 + w, y0], [x0 + w, y0, x0 + w, y0 + h], [x0 + w, y0 + h, x0, y0 + h], [x0, y0 + h, x0, y0]].forEach(([a, b, c, d], i) => line(sc, pre + i, a, b, c, d, { stroke: COL.ln, sw: 3 }));
+}
+function u5a() {
+  const sc = new Sc(390, 235), s = 40, x0 = 60, y0 = 50, w = 5 * s, h = 3 * s;
+  for (let c = 1; c < 5; c++) { line(sc, "tk" + c, x0 + c * s, y0 - 5, x0 + c * s, y0 + 5, { stroke: COL.ln, sw: 2 }); line(sc, "tkb" + c, x0 + c * s, y0 + h - 5, x0 + c * s, y0 + h + 5, { stroke: COL.ln, sw: 2 }); }
+  for (let r = 1; r < 3; r++) { line(sc, "tl" + r, x0 - 5, y0 + r * s, x0 + 5, y0 + r * s, { stroke: COL.ln, sw: 2 }); line(sc, "tr" + r, x0 + w - 5, y0 + r * s, x0 + w + 5, y0 + r * s, { stroke: COL.ln, sw: 2 }); }
+  rectSides(sc, x0, y0, w, h);
+  tx(sc, "l0", x0 + w / 2, y0 - 14, "5 cm", INK, 15, { op: 1 }); tx(sc, "l1", x0 + w + 12, y0 + h / 2 + 5, "3 cm", INK, 15, { op: 1 }, "start");
+  tx(sc, "l2", x0 + w / 2, y0 + h + 26, "5 cm", INK, 15, { op: 1 }); tx(sc, "l3", x0 - 12, y0 + h / 2 + 5, "3 cm", INK, 15, { op: 1 }, "end");
+  sc.add("dot", "circle", { cx: x0, cy: y0, r: 9 }, { op: 1, fill: COL.c, tf: T(0) });
+  tx(sc, "run", x0 + w + 92, y0 + h / 2 + 10, "", TX.b, 30);
+  const lit = { stroke: COL.b, sw: 7 };
+  sc.E(`${O_("Perimeter")} = ${Q} cm`);
+  sc.f(`${O_("Perimeter")} is the distance around a shape. Start at the dot.`); sc.end();
+  sc.set("s0", lit).set("dot", { tf: T(w, 0) }).set("run", { op: 1, txt: "5" }).E(`${O_("5")}`); sc.f(`Along the top: ${O_("5")} cm.`); sc.end();
+  sc.set("s1", lit).set("dot", { tf: T(w, h) }).set("run", { txt: "8" }).E(`5 + 3 = ${O_("8")}`); sc.f(`Down the side: 3 more. 5 + 3 = ${O_("8")}.`); sc.end();
+  sc.set("s2", lit).set("dot", { tf: T(0, h) }).set("run", { txt: "13" }).E(`5 + 3 + 5 = ${O_("13")}`); sc.f(`Along the bottom: 5 more. 8 + 5 = ${O_("13")}.`); sc.end();
+  sc.set("s3", lit).set("dot", { tf: T(0, 0) }).set("run", { txt: "16" }).E(`5 + 3 + 5 + 3 = ${O_("16")}`); sc.f(`Up the side: 3 more. 13 + 3 = ${O_("16")}.`); sc.end();
+  sc.E(`${O_("Perimeter")} = ${O_("16")} cm`); sc.f(`Back at the start. The ${O_("perimeter")} is ${O_("16")} centimeters.`); sc.end(`5 + 3 + 5 + 3 = ${O_("16")}`);
+  sc.set("s2", { stroke: COL.ln, sw: 3 }).set("s3", { stroke: COL.ln, sw: 3 }).set("run", { txt: "8" }).E(`5 + 3 = ${O_("8")}`); sc.f("A faster way. Opposite sides match. 5 + 3 = 8.");
+  sc.set("s2", lit).set("s3", lit).set("run", { txt: "16" }).E(`${O_("8")} + ${O_("8")} = ${O_("16")}`); sc.f(`The other two sides make 8 too. 8 + 8 = ${O_("16")}.`, "The other two sides make 8 too. 8 plus 8 is 16."); sc.end(`8 + 8 = ${O_("16")}`);
+  return sc;
+}
+function u5b() {
+  const sc = new Sc(390, 235), s = 40, x0 = 60, y0 = 50, w = 5 * s, h = 3 * s;
+  tiles(sc, "t", x0, y0, 3, 5, s);
+  rectSides(sc, x0, y0, w, h);
+  tx(sc, "l0", x0 + w / 2, y0 - 14, "5 cm", INK, 15, { op: 1 }); tx(sc, "l3", x0 - 12, y0 + h / 2 + 5, "3 cm", INK, 15, { op: 1 }, "end");
+  for (let r = 0; r < 3; r++) tx(sc, "run" + r, x0 + w + 24, y0 + r * s + 27, String(5 * (r + 1)), TX.c, 20, {}, "start");
+  tx(sc, "pl", x0 + w / 2, y0 + h + 30, "16 centimeters around", TX.b, 17);
+  sc.E(`${A_("Area")} = ${Q} &nbsp; · &nbsp; ${O_("Perimeter")} = ${Q}`);
+  sc.f("The same rectangle. Two questions."); sc.end();
+  for (let r = 0; r < 3; r++) { showRow(sc, "t", r, 5); sc.set("run" + r, { op: 1 }); sc.f(`${A_("Area")} covers the inside. Add the rows: ${upto(5, r + 1).join(", ")}.`, r ? `${5 * (r + 1)}.` : "Area covers the inside. Add the rows. 5."); }
+  sc.end();
+  sc.E(`${A_("Area")} = ${V_("15")} square cm &nbsp; · &nbsp; ${O_("Perimeter")} = ${Q}`); sc.f(`${A_("3 rows of 5")} = ${V_("15")} square centimeters.`); sc.end();
+  const lit = { stroke: COL.b, sw: 7 }; ["s0", "s1", "s2", "s3"].forEach(id => sc.set(id, lit)); sc.f(`${O_("Perimeter")} goes around the outside.`); sc.end();
+  sc.set("pl", { op: 1 }).E(`${A_("Area")} = ${V_("15")} square cm &nbsp; · &nbsp; ${O_("Perimeter")} = ${O_("16")} cm`); sc.f(`5 + 3 + 5 + 3 = ${O_("16")} centimeters.`); sc.end();
+  sc.f("The same numbers. Two questions. Two different answers."); sc.end();
+  return sc;
+}
+function u5c() {
+  const sc = new Sc(380, 230);
+  const pts = [[70, 190], [70, 80], [215, 50], [290, 190]], L = ["4 cm", "6 cm", "5 cm", "?"], V = [4, 6, 5];
+  pts.forEach((p, i) => { const q = pts[(i + 1) % 4]; line(sc, "s" + i, p[0], p[1], q[0], q[1], { stroke: COL.ln, sw: 3 }); });
+  tx(sc, "l0", 58, 140, L[0], INK, 15, { op: 1 }, "end"); tx(sc, "l1", 132, 52, L[1], INK, 15, { op: 1 }); tx(sc, "l2", 268, 112, L[2], INK, 15, { op: 1 }, "start");
+  sc.add("q", "rect", { x: 162, y: 198, width: 42, height: 26, rx: 6, fill: "#fff", "stroke-dasharray": "5 4" }, { op: 1, stroke: COL.c, sw: 2.5 });
+  tx(sc, "l3", 183, 217, "?", TX.c, 17, { op: 1 });
+  tx(sc, "run", 330, 70, "", TX.b, 26);
+  const lit = { stroke: COL.b, sw: 7 };
+  sc.E(`4 + 6 + 5 + ${Q} = 20`);
+  sc.f(`The ${O_("perimeter")} is 20 cm. One side has no number.`); sc.end();
+  let sum = 0; V.forEach((v, i) => { sum += v; sc.set("s" + i, lit).set("run", { op: 1, txt: String(sum) }); sc.f(`Add the sides you know: ${upto(1, i + 1).map((_, k) => V.slice(0, k + 1).reduce((a, b) => a + b)).join(", ")}.`, i ? `${sum}.` : "Add the sides you know. 4."); });
+  sc.E(`4 + 6 + 5 = ${O_("15")}`); sc.f(null, ""); sc.end(`4 + 6 + 5 = ${O_("15")}`);
+  sc.set("s3", lit).set("l3", { txt: "5 cm", fill: TX.b }).set("q", { stroke: COL.b }).set("run", { txt: "20" }).E(`20 − 15 = ${O_("5")}`); sc.f(`From 15 to 20 is 5 more. 20 − 15 = ${O_("5")}.`); sc.end();
+  sc.E(`4 + 6 + 5 + ${O_("5")} = 20`); sc.f(`Check: 4 + 6 + 5 + 5 = 20. The missing side is ${O_("5")} cm.`); sc.end();
+  return sc;
+}
+function u5d() {
+  const sc = new Sc(420, 330), s = 24;
+  const R1 = [[20, 50, 5, 1], [170, 50, 4, 2], [300, 50, 3, 3]], R2 = [[40, 205, 6, 2], [250, 205, 4, 3]];
+  const draw = (pre, [x, y, C, R]) => { tiles(sc, pre, x, y, R, C, s, { noFive: true }); sc.add(pre + "b", "rect", { x, y, width: C * s, height: R * s, fill: "none" }, { op: 0, stroke: COL.b, sw: 4 }); };
+  R1.forEach((r, i) => draw("a" + i, r)); R2.forEach((r, i) => draw("b" + i, r));
+  const cap = (id, x, y, a, b) => { tx(sc, id + "p", x, y, a, TX.b, 14); tx(sc, id + "a", x, y + 18, b, TX.c, 14); };
+  cap("ca0", 80, 150, "5 + 1 + 5 + 1 = 12", "inside: 5"); cap("ca1", 218, 150, "4 + 2 + 4 + 2 = 12", "inside: 8"); cap("ca2", 336, 150, "3 + 3 + 3 + 3 = 12", "inside: 9");
+  cap("cb0", 112, 290, "12 squares", "around: 16"); cap("cb1", 298, 290, "12 squares", "around: 14");
+  const show = (pre, [x, y, C, R]) => { for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) sc.set(`${pre}${r}_${c}`, { op: 1, tf: T(0) }); };
+  sc.E(`${O_("Perimeter")}: 12 each`);
+  sc.set("a0b", { op: 1 }).set("ca0p", { op: 1 }); sc.f(`Each fence is ${O_("12")} units long. Here is a 5 by 1.`); sc.end();
+  show("a0", R1[0]); sc.set("ca0a", { op: 1 }); sc.f(`Inside: ${V_("5")} square units.`); sc.end();
+  sc.set("a1b", { op: 1 }).set("ca1p", { op: 1 }); show("a1", R1[1]); sc.set("ca1a", { op: 1 }); sc.f(`A 4 by 2. Still 12 around. Inside: ${V_("8")} square units.`); sc.end();
+  sc.set("a2b", { op: 1 }).set("ca2p", { op: 1 }); show("a2", R1[2]); sc.set("ca2a", { op: 1 }); sc.f(`A 3 by 3. Still 12 around. Inside: ${V_("9")} square units.`); sc.end();
+  sc.f(`The same ${O_("perimeter")}. Different ${V_("areas")}.`); sc.end();
+  sc.E(`${A_("Area")}: 12 each`); show("b0", R2[0]); show("b1", R2[1]); sc.set("cb0p", { op: 1 }).set("cb1p", { op: 1 }); sc.f(`Now the other way. 12 squares each: 2 rows of 6, and 3 rows of 4.`); sc.end();
+  sc.set("b0b", { op: 1 }).set("b1b", { op: 1 }).set("cb0a", { op: 1 }).set("cb1a", { op: 1 }); sc.f(`Around: ${O_("16")} and ${O_("14")}. The same ${V_("area")}. Different ${O_("perimeters")}.`); sc.end();
+  return sc;
+}
+
+/* =============================== build the Watch players =============================== */
+function gateDone(unit) { const g = document.querySelector(`#cfu${unit[1]} .gate`); if (g) g.remove(); }
+const W = [
+  ["u1a", "Cover it with squares", u1a, "u1"], ["u1b", "No gaps, no overlaps", u1b], ["u1c", "Same area, new shape", u1c], ["u1d", "Picture the lines", u1d],
+  ["u2a", "Rows of squares", u2a, "u2"], ["u2b", "Find a missing side", u2b], ["u2c", "A rug: square feet", u2c],
+  ["u3a", "Break it into 5s", u3a, "u3"], ["u3b", "Cut it anywhere", u3b], ["u3c", "Two rectangles joined", u3c],
+  ["u4a", "Cut the L into rectangles", u4a, "u4"], ["u4b", "A side with no number", u4b], ["u4c", "Take away the missing corner", u4c], ["u4d", "Three rectangles", u4d],
+  ["u5a", "Walk around", u5a, "u5"], ["u5b", "Area or perimeter?", u5b], ["u5c", "Find the missing side", u5c], ["u5d", "Same fence, different space", u5d],
+];
+W.forEach(([id, title, fn, gate]) => new Player(id, title, fn(), gate ? { onSeen: () => gateDone(gate) } : {}));
+["u1", "u2", "u3", "u4", "u5"].forEach(tabs);
+syncPace();
+
+/* =============================== Check pictures =============================== */
+function cfu1Pic() { // 3 rows of 6, edge squares pink
+  const sc = new Sc(280, 150), s = 34, x0 = 20, y0 = 22, R = 3, C = 6;
+  const edge = (r, c) => r === 0 || r === R - 1 || c === 0 || c === C - 1;
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) sc.add(`t${r}_${c}`, "rect", { x: x0 + c * s, y: y0 + r * s, width: s, height: s }, { op: 1, fill: edge(r, c) ? COL.rL : "#fff", stroke: edge(r, c) ? COL.r : COL.ln, sw: 1.5 });
+  for (let r = 0; r < R; r++) line(sc, "five" + r, x0 + 5 * s, y0 + r * s, x0 + 5 * s, y0 + (r + 1) * s, { stroke: "#1e3a8a", sw: 3.5 });
+  box(sc, "box", x0, y0, C * s, R * s);
+  for (let r = 0; r < R; r++) tx(sc, "run" + r, x0 + C * s + 24, y0 + r * s + 24, String(6 * (r + 1)), TX.c, 19);
+  sc.f(""); sc.end();
+  for (let c = 1; c < C - 1; c++) sc.set(`t1_${c}`, { fill: COL.cL, stroke: COL.c }); sc.f("The middle squares are inside too. They count."); sc.end();
+  for (let r = 0; r < R; r++) { for (let c = 0; c < C; c++) sc.set(`t${r}_${c}`, { fill: COL.aL, stroke: COL.a }); sc.set("run" + r, { op: 1 }); sc.f(`Add the ${A_("rows")}: ${upto(6, r + 1).join(", ")}.`, r ? `${6 * (r + 1)}.` : "Add the rows. 6."); }
+  sc.end();
+  return sc;
+}
+function cfu2Pic() { // 4 by 7: adding the sides vs adding the rows
+  const sc = new Sc(300, 175), s = 28, x0 = 34, y0 = 34, R = 4, C = 7;
+  tiles(sc, "t", x0, y0, R, C, s);
+  box(sc, "box", x0, y0, C * s, R * s);
+  tx(sc, "top", x0 + C * s / 2, y0 - 10, "7", TX.b, 17, { op: 1 }); tx(sc, "left", x0 - 10, y0 + R * s / 2 + 6, "4", TX.a, 17, { op: 1 }, "end");
+  sc.add("gap", "rect", { x: x0 + 4 * s + 2, y: y0 + s + 2, width: 3 * s - 4, height: 3 * s - 4, rx: 6, fill: "rgba(220,38,38,.08)", "stroke-dasharray": "6 4" }, { op: 0, stroke: "#dc2626", sw: 3 });
+  for (let r = 0; r < R; r++) tx(sc, "run" + r, x0 + C * s + 24, y0 + r * s + 21, String(7 * (r + 1)), TX.c, 18);
+  sc.f(""); sc.end();
+  showRow(sc, "t", 0, C); for (let c = 0; c < 4; c++) sc.set(`t1_${c}`, { op: 1, tf: T(0) }); sc.set("tfive1", { op: 0 }); sc.set("gap", { op: 1 }); sc.f(`4 + 7 = 11 squares. They do not cover it. ${R_("Gaps!")}`); sc.end();
+  sc.set("gap", { op: 0 }); for (let r = 0; r < R; r++) { showRow(sc, "t", r, C); sc.set("run" + r, { op: 1 }); sc.f(`Add the ${A_("rows")} of 7: ${upto(7, r + 1).join(", ")}.`, r ? `${7 * (r + 1)}.` : "Add the rows of 7. 7."); }
+  sc.end();
+  return sc;
+}
+function cfu3Pic() { // 3 by 8, cut after 5
+  const sc = new Sc(300, 150), s = 28, x0 = 34, y0 = 34, R = 3, C = 8;
+  tiles(sc, "t", x0, y0, R, C, s, { op: 1, fill: COL.n, stroke: COL.ln, noFive: true });
+  box(sc, "box", x0, y0, C * s, R * s);
+  line(sc, "cut", x0 + 5 * s, y0 - 6, x0 + 5 * s, y0 + R * s + 6, { sw: 4.5 });
+  tx(sc, "tg", x0 + 2.5 * s, y0 - 10, "5", TX.g, 17, { op: 1 }); tx(sc, "tp", x0 + 6.5 * s, y0 - 10, "3", TX.r, 17, { op: 1 }); tx(sc, "left", x0 - 10, y0 + R * s / 2 + 6, "3", TX.a, 17, { op: 1 }, "end");
+  tx(sc, "gt", x0 + 2.5 * s, y0 + R * s / 2 + 9, "", TX.g, 24); tx(sc, "pt", x0 + 6.5 * s, y0 + R * s / 2 + 9, "", TX.r, 24);
+  sc.add("tot", "rect", { x: x0 - 4, y: y0 - 4, width: C * s + 8, height: R * s + 8, rx: 6, fill: "none" }, { op: 0, stroke: COL.c, sw: 4 });
+  sc.f(""); sc.end();
+  countPart(sc, 5, C, R, "g", "gt", 5, G_("3 rows of 5")); sc.end();
+  countPart(sc, 5, C, R, "r", "pt", 3, R_("3 rows of 3")); sc.end();
+  sc.set("tot", { op: 1 }); sc.f(`${G_("15")} + ${R_("9")} = ${V_("24")}. That is 3 × 8.`); sc.end();
+  return sc;
+}
+function cfu4Pic() { // L: green 4 wide 6 tall; pink width ? (bottom 9), 2 tall
+  const s = 22, x0 = 34, y0 = 30;
+  const sc = lScene(300, 240, [["g", 0, 4, 0, 6], ["p", 4, 9, 4, 6]], [[0, 0], [4, 0], [4, 4], [9, 4], [9, 6], [0, 6]], s, x0, y0);
+  line(sc, "cut", x0 + 4 * s, y0 + 4 * s, x0 + 4 * s, y0 + 6 * s, { sw: 4 });
+  tx(sc, "lt", x0 + 2 * s, y0 - 8, "4", INK, 16, { op: 1 }); tx(sc, "ll", x0 - 9, y0 + 3 * s + 6, "6", INK, 16, { op: 1 }, "end");
+  tx(sc, "lb", x0 + 4.5 * s, y0 + 6 * s + 19, "9", INK, 16, { op: 1 }); tx(sc, "lr", x0 + 9 * s + 9, y0 + 5 * s + 6, "2", INK, 16, { op: 1 }, "start");
+  tx(sc, "pw", x0 + 6.5 * s, y0 + 4 * s - 9, "?", TX.c, 17, { op: 1 });
+  const by = y0 + 6 * s + 30;
+  sc.add("bar9", "rect", { x: x0, y: by, width: 9 * s, height: 12, rx: 3 }, { op: 0, fill: COL.bL, stroke: COL.b, sw: 2 });
+  sc.add("bar4", "rect", { x: x0, y: by + 16, width: 4 * s, height: 12, rx: 3 }, { op: 0, fill: COL.gL, stroke: COL.g, sw: 2 });
+  sc.add("bar5", "rect", { x: x0 + 4 * s, y: by + 16, width: 5 * s, height: 12, rx: 3 }, { op: 0, fill: COL.rL, stroke: COL.r, sw: 2 });
+  tx(sc, "pt", x0 + 6.5 * s, y0 + 5 * s + 7, "", TX.r, 18); tx(sc, "gt", x0 + 2 * s, y0 + 3 * s + 8, "", TX.g, 22);
+  sc.f(""); sc.end();
+  sc.set("bar9", { op: 1 }); sc.f(`The whole bottom is ${O_("9")}.`); sc.set("bar4", { op: 1 }); sc.f(`The ${G_("green")} part takes ${G_("4")}.`); sc.set("bar5", { op: 1 }).set("pw", { txt: "5", fill: TX.r }); sc.f(`9 − 4 = ${R_("5")}. Pink is ${R_("5")} wide.`); sc.end();
+  for (let r = 4; r < 6; r++) { tintPart(sc, "p", r, 4, 9, "r"); sc.set("pt", { op: 1, txt: String(5 * (r - 3)) }); sc.f(`${R_("2 rows of 5")}: ${upto(5, r - 3).join(", ")}.`, r > 4 ? "10." : "2 rows of 5. 5."); }
+  sc.end();
+  for (let r = 0; r < 6; r++) tintPart(sc, "g", r, 0, 4, "g"); sc.set("gt", { op: 1, txt: "24" }); sc.f(`${G_("24")} + ${R_("10")} = ${V_("34")}.`); sc.end();
+  return sc;
+}
+function cfu5Pic() { // 7 m by 4 m: area then perimeter
+  const sc = new Sc(300, 185), s = 26, x0 = 40, y0 = 34, R = 4, C = 7, w = C * s, h = R * s;
+  tiles(sc, "t", x0, y0, R, C, s);
+  rectSides(sc, x0, y0, w, h);
+  tx(sc, "top", x0 + w / 2, y0 - 10, "7 m", INK, 15, { op: 1 }); tx(sc, "left", x0 - 9, y0 + h / 2 + 5, "4 m", INK, 15, { op: 1 }, "end");
+  for (let r = 0; r < R; r++) tx(sc, "run" + r, x0 + w + 22, y0 + r * s + 19, String(7 * (r + 1)), TX.c, 17, {}, "start");
+  tx(sc, "prun", x0 + w / 2, y0 + h + 30, "", TX.b, 19);
+  sc.f(""); sc.end();
+  for (let r = 0; r < R; r++) { showRow(sc, "t", r, C); sc.set("run" + r, { op: 1 }); sc.f(`The rug covers the inside: ${upto(7, r + 1).join(", ")}.`, r ? `${7 * (r + 1)}.` : "The rug covers the inside. 7."); }
+  sc.end();
+  const lit = { stroke: COL.b, sw: 7 }; let p = 0;
+  [7, 4, 7, 4].forEach((v, i) => { p += v; sc.set("s" + i, lit).set("prun", { op: 1, txt: `around: ${p}` }); sc.f(`The tape goes around: ${[7, 11, 18, 22].slice(0, i + 1).join(", ")}.`, i ? `${p}.` : "The tape goes around. 7."); });
+  sc.end();
+  return sc;
+}
+
+/* =============================== the Check =============================== */
+// step: { q, ans, choices?, show:[pic steps], after, hint, look:[player, step], ok, named:{answer: line} }
+function buildCheck(hostId, unit, Qs, title) {
+  const host = document.getElementById(hostId);
+  host.innerHTML = `<div class="cfu"><div class="gate">Watch first: play the left example once.<button>Open it anyway (mockup only)</button></div><div class="picCol"></div><div class="qCol"></div></div>`;
+  host.querySelector(".gate button").onclick = () => gateDone(unit);
+  const picCol = host.querySelector(".picCol"), qCol = host.querySelector(".qCol");
+  let qi = 0, si = 0, miss = 0, val = "", pic = null, doneLines = [], tried = [], watched = false, busy = false;
+  function newPic() { picCol.innerHTML = `<div id="${hostId}-pic${qi}"></div>`; pic = new Player(`${hostId}-pic${qi}`, "", Qs[qi].pic(), { bare: true, maxH: 250 }); delete PLAYERS[pic.id]; PLAYERS["cfu-" + hostId] = pic; }
+  function reset() { miss = 0; val = ""; tried = []; watched = false; busy = false; }
+  function render(fb) {
+    if (qi >= Qs.length) { qCol.innerHTML = doneLines.join("") + `<div class="fb ok">Check passed. It stays on screen until the student leaves Explore.</div><button class="btn" style="margin-top:8px">Try the Check again</button>`; qCol.querySelector("button").onclick = () => { qi = 0; si = 0; reset(); doneLines = []; newPic(); render(); }; return; }
+    const Qq = Qs[qi], S = Qq.steps[si];
+    qCol.innerHTML = doneLines.join("") + `<div class="qnow"><p class="q">${S.q}</p>${S.choices
+      ? `<div class="row">${S.choices.map(c => `<button class="btn ${tried.includes(c) ? "wrong" : ""}" data-c="${c}" ${tried.includes(c) || busy ? "disabled" : ""}>${tried.includes(c) ? "✗ " : ""}${c}</button>`).join("")}</div>`
+      : `<div class="row"><input class="ans" readonly value="${val}"><button class="btn primary" data-k="1" ${val && !busy ? "" : "disabled"}>Check</button></div><div class="pad">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0"].map(k => `<button data-p="${k}">${k}</button>`).join("")}</div>`}
+      <div class="fbx">${fb || ""}</div>${Qq.steps.length > 1 ? `<div class="note">Step ${si + 1} of ${Qq.steps.length}. Each next step appears here, to the right of the picture.</div>` : ""}</div>`;
+    qCol.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { if (busy) return; val = b.dataset.p === "⌫" ? val.slice(0, -1) : (val + b.dataset.p).slice(0, 3); render(fb); });
+    const k = qCol.querySelector("[data-k]"); if (k) k.onclick = () => answer(val);
+    qCol.querySelectorAll("[data-c]").forEach(b => b.onclick = () => answer(b.dataset.c));
+    const lk = qCol.querySelector("[data-look]"); if (lk) lk.onclick = () => lookHere(S.look[0], S.look[1]);
+    const sm = qCol.querySelector("[data-show]"); if (sm) sm.onclick = () => { sm.disabled = true; watched = true; pic.playSeq(S.show, () => { render(`<div class="fb bad">Now you answer.</div>`); speak("Now you answer."); }); };
+  }
+  function next() {
+    const Qq = Qs[qi]; si++; reset();
+    if (si >= Qq.steps.length) { si = 0; qi++; if (qi < Qs.length) { doneLines = [`<p class="qdone">✓ Question ${Qq.n} done.</p>`]; newPic(); } }
+    render(); if (qi < Qs.length) speak(plain(Qs[qi].steps[si].q));
+  }
+  function answer(v) {
+    pauseAll();
+    const Qq = Qs[qi], S = Qq.steps[si];
+    if (v === S.ans) {
+      doneLines.push(`<p class="qdone">✓ ${S.q} <b>${v}</b></p>`);
+      busy = true; render(`<div class="fb ok">${S.ok}${watched ? "" : " <i>(the show-it plays once, a little faster)</i>"}</div>`); speak(plain(S.ok));
+      if (watched) { setTimeout(next, 1500); return; }
+      const keep = PACE; PACE = "fast"; pic.playSeq(S.show, () => { PACE = keep; setTimeout(next, 700); });
+      return;
+    }
+    const look = `<a data-look>👉 Look here</a>`;
+    if (S.choices && S.choices.length === 2) {
+      tried.push(v); busy = true; watched = true;
+      render(`<div class="fb bad">✗ Not this one. Watch.</div>`); speak("Not this one. Watch.");
+      pic.playSeq(S.show, () => { busy = false; render(`<div class="fb bad">${S.hint} Tap again.</div>`); speak(plain(S.hint) + " Tap again."); });
+      return;
+    }
+    if (S.choices) tried.push(v);
+    miss++; val = "";
+    const named = S.named && S.named[v];
+    render(miss === 1 ? `<div class="fb bad">${named || S.hint} ${look}</div>` : `<div class="fb bad">${named ? named + " " : ""}Let's watch it on this picture. <button class="btn" data-show>▶ Show me</button> ${look}</div>`);
+    speak(plain(miss === 1 ? (named || S.hint) : (named ? named + " " : "") + "Let's watch it on this picture."));
+  }
+  newPic(); render();
+}
+buildCheck("cfu1", "u1", [{ n: 3, pic: cfu1Pic, steps: [
+  { q: "Mia counted only the pink edge squares. Do the middle squares count too?", choices: ["Yes", "No"], ans: "Yes", show: [1], hint: "The middle is inside the shape.", look: ["u1a", 5], ok: "Yes! The middle is inside. It counts." },
+  { q: `What is the area? Add the ${A_("rows")}.`, ans: "18", show: [2], hint: `6 in each ${A_("row")}. Add one row at a time.`, look: ["u1a", 3], ok: `Yes! ${V_("18")} square units.`, named: { "14": "14 is only the edge. Count the middle too." } },
+] }]);
+buildCheck("cfu2", "u2", [{ n: 3, pic: cfu2Pic, steps: [
+  { q: "How do we find the area?", choices: ["Add the sides: 4 + 7", "Add the rows of 7"], ans: "Add the rows of 7", show: [1], hint: "Squares must cover the whole inside.", look: ["u2a", 3], ok: `Yes! Add the ${A_("rows")}.` },
+  { q: `Add the ${A_("rows")}: 7 + 7 + 7 + 7 = ☐`, ans: "28", show: [2], hint: `Add one ${A_("row")} at a time: 7, 14, …`, look: ["u2a", 3], ok: `Yes! ${V_("28")} square units. 4 × 7 = 28.`, named: { "11": "11 is 4 + 7, the sides. Add the rows." } },
+] }]);
+buildCheck("cfu3", "u3", [{ n: 1, pic: cfu3Pic, steps: [
+  { q: `${G_("Green part")}: 3 rows of 5 = ☐`, ans: "15", show: [1], hint: "Count by 5s, one row at a time.", look: ["u3a", 3], ok: `Yes! ${G_("15")}.` },
+  { q: `${R_("Pink part")}: 3 rows of 3 = ☐`, ans: "9", show: [2], hint: "Count by 3s: 3, 6, …", look: ["u3a", 4], ok: `Yes! ${R_("9")}.`, named: { "3": "3 is one row. Pink has 3 rows." } },
+  { q: `So 3 × 8 = ${G_("15")} + ${R_("9")} = ☐`, ans: "24", show: [3], hint: "Add the two parts.", look: ["u3a", 5], ok: `Yes! 3 × 8 = ${V_("24")}.` },
+] }]);
+buildCheck("cfu4", "u4", [{ n: 2, pic: cfu4Pic, steps: [
+  { q: `How wide is the ${R_("pink part")}?`, ans: "5", show: [1], hint: `The whole bottom is 9. The ${G_("green")} part takes 4.`, look: ["u4b", 3], ok: `Yes! 9 − 4 = ${R_("5")}.`, named: { "9": "9 is the whole bottom. Take away the green part.", "4": "4 is the green part. What is left?" } },
+  { q: `${R_("Pink")}: 2 rows of 5 = ☐`, ans: "10", show: [2], hint: "Count by 5s: 2 rows.", look: ["u4a", 4], ok: `Yes! ${R_("10")}.` },
+  { q: `${G_("Green")} is 24. Whole shape: 24 + 10 = ☐`, ans: "34", show: [3], hint: "Add the two parts.", look: ["u4a", 5], ok: `Yes! ${V_("34")} square units.` },
+] }]);
+buildCheck("cfu5", "u5", [{ n: 2, pic: cfu5Pic, steps: [
+  { q: `A rug covers the whole floor. How many ${A_("square meters")}?`, ans: "28", show: [1], hint: `The rug covers the inside. Add the ${A_("rows")} of 7.`, look: ["u5b", 2], ok: `Yes! The ${A_("area")} is ${V_("28")} square meters.`, named: { "22": "22 is the distance around. The rug covers the inside." } },
+  { q: `Tape goes all the way around the edge. How many ${O_("meters")}?`, ans: "22", show: [2], hint: "Walk around. Add all 4 sides.", look: ["u5a", 5], ok: `Yes! The ${O_("perimeter")} is ${O_("22")} meters.`, named: { "28": "28 is the area. Tape goes around the edge.", "11": "11 is only 2 sides. Go all the way around." } },
+] }]);
+
+/* =============================== Unit 3: Now you try (tap where to cut) =============================== */
+(function () {
+  const host = document.getElementById("try3"), R = 4, C = 7, s = 34, x0 = 30, y0 = 30;
+  let cut = 0, step = 0, val = "", fb = "";
+  function draw() {
+    let svg = `<svg viewBox="0 0 ${C * s + 60} ${R * s + 60}" style="width:100%;max-width:320px;background:#fff;border:2px dashed #c7cde0;border-radius:12px">`;
+    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const k = !cut ? null : c < cut ? "g" : "r"; svg += `<rect x="${x0 + c * s}" y="${y0 + r * s}" width="${s}" height="${s}" fill="${k ? COL[k + "L"] : COL.n}" stroke="${k ? COL[k] : COL.ln}" stroke-width="1.5"/>`; }
+    svg += `<rect x="${x0}" y="${y0}" width="${C * s}" height="${R * s}" fill="none" stroke="${INK}" stroke-width="3"/>`;
+    svg += `<text x="${x0 + C * s / 2}" y="${y0 - 10}" text-anchor="middle" font-size="16" font-weight="800" fill="${TX.b}">7</text><text x="${x0 - 8}" y="${y0 + R * s / 2 + 6}" text-anchor="end" font-size="16" font-weight="800" fill="${TX.a}">4</text>`;
+    for (let c = 1; c < C; c++) svg += `<line x1="${x0 + c * s}" y1="${y0 - 4}" x2="${x0 + c * s}" y2="${y0 + R * s + 4}" stroke="${c === cut ? INK : "#c4b5fd"}" stroke-width="${c === cut ? 5 : 3}" stroke-dasharray="${c === cut ? "" : "5 5"}"/><rect data-cut="${c}" x="${x0 + c * s - 12}" y="${y0 - 6}" width="24" height="${R * s + 12}" fill="transparent" style="cursor:pointer"/>`;
+    if (cut) svg += `<text x="${x0 + cut * s / 2}" y="${y0 + R * s + 24}" text-anchor="middle" font-size="16" font-weight="800" fill="${TX.g}">${cut}</text><text x="${x0 + cut * s + (C - cut) * s / 2}" y="${y0 + R * s + 24}" text-anchor="middle" font-size="16" font-weight="800" fill="${TX.r}">${C - cut}</text>`;
+    svg += `</svg>`;
+    const qs = cut ? [[`${G_("Green")}: 4 rows of ${cut} = ☐`, 4 * cut], [`${R_("Pink")}: 4 rows of ${C - cut} = ☐`, 4 * (C - cut)], [`So 4 × 7 = ${G_(4 * cut)} + ${R_(4 * (C - cut))} = ☐`, 28]] : [];
+    const cur = qs[step];
+    host.innerHTML = `<div>${svg}</div><div>
+      <p style="margin:0 0 8px;font-size:16px">${cut ? `You cut after ${G_(cut)}. ` : ""}Tap a dashed line to cut the rectangle into 2 parts.</p>
+      ${qs.slice(0, step).map(([q, a]) => `<p class="qdone">✓ ${q.replace("☐", "")} <b>${a}</b></p>`).join("")}
+      ${cur ? `<p style="margin:0 0 6px;font-size:16px">${cur[0]}</p><div class="row"><input class="ans" readonly value="${val}"><button class="btn primary" id="t3c" ${val ? "" : "disabled"}>Check</button></div>
+      <div class="pad">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0"].map(k => `<button data-p="${k}">${k}</button>`).join("")}</div>` : cut ? `<div class="fb ok">Yes! Any cut makes 28. A cut after 5 makes counting by 5s easy.</div>` : ""}${fb}
+      <p class="note">Built version: the cut snaps to a grid line; a cut on the edge (0 or 7) is not allowed. After the 3 typed steps, "Try another cut" resets it.</p></div>`;
+    host.querySelectorAll("[data-cut]").forEach(r => r.onclick = () => { cut = +r.dataset.cut; step = 0; val = ""; fb = ""; draw(); });
+    host.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { val = b.dataset.p === "⌫" ? val.slice(0, -1) : (val + b.dataset.p).slice(0, 2); draw(); });
+    const ck = host.querySelector("#t3c"); if (ck) ck.onclick = () => { if (+val === cur[1]) { step++; fb = ""; } else fb = `<div class="fb bad">Count by ${step === 0 ? cut : step === 1 ? C - cut : "adding the two parts"}${step < 2 ? ", one row at a time" : ""}.</div>`; val = ""; speak(plain(fb || "Yes!")); draw(); };
+  }
+  draw();
+})();
+
+/* =============================== decisions =============================== */
+const D = [
+  { id: "1", t: "Multiplying isn't taught yet when this lab comes", call: "A",
+    p: "The lab order says Area & Perimeter needs only Even/Odd & Arrays and Measurement, Money & Data (both MG5). Multiplication Foundations and Division are MG7. Even/Odd & Arrays avoids ×, multiply and times on purpose (\"add the rows\" only). Today this lab uses × in Units 1–5 and ÷ in Unit 2 (\"Division undoes multiplication\", Check Q3 \"Divide / Subtract\").",
+    where: "Every unit. Unit 1 Explore and every Practice explain (\"3 × 8 = 24\"); Unit 2 all of it; Unit 3–4 every step; Unit 5 \"2 × length + 2 × width\". About 60 Practice/Test templates.",
+    opts: ["A: Rows first. Units 1–2 add the rows; Unit 2 teaches \"3 rows of 7. We write 3 × 7.\" as a short way to write equal rows. Sizes stay addable (up to 6 rows, up to 10 in a row; split rows of 6–9 into 5 + the rest in Unit 3). A missing side = add rows until you reach the area (no ÷ sign). Unit 3's split into 5s becomes the efficient way.",
+      "B: Move the lab after Multiplication Foundations (lab order needs MG7 Multiplication; maybe move to an MG7 slot) and keep × and ÷ facts to 10 × 10.",
+      "C: Keep it as it is (× and ÷ used before they are taught)."],
+    why: "3.MD.7 is about area showing what multiplying means, and the lab is already placed before Multiplication. A keeps the slot and the lab order, matches Even/Odd & Arrays' \"add the rows\", and makes the split-a-rectangle unit the strategy students actually need. B is the alternative if you'd rather have facts first." },
+  { id: "2", t: "Perimeter is in Units 1, 2 and 4 before Unit 5 teaches it", call: "A",
+    p: "Unit 1 Check Q1 and Q2 ask for the perimeter; Unit 2 Check Q1–Q2 say \"adding the sides gives the PERIMETER\"; Unit 4 Check Q1 \"Add the two rectangles' perimeters\". The plan asks for an area-vs-border question in Unit 1.",
+    where: "Unit 1 Check Q1–Q2, Unit 2 Check Q1–Q2 and word-problem choice \"Add all four sides\", Unit 4 Check Q1 (5 places).",
+    opts: ["A: Keep perimeter in Unit 5 and the Module Test. Units 1–4 check the area traps that need no new word: counting only the edge squares (Unit 1), adding the two sides (Unit 2), reusing the tall side (Unit 4).",
+      "B: Move Perimeter to Unit 2 so it is taught before Units 3–4, and keep the contrast questions.",
+      "C: Keep the plan (perimeter asked in Unit 1)."],
+    why: "Every Practice step is taught before it is asked; one new math word per screen. The same misconceptions are still caught (counting the edge = 14, adding sides = 11) without the word." },
+  { id: "3", t: "Unit 3 title (no property name)", call: "A",
+    p: "Grade-3 English: \"Don't ask for commutative / associative / distributive as vocabulary\".",
+    where: "Unit 3 title, Home card, Key Idea; Unit 3 Test Q10 (\"Why does adding the two parts' areas…\").",
+    opts: ["A: \"Split a Rectangle to Find Area\". The word \"distributive\" is not on any student screen.", "B: Keep \"Area and the Distributive Property\"."], why: "Matches the grade-3 file; the idea is taught, not the name." },
+  { id: "4", t: "Read-aloud and number pad in an MG6 lab", call: "A",
+    p: "The builder file says read-aloud is for MK1–MG5 only (\"Don't add any of this to MG6+ labs\"). Your brief for this lab says iPad with read-aloud, and Watch steps are spoken in all labs.",
+    where: "Shell (whole lab), every Check and Practice box.",
+    opts: ["A: Turn on read-aloud (TtsProvider, Read to me, spoken Watch steps) and the on-screen number pad, like MG5. No K–1 big sizes.", "B: Watch steps spoken only; no read-aloud on the rest; iPad keyboard."],
+    why: "Your brief says read-aloud; students at this level include slow decoders. The builder file needs a one-line update (MG6 included) when you agree." },
+  { id: "5", t: "Colors", call: "A",
+    where: "Every Watch, Check and Practice line (Tests stay plain).",
+    opts: ["A: Squares and rows blue; the side along the top (squares in a row) orange; the area total violet. Units 3–4: the two parts green and pink (a third part teal); the cut line black. Unit 5: perimeter sides and totals orange (MG5 Shapes: sides orange), area blue/violet.",
+      "B: Same, but the perimeter line is green so orange keeps one meaning (squares in a row)."],
+    why: "Keeps MG5 Even/Odd's rows blue / columns orange / total violet and MG5 Shapes' sides orange. The top side and a perimeter side are both \"a side\", so orange for both reads as one idea." },
+  { id: "6", t: "Rows of 5 when the squares must not have gaps", call: "A",
+    p: "Chunk-by-5 puts 6+ items in rows of 5 with a gap. But area means covering with no gaps, and the graph strand note says a measuring scale never gets the gap.",
+    where: "Every grid with 6+ squares in a row (Watch, Check, Practice, Test pictures).",
+    opts: ["A: No gap. A thicker blue line after the 5th square in each row (like a ten-frame's middle).", "B: A small gap after the 5th square.", "C: Nothing; plain grid."],
+    why: "A gap would contradict \"no gaps\" in the same picture; the thick line still lets a student see 5 and count on." },
+  { id: "7", t: "How many Watch examples", call: "A",
+    where: "All 5 units' Watch.",
+    opts: ["A: A pair plus 1–2 tabs: Unit 1: 4, Unit 2: 3, Unit 3: 3, Unit 4: 4, Unit 5: 4 (as in this mockup).", "B: The pair only; the tab ideas go to Practice hints."],
+    why: "Each tab is a Practice group or a Check trap (partial grid, same area, square feet, joined rectangles, take away the corner, three parts, missing side, same perimeter). A Practice step must be taught first." },
+  { id: "8", t: "A right Check answer still plays its show-it", call: "A",
+    where: "All 20 Check questions (about 45 steps).",
+    opts: ["A: Yes, a little faster than after a miss (as you chose for MG5 Shapes).", "B: No, only after a miss."], why: "Your MG5 Shapes choice; a lucky guess still sees the picture." },
+  { id: "9", t: "Now you try (the student does the action once)", call: "A",
+    p: "Builder rule (K–3): when the math is an action, the student does it once in Explore. Try the Unit 3 prototype above.",
+    where: "After the Watch, before the Check, once per unit.",
+    opts: ["A: One per unit. Unit 1: tap rows to lay them on a rectangle; Unit 2: set the sides, then add the rows; Unit 3: tap where to cut (prototype); Unit 4: tap one of 2 cut lines on an L; Unit 5: tap each side to walk around.", "B: Units 3 and 4 only (cutting).", "C: None."],
+    why: "Grade 3 is inside the K–3 rule; these replace today's steppers with one guided action each." },
+  { id: "10", t: "Keep 5 units (plan says Units 3 and 4 could merge)", call: "A",
+    where: "Lab structure, Module Test (25 questions, pass 23).",
+    opts: ["A: Keep 5 units.", "B: Merge Split a Rectangle and L-Shapes into one unit."], why: "3.MD.7c and 7d are different ideas (a rule that is always true vs a way to break up a shape); the Module Test stays as built." },
+  { id: "11", t: "Unit 3's \"explain why\" question", call: "A",
+    p: "Today: a sentence with 2 dropdowns (\"every unit square is still counted exactly once, so we add\").",
+    where: "Unit 3 Check Q4; Unit 3 Test Q10 (pick the reason).",
+    opts: ["A: Show it instead: Leo's cut with the wrong height (Yes / No + typed), and \"Cut 1 makes 30, Cut 2 makes 30\". The Test keeps one pick-the-reason question with tap buttons.", "B: Keep a fill-in sentence, with tap buttons instead of dropdowns."],
+    why: "No dropdowns in read-aloud labs; a picture question tests the reason without long reading." },
+  { id: "12", t: "How units are written", call: "A",
+    where: "Every area/perimeter answer and suffix (Practice uses \"sq ft\" today).",
+    opts: ["A: Words: \"square units\", \"square feet\", \"square centimeters\"; lengths \"cm\", \"m\", \"ft\" after taught once in words. Never \"sq ft\" or ft².", "B: \"sq ft\" / \"sq cm\" after the first time."],
+    why: "Grade-2/3 English: short forms are taught once or written out; \"sq\" is never taught." },
+  { id: "13", t: "Rectangle perimeter shortcut (plan: memorize 2 × length + 2 × width)", call: "A",
+    where: "Unit 5 Watch, Practice \"rectangle\" group, Key Idea, Test Q2–Q3, Q7 (width from perimeter).",
+    opts: ["A: Walk around first, then the faster way: \"5 + 3 = 8. The other two make 8 too. 8 + 8 = 16.\" No letter formula. Keep the periodic re-check (every 20 solves).", "B: Teach and ask \"2 × length + 2 × width\" as written."],
+    why: "Follows decision 1 (× is new) and the efficient-strategy rule; the same fact, said in addition." },
+];
+document.getElementById("decisions").innerHTML = D.map(d => `<div class="decision" data-id="${d.id}" data-call="${d.call}"><h3>${d.id}. ${d.t}<span class="cc">Claude's call (you were away): ${d.call}</span></h3>${d.p ? `<p>${d.p}</p>` : ""}<p class="where"><b>Where and how often:</b> ${d.where}</p>
+  ${d.opts.map(o => `<label><input type="radio" name="dec${d.id}" value="${o[0]}" ${o[0] === d.call ? "checked" : ""}> ${o}</label>`).join("")}
+  <p class="why"><b>Why this call:</b> ${d.why}</p>
+  <textarea placeholder="Change note (optional): what should change?"></textarea></div>`).join("");
+function upd() {
+  const parts = [];
+  document.querySelectorAll(".decision").forEach(d => { const v = (d.querySelector("input:checked") || {}).value, n = d.querySelector("textarea").value.trim(), ch = v && v !== d.dataset.call; d.classList.toggle("changed", !!(ch || n)); if (ch || n) parts.push(`${d.dataset.id}${v || ""}${ch ? " (changed)" : ""}${n ? ` (note: ${n})` : ""}`); });
+  document.querySelectorAll("[data-note]").forEach(t => { if (t.value.trim()) parts.push(`${t.dataset.note} note`); });
+  document.getElementById("ans").textContent = parts.length ? "Changes: " + parts.join(", ") + ". Everything else at Claude's calls." : "All at Claude's calls.";
+}
+document.addEventListener("input", e => { if (!e.target.closest("[data-nosave]")) upd(); });
+document.addEventListener("change", e => { if (!e.target.closest("[data-nosave]")) upd(); });
+document.getElementById("voiceOn").onchange = () => { if (!voiceOn()) hush(); };
+/* review aids: ?step=end shows the last step of every Watch; ?open=1 opens the Checks; ?only=u3 shows one unit; ?tab=0,1,0,0,0 picks tabs */
+const want = new URLSearchParams(location.search);
+if (want.get("step")) Object.values(PLAYERS).forEach(p => { if (p.list) p.jump(want.get("step") === "end" ? p.sc.steps.length - 1 : Math.min(+want.get("step"), p.sc.steps.length - 1), false); });
+if (want.get("open")) ["u1", "u2", "u3", "u4", "u5"].forEach(gateDone);
+if (want.get("tab")) want.get("tab").split(",").forEach((t, i) => openTab(["u1", "u2", "u3", "u4", "u5"][i], +t, true));
+if (want.get("only")) { const keep = want.get("only").split(","); document.querySelectorAll("main > section").forEach(s => { if (!keep.includes(s.id)) s.style.display = "none"; }); }
+if (want.get("voice") === "0") document.getElementById("voiceOn").checked = false;
+</script>
+<script src="/_kit/answers.js"></script>
+<script>
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: "MG6 Area & Perimeter: Watch and Check mockup",
+  collect: () => { const o = {}; document.querySelectorAll(".decision").forEach(d => { const v = (d.querySelector("input:checked") || {}).value || null; o["decision " + d.dataset.id] = { title: d.querySelector("h3").firstChild.textContent.replace(/^\d+\.\s*/, ""), choice: v, claudeCall: d.dataset.call, changedByMrLee: !!v && v !== d.dataset.call, note: d.querySelector("textarea").value.trim() }; }); document.querySelectorAll("[data-note]").forEach(t => { o["notes " + t.dataset.note] = t.value.trim(); }); return o; },
+  apply: a => { document.querySelectorAll(".decision").forEach(d => { const v = a["decision " + d.dataset.id]; if (!v) return; const r = v.choice && d.querySelector(`input[value="${v.choice}"]`); if (r) r.checked = true; d.querySelector("textarea").value = v.note || ""; }); document.querySelectorAll("[data-note]").forEach(t => { t.value = a["notes " + t.dataset.note] || ""; }); upd(); },
+  summary: () => document.getElementById("ans").textContent,
+});
+</script>
+</body>
+</html>

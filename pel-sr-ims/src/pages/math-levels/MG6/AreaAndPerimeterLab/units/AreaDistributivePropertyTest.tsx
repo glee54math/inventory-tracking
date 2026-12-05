@@ -1,222 +1,204 @@
-import { RectanglePieces } from "../diagrams/RectanglePieces";
-import { pieceArea, splitRectangleAt, type AreaPiece } from "../lib/grid";
-import { randInt } from "../../../shared/lib/math";
+import { pick, randInt, shuffle } from "../../../shared/lib/math";
 import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
+import { still, yesNoSlots } from "../../../shared/anim/GeoCheck";
+import { splitFrames, twoCutsFrames } from "../diagrams/scenes3";
 
-// Self-contained — no import from AreaDistributiveProperty.tsx (that file
-// imports this one; importing back would be a circular import). lib/grid.ts
-// is a leaf module both files share safely.
+// ---------- Unit 3 Test: Split a Rectangle to Find Area ----------
+// Self-contained (never imports the unit file). Plain words (no colored
+// words; the pictures keep their part colors). Up to 6 rows, 6 to 9 in a row.
 
-// Q1, Q2 — given split: total area
-function splitTotalQuestion(difficulty: "easy" | "medium"): () => TestQuestion[] {
-  return () => {
-    const rows = randInt(3, difficulty === "easy" ? 6 : 9);
-    const cols = randInt(5, difficulty === "easy" ? 9 : 12);
-    const splitAt = randInt(2, cols - 2);
-    const [a, b] = splitRectangleAt(rows, cols, splitAt);
-    return [
-      {
-        visual: <RectanglePieces pieces={[{ ...a, label: `${rows} × ${a.w}` }, { ...b, label: `${rows} × ${b.w}` }]} cellPx={24} showGrid />,
-        difficulty,
-        step: {
-          kind: "number",
-          prompt: `Find each part's area, then add. What is the total area of this ${rows} × ${cols} rectangle?`,
-          hint: `${rows} × ${a.w} + ${rows} × ${b.w}`,
-          explain: `${pieceArea(a)} + ${pieceArea(b)} = ${rows * cols}.`,
-          answer: rows * cols,
-        },
-      },
-    ];
-  };
-}
+const runs = (c: number, r: number) => Array.from({ length: r }, (_, k) => c * (k + 1)).join(", ");
 
-// Q3 — one part's area, where the named mistake is using the wrong height
-function onePartQuestion(): TestQuestion[] {
-  const rows = randInt(3, 8);
-  const cols = randInt(6, 11);
-  const splitAt = randInt(2, cols - 2);
-  const [a, b] = splitRectangleAt(rows, cols, splitAt);
+/**
+ * R rows of Cn. Round 1 (C1-12/13, M3): a cut after 5 uses 7 to 9 in a row
+ * (a part 1 wide would make "R rows of 1" = the printed R).
+ */
+const size = (rLo: number, rHi: number, cLo = 7): [number, number] => [randInt(rLo, rHi), randInt(cLo, 9)];
+
+/** The cut is drawn (cut after 5): the whole area. */
+export const splitTotalQuestion = (): TestQuestion[] => {
+  const [R, Cn] = size(2, 4);
+  const f = splitFrames(R, Cn, 5, { drawn: "right" });
   return [
     {
-      visual: <RectanglePieces pieces={[{ ...a, label: `${rows} × ${a.w}` }, { ...b, label: "?" }]} cellPx={24} showGrid />,
+      visual: still(f.frames, f.at.ask, `${R} rows of ${Cn}, cut after 5`),
+      difficulty: "easy",
+      step: { kind: "number", prompt: "What is the area of the whole rectangle?", hint: "", explain: `${R} rows of 5 = ${R * 5}. ${R} rows of ${Cn - 5} = ${R * (Cn - 5)}. ${R * 5} + ${R * (Cn - 5)} = ${R * Cn}.`, answer: R * Cn, suffix: "square units" },
+    },
+  ];
+};
+
+/** The left (green) part only. */
+export const leftPartQuestion = (): TestQuestion[] => {
+  let [R, Cn] = size(2, 5, 6);
+  let cut = randInt(3, 5);
+  // Round 1 (M3): no printed side equals the answer.
+  while ([cut, Cn - cut, R, Cn].includes(R * cut) || Cn - cut < 1) {
+    [R, Cn] = size(2, 5, 6);
+    cut = randInt(3, 5);
+  }
+  const f = splitFrames(R, Cn, cut, { drawn: "right" });
+  return [
+    {
+      visual: still(f.frames, f.at.ask, `${R} rows of ${Cn}, cut after ${cut}`),
+      difficulty: "easy",
+      step: { kind: "number", prompt: "What is the area of the green part?", hint: "", explain: `The green part keeps all ${R} rows: ${R} rows of ${cut} = ${R * cut}.`, answer: R * cut, suffix: "square units" },
+    },
+  ];
+};
+
+/** The pink part's side shows "?": how many rows. */
+export const rowsTallQuestion = (): TestQuestion[] => {
+  let [R, Cn] = size(3, 6, 6);
+  let cut = randInt(2, Cn - 2);
+  // Round 1 (C1-13): no top (green, pink or whole) equals the rows asked.
+  while (cut === R || Cn - cut === R || Cn === R) {
+    [R, Cn] = size(3, 6, 6);
+    cut = randInt(2, Cn - 2);
+  }
+  const f = splitFrames(R, Cn, cut, { pinkUnknown: true });
+  return [
+    {
+      visual: still(f.frames, f.at.cut, `${R} rows of ${Cn}, cut after ${cut}. The pink side is a question mark`),
+      difficulty: "medium",
+      step: { kind: "number", prompt: "How many rows does the pink part have?", hint: "", explain: `Both parts keep all ${R} rows.`, answer: R },
+    },
+  ];
+};
+
+/** No picture: one part's area from words. */
+export const wordsPartQuestion = (): TestQuestion[] => {
+  const [R, Cn] = size(2, 6);
+  const pw = Cn - 5;
+  return [
+    {
+      visual: null,
+      difficulty: "medium",
+      step: { kind: "number", prompt: `A rectangle is ${R} rows of ${Cn}. Cut it after 5. What is the area of the part on the right?`, hint: "", explain: `It keeps all ${R} rows: ${runs(pw, R)}. ${R} rows of ${pw} = ${R * pw}.`, answer: R * pw, suffix: "square units" },
+    },
+  ];
+};
+
+/** Is the pink part right? `right` decides (Yes / No half each). */
+export const checkSplitQuestion = (right: boolean): TestQuestion[] => {
+  const [R, Cn] = size(3, 6);
+  const f = splitFrames(R, Cn, 5, { drawn: right ? "right" : "short", name: "Ana" });
+  return [
+    {
+      // Round 1 (C1-30): the label never says how many rows the pink part has.
+      visual: still(f.frames, f.at.ask, "A rectangle cut after 5 into a green part and a pink part"),
       difficulty: "medium",
       step: {
-        kind: "number",
-        prompt: `The ${rows} × ${cols} rectangle is cut after column ${a.w}. What is the area of the RIGHT part?`,
-        hint: `The right part is ${b.w} columns wide — and still the full ${rows} rows tall.`,
-        explain: `${rows} × ${b.w} = ${pieceArea(b)}.`,
-        answer: pieceArea(b),
+        kind: "choice",
+        prompt: `Ana cut ${R} rows of ${Cn} after 5. Is the pink part right?`,
+        hint: "",
+        explain: right ? `Yes. It has all ${R} rows.` : `No. The pink part needs all ${R} rows.`,
+        choices: ["Yes", "No"],
+        correct: right ? 0 : 1,
       },
     },
   ];
-}
+};
 
-// Q4 — choice: which split matches the fact. Distractors carry the
-// "wrong dimension" mistake (the second part loses the full height).
-function matchSplitQuestion(): TestQuestion[] {
-  const cols = randInt(6, 9);
-  const rest = cols - 5;
-  let rows = randInt(3, 9);
-  while (rows === 5 || rows === rest) rows = randInt(3, 9);
+/** Two cuts: the 2nd cut's missing part (typed). */
+export const twoCutsQuestion = (): TestQuestion[] => {
+  const R = randInt(2, 5);
+  const Cn = randInt(7, 9);
+  // Not after 5, not its mirror (after Cn − 5), not the middle.
+  const cuts = Array.from({ length: Cn - 3 }, (_, i) => i + 2).filter((c) => c !== 5 && c !== Cn - 5 && 2 * c !== Cn && R * (Cn - c) !== Cn && R * (Cn - c) !== R);
+  if (!cuts.length) return twoCutsQuestion();
+  const cutB = pick(cuts);
+  const f = twoCutsFrames(R, Cn, 5, cutB);
+  const area = R * Cn;
+  return [
+    {
+      visual: still(f.frames, f.at.ask, `${R} rows of ${Cn}, cut two ways`),
+      difficulty: "hard",
+      step: { kind: "number", prompt: `Both cuts make ${area}. In Cut 2, the green part is ${R * cutB}. What is the area of the pink part?`, hint: "", explain: `${area} − ${R * cutB} = ${area - R * cutB}. Or: ${R} rows of ${Cn - cutB} = ${R * (Cn - cutB)}.`, answer: area - R * cutB },
+    },
+  ];
+};
+
+/** Which sentence matches the cut (choice). */
+export const matchQuestion = (): TestQuestion[] => {
+  const [R, Cn] = size(3, 6);
+  const pw = Cn - 5;
+  const f = splitFrames(R, Cn, 5, { drawn: "right" });
+  const right = `${R * 5} + ${R * pw}`;
+  // Distractors: one row of the pink part; the two tops added.
+  const wrong = [`${R * 5} + ${pw}`, `5 + ${pw}`];
+  return [
+    {
+      visual: still(f.frames, f.at.ask, `${R} rows of ${Cn}, cut after 5`),
+      difficulty: "medium",
+      step: choice({ prompt: "Which number sentence adds the two parts?", hint: "", explain: `${R} rows of 5 = ${R * 5}. ${R} rows of ${pw} = ${R * pw}. ${right}.` }, right, shuffle(wrong)),
+    },
+  ];
+};
+
+/** No picture: the whole from the two parts. */
+export const wordsTotalQuestion = (): TestQuestion[] => {
+  const [R, Cn] = size(2, 6);
+  const pw = Cn - 5;
   return [
     {
       visual: null,
       difficulty: "medium",
-      step: choice(
-        {
-          prompt: `Which of these equals ${rows} × ${cols}?`,
-          hint: `Split ${cols} into 5 + ${rest}; both parts keep the ${rows}.`,
-          explain: `${rows} × ${cols} = ${rows} × 5 + ${rows} × ${rest}.`,
-        },
-        `${rows} × 5 + ${rows} × ${rest}`,
-        [
-          `${rows} × 5 + ${rest} × ${rest}`, // second part lost the full height
-          `${rows} × 5 + 5 × ${rest}`, // reused the first part's width as a height
-          `${rows} + 5 × ${rest}`, // dropped the multiplication on one part
-        ]
-      ),
+      step: { kind: "number", prompt: `A rectangle is ${R} rows of ${Cn}. Cut it into ${R} rows of 5 and ${R} rows of ${pw}. What is the whole area?`, hint: "", explain: `${R * 5} + ${R * pw} = ${R * Cn}.`, answer: R * Cn, suffix: "square units" },
     },
   ];
-}
+};
 
-// Q5, Q6 — friendly split, numeric
-function friendlySplitQuestion(difficulty: "medium" | "hard"): () => TestQuestion[] {
-  return () => {
-    const rows = randInt(4, 9);
-    const cols = randInt(6, 9);
-    const [a, b] = splitRectangleAt(rows, cols, 5);
-    return [
-      {
-        visual: <RectanglePieces pieces={[a, { ...b, label: `${rows} × ${b.w}` }]} cellPx={22} showGrid />,
-        difficulty,
-        step: {
-          kind: "number",
-          prompt: `Use the split ${rows} × 5 + ${rows} × ${b.w} to find ${rows} × ${cols}.`,
-          hint: `${rows * 5} + ${rows} × ${b.w} = ?`,
-          explain: `${rows * 5} + ${pieceArea(b)} = ${rows * cols}.`,
-          answer: rows * cols,
-        },
-      },
-    ];
-  };
-}
-
-// Q7 — two different splits compared (numeric totals)
-function twoSplitsQuestion(): TestQuestion[] {
-  const rows = randInt(3, 8);
-  const cols = randInt(6, 12);
-  const s1 = randInt(1, cols - 1);
-  let s2 = randInt(1, cols - 1);
-  while (s2 === s1 || s2 === cols - s1) s2 = randInt(1, cols - 1);
-  const [a1, b1] = splitRectangleAt(rows, cols, s1);
-  const [a2, b2] = splitRectangleAt(rows, cols, s2);
+/** A bigger one (5–6 rows), cut after 5. */
+export const bigSplitQuestion = (): TestQuestion[] => {
+  const [R, Cn] = size(5, 6);
+  const f = splitFrames(R, Cn, 5, { drawn: "right" });
   return [
     {
-      visual: (
-        <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-          <RectanglePieces pieces={[a1, b1]} cellPx={18} caption="Split 1" />
-          <RectanglePieces pieces={[a2, b2]} cellPx={18} caption="Split 2" />
-        </div>
-      ),
+      visual: still(f.frames, f.at.ask, `${R} rows of ${Cn}, cut after 5`),
       difficulty: "hard",
-      step: {
-        kind: "ratio",
-        tones: "none",
-        labels: ["Split 1 total", "Split 2 total"],
-        prompt: "What total area does each split give?",
-        hint: "Add each split's two labeled parts.",
-        explain: `Both are ${rows * cols} — the same rectangle, split differently.`,
-        answer: [rows * cols, rows * cols],
-      },
+      step: { kind: "number", prompt: "What is the area of the whole rectangle?", hint: "", explain: `${R * 5} + ${R * (Cn - 5)} = ${R * Cn}.`, answer: R * Cn, suffix: "square units" },
     },
   ];
-}
+};
 
-// Q8 — true/false generalization. Distractors: "only sometimes" (one-off
-// trick misconception) and "bigger pieces give more" (size misconception).
-function alwaysTrueQuestion(): TestQuestion[] {
-  const rows = randInt(3, 8);
-  const cols = randInt(7, 12);
+/** A cut that is not after 5: the pink part. */
+export const cutAnywhereQuestion = (): TestQuestion[] => {
+  let [R, Cn] = size(2, 5, 6);
+  let cut = randInt(2, Cn - 2);
+  if (cut === 5) cut = 3;
+  // Round 1 (M3): no printed side equals the answer.
+  while ([cut, Cn - cut, R, Cn].includes(R * (Cn - cut))) {
+    [R, Cn] = size(2, 5, 6);
+    cut = randInt(2, Cn - 2);
+    if (cut === 5) cut = 3;
+  }
+  const f = splitFrames(R, Cn, cut, { drawn: "right" });
+  const pA = R * (Cn - cut);
   return [
     {
-      visual: null,
+      visual: still(f.frames, f.at.ask, `${R} rows of ${Cn}, cut after ${cut}`),
       difficulty: "hard",
-      step: choice(
-        {
-          prompt: `True or False: no matter where you make one straight cut across a ${rows} × ${cols} rectangle, the two parts always add up to ${rows * cols}.`,
-          hint: "Does cutting ever add or remove a unit square?",
-          explain: "True — every unit square ends up in exactly one part, so the parts always add back up to the whole.",
-        },
-        "True — it works for every cut",
-        ["False — it only works for some cuts", "False — a cut near the middle gives a bigger total"]
-      ),
+      step: { kind: "number", prompt: "What is the area of the pink part?", hint: "", explain: `The pink part keeps all ${R} rows: ${R} rows of ${Cn - cut} = ${pA}.`, answer: pA, suffix: "square units" },
     },
   ];
-}
+};
 
-// Q9 — two joined rectangles of different heights (bridge to Unit 4)
-function joinedRectanglesQuestion(): TestQuestion[] {
-  const h1 = randInt(4, 8);
-  let h2 = randInt(2, 7);
-  while (h2 === h1) h2 = randInt(2, 7);
-  const w1 = randInt(2, 6);
-  const w2 = randInt(2, 6);
-  const top = Math.max(h1, h2);
-  const pieces: AreaPiece[] = [
-    { x: 0, y: top - h1, w: w1, h: h1, tone: "a" },
-    { x: w1, y: top - h2, w: w2, h: h2, tone: "b" },
-  ];
-  return [
-    {
-      visual: <RectanglePieces pieces={pieces} cellPx={22} showGrid />,
-      difficulty: "hard",
-      step: {
-        kind: "number",
-        prompt: "This shape is two rectangles joined together. What is its total area?",
-        hint: `Use each rectangle's OWN height: ${h1} × ${w1} + ${h2} × ${w2}.`,
-        explain: `${h1 * w1} + ${h2 * w2} = ${h1 * w1 + h2 * w2}.`,
-        answer: h1 * w1 + h2 * w2,
-      },
-    },
-  ];
-}
-
-// Q10 — choice: why splitting works. Distractors: double-counting and
-// "multiply the parts" (the operation confusion).
-function whyItWorksQuestion(): TestQuestion[] {
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: choice(
-        {
-          prompt: "Why does adding the two parts' areas give the same answer as multiplying the whole rectangle?",
-          hint: "Think about where one single unit square ends up after the cut.",
-          explain: "Each unit square lands in exactly one part, so adding the parts counts every square exactly once — the same as the whole.",
-        },
-        "Every unit square ends up in exactly one part, so each is counted once",
-        ["The squares on the cut line get counted twice, which evens out", "You multiply the two parts' areas together, which gives the whole"]
-      ),
-    },
-  ];
-}
+const yn = yesNoSlots(2);
 
 export const areaDistributivePropertyTest: Unit["test"] = {
   questions: [
-    splitTotalQuestion("easy"),
-    splitTotalQuestion("medium"),
-    onePartQuestion,
-    matchSplitQuestion,
-    friendlySplitQuestion("medium"),
-    friendlySplitQuestion("hard"),
-    twoSplitsQuestion,
-    alwaysTrueQuestion,
-    joinedRectanglesQuestion,
-    whyItWorksQuestion,
+    () => splitTotalQuestion(),
+    () => leftPartQuestion(),
+    () => checkSplitQuestion(yn(0)),
+    () => wordsPartQuestion(),
+    () => rowsTallQuestion(),
+    () => matchQuestion(),
+    () => twoCutsQuestion(),
+    () => checkSplitQuestion(yn(1)),
+    () => wordsTotalQuestion(),
+    () => bigSplitQuestion(),
   ],
   passScore: 9,
 };
-
-// Generators re-exported for the cumulative Module Test.
-export { splitTotalQuestion, onePartQuestion, matchSplitQuestion, friendlySplitQuestion, twoSplitsQuestion, alwaysTrueQuestion, joinedRectanglesQuestion, whyItWorksQuestion };

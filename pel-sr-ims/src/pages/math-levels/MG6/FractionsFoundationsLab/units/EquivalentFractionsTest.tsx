@@ -1,175 +1,173 @@
-import { EquivalentBars, StackedNumberLines } from "../diagrams";
 import { pick } from "../../../shared/lib/math";
-import { choice, selectBlank, sentence, type TestQuestion } from "../../../shared/engine/types";
+import type { TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
+import { still } from "../../../shared/anim/GeoCheck";
+import { many, one } from "../diagrams/ff";
+import { cutAgainFrames, twoBarsFrames, twoLinesFrames } from "../diagrams/scenes4";
+import { yesNo } from "./WhatAFractionIsTest";
+import { distinctTest } from "./testKit";
 
-// Own local copies — see WhatAFractionIsTest.tsx's comment on why *Test.tsx
-// files never import back from their paired main unit file. Keep in sync
-// with EquivalentFractions.tsx's EQUIVALENT_PAIRS / NEAR_MISS_PAIRS.
-const EQUIVALENT_PAIRS: [number, number, number, number][] = [
-  [1, 2, 2, 4],
-  [1, 2, 3, 6],
-  [1, 2, 4, 8],
-  [1, 3, 2, 6],
-  [1, 4, 2, 8],
-  [2, 3, 4, 6],
-  [3, 4, 6, 8],
-  [2, 4, 4, 8],
+// ---------- Unit 4 Test: Equivalent Fractions (3.NF.3a/b) ----------
+// Rebuilt 2026-12-05: equivalents by cutting each part again (no "times 2"
+// rule); "Same or not?" and "Same point?" Yes / No right half the time.
+// Round 1 (2026-12-05): no repeats in a sitting (C1-07); the second point's
+// label is hidden on "how many hops" (C1-01); near misses across two cuts
+// (C1-13); plain fractions on the pictures (C1-27); no "top / bottom" for
+// places on the screen (E1-02).
+// Round 2 (2026-12-05): Yes pairs across two cuts too (C2-05); picture labels
+// never state the answer (English note).
+
+const CUT_PAIRS: [number, number][] = [
+  [2, 2],
+  [2, 3],
+  [2, 4],
+  [3, 2],
+  [4, 2],
 ];
-const NEAR_MISS_PAIRS: [number, number, number, number][] = [
-  [1, 3, 2, 4],
-  [1, 2, 2, 6],
-  [2, 3, 3, 6],
-  [1, 4, 2, 6],
-  [3, 4, 4, 6],
-  [1, 2, 3, 8],
-  [2, 4, 3, 8],
-  [1, 3, 3, 8],
+/**
+ * Typed questions draw (n, d, k) from this list so no answer is above about
+ * 30% (round 1 brute force: "2" was 41–47%). Answers n × k: 2, 3, 4, 6.
+ */
+const GEN: [number, number, number][] = [
+  [1, 2, 2],
+  [1, 2, 3],
+  [1, 2, 3],
+  [1, 2, 4],
+  [1, 3, 2],
+  [2, 3, 2],
+  [1, 4, 2],
+  [2, 4, 2],
+  [3, 4, 2],
+  [3, 4, 2],
+];
+/** Parts after cutting again: 4, 6 or 8, a third each. */
+const BY_D: Record<number, [number, number][]> = {
+  4: [[2, 2]],
+  6: [
+    [2, 3],
+    [3, 2],
+  ],
+  8: [
+    [2, 4],
+    [4, 2],
+  ],
+};
+const topFor = (d: number) => 1 + Math.floor(Math.random() * (d - 1));
+const cutWord = (k: number) => (k === 2 ? "in half" : `into ${k} equal parts`);
+function otherTop(n: number, k: number, D: number, same: boolean): number {
+  if (same) return n * k;
+  return pick([n * k - 1, n * k + 1].filter((m) => m >= 1 && m < D));
+}
+/** Near misses across two cuts (a copy of the unit's list; Tests never import the unit file). */
+const CROSS: [[number, number], [number, number]][] = [
+  [
+    [1, 3],
+    [2, 4],
+  ],
+  [
+    [2, 3],
+    [3, 4],
+  ],
+  [
+    [1, 2],
+    [2, 3],
+  ],
+  [
+    [3, 4],
+    [5, 6],
+  ],
 ];
 
-// Q1, Q6 — recognize a true pair from two bars (choice, visual)
-export function recognizeQuestion(difficulty: "easy" | "medium"): () => TestQuestion[] {
-  return () => {
-    const [n1, d1, n2, d2] = pick(EQUIVALENT_PAIRS);
-    return [
-      {
-        visual: <EquivalentBars n1={n1} d1={d1} n2={n2} d2={d2} />,
-        difficulty,
-        step: choice(
-          {
-            prompt: `Are ${n1}/${d1} and ${n2}/${d2} equivalent?`,
-            hint: "Compare how much of each bar is shaded, not how many pieces each is split into.",
-            explain: `${n1}/${d1} and ${n2}/${d2} shade the exact same amount — they're equivalent.`,
-          },
-          "Yes — they line up to the exact same amount",
-          // "Different piece count = different amount" misconception.
-          ["No — they're split into a different number of pieces, so they can't be the same"]
-        ),
-      },
-    ];
-  };
-}
+/** Equivalent pairs across two cuts (round 2 C2-05; a copy of the unit's list). */
+const CROSS_YES: [[number, number], [number, number]][] = [
+  [
+    [1, 2],
+    [3, 6],
+  ],
+  [
+    [2, 4],
+    [3, 6],
+  ],
+  [
+    [2, 4],
+    [3, 6],
+  ],
+];
 
-// Q2, Q7 — generate a missing numerator (number step)
-export function generateQuestion(difficulty: "easy" | "hard", withVisual: boolean): () => TestQuestion[] {
-  return () => {
-    const [n1, d1, n2, d2] = pick(EQUIVALENT_PAIRS);
-    return [
-      {
-        visual: withVisual ? <EquivalentBars n1={n1} d1={d1} n2={0} d2={d2} /> : null,
-        difficulty,
-        step: {
-          kind: "number",
-          prompt: `${n1}/${d1} = ?/${d2}. What's the missing numerator?`,
-          hint: `How many of the ${d2} smaller pieces cover the same amount as ${n1}/${d1}?`,
-          explain: `${n1}/${d1} = ${n2}/${d2} — the same amount, cut into ${d2} pieces instead of ${d1}.`,
-          answer: n2,
-        },
-      },
-    ];
-  };
-}
-
-// Q3, Q8 — near-miss trap (choice, visual)
-export function nonExampleQuestion(difficulty: "medium" | "hard"): () => TestQuestion[] {
-  return () => {
-    const [n1, d1, n2, d2] = pick(NEAR_MISS_PAIRS);
-    return [
-      {
-        visual: <EquivalentBars n1={n1} d1={d1} n2={n2} d2={d2} />,
-        difficulty,
-        step: choice(
-          {
-            prompt: `Are ${n1}/${d1} and ${n2}/${d2} equivalent?`,
-            hint: "Compare the shaded widths carefully — do they really match?",
-            explain: `${n1}/${d1} and ${n2}/${d2} shade different amounts — NOT equivalent, even though both are simple fractions.`,
-          },
-          "No — they don't line up to the same amount",
-          // "Both look simple, so they must match" misconception.
-          ["Yes — they're both simple fractions, so they must match"]
-        ),
-      },
-    ];
-  };
-}
-
-// Q4 — explain via the number line (choice, visual)
-export function explainQuestion(): TestQuestion[] {
-  const [n1, d1, n2, d2] = pick(EQUIVALENT_PAIRS);
+/** n / d = ? / dk (with a picture, or words only). */
+export const generateQuestion = (picture: boolean): TestQuestion[] => {
+  const [n, d, k] = pick(GEN);
+  const D = d * k;
+  const f = cutAgainFrames(n, d, k, { plain: true });
   return [
     {
-      visual: <StackedNumberLines n1={n1} d1={d1} n2={n2} d2={d2} />,
+      visual: picture ? still(f.frames, f.at.ask, "A bar in equal parts, some blue") : null,
+      difficulty: picture ? "medium" : "hard",
+      step: { kind: "number", prompt: `${n}/${d} = ?/${D}. What is the top number?`, hint: "", explain: `${n}/${d} = ${n * k}/${D}.`, answer: n * k, overDen: D },
+    },
+  ];
+};
+
+/** How many equal parts after cutting each part again (no picture). */
+export const partsNowQuestion = (): TestQuestion[] => {
+  const [d, k] = pick(BY_D[pick([4, 6, 8])]);
+  return [{ visual: null, difficulty: "easy", step: { kind: "number", prompt: `Ben cuts a bar into ${many(d)}. Then he cuts each ${one(d)} ${cutWord(k)}. How many equal parts now?`, hint: "", explain: `${d * k} parts.`, answer: d * k } }];
+};
+
+/** Two bars: equivalent? `yes` decides the answer. */
+export const sameOrNotQuestion = (yes: boolean): TestQuestion[] => {
+  let n: number, d: number, m: number, D: number;
+  if (Math.random() < 0.34) [[n, d], [m, D]] = pick(yes ? CROSS_YES : CROSS);
+  else {
+    const [dd, k] = pick(CUT_PAIRS);
+    d = dd;
+    D = d * k;
+    n = topFor(d);
+    m = otherTop(n, k, D, yes);
+  }
+  const f = twoBarsFrames([n, d], [m, D], 1, { plain: true });
+  return [{ visual: still(f.frames, f.at.ask, "Two bars, the same whole"), difficulty: "medium", step: yesNo(yes, `Are ${n}/${d} and ${m}/${D} equivalent?`, yes ? "Yes. Same amount." : "No. Not the same amount.") }];
+};
+
+/** Two number lines: the same point? `yes` decides the answer. */
+export const samePointQuestion = (yes: boolean): TestQuestion[] => {
+  const [d, k] = pick(CUT_PAIRS);
+  const D = d * k;
+  const n = topFor(d);
+  const m = otherTop(n, k, D, yes);
+  const f = twoLinesFrames([n, d], [m, D], { dots: true, plain: true });
+  return [{ visual: still(f.frames, f.at.ask, "Two number lines, the same length, with points"), difficulty: "hard", step: yesNo(yes, `Is ${m}/${D} the same point as ${n}/${d}⁠?`, yes ? "Yes. Same point." : "No. Not the same point.") }];
+};
+
+/** Hop on the line with more parts: how many parts to the point. */
+export const hopsToPointQuestion = (): TestQuestion[] => {
+  const [n, d, k] = pick(GEN);
+  const D = d * k;
+  const f = twoLinesFrames([n, d], [n * k, D], { dots: true, hideB: true, plain: true });
+  return [
+    {
+      visual: still(f.frames, f.at.ask, "Two number lines with points"),
       difficulty: "medium",
-      step: choice(
-        {
-          prompt: `Why are ${n1}/${d1} and ${n2}/${d2} equivalent?`,
-          hint: "Look at where each one lands on the number line.",
-          explain: "They land on the exact same point on the number line — same amount, different number of pieces.",
-        },
-        "They land on the exact same point on the number line",
-        // Additive-pattern misconception; and a surface-feature (color) non-reason.
-        [`Because ${n1} + ${d1} equals ${n2} + ${d2}`, "Because they're both shaded in the same color"]
-      ),
+      step: { kind: "number", prompt: `How many ${many(D)} from 0 to the point on the line in ${many(D)}?`, hint: "", explain: `${n * k} ${many(D)}.`, answer: n * k },
     },
   ];
-}
-
-// Q5 — which of three is equivalent (choice, no visual)
-export function pickEquivalentQuestion(): TestQuestion[] {
-  const [n1, d1, n2, d2] = pick(EQUIVALENT_PAIRS);
-  // Distractors keep d2 but shift the numerator by one — a near-miss on the same bar.
-  const distractors = [n2 - 1, n2 + 1].filter((n) => n >= 1 && n <= d2).map((n) => `${n}/${d2}`);
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: choice(
-        {
-          prompt: `Which fraction is equivalent to ${n1}/${d1}?`,
-          hint: "Picture both on a number line — which one lands on the same point?",
-          explain: `${n1}/${d1} = ${n2}/${d2}.`,
-        },
-        `${n2}/${d2}`,
-        distractors
-      ),
-    },
-  ];
-}
-
-// Q9 — reasoning sentence (two dropdowns)
-function reasoningSentenceQuestion(): TestQuestion[] {
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: sentence(
-        {
-          prompt: "Fill in both blanks about equivalent fractions.",
-          hint: "Think about where 1/2 and 2/4 land on the number line.",
-          explain: "Equivalent fractions name the same point on the number line, even when the wholes are cut into different numbers of pieces.",
-        },
-        "Two fractions are equivalent when they ",
-        selectBlank("land on the same point on the number line", ["have the same numerator", "are both simple fractions"]),
-        ", even if they're cut into ",
-        selectBlank("a different number of pieces", ["the same number of pieces", "different-size wholes"]),
-        "."
-      ),
-    },
-  ];
-}
+};
 
 export const equivalentFractionsTest: Unit["test"] = {
-  questions: [
-    recognizeQuestion("easy"),
-    generateQuestion("easy", true),
-    nonExampleQuestion("medium"),
-    explainQuestion,
-    pickEquivalentQuestion,
-    recognizeQuestion("medium"),
-    generateQuestion("hard", false),
-    nonExampleQuestion("hard"),
-    reasoningSentenceQuestion,
-    () => generateQuestion("hard", false)(),
-  ],
+  questions: distinctTest(
+    [
+      () => partsNowQuestion(),
+      () => generateQuestion(true),
+      () => generateQuestion(true),
+      () => generateQuestion(false),
+      (s) => sameOrNotQuestion(s.yes(0)),
+      (s) => sameOrNotQuestion(s.yes(1)),
+      () => hopsToPointQuestion(),
+      (s) => samePointQuestion(s.yes(2)),
+      (s) => samePointQuestion(s.yes(3)),
+      () => generateQuestion(false),
+    ],
+    4
+  ),
   passScore: 9,
 };

@@ -80,6 +80,15 @@
   is 4th–5th.
 - **Elapsed time** stories pack in several time words (*begins, ends, later,
   until, after*). Keep it to one start time and one change.
+- **"Whole number"** is new. Say once, before asking: "Whole numbers are 0, 1, 2, 3
+  and so on." (MG6 Fractions Foundations, 2026-12-05; grade 3 up.)
+- **"A ten" is one stick (10).** Call 640 "a tens number", never "a ten". (MG6 Place
+  Value & Fluency, 2026-12-05; grade 3 up. Whether grade 2 needs it too is an open
+  question on the 2026-12-05 rule page.)
+- **Side words point a direction.** In one lab, "long" is the side drawn across and is
+  never shorter than "wide" (the side going down); a part's top is "the top". "By"
+  ("4 by 6") isn't used before it is taught. (MG6 Area & Perimeter, 2026-12-05;
+  grade 3 up.)
 
 ## Rewrites
 | Before | After |

@@ -209,7 +209,8 @@
   padding: 0 0.12em;
 }
 .ff-lab .frac-n {
-  border-bottom: 1.5px solid currentColor;
+  /* Ink bar: the top number may be blue and the bottom orange (decision 3). */
+  border-bottom: 1.5px solid var(--ink);
 }
 
 /* Every fraction in this lab's text is stacked, the handwritten way (shared
@@ -268,4 +269,68 @@
 .ff-lab .frac .frac-n select.answer,
 .ff-lab .frac .frac-n .tap-select {
   margin: 0 0 3px;
+}
+
+/* ---- 2026-12-05 rebuild (approved mockup, decisions-2026-12-05.md) ---- */
+/* The fill of a counted (blue) part in the pictures (diagrams/ff.tsx PART). */
+.ff-lab {
+  --ff-part: #5b82e8;
+  --ff-part-soft: rgba(91, 130, 232, 0.45);
+}
+.ff-lab[data-theme="dark"] {
+  --ff-part: #4f78dd;
+}
+/* "Now you try" box (one per unit, decision 7). */
+.ff-lab .ff-try {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 2px dashed var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+}
+/* A sign button (>, =, <): big enough to tell apart. */
+.ff-lab .ff-sign {
+  display: inline-block;
+  min-width: 1.4em;
+  font-size: 1.6em;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+}
+/* Fractions typed top first in two stacked boxes (decision 14): the top box
+   matches the blue top number, the bottom box the orange bottom number. */
+.ff-lab input.answer.frac-entry-box.qa {
+  border-color: var(--qa);
+}
+.ff-lab input.answer.frac-entry-box.qb {
+  border-color: var(--qb);
+}
+/* Home page unit pictures: the stage is 360 wide; the carousel art box is 150 tall. */
+.ff-lab .unit-carousel-art .ff-preview {
+  zoom: 0.6;
+}
+
+/* Round 2 C2-09: room under the page for the fixed read-aloud toolbar
+   (shared/tts/tts.css: bottom 16px, about 50px tall), so the Check and
+   "Look here!" buttons can always scroll above it; scroll-padding keeps
+   focus / scrollIntoView from parking a button under it. Lab-only; the same
+   could go into the shared toolbar layout (note for the lead). */
+.ff-lab {
+  padding-bottom: 110px;
+}
+html:has(.ff-lab) {
+  scroll-padding-bottom: 110px;
+}
+
+/* Round 3 C3-01: while a Practice tap line sits in the picture box
+   (diagrams/tools.tsx ToolSlot), the picture column is wider in the
+   two-column layout, so each eighth's tap zone is at least 44 px on an iPad
+   held sideways (1180 x 820) and at 1366 x 768. One column (1040 px and less)
+   is unchanged. */
+@media (min-width: 1041px) {
+  .ff-lab .problem:has(.ff-tool-slot) {
+    grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+  }
 }

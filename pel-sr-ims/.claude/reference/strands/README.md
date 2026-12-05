@@ -22,3 +22,4 @@ Not here:
 | `measurement.md` | Length, estimating, units |
 | `graphs-number-lines.md` | Scales on graphs, rulers and number lines |
 | `geometry.md` | Shapes, drawing, attributes |
+| `fractions.md` | Equal parts, fractions on a number line, equivalence, comparing |

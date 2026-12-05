@@ -72,6 +72,33 @@ reach them.
   step they open, so wording and timing are checked together).
 - **Color words** are printed in their own color or plain ink, never in wrong-answer red.
 
+### Also check (from the 2026-12-05 MG6 reviews: Fractions Foundations, Place Value & Fluency, Area & Perimeter; all grades)
+- **How it sounds:** run `speakableText()` on one sample of every symbol the lab uses (×, ÷, −, ☐,
+  a "?/6" fraction) and on a "?" right after a colored word or value. Listen for "what number",
+  "question mark" or a raw sign.
+- **Blanks:** inside a sentence a blank is ☐, never a bare "?" ("Tens: 2 + 4 + 1 = ☐ tens"). The
+  sentence calls it "the blank" (the voice says "blank"), never "the box". A picture's "?" is
+  "the side with the question mark", never "the side marked ?". End "= ☐" with a period before
+  the next sentence.
+- **Equations in sentences:** an equation is never the subject of a sentence. Write
+  "6 × 7 = 42. That is a times fact.", not "6 × 7 = 42 is a times fact."
+- **Hints at the smallest values:** a hint that restates the step's own fact is a giveaway
+  ("9 + 0 = 9" for "Ones: 0 + 9"). Run each hint at the smallest and zero values.
+- **Fixed reasons inside generators:** a wrong-answer reason must be true for every draw it can
+  show in (name the place that is actually short, not always the ones).
+- **Story pools:** use the pool's stored verb in the story's hint and wrong-answer lines too
+  ("The stickers cover…").
+- **Strategy steps:** a miss line for a way that still works says so first ("That works. Next
+  time, try rows of 5."). A right "No" is praised with "Right!", not "Yes!" (house style; the
+  grade scope is an open question on the 2026-12-05 rule page).
+- **One name per part:** a caption above a tap step names what the picture shows and doesn't
+  repeat the question. An explain line uses the same part name as the next prompt ("the green
+  part", not "the top part").
+- **Look-here lines about typing** give the order the step asks ("Top number first."), not the
+  order the Watch drew it.
+- **Side words:** one direction per word in a lab ("long" across, "wide" down); "by" ("4 by 6")
+  isn't used before it is taught.
+
 ## 4. Check each word problem against the standards
 - In a compare story with fixed names, does the child named as having more
   **really have more at every generated value**?
