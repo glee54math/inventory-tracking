@@ -18,12 +18,14 @@ const LOCATIONS = ["san-ramon", "dublin"];
 interface EditForm {
   firstName: string;
   lastName: string;
+  hourlyRate: string;
 }
 
 function toEditForm(worker: Worker): EditForm {
   return {
     firstName: worker.firstName || "",
     lastName: worker.lastName || "",
+    hourlyRate: worker.hourlyRate != null ? String(worker.hourlyRate) : "",
   };
 }
 
@@ -95,9 +97,11 @@ export default function ManageWorkers() {
 
     setIsSaving(true);
     try {
+      const parsedRate = parseFloat(editForm.hourlyRate);
       await updateWorkerInfo(location, worker.initials, {
         firstName: editForm.firstName,
         lastName: editForm.lastName,
+        ...(Number.isFinite(parsedRate) ? { hourlyRate: parsedRate } : {}),
       });
       await loadWorkers();
       setEditingInitials(null);
@@ -150,6 +154,17 @@ export default function ManageWorkers() {
                 className="w-full border rounded px-2 py-1 mt-1"
               />
             </label>
+            <label className="text-sm">
+              Hourly Rate ($)
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={editForm.hourlyRate}
+                onChange={(e) => setEditForm({ ...editForm, hourlyRate: e.target.value })}
+                className="w-full border rounded px-2 py-1 mt-1"
+              />
+            </label>
           </div>
           <div className="flex gap-2">
             <button
@@ -182,6 +197,7 @@ export default function ManageWorkers() {
           <div>
             {infoRow("PIN Set", worker.pin ? "Yes" : "No")}
             {infoRow("Location", worker.location)}
+            {infoRow("Hourly Rate", worker.hourlyRate != null ? `$${worker.hourlyRate.toFixed(2)}` : undefined)}
             {worker.status === "inactive" &&
               infoRow(
                 "Inactive Since",
