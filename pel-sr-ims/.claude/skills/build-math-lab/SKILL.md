@@ -209,13 +209,35 @@ the agreed change — sorted Blocker → Polish.
 
 1. **Rule changes.** Collect every proposed builder rule (from the
    curriculum reports) and guideline addition (from the English reports)
-   across all rounds. Give extra weight to ones that showed up in more than
-   one round or more than one lab. Show the user the list with your
-   recommendation; add only the ones they approve, to
-   `.claude/agents/math-lab-builder.md` or the matching file in
-   `.claude/reference/english-for-math/`.
-   **Show each proposal as a picture** (Mr. Lee, 2026-12-04, from MG5
-   Extending; every lab and grade): with the list, make an HTML page
+   across all rounds. **Sort them first** (Mr. Lee 2026-12-05; all labs).
+   The goal is less for him to review over time, so only real decisions
+   reach him:
+   - **Shared-code fixes** (voice, step players, Check, engine): no rule.
+     Add a line to `_planning/reviews/SHARED_FIXES_LOG.md`. Don't show him.
+   - **Problem and screen checks** (no early answer, answer spread, trap
+     number, Look-here fit, picture matches its step, grammar, color words):
+     add them to the review checklist in
+     `math-lab-curriculum-design-checker.md` or
+     `reference/english-for-math/checklist.md` if they're new. Don't show him;
+     give a one-line count.
+   - **A real rule** must help a later concept AND have been seen in 2+
+     labs or be a mistake a builder would repeat. Builder rules go in
+     `.claude/reference/strands/{strand}.md`; English rules go in the grade
+     file where the idea starts (it applies from that grade up). Each note
+     says which later concept it helps.
+     - If its effect stays in the same lab or the same concept's labs,
+       **add it and note it** in summary.md. Example: MG5 Shapes "how many
+       more counts only the new faces".
+     - If it's a small, clearly-reasoned wording or teaching change that
+       carries forward, **add it** and list it under "Made these, tell me if
+       wrong". Example: "ten" the count vs "a ten" the stick.
+     - If its reach into a later concept isn't obvious, **show him**, with
+       that later concept spelled out. Example: "count the hundreds" vs
+       "count by 100s", which matters for "count the fourths" in fractions.
+   - **Ask him** only about real choices between teaching approaches, or
+     changes to one of his own rules.
+   **Show what he must decide as pictures** (Mr. Lee, 2026-12-04, from MG5
+   Extending; every lab and grade): make an HTML page
    `{review folder}/rules-mockup/index.html`. Model it on
    `_planning/reviews/MG5_ExtendingAdditionAndSubtractionLab/rules-mockup/`.
    Each rule gets a card with:

@@ -1,0 +1,123 @@
+{
+  "mockup": "All labs: rule proposals 2026-12-04 (MG5 Measurement, MG5 Place Value, MG2 Unit 7, MG5 Shapes)",
+  "page": "/AllLabs_RuleProposals_2026-12-04/",
+  "answers": {
+    "SH6": {
+      "rule": "\"How many more\" pictures count the more: the counted-on items get their own color, numbered from 1, and the show-it ends on the answer, not the total. A wrong-total reason names the total (\"6 is all of them\") and asks how many were added.",
+      "choice": "add",
+      "note": "I like the 1,2,3,4,5,6. Also, can you make"
+    },
+    "SH12": {
+      "rule": "A hint picture marks only what is left to do: in a \"how many more\" hint, ring only the items not yet counted, in the \"more\" color; never ring items that are already counted or numbered.",
+      "choice": "add",
+      "note": ""
+    },
+    "PV18": {
+      "rule": "\"Count the big squares\" / \"Count the hundreds\" means count the pieces (1, 2, 3). A count by value says \"Count by 100s: 100, 200, 300.\" Don't put \"Count the hundreds:\" before a list of 100s in a unit that asks \"How many hundreds?\".",
+      "choice": "add",
+      "note": ""
+    },
+    "U74": {
+      "rule": "\"Ten\" as a count and \"a ten\" as a stick sound the same. Don't put both in one sentence (\"The 10 make a new ten.\"); say \"10 ones make a new ten.\"",
+      "choice": "add",
+      "note": ""
+    },
+    "MD6": {
+      "rule": "Money with zeros: about a third of dollar-and-cent draws have a 0 ($1.05, $2.50), with the dropped-zero wrong choice ($1.5) and a message for it.",
+      "choice": "add",
+      "note": ""
+    },
+    "MD4": {
+      "rule": "An estimate is not a count: the estimate picture doesn't show the exact answer, and the estimate differs from the measurement in most draws.",
+      "choice": "add",
+      "note": ""
+    },
+    "MD21": {
+      "rule": "The short forms in, cm, ft, m are taught once (one Watch caption) or written as the whole word; spoken lines always use the whole word.",
+      "choice": "add",
+      "note": ""
+    },
+    "MD25": {
+      "rule": "On a clock, say \"Start at 15 minutes\", not \"Start at 15\" (a bare number sends students to that number on the clock face).",
+      "choice": "add",
+      "note": ""
+    },
+    "MD7": {
+      "rule": "Scales stay even: the \"gap after 5\" is for counters and picture rows only, never a graph axis, ruler or number line.",
+      "choice": "add",
+      "note": ""
+    },
+    "SH4": {
+      "rule": "Student-drawn shapes must be simple: a tap-to-draw or stick builder rejects shapes whose corners touch another side or whose sides overlap, with its own reason that names the dot; a script checks every dot set on the grid.",
+      "choice": "add",
+      "note": ""
+    },
+    "SH19": {
+      "rule": "Don't explain a word with \"even\" or \"odd\" outside number work: \"Lopsided means not even.\" can be heard as \"odd\".",
+      "choice": "add",
+      "note": ""
+    },
+    "PV6": {
+      "rule": "Should \"only one side plays at a time\" (your 5A answer for the step player) cover the older carousel labs too?",
+      "choice": "add",
+      "note": "Yeah, remove my old rule abbout having both animations. That is an old rule that needs to be removed from the builder. Only one side playing at a time. If a student has the left side playing, and then decides to play the right side, it should stop the left animation."
+    },
+    "U77": {
+      "rule": "One picture moves at a time across the page: a tap in the Check pauses the Explore step player (it keeps its step), and a show-it never plays while an Explore picture moves.",
+      "choice": "add",
+      "note": ""
+    },
+    "U79": {
+      "rule": "May a K–1 Look-here line skip naming its example when the opened tab shows the problem in big numbers?",
+      "choice": "add",
+      "note": ""
+    },
+    "SH24": {
+      "rule": "Should a Yes/No twin's answer be Yes or No at random (or keep the original's answer) in every lab that uses Check twins? Today, outside MG5 Shapes, a twin always flips, so tapping the same button twice passes.",
+      "choice": "change",
+      "note": "Wait, do not change the question if they get the twin question wrong! Leave it as is. If the answer is no, but the user selects yes, just clearly show them they got the answer wrong and then play the animation explanation so they can learn."
+    },
+    "check-giveaway": {
+      "rule": "",
+      "choice": "add",
+      "note": ""
+    },
+    "check-spread": {
+      "rule": "",
+      "choice": "add",
+      "note": ""
+    },
+    "check-pointer": {
+      "rule": "",
+      "choice": "add",
+      "note": ""
+    },
+    "check-picture": {
+      "rule": "",
+      "choice": "add",
+      "note": ""
+    },
+    "check-words": {
+      "rule": "",
+      "choice": "add",
+      "note": ""
+    },
+    "check-color": {
+      "rule": "",
+      "choice": "add",
+      "note": ""
+    },
+    "check-process": {
+      "rule": "",
+      "choice": "add",
+      "note": ""
+    },
+    "log": {
+      "rule": "",
+      "choice": "add",
+      "note": ""
+    }
+  },
+  "summary": "Add SH6, SH12, PV18, U74, MD6, MD4, MD21, MD25, MD7, SH4, SH19, PV6, U77, U79, check-giveaway, check-spread, check-pointer, check-picture, check-words, check-color, check-process, log. Change/notes SH6 (add): I like the 1,2,3,4,5,6. Also, can you make; PV6 (add): Yeah, remove my old rule abbout having both animations. That is an old rule that needs to be removed from the builder. Only one side playing at a time. If a student has the left side playing, and then decides to play the right side, it should stop the left animation.; SH24: Wait, do not change the question if they get the twin question wrong! Leave it as is. If the answer is no, but the user selects yes, just clearly show them they got the answer wrong and then play the animation explanation so they can learn..",
+  "savedAt": "2026-12-05T10:18:00.908Z"
+}

@@ -69,6 +69,13 @@ Conventions drift. Before writing code, re-verify against the actual repo:
   `math-lab-english-checker` will check against. Run
   `node scripts/english-check.cjs --grade {grade} <your files>` before
   you report.
+- **Read the strand notes for every concept the lab teaches** (Mr. Lee
+  2026-12-05; all grades): `.claude/reference/strands/` has one file per
+  concept strand (add and subtract, place value, money, measurement, graphs
+  and number lines, geometry). Each holds teaching choices made in earlier
+  grades that later labs on that strand must keep (e.g. money draws include
+  zeros like $1.05, which sets up decimals). Read the matching files before
+  planning pictures or problems.
 - For a K–1 lab (MK1–MK4, MG1–MG4, or any lab the plan marks "early learner"),
   also read `shared/engine/audience.tsx`, `shared/components/NumberPad.tsx`,
   `shared/components/TapSelect.tsx`, and the `VisualHelp`/`pointing` part of
@@ -293,13 +300,14 @@ Scope: all grades; the autoplay carousel is the K–5 default.
   all animated labs).** A unit's 2nd Explore example sits to the RIGHT of the
   1st (like the CFU follow-up column), not behind a tab: `<ExploreCarousel
   layout="pair" …>` puts the first two examples side by side; they wrap
-  under on a narrow screen. Both pictures MOVE AT THE SAME TIME, each with
-  its own Play / Stop; only the VOICE takes turns (Mr. Lee 2026-12-02, MK3
-  anim review): the left picture's captions are spoken first, then the right
-  picture starts over and its captions are spoken, so voice and motion line
-  up. A picture waiting for its turn keeps moving silently with its captions
-  on screen; after one turn each, both loop quietly. A side's own Play, the
-  pair's tab or a Look here gives that side the voice. A Look here's last
+  under on a narrow screen. **Only one picture moves at a time** (Mr. Lee
+  2026-12-05, from MG5 Place Value / MG2 Unit 7; all labs, replacing the
+  2026-12-02 "both move at the same time" rule): the left plays with its
+  voice while the right waits at its before picture; then the left holds
+  its end picture and the right plays. After that pass nothing loops. Each
+  side has its own Play / Pause, and starting one side stops the other. The
+  shared `ExploreCarousel` pair and the step players do this; don't build a
+  pair that plays both sides at once. A Look here's last
   caption never names one of the question's choices (MK3 anim C1-01: "This
   rod goes past. It is longer.", not "Rod A is longer."). A 2nd example must serve a purpose: a different case (a new ten,
   a teen number, fewer instead of more), never a repeat with other numbers.
@@ -891,8 +899,8 @@ MK1–MK4.
   after the right answer, typed, one step at a time ("How many tens now?",
   "So 47 + 5 = ?"). Put the follow-up steps in a column to the RIGHT of
   the picture so the check doesn't get taller (it wraps under on a narrow
-  screen): `then` on `TypeCheck` or `PickCheck` (button questions; a `twin`
-  takes its own `twin.then`) in `shared/components/KCheck.tsx`, each step
+  screen): `then` on `TypeCheck` or `PickCheck` (button questions) in
+  `shared/components/KCheck.tsx`, each step
   with its own picture moving the model on and, where its Explore spot
   doesn't show the step's answer, its own `look` ("Look here" on the 2nd
   miss, show it on the 3rd). A step can be a button pick instead of typed
@@ -910,16 +918,15 @@ MK1–MK4.
   step (see the no-early-answer rule).
 - Each question still targets a real idea or confusion (the trap the old
   bar's true/false would have caught), just asked through a picture.
-- **The 2nd-miss "Look here" must come while at least two answers are still
-  possible.** Use a typed answer, or a `twin` on a two-button pick. With
-  `look`, `PickCheck` keeps tried buttons tappable until show-it, so 3+
-  button picks are fine. In one CFU, Yes/No right answers are not all the
-  same. (MG2 round 2: six two-button picks; Unit 6's were all "Yes.")
-- **`PickCheck` `twin`** (needs `look`): a `PickTwin` (same fields as the
-  pick, new numbers) that replaces the question after its first wrong tap.
-  A wrong tap on the twin is the 2nd miss (Look here), the next is show-it.
-  The twin keeps the same answer type as the question it replaces
-  (false → false), so repeating the rejected tap doesn't pass. (MG2 U6 Q2.)
+- **A wrong tap on a two-button question (Yes / No, more / less) keeps the
+  same question** (Mr. Lee 2026-12-05, from MG5 Shapes; all labs). The shared
+  Check marks the tapped button wrong (red, ✗), says the show line and plays
+  the show-it picture at once; then the student taps again. No twin question
+  (the `twin` prop is ignored; don't write new ones). So every two-button
+  question needs a show-it picture that teaches the answer. With `look`,
+  3+ button picks keep tried buttons tappable until show-it, so their 2nd-miss
+  "Look here" still comes while real choices are left. In one CFU, Yes/No
+  right answers are not all the same. (MG2 round 2: Unit 6's were all "Yes.")
 - **Story pictures color each number by its role** (start / change / end,
   part / total), in the unit's Explore colors, not by the order the numbers
   appear. (MG2 U3 Q5 drew the change in the start color.)

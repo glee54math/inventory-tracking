@@ -1517,6 +1517,19 @@ input.align-slot.align-slot-input {
   cursor: default;
 }
 
+/* A wrong tap on a two-button question (Mr. Lee 2026-12-05, all labs): clearly
+   marked wrong (red border, ✗), not just faded. */
+.lab-base .choice.tried.wrong-pick {
+  opacity: 0.8;
+  border-color: var(--bad);
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.lab-base .choice.tried.wrong-pick::after {
+  content: " ✗";
+  font-weight: 800;
+}
+
 /* ==========================================================================
    Tap buttons that replace CFU dropdowns (shared/components/TapSelect.tsx).
    ========================================================================== */

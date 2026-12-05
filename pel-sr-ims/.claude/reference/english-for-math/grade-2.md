@@ -67,8 +67,16 @@
 - **"Even"** means three things: *even* numbers, "now it's even" (equal), and
   "even though."
 - **"Odd"** also means strange.
+- **Don't explain a word with a word that has a math meaning.** "Lopsided means
+  not even" can be heard as "odd." Keep even, odd, round, product, difference
+  and table for their math meaning; explain other words with plain ones ("Its
+  sides are not the same length."). (MG5 Shapes, 2026-12-05; grade 2 and up.)
 - **"Foot / feet"** is a body part and an irregular plural. **"Yard"** is
   also a backyard.
+- **Short unit names (in, cm, ft, m)** are new words. Teach each once (one
+  Watch caption: "cm means centimeters") or write the whole word; spoken lines
+  always say the whole word. Grade 3–4 tables use them without explaining.
+  (MG5 Measurement, 2026-12-05; grade 2 and up.)
 - **"Quarter"** now also means the coin (25¢). Show it.
 - **Homophones the voice can't tell apart:** *sum/some, cents/sense,
   whole/hole.* Make sure the sentence and picture show which one is meant.

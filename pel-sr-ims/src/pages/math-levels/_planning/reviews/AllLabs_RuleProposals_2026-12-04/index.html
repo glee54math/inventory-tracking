@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rule proposals from 4 lab reviews (2026-12-04)</title>
+<title>Rule ideas from 4 lab reviews, sorted (2026-12-05)</title>
 <style>
   :root { --ink:#1e293b; --mute:#64748b; --line:#cbd5e1; --bad:#dc2626; --badbg:#fef2f2; --ok:#16a34a; --okbg:#f0fdf4;
           --h:#15803d; --t:#1d5fb8; --o:#b8410f; }
@@ -101,46 +101,39 @@
   #answers button { background:#22c55e; color:#06240f; border:0; border-radius:8px; padding:6px 14px; font-weight:700; cursor:pointer; }
   dialog { border:0; padding:0; background:transparent; } dialog img { max-width:94vw; max-height:92vh; border-radius:8px; }
   dialog::backdrop { background:rgba(15,23,42,.85); }
+  .helps { padding:10px 18px; font-size:14px; background:#ecfdf5; border-bottom:1px solid #a7f3d0; display:grid; gap:4px; }
+  .sub-h.strand { font-size:17px; color:#065f46; border-left:5px solid #10b981; padding-left:8px; }
+  .secnote { font-size:13.5px; color:#475569; margin:-4px 0 12px; line-height:1.45; }
+  .group { background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin:0 0 16px; scroll-margin-top:110px; }
+  .group h3 { margin:0 0 6px; font-size:16px; } .group h3 small { font-weight:400; color:var(--mute); font-size:12.5px; }
+  details.row { border-top:1px solid #e2e8f0; } details.row > summary { display:flex; gap:10px; align-items:flex-start; padding:7px 2px; cursor:pointer; font-size:14px; list-style:none; }
+  details.row > summary::-webkit-details-marker { display:none; }
+  details.row > summary:hover { background:#f8fafc; } details.row[open] > summary { background:#f1f5f9; }
+  .num.sm { min-width:42px; height:24px; font-size:12px; border-radius:12px; }
+  .rt { flex:1; line-height:1.4; } .from { flex:none; max-width:330px; font-size:12px; color:var(--mute); text-align:right; }
+  details.row .rule { margin:8px 0 12px; }
 </style>
 </head>
 <body>
 <header class="top">
-  <h1>Rule proposals from four lab reviews: 79 cards to decide</h1>
-  <p>From the reviews of <b>MG5 Measurement, Money &amp; Data</b>, <b>MG5 Place Value to 1000</b> (step-by-step Watch, and Units 1–2), <b>MG2 Add &amp; Subtract, Unit 7</b> (step-by-step Watch) and <b>MG5 Shapes &amp; Equal Shares</b> (review rounds 1–3). None of these are in <code>math-lab-builder.md</code> or the English guideline files yet. This page only proposes; nothing changes until you decide.</p>
-  <p><b style="color:#fca5a5">Before</b> = what students saw when the review found it. <b style="color:#86efac">Now</b> = the lab today. Most code is already fixed, so the "before" is rebuilt in plain boxes using the review report's exact words (marked "rebuilt"). The "now" is a real screenshot from 2026-12-04 where one helps. Click any picture to enlarge.</p>
+  <h1>Rule ideas from four lab reviews, sorted: 11 rules and 4 questions to decide</h1>
+  <p>From the reviews of <b>MG5 Measurement, Money &amp; Data</b>, <b>MG5 Place Value to 1000</b>, <b>MG2 Add &amp; Subtract, Unit 7</b> and <b>MG5 Shapes &amp; Equal Shares</b>. Re-sorted 2026-12-05 using your answers on what a rule is. Nothing changes in any rule file until you decide.</p>
+  <p><b style="color:#fca5a5">Before</b> = what students saw when the review found it (rebuilt from the report when the code is already fixed). <b style="color:#86efac">Now</b> = the lab today. Click any picture to enlarge.</p>
 </header>
 <nav class="toc" id="toc"></nav>
 <main id="main">
   <section class="intro">
-    <h2>How to use this page</h2>
-    <ol>
-      <li>Start with <b>"Same idea from several labs"</b> below. If you Add a merged rule there, you can skip its separate cards (they're listed in the box).</li>
-      <li>On each card, pick <b>Add</b>, <b>Skip</b> or <b>Change</b>. With Change, type what to change in the note box (for example "K–2 only" or "Add, but word it shorter").</li>
-      <li>Each card shows a <span class="scope">proposed scope</span> (which grades or labs it would cover). Please confirm it or write a different one in the note.</li>
-      <li>Your choices save themselves to <code>answers.json</code> next to this page (look for the green "Saved" note at the bottom). You can close the page and come back; your choices load again.</li>
-      <li><span class="overlap">Purple boxes</span> say when an idea is close to a rule you already added (for example "Place Value rule 6", added 2026-12-03), or to the 21 MG5 Extending proposals that are still waiting on their own page.</li>
-    </ol>
-    <p style="margin:8px 0 0">Card numbers: <b>MD</b> = MG5 Measurement, Money &amp; Data · <b>PV</b> = MG5 Place Value to 1000 · <b>U7</b> = MG2 Add &amp; Subtract Unit 7 · <b>SH</b> = MG5 Shapes &amp; Equal Shares. "Builder" rules go into <code>.claude/agents/math-lab-builder.md</code>; "English" rules go into the named file in <code>.claude/reference/english-for-math/</code>.</p>
-  </section>
-
-  <section class="intro">
-    <h2>Strongest proposals (start here if you only have a few minutes)</h2>
+    <h2>How the 79 ideas were sorted</h2>
     <table class="sum">
-      <tr><th>Proposal</th><th>Why it's strong</th><th>Cards</th></tr>
-      <tr><td><b>The trap number is never the right answer</b></td><td>Found in 2 rounds in a row (rounds 2 and 3) in Measurement; copying the trap number was graded right in up to 10% of draws.</td><td><a href="#MD12">MD12</a></td></tr>
-      <tr><td><b>A Look-here line and the step it opens must fit together</b></td><td>Found in all 4 labs (4 Majors/Minors, plus a Shapes round-1 Major: "Look here. 3 thirds make the whole circle." was the answer). The line and the step are read back to back, so a mismatch sounds like a contradiction.</td><td><a href="#M-A">Merge A</a></td></tr>
-      <tr><td><b>Only one picture moves at a time on the page</b></td><td>Found in 2 labs and also proposed by MG5 Extending. Your builder file still says the two side-by-side pictures "move at the same time", so it needs a decision either way.</td><td><a href="#M-H">Merge H</a></td></tr>
-      <tr><td><b>Traps break both ways</b> / no picture cue predicts Yes/No</td><td>3 Majors in Measurement: a student who always tapped "fewer coins" or "the bigger unit" was right 100% of the time. Then a Shapes Major: "triangles or a grid means Yes" was right in 100% of draws.</td><td><a href="#MD1">MD1</a>, <a href="#SH3">SH3</a>, <a href="#M-E">Merge E</a></td></tr>
-      <tr><td><b>No answer printed anywhere before its step</b> (Key Idea, story, title, wrong-pick reason, the Look-here spot)</td><td>Shapes round 1: 5 of its 7 curriculum Majors and 3 English Majors were answers printed or said on screen. Measurement and Place Value found the same kind. The PV rule 6 you added covers earlier prompts only.</td><td><a href="#M-C">Merge C</a> (<a href="#SH2">SH2</a>, <a href="#SH7">SH7</a>, <a href="#SH17">SH17</a>)</td></tr>
-      <tr><td><b>Letter labels read as "uh"</b></td><td>Found in Measurement (MD13) and in all 3 Shapes rounds; it reached 7 other labs (86 lines). The shared fix is done; the rules keep it from coming back.</td><td><a href="#M-G">Merge G</a> (<a href="#SH16">SH16</a>, <a href="#SH21">SH21</a>, <a href="#SH23">SH23</a>)</td></tr>
-      <tr><td><b>Color words wear their own color</b></td><td>The round-2 Major in Measurement ("Red" drawn as a blue bar), then a round-3 follow-up (color word in wrong-answer red).</td><td><a href="#M-F">Merge F</a></td></tr>
-      <tr><td><b>A follow-up step never repeats the step before / uses its own picture</b></td><td>4 findings across rounds 2–3 in Measurement; same idea as the MG2 stale-number finding.</td><td><a href="#M-D">Merge D</a>, <a href="#M-E">E</a></td></tr>
-      <tr><td><b>Mostly already covered:</b> "an explain line above the next step must not hold its answer"</td><td>You already added this on 2026-11-28 (MG2) and as Place Value rule 15. Suggest Skip, or Add only as an example.</td><td><a href="#MD23">MD23</a>, <a href="#PV2">PV2</a></td></tr>
+      <tr><th>Group</th><th>What it means</th><th>Count</th><th>What you do</th></tr>
+      <tr><td><a href="#sec-rules"><b>1. Real rules, by concept strand</b></a></td><td>A teaching choice that <b>helps a later concept</b>, AND it was <b>seen in 2+ labs</b> or <b>a builder would make the same mistake</b> unless told. Builder rules go in a strand notes file (for example Money), which a later lab teaching that strand reads. English rules go in the grade file where the idea starts, and apply from that grade up.</td><td id="n-rules"></td><td>Add / Skip / Change each card.</td></tr>
+      <tr><td><a href="#sec-q"><b>2. Questions for you</b></a></td><td>Choices only you can make (for example, should only one picture move at a time in every lab?).</td><td id="n-q"></td><td>Answer each one.</td></tr>
+      <tr><td><a href="#sec-check"><b>3. Reviewer checklist</b></a></td><td>Checks that the random problems and screens come out right (no answer shown early, the trap number is never the answer, Look-here lines fit). Not teaching rules. They go into the <b>checker</b> files (curriculum checker or English checker), not the builder.</td><td id="n-check"></td><td>One OK per group. Write an exception in the note, for example "MD12 should be a real rule".</td></tr>
+      <tr><td><a href="#sec-log"><b>4. Already fixed in shared code</b></a></td><td>Voice, step player, Look here, Check and engine fixes. Every lab already gets them, so no rule is needed. They're only logged.</td><td id="n-log"></td><td>One OK, or name any you want moved.</td></tr>
     </table>
+    <p style="margin:10px 0 0">Your earlier picks are kept: you skipped <b>MD1–MD3</b> as rules, and they're now in the reviewer checklist. Card numbers: <b>MD</b> = MG5 Measurement, Money &amp; Data · <b>PV</b> = MG5 Place Value to 1000 · <b>U7</b> = MG2 Unit 7 · <b>SH</b> = MG5 Shapes &amp; Equal Shares. Your choices save themselves to <code>answers.json</code>.</p>
+    <p style="margin:6px 0 0;color:#475569;font-size:13.5px">The strand notes files don't exist yet. The first rule you Add for a strand creates its file in <code>.claude/reference/strands/</code>, and the builder is told to read the matching strand file when a lab teaches that strand.</p>
   </section>
-
-  <h2 class="lab-h" id="merges">Same idea from several labs <small>Add one merged rule here, or decide the cards one by one</small></h2>
-  <div id="mergebox"></div>
   <div id="labs"></div>
 </main>
 <div id="answers"><span>Your answers:</span><code id="ans">Nothing picked yet.</code><button id="copy">Copy</button></div>
@@ -179,7 +172,7 @@ const LABS = [
   { key:"MD", name:"MG5 Measurement, Money & Data", note:"27 proposals, review rounds 1–3 (summary.md \"Rule proposals\"). The review screenshots were deleted at wrap-up, so the \"before\" boxes are rebuilt from round-1/2/3 reports; the \"now\" screenshots were taken 2026-12-04 in the current lab.", dir:"MG5_MeasurementMoneyAndDataLab/" },
   { key:"PV", name:"MG5 Place Value to 1000", note:"19 proposals: step-by-step Watch rounds (Units 3–4) and the Units 1–2 step player rounds. Screenshots copied from u12-screenshots/.", dir:"MG5_PlaceValueTo1000Lab/" },
   { key:"U7", name:"MG2 Add & Subtract Within 20, Unit 7 (step-by-step Watch)", note:"9 proposals from the Unit 7 step rounds 1–3 (summary.md lists 4; the step-round reports have 5 more).", dir:"MG2_AdditionAndSubtractionWithin20Lab/" },
-  { key:"SH", name:"MG5 Shapes & Equal Shares", note:"24 proposals: curriculum rule gaps from rounds 1–3 (round 1 §7: 6, round 2 §7: 5, round 3 §7: 5 new) and the English guideline gaps from rounds 1–3 (§6). Screenshots copied from <code>screenshots/</code> (r1-* = round-1 fixer shots, r2-* / r3c-* = review shots); \"before\" boxes for problems already fixed are rebuilt from the reports' words. Round-3 fixes were still being made when this page was written, so some \"Now\" boxes show the proposed fix. Already decided and done, not re-proposed: <b>Key Idea hidden on Tests in all labs</b> (your round-1 decision; see SH1).", dir:"MG5_ShapesAndEqualSharesLab/" },
+  { key:"SH", name:"MG5 Shapes & Equal Shares", note:"24 proposals: curriculum rule gaps from rounds 1–3 (round 1 §7: 6, round 2 §7: 5, round 3 §7: 5 new) and the English guideline gaps from rounds 1–3 (§6). Screenshots copied from <code>screenshots/</code> (r1-* = round-1 fixer shots, r2-* / r3c-* = review shots); \"before\" boxes for problems already fixed are rebuilt from the reports' words. Already decided and done, not re-proposed: <b>Key Idea hidden on Tests in all labs</b> (your round-1 decision; see SH1).", dir:"MG5_ShapesAndEqualSharesLab/" },
 ];
 const CARDS = [
 /* ======================= MG5 Measurement, Money & Data ======================= */
@@ -890,7 +883,7 @@ const CARDS = [
   before: screen({ pic:"cube; tiles <b>1 2 3 4 5 <span class='hl'>6</span></b>, all the same blue", title:"A cube", story:"2 faces have numbers.", steps:[{ n:1, q:"How many more faces? Count on.", typed:"6", bad:true, fb:[["bad","That is all the faces. 2 have numbers. <span class='hl'>Count on.</span>"]] }] }),
   bnote:"The child counts on 3, 4, 5, 6, types 6, and is told \"Count on\" again: a loop until Show me. The picture ended on 6; the answer was 4.",
   after: img("sh-r3c-u1-practice-cube-showme.png","Now: new faces in violet, counted from 1: \"Count the new faces. Top: 1. Bottom: 2. Left: 3. Right: 4. 4 more.\""),
-  anote:"Wrong 6 now hears \"6 is all the faces. 2 have numbers already. How many more?\" (The violet tiles still wrap to a 2nd row: SHC3-02, in the round-3 fixes.)",
+  anote:"Wrong 6 now hears \"6 is all the faces. 2 have numbers already. How many more?\" The violet tiles now sit in their own row (round 3).",
   shots:[["sh-r2-fix-cube.png","Round-2 fix: picture frames for 2 and 4 lit faces (ask, show-it end, all, hint)"]],
   why:"The last number seen and heard should be the answer.",
   overlap:"Builds on your <b>K counts on</b> rule (\"each spoken count ends with the answer\"), for missing-part questions.", merge:"D" },
@@ -904,7 +897,7 @@ const CARDS = [
     extra:"<div class='fb bad'>Also: Unit 3 Q2 (answer 3): the spot said \"<span class='hl'>This rectangle has 3 parts.</span>\" After that fix, its picture still printed <b class='hl'>1 2 3</b> over the parts.</div>" }),
   bnote:"The line was method-only, but the step it played said the word to pick.",
   after: img("sh-r3c-u1-check-q4-face-lookhere.png","Now: \"Look here. Look at one face. Count its sides.\" The front face is lit."),
-  anote:"Unit 3 Q2's spot now says \"Here is a rectangle, cut into parts. Count them.\" Hiding its 1 2 3 labels is in the round-3 fixes.",
+  anote:"Unit 3 Q2's spot now says \"Here is a rectangle, cut into parts. Count them.\" Its 1 2 3 labels are now hidden on that step (round 3).",
   shots:[["sh-r2-fix-grid.png","Round-2 picture grid: \"Not thirds: ask\" still prints 1 2 3 over the parts (SHE3-01)"]],
   why:"The student hears the spot right after the line, so the spot's words count as the pointer's words.",
   overlap:"Extends <a href='#SH5'>SH5</a> from the line to the spot it plays. Same family as the added <b>Place Value rule 6</b>.", merge:"C" },
@@ -954,8 +947,8 @@ const CARDS = [
   often:"Every right Check answer in this lab, on every speed (cut at 2,231–2,324 ms). MG2 to be re-checked.",
   before: img("sh-r3c-u2-twin-yes-replay-step1.png","Round 3: the replay shows \"Step 1 of 2\" (a still frame), then the next question replaces it at about 2.2 s. \"It fits\" never appears."),
   bnote:"Your decision 9 (a right answer still plays its show-it) was quietly turned off.",
-  after: tl([["right answer","The show-it plays every step (one part slides onto the next: \"It fits.\").","okrow"],["last frame","Then the next question opens (with a time cap).","okrow"]], "proposed (round-3 fix in progress)"),
-  anote:"The shared Check fix is on the round-3 fix list; MG2 is to be walked after it.",
+  after: tl([["right answer","The show-it plays every step (one part slides onto the next: \"It fits.\").","okrow"],["last frame","Then the next question opens (with a time cap).","okrow"]], "now (fixed in round 3)"),
+  anote:"Fixed in round 3 (shared Check waits for the last frame, 20 s cap). MG2 was checked: unchanged.",
   why:"A replay cut after its first, still frame shows nothing.",
   overlap:"Your <b>CFU plays on right</b> rule says it plays once; this makes \"reaches its end\" something to check.", merge:"J" },
 
@@ -966,8 +959,8 @@ const CARDS = [
   often:"About half of \"A cube\" draws (2 or 4 lit faces), after the 1st miss.",
   before: img("sh-r3c-cube-lit4-hint.png","Round 3, 4 faces have numbers (answer 2): violet rings on back, bottom and left. Only the left is new."),
   bnote:"The student types 3 (the rings) and hears \"Count the faces you can't see too\", which is what they just did.",
-  after: tl([["hint","Violet rings only on the faces with no number; counted faces stay blue.","okrow"],["wrong 3","\"Count only the faces with no number. Some are at the back.\"","okrow"]], "proposed (round-3 fix in progress)"),
-  anote:"On the round-3 fix list.",
+  after: tl([["hint","Violet rings only on the faces with no number; counted faces stay blue.","okrow"],["wrong 3","\"Count only the faces with no number. Some are at the back.\"","okrow"]], "now (fixed in round 3)"),
+  anote:"Fixed in round 3.",
   shots:[["sh-r3c-cube-lit2-hint.png","2 faces have numbers (answer 4): the numbered back face is ringed too"]],
   why:"Violet means \"new\" in the show-it, so the hint told students the wrong faces were new.", merge:"D" },
 
@@ -979,7 +972,7 @@ const CARDS = [
   before: screen({ pic:"the plain grid again (the ask picture)", title:"Same size?", steps:[{ n:1, q:"Are these parts all the same size?", ch:["Yes","No"], done:true, fb:[["ok","Yes. They are same-size squares."]] }] }),
   bnote:"After the right Yes, the picture went back to the plain grid. Only the No side ever showed its \"lay\" picture.",
   after: img("sh-r3c-grid-hint-fits-pics.png","The \"It fits\" frames that exist but no student saw (\"grid 2x2 fits\", \"grid 3x4 fits\": \"Lay one part on the next one. It fits.\")"),
-  anote:"Proposed (round-3 fix in progress): the solved picture is the \"fits\" frame, so one part is laid on the next.",
+  anote:"Fixed in round 3: the solved picture is the \"fits\" frame, so one part is laid on the next.",
   why:"A 2-button step has no Show me; its solved picture is the only place left to teach.",
   overlap:"Same family as <a href='#SH11'>SH11</a>: the same \"It fits\" picture was cut off in the Check too." },
 
@@ -1002,7 +995,7 @@ const CARDS = [
   before: screen({ pic:"2 × 4 rectangle (the twin)", steps:[{ n:1, q:"How many squares in all?", typed:"5", bad:true, fb:[["say","\"Look here. Add the rows, one at a time. <span class='hl'>Add row 2: 4 + 4 = 8.</span>\""]] }] }),
   bnote:"The spot is a different (Watch) example, but its numbers matched the twin's, so the answer 8 was read aloud.",
   after: screen({ pic:"2 × 5 rectangle (the twin, proposed)", steps:[{ n:1, q:"How many squares in all?", fb:[["say","\"Look here. Add the rows, one at a time. Add row 2: 4 + 4 = 8.\" (this twin's answer is 10)"]] }] }),
-  anote:"Proposed (round-3 fix in progress): make the Yes twin 2 × 5.",
+  anote:"Fixed in round 3: the Yes twin is 2 × 5.",
   why:"The 2026-11-26 worked-example exception doesn't cover a spot whose number is the answer.",
   overlap:"Same idea as the MG2 stale-number finding (<a href='#U78'>U78</a>) and Merge D's \"no stale number\".", merge:"C" },
 
@@ -1085,7 +1078,7 @@ const CARDS = [
   before: screen({ title:"Draw a shape", story:"<span class='hl'>Count its angles.</span> Then draw it.", steps:[{ n:1, q:"How many angles does a pentagon have?" }] }),
   bnote:"\"its\" points at nothing: the shape is named only in the prompt, heard after the story.",
   after: screen({ title:"Draw a shape", story:"Count the angles of a pentagon. Then draw it.", steps:[{ n:1, q:"How many angles does a pentagon have?" }] }),
-  anote:"On the round-3 fix list.",
+  anote:"Fixed in round 3.",
   why:"Listeners hear the story first.",
   overlap:"Close to english-learners.md \"say the noun first\". New: stories are heard before the prompt." },
 
@@ -1128,53 +1121,145 @@ const MERGES = [
   { m:"K", title:"Caption and work line are one", rule:"A step's work line is about its caption, in picture order; a word-for-word repeat is silent.", scope:"all grades with step players", labs:"Place Value (builder + English versions)", already:"" },
 ];
 
+/* ===================== sort (2026-12-05, Mr. Lee's "what is a rule" answers) =====================
+   rule  = helps a later concept AND (seen in 2+ labs OR a builder would repeat it); builder → strand notes, English → grade file
+   q     = only Mr. Lee can decide
+   check = reviewer checklist (curriculum / English checker files)
+   log   = already fixed in shared code; logged only */
+const RULES = {
+  MD6:  { strand:"Money", goes:"Money strand notes (<code>.claude/reference/strands/money.md</code>)",
+          helps:"Grade 4 decimals: $1.05 is 1 dollar and 5 hundredths. A student who has already met the \"$1.5\" mistake with coins is ready for 0.05 vs 0.5.",
+          test:"A builder would repeat it: no draw had a 0 until the review, so the dropped-zero mistake was never practiced." },
+  MD4:  { strand:"Measurement", goes:"Measurement strand notes (<code>strands/measurement.md</code>)",
+          helps:"Grade 3 estimating (rounding to check a sum) and grade 3–4 estimates of liquid volume and mass. Students learn an estimate is a close guess, not the count.",
+          test:"A builder would repeat it: the estimate picture showed the exact answer, so \"estimate\" turned into \"count\"." },
+  MD21: { strand:"Measurement", goes:"English: <code>grade-2.md</code> (applies grade 2 and up)",
+          helps:"Grade 3–4 measurement and conversion tables use in, ft, cm, m, kg and L with no explanation.",
+          test:"A builder would repeat it: the short forms showed up in Grade-2 text without ever being taught." },
+  MD7:  { strand:"Graphs and number lines", goes:"Graphs and number lines strand notes (<code>strands/graphs-number-lines.md</code>)",
+          helps:"Grade 3 scaled bar graphs and fractions on a number line need evenly spaced marks. The \"gap after 5\" belongs to counters only.",
+          test:"A builder would repeat it: the rows-of-5 rule reads as if it applies everywhere, and it put a gap into a graph axis." },
+  MD25: { strand:"Time", goes:"English: <code>grade-1.md</code> (applies grade 1 and up)",
+          helps:"Grade 3 elapsed time. \"Start at 15 minutes\" points to the 3 on the clock; a bare \"15\" sends students to a 15 that isn't there.",
+          test:"A builder would repeat it: clock lines are written like number-line lines." },
+  PV18: { strand:"Place value", goes:"English: <code>grade-1.md</code> (applies grade 1 and up)",
+          helps:"\"How many tens are in 340?\" (grade 3), thousands (grade 4), and later \"count the fourths\" in fractions. Counting pieces and counting by value must sound different.",
+          test:"Seen in 2 labs (Place Value hundreds, and the MG2 \"ten / a ten\" mix-up in U74), and a builder would repeat it." },
+  U74:  { strand:"Place value", goes:"English: <code>grade-1.md</code> (applies grade 1 and up)",
+          helps:"Regrouping in grades 2–3: \"10 ones make a ten\", \"10 tens make a hundred\". The count and the unit need different words.",
+          test:"Seen in 2 labs (MG2 Unit 7 and Place Value's \"a hundred\"), and a builder would repeat it." },
+  SH4:  { strand:"Geometry", goes:"Geometry strand notes (<code>strands/geometry.md</code>)",
+          helps:"Grade 3 quadrilaterals and perimeter, and grade 5 classifying shapes. These only work for simple shapes (no crossing sides).",
+          test:"Seen in 2 labs (MG4 stick builder, open item C2-40, and the MG5 Shapes dot grid)." },
+  SH6:  { strand:"Add and subtract", goes:"Add and subtract strand notes (<code>strands/add-subtract.md</code>)",
+          helps:"Compare and missing-number stories (grades 1–3), and subtraction as \"how many more to get there\". Counting only the added items is the idea those build on.",
+          test:"Seen in 2 labs (MK2 count-on and MG5 Shapes), and a builder would repeat it (the first version counted to the total, 6)." },
+  SH12: { strand:"Add and subtract", goes:"Add and subtract strand notes (<code>strands/add-subtract.md</code>)",
+          helps:"Same later concepts as SH6. The hint shows what's left to count, which is the missing part.",
+          test:"A builder would repeat it: the first hint ringed the faces already counted." },
+  SH19: { strand:"Words with a math meaning", goes:"English: <code>grade-2.md</code> (applies grade 2 and up)",
+          helps:"Even/odd (MG5) and grade 3 multiplication. Words like even, odd, round, product, difference and table keep their math meaning, so they aren't used to explain other words.",
+          test:"A builder would repeat it: \"Lopsided means not even\" read like a definition, and \"even\" is taught one lab earlier." },
+};
+const STRAND_ORDER = ["Add and subtract","Place value","Money","Measurement","Time","Graphs and number lines","Geometry","Words with a math meaning"];
+const QUESTIONS = { PV6:"same decision as U77", U77:"same decision as PV6", U79:"", SH24:"" };
+const CHECK = [
+  { g:"giveaway", title:"No answer shown before its step", who:"curriculum + English checkers", ids:["MD3","MD23","MD27","PV2","SH1","SH2","SH7","SH15","SH17"],
+    note:"Already in the rules as Place Value rule 6 / 15 and MG2's 2026-11-28 rule. These add more places to look: running totals, work lines, the Key Idea, stories, titles, wrong-pick reasons, the Look-here spot." },
+  { g:"spread", title:"Answers spread out; traps go both ways", who:"curriculum checker (brute force)", ids:["MD1","MD5","MD10","MD11","MD12","SH3","SH9"],
+    note:"Run on the random problems: no typed answer above ~40%, the trap number never equals the answer, a cue is right about half the time, no Test slot always has the same answer." },
+  { g:"pointer", title:"Look-here lines fit their step", who:"English + curriculum checkers", ids:["MD20","PV5","PV12","PV19","U73","SH5","SH8"],
+    note:"Every Check step has a Look here; the line doesn't repeat the step's words, doesn't say the answer, and fits every step it's attached to." },
+  { g:"picture", title:"A step's picture is about that step", who:"curriculum checker", ids:["MD2","MD14","U78","SH10","SH13"],
+    note:"No stale number or readout from the step before; a hint picture visibly changes; a Yes/No step can reach its teaching picture." },
+  { g:"words", title:"Words, captions and grammar", who:"English checker", ids:["MD17","MD19","MD24","PV3","PV7","PV8","PV9","SH18","SH20","SH22"],
+    note:"a/an and plurals, a title that asks what the story asks, caption and work line match, show lines match the picture, natural English." },
+  { g:"color", title:"Color words", who:"curriculum + English checkers", ids:["MD8","MD26"],
+    note:"Extends your existing Color match rule: a color-named category wears its own color and is never printed in wrong-answer red." },
+  { g:"process", title:"Review process", who:"curriculum checker", ids:["PV4","MD15"],
+    note:"A new question kind brings its own Show me and Watch step; a Check idea shows up in the tour before the Check asks it." },
+];
+const LOG = {
+  MD9:"shared engine: a custom Test step gets its earlier answer back (prev argument)", MD13:"shared/tts/mathSpeech.ts", MD16:"shared/engine/retryDebt.ts (makeUnlike)",
+  MD18:"shared/tts/mathSpeech.ts", MD22:"shared/tts/mathSpeech.ts", PV1:"shared/anim/StepFramePlayer.tsx (StepCarousel)", PV10:"scripts/english-check.cjs",
+  PV11:"shared/anim/StepFramePlayer.tsx", PV13:"shared/anim/StepFramePlayer.tsx", PV14:"shared/anim/StepFramePlayer.tsx (silent show-its)",
+  PV15:"shared/components/CfuPointers.tsx", PV16:"shared/anim/StepFramePlayer.tsx", PV17:"shared/anim/StepFramePlayer.tsx (300 ms hold, 1000 ms per step)",
+  U71:"shared Watch-first lock", U72:"shared/engine/tryMe.ts", U75:"shared/anim/StepFramePlayer.tsx", U76:"shared/anim/StepFramePlayer.tsx",
+  SH11:"shared/components/KCheck.tsx (useReplayEnd)", SH14:"shared/tts/mathSpeech.ts", SH16:"shared/tts/mathSpeech.ts", SH21:"shared/tts/mathSpeech.ts", SH23:"shared/tts/mathSpeech.ts (voice-change check)",
+};
+
 /* ===================== render ===================== */
-const main = document.getElementById("labs"), toc = document.getElementById("toc"), mb = document.getElementById("mergebox");
-const decideHtml = (key) => `<div class="decide" data-id="${key}"><b>Your call:</b>
-  <label><input type="radio" name="d_${key}" value="add">Add</label>
-  <label><input type="radio" name="d_${key}" value="skip">Skip</label>
-  <label><input type="radio" name="d_${key}" value="change">Change</label>
-  <input type="text" placeholder="Note: change it how? Different grade scope? (optional)"></div>`;
-toc.insertAdjacentHTML("beforeend", `<a href="#merges">Merges</a>`);
-MERGES.forEach(g => {
-  const ids = CARDS.filter(c => c.merge === g.m).map(c => `<a href="#${c.id}">${c.id}</a>`).join("");
-  mb.insertAdjacentHTML("beforeend", `<div class="merge" id="M-${g.m}"><h3>Merge ${g.m}: ${g.title}</h3>
-    <div><b>Merged rule:</b> ${g.rule}</div>
-    <div><b>Proposed scope:</b> <span class="scope">${g.scope}</span> · <b>From:</b> ${g.labs}</div>
-    ${g.already ? `<div><span class="overlap">${g.already}</span></div>` : ""}
-    <div class="ids">Cards: ${ids}</div>${decideHtml("merge-" + g.m)}</div>`);
+const main = document.getElementById("labs"), toc = document.getElementById("toc");
+const byId = Object.fromEntries(CARDS.map(c => [c.id, c]));
+const labOf = c => LABS.find(L => L.key === c.lab);
+const decideHtml = (key, opts) => `<div class="decide" data-id="${key}"><b>Your call:</b>
+  ${(opts || [["add","Add"],["skip","Skip"],["change","Change"]]).map(([v, t]) => `<label><input type="radio" name="d_${key}" value="${v}">${t}</label>`).join("")}
+  <input type="text" placeholder="Note: change it how? Different grade scope? Move a card? (optional)"></div>`;
+function cardHtml(c, extra, withDecide) {
+  const L = labOf(c);
+  const pill = c.kind === "Builder" ? '<span class="pill b">Builder</span>' : c.kind === "English" ? '<span class="pill e">English</span>' : '<span class="pill q">Question</span>';
+  const shots = (c.shots || []).map(([f, cap]) => `<figure><img src="img/${f}" alt="${cap}" loading="lazy"><figcaption>${cap}</figcaption></figure>`).join("");
+  return `<section class="rule" id="${c.id}">
+    <div class="head"><div class="num">${c.id}</div><div><h2>${c.rule}</h2>
+      <div class="tags">${pill}<b>From:</b> ${L.name} · <b>Proposed scope:</b> <span class="scope">${c.scope}</span>${extra && extra.goes ? ` · <b>Goes in:</b> ${extra.goes}` : ""}</div></div></div>
+    ${extra && extra.helps ? `<div class="helps"><div><b>Helps later:</b> ${extra.helps}</div><div><b>Why it passes the test:</b> ${extra.test}</div></div>` : ""}
+    <dl class="meta"><dt>Where in the app</dt><dd>${c.where}</dd><dt>Code (file:line)</dt><dd>${c.code}</dd><dt>How often</dt><dd>${c.often}</dd><dt>Found in</dt><dd><code>${L.dir}${c.src.split(" ")[0]}</code> ${c.src.split(" ").slice(1).join(" ")}</dd>${c.overlap ? `<dt>Overlap</dt><dd><span class="overlap">${c.overlap}</span></dd>` : ""}</dl>
+    <div class="pair">
+      <div class="pane before"><p class="lab">✗ Before (what students saw)</p>${c.before}<p class="note">${c.bnote || ""}</p></div>
+      <div class="pane after"><p class="lab">✓ Now</p>${c.after}<p class="note">${c.anote || ""}</p></div>
+    </div>
+    ${shots ? `<div class="shots">${shots}</div>` : ""}
+    <div class="why"><b>${c.kind === "Question" ? "Why it matters" : "Why the reviewer proposed it"}:</b> ${c.why}</div>
+    ${withDecide ? decideHtml(c.id) : ""}
+  </section>`;
+}
+const row = (id, right) => { const c = byId[id]; return `<details class="row"><summary><span class="num sm">${id}</span><span class="rt">${c.rule}</span><span class="from">${labOf(c).name.replace(/,? Unit 7.*/, " Unit 7").replace("Add & Subtract Within 20", "")}${right ? ` · <code>${right}</code>` : ""}</span></summary>${cardHtml(c, null, false)}</details>`; };
+const add = (h) => main.insertAdjacentHTML("beforeend", h);
+const chip = (href, t, id) => toc.insertAdjacentHTML("beforeend", `<a href="#${href}"${id ? ` id="toc-${id}"` : ""}>${t}</a>`);
+
+// 1. rules by strand
+const ruleIds = Object.keys(RULES);
+add(`<h2 class="lab-h" id="sec-rules">1. Real rules, by concept strand <small>${ruleIds.length} cards · Add / Skip / Change each</small></h2>`);
+toc.insertAdjacentHTML("beforeend", `<span class="grp">Rules</span>`);
+STRAND_ORDER.forEach(st => {
+  const ids = ruleIds.filter(id => RULES[id].strand === st);
+  if (!ids.length) return;
+  add(`<h3 class="sub-h strand">${st}</h3>`);
+  ids.forEach(id => { chip(id, id, id); add(cardHtml(byId[id], RULES[id], true)); });
 });
-LABS.forEach(L => {
-  toc.insertAdjacentHTML("beforeend", `<span class="grp">${L.key}</span>`);
-  if (L.placeholder) {
-    main.insertAdjacentHTML("beforeend", `<h2 class="lab-h" id="lab-${L.key}">${L.name} <small>added after its review finishes</small></h2>
-      <div class="placeholder" id="placeholder-${L.key}">MG5 Shapes &amp; Equal Shares — its rule proposals will be added here after its review finishes.</div>`);
-    return;
-  }
-  const cards = CARDS.filter(c => c.lab === L.key);
-  main.insertAdjacentHTML("beforeend", `<h2 class="lab-h" id="lab-${L.key}">${L.name} <small>${cards.length} cards · source folder <code>${L.dir}</code></small></h2><p style="font-size:13.5px;color:#475569;margin:-4px 0 12px">${L.note}</p>`);
-  let lastKind = "";
-  cards.forEach(c => {
-    const kindLabel = c.kind === "Builder" ? "Builder rules (math-lab-builder.md)" : c.kind === "English" ? "English guidelines (english-for-math files)" : "Questions for you";
-    if (kindLabel !== lastKind) { main.insertAdjacentHTML("beforeend", `<h3 class="sub-h">${kindLabel}</h3>`); lastKind = kindLabel; }
-    toc.insertAdjacentHTML("beforeend", `<a href="#${c.id}" id="toc-${c.id}">${c.id}</a>`);
-    const pill = c.kind === "Builder" ? '<span class="pill b">Builder</span>' : c.kind === "English" ? '<span class="pill e">English</span>' : '<span class="pill q">Question</span>';
-    const shots = (c.shots || []).map(([f, cap]) => `<figure><img src="img/${f}" alt="${cap}" loading="lazy"><figcaption>${cap}</figcaption></figure>`).join("");
-    main.insertAdjacentHTML("beforeend", `
-    <section class="rule" id="${c.id}">
-      <div class="head"><div class="num">${c.id}</div><div><h2>${c.rule}</h2>
-        <div class="tags">${pill}${c.file ? `<b>Goes in:</b> ${c.file} · ` : c.kind === "Builder" ? "<b>Goes in:</b> math-lab-builder.md · " : ""}<b>Proposed scope:</b> <span class="scope">${c.scope}</span>${c.merge ? ` · <a href="#M-${c.merge}">part of Merge ${c.merge}</a>` : ""}</div></div></div>
-      <dl class="meta"><dt>Where in the app</dt><dd>${c.where}</dd><dt>Code (file:line)</dt><dd>${c.code}</dd><dt>How often</dt><dd>${c.often}</dd><dt>Found in</dt><dd><code>${L.dir}${c.src.split(" ")[0]}</code> ${c.src.split(" ").slice(1).join(" ")}</dd>${c.overlap ? `<dt>Overlap</dt><dd><span class="overlap">${c.overlap}</span></dd>` : ""}</dl>
-      <div class="pair">
-        <div class="pane before"><p class="lab">✗ Before (what students saw)</p>${c.before}<p class="note">${c.bnote || ""}</p></div>
-        <div class="pane after"><p class="lab">✓ Now</p>${c.after}<p class="note">${c.anote || ""}</p></div>
-      </div>
-      ${shots ? `<div class="shots">${shots}</div>` : ""}
-      <div class="why"><b>Why a rule:</b> ${c.why}</div>
-      ${decideHtml(c.id)}
-    </section>`);
-  });
+// 2. questions
+const qIds = Object.keys(QUESTIONS);
+add(`<h2 class="lab-h" id="sec-q">2. Questions for you <small>${qIds.length} cards</small></h2>`);
+toc.insertAdjacentHTML("beforeend", `<span class="grp">Questions</span>`);
+const mH = MERGES.find(m => m.m === "H");
+add(`<div class="merge"><b>PV6 and U77 are one decision:</b> ${mH.rule} <span class="overlap">${mH.already}</span> Answer it on PV6; U77 follows it unless your note says otherwise.</div>`);
+qIds.forEach(id => { chip(id, id, id); add(cardHtml(byId[id], null, true)); });
+// 3. reviewer checklist
+const nCheck = CHECK.reduce((n, g) => n + g.ids.length, 0);
+add(`<h2 class="lab-h" id="sec-check">3. Reviewer checklist <small>${nCheck} cards in ${CHECK.length} groups · one OK per group</small></h2>
+  <p class="secnote">These check that a lab's problems and screens come out right. They go into the checker files (<code>math-lab-curriculum-design-checker.md</code> / <code>math-lab-english-checker.md</code> + <code>english-for-math/checklist.md</code>), not the builder. Open any line to see its full card.</p>`);
+toc.insertAdjacentHTML("beforeend", `<span class="grp">Checklist</span>`);
+CHECK.forEach(g => {
+  chip("check-" + g.g, g.title.split(";")[0], "check-" + g.g);
+  add(`<div class="group" id="check-${g.g}"><h3>${g.title} <small>${g.ids.length} cards · goes to the ${g.who}</small></h3><p class="secnote">${g.note}</p>
+    ${g.ids.map(id => row(id)).join("")}
+    ${decideHtml("check-" + g.g, [["add","OK, put in the checklist"],["skip","Drop these"],["change","Change"]])}</div>`);
 });
+// 4. log
+const logIds = Object.keys(LOG);
+add(`<h2 class="lab-h" id="sec-log">4. Already fixed in shared code <small>${logIds.length} cards · just logged</small></h2>
+  <p class="secnote">Every lab already gets these through shared code, so no rule is needed. They'll be listed in a short shared-fixes log (<code>_planning/reviews/SHARED_FIXES_LOG.md</code>) so a later reviewer knows they exist. The right column shows where each fix lives.</p>`);
+toc.insertAdjacentHTML("beforeend", `<span class="grp">Log</span>`);
+chip("sec-log", "Shared fixes", "log");
+add(`<div class="group">${logIds.map(id => row(id, LOG[id])).join("")}${decideHtml("log", [["add","OK, just log them"],["change","Move some (say which)"]])}</div>`);
+document.getElementById("n-rules").textContent = ruleIds.length;
+document.getElementById("n-q").textContent = qIds.length;
+document.getElementById("n-check").textContent = nCheck;
+document.getElementById("n-log").textContent = logIds.length;
+// every card sorted exactly once
+const seen = [...ruleIds, ...qIds, ...CHECK.flatMap(g => g.ids), ...logIds];
+const missing = CARDS.filter(c => !seen.includes(c.id)).map(c => c.id), dup = seen.filter((x, i) => seen.indexOf(x) !== i);
+if (missing.length || dup.length) add(`<p style="color:#dc2626;font-weight:700">Sort error. Missing: ${missing.join(", ")} · Duplicates: ${dup.join(", ")}</p>`);
 
 function update() {
   const add = [], skip = [], change = [];

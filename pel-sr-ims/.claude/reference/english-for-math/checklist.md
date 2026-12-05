@@ -57,6 +57,21 @@ reach them.
 | Titles that vary (from MG5 Even/Odd, 2026-12-03; all grades) | When a picture varies, its title stays true for every case it can show | this checklist |
 | Number of items named | "The two numbers" on a screen that shows three is unclear. Name the items ("Are 0 and 1 the same?"), and any count the sentence states must match the number of items on screen | this checklist |
 
+### Also check (from the 2026-12-04 lab reviews; filed 2026-12-05, all grades)
+- **Generated text:** a/an fits the noun (use the a/an helper); plurals come from a stored
+  plural, not word + "s" (sandwiches, leaves); unit and money words have a singular case
+  ("1 inch", "1 coin", "1 ten").
+- **Titles and stories:** a Practice title asks what its story asks. A story is heard before
+  the prompt, so it doesn't start with "it" / "its": name the thing first. "Two same squares"
+  is not English: "Two squares. They are the same size."
+- **Captions and work lines:** a step's caption and work line are about the same thing, in
+  picture order; a word-for-word repeat is silent. A show line has one sentence per picture
+  step, in the same words, answer last. A caption that names a math word doesn't reuse a
+  Practice direction that means something else.
+- **Look-here lines:** see the curriculum checker's review checklist (they're read with the
+  step they open, so wording and timing are checked together).
+- **Color words** are printed in their own color or plain ink, never in wrong-answer red.
+
 ## 4. Check each word problem against the standards
 - In a compare story with fixed names, does the child named as having more
   **really have more at every generated value**?

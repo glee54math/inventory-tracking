@@ -332,6 +332,37 @@ For every Problem type, trace the help a stuck student gets:
   `StudentProvider` with no student) with Playwright against the dev
   server, take screenshots, and look at them. Delete the harness after.
 
+### Review checklist (from the 2026-12-04 lab reviews; Mr. Lee filed these 2026-12-05)
+Problem-maker and screen checks to run on every lab, all grades. They came from MG5
+Measurement, MG5 Place Value, MG2 Unit 7 and MG5 Shapes. A miss is a finding; rate it as usual.
+- **No answer before its step.** Brute-force every typed answer against everything printed or
+  said before it: running totals and readouts, show-it work lines, explain lines above the next
+  step, hints, the Key Idea, the story, the title, wrong-pick reasons (on Yes/No the result
+  sentence is the answer), the Watch step a Look here plays (caption, voice, picture labels),
+  and a Look-here spot whose numbers equal the question's answer. A hint never points at the
+  part of the story that already holds the answer.
+- **Answers spread out; traps go both ways.** No typed answer above ~40% of draws. A follow-up
+  never repeats the step before it and isn't the same number every time. The trap number (the
+  misconception's answer) never equals the right answer; redraw. A misleading cue (fewer coins,
+  bigger unit, cut type, side, shape kind) is right in 40–60% of draws, and no layout predicts a
+  Yes/No answer. Every draw of every Practice group has a typed step. No Test slot has the same
+  answer every sitting. After any fix that narrows numbers, re-check the spread and that every
+  Test case still appears in Practice.
+- **Look-here lines fit their step.** Every Check step, follow-ups included, has a Look here.
+  The line is read right before the step it opens: it names the example and what to watch,
+  doesn't repeat the step's words, doesn't quote another step, doesn't say "See …" about
+  something not on screen yet, never says the answer (or the word to pick), and fits every step
+  it's attached to. In a step list, it doesn't land under a line that states a wrong choice.
+- **A step's picture is about that step.** A follow-up with no picture of its own doesn't keep
+  showing a readout it asks for. A step with new numbers gets its own stuck picture and Show me.
+  A box's big number never sits under parts that no longer add up to it. A hint picture differs
+  from the ask picture by a mark seen at arm's length (outline, arrow, numbers), not only a pale
+  fill. A two-button step's teaching picture is reachable (it is the show-it and the solved picture).
+- **Color words.** A color-named category (Red, Blue) is drawn in its own color everywhere
+  (label, bar, row, stepper) and its name is never printed in wrong-answer red.
+- **New question kinds are taught.** A fix that adds a question kind also adds a Show me and a
+  Watch step for it; a Check idea shows up in the Watch tour before the Check asks it.
+
 ## Step 3: Rate and rank findings
 
 Every finding has:

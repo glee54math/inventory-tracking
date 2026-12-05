@@ -84,6 +84,19 @@ counts toward passing.
   subtract. Teach the picture (two rows lined up), not the keyword.
 - **"Ones" vs. "one."** "4 tens and 3 ones" — say it with base-ten pictures.
 - **Half past** is an idiom; show the clock.
+- **Clock numbers mean two things.** Say "Start at 15 minutes," not "Start at
+  15": a bare number sends students to a 15 that isn't on the clock face. Sets
+  up elapsed time (grade 3). (MG5 Measurement, 2026-12-05; grade 1 and up.)
+- **"Count the hundreds" vs "count by 100s."** "Count the hundreds" (or "the
+  big squares") means count the pieces: 1, 2, 3. A count by value says "Count
+  by 100s: 100, 200, 300." Don't put "Count the hundreds:" before a list of
+  100s when the question is "How many hundreds?" Same for tens and ones. Sets
+  up "How many tens are in 340?" (grade 3) and "count the fourths" in
+  fractions. (MG5 Place Value, 2026-12-05; grade 1 and up.)
+- **"Ten" the count vs "a ten" the stick** sound the same. Don't use both in
+  one sentence ("The 10 make a new ten."); say "10 ones make a new ten." Same
+  for "a hundred." Sets up regrouping in grades 2–3. (MG2 Unit 7, 2026-12-05;
+  grade 1 and up.)
 
 ## Rewrites
 | Before | After |

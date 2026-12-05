@@ -58,23 +58,19 @@ import { reducedMotion } from "./timing";
  *   clicking. Examples after the first two (a 3rd+ that teaches a different
  *   idea) stay as tabs next to a tab for the pair (`pairLabel`). A 2nd
  *   example must serve a purpose (a different case, not a repeat).
- *   Both pictures MOVE AT THE SAME TIME, each with its own ▶️ Play / ⏹️ Stop
- *   (Mr. Lee 2026-12-02, MK3 anim review); only the VOICE takes turns, like
- *   a queue: the left picture's captions are spoken first, then it is the
- *   right's turn and the right picture starts over, so its voice and motion
- *   line up. A picture whose turn hasn't come keeps moving and shows its
- *   captions on screen, silently. After one turn each, both keep looping
- *   quietly (like the single carousel's one spoken pass). Its own Play, the
+ *   ONLY ONE PICTURE MOVES AT A TIME (Mr. Lee 2026-12-05, all labs; replaces
+ *   the 2026-12-02 "both move at the same time"). Each side has its own
+ *   ▶️ Play / ⏸️ Pause. Opening pass: the left plays with its voice while the
+ *   right waits at its before picture; when the left ends it holds its end
+ *   picture and the right plays (with its voice, if the left was heard).
+ *   After that pass nothing loops: both hold their end pictures. Tapping Play
+ *   on one side stops the other side. Its own Play, the
  *   pair's tab or a "Look here" gives a picture the voice again. "Watch
  *   first" opens after the left one plays once (or a Look-here play of
  *   either). Reduced motion: no autoplay; each Play shows that picture's
  *   after picture.
- *   Exception, during a "Look here" (side-by-side retrofit review C1-04;
- *   Claude 2026-12-02 while Mr. Lee was away — pending his OK): the OTHER
- *   picture stops at its start (before) picture while the looked-at side plays,
- *   so the student watches the one picture the arrow points to and the silent
- *   side can't show a Check answer at that moment. When the looked-at side
- *   finishes, the other starts moving again, quietly.
+ *   During a "Look here" the OTHER picture stops at its start (before)
+ *   picture while the looked-at side plays, and stays still afterwards.
  *   Each side's render gets `compact: true` (a column about 300 px wide), and
  *   fixed-size stages use <FitWidth> (shared/anim/FitWidth.tsx) so they shrink
  *   to the column instead of running off the edge.
@@ -173,9 +169,15 @@ export function ExploreCarousel({
   const pair = layout === "pair" && examples.length >= 2;
   // Single view (tabs layout, or a pair layout's 3rd+ tab).
   const p = usePlayer({ autoplay: autoplay && !pair });
-  // Pair view: each side its own player (both move at once); `turn` = whose captions are spoken.
+  // Pair view: each side its own player; only one moves at a time (Mr. Lee 2026-12-05).
+  // `turn` = whose captions are spoken. The right waits until the left's first pass ends.
   const L = usePlayer({ autoplay: autoplay && pair });
-  const R = usePlayer({ autoplay: autoplay && pair });
+  const R = usePlayer({ autoplay: false });
+  // A side that finished a pass holds its end picture (until it plays again).
+  const [held, setHeld] = useState<[boolean, boolean]>([false, false]);
+  const hold = (side: 0 | 1, v: boolean) => setHeld((h) => (side === 0 ? [v, h[1]] : [h[0], v]));
+  // The left's pass hands the turn to the right (opening pass, or the pair tab). Off once the student takes over.
+  const handOff = useRef(true);
   const [turn, setTurn] = useState<0 | 1 | null>(0);
   const [sideLook, setSideLook] = useState<{
     side: 0 | 1;
@@ -261,8 +263,7 @@ export function ExploreCarousel({
     p.stop();
     setSideLook(null);
     setTurn(null);
-    L.play();
-    R.play();
+    // One picture at a time: back on the pair, both hold their end pictures.
     passDone();
   };
 
@@ -289,9 +290,8 @@ export function ExploreCarousel({
     } else if (wasMoving.current && !reducedMotion()) {
       wasMoving.current = false;
       if (pair) {
+        // One picture at a time: the pair stays still (its Play buttons start a side).
         go(0);
-        L.play();
-        R.play();
       } else {
         p.play();
         p.hush();
@@ -316,6 +316,9 @@ export function ExploreCarousel({
       // silent side can't show a Check answer at the Look-here moment.
       const side = i as 0 | 1;
       pairTabOnce.current = false;
+      handOff.current = false;
+      hold(side, false);
+      hold(side === 0 ? 1 : 0, false);
       go(0);
       setSideLook({ side, start });
       setTurn(side);
@@ -343,11 +346,9 @@ export function ExploreCarousel({
       me.stop();
       onLookDone?.();
       if (lookWaiting.current !== null && lookWaiting.current !== side) {
-        // The Look-here side is done: the waiting side starts moving again, quietly (C1-04).
-        const waiting = lookWaiting.current === 0 ? L : R;
+        // The Look-here side is done; the other side stays still (one picture at a time).
         lookWaiting.current = null;
         if (turn === side) setTurn(null);
-        if (!reducedMotion()) waiting.play();
         passDone();
         return;
       }
@@ -362,16 +363,22 @@ export function ExploreCarousel({
       passDone();
       return;
     }
-    // Reduced motion: show the after picture once and hold it, never a before/after loop (C2-17).
-    if (loop && !reducedMotion()) me.bump();
-    else me.stop();
-    if (turn === 0 && side === 0) {
-      // The left's captions are done: the right's turn. Start it over so voice and motion line up.
-      // If the left was talking, the right talks too, even after an earlier outside tap hushed it;
-      // if the left was hushed (the student is in the Check), the right stays quiet (C3-27).
-      setTurn(1);
-      if (L.speak) R.play();
-      else if (R.playing) R.bump();
+    // One picture at a time (Mr. Lee 2026-12-05): a finished side holds its end picture; no loop.
+    me.stop();
+    hold(side, true);
+    if (side === 0 && handOff.current) {
+      // The left's pass is done: the right's turn. If the left was heard (or the carousel is `quiet`),
+      // the right plays now (quietly with `quiet`); if the student moved on (into the Check), it waits.
+      handOff.current = false;
+      if (L.speak || quiet) {
+        setTurn(1);
+        hold(1, false);
+        R.play();
+        if (quiet) R.hush();
+      } else {
+        setTurn(null);
+        passDone();
+      }
     } else if (turn === side) {
       // The right's turn is over: each extra tab plays once with its voice, then back to the pair
       // (Mr. Lee 2026-12-03, C1-03). Only if the right was still talking (C2-01 b): once the
@@ -398,6 +405,15 @@ export function ExploreCarousel({
       if (turn === side) setTurn(null);
       passDone();
     } else {
+      // Only one picture moves: starting this side stops the other one (Mr. Lee 2026-12-05).
+      handOff.current = false;
+      const other = side === 0 ? R : L;
+      if (other.playing || other.paused) {
+        other.stop();
+        other.bump();
+        hold(side === 0 ? 1 : 0, false);
+      }
+      hold(side, false);
       setTurn(side);
       // Reduced motion: one play that holds its after picture (C2-17).
       if (reducedMotion()) me.playOnce();
@@ -449,7 +465,7 @@ export function ExploreCarousel({
         <div key={`${e.id}-${me.run}`}>
           {e.render({
             playing: me.playing,
-            keepEnd: me.lookOnce,
+            keepEnd: me.lookOnce || held[side],
             onFinished: () => onSideFinished(side),
             startAt: look,
             compact: true,
@@ -509,18 +525,21 @@ export function ExploreCarousel({
               onChange={(id) => {
                 endTourByHand();
                 if (id === "__pair") {
-                  // Back to the pair: both start over, the left talks first.
+                  // Back to the pair: the left plays first, then the right (one at a time).
                   go(0);
                   setSideLook(null);
                   setTurn(0);
                   lookWaiting.current = null;
+                  setHeld([false, false]);
                   if (reducedMotion()) {
                     pairTabOnce.current = true;
                     L.playOnce();
                     R.playOnce();
                   } else {
+                    handOff.current = true;
                     L.play();
-                    R.play();
+                    R.stop();
+                    R.bump();
                   }
                   p.stop();
                 } else {
@@ -570,7 +589,7 @@ export function ExploreCarousel({
       )}
       {inPair ? (
         // Pair layout: both examples on screen, the 2nd to the right (wraps under when narrow).
-        // Both move; only the side whose turn it is talks (its own SpeakSteps). The talking side is outlined.
+        // One side moves at a time; the side whose turn it is talks (its own SpeakSteps) and is outlined.
         <div>
           <div
             data-anim-pair=""

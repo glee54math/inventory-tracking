@@ -26,7 +26,7 @@ export interface GlossaryTerm {
     updated: string;
 }
 
-export const GLOSSARY_UPDATED = "2026-12-04";
+export const GLOSSARY_UPDATED = "2026-12-05";
 
 const D = GLOSSARY_UPDATED;
 
@@ -147,7 +147,7 @@ export const GLOSSARY: GlossaryTerm[] = [
         term: "Generator",
         aka: ["factory"],
         group: "Lab parts",
-        meaning: "The code that makes a new random problem of one type each time. A \"twin\" or \"Try one like it\" comes from the same generator.",
+        meaning: "The code that makes a new random problem of one type each time. \"Try one like it\" comes from the same generator.",
         levels: "All math levels",
         updated: D,
     },
@@ -253,8 +253,8 @@ export const GLOSSARY: GlossaryTerm[] = [
         term: "Side-by-side examples",
         aka: ["ExploreCarousel layout pair", "pair layout", "pairLabel"],
         group: "Lab parts",
-        meaning: "A unit's 2nd Explore example sits to the right of the 1st instead of behind a tab, so students see more without clicking. Both move at the same time, each with its own Play / Pause (in the step-by-step player, MG5 Extending since 2026-12-04, only one plays at a time: Mr. Lee found two moving at once too distracting); only the voice takes turns (the left one talks first, then the right one starts over and talks), so the two never talk at once. They stack on a narrow screen. The 2nd example must show a different case (a new ten, a teen number, fewer instead of more). Tabs stay only for a 3rd example that teaches a different idea. After the pair has talked, each extra tab plays once with its voice and the carousel goes back to the pair (only while the student is still watching: a tap in the Check or elsewhere stops it, and the page doesn't jump). During a \"Look here\", only the looked-at picture plays; the other waits at its start.",
-        studentSees: "Two moving pictures side by side, e.g. \"Start at 6\" and \"Start at 57\"; both move, the left one talks first, then the right one.",
+        meaning: "A unit's 2nd Explore example sits to the right of the 1st instead of behind a tab, so students see more without clicking. Only one moves at a time (Mr. Lee 2026-12-05, all labs; it used to be both at once): the left one plays and talks while the right one waits at its start, then the left holds its end picture and the right plays and talks. After that, nothing loops. Each has its own Play / Pause, and starting one stops the other. They stack on a narrow screen. The 2nd example must show a different case (a new ten, a teen number, fewer instead of more). Tabs stay only for a 3rd example that teaches a different idea. After the pair has talked, each extra tab plays once with its voice and the carousel goes back to the pair (only while the student is still watching: a tap in the Check or elsewhere stops it, and the page doesn't jump). During a \"Look here\", only the looked-at picture plays; the other waits at its start.",
+        studentSees: "Two pictures side by side, e.g. \"Start at 6\" and \"Start at 57\"; the left one plays first, then the right one. Never both at once.",
         levels: "MK1 all 4 units (2026-12-02); MK3 all 3 units (2026-12-02); MK4 all 4 units (2026-12-02); MK2 and MG1 (retrofit 2026-12-02); MG3 all 4 units (2026-12-02); MG4 all 3 units (2026-12-02); MG2 Unit 7 (Fill the ten · Ones first, 2026-12-02); MG2 Units 1–6 (2026-12-03: count on / count back; make 10 / get to 10; Add To / Take From; put together / part missing; adding row + taking-away row in Unit 5; same / box in Unit 6); rule for all animated labs; MG5 Even/Odd & Arrays and MG5 Place Value to 1000, MG5 Extending Add & Subtract (all 4 units) all units (2026-12-03)",
         code: "shared/anim/ExploreCarousel.tsx (layout=\"pair\", pairLabel)",
         updated: D,
@@ -381,13 +381,13 @@ export const GLOSSARY: GlossaryTerm[] = [
         updated: D,
     },
     {
-        term: "Retry question",
-        aka: ["twin"],
+        term: "Two-button wrong tap",
+        aka: ["twin", "Retry question (retired)"],
         group: "Check for Understanding",
-        meaning: "On a two-button CFU question, a wrong tap swaps in a new question of the same kind with new values, so the student can't just tap the other button. Since 2026-12-03 a Yes / No follow-up step can have one too.",
-        studentSees: "A short reason, then a new question.",
+        meaning: "On a two-button CFU question (Yes / No, more / less), a wrong tap keeps the SAME question: the tapped button is marked wrong (red, ✗), the show line is said, and the explanation picture (show-it) plays at once; then the student taps again. Same for a two-button follow-up step. Mr. Lee 2026-12-05, all labs. Before that, a wrong tap swapped in a \"twin\" question with new values; twins are no longer used (the old twin data in labs is ignored).",
+        studentSees: "Their wrong button turns red with a ✗, they hear and see why, then they answer the same question again.",
         levels: "MK1 (2026-12-02: Unit 2 look-alikes, Unit 4 fewer / bigger / more; a twin may carry its own Look here), MK2, MK3, MK4, MG2, MG5 Even/Odd & Arrays (2026-12-03: Unit 3 Check 3 \"same total?\" and \"same picture?\" steps)",
-        code: "PickCheck twin (twin.look optional); follow-up step twin (TypeStep.twin) in shared/components/KCheck.tsx",
+        code: "shared/components/KCheck.tsx (isTwoWay, twoWayShowAfter; PickCheck and follow-up steps); .choice.tried.wrong-pick in shared/styles/lab-base.css",
         updated: D,
     },
     {

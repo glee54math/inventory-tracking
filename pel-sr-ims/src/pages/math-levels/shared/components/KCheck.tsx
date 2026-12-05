@@ -164,6 +164,15 @@ function useCompleteWhenSettled(done: boolean, wait: boolean, boxRef: RefObject<
 /** Wrong tries before "show it" (the worked picture): 2, or 3 when the question has a "Look here" pointer. */
 const showAfter = (look?: ExploreTarget) => (look ? 3 : 2);
 
+/**
+ * Two-button questions (Yes / No, more / less) — Mr. Lee 2026-12-05, all labs:
+ * a wrong tap keeps the SAME question (no twin swap), marks the wrong button
+ * clearly, says why, and plays the explanation (show-it) at once. The student
+ * then answers the same question again.
+ */
+const twoWayShowAfter = 1;
+const isTwoWay = (options?: { id: string }[]) => options?.length === 2;
+
 export type Tone = "a" | "b" | "c";
 
 export const card: React.CSSProperties = {
@@ -251,11 +260,9 @@ export interface PickTwin {
  * button has its own short reason. Two wrong tries swap in `showPicture`,
  * which shows the answer happening.
  *
- * Optional `twin` (only with `look`; MG2 round 2): with two buttons, one
- * wrong tap would leave only the answer. Instead the first wrong tap swaps
- * in the twin question (new numbers, both buttons live). A wrong tap on the
- * twin is the 2nd miss ("Look here!"); a wrong tap after that is the 3rd
- * ("show it"). Without `twin` nothing changes (MK1-MK4).
+ * Two buttons (Mr. Lee 2026-12-05, all labs): the first wrong tap keeps the
+ * same question, marks the wrong button, says its reason and plays the
+ * show-it; the student then taps again. `twin` is no longer used (ignored).
  *
  * With `look` (twin or not), tried buttons stay tappable until "show it",
  * so a 3-button pick still has real choices at the 2nd-miss pointer.
@@ -298,7 +305,7 @@ export function PickCheck({
   praise: ReactNode;
   /** Optional: the Explore spot that teaches this question ("Look here" after the 2nd wrong pick). */
   look?: ExploreTarget;
-  /** Optional (needs `look`): the question that replaces this one after its first wrong pick. */
+  /** @deprecated Ignored since 2026-12-05 (Mr. Lee: a wrong tap keeps the same question). */
   twin?: PickTwin;
   /** Optional: the rest of the problem, typed, after the right pick. */
   then?: TypeStep[];
@@ -310,7 +317,9 @@ export function PickCheck({
   // Twin only: the twin's prompt, read after the swap without the question number "2." (MG2 review E3-54).
   const headRef = useRef<HTMLSpanElement>(null);
   const choicesRef = useRef<HTMLDivElement>(null);
-  const twinOn = !!(twin && look);
+  void twin; // ignored since 2026-12-05
+  const twinOn = false as boolean;
+  const twoWay = isTwoWay(options);
   const onTwin = twinOn && firstWrong !== null;
   const q = onTwin && twin ? twin : { prompt, picture, showPicture, options, answer, why, showText, praise };
   const done = picked.includes(q.answer);
@@ -319,7 +328,7 @@ export function PickCheck({
   const activeLook = (onTwin && twin?.look) || look;
   const ptr = useCfuPointers(activeLook ? [{ key: "q", to: activeLook }] : [], { done, early: true });
   const playOnRight = useContext(PlayShowOnRight);
-  const sawShow = wrong >= showAfter(look);
+  const sawShow = wrong >= (twoWay ? twoWayShowAfter : showAfter(look));
   const replay = done && playOnRight && !sawShow;
   const boxRef = useRef<HTMLDivElement>(null);
   const steps = (onTwin && twin?.then) || then;
@@ -330,6 +339,7 @@ export function PickCheck({
 
   const showing = !done && sawShow;
   // Right after the swap, the first question's reason is said, then the twin question.
+  // Two buttons: a wrong tap goes straight to the show line (the ✗ marks the tap; the hint would repeat the show line).
   const feedback = done ? q.praise : showing ? q.showText : last ? q.why[last] : onTwin && firstWrong ? why[firstWrong] : null;
   // With a "Look here" pointer (and so on the twin), a tried button stays live and
   // undimmed until "show it": the 2nd-miss pointer comes while real choices are
@@ -372,7 +382,7 @@ export function PickCheck({
             <button
               key={onTwin ? `twin-${o.id}` : o.id}
               type="button"
-              className={`choice${tried ? " tried" : ""}`}
+              className={`choice${tried ? " tried" : ""}${tried && twoWay ? " wrong-pick" : ""}`}
               disabled={done || tried}
               aria-pressed={picked.includes(o.id)}
               style={
@@ -402,7 +412,7 @@ export function PickCheck({
       {feedback && (
         <ReadAloud
           as="p"
-          className={`feedback ${done ? "good" : showing ? "" : "bad"}`}
+          className={`feedback ${done ? "good" : showing && !twoWay ? "" : "bad"}`}
           role="alert"
           autoPlayKey={feedbackKey(feedback, `${done}|${showing}|${last ?? ""}|${onTwin}`, picked.length + (firstWrong !== null ? 1 : 0))}
           alsoRead={onTwin && picked.length === 0 ? [headRef, choicesRef] : undefined}
@@ -462,11 +472,8 @@ export interface TypeStep {
    */
   place?: "middle";
   /**
-   * Optional (with `options`; MG5 round 1, shared 2026-12-03): a same-idea
-   * step with new numbers that replaces this one after its first wrong tap,
-   * so a Yes / No step still has a real choice left (as PickCheck `twin`).
-   * A wrong tap on the twin is the 2nd miss ("Look here" if the step has
-   * `look`), the next one shows it. Tried buttons stay live until "show it".
+   * @deprecated Ignored since 2026-12-05 (Mr. Lee: a wrong tap on a two-button
+   * step keeps the same step, marks it wrong and plays the show-it).
    */
   twin?: StepTwin;
 }
@@ -565,7 +572,8 @@ function FollowStep({
   onDone: (usedTwin: boolean) => void;
 }) {
   const [firstWrong, setFirstWrong] = useState<string | null>(null);
-  const twinOn = !!(stepIn.twin && stepIn.options);
+  const twinOn = false as boolean; // step twins ignored since 2026-12-05
+  const twoWay = isTwoWay(stepIn.options);
   const onTwin = twinOn && firstWrong !== null;
   const step = activeStep(stepIn, onTwin);
   const promptRef = useRef<HTMLParagraphElement>(null);
@@ -575,7 +583,7 @@ function FollowStep({
   const [done, setDone] = useState(false);
   const ptr = useCfuPointers(step.look ? [{ key: "q", to: step.look }] : [], { done, early: true });
   const playOnRight = useContext(PlayShowOnRight);
-  const after = showAfter(step.look);
+  const after = twoWay ? twoWayShowAfter : showAfter(step.look);
   const replay = done && playOnRight && wrong < after;
   useCompleteWhenSettled(done, replay, boxRef, () => onDone(onTwin));
   const shown: CheckMode = done ? "done" : wrong >= after ? "show" : wrong >= 1 ? "wrong" : "ask";
@@ -627,7 +635,7 @@ function FollowStep({
           {step.options.map((o) => {
             const off = lockTried && tried.includes(o.id);
             return (
-              <button key={onTwin ? `twin-${o.id}` : o.id} type="button" className={`choice${off ? " tried" : ""}`} disabled={off} onClick={() => check(o.id)}>
+              <button key={onTwin ? `twin-${o.id}` : o.id} type="button" className={`choice${off ? " tried" : ""}${off && twoWay ? " wrong-pick" : ""}`} disabled={off} onClick={() => check(o.id)}>
                 {o.label}
               </button>
             );
@@ -639,7 +647,7 @@ function FollowStep({
       {fb && (
         <ReadAloud
           as="p"
-          className={`feedback ${done ? "good" : shown === "show" ? "" : "bad"}`}
+          className={`feedback ${done ? "good" : shown === "show" && !twoWay ? "" : "bad"}`}
           role="alert"
           autoPlayKey={feedbackKey(fb, `${done}|${shown}|${String(last)}|${onTwin}`, wrong)}
           alsoRead={justSwapped ? [promptRef, choicesRef] : undefined}

@@ -30,6 +30,9 @@ math.
 - **Name the example a pointer is about.** A Look here line about a
   different example than the question names it: "In 342, the 3 is …" (from
   MG5 Place Value, 2026-12-03; all grades).
+  K–1 exception (Mr. Lee 2026-12-05, from MG2 Unit 7): a Look here line may
+  skip naming the example when the tab it opens shows the problem in big
+  numbers.
 - **The voice.** Spoken English is usually ahead of reading English for
   English learners too.
 
