@@ -8,6 +8,8 @@ import { BUNDLE_MS, LEAD_IN_MS, STEP_MS } from "./blockTiming";
 import { useTtsState } from "../../../shared/tts/ttsContext";
 import { Equation, SHOW_LEAD, SHOW_SPEED, ensureStyle, playMs, reducedMotion, StepSay, showWait, useSteps, type Run } from "./AnimKit";
 import { TF, TONE_EDGE } from "./TenFrame";
+import { StepListPlay, listShowMs, type DrawMode, type DrawStep, type ListStep } from "../../../shared/anim/StepListPlayer";
+import { seqTones, type WordTone } from "../../../shared/components/colorWords";
 import { onesW, tensW } from "../units/placeValueWords";
 
 const ROD_W = 22;
@@ -425,7 +427,16 @@ interface Scene {
   end: boolean;
   say: string;
   wait: number;
+  /**
+   * Step by step (2026-12-04): a new step of the Watch list starts at this
+   * scene, with this short caption (the following scenes without one belong
+   * to it). `role` names the step so a Check "Look here" can find it.
+   */
+  step?: { role: StepRole; cap: string };
 }
+
+/** The steps of the Watch list (see fillTenSteps). */
+export type StepRole = "keep" | "gap" | "split" | "fill" | "filled" | "newTen" | "rest" | "goIn" | "make10" | "more" | "together" | "onesAll" | "slide" | "tens" | "end";
 
 /** The numbers behind the picture (the same breakdown the unit's steps check). */
 export function fillTenParts({ big, add }: AddNums) {
@@ -470,69 +481,97 @@ function fillTenScenes(n: AddNums, way: Way): Scene[] {
   };
   const out: Scene[] = [];
   const push = (p: Partial<Scene>) => {
-    cur = { ...cur, ...p, m: p.m, place: { ...cur.place, ...(p.place ?? {}) } };
+    cur = { ...cur, ...p, m: p.m, step: p.step, place: { ...cur.place, ...(p.place ?? {}) } };
     out.push(cur);
   };
   const fillIn = (j: number, at: "A" | "B", i: number): Record<string, Spot> => ({ [a(j)]: { at, i } });
+  /** A Watch-list step starting at the next scene. */
+  const st = (role: StepRole, cap: string) => ({ step: { role, cap } });
   // The 10 counters of a full frame A slide into the new stick, then are part of it.
   const tenIds = [...Array.from({ length: ones }, (_, i) => g(i)), ...Array.from({ length: take }, (_, j) => a(j))];
   const slideToStick = (): Record<string, Spot> => Object.fromEntries(tenIds.map((id, k) => [id, { at: "stick", i: k }]));
   const firstSay = way === "fill" ? `Keep ${big} whole.` : ones > 0 ? `Add the ones first: ${ones} and ${add}.` : `Add the ones first.`;
 
   if (n.smallFirst) {
-    push({ m: "swap", say: `${add} + ${big}.`, wait: 1300 });
+    // Step by step: the swap and "keep whole" are one step (the boxes swap as it is read). It says
+    // the problem as given first (step round 1, E1-06): "5 + 38. Keep the bigger number whole: 38."
+    const keepCap = way === "fill" ? `${add} + ${big}. Keep the bigger number whole: ${big}.` : `${add} + ${big}. Start with the bigger number: ${big}.`;
+    push({ m: "swap", say: `${add} + ${big}.`, wait: 1300, ...st("keep", keepCap) });
     // u7 round 3 (E3-04): Fill the ten says "keep whole", like its prompt and Show me.
     push({ m: "start", swapped: false, chain: way === "ones" ? 1 : 0, tensLabel: way === "ones", say: way === "fill" ? `Keep the bigger number whole: ${big}.` : `Start with the bigger number: ${big}.`, wait: 1800 });
   } else {
-    push({ m: "start", chain: way === "ones" ? 1 : 0, tensLabel: way === "ones", say: firstSay, wait: 1400 });
+    push({ m: "start", chain: way === "ones" ? 1 : 0, tensLabel: way === "ones", say: firstSay, wait: 1400, ...st("keep", firstSay) });
   }
 
-  const hops = (from: number, count: number, at: "A" | "B", firstCell: number, say: string) => {
-    for (let k = 0; k < count; k++) push({ place: fillIn(from + k, at, firstCell + k), say, wait: 1000 });
+  const hops = (from: number, count: number, at: "A" | "B", firstCell: number, say: string, step?: { step: Scene["step"] }) => {
+    for (let k = 0; k < count; k++) push({ place: fillIn(from + k, at, firstCell + k), say, wait: 1000, ...(k === 0 ? step : {}) });
   };
   const fillSay = rest === 0 ? `The ${add} ${plural(add, "fills", "fill")} the ten.` : `${take} of the ${add} ${plural(take, "fills", "fill")} the ten.`;
 
   if (way === "fill") {
-    push({ m: "gap", gapMarks: true, say: `${big} needs ${gap} more to make ${tenUp}.`, wait: 1800 });
+    push({ m: "gap", gapMarks: true, say: `${big} needs ${gap} more to make ${tenUp}.`, wait: 1800, ...st("gap", `${big} needs ${gap} more to make ${tenUp}.`) });
     if (newTen) {
       // u7 round 3 (C3-02 / E3-02): landing on a ten, match the voice ("0 are left"), not "4 is 4 and 0".
       const splitSay = rest > 0 ? `${add} is ${take} and ${rest}.` : add === 1 ? "The 1 goes in. 0 are left." : `All ${add} go in. 0 are left.`;
-      push({ m: "split", split: true, restZero: rest === 0, chain: rest > 0 ? 1 : 0, say: splitSay, wait: 1600 });
-      hops(0, take, "A", ones, fillSay);
+      // Step by step, landing on a ten (step round 1, E1-04): the split and the hops are ONE step,
+      // "The 4 fill the ten. 0 are left." (the Practice Show me's words), not two steps saying one move.
+      const landCap = `${fillSay} 0 are left.`;
+      push({ m: "split", split: true, restZero: rest === 0, chain: rest > 0 ? 1 : 0, say: splitSay, wait: 1600, ...st(rest > 0 ? "split" : "fill", rest > 0 ? splitSay : landCap) });
+      // Step by step: the hops and the full ten are one step ("2 of the 5 fill the ten. 38 + 2 = 40.").
+      // 4 or more hops (step round 1, C1-08): the result is its own step after the hops
+      // ("5 of the 9 fill the ten." then "25 + 5 = 30."), so it is never said before the picture shows it.
+      const ownTenUp = rest > 0 && take >= 4;
+      hops(0, take, "A", ones, fillSay, rest > 0 ? st("fill", ownTenUp ? fillSay : `${fillSay} ${big} + ${take} = ${tenUp}.`) : undefined);
       // u7 round 2 (C2-01): landing on a ten, the next ten IS the total, so the
       // strip and the "= 40" caption wait for the end (the total step asks it).
-      push({ m: "filled", ten: true, chain: rest > 0 ? 2 : 0, say: rest > 0 ? `${big} + ${take} = ${tenUp}!` : "10!", wait: 1600 });
-      push({ place: slideToStick(), say: "A full ten is a new ten.", wait: 1300 });
+      push({ m: "filled", ten: true, chain: rest > 0 ? 2 : 0, say: rest > 0 ? `${big} + ${take} = ${tenUp}!` : "10!", wait: 1600, ...(ownTenUp ? st("filled", `${big} + ${take} = ${tenUp}.`) : {}) });
+      push({ place: slideToStick(), say: "A full ten is a new ten.", wait: 1300, ...st("newTen", "A full ten is a new ten.") });
       push({ m: "newTen", gone: tenIds, sticks: tens + 1, newStick: true, ten: false, gapMarks: false, zeroA: rest === 0, chain: 2, say: `${tenUp}!`, wait: 1200 });
-      hops(take, rest, "A", 0, `Then add the rest: ${rest}.`);
-      push({ m: "end", chain: 5, solved: true, end: true, say: rest > 0 ? `${tenUp} + ${rest} = ${total}.` : `${tensW(tens + 1)} and 0 ones is ${total}.`, wait: 2600 });
+      hops(take, rest, "A", 0, `Then add the rest: ${rest}.`, st("rest", `Then add the rest: ${rest}.`));
+      const endSay = rest > 0 ? `${tenUp} + ${rest} = ${total}.` : `${tensW(tens + 1)} and 0 ones is ${total}.`;
+      push({ m: "end", chain: 5, solved: true, end: true, say: endSay, wait: 2600, ...st("end", endSay) });
     } else {
-      hops(0, add, "A", ones, add === 1 ? "The 1 goes in." : `The ${add} go in.`);
-      push({ m: "end", gapMarks: false, chain: 5, solved: true, end: true, say: `The ten is not full. ${big} + ${add} = ${total}.`, wait: 2600 });
+      const goIn = add === 1 ? "The 1 goes in." : `The ${add} go in.`;
+      hops(0, add, "A", ones, goIn, st("goIn", goIn));
+      const endSay = `The ten is not full. ${big} + ${add} = ${total}.`;
+      push({ m: "end", gapMarks: false, chain: 5, solved: true, end: true, say: endSay, wait: 2600, ...st("end", endSay) });
     }
     return out;
   }
 
   // Ones first.
   if (newTen) {
-    push({ split: true, restZero: rest === 0, say: `${ones} needs ${take} more to make 10.`, wait: 1700 });
+    // Step by step: "8 needs 2 more to make 10", the hops and "10!" are one step.
+    push({ split: true, restZero: rest === 0, say: `${ones} needs ${take} more to make 10.`, wait: 1700, ...st("make10", `${ones} needs ${take} more to make 10.`) });
     hops(0, take, "A", ones, fillSay);
     push({ ten: true, say: "10!", wait: 1100 });
     if (rest > 0) {
-      push({ frameB: true, say: `${rest} more.`, wait: 900 });
-      hops(take, rest, "B", 0, `${rest} more.`);
+      // Step round 1 (E1-05): a sentence with a verb, not "3 more." after "8 needs 2 more".
+      const moreSay = rest === 1 ? "1 more goes in." : `${rest} more go in.`;
+      push({ frameB: true, say: moreSay, wait: 900, ...st("more", moreSay) });
+      hops(take, rest, "B", 0, moreSay);
     }
-    push({ m: "onesAll", chain: 2, say: `${ones} + ${add} = ${sum} ones.`, wait: 1800 });
-    push({ place: slideToStick(), chain: rest > 0 ? 3 : 2, say: rest > 0 ? `${sum} is 10 and ${rest}. 10 of them make a new ten.` : "10 of them make a new ten.", wait: 1600 });
+    push({ m: "onesAll", chain: 2, say: `${ones} + ${add} = ${sum} ones.`, wait: 1800, ...st("onesAll", `${ones} + ${add} = ${sum} ones.`) });
+    // Step round 2 (E2-01): "10 ones make a new ten." ("The 10 make a new ten." is heard as "The ten make …").
+    const slideSay = rest > 0 ? `${sum} is 10 and ${rest}. 10 ones make a new ten.` : "10 ones make a new ten.";
+    push({ place: slideToStick(), chain: rest > 0 ? 3 : 2, say: slideSay, wait: 1600, ...st("slide", slideSay) });
     // Landing on a ten, the next line would be the total: it waits for the end (u7 round 2 rule).
-    push({ m: "newTen", gone: tenIds, sticks: tens + 1, newStick: true, ten: false, zeroA: rest === 0, chain: rest > 0 ? 4 : 2, say: `${tensW(tens)} and 1 more ten is ${tensW(tens + 1)}.`, wait: 2000 });
+    const tensSay = `${tensW(tens)} and 1 more ten is ${tensW(tens + 1)}.`;
+    push({ m: "newTen", gone: tenIds, sticks: tens + 1, newStick: true, ten: false, zeroA: rest === 0, chain: rest > 0 ? 4 : 2, say: tensSay, wait: 2000, ...st("tens", tensSay) });
     const up: Record<string, Spot> = Object.fromEntries(Array.from({ length: rest }, (_, k) => [a(take + k), { at: "A", i: k }]));
-    push({ m: "end", place: up, frameB: false, tensLabel: true, chain: 5, solved: true, end: true, say: rest > 0 ? `${tensW(tens + 1)} is ${tenUp}. ${tenUp} and ${rest} is ${total}.` : `${tensW(tens + 1)} and 0 ones is ${total}.`, wait: 2600 });
+    const endSay = rest > 0 ? `${tensW(tens + 1)} is ${tenUp}. ${tenUp} and ${rest} is ${total}.` : `${tensW(tens + 1)} and 0 ones is ${total}.`;
+    push({ m: "end", place: up, frameB: false, tensLabel: true, chain: 5, solved: true, end: true, say: endSay, wait: 2600, ...st("end", endSay) });
     return out;
   }
-  hops(0, add, "A", ones, ones > 0 ? `${onesW(ones)} and ${onesW(add)}.` : `${onesW(add)}.`);
-  push({ m: "onesAll", chain: 2, say: ones > 0 ? `${ones} and ${add} make ${sum} ones. No new ten this time.` : `${onesW(add)}. No new ten this time.`, wait: 2000 });
-  push({ m: "end", tensLabel: true, chain: 5, solved: true, end: true, say: `${tensW(tens)} is ${tens * 10}. ${tens * 10} and ${sum} is ${total}.`, wait: 2600 });
+  // Step by step: the hop step says the move ("Put the ones together."), not the start step's words again.
+  // A whole ten first (30 + 5; step round 1, E1-07): "The 5 go in.", not "5 ones." twice in a row.
+  const goInOnes = add === 1 ? "The 1 goes in." : `The ${add} go in.`;
+  hops(0, add, "A", ones, ones > 0 ? `${onesW(ones)} and ${onesW(add)}.` : goInOnes, st("together", ones > 0 ? "Put the ones together." : goInOnes));
+  // A whole ten first (30 + 5): the step before already said "The 5 go in." (step round 2, E2-06).
+  const allSay = ones > 0 ? `${ones} and ${add} make ${sum} ones. No new ten this time.` : "No new ten this time.";
+  push({ m: "onesAll", chain: 2, say: allSay, wait: 2000, ...st("onesAll", allSay) });
+  const endSay = `${tensW(tens)} is ${tens * 10}. ${tens * 10} and ${sum} is ${total}.`;
+  push({ m: "end", tensLabel: true, chain: 5, solved: true, end: true, say: endSay, wait: 2600, ...st("end", endSay) });
   return out;
 }
 
@@ -629,6 +668,7 @@ export function FillTenPlayer({
   onFinished,
   pointAt,
   quiet,
+  walk,
 }: {
   nums: AddNums;
   way: Way;
@@ -639,27 +679,36 @@ export function FillTenPlayer({
   onFinished?: () => void;
   pointAt?: PointAt;
   quiet?: boolean;
+  /**
+   * Step by step (2026-12-04, StepListPlayer): scenes `from` … `to` (indices),
+   * played once from the first (`still`: just the last). No caption or number
+   * sentence of its own (the step list shows them). `show`: the quicker Show pace.
+   */
+  walk?: { from: number; to: number; still?: boolean; show?: boolean };
 }) {
   ensureStyle();
-  const scenes = sliceScenes(fillTenScenes(nums, way), from, to);
+  const all = fillTenScenes(nums, way);
+  const scenes = walk ? all.slice(walk.from, walk.to + 1) : sliceScenes(all, from, to);
   const explore = playing !== undefined;
-  const once = !explore && run === "once";
+  const once = !walk && !explore && run === "once";
+  const walkPlays = !!walk && !walk.still;
   const i = useSteps({
     count: scenes.length,
-    waitOf: (k) => (once ? showWait(scenes[k].wait) : scenes[k].wait),
-    loop: !explore && run === "loop",
-    playing: explore ? playing : once,
+    waitOf: (k) => (walk ? (k === 0 ? WALK_FIRST_MS : walk.show ? showWait(scenes[k].wait) : scenes[k].wait) : once ? showWait(scenes[k].wait) : scenes[k].wait),
+    loop: !walk && !explore && run === "loop",
+    playing: walk ? walkPlays : explore ? playing : once,
     onFinished,
     keepEnd: true,
     reduceJump: true,
-    endHold: explore ? 2200 : 0,
-    lead: once ? SHOW_LEAD : 900,
+    endHold: walk ? 0 : explore ? 2200 : 0,
+    lead: walk ? WALK_LEAD_MS : once ? SHOW_LEAD : 900,
   });
   const last = scenes.length - 1;
-  const idx = explore ? Math.max(0, i) : run === "end" || (once && reducedMotion()) ? last : run === "start" ? 0 : Math.max(0, i);
+  const idx = walk ? (walkPlays ? Math.max(0, i) : last) : explore ? Math.max(0, i) : run === "end" || (once && reducedMotion()) ? last : run === "start" ? 0 : Math.max(0, i);
   const sc = scenes[Math.min(last, idx)];
   const svgRef = useRef<SVGSVGElement>(null);
-  useMoves(svgRef, idx, once);
+  useMoves(svgRef, idx, once || !!walk?.show);
+  const hideWords = quiet || !!walk;
 
   const p = fillTenParts(nums);
   const { tens, ones, take, rest, total } = p;
@@ -920,8 +969,8 @@ export function FillTenPlayer({
         })}
       </svg>
       {/* The number sentence, one line per move (not read aloud: "Read all" would speak lines still hidden). */}
-      {!quiet && <NumberSentence nums={nums} way={way} stage={sc.chain} />}
-      {!quiet && (
+      {!hideWords && <NumberSentence nums={nums} way={way} stage={sc.chain} />}
+      {!hideWords && (
         <StepSay style={{ marginTop: 8 }}>
           {sc.say}
         </StepSay>
@@ -974,22 +1023,24 @@ export function chainRows(n: AddNums, way: Way): ChainRow[] {
 
 const TONE_TEXT = { a: palette.a, b: palette.b, c: palette.c } as const;
 
+/** One token of a number-sentence line, in its part's color. */
+const tok = (t: ChainTok, k: number) =>
+  t === "+" ? (
+    <span key={k} style={{ color: palette.muted }}>
+      {" + "}
+    </span>
+  ) : typeof t === "number" ? (
+    <span key={k}>{t}</span>
+  ) : (
+    <span key={k} style={{ color: TONE_TEXT[t.tone] }}>
+      {t.v}
+    </span>
+  );
+
 /** "38 + 5" then one "= …" line per move, "=" signs lined up. Hidden until its first line. */
 function NumberSentence({ nums, way, stage }: { nums: AddNums; way: Way; stage: number }) {
   const rows = chainRows(nums, way).filter((r) => r.stage <= stage);
   if (rows.length === 0) return null;
-  const tok = (t: ChainTok, k: number) =>
-    t === "+" ? (
-      <span key={k} style={{ color: palette.muted }}>
-        {" + "}
-      </span>
-    ) : typeof t === "number" ? (
-      <span key={k}>{t}</span>
-    ) : (
-      <span key={k} style={{ color: TONE_TEXT[t.tone] }}>
-        {t.v}
-      </span>
-    );
   return (
     <div
       aria-hidden="true"
@@ -1011,6 +1062,172 @@ function NumberSentence({ nums, way, stage }: { nums: AddNums; way: Way; stage: 
       ))}
     </div>
   );
+}
+
+// ----------------------------------------------------------------------------
+// Step by step (Mr. Lee 2026-12-04: the MG5 Extending step design, here for
+// Unit 7's Watch pictures, Check show-its and Practice Show me). The scenes
+// above are grouped into short steps (Scene.step); each step lists its caption
+// and, under it, the number-sentence line it adds. The picture for a step plays
+// that step's scenes once, from the end of the step before (FillTenPlayer `walk`).
+// ----------------------------------------------------------------------------
+
+export interface FillTenStep extends ListStep {
+  role: StepRole;
+  /** The step's scenes (indices into fillTenScenes). */
+  first: number;
+  last: number;
+}
+
+const WALK_LEAD_MS = 250;
+const WALK_FIRST_MS = 150;
+/** Room for a hop or slide to land and a "10!" to pop after the last scene change. */
+const LAND_MS = HOP_MS + 300;
+
+/** How long the picture takes to play scenes `a` … `b` from scene `a − 1` (or from `a` when it is 0). */
+function walkMs(all: Scene[], a: number, b: number, show: boolean): number {
+  const from = Math.max(0, a - 1);
+  if (b <= from) return 0;
+  let ms = WALK_LEAD_MS + WALK_FIRST_MS;
+  for (let k = from + 1; k < b; k++) ms += show ? showWait(all[k].wait) : all[k].wait;
+  return ms + (show ? Math.round(LAND_MS * SHOW_SPEED) + 120 : LAND_MS);
+}
+
+/** The number-sentence line(s) a step adds: the problem ("38 + 5") on the first step, then "= …" lines. */
+function ChainWork({ nums, rows, head }: { nums: AddNums; rows: ChainRow[]; head: boolean }) {
+  return (
+    <span style={{ display: "grid", gridTemplateColumns: "auto auto", justifyContent: "start", columnGap: 8, marginTop: 2, fontSize: "1.25rem", lineHeight: 1.3, whiteSpace: "pre" }}>
+      {head && (
+        <>
+          <span />
+          <span>
+            <span style={{ color: palette.a }}>{nums.big}</span>
+            <span style={{ color: palette.muted }}>{" + "}</span>
+            <span style={{ color: palette.b }}>{nums.add}</span>
+          </span>
+        </>
+      )}
+      {rows.map((r) => (
+        <Fragment key={r.stage}>
+          <span style={{ color: palette.muted }}>=</span>
+          <span>{r.toks.map(tok)}</span>
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * A caption's numbers in the picture's colors (color match, all labs): the kept
+ * number green, the number added (and the part that fills the ten) orange, the
+ * rest violet. Listed in the order they are said.
+ */
+function capTones(n: AddNums, way: Way, role: StepRole): [number, WordTone][] {
+  const { ones, gap, take, rest, newTen } = fillTenParts(n);
+  switch (role) {
+    case "keep":
+      // 5 + 38: "5 + 38. Keep the bigger number whole: 38." (5 orange, 38 green, like the boxes).
+      return n.smallFirst ? [[n.add, "b"], [n.big, "a"], [n.big, "a"]] : way === "fill" ? [[n.big, "a"]] : [[ones, "a"], [n.add, "b"]];
+    case "gap":
+      return [[n.big, "a"], [gap, "b"]];
+    case "split":
+      return rest > 0 ? [[n.add, "b"], [take, "b"], [rest, "c"]] : [[n.add, "b"], [0, "c"]];
+    case "fill":
+      return rest > 0 ? [[take, "b"], [n.add, "b"], [n.big, "a"], [take, "b"]] : [[n.add, "b"], [0, "c"]];
+    case "filled":
+      return [[n.big, "a"], [take, "b"]];
+    case "goIn":
+      return [[n.add, "b"]];
+    case "together":
+      // A whole ten first: "The 5 go in." (5 orange, like the cubes; step round 3, E3-03).
+      // "Put the ones together." has no number.
+      return ones > 0 ? [] : [[n.add, "b"]];
+    case "make10":
+      return [[ones, "a"], [take, "b"]];
+    case "onesAll":
+      return [[ones, "a"], [n.add, "b"]];
+    case "rest":
+    case "more":
+    case "slide":
+      return rest > 0 ? [[rest, "c"]] : [];
+    case "end":
+      return way === "fill" && !newTen ? [[n.big, "a"], [n.add, "b"]] : rest > 0 ? [[rest, "c"]] : [];
+    default:
+      return [];
+  }
+}
+
+/** The Watch steps for `n` the way `way` (captions, number-sentence lines, timing). */
+export function fillTenSteps(n: AddNums, way: Way): FillTenStep[] {
+  const all = fillTenScenes(n, way);
+  const rows = chainRows(n, way);
+  const out: FillTenStep[] = [];
+  all.forEach((sc, i) => {
+    if (sc.step || out.length === 0) {
+      const role = sc.step?.role ?? "keep";
+      const text = sc.step?.cap ?? sc.say;
+      out.push({ role, cap: seqTones(text, capTones(n, way, role)), speak: text, first: i, last: i });
+    } else out[out.length - 1].last = i;
+  });
+  let shown = 0;
+  for (const st of out) {
+    const reached = Math.max(shown, ...all.slice(st.first, st.last + 1).map((x) => x.chain));
+    const mine = rows.filter((r) => r.stage > shown && r.stage <= reached);
+    const head = all.slice(st.first, st.last + 1).some((x) => x.m === "start");
+    if (head || mine.length > 0) st.work = <ChainWork nums={n} rows={mine} head={head} />;
+    shown = reached;
+    st.animMs = walkMs(all, st.first, st.last, false);
+    st.showMs = walkMs(all, st.first, st.last, true);
+  }
+  return out;
+}
+
+/** The index of the step with `role` (a Check "Look here" target); 0 if this problem has none. */
+export function fillTenStepOf(n: AddNums, way: Way, role: StepRole): number {
+  return Math.max(0, fillTenSteps(n, way).findIndex((s) => s.role === role));
+}
+
+/** StepListPlayer's `draw` for Unit 7's picture. */
+export function fillTenDraw(n: AddNums, way: Way, steps: FillTenStep[] = fillTenSteps(n, way)): DrawStep {
+  const DrawIt = (i: number, mode: DrawMode, show: boolean) => {
+    const st = steps[Math.max(0, Math.min(steps.length - 1, i))];
+    // The start of step i: the end of step i − 1 (step 1: the problem as given, before the swap).
+    if (mode === "start") return <FillTenPlayer nums={n} way={way} walk={{ from: Math.max(0, st.first - 1), to: Math.max(0, st.first - 1), still: true }} />;
+    if (mode === "end") return <FillTenPlayer nums={n} way={way} walk={{ from: st.last, to: st.last, still: true }} />;
+    return <FillTenPlayer nums={n} way={way} walk={{ from: Math.max(0, st.first - 1), to: st.last, show }} />;
+  };
+  return DrawIt;
+}
+
+/**
+ * The steps that take the picture from milestone `from` to `to` (as FillTenPlayer
+ * `from` / `to`: from the start when `from` is left out). Every milestone ends a step.
+ */
+export function fillTenStepRange(n: AddNums, way: Way, from?: Milestone, to?: Milestone): [number, number] | null {
+  const all = fillTenScenes(n, way);
+  const steps = fillTenSteps(n, way);
+  const fi = from ? all.findIndex((x) => x.m === from) : -1;
+  const tiRaw = to ? all.findIndex((x) => x.m === to) : all.length - 1;
+  const ti = tiRaw < 0 ? all.length - 1 : tiRaw;
+  const ks = steps.map((s, k) => (s.last > fi && s.last <= ti ? k : -1)).filter((k) => k >= 0);
+  return ks.length > 0 ? [ks[0], ks[ks.length - 1]] : null;
+}
+
+/**
+ * A Check show-it or a Practice Show me: only the steps from `from` to `to`, in
+ * the step player, with no voice of its own (the Check reads its "Watch" line).
+ */
+export function FillTenShow({ nums, way, from, to }: { nums: AddNums; way: Way; from?: Milestone; to?: Milestone }) {
+  const steps = fillTenSteps(nums, way);
+  const r = fillTenStepRange(nums, way, from, to);
+  if (!r) return <FillTenPlayer nums={nums} way={way} to={to} run="end" />;
+  return <StepListPlay steps={steps} draw={fillTenDraw(nums, way, steps)} from={r[0]} to={r[1]} />;
+}
+
+/** How long FillTenShow plays (a Practice Show me's `showMeHoldMs`). */
+export function fillTenShowMs(n: AddNums, way: Way, from?: Milestone, to?: Milestone): number {
+  const r = fillTenStepRange(n, way, from, to);
+  return r ? listShowMs(fillTenSteps(n, way).slice(r[0], r[1] + 1)) : 0;
 }
 
 /**

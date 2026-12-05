@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
+import { useMemo, useState } from "react";
+import { useTtsState } from "../../../shared/tts/ttsContext";
+import { StepCarousel } from "../../../shared/anim/StepFramePlayer";
 import { countAlongMs } from "../../../shared/anim/countPace";
 import { CheckSequence, PickCheck, TypeCheck, type CheckMode } from "../../../shared/components/KCheck";
 import { QA, QB, Stepper } from "../../../shared/engine/controls";
@@ -9,7 +10,7 @@ import type { Unit } from "../../../shared/units/types";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { lookHereSpot } from "../../../shared/lib/lookHere";
 import { Blocks3, PlaceValueChart, type Part } from "../diagrams";
-import { BuildPlayer, MiniChart, PartsColored, TenTensPlayer } from "../diagrams/MovingPictures";
+import { MiniChart, PartsColored, buildFrames, tenTensFrames } from "../diagrams/MovingPictures";
 import { Digits, QH, T3, TONE_H, hundredsW, isAre, onesW, pv, tensW, type PvTone } from "../diagrams/pvColors";
 import { digitsOf, placeFrame, regroupBreakdown, valueFromDigits } from "../logic";
 import { hundredsTensOnesTest } from "./HundredsTensOnesTest";
@@ -19,21 +20,37 @@ import { hundredsTensOnesTest } from "./HundredsTensOnesTest";
 // ============================================================================
 // Rebuilt 2026-12-03 from the approved mockup (one question at a time, KCheck):
 // 4 questions, every one with a typed step; "Look here" on the 2nd miss, the
-// picture shows it on the 3rd. None of the numbers (461, 735, 607, 14 tens) is an
-// Explore example (342, 304, 10 tens).
+// picture shows it on the 3rd. None of the numbers (461, 758, 607, 14 tens) is an
+// Explore example (342, 304, 10 tens). Q2 was 735 until 2026-12-04 (Units 1-2 step player
+// round 1, U12C1-02): its "3" shared a digit with 342 / 304, so the Look-here landed under
+// "The 3 is worth 300.", the trap answer. 758 shares no digit with 342 or 304.
+
+// The Watch plays step by step since 2026-12-04 (Mr. Lee: the old carousel moved both pictures at
+// once). Every Check step's "Look here" jumps to the Watch step that teaches it, pauses there and
+// reads it. Each line names the example and what to look at, and never repeats the words of the
+// step it jumps to (that step is read right after it; MG5 Place Value step round 1, SE1-03 / SE1-05).
+
+/** Watch steps (0-based, MovingPictures buildFrames): Build 342 and Build 304. */
+const BUILD = { hundreds: 1, tens: 2, ones: 3, number: 4, worthH: 5, worthT: 6 } as const;
+/** Watch steps (0-based, tenTensFrames): "10 tens.", the count by 10s, the push, "10 tens make 1 hundred.". */
+const TENS = { count: 1, push: 2, make: 3 } as const;
 
 const LOOK = {
-  build: { target: "u1-build", label: "Explore: build 342", say: "Look here. Count the hundreds, then the tens, then the ones." },
-  zero: { target: "u1-zero", label: "Explore: build 304", say: "Look here. There are no sticks. Watch the tens place." },
-  tenTens: { target: "u1-tentens", label: "Explore: 10 tens make 100", say: "Look here. Push 10 sticks together." },
-  // Round 2 (C2-21): straight to the worth lines of Build 342 (frames 12 and 11), not 18 s of counting first.
-  worthT: { target: "u1-worth-t", label: "Explore: the 4 in 342 is worth 40", say: "Look here. In 342, the 4 is in the tens place. It is worth 40." },
-  worthH: { target: "u1-worth-h", label: "Explore: the 3 in 342 is worth 300", say: "Look here. In 342, the 3 is in the hundreds place. It is worth 300." },
+  // Round 1 of the step player (U12E1-01 / U12C1-06): "How many …?" counts pieces, so the line names the pieces, not their worth.
+  build: { target: "u1-build", label: "Explore: build 342, the hundreds", say: "Look here. 342 has 3 big squares." },
+  buildT: { target: "u1-342-tens", label: "Explore: build 342, the tens", say: "Look here. 342 has 4 sticks." },
+  buildO: { target: "u1-342-ones", label: "Explore: build 342, the ones", say: "Look here. 342 has 2 cubes." },
+  buildN: { target: "u1-342-number", label: "Explore: build 342, the number", say: "Look here. In 342, write the hundreds, then the tens, then the ones." },
+  zero: { target: "u1-zero", label: "Explore: build 304", say: "Look here. 304 has no sticks. Watch the tens place." },
+  zeroN: { target: "u1-304-number", label: "Explore: build 304, the number", say: "Look here. In 304, the 0 is in the tens place." },
+  tenTens: { target: "u1-tentens", label: "Explore: 10 tens make 100", say: "Look here. 10 sticks. Each stick is 10." },
+  // Round 1 of the step player (U12E1-03): no "It takes … to …".
+  tenTensPush: { target: "u1-tentens-push", label: "Explore: 10 tens make 100", say: "Look here. All 10 sticks move to make 1 hundred." },
+  tenTensMake: { target: "u1-tentens-make", label: "Explore: 10 tens make 100", say: "Look here. 10 sticks become 1 big square." },
+  // Round 2 (C2-21): straight to the worth steps of Build 342, not the counting first.
+  worthT: { target: "u1-worth-t", label: "Explore: the 4 in 342 is worth 40", say: "Look here. In 342, the 4 is in the tens place." },
+  worthH: { target: "u1-worth-h", label: "Explore: the 3 in 342 is worth 300", say: "Look here. In 342, the 3 is in the hundreds place." },
 };
-
-/** Build 342's frames: "The 3 is worth 300." is frame 11, "The 4 is worth 40." is frame 12 (MovingPictures buildFrames). */
-const WORTH_H_FRAME = 11;
-const WORTH_T_FRAME = 12;
 
 /** The blocks under a question: plain to start, the asked part ringed after a miss, counted on "show". */
 const blocksPic =
@@ -80,7 +97,7 @@ function HundredsTensOnesCheck({ onComplete }: { onComplete?: () => void }) {
             tone={TONE_H}
             picture={blocksPic(4, 6, 1, "h")}
             nudge={pv("A big square is 1 hundred. Count the big squares.")}
-            why={{ 6: pv("Count the big squares, not the sticks."), 1: pv("Count the big squares, not the cubes."), 400: pv("400 is what they are worth. How many big squares?") }}
+            why={{ 6: pv("Count the big squares, not the sticks."), 1: pv("Count the big squares, not the cubes."), 400: pv("400 is what they are worth. How many big squares?"), 10: pv("A big square is 10 tens. How many big squares?") }}
             showText={pv("Watch: 1, 2, 3, 4 big squares. 4 hundreds.")}
             praise={pv("Yes! 4 hundreds.")}
             look={LOOK.build}
@@ -94,7 +111,7 @@ function HundredsTensOnesCheck({ onComplete }: { onComplete?: () => void }) {
                 why: { 4: pv("Count the sticks, not the big squares."), 1: pv("Count the sticks, not the cubes."), 60: pv("60 is what they are worth. How many sticks?") },
                 showText: pv("Watch: 1, 2, 3, 4, 5, 6 sticks. 6 tens."),
                 praise: pv("Yes! 6 tens."),
-                look: LOOK.build,
+                look: LOOK.buildT,
               },
               {
                 prompt: pv("How many ones?"),
@@ -105,7 +122,7 @@ function HundredsTensOnesCheck({ onComplete }: { onComplete?: () => void }) {
                 why: { 6: pv("Count the cubes, not the sticks."), 4: pv("Count the cubes, not the big squares.") },
                 showText: pv("Watch: 1 cube. 1 one."),
                 praise: pv("Yes! 1 one."),
-                look: LOOK.build,
+                look: LOOK.buildO,
               },
               {
                 prompt: "What number is it?",
@@ -116,7 +133,7 @@ function HundredsTensOnesCheck({ onComplete }: { onComplete?: () => void }) {
                 why: { 416: pv("The tens come before the ones."), 164: pv("Write the hundreds first."), 11: pv("Each big square is 100. Each stick is 10.") },
                 showText: pv("Watch: 4 hundreds, 6 tens, 1 one. 461."),
                 praise: pv("Yes! 4 hundreds, 6 tens and 1 one is 461."),
-                look: LOOK.build,
+                look: LOOK.buildN,
               },
             ]}
             onComplete={done}
@@ -127,29 +144,29 @@ function HundredsTensOnesCheck({ onComplete }: { onComplete?: () => void }) {
             n={2}
             prompt={
               <>
-                In <Digits n={735} />, what is the <T3 tone="a">3</T3> worth?
+                In <Digits n={758} />, what is the <T3 tone="a">5</T3> worth?
               </>
             }
-            picture={(m) => <PlaceValueChart value={735} ringPlace={m === "wrong" ? "tens" : undefined} />}
+            picture={(m) => <PlaceValueChart value={758} ringPlace={m === "wrong" ? "tens" : undefined} />}
             showPicture={
               <div style={{ display: "flex", gap: 16, alignItems: "flex-start", flexWrap: "wrap" }}>
                 <div style={{ flex: "0 1 230px" }}>
-                  <PlaceValueChart value={735} ringPlace="tens" showValues={["tens"]} />
+                  <PlaceValueChart value={758} ringPlace="tens" showValues={["tens"]} />
                 </div>
                 <div style={{ flex: "0 1 120px" }}>
-                  <Blocks3 h={0} t={3} o={0} count={{ part: "t", along: true }} />
+                  <Blocks3 h={0} t={5} o={0} count={{ part: "t", along: true }} />
                 </div>
               </div>
             }
             options={[
-              { id: "3", label: "3" },
-              { id: "30", label: "30" },
-              { id: "300", label: "300" },
+              { id: "5", label: "5" },
+              { id: "50", label: "50" },
+              { id: "500", label: "500" },
             ]}
-            answer="30"
-            why={{ "3": pv("The 3 is in the tens place. Each ten is 10."), "300": pv("The 3 is not in the hundreds place. Look at its place.") }}
-            showText={pv("The 3 is in the tens place. 3 tens are 30.")}
-            praise={pv("Yes! 3 tens are 30.", { nums: { 30: "a" } })}
+            answer="50"
+            why={{ "5": pv("The 5 is in the tens place. Each ten is 10.", { nums: { 5: "a", 50: "a" } }), "500": pv("The 5 is not in the hundreds place. Look at its place.", { nums: { 5: "a", 50: "a" } }) }}
+            showText={pv("The 5 is in the tens place. 5 tens are 50.", { nums: { 5: "a", 50: "a" } })}
+            praise={pv("Yes! 5 tens are 50.", { nums: { 50: "a" } })}
             look={LOOK.worthT}
             then={[
               {
@@ -160,13 +177,13 @@ function HundredsTensOnesCheck({ onComplete }: { onComplete?: () => void }) {
                 ),
                 answer: 700,
                 tone: TONE_H,
-                picture: (m) => <PlaceValueChart value={735} ringPlace={m === "wrong" || m === "show" ? "hundreds" : undefined} showValues={m === "show" || m === "done" ? ["hundreds", "tens"] : ["tens"]} />,
-                nudge: pv("Look at the 7. It is in the hundreds place."),
-                why: { 7: pv("The 7 is in the hundreds place. Each hundred is 100."), 70: pv("The 7 is not in the tens place. Look at its place.") },
-                showText: pv("7 hundreds are 700.", { nums: { 700: "h" } }),
+                picture: (m) => <PlaceValueChart value={758} ringPlace={m === "wrong" || m === "show" ? "hundreds" : undefined} showValues={m === "show" || m === "done" ? ["hundreds", "tens"] : ["tens"]} />,
+                nudge: pv("Look at the 7. It is in the hundreds place.", { nums: { 7: "h" } }),
+                why: { 7: pv("The 7 is in the hundreds place. Each hundred is 100.", { nums: { 7: "h" } }), 70: pv("The 7 is not in the tens place. Look at its place.", { nums: { 7: "h" } }) },
+                showText: pv("7 hundreds are 700.", { nums: { 7: "h", 700: "h" } }),
                 praise: (
                   <>
-                    Yes! <Digits n={735} /> = <PartsColored n={735} />.
+                    Yes! <Digits n={758} /> = <PartsColored n={758} />.
                   </>
                 ),
                 look: LOOK.worthH,
@@ -197,7 +214,7 @@ function HundredsTensOnesCheck({ onComplete }: { onComplete?: () => void }) {
                 why: { 67: pv("No tens. Write 0 in the tens place."), 670: pv("The cubes are ones. Write them last."), 13: pv("Each big square is 100.") },
                 showText: pv("6 hundreds, 0 tens, 7 ones. 607.", { nums: { 0: "a" } }),
                 praise: pv("Yes! 607. The 0 shows there are no tens.", { nums: { 0: "a" } }),
-                look: LOOK.zero,
+                look: LOOK.zeroN,
               },
             ]}
             onComplete={done}
@@ -225,7 +242,7 @@ function HundredsTensOnesCheck({ onComplete }: { onComplete?: () => void }) {
                 why: { 14: pv("10 tens make 1 hundred. Find the rows of 10 sticks."), 10: pv("10 tens make 1 hundred. How many rows of 10?"), 4: pv("Look at the full row of 10 sticks.") },
                 showText: pv("1 row of 10 sticks. 1 hundred."),
                 praise: pv("Yes! 1 hundred."),
-                look: LOOK.tenTens,
+                look: LOOK.tenTensMake,
               },
               {
                 prompt: pv("10 tens made the hundred. How many tens are left?"),
@@ -236,7 +253,7 @@ function HundredsTensOnesCheck({ onComplete }: { onComplete?: () => void }) {
                 why: { 14: pv("10 of the tens made the hundred. Count the rest."), 10: pv("Count the sticks that are not in the row of 10.") },
                 showText: pv("14 tens. 10 made the hundred. 4 tens are left."),
                 praise: pv("Yes! 4 tens are left."),
-                look: LOOK.tenTens,
+                look: LOOK.tenTensPush,
               },
               {
                 prompt: "What number is it?",
@@ -247,7 +264,7 @@ function HundredsTensOnesCheck({ onComplete }: { onComplete?: () => void }) {
                 why: { 14: pv("14 tens are more than 100."), 104: pv("The 4 tens go in the tens place. Then 0 ones."), 41: pv("Write the hundreds first.") },
                 showText: pv("1 hundred, 4 tens, 0 ones. 140.", { nums: { 0: "b" } }),
                 praise: pv("Yes! 14 tens are 140."),
-                look: LOOK.tenTens,
+                look: LOOK.buildN,
               },
             ]}
             onComplete={done}
@@ -262,10 +279,19 @@ function HundredsTensOnesCheck({ onComplete }: { onComplete?: () => void }) {
 // EXPLORE
 // ============================================================================
 
-/** Moving pictures (approved mockup): Build 342 beside Build 304; a tab for 10 tens → 1 hundred. */
+/**
+ * Moving pictures (approved mockup): Build 342 beside Build 304; a tab for 10 tens → 1 hundred.
+ * Step by step since 2026-12-04 (StepCarousel): each place is one step whose blocks come in as the
+ * voice counts them; the place chart under the picture fills place by place. One example plays at
+ * a time; a Check's "Look here" jumps to the step it names.
+ */
 function Watch() {
+  // Built when the Watch opens (not at load), so the count inside a step follows the read-aloud speed;
+  // rebuilt when the student changes the speed (round 1 of the step player, U12C1-10).
+  const speed = useTtsState().speed;
+  const ex = useMemo(() => ({ b342: buildFrames(3, 4, 2), b304: buildFrames(3, 0, 4), tens: tenTensFrames(), speed }), [speed]);
   return (
-    <ExploreCarousel
+    <StepCarousel
       label="Watch"
       layout="pair"
       pairLabel="342 and 304"
@@ -273,37 +299,37 @@ function Watch() {
         {
           id: "342",
           label: "Build 342",
+          frames: ex.b342,
+          showLine: true,
           spot: LOOK.build.target,
+          lookFrom: BUILD.hundreds,
           moreSpots: [
-            { spot: LOOK.worthT.target, lookFrom: WORTH_T_FRAME },
-            { spot: LOOK.worthH.target, lookFrom: WORTH_H_FRAME },
+            { spot: LOOK.buildT.target, lookFrom: BUILD.tens },
+            { spot: LOOK.buildO.target, lookFrom: BUILD.ones },
+            { spot: LOOK.buildN.target, lookFrom: BUILD.number },
+            { spot: LOOK.worthH.target, lookFrom: BUILD.worthH },
+            { spot: LOOK.worthT.target, lookFrom: BUILD.worthT },
           ],
-          say: (
-            <>
-              <Digits n={342} /> is {pv("3 hundreds, 4 tens and 2 ones.")}
-            </>
-          ),
-          render: (p) => <BuildPlayer n={342} {...p} />,
         },
         {
           id: "304",
           label: "Build 304",
+          frames: ex.b304,
+          showLine: true,
           spot: LOOK.zero.target,
-          lookFrom: 3,
-          say: (
-            <>
-              <Digits n={304} /> has no tens. {pv("Write 0 in the tens place.", { nums: { 0: "a" } })}
-            </>
-          ),
-          render: (p) => <BuildPlayer n={304} {...p} />,
+          lookFrom: BUILD.tens,
+          moreSpots: [{ spot: LOOK.zeroN.target, lookFrom: BUILD.number }],
         },
         {
           id: "tentens",
           label: "10 tens make 100",
+          frames: ex.tens,
           spot: LOOK.tenTens.target,
-          lookFrom: 10,
-          say: pv("10 tens make 1 hundred. 100 is 10 tens.", { nums: { 100: "h" } }),
-          render: (p) => <TenTensPlayer {...p} />,
+          lookFrom: TENS.count,
+          moreSpots: [
+            { spot: LOOK.tenTensPush.target, lookFrom: TENS.push },
+            { spot: LOOK.tenTensMake.target, lookFrom: TENS.make },
+          ],
         },
       ]}
     />

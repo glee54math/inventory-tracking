@@ -1,0 +1,68 @@
+{
+  "mockup": "MG5 Measurement, Money and Data: Watch + Check mockup",
+  "page": "/MG5_MeasurementMoneyAndDataLab/mockup/",
+  "answers": {
+    "1": {
+      "title": "1. One lab or two?",
+      "choice": "A",
+      "note": "For Unit 3, the blue 62 inches and the cutting off 25 inches doesn't make too much sense. It currently looks like 62 is only the blue part and 25 is an extension."
+    },
+    "2": {
+      "title": "2. What to call the clock hands",
+      "choice": "A",
+      "note": ""
+    },
+    "3": {
+      "title": "3. Dollars and cents together",
+      "choice": "A",
+      "note": "I want both forms taught. Students needs to be able utilize their knowledge of 100s, 10s, and 1s to be able to convert $1.25 into 125 cents."
+    },
+    "4": {
+      "title": "4. How coins look",
+      "choice": "A",
+      "note": ""
+    },
+    "5": {
+      "title": "5. Inches and centimeters don't come out even",
+      "choice": "A",
+      "note": ""
+    },
+    "6": {
+      "title": "6. Number line jumps",
+      "choice": "A",
+      "note": "Reaffirm their understanding with addition/subtraction. Students should have practiced 2 and 3 digit addition/subtraction before already."
+    },
+    "7": {
+      "title": "7. A ruler that does not start at 0",
+      "choice": "A",
+      "note": "Make sure the 7-2=5 is visible to the student."
+    },
+    "8": {
+      "title": "8. Counting coins",
+      "choice": "B",
+      "note": "Let's make it so the user can press and hold to reorganize coins. If they get it wrong, then slide in order for them. This reinforces to a student that they can and should add by grouping, but the lined up assistance is to help them if they need the structure. Practice and Test can also allow for them to move the coins around. Recall that the coins on the test won't have the coin values."
+    },
+    "9": {
+      "title": "9. How many Watch tabs",
+      "choice": "A",
+      "note": ""
+    },
+    "10": {
+      "title": "10. Bar graphs that count by 2",
+      "choice": "B",
+      "note": ""
+    },
+    "11": {
+      "title": "11. Today's controls under the Watch",
+      "choice": "A",
+      "note": ""
+    },
+    "12": {
+      "title": "12. The 24 Check questions",
+      "choice": "A",
+      "note": ""
+    }
+  },
+  "summary": "MG5 Measurement mockup: 1A (For Unit 3, the blue 62 inches and the cutting off 25 inches doesn't make too much sense. It currently looks like 62 is only the blue part and 25 is an extension.), 2A, 3A (I want both forms taught. Students needs to be able utilize their knowledge of 100s, 10s, and 1s to be able to convert $1.25 into 125 cents.), 4A, 5A, 6A (Reaffirm their understanding with addition/subtraction. Students should have practiced 2 and 3 digit addition/subtraction before already.), 7A (Make sure the 7-2=5 is visible to the student.), 8B (Let's make it so the user can press and hold to reorganize coins. If they get it wrong, then slide in order for them. This reinforces to a student that they can and should add by grouping, but the lined up assistance is to help them if they need the structure. Practice and Test can also allow for them to move the coins around. Recall that the coins on the test won't have the coin values.), 9A, 10B, 11A, 12A.",
+  "savedAt": "2026-12-04T20:46:53.599Z"
+}

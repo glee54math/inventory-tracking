@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ArrowUp, Eye } from "lucide-react";
 import { clearLookHere, lookHere } from "../lib/lookHere";
 import { sayText } from "../tts/speechEngine";
@@ -106,13 +106,29 @@ export function useCfuPointers(parts: CfuPointerPart[], opts: { done: boolean; r
 export function StuckBox({ pointers, goThere, early = false }: Pick<CfuPointers, "pointers" | "goThere"> & { early?: boolean }) {
   const tts = useTtsEnabled();
   const id = useId();
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  // When an early "Look here!" button first appears, bring it into view above the fixed
+  // read-aloud bar (on a phone it came up half under the bar: MG5 Place Value Units 1-2
+  // round 2, U12C2-02; all early labs). The scroll margin is the bar's room (95px high + 16px from the bottom at 375).
+  const spotKey = early ? pointers.map((p) => p.to.target).join(" ") : "";
+  // It waits a moment, so the wrong-answer line and the picture above it have settled first.
+  useEffect(() => {
+    if (!spotKey) return;
+    const t = window.setTimeout(() => {
+      const el = boxRef.current;
+      if (!el) return;
+      const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView({ block: "nearest", behavior: smooth ? "smooth" : "auto" });
+    }, 500);
+    return () => window.clearTimeout(t);
+  }, [spotKey]);
   if (pointers.length === 0) return null;
 
   if (early) {
     // One button per Explore spot: two parts taught in the same place share it.
     const spots = pointers.filter((p, i) => pointers.findIndex((q) => q.to.target === p.to.target) === i);
     return (
-      <div className="cfu-look-here cfu-look-here-early" data-tts-skip>
+      <div ref={boxRef} className="cfu-look-here cfu-look-here-early" data-tts-skip style={{ scrollMarginBottom: 124 }}>
         {spots.map((p) => (
           <button
             key={p.key}

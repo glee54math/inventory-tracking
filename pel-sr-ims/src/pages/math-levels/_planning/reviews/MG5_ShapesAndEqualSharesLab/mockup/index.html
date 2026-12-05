@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shapes &amp; Equal Shares: Watch and Check mockup</title>
+<style>
+  :root { --a:#3157D5; --b:#E39A1E; --c:#8A4FD8; --ink:#1B2540; --mute:#64748b; --line:#cbd5e1; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; color:var(--ink); background:#eef1f7; }
+  header.top { background:#1e293b; color:#fff; padding:18px 28px; }
+  header.top h1 { margin:0 0 8px; font-size:22px; }
+  header.top p, header.top li { color:#cbd5e1; font-size:14px; max-width:1150px; line-height:1.45; }
+  header.top b { color:#fff; }
+  .settings { position:sticky; top:0; z-index:9; background:#fff; border-bottom:1px solid var(--line); padding:8px 28px; display:flex; gap:16px; align-items:center; font-size:14px; flex-wrap:wrap; }
+  .settings label { display:flex; gap:6px; align-items:center; }
+  .settings a { color:var(--a); text-decoration:none; font-size:13px; }
+  main { padding:16px 28px 110px; max-width:1320px; }
+  section.block { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin:0 0 22px; }
+  section.block > h2 { margin:0 0 4px; font-size:20px; }
+  h3.part { font-size:16px; margin:16px 0 6px; }
+  .sub { color:var(--mute); font-size:13.5px; margin:0 0 10px; line-height:1.45; }
+  .pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+  .single { max-width:640px; }
+  @media (max-width:980px){ .pair { grid-template-columns:1fr; } }
+  /* colored words */
+  .wa { color:#1f4fc4; font-weight:700; } .wb { color:#b45309; font-weight:700; } .wc { color:#6d28d9; font-weight:700; }
+  .wg { color:#15803d; font-weight:700; } .wr { color:#be185d; font-weight:700; }
+  /* tabs */
+  .tabs { display:flex; gap:6px; margin:6px 0 10px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:14px; font-weight:700; padding:6px 14px; border-radius:12px; border:2px solid var(--c); background:#fff; color:var(--c); cursor:pointer; }
+  .tabs button.on { background:var(--c); color:#fff; }
+  .pane { display:none; } .pane.on { display:block; }
+  /* player */
+  .player { border:2px solid #c7cde0; border-radius:14px; padding:10px; background:#f6f7fb; }
+  .player.flash { animation:flash 1.6s ease 2; }
+  @keyframes flash { 50% { box-shadow:0 0 0 6px rgba(138,79,216,.45); } }
+  .ptitle { font-weight:700; font-size:16px; margin:0 0 6px; }
+  .stagebox { background:#fff; border:2px dashed #c7cde0; border-radius:12px; }
+  .stagebox svg { display:block; width:100%; height:auto; font-family:"Segoe UI",system-ui,sans-serif; }
+  svg .el { transition: opacity .6s ease, transform 1s ease, fill .5s ease, stroke .4s ease, stroke-dashoffset .9s ease, stroke-width .3s; }
+  svg.fast .el { transition-duration:.01s !important; }
+  @media (prefers-reduced-motion: reduce) { svg .el { transition:none !important; } }
+  .controls { display:flex; gap:5px; align-items:center; margin:8px 0 6px; flex-wrap:wrap; }
+  .controls button { font:inherit; font-size:13.5px; font-weight:600; border:2px solid #c7cde0; background:#fff; border-radius:999px; padding:5px 11px; cursor:pointer; }
+  .controls button.primary { background:var(--a); color:#fff; border-color:var(--a); min-width:92px; }
+  .controls button:disabled { opacity:.4; cursor:default; }
+  .controls .count { font-size:12.5px; color:var(--mute); }
+  .pace { display:inline-flex; border:2px solid #c7cde0; border-radius:999px; overflow:hidden; margin-left:auto; }
+  .pace span { font-size:12px; color:var(--mute); padding:5px 6px 5px 10px; background:#fff; }
+  .pace button { border:0 !important; border-radius:0 !important; padding:5px 9px !important; font-size:12.5px !important; }
+  .pace button.on { background:#ede9fe !important; color:#5b21b6; }
+  .dots { display:flex; gap:3px; margin:0 0 8px; }
+  .dots i { flex:1; height:7px; border-radius:4px; background:#dfe4ee; cursor:pointer; }
+  .dots i.on { background:#93b4ea; } .dots i.cur { background:var(--a); }
+  ol.steps { margin:0; padding:0; list-style:none; display:grid; gap:5px; }
+  ol.steps li { display:flex; gap:8px; align-items:flex-start; background:#fff; border:1px solid #dbe1ec; border-radius:9px; padding:6px 9px; font-size:15px; line-height:1.4; cursor:pointer; }
+  ol.steps li.new { animation:rise .8s ease; }
+  ol.steps li.future { display:none; }
+  ol.steps li.cur { border:2px solid var(--c); background:#f5f3ff; }
+  ol.steps li .k { flex:none; width:22px; height:22px; border-radius:50%; background:#94a3b8; color:#fff; font-size:12px; font-weight:700; display:grid; place-items:center; margin-top:1px; }
+  ol.steps li.cur .k { background:var(--c); }
+  ol.steps li .work { display:block; font-size:14px; margin-top:2px; padding:1px 8px; border-left:3px solid #c4b5fd; background:#faf8ff; width:fit-content; border-radius:4px; }
+  ol.steps li .spk { margin-left:auto; flex:none; border:1px solid #c4b5fd; border-radius:50%; width:26px; height:26px; display:grid; place-items:center; font-size:13px; background:#fff; }
+  @keyframes rise { from { opacity:0; transform:translateY(6px); } }
+  /* check */
+  .cfu { display:grid; grid-template-columns:minmax(0,340px) minmax(0,1fr); gap:18px; align-items:start; position:relative; }
+  @media (max-width:820px){ .cfu { grid-template-columns:1fr; } }
+  .cfu .cap { min-height:24px; font-size:15px; margin-top:6px; }
+  .gate { position:absolute; inset:0; background:rgba(241,245,249,.92); border-radius:12px; display:flex; flex-direction:column; gap:8px; align-items:center; justify-content:center; font-size:16px; font-weight:700; color:#475569; z-index:2; }
+  .gate button { font:inherit; font-size:13px; font-weight:600; border:1px solid var(--line); background:#fff; border-radius:8px; padding:4px 10px; cursor:pointer; }
+  .qdone { font-size:14.5px; color:#475569; margin:0 0 6px; }
+  .qdone b { color:#166534; }
+  .qnow { background:#fff; border:2px solid var(--a); border-radius:12px; padding:10px 12px; }
+  .qnow .q { font-size:17px; font-weight:600; margin:0 0 8px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .ans { width:84px; height:44px; font-size:22px; font-weight:700; text-align:center; border:2px solid #94a3b8; border-radius:10px; background:#fff; }
+  .btn { font:inherit; font-size:15px; font-weight:700; min-height:42px; padding:6px 16px; border-radius:12px; border:2px solid var(--c); background:#fff; color:var(--c); cursor:pointer; }
+  .btn.primary { background:var(--c); color:#fff; }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .pad { display:grid; grid-template-columns:repeat(3,52px); gap:5px; margin-top:8px; }
+  .pad button { height:46px; font-size:21px; font-weight:700; border-radius:10px; border:2px solid #c4b5fd; background:#fff; cursor:pointer; }
+  .fb { margin-top:8px; font-size:15px; padding:7px 10px; border-radius:8px; }
+  .fb.ok { background:#f0fdf4; color:#166534; } .fb.bad { background:#fef2f2; color:#991b1b; }
+  .fb a { color:#6d28d9; font-weight:700; cursor:pointer; text-decoration:underline; }
+  .fb .btn { margin-left:6px; min-height:34px; padding:3px 12px; font-size:14px; }
+  .note { font-size:12.5px; color:#7c3aed; margin-top:6px; }
+  table.ex { width:100%; border-collapse:collapse; font-size:13.5px; }
+  table.ex th, table.ex td { border-bottom:1px solid #e2e8f0; padding:5px 7px; text-align:left; vertical-align:top; }
+  table.ex th { background:#f8fafc; }
+  .decision { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:0 0 10px; }
+  .decision h3 { margin:0 0 4px; font-size:16px; }
+  .decision p { margin:2px 0 6px; font-size:13.5px; color:#334155; }
+  .decision p.where { color:#64748b; font-size:13px; }
+  .decision label { display:block; font-size:14.5px; margin:4px 0; cursor:pointer; }
+  .decision textarea, .unote textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:5px 8px; font:inherit; font-size:14px; margin-top:4px; min-height:34px; }
+  .unote { margin-top:10px; font-size:13.5px; color:#475569; }
+  #answers { position:fixed; bottom:0; left:0; right:0; background:#1e293b; color:#fff; padding:9px 28px; font-size:13.5px; display:flex; gap:12px; align-items:center; z-index:10; }
+  #answers code { flex:1; background:#0f172a; padding:6px 10px; border-radius:6px; white-space:pre-wrap; color:#e2e8f0; max-height:60px; overflow:auto; }
+  .try { border:2px solid #c7cde0; border-radius:14px; padding:12px; background:#f6f7fb; display:grid; grid-template-columns:minmax(0,320px) minmax(0,1fr); gap:16px; }
+  @media (max-width:820px){ .try { grid-template-columns:1fr; } }
+  .step-btn { font:inherit; font-weight:700; width:36px; height:36px; border-radius:10px; border:2px solid #c7cde0; background:#fff; cursor:pointer; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Shapes &amp; Equal Shares: Watch and Check mockup (before the build)</h1>
+  <p>Nothing in the lab has changed yet. This page shows what each unit's <b>Watch</b> and <b>Check for Understanding</b> would look like, using the same step-by-step player as Place Value to 1000 and Adding and Subtracting to 1000.</p>
+  <ul>
+    <li><b>Every step stays listed</b> under the picture with its words (and a written line where there is one). The step playing now is outlined in violet.</li>
+    <li><b>Start over, Back, Play / Pause, Next</b>, and a <b>pace</b> switch (Slow, Normal, Fast). Tap a step or a bar to jump to it.</li>
+    <li><b>Two examples side by side.</b> Each has its own buttons; only one plays at a time. Extra tabs are only for a different idea.</li>
+    <li><b>The picture really moves:</b> sides and angles light up one at a time, cut lines draw, shares pull apart, turn and lay on each other.</li>
+    <li><b>Check:</b> one question at a time, typed answers on a number pad. 1st wrong try: a hint and <b>Look here</b> (jumps to the Watch step that teaches it and pauses). 2nd wrong try: <b>Show me</b> plays it on the Check picture.</li>
+    <li>Your choices and notes at the bottom <b>save themselves</b> to answers.json.</li>
+  </ul>
+</header>
+<div class="settings" data-nosave>
+  <label><input type="checkbox" id="voiceOn" checked> Voice (browser voice)</label>
+  <span style="color:#64748b">Jump to:</span>
+  <a href="#u1">Unit 1 Shapes</a><a href="#u2">Unit 2 Rows and Columns</a><a href="#u3">Unit 3 Equal Shares</a><a href="#qs">All Check questions</a><a href="#dec">Your decisions</a>
+</div>
+<main>
+
+<section class="block" id="u1">
+  <h2>Unit 1 · Name a Shape by Counting (sides, angles, faces)</h2>
+  <p class="sub"><b>Today:</b> switches and steppers (Size, Turn, "Lopsided-ness", color dots) over a still shape, and a long paragraph. <b>New:</b> the pair shows that the <i>count</i> names the shape, even when it is turned, lopsided or dented. Tabs: the cube (faces, a solid shape) and drawing a shape from its angles. Sides are <span class="wb">orange</span>, angles <span class="wc">violet</span> (as in the Kindergarten and 1st-grade shape labs); shape names stay plain.</p>
+  <div class="tabs" data-unit="u1"></div>
+  <div class="pane" data-tab="Count to name it"><div class="pair"><div id="u1a"></div><div id="u1b"></div></div></div>
+  <div class="pane" data-tab="A cube"><div class="single"><div id="u1c"></div></div></div>
+  <div class="pane" data-tab="Draw it"><div class="single"><div id="u1d"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 1 of 4)</h3>
+  <div id="cfu1" data-nosave></div>
+  <div class="unote">Your notes on Unit 1 (optional)<textarea data-note="u1"></textarea></div>
+</section>
+
+<section class="block" id="u2">
+  <h2>Unit 2 · Rows and Columns of Same-Size Squares</h2>
+  <p class="sub"><b>Today:</b> Rows / Columns steppers and an "Uneven (trap)" switch over a still grid; the sentence gives the total. <b>New:</b> the cuts draw, then the rows are added one at a time (never counted by ones). Right side: uneven cuts don't fit when one part is laid on another; the lines slide until they do. Rows <span class="wa">blue</span>, columns <span class="wb">orange</span>, the total <span class="wc">violet</span> (as in Even/Odd &amp; Arrays).</p>
+  <div class="tabs" data-unit="u2"></div>
+  <div class="pane" data-tab="Rows and columns"><div class="pair"><div id="u2a"></div><div id="u2b"></div></div></div>
+  <div class="pane" data-tab="How many rows?"><div class="single"><div id="u2c"></div></div></div>
+  <div class="pane" data-tab="The middle counts"><div class="single"><div id="u2d"></div></div></div>
+  <h3 class="part">Now you try (the student does the cutting once; see decision 6)</h3>
+  <div class="try" id="try2" data-nosave></div>
+  <h3 class="part">Sample Check for Understanding (question 1 of 4)</h3>
+  <div id="cfu2" data-nosave></div>
+  <div class="unote">Your notes on Unit 2 (optional)<textarea data-note="u2"></textarea></div>
+</section>
+
+<section class="block" id="u3">
+  <h2>Unit 3 · Equal Shares: Halves, Thirds and Fourths</h2>
+  <p class="sub"><b>Today:</b> five switches and a "How uneven" stepper over a still cut shape. <b>New:</b> thirds of a circle are cut, pulled apart, and one share turns onto the next to show they match. Right side: a triangle half and a rectangle half of the same square look different, but the triangle is cut and turned into the same rectangle. Tabs: 3 parts that are not thirds, and a third laid on a half. Each share has its own color, and its words match. No fraction numbers anywhere (words only; see decision 4).</p>
+  <div class="tabs" data-unit="u3"></div>
+  <div class="pane" data-tab="Thirds and same size"><div class="pair"><div id="u3a"></div><div id="u3b"></div></div></div>
+  <div class="pane" data-tab="Not thirds"><div class="single"><div id="u3c"></div></div></div>
+  <div class="pane" data-tab="Which is bigger?"><div class="single"><div id="u3d"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (questions 1 and 2 of 4)</h3>
+  <div id="cfu3" data-nosave></div>
+  <div class="unote">Your notes on Unit 3 (optional)<textarea data-note="u3"></textarea></div>
+</section>
+
+<section class="block" id="qs">
+  <h2>All 12 Check questions (proposed)</h2>
+  <p class="sub">One question at a time. Every question has a typed step on the number pad (12 of 12; the rule is at least 40%). No dropdowns and no True/False. Pick steps with only two buttons (Yes / No) get a "twin" question after the first wrong tap, so a second guess can't pass. Every step has a Look here to the Watch step that teaches it. The Watch numbers are not the Check numbers.</p>
+  <table class="ex">
+    <tr><th>Unit</th><th>#</th><th>Picture</th><th>Typed step</th><th>Pick step</th><th>Look here goes to</th><th>Idea it checks</th></tr>
+    <tr><td>1</td><td>1</td><td>a lopsided, turned hexagon</td><td>How many angles? <b>6</b></td><td>What is it? quadrilateral / pentagon / <b>hexagon</b></td><td>Count to name it, step 4 (angles) / step 5 (name)</td><td>the count names the shape, not the look</td></tr>
+    <tr><td>1</td><td>2</td><td>a pentagon with a dent</td><td>How many sides? <b>5</b></td><td>Is it a pentagon? <b>Yes</b> / No (twin)</td><td>Does it look like one?, step 5 (the angle that points in)</td><td>a dented shape still counts</td></tr>
+    <tr><td>1</td><td>3</td><td>3 shapes; one is an arrow shape</td><td>The arrow shape: how many sides? <b>4</b></td><td>Which shape has 4 angles? (3 pictures)</td><td>Draw it, step 6 (lopsided one)</td><td>4 angles = quadrilateral, any look</td></tr>
+    <tr><td>1</td><td>4</td><td>a cube</td><td>How many faces? <b>6</b></td><td>Each face is a: <b>square</b> / triangle / circle</td><td>A cube, step 5 (left and right)</td><td>a solid is named by its faces</td></tr>
+    <tr><td>2</td><td>1</td><td>3 rows of 5</td><td>One row: <b>5</b>; then 5 + 5 + 5 = <b>15</b></td><td>—</td><td>Rows and columns, steps 4–5</td><td>add the rows</td></tr>
+    <tr><td>2</td><td>2</td><td>3 by 3, uneven lines</td><td>After the lines move: squares in all <b>9</b></td><td>Are they the same size? Yes / <b>No</b> (twin)</td><td>Not the same size, steps 2 and 4</td><td>same-size squares only</td></tr>
+    <tr><td>2</td><td>3</td><td>4 rows of 4</td><td>4 + 4 + 4 + 4 = <b>16</b></td><td>—</td><td>The middle counts, step 3</td><td>don't count only the edge</td></tr>
+    <tr><td>2</td><td>4</td><td>20 squares, 5 in a row</td><td>How many rows? <b>4</b></td><td>—</td><td>How many rows?, step 4</td><td>the other direction</td></tr>
+    <tr><td>3</td><td>1</td><td>a circle in 4 equal shares</td><td>How many equal shares? <b>4</b></td><td>Each share is: a half / a third / <b>a fourth</b></td><td>Thirds, steps 3 and 6</td><td>name the share</td></tr>
+    <tr><td>3</td><td>2</td><td>a rectangle in 3 parts that are not equal</td><td>How many parts? <b>3</b></td><td>Are they thirds? Yes / <b>No</b> (twin)</td><td>Not thirds, steps 2–3</td><td>3 parts is not always thirds</td></tr>
+    <tr><td>3</td><td>3</td><td>two same squares, cut 2 ways</td><td>How many halves make the whole square? <b>2</b></td><td>Is the triangle half the same size as the rectangle half? <b>Yes</b> / No (twin)</td><td>Same size, new shape, step 6</td><td>equal shares can look different</td></tr>
+    <tr><td>3</td><td>4</td><td>two same pizzas: halves, thirds</td><td>How many thirds make the whole pizza? <b>3</b></td><td>Which is bigger? <b>a half</b> / a third</td><td>Which is bigger?, step 4</td><td>more shares, smaller shares</td></tr>
+  </table>
+</section>
+
+<section class="block" id="dec">
+  <h2>Your decisions</h2>
+  <p class="sub">My recommendation is first (A) in each one. Every pick and note saves itself to answers.json next to this page.</p>
+  <div id="decisions"></div>
+</section>
+</main>
+<div id="answers"><span>Your answers:</span><code id="ans">Nothing picked yet.</code></div>
+
+<script>
+/* =============================== words and colors =============================== */
+const INK = "#1B2540", COL = { a:"#3157D5", aL:"#c9d6fa", b:"#E39A1E", bL:"#fbdfb3", c:"#8A4FD8", cL:"#e6dafb", g:"#2f9e5a", gL:"#c6ebd5", r:"#db2777", rL:"#fbd0e3", n:"#eef2f7" };
+const A_ = s => `<span class="wa">${s}</span>`, O_ = s => `<span class="wb">${s}</span>`, V_ = s => `<span class="wc">${s}</span>`, G_ = s => `<span class="wg">${s}</span>`, R_ = s => `<span class="wr">${s}</span>`;
+const plain = h => h.replace(/<[^>]+>/g, "").replace(/☐/g, " blank ").replace(/\s+/g, " ").trim();
+const P = pts => pts.map(p => p.join(",")).join(" ");
+const nums = (k, sep = ", ") => Array.from({ length: k }, (_, i) => i + 1).join(sep);
+
+/* =============================== geometry =============================== */
+function area(pts) { let s = 0; pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; s += p[0] * q[1] - q[0] * p[1]; }); return s / 2; }
+function inside(pt, pts) { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi) c = !c; } return c; }
+function sideMarks(sc, pre, pts, parent, opt = {}) {
+  pts.forEach((p, i) => {
+    const q = pts[(i + 1) % pts.length];
+    sc.add(pre + "s" + i, "line", { x1: p[0], y1: p[1], x2: q[0], y2: q[1], "stroke-linecap": "round" }, { op: 0, stroke: COL.b, sw: 7 }, parent);
+    const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy);
+    let nx = dy / L, ny = -dx / L; if (inside([mx + nx * 6, my + ny * 6], pts)) { nx = -nx; ny = -ny; }
+    if (!opt.noNums) sc.add(pre + "sn" + i, "text", { x: mx + nx * 15, y: my + ny * 15 + 6, txt: String(i + 1), "text-anchor": "middle", "font-size": 17, "font-weight": 800 }, { op: 0, fill: "#b45309" }, parent);
+  });
+}
+function angleMarks(sc, pre, pts, parent, opt = {}) {
+  const s = Math.sign(area(pts)), r = opt.r || 15;
+  pts.forEach((V, i) => {
+    const Aa = pts[(i - 1 + pts.length) % pts.length], Bb = pts[(i + 1) % pts.length];
+    const a1 = Math.atan2(Aa[1] - V[1], Aa[0] - V[0]), a2 = Math.atan2(Bb[1] - V[1], Bb[0] - V[0]);
+    let d = a2 - a1; while (d <= -Math.PI) d += 2 * Math.PI; while (d > Math.PI) d -= 2 * Math.PI;
+    const cross = (V[0] - Aa[0]) * (Bb[1] - V[1]) - (V[1] - Aa[1]) * (Bb[0] - V[0]);
+    if (Math.sign(cross) !== s) d = d - Math.sign(d) * 2 * Math.PI; // reflex: the big arc is inside
+    let path = `M ${V[0]} ${V[1]}`;
+    for (let t = 0; t <= 12; t++) { const a = a1 + d * t / 12; path += ` L ${(V[0] + r * Math.cos(a)).toFixed(1)} ${(V[1] + r * Math.sin(a)).toFixed(1)}`; }
+    sc.add(pre + "a" + i, "path", { d: path + " Z" }, { op: 0, fill: COL.c, stroke: COL.c, sw: 1 }, parent);
+    const mid = a1 + d / 2;
+    if (!opt.noNums) sc.add(pre + "an" + i, "text", { x: V[0] + (r + 12) * Math.cos(mid), y: V[1] + (r + 12) * Math.sin(mid) + 6, txt: String(i + 1), "text-anchor": "middle", "font-size": 16, "font-weight": 800 }, { op: 0, fill: "#6d28d9" }, parent);
+  });
+}
+function sector(cx, cy, r, a0, a1) { const rad = Math.PI / 180, p0 = [cx + r * Math.cos(a0 * rad), cy + r * Math.sin(a0 * rad)], p1 = [cx + r * Math.cos(a1 * rad), cy + r * Math.sin(a1 * rad)]; return `M ${cx} ${cy} L ${p0[0].toFixed(1)} ${p0[1].toFixed(1)} A ${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${p1[0].toFixed(1)} ${p1[1].toFixed(1)} Z`; }
+const T = (x, y = 0) => `translate(${x}px, ${y}px)`;
+
+/* =============================== scene builder =============================== */
+// A scene is a list of steps; each step is a list of frames (whole-picture states).
+// Frames inside a step play about one a second (a count-along); the step's line grows with them.
+class Sc {
+  constructor(W, H) { Object.assign(this, { W, H, defs: [], cur: {}, steps: [], fr: [] }); }
+  add(id, tag, attrs = {}, st = {}, parent = null) { this.defs.push({ id, tag, attrs, parent }); this.cur[id] = Object.assign({ op: 0 }, st); return id; }
+  set(id, st) { Object.assign(this.cur[id], st); return this; }
+  each(ids, st) { ids.forEach((id, k) => this.set(id, typeof st === "function" ? st(id, k) : st)); return this; }
+  f(text, say) { const prev = this.fr.length ? this.fr[this.fr.length - 1].text : ""; const t = text == null ? prev : text; this.fr.push({ P: JSON.parse(JSON.stringify(this.cur)), text: t, say: say === undefined ? (text == null ? "" : plain(t)) : say }); return this; }
+  end(work) { const last = this.fr[this.fr.length - 1]; this.steps.push({ frames: this.fr, text: last.text, work, say: plain(last.text) }); this.fr = []; return this.steps.length - 1; }
+}
+
+/* =============================== voice and pace =============================== */
+let PACE = "slow";
+const BEAT = { slow: 1150, normal: 850, fast: 600 }, HOLD = { slow: 2500, normal: 1500, fast: 1000 }, RATE = { slow: 0.78, normal: 0.95, fast: 1.1 };
+const voiceOn = () => document.getElementById("voiceOn").checked;
+let speechTok = 0;
+function speak(text, done) {
+  const my = ++speechTok;
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  const est = Math.max(700, text.split(/\s+/).filter(Boolean).length * 430 / RATE[PACE]);
+  let fired = false; const fin = () => { if (fired || my !== speechTok) return; fired = true; done && done(); };
+  if (!text) { setTimeout(fin, 0); return; }
+  if (!voiceOn() || !window.speechSynthesis) { setTimeout(fin, est); return; }
+  const u = new SpeechSynthesisUtterance(text); u.rate = RATE[PACE];
+  u.onend = fin; u.onerror = fin;
+  speechSynthesis.speak(u);
+  setTimeout(fin, est * 1.8 + 1500); // never hang if the voice never answers
+}
+function hush() { speechTok++; if (window.speechSynthesis) speechSynthesis.cancel(); }
+
+/* =============================== the step player =============================== */
+const PLAYERS = {};
+class Player {
+  constructor(id, title, sc, opt = {}) {
+    const el = document.getElementById(id);
+    Object.assign(this, { id, sc, i: 0, fi: 0, playing: false, tok: 0, fresh: true, opt, seen: false });
+    PLAYERS[id] = this;
+    el.innerHTML = `<div class="player">${title ? `<div class="ptitle">${title}</div>` : ""}<div class="stagebox"></div>
+      ${opt.bare ? `<div class="cap"></div>` : `<div class="controls">
+        <button data-a="start">⏮ Start over</button><button data-a="back">◀ Back</button>
+        <button data-a="play" class="primary">▶ Play</button><button data-a="next">Next ▶</button>
+        <span class="count"></span>
+        <span class="pace"><span>Pace</span><button data-p="slow">Slow</button><button data-p="normal">Normal</button><button data-p="fast">Fast</button></span></div>
+      <div class="dots"></div><ol class="steps"></ol>`}</div>`;
+    this.root = el.querySelector(".player");
+    const svg = this.svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", `0 0 ${sc.W} ${sc.H}`); svg.style.maxHeight = (opt.maxH || 330) + "px";
+    el.querySelector(".stagebox").appendChild(svg);
+    this.nodes = {};
+    for (const d of sc.defs) {
+      const n = document.createElementNS("http://www.w3.org/2000/svg", d.tag); n.classList.add("el");
+      for (const [k, v] of Object.entries(d.attrs)) {
+        if (k === "txt") n.textContent = v; else if (k === "origin") { n.style.transformOrigin = v; n.style.transformBox = "view-box"; }
+        else if (k === "draw") { n.setAttribute("pathLength", "1"); n.style.strokeDasharray = "1 1"; } else n.setAttribute(k, v);
+      }
+      (d.parent ? this.nodes[d.parent] : svg).appendChild(n); this.nodes[d.id] = n;
+    }
+    if (opt.bare) { this.cap = el.querySelector(".cap"); this.apply(sc.steps[0].frames[0].P, true); return; }
+    this.btn = el.querySelector("[data-a=play]"); this.cnt = el.querySelector(".count"); this.dots = el.querySelector(".dots"); this.list = el.querySelector("ol.steps");
+    sc.steps.forEach((st, k) => {
+      const li = document.createElement("li"); li.className = "future";
+      li.innerHTML = `<span class="k">${k + 1}</span><span class="tx"></span><span class="spk" title="Read this step">🔊</span>`;
+      li.onclick = e => { if (e.target.classList.contains("spk")) { pauseAll(); speak(st.say); return; } this.jump(k, true); };
+      this.list.appendChild(li);
+      const d = document.createElement("i"); d.title = "Step " + (k + 1); d.onclick = () => this.jump(k, true); this.dots.appendChild(d);
+    });
+    el.querySelector(".controls").onclick = e => {
+      const a = e.target.dataset.a, p = e.target.dataset.p;
+      if (p) { PACE = p; syncPace(); return; }
+      if (a === "play") this.playing ? this.pause() : this.play();
+      if (a === "start") { this.jump(0, true); this.fresh = true; }
+      if (a === "back") this.jump(Math.max(0, this.i - 1), true);
+      if (a === "next" && this.i < sc.steps.length - 1) { pauseAll(); this.playStep(this.i + 1, false); }
+    };
+    this.show(0, 0, true);
+  }
+  apply(Pp, instant) {
+    this.svg.classList.toggle("fast", !!instant);
+    for (const [id, n] of Object.entries(this.nodes)) {
+      const p = Pp[id]; if (!p) continue;
+      n.style.opacity = p.op;
+      if (p.tf !== undefined) n.style.transform = p.tf || "none";
+      if (p.fill !== undefined) n.style.fill = p.fill;
+      if (p.stroke !== undefined) n.style.stroke = p.stroke;
+      if (p.sw !== undefined) n.style.strokeWidth = p.sw;
+      if (p.dash !== undefined) n.style.strokeDashoffset = p.dash;
+      if (p.da !== undefined) n.style.strokeDasharray = p.da;
+      if (p.txt !== undefined && n.textContent !== p.txt) n.textContent = p.txt;
+    }
+    if (instant) void this.svg.getBoundingClientRect();
+  }
+  // show step k at frame j
+  show(k, j, instant) {
+    const st = this.sc.steps[k], F = st.frames[j];
+    this.i = k; this.fi = j; this.apply(F.P, instant);
+    if (this.opt.bare) { this.cap.innerHTML = F.text || ""; return; }
+    [...this.list.children].forEach((li, n) => {
+      const was = li.classList.contains("future");
+      li.className = n < k ? "" : n === k ? "cur" : "future";
+      if (was && n <= k && !instant) li.classList.add("new");
+      const s = this.sc.steps[n], txt = n === k ? F.text : s.text;
+      const full = n < k || (n === k && j === st.frames.length - 1);
+      li.querySelector(".tx").innerHTML = txt + (s.work && full ? `<span class="work">${s.work}</span>` : "");
+    });
+    [...this.dots.children].forEach((d, n) => d.className = n < k ? "on" : n === k ? "cur" : "");
+    this.cnt.textContent = `Step ${k + 1} of ${this.sc.steps.length}`;
+    this.root.querySelector("[data-a=back]").disabled = k === 0;
+    this.root.querySelector("[data-a=next]").disabled = k === this.sc.steps.length - 1;
+  }
+  jump(k, read) { pauseAll(); this.fresh = false; this.show(k, this.sc.steps[k].frames.length - 1, true); if (read) speak(this.sc.steps[k].say); }
+  playStep(k, cont, from = 0, onDone) {
+    const tok = ++this.tok, fr = this.sc.steps[k].frames;
+    if (from === 0 && k > 0 && this.i !== k - 1) this.show(k - 1, this.sc.steps[k - 1].frames.length - 1, true);
+    if (from === 0 && k === 0) this.apply(fr[0].P, true);
+    this.fresh = false;
+    let j = from;
+    const next = () => {
+      if (tok !== this.tok) return;
+      this.show(k, j, false);
+      const t0 = Date.now(), F = fr[j];
+      const go = () => setTimeout(() => {
+        if (tok !== this.tok) return;
+        j++;
+        if (j < fr.length) return next();
+        if (onDone) return onDone();
+        if (cont && this.playing && k < this.sc.steps.length - 1) { this.timer = setTimeout(() => { if (tok === this.tok) this.playStep(k + 1, true); }, HOLD[PACE]); return; }
+        if (k === this.sc.steps.length - 1) { this.seen = true; this.opt.onSeen && this.opt.onSeen(); }
+        this.playing = false; this.upd();
+      }, Math.max(0, BEAT[PACE] - (Date.now() - t0)));
+      if (F.say) speak(F.say, go); else go();
+    };
+    next();
+  }
+  play() {
+    pauseAll(this); this.playing = true; this.upd();
+    const last = this.sc.steps.length - 1, frs = this.sc.steps[this.i].frames.length;
+    if (this.fresh) this.playStep(this.i, true);
+    else if (this.fi < frs - 1) this.playStep(this.i, true, this.fi + 1);
+    else if (this.i >= last) { this.show(0, 0, true); this.playStep(0, true); }
+    else this.playStep(this.i + 1, true);
+  }
+  pause() { if (!this.playing && !this.busy) { this.tok++; return; } this.playing = false; this.tok++; clearTimeout(this.timer); hush(); this.upd(); }
+  upd() { if (this.btn) this.btn.textContent = this.playing ? "⏸ Pause" : (this.i >= this.sc.steps.length - 1 && this.fi === this.sc.steps[this.i].frames.length - 1 ? "▶ Play again" : "▶ Play"); }
+  flash() { this.root.classList.remove("flash"); void this.root.offsetWidth; this.root.classList.add("flash"); }
+  // Check pictures: play some steps in a row (a "show me"), then call done
+  playSeq(list, done) { pauseAll(); const go = n => { if (n >= list.length) return done && done(); this.playStep(list[n], false, 0, () => go(n + 1)); }; go(0); }
+}
+function pauseAll(except) { Object.values(PLAYERS).forEach(p => { if (p !== except) { p.playing = false; p.tok++; clearTimeout(p.timer); p.upd(); } }); hush(); }
+function syncPace() { document.querySelectorAll(".pace button").forEach(b => b.classList.toggle("on", b.dataset.p === PACE)); }
+
+/* tabs */
+function tabs(unit) {
+  const bar = document.querySelector(`.tabs[data-unit=${unit}]`), sec = document.getElementById(unit), panes = [...sec.querySelectorAll(".pane")];
+  panes.forEach((p, k) => { const b = document.createElement("button"); b.textContent = p.dataset.tab; b.onclick = () => openTab(unit, k); bar.appendChild(b); });
+  openTab(unit, 0, true);
+}
+function openTab(unit, k, quiet) {
+  const sec = document.getElementById(unit);
+  if (!quiet) pauseAll();
+  sec.querySelectorAll(".pane").forEach((p, n) => p.classList.toggle("on", n === k));
+  sec.querySelectorAll(`.tabs[data-unit=${unit}] button`).forEach((b, n) => b.classList.toggle("on", n === k));
+}
+function lookHere(pid, k) {
+  const p = PLAYERS[pid], pane = document.getElementById(pid).closest(".pane"), sec = pane.closest("section");
+  openTab(sec.id, [...sec.querySelectorAll(".pane")].indexOf(pane));
+  p.root.scrollIntoView({ behavior: "smooth", block: "center" });
+  setTimeout(() => { p.flash(); p.playStep(k, false); }, 600);
+}
+
+/* =============================== Unit 1 scenes =============================== */
+function u1a() {
+  const sc = new Sc(350, 250), pts = [[120, 38], [205, 92], [182, 192], [72, 206], [48, 104]];
+  sc.add("g", "g", { origin: "126px 126px" }, { op: 1, tf: "rotate(0deg) scale(1)" });
+  sc.add("shape", "polygon", { points: P(pts) }, { op: 1, fill: COL.n, stroke: INK, sw: 3 }, "g");
+  sideMarks(sc, "", pts, "g"); angleMarks(sc, "", pts, "g");
+  sc.add("dot", "circle", { cx: pts[0][0], cy: pts[0][1], r: 7 }, { op: 0, fill: INK }, "g");
+  sc.add("name", "text", { x: 292, y: 130, txt: "pentagon", "text-anchor": "middle", "font-size": 22, "font-weight": 800 }, { op: 0, fill: INK });
+  sc.f("Here is a shape. What is it? Count to find out."); sc.end();
+  sc.set("dot", { op: 1 }); sc.f("Start at the dot. Go around once."); sc.end();
+  for (let i = 0; i < 5; i++) { sc.set("s" + i, { op: 1 }).set("sn" + i, { op: 1 }); sc.f(`Count the ${O_("sides")}: ${nums(i + 1)}.`, i ? `${i + 1}.` : "Count the sides. 1."); }
+  sc.end(`5 ${O_("sides")}`);
+  for (let i = 0; i < 5; i++) { sc.set("a" + i, { op: .55 }).set("an" + i, { op: 1 }); sc.f(`Count the ${V_("angles")}: ${nums(i + 1)}.`, i ? `${i + 1}.` : "Count the angles. 1."); }
+  sc.end(`5 ${V_("angles")}`);
+  sc.set("name", { op: 1 }); sc.f(`5 ${O_("sides")} and 5 ${V_("angles")}. It is a pentagon.`); sc.end();
+  for (let i = 0; i < 5; i++) sc.set("sn" + i, { op: 0 }).set("an" + i, { op: 0 });
+  sc.set("g", { tf: "rotate(40deg) scale(1.15)" }); sc.f("Turn it and make it bigger. It is still a pentagon."); sc.end();
+  return sc;
+}
+function u1b() {
+  const sc = new Sc(350, 245);
+  const L = Array.from({ length: 6 }, (_, k) => { const a = (-90 + 60 * k) * Math.PI / 180; return [88 + 62 * Math.cos(a), 112 + 62 * Math.sin(a)]; });
+  const R = [[200, 58], [262, 58], [328, 116], [262, 174], [200, 174], [244, 116]];
+  sc.add("L", "polygon", { points: P(L) }, { op: 1, fill: COL.n, stroke: INK, sw: 3 });
+  sideMarks(sc, "L", L, null, { noNums: true }); angleMarks(sc, "L", L, null, { noNums: true, r: 13 });
+  sc.add("R", "polygon", { points: P(R) }, { op: 0, fill: COL.n, stroke: INK, sw: 3 });
+  sideMarks(sc, "R", R); angleMarks(sc, "R", R, null, { r: 13 });
+  sc.add("dot", "circle", { cx: R[0][0], cy: R[0][1], r: 6 }, { op: 0, fill: INK });
+  sc.add("ring", "circle", { cx: R[5][0], cy: R[5][1], r: 24, fill: "none", "stroke-dasharray": "5 4" }, { op: 0, stroke: COL.c, sw: 3 });
+  sc.add("nL", "text", { x: 88, y: 222, txt: "hexagon", "text-anchor": "middle", "font-size": 20, "font-weight": 800 }, { op: 0, fill: INK });
+  sc.add("nR", "text", { x: 265, y: 222, txt: "hexagon too", "text-anchor": "middle", "font-size": 20, "font-weight": 800 }, { op: 0, fill: INK });
+  for (let i = 0; i < 6; i++) sc.set("Ls" + i, { op: .8, sw: 5 }).set("La" + i, { op: .5 });
+  sc.set("nL", { op: 1 }); sc.f(`This is a hexagon. It has 6 ${O_("sides")} and 6 ${V_("angles")}.`); sc.end();
+  sc.set("R", { op: 1 }); sc.f("This shape looks different. What is it?"); sc.end();
+  sc.set("dot", { op: 1 });
+  for (let i = 0; i < 6; i++) { sc.set("Rs" + i, { op: 1 }).set("Rsn" + i, { op: 1 }); sc.f(`Start at the dot. Count the ${O_("sides")}: ${nums(i + 1)}.`, i ? `${i + 1}.` : "Start at the dot. Count the sides. 1."); }
+  sc.end(`6 ${O_("sides")}`);
+  for (let i = 0; i < 6; i++) { sc.set("Ra" + i, { op: .55 }).set("Ran" + i, { op: 1 }); sc.f(`Count the ${V_("angles")}: ${nums(i + 1)}.`, i ? `${i + 1}.` : "Count the angles. 1."); }
+  sc.end(`6 ${V_("angles")}`);
+  sc.set("ring", { op: 1 }); sc.f(`This ${V_("angle")} points in. It counts too.`); sc.end();
+  sc.set("ring", { op: 0 }).set("nR", { op: 1 }); sc.f(`6 ${O_("sides")} and 6 ${V_("angles")}. It is a hexagon too.`); sc.end();
+  sc.f("The count tells the name, not the look."); sc.end();
+  return sc;
+}
+function u1c() {
+  const sc = new Sc(450, 230);
+  const F = { front: [[60, 90], [150, 90], [150, 180], [60, 180]], back: [[105, 55], [195, 55], [195, 145], [105, 145]], top: [[60, 90], [150, 90], [195, 55], [105, 55]],
+    bottom: [[60, 180], [150, 180], [195, 145], [105, 145]], left: [[60, 90], [105, 55], [105, 145], [60, 180]], right: [[150, 90], [195, 55], [195, 145], [150, 180]] };
+  const hidden = ["back", "bottom", "left"];
+  for (const k of ["front", "top", "right"]) sc.add("f_" + k, "polygon", { points: P(F[k]) }, { op: 1, fill: COL.n, stroke: INK, sw: 2.5 });
+  // hidden faces drawn on top, dashed, like hidden edges in a book picture
+  for (const k of hidden) sc.add("f_" + k, "polygon", { points: P(F[k]), "stroke-dasharray": "6 5" }, { op: 1, fill: "rgba(0,0,0,0)", stroke: "#94a3b8", sw: 2 });
+  const order = ["front", "back", "top", "bottom", "left", "right"];
+  order.forEach((k, i) => {
+    const cx = F[k].reduce((s, p) => s + p[0], 0) / 4, cy = F[k].reduce((s, p) => s + p[1], 0) / 4;
+    const sx = 250 + (i % 5) * 40, sy = 55 + Math.floor(i / 5) * 46;
+    sc.add("q" + i, "g", {}, { op: 0, tf: T(cx - 16 - sx, cy - 16 - sy) });
+    sc.add("qr" + i, "rect", { x: sx, y: sy, width: 32, height: 32, rx: 3 }, { op: 1, fill: COL.aL, stroke: COL.a, sw: 2.5 }, "q" + i);
+    sc.add("qt" + i, "text", { x: sx + 16, y: sy + 22, txt: String(i + 1), "text-anchor": "middle", "font-size": 16, "font-weight": 800 }, { op: 1, fill: "#1f4fc4" }, "q" + i);
+  });
+  sc.add("row", "rect", { x: 243, y: 48, width: 206, height: 92, rx: 10, fill: "none", "stroke-dasharray": "6 4" }, { op: 0, stroke: COL.c, sw: 2.5 });
+  sc.add("lab", "text", { x: 345, y: 170, txt: "6 faces", "text-anchor": "middle", "font-size": 20, "font-weight": 800 }, { op: 0, fill: "#1f4fc4" });
+  sc.f("This is a cube. It is a solid shape."); sc.end();
+  sc.set("f_front", { fill: COL.aL, stroke: COL.a }); sc.f(`The flat parts of a cube are called ${A_("faces")}.`); sc.end();
+  const lightUp = (i, k) => { sc.set("f_" + k, hidden.includes(k) ? { fill: "rgba(49,87,213,.18)", stroke: COL.a, sw: 3 } : { fill: COL.aL, stroke: COL.a, sw: 3 }).set("q" + i, { op: 1 }); };
+  const pairStep = (i, k1, k2, line, say1, say2) => {
+    lightUp(i, k1); sc.f(line(1), say1); sc.set("q" + i, { tf: T(0) }); sc.f(null, "");
+    lightUp(i + 1, k2); sc.f(line(2), say2); sc.set("q" + (i + 1), { tf: T(0) }); sc.f(null, "");
+  };
+  pairStep(0, "front", "back", n => `Count the ${A_("faces")} in pairs. Front${n > 1 ? " and back: 2." : "…"}`, "Count the faces in pairs. Front", "and back. 2.");
+  sc.end();
+  pairStep(2, "top", "bottom", n => `Top${n > 1 ? " and bottom: 4." : "…"}`, "Top", "and bottom. 4."); sc.end();
+  pairStep(4, "left", "right", n => `Left${n > 1 ? " and right: 6." : "…"}`, "Left", "and right. 6."); sc.end();
+  sc.set("row", { op: 1 }).set("lab", { op: 1 }); sc.f(`6 ${A_("faces")}. Each face is a square. They are all the same size.`); sc.end(`6 ${A_("faces")}, all squares`);
+  return sc;
+}
+function u1d() {
+  const sc = new Sc(420, 235);
+  for (const ox of [0, 200]) for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) sc.add(`gd${ox}_${r}_${c}`, "circle", { cx: 30 + ox + c * 30, cy: 30 + r * 30, r: 2.5 }, { op: 1, fill: "#94a3b8" });
+  const A = [[60, 60], [150, 60], [150, 150], [60, 150]], B = [[240, 90], [330, 30], [380, 150], [270, 180]];
+  const shape = (pre, pts) => {
+    pts.forEach((p, i) => { const q = pts[(i + 1) % 4]; sc.add(pre + "l" + i, "line", { x1: p[0], y1: p[1], x2: q[0], y2: q[1], draw: 1, "stroke-linecap": "round" }, { op: 1, stroke: COL.b, sw: 5, dash: 1 }); });
+    pts.forEach((p, i) => { sc.add(pre + "d" + i, "circle", { cx: p[0], cy: p[1], r: 8 }, { op: 0, fill: COL.c }); sc.add(pre + "n" + i, "text", { x: p[0] + (i === 0 || i === 3 ? -16 : 16), y: p[1] + (i < 2 ? -8 : 20), txt: String(i + 1), "text-anchor": "middle", "font-size": 16, "font-weight": 800 }, { op: 0, fill: "#6d28d9" }); });
+  };
+  shape("A", A); shape("B", B);
+  sc.add("nA", "text", { x: 105, y: 222, txt: "quadrilateral", "text-anchor": "middle", "font-size": 18, "font-weight": 800 }, { op: 0, fill: INK });
+  sc.add("nB", "text", { x: 310, y: 222, txt: "quadrilateral too", "text-anchor": "middle", "font-size": 18, "font-weight": 800 }, { op: 0, fill: INK });
+  sc.f(`Draw a shape with 4 ${V_("angles")}.`); sc.end();
+  for (let i = 0; i < 4; i++) { sc.set("Ad" + i, { op: 1 }).set("An" + i, { op: 1 }); sc.f(`Put 4 dots first. Each dot is an ${V_("angle")}: ${nums(i + 1)}.`, i ? `${i + 1}.` : "Put 4 dots first. Each dot is an angle. 1."); }
+  sc.end();
+  for (let i = 0; i < 4; i++) { sc.set("Al" + i, { dash: 0 }); sc.f(`Join the dots with straight ${O_("sides")}: ${nums(i + 1)}.`, i ? `${i + 1}.` : "Join the dots with straight sides. 1."); }
+  sc.end();
+  sc.set("nA", { op: 1 }); sc.f(`4 ${O_("sides")} and 4 ${V_("angles")}. It is a quadrilateral.`); sc.end();
+  for (let i = 0; i < 4; i++) { sc.set("Bd" + i, { op: 1 }).set("Bn" + i, { op: 1 }); sc.f(`Here is another one. 4 dots: ${nums(i + 1)}.`, i ? `${i + 1}.` : "Here is another one. 4 dots. 1."); }
+  for (let i = 0; i < 4; i++) { sc.set("Bl" + i, { dash: 0 }); sc.f(null, i ? "" : "Then the sides."); }
+  sc.end();
+  sc.set("nB", { op: 1 }); sc.f(`It looks lopsided. It still has 4 ${V_("angles")}. It is a quadrilateral too.`); sc.end();
+  return sc;
+}
+
+/* =============================== Unit 2 scenes =============================== */
+function grid(sc, pre, x0, y0, rows, cols, s, st = {}) {
+  const ids = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const id = `${pre}${r}_${c}`; sc.add(id, "rect", { x: x0 + c * s, y: y0 + r * s, width: s, height: s }, Object.assign({ op: 1, fill: "#fff", stroke: "#94a3b8", sw: 1 }, st)); ids.push(id); }
+  return ids;
+}
+function u2a() {
+  const sc = new Sc(400, 225), x0 = 30, y0 = 25, s = 60;
+  for (let r = 0; r < 3; r++) sc.add("tint" + r, "rect", { x: x0, y: y0 + r * s, width: 4 * s, height: s }, { op: 0, fill: COL.aL });
+  sc.add("box", "rect", { x: x0, y: y0, width: 4 * s, height: 3 * s, fill: "none" }, { op: 1, stroke: INK, sw: 3 });
+  for (let r = 1; r < 3; r++) sc.add("rl" + r, "line", { x1: x0, y1: y0 + r * s, x2: x0 + 4 * s, y2: y0 + r * s, draw: 1 }, { op: 1, stroke: COL.a, sw: 4, dash: 1 });
+  for (let c = 1; c < 4; c++) sc.add("cl" + c, "line", { x1: x0 + c * s, y1: y0, x2: x0 + c * s, y2: y0 + 3 * s, draw: 1 }, { op: 1, stroke: COL.b, sw: 4, dash: 1 });
+  for (let r = 0; r < 3; r++) { sc.add("rn" + r, "text", { x: 300, y: y0 + r * s + 38, txt: "4", "text-anchor": "middle", "font-size": 20, "font-weight": 800 }, { op: 0, fill: "#1f4fc4" }); sc.add("run" + r, "text", { x: 355, y: y0 + r * s + 38, txt: String(4 * (r + 1)), "text-anchor": "middle", "font-size": 22, "font-weight": 800 }, { op: 0, fill: "#6d28d9" }); }
+  sc.add("tot", "rect", { x: 330, y: y0 + 2 * s + 10, width: 50, height: 40, rx: 8, fill: "none" }, { op: 0, stroke: COL.c, sw: 3 });
+  sc.f("Cut this rectangle into same-size squares."); sc.end();
+  for (let r = 1; r < 3; r++) { sc.set("rl" + r, { dash: 0 }); sc.f(`Cut it into 3 ${A_("rows")}.`, r === 1 ? "Cut it into 3 rows." : ""); }
+  sc.end(`3 ${A_("rows")}`);
+  for (let c = 1; c < 4; c++) { sc.set("cl" + c, { dash: 0 }); sc.f(`Cut it into 4 ${O_("columns")}.`, c === 1 ? "Cut it into 4 columns." : ""); }
+  sc.end(`4 ${O_("columns")}`);
+  sc.set("tint0", { op: 1 }).set("rn0", { op: 1 }).set("run0", { op: 1 }); sc.f(`Add the ${A_("rows")}. ${A_("Row")} 1 has 4 squares.`); sc.end(`${V_("4")}`);
+  sc.set("tint1", { op: 1 }).set("rn1", { op: 1 }).set("run1", { op: 1 }); sc.f(`Add ${A_("row")} 2: 4 + 4 = ${V_("8")}.`); sc.end(`4 + 4 = ${V_("8")}`);
+  sc.set("tint2", { op: 1 }).set("rn2", { op: 1 }).set("run2", { op: 1 }); sc.f(`Add ${A_("row")} 3: 4 + 4 + 4 = ${V_("12")}.`); sc.end(`4 + 4 + 4 = ${V_("12")}`);
+  sc.set("tot", { op: 1 }); sc.f(`3 ${A_("rows")} of 4. ${V_("12")} squares in all.`); sc.end();
+  return sc;
+}
+function u2b() {
+  const sc = new Sc(330, 205), x0 = 40, y0 = 30;
+  sc.add("box", "rect", { x: x0, y: y0, width: 240, height: 120, fill: "#fff" }, { op: 1, stroke: INK, sw: 3 });
+  sc.add("rl", "line", { x1: x0, y1: y0 + 60, x2: x0 + 240, y2: y0 + 60 }, { op: 1, stroke: COL.a, sw: 4 });
+  const uneven = [80, 190, 240], even = [100, 160, 220];
+  uneven.forEach((x, i) => sc.add("c" + i, "line", { x1: x, y1: y0, x2: x, y2: y0 + 120 }, { op: 1, stroke: COL.b, sw: 4, tf: T(0) }));
+  sc.add("cp", "rect", { x: x0, y: y0, width: 40, height: 60, "stroke-dasharray": "6 4" }, { op: 0, fill: "rgba(138,79,216,.28)", stroke: COL.c, sw: 3, tf: T(0) });
+  sc.add("gap", "rect", { x: 122, y: y0 + 2, width: 66, height: 56, rx: 6, fill: "none" }, { op: 0, stroke: "#dc2626", sw: 3 });
+  sc.add("cp2", "rect", { x: x0, y: y0, width: 60, height: 60, "stroke-dasharray": "6 4" }, { op: 0, fill: "rgba(138,79,216,.28)", stroke: COL.c, sw: 3, tf: T(0) });
+  sc.add("ok", "text", { x: 160, y: 185, txt: "2 rows of 4", "text-anchor": "middle", "font-size": 19, "font-weight": 800 }, { op: 0, fill: INK });
+  sc.f("This rectangle is cut into 8 parts. Are they same-size squares?"); sc.end();
+  sc.set("cp", { op: 1 }); sc.f("Lay one part on the next one."); sc.set("cp", { tf: T(40) }); sc.f(null, "");
+  sc.set("gap", { op: 1 }); sc.f("Lay one part on the next one. It does not fit.", "It does not fit."); sc.end();
+  sc.f("They are not the same size. They are not same-size squares."); sc.end();
+  sc.set("cp", { op: 0 }).set("gap", { op: 0 });
+  uneven.forEach((x, i) => sc.set("c" + i, { tf: T(even[i] - x) })); sc.f(`Move the ${O_("column")} lines so the parts are the same.`); sc.end();
+  sc.set("cp2", { op: 1 }); sc.f("Lay one part on the next one."); sc.set("cp2", { tf: T(60) }); sc.f("Lay one part on the next one. Now it fits.", "Now it fits."); sc.end();
+  sc.set("cp2", { op: 0 }).set("ok", { op: 1 }); sc.f(`2 ${A_("rows")} of 4 same-size squares. 4 + 4 = ${V_("8")}.`); sc.end(`4 + 4 = ${V_("8")}`);
+  return sc;
+}
+function u2c() {
+  const sc = new Sc(400, 210), x0 = 40, y0 = 40, s = 40;
+  sc.add("q", "text", { x: 200, y: 26, txt: "18 squares · 6 in each row", "text-anchor": "middle", "font-size": 17, "font-weight": 700 }, { op: 1, fill: INK });
+  for (let r = 0; r < 3; r++) {
+    sc.add("rw" + r, "g", {}, { op: 0, tf: T(0, -14) });
+    for (let c = 0; c < 6; c++) sc.add(`c${r}_${c}`, "rect", { x: x0 + c * s, y: y0 + r * s, width: s, height: s, fill: COL.aL, stroke: COL.a, "stroke-width": 1.5 }, { op: 1 }, "rw" + r);
+    sc.add("rn" + r, "text", { x: 22, y: y0 + r * s + 27, txt: String(r + 1), "text-anchor": "middle", "font-size": 17, "font-weight": 800 }, { op: 0, fill: "#1f4fc4" });
+    sc.add("run" + r, "text", { x: 330, y: y0 + r * s + 28, txt: String(6 * (r + 1)), "text-anchor": "middle", "font-size": 21, "font-weight": 800 }, { op: 0, fill: "#6d28d9" });
+  }
+  sc.f(`18 squares. 6 in each ${A_("row")}. How many ${A_("rows")}?`); sc.end();
+  const lines = [`Make a ${A_("row")} of 6. That is ${V_("6")}.`, `Another ${A_("row")}: ${V_("12")}.`, `Another ${A_("row")}: ${V_("18")}. That is all 18.`];
+  for (let r = 0; r < 3; r++) { sc.set("rw" + r, { op: 1, tf: T(0) }).set("run" + r, { op: 1 }); sc.f(lines[r]); sc.end(r === 2 ? `6 + 6 + 6 = ${V_("18")}` : undefined); }
+  for (let r = 0; r < 3; r++) sc.set("rn" + r, { op: 1 });
+  sc.f(`3 ${A_("rows")} of 6 make 18. There are 3 ${A_("rows")}.`); sc.end(`3 ${A_("rows")}`);
+  return sc;
+}
+function u2d() {
+  const sc = new Sc(390, 215), x0 = 40, y0 = 25, s = 40, R = 4, Cc = 5;
+  const ids = grid(sc, "g", x0, y0, R, Cc, s);
+  const edge = ids.filter(id => { const [r, c] = id.slice(1).split("_").map(Number); return r === 0 || c === 0 || r === R - 1 || c === Cc - 1; });
+  const mid = ids.filter(id => !edge.includes(id));
+  sc.add("box", "rect", { x: x0, y: y0, width: Cc * s, height: R * s, fill: "none" }, { op: 1, stroke: INK, sw: 3 });
+  sc.add("bad", "text", { x: 320, y: 70, txt: "14?", "text-anchor": "middle", "font-size": 24, "font-weight": 800 }, { op: 0, fill: "#dc2626" });
+  for (let r = 0; r < R; r++) sc.add("run" + r, "text", { x: 280, y: y0 + r * s + 28, txt: String(5 * (r + 1)), "text-anchor": "middle", "font-size": 21, "font-weight": 800 }, { op: 0, fill: "#6d28d9" });
+  sc.f(`4 ${A_("rows")} of 5 squares. How many squares in all?`); sc.end();
+  sc.each(edge, { fill: "#fde2e2" }).set("bad", { op: 1 }); sc.f("Count only the edge? That makes 14. Some squares are missing."); sc.end();
+  sc.each(mid, { fill: COL.cL, stroke: COL.c, sw: 2.5 }).set("bad", { op: 0 }); sc.f("The middle squares count too."); sc.end();
+  for (let r = 0; r < R; r++) { sc.each(ids.filter(id => id.startsWith(`g${r}_`)), { fill: COL.aL, stroke: "#94a3b8", sw: 1 }).set("run" + r, { op: 1 }); sc.f(`Add every ${A_("row")}: ${Array.from({ length: r + 1 }, (_, k) => 5 * (k + 1)).join(", ")}.`, r ? `${5 * (r + 1)}.` : "Add every row. 5."); }
+  sc.end();
+  sc.f(`5 + 5 + 5 + 5 = ${V_("20")}. ${V_("20")} squares in all.`); sc.end(`5 + 5 + 5 + 5 = ${V_("20")}`);
+  return sc;
+}
+
+/* =============================== Unit 3 scenes =============================== */
+function u3a() {
+  const sc = new Sc(360, 245), cx = 120, cy = 122, r = 85, cols = [[COL.a, "#1f4fc4"], [COL.b, "#b45309"], [COL.g, "#15803d"]];
+  sc.add("whole", "circle", { cx, cy, r }, { op: 1, fill: COL.n, stroke: INK, sw: 3 });
+  for (let k = 0; k < 3; k++) {
+    const a0 = -90 + 120 * k, mid = (a0 + 60) * Math.PI / 180;
+    sc.add("sh" + k, "path", { d: sector(cx, cy, r, a0, a0 + 120), origin: `${cx}px ${cy}px` }, { op: 0, fill: cols[k][0], stroke: INK, sw: 2.5, tf: T(0) });
+    sc.set("sh" + k, { mid: [Math.cos(mid), Math.sin(mid)] });
+  }
+  for (let k = 0; k < 3; k++) { const a = (-90 + 120 * k) * Math.PI / 180; sc.add("cut" + k, "line", { x1: cx, y1: cy, x2: cx + r * Math.cos(a), y2: cy + r * Math.sin(a), draw: 1 }, { op: 1, stroke: INK, sw: 3, dash: 1 }); }
+  sc.add("copy", "path", { d: sector(cx, cy, r, -90, 30), origin: `${cx}px ${cy}px`, "stroke-dasharray": "7 5" }, { op: 0, fill: "rgba(49,87,213,.35)", stroke: COL.c, sw: 4, tf: "rotate(0deg)" });
+  sc.add("ring", "path", { d: sector(cx, cy, r + 2, -90, 30) }, { op: 0, fill: "none", stroke: COL.c, sw: 5 });
+  sc.add("nm", "text", { x: 290, y: 115, txt: "thirds", "text-anchor": "middle", "font-size": 22, "font-weight": 800 }, { op: 0, fill: INK });
+  sc.add("nm2", "text", { x: 290, y: 145, txt: "3 thirds make the whole", "text-anchor": "middle", "font-size": 14, "font-weight": 700 }, { op: 0, fill: INK });
+  sc.f("A circle. Cut it into 3 equal shares."); sc.end();
+  for (let k = 0; k < 3; k++) { sc.set("cut" + k, { dash: 0 }); sc.f("Cut from the middle.", k ? "" : "Cut from the middle."); }
+  sc.end();
+  sc.set("whole", { op: 0 }); for (let k = 0; k < 3; k++) { const m = sc.cur["sh" + k].mid; sc.set("cut" + k, { op: 0 }).set("sh" + k, { op: 1, tf: T(m[0] * 16, m[1] * 16) }); }
+  sc.f(`Pull the shares apart: ${A_("blue")}, ${O_("orange")}, ${G_("green")}.`); sc.end();
+  for (let k = 0; k < 3; k++) sc.set("sh" + k, { tf: T(0) });
+  sc.f(`Put them back. Lay the ${A_("blue share")} on the ${O_("orange share")}.`);
+  sc.set("copy", { op: 1 }); sc.f(null, ""); sc.set("copy", { tf: "rotate(120deg)" }); sc.f(`Put them back. Lay the ${A_("blue share")} on the ${O_("orange share")}. It fits.`, "It fits."); sc.end();
+  sc.set("copy", { tf: "rotate(240deg)" }); sc.f(`Lay it on the ${G_("green share")}. It fits too.`); sc.end();
+  sc.set("copy", { op: 0, tf: "rotate(240deg)" }).set("nm", { op: 1 }); sc.f("3 equal shares. We call them thirds."); sc.end();
+  sc.set("ring", { op: 1 }); sc.f(`Each share is ${A_("a third")} of the circle.`); sc.end();
+  sc.set("ring", { op: 0 }).set("nm2", { op: 1 }); sc.f("3 thirds make the whole circle."); sc.end(`3 thirds make the whole circle`);
+  return sc;
+}
+function u3b() {
+  const sc = new Sc(350, 225);
+  sc.add("Lw", "rect", { x: 30, y: 40, width: 120, height: 120 }, { op: 1, fill: COL.n, stroke: INK, sw: 3 });
+  sc.add("L1", "rect", { x: 30, y: 40, width: 60, height: 120 }, { op: 0, fill: COL.a, stroke: INK, sw: 2.5 });
+  sc.add("L2", "rect", { x: 90, y: 40, width: 60, height: 120 }, { op: 0, fill: COL.b, stroke: INK, sw: 2.5 });
+  sc.add("Lc", "line", { x1: 90, y1: 40, x2: 90, y2: 160, draw: 1 }, { op: 1, stroke: INK, sw: 3, dash: 1 });
+  sc.add("Rw", "rect", { x: 200, y: 40, width: 120, height: 120 }, { op: 1, fill: COL.n, stroke: INK, sw: 3 });
+  sc.add("T2", "polygon", { points: P([[200, 40], [320, 40], [320, 160]]) }, { op: 0, fill: COL.b, stroke: INK, sw: 2.5 });
+  sc.add("T1", "polygon", { points: P([[200, 40], [200, 160], [320, 160]]) }, { op: 0, fill: COL.a, stroke: INK, sw: 2.5 });
+  sc.add("Rc", "line", { x1: 200, y1: 40, x2: 320, y2: 160, draw: 1 }, { op: 1, stroke: INK, sw: 3, dash: 1 });
+  sc.add("pA", "polygon", { points: P([[200, 40], [200, 160], [260, 160], [260, 100]]) }, { op: 0, fill: COL.a, stroke: INK, sw: 2.5, tf: T(0) });
+  sc.add("pB", "polygon", { points: P([[260, 100], [260, 160], [320, 160]]), origin: "260px 100px" }, { op: 0, fill: COL.a, stroke: INK, sw: 2.5, tf: "translate(0px, 0px) rotate(0deg)" });
+  sc.add("cut2", "line", { x1: 260, y1: 100, x2: 260, y2: 160, draw: 1, "stroke-dasharray": "1 1" }, { op: 1, stroke: COL.c, sw: 4, dash: 1 });
+  sc.add("ringL", "rect", { x: 26, y: 36, width: 68, height: 128, rx: 4, fill: "none" }, { op: 0, stroke: COL.c, sw: 4 });
+  sc.add("hL", "text", { x: 90, y: 192, txt: "2 halves", "text-anchor": "middle", "font-size": 17, "font-weight": 800 }, { op: 0, fill: INK });
+  sc.add("hR", "text", { x: 260, y: 192, txt: "2 halves", "text-anchor": "middle", "font-size": 17, "font-weight": 800 }, { op: 0, fill: INK });
+  sc.f("Two squares. They are the same size."); sc.end();
+  sc.set("Lc", { dash: 0 }); sc.f("Cut this one down the middle."); sc.set("Lc", { op: 0 }).set("L1", { op: 1 }).set("L2", { op: 1 }).set("hL", { op: 1 }); sc.f("Cut this one down the middle. 2 halves.", "2 halves."); sc.end();
+  sc.set("Rc", { dash: 0 }); sc.f("Cut this one corner to corner."); sc.set("Rc", { op: 0 }).set("T1", { op: 1 }).set("T2", { op: 1 }).set("hR", { op: 1 }); sc.f("Cut this one corner to corner. 2 halves.", "2 halves."); sc.end();
+  sc.f(`The ${A_("blue halves")} look different. Are they the same size?`); sc.end();
+  sc.set("T1", { op: 0 }).set("pA", { op: 1 }).set("pB", { op: 1 }).set("cut2", { dash: 0 }); sc.f(`Cut the ${A_("blue triangle")}.`);
+  sc.set("cut2", { op: 0 }).set("pB", { tf: "translate(0px, 0px) rotate(180deg)" }); sc.f(`Cut the ${A_("blue triangle")}. Turn the small part.`, "Turn the small part."); sc.end();
+  sc.set("T1", { op: .22 }).set("pA", { tf: T(-170), fill: "rgba(49,87,213,.6)", stroke: COL.c, sw: 3 }).set("pB", { tf: "translate(-170px, 0px) rotate(180deg)", fill: "rgba(49,87,213,.6)", stroke: COL.c, sw: 3 });
+  sc.f(`Now it is a rectangle. Lay it on the other ${A_("blue half")}.`); sc.end();
+  sc.set("ringL", { op: 1 }); sc.f("It fits. Same size. Equal shares can have different shapes."); sc.end();
+  return sc;
+}
+function u3c() {
+  const sc = new Sc(330, 195), y0 = 45, h = 100, xs = [30, 80, 200, 300];
+  const cs = [[COL.a], [COL.b], [COL.g]];
+  for (let k = 0; k < 3; k++) sc.add("p" + k, "rect", { x: xs[k], y: y0, width: xs[k + 1] - xs[k], height: h }, { op: 1, fill: cs[k][0], stroke: INK, sw: 2.5 });
+  sc.add("cp", "rect", { x: 30, y: y0, width: 50, height: h, "stroke-dasharray": "6 4" }, { op: 0, fill: "rgba(49,87,213,.45)", stroke: COL.c, sw: 3, tf: T(0) });
+  sc.add("gap", "rect", { x: 132, y: y0 + 3, width: 66, height: h - 6, rx: 6, fill: "none" }, { op: 0, stroke: "#dc2626", sw: 3.5 });
+  for (let k = 0; k < 3; k++) sc.add("n" + k, "text", { x: (xs[k] + xs[k + 1]) / 2, y: y0 - 10, txt: String(k + 1), "text-anchor": "middle", "font-size": 17, "font-weight": 800 }, { op: 0, fill: INK });
+  sc.add("no", "text", { x: 165, y: 182, txt: "not thirds", "text-anchor": "middle", "font-size": 20, "font-weight": 800 }, { op: 0, fill: "#dc2626" });
+  for (let k = 0; k < 3; k++) sc.set("n" + k, { op: 1 });
+  sc.f("This rectangle has 3 parts. Are they thirds?"); sc.end();
+  sc.set("cp", { op: 1 }); sc.f(`Lay the ${A_("blue part")} on the ${O_("orange part")}.`); sc.set("cp", { tf: T(50) }); sc.f(null, ""); sc.end();
+  sc.set("gap", { op: 1 }); sc.f(`It does not fit. The ${O_("orange part")} is bigger.`); sc.end();
+  sc.f("The parts are not the same size."); sc.end();
+  sc.set("no", { op: 1 }); sc.f("3 parts, but not equal shares. They are not thirds."); sc.end();
+  return sc;
+}
+function u3d() {
+  const sc = new Sc(340, 230), x0 = 30, w = 240, h = 70, yT = 30, yB = 135;
+  sc.add("tw", "rect", { x: x0, y: yT, width: w, height: h }, { op: 1, fill: COL.n, stroke: INK, sw: 3 });
+  sc.add("bw", "rect", { x: x0, y: yB, width: w, height: h }, { op: 1, fill: COL.n, stroke: INK, sw: 3 });
+  sc.add("h0", "rect", { x: x0, y: yT, width: 120, height: h }, { op: 0, fill: COL.a, stroke: INK, sw: 2.5 });
+  sc.add("h1", "rect", { x: x0 + 120, y: yT, width: 120, height: h }, { op: 0, fill: COL.b, stroke: INK, sw: 2.5 });
+  for (let k = 0; k < 3; k++) sc.add("t" + k, "rect", { x: x0 + 80 * k, y: yB, width: 80, height: h }, { op: 0, fill: COL.g, stroke: INK, sw: 2.5 });
+  sc.add("cp", "rect", { x: x0, y: yB, width: 80, height: h, "stroke-dasharray": "6 4" }, { op: 0, fill: "rgba(47,158,90,.55)", stroke: COL.c, sw: 3, tf: T(0) });
+  sc.add("gap", "rect", { x: x0 + 82, y: yT + 3, width: 36, height: h - 6, rx: 5, fill: "none" }, { op: 0, stroke: COL.c, sw: 3.5 });
+  sc.add("lt", "text", { x: 305, y: yT + 42, txt: "halves", "text-anchor": "middle", "font-size": 16, "font-weight": 800 }, { op: 0, fill: INK });
+  sc.add("lb", "text", { x: 305, y: yB + 42, txt: "thirds", "text-anchor": "middle", "font-size": 16, "font-weight": 800 }, { op: 0, fill: INK });
+  sc.set("h0", { op: 1 }).set("h1", { op: 1 }).set("lt", { op: 1 }); sc.f(`Two same rectangles. This one is cut into ${A_("halves")}.`); sc.end();
+  for (let k = 0; k < 3; k++) sc.set("t" + k, { op: 1 }); sc.set("lb", { op: 1 }); sc.f(`This one is cut into ${G_("thirds")}.`); sc.end();
+  sc.set("cp", { op: 1 }); sc.f(`Lay ${G_("a third")} on ${A_("a half")}.`); sc.set("cp", { tf: T(0, yT - yB) }); sc.f(null, ""); sc.end();
+  sc.set("gap", { op: 1 }); sc.f(`${G_("A third")} covers only part of ${A_("a half")}.`); sc.end();
+  sc.f(`${G_("A third")} is smaller than ${A_("a half")}. More shares make smaller shares.`); sc.end();
+  return sc;
+}
+
+/* =============================== build the Watch players =============================== */
+const seenFlags = {};
+function gateDone(unit) { seenFlags[unit] = true; const g = document.querySelector(`#cfu${unit[1]} .gate`); if (g) g.remove(); }
+new Player("u1a", "Count to name it", u1a(), { onSeen: () => gateDone("u1") });
+new Player("u1b", "Does it look like one?", u1b());
+new Player("u1c", "A cube: count the faces", u1c());
+new Player("u1d", "Draw a shape with 4 angles", u1d());
+new Player("u2a", "Rows and columns", u2a(), { onSeen: () => gateDone("u2") });
+new Player("u2b", "Not the same size", u2b());
+new Player("u2c", "How many rows?", u2c());
+new Player("u2d", "The middle counts", u2d());
+new Player("u3a", "Thirds of a circle", u3a(), { onSeen: () => gateDone("u3") });
+new Player("u3b", "Same size, new shape", u3b());
+new Player("u3c", "Not thirds", u3c());
+new Player("u3d", "Which is bigger?", u3d());
+["u1", "u2", "u3"].forEach(tabs);
+syncPace();
+
+/* =============================== Check pictures =============================== */
+function cfu1Pic() {
+  const sc = new Sc(260, 230), pts = [[92, 32], [178, 52], [210, 128], [150, 196], [70, 182], [40, 102]];
+  sc.add("shape", "polygon", { points: P(pts) }, { op: 1, fill: COL.n, stroke: INK, sw: 3 });
+  angleMarks(sc, "", pts, null, { r: 14 });
+  sc.add("dot", "circle", { cx: pts[0][0], cy: pts[0][1], r: 6 }, { op: 1, fill: INK });
+  sc.add("nm", "text", { x: 128, y: 222, txt: "hexagon", "text-anchor": "middle", "font-size": 19, "font-weight": 800 }, { op: 0, fill: INK });
+  sc.f(""); sc.end();                                                                          // 0 ask
+  for (let i = 0; i < 6; i++) { sc.set("a" + i, { op: .55 }).set("an" + i, { op: 1 }); sc.f(`Watch: count the ${V_("angles")}: ${nums(i + 1)}.`, i ? `${i + 1}.` : "Watch. Count the angles. 1."); }
+  sc.end();                                                                                    // 1 show angles
+  sc.set("nm", { op: 1 }); sc.f(`6 ${V_("angles")}. A hexagon has 6.`); sc.end();                    // 2 show name
+  return sc;
+}
+function cfu2Pic() {
+  const sc = new Sc(260, 175), x0 = 20, y0 = 20, s = 40;
+  const ids = grid(sc, "g", x0, y0, 3, 5, s);
+  sc.add("box", "rect", { x: x0, y: y0, width: 200, height: 120, fill: "none" }, { op: 1, stroke: INK, sw: 3 });
+  for (let c = 0; c < 5; c++) sc.add("n" + c, "text", { x: x0 + c * s + 20, y: y0 + 27, txt: String(c + 1), "text-anchor": "middle", "font-size": 16, "font-weight": 800 }, { op: 0, fill: "#1f4fc4" });
+  for (let r = 0; r < 3; r++) sc.add("run" + r, "text", { x: 240, y: y0 + r * s + 28, txt: String(5 * (r + 1)), "text-anchor": "middle", "font-size": 19, "font-weight": 800 }, { op: 0, fill: "#6d28d9" });
+  sc.f(""); sc.end();                                                                          // 0 ask
+  for (let c = 0; c < 5; c++) { sc.set(`g0_${c}`, { fill: COL.aL }).set("n" + c, { op: 1 }); sc.f(`Watch: count the top ${A_("row")}: ${nums(c + 1)}.`, c ? `${c + 1}.` : "Watch. Count the top row. 1."); }
+  sc.end();                                                                                    // 1 show one row
+  for (let c = 0; c < 5; c++) sc.set("n" + c, { op: 0 });
+  for (let r = 0; r < 3; r++) { sc.each(ids.filter(id => id.startsWith(`g${r}_`)), { fill: COL.aL }).set("run" + r, { op: 1 }); sc.f(`Watch: add the ${A_("rows")}: ${Array.from({ length: r + 1 }, (_, k) => 5 * (k + 1)).join(", ")}.`, r ? `${5 * (r + 1)}.` : "Watch. Add the rows. 5."); }
+  sc.end();                                                                                    // 2 show add rows
+  return sc;
+}
+function cfu3aPic() {
+  const sc = new Sc(260, 220), cx = 120, cy = 110, r = 85, cs = [COL.a, COL.b, COL.g, COL.r];
+  for (let k = 0; k < 4; k++) sc.add("s" + k, "path", { d: sector(cx, cy, r, -90 + 90 * k, 90 * k) }, { op: 1, fill: cs[k], stroke: INK, sw: 2.5 });
+  for (let k = 0; k < 4; k++) { const m = (-45 + 90 * k) * Math.PI / 180; sc.add("n" + k, "text", { x: cx + 48 * Math.cos(m), y: cy + 48 * Math.sin(m) + 7, txt: String(k + 1), "text-anchor": "middle", "font-size": 20, "font-weight": 800 }, { op: 0, fill: "#fff" }); }
+  sc.add("ring", "path", { d: sector(cx, cy, r + 2, -90, 0) }, { op: 0, fill: "none", stroke: COL.c, sw: 5 });
+  sc.f(""); sc.end();                                                                          // 0 ask
+  for (let k = 0; k < 4; k++) { sc.set("n" + k, { op: 1 }); sc.f(`Watch: count the shares: ${nums(k + 1)}.`, k ? `${k + 1}.` : "Watch. Count the shares. 1."); }
+  sc.end();                                                                                    // 1 show count
+  sc.set("ring", { op: 1 }); sc.f(`4 equal shares are fourths. This is ${A_("a fourth")} of the circle.`); sc.end(); // 2 show name
+  return sc;
+}
+function cfu3bPic() {
+  const sc = new Sc(260, 175), y0 = 40, h = 90, xs = [15, 85, 215, 245], cs = [COL.a, COL.b, COL.g];
+  for (let k = 0; k < 3; k++) sc.add("p" + k, "rect", { x: xs[k], y: y0, width: xs[k + 1] - xs[k], height: h }, { op: 1, fill: cs[k], stroke: INK, sw: 2.5 });
+  for (let k = 0; k < 3; k++) sc.add("n" + k, "text", { x: (xs[k] + xs[k + 1]) / 2, y: y0 - 10, txt: String(k + 1), "text-anchor": "middle", "font-size": 17, "font-weight": 800 }, { op: 0, fill: INK });
+  sc.add("cp", "rect", { x: 15, y: y0, width: 70, height: h, "stroke-dasharray": "6 4" }, { op: 0, fill: "rgba(49,87,213,.45)", stroke: COL.c, sw: 3, tf: T(0) });
+  sc.add("gap", "rect", { x: 157, y: y0 + 3, width: 56, height: h - 6, rx: 6, fill: "none" }, { op: 0, stroke: "#dc2626", sw: 3.5 });
+  sc.f(""); sc.end();                                                                          // 0 ask
+  for (let k = 0; k < 3; k++) { sc.set("n" + k, { op: 1 }); sc.f(`Watch: count the parts: ${nums(k + 1)}.`, k ? `${k + 1}.` : "Watch. Count the parts. 1."); }
+  sc.end();                                                                                    // 1 show count
+  sc.set("cp", { op: 1 }); sc.f(`Watch: lay the ${A_("blue part")} on the ${O_("orange part")}.`); sc.set("cp", { tf: T(70) }); sc.f(null, "");
+  sc.set("gap", { op: 1 }); sc.f(`It does not fit. Not the same size.`); sc.end();                 // 2 show lay-on
+  return sc;
+}
+
+/* =============================== the Check =============================== */
+// steps: { q, ans, choices?, ask (picture step), show [steps], after (picture step), hint, look:[player, step], ok }
+function buildCheck(hostId, unit, questions) {
+  const host = document.getElementById(hostId);
+  host.innerHTML = `<div class="cfu"><div class="gate">Watch first: play the left example once.<button>Open it anyway (mockup only)</button></div><div class="picCol"></div><div class="qCol"></div></div>`;
+  host.querySelector(".gate button").onclick = () => gateDone(unit);
+  const picCol = host.querySelector(".picCol"), qCol = host.querySelector(".qCol");
+  let qi = 0, si = 0, miss = 0, val = "", pic = null, doneLines = [];
+  function newPic() { picCol.innerHTML = `<div id="${hostId}-pic${qi}"></div>`; pic = new Player(`${hostId}-pic${qi}`, "", questions[qi].pic(), { bare: true, maxH: 260 }); delete PLAYERS[pic.id]; PLAYERS["cfu-" + hostId] = pic; }
+  function render(fb) {
+    const Q = questions[qi];
+    if (qi >= questions.length) { qCol.innerHTML = doneLines.join("") + `<div class="fb ok">Check passed. Everything stays on screen until you leave the Watch.</div><button class="btn" style="margin-top:8px">Try the Check again</button>`; qCol.querySelector("button").onclick = () => { qi = 0; si = 0; miss = 0; doneLines = []; newPic(); render(); }; return; }
+    const S = Q.steps[si];
+    qCol.innerHTML = doneLines.join("") + `<div class="qnow"><p class="q">${S.q}</p>${S.choices
+      ? `<div class="row">${S.choices.map(c => `<button class="btn" data-c="${c}">${c}</button>`).join("")}</div>`
+      : `<div class="row"><input class="ans" readonly value="${val}"><button class="btn primary" data-k="1" ${val ? "" : "disabled"}>Check</button></div><div class="pad">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0"].map(k => `<button data-p="${k}">${k}</button>`).join("")}</div>`}
+      <div class="fbx">${fb || ""}</div>${Q.steps.length > 1 ? `<div class="note">Step ${si + 1} of ${Q.steps.length} of question ${Q.n}. Later steps appear here, to the right of the picture.</div>` : ""}</div>`;
+    qCol.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { val = b.dataset.p === "⌫" ? val.slice(0, -1) : (val + b.dataset.p).slice(0, 3); render(fb); });
+    const k = qCol.querySelector("[data-k]"); if (k) k.onclick = () => answer(val);
+    qCol.querySelectorAll("[data-c]").forEach(b => b.onclick = () => answer(b.dataset.c));
+    const lk = qCol.querySelector("[data-look]"); if (lk) lk.onclick = () => lookHere(S.look[0], S.look[1]);
+    const sm = qCol.querySelector("[data-show]"); if (sm) sm.onclick = () => { sm.disabled = true; pic.playSeq(S.show, () => { render(`<div class="fb bad">Now you answer.</div>`); speak("Now you answer."); }); };
+  }
+  function answer(v) {
+    pauseAll();
+    const Q = questions[qi], S = Q.steps[si];
+    if (v === S.ans) {
+      miss = 0; val = ""; pic.show(S.after, pic.sc.steps[S.after].frames.length - 1, false);
+      doneLines.push(`<p class="qdone">✓ ${S.q} <b>${v}</b></p>`);
+      speak(plain(S.ok));
+      qCol.querySelector(".fbx").innerHTML = `<div class="fb ok">${S.ok}</div>`;
+      setTimeout(() => { si++; if (si >= Q.steps.length) { si = 0; qi++; if (qi < questions.length) { doneLines = [`<p class="qdone">✓ Question ${Q.n} done.</p>`]; newPic(); } } render(); if (qi < questions.length) speak(plain(questions[qi].steps[si].q)); }, 1700);
+      return;
+    }
+    miss++; val = "";
+    const look = `<a data-look>👉 Look here</a>`;
+    render(miss === 1 ? `<div class="fb bad">${S.hint} ${look}</div>` : `<div class="fb bad">Let's watch it on this picture. <button class="btn" data-show>▶ Show me</button> ${look}</div>`);
+    speak(plain(miss === 1 ? S.hint : "Let's watch it on this picture."));
+  }
+  newPic(); render();
+}
+buildCheck("cfu1", "u1", [{ n: 1, pic: cfu1Pic, steps: [
+  { q: `How many ${V_("angles")} does this shape have?`, ans: "6", show: [1], after: 1, hint: `Start at the dot. Count each ${V_("angle")} once.`, look: ["u1a", 3], ok: `Yes! 6 ${V_("angles")}.` },
+  { q: "What is this shape?", choices: ["quadrilateral", "pentagon", "hexagon"], ans: "hexagon", show: [2], after: 2, hint: `It has 6 ${V_("angles")}. Which name has 6?`, look: ["u1a", 4], ok: "Yes! It is a hexagon. It is lopsided, but it has 6." },
+] }]);
+buildCheck("cfu2", "u2", [{ n: 1, pic: cfu2Pic, steps: [
+  { q: `How many squares are in one ${A_("row")}?`, ans: "5", show: [1], after: 1, hint: `Count the squares in the top ${A_("row")}.`, look: ["u2a", 3], ok: `Yes! 5 in each ${A_("row")}.` },
+  { q: `Add the ${A_("rows")}. 5 + 5 + 5 = ☐`, ans: "15", show: [2], after: 2, hint: `Add one ${A_("row")} at a time: 5, then 5 more, then 5 more.`, look: ["u2a", 4], ok: `Yes! ${V_("15")} squares in all.` },
+] }]);
+buildCheck("cfu3", "u3", [
+  { n: 1, pic: cfu3aPic, steps: [
+    { q: "How many equal shares does this circle have?", ans: "4", show: [1], after: 1, hint: "Count the shares. Count each one once.", look: ["u3a", 2], ok: "Yes! 4 equal shares." },
+    { q: `What is each share?`, choices: ["a half", "a third", "a fourth"], ans: "a fourth", show: [2], after: 2, hint: "4 equal shares. What do we call them?", look: ["u3a", 5], ok: `Yes! Each share is ${A_("a fourth")}.` },
+  ] },
+  { n: 2, pic: cfu3bPic, steps: [
+    { q: "How many parts does this rectangle have?", ans: "3", show: [1], after: 1, hint: "Count the parts.", look: ["u3c", 0], ok: "Yes! 3 parts." },
+    { q: "Are they thirds?", choices: ["Yes", "No"], ans: "No", show: [2], after: 2, hint: `Lay the ${A_("blue part")} on the ${O_("orange part")}. Do they match?`, look: ["u3c", 2], ok: "Right! They are not the same size. Not thirds." },
+  ] },
+]);
+
+/* =============================== Unit 2: Now you try =============================== */
+(function () {
+  const host = document.getElementById("try2");
+  let rows = 2, cols = 3, val = "", fb = "";
+  function draw() {
+    const s = 44, W = 5 * s + 40, H = 5 * s + 20;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:300px;background:#fff;border:2px dashed #c7cde0;border-radius:12px"><rect x="20" y="10" width="${cols * s}" height="${rows * s}" fill="#eef2f7" stroke="${INK}" stroke-width="3" style="transition:all .5s"/>`;
+    for (let r = 1; r < rows; r++) svg += `<line x1="20" x2="${20 + cols * s}" y1="${10 + r * s}" y2="${10 + r * s}" stroke="${COL.a}" stroke-width="4"/>`;
+    for (let c = 1; c < cols; c++) svg += `<line y1="10" y2="${10 + rows * s}" x1="${20 + c * s}" x2="${20 + c * s}" stroke="${COL.b}" stroke-width="4"/>`;
+    svg += `</svg>`;
+    host.innerHTML = `<div>${svg}</div><div>
+      <p style="margin:0 0 8px;font-size:16px">Cut the rectangle. Choose the ${A_("rows")} and ${O_("columns")}.</p>
+      <div class="row" style="margin-bottom:6px"><span style="width:80px" class="wa">Rows</span><button class="step-btn" data-r="-1">−</button><b style="width:24px;text-align:center">${rows}</b><button class="step-btn" data-r="1">+</button></div>
+      <div class="row" style="margin-bottom:10px"><span style="width:80px" class="wb">Columns</span><button class="step-btn" data-c="-1">−</button><b style="width:24px;text-align:center">${cols}</b><button class="step-btn" data-c="1">+</button></div>
+      <p style="margin:0 0 6px;font-size:16px">How many squares in all? (add the ${A_("rows")})</p>
+      <div class="row"><input class="ans" readonly value="${val}"><button class="btn primary" id="t2c" ${val ? "" : "disabled"}>Check</button></div>
+      <div class="pad">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0"].map(k => `<button data-p="${k}">${k}</button>`).join("")}</div>${fb}
+      <p class="note">The rectangle grows so the squares stay the same size. The built version would also let the student tap where to cut.</p></div>`;
+    host.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { rows = Math.min(5, Math.max(1, rows + +b.dataset.r)); fb = ""; val = ""; draw(); });
+    host.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { cols = Math.min(5, Math.max(1, cols + +b.dataset.c)); fb = ""; val = ""; draw(); });
+    host.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { val = b.dataset.p === "⌫" ? val.slice(0, -1) : (val + b.dataset.p).slice(0, 2); draw(); });
+    host.querySelector("#t2c").onclick = () => {
+      const ok = +val === rows * cols, sum = Array(rows).fill(cols).join(" + ");
+      fb = ok ? `<div class="fb ok">Yes! ${sum} = ${V_(rows * cols)}.</div>` : `<div class="fb bad">Add the ${A_("rows")}: ${cols} in each ${A_("row")}.</div>`;
+      speak(plain(fb)); draw();
+    };
+  }
+  draw();
+})();
+
+/* =============================== decisions =============================== */
+const D = [
+  { id: "1", title: "Angles or corners?", where: "Unit 1: every Watch example, all 4 Check questions, all 4 Practice kinds, 10 Test questions, and the Module Test shape questions.",
+    p: "The standard says angles. The Kindergarten and 1st-grade shape labs say corners.",
+    opts: ["A (recommended): say \"angles\". The first Watch example says once: \"A corner is called an angle.\"", "B: say \"corners\" everywhere, like the earlier shape labs.", "C: \"angles\" in the Watch and Check; hints say \"corners (angles)\"."] },
+  { id: "2", title: "What do we call the equal pieces?", where: "Unit 3: all 4 Watch examples, all 4 Check questions, 6 Practice kinds, 10 Test questions.",
+    p: "The standard says \"equal shares\". The 1st-grade Shapes & Fractions lab says \"equal parts\" (built while you were away, still waiting for your OK). The lab today says \"pieces\".",
+    opts: ["A (recommended): \"equal shares\", with one bridge line the first time: \"Equal parts are called equal shares.\" Unequal ones are \"parts\" (as in this mockup).", "B: \"equal parts\" everywhere, like the 1st-grade lab.", "C: keep \"pieces\"."] },
+  { id: "3", title: "Say \"quarters\" too?", where: "Unit 3: the fourths lines (the Watch, Check question 1, about 1 in 3 Practice draws, 3 Test questions).",
+    p: "The standard allows \"quarters\". The 1st-grade lab says once: \"We also say 4 quarters.\" In 2nd grade, a quarter is also the 25¢ coin (Measurement, Money & Data).",
+    opts: ["A (recommended): teach \"fourths\"; say once, with the 4-share picture, \"We also say quarters.\" Then only \"fourths\".", "B: never say \"quarters\" in this lab."] },
+  { id: "4", title: "Fraction numbers", where: "Unit 3 Watch (Thirds of a circle, Which is bigger?).",
+    p: "This lab stops at words. Fraction numbers come in Intro to Fractions. If any are shown, they are stacked (1 over 3), never typed with a slash.",
+    opts: ["A (recommended): no fraction numbers in this lab; words only.", "B: a small stacked \"1 over 3\" beside \"a third\" in the Thirds Watch only, as a preview."] },
+  { id: "5", title: "Colors", where: "Every Watch, Check and Practice line (Tests stay plain).",
+    opts: ["A (recommended): Unit 1 sides orange, angles violet, faces blue; Unit 2 rows blue, columns orange, total violet (as in Even/Odd & Arrays); Unit 3 each share its own color, and \"a third\", \"a half\" match the share named (as in this mockup).", "B: same, but Unit 3 shares all one color with the named share ringed in violet."] },
+  { id: "6", title: "The student does the action once in Explore (\"Now you try\")", where: "Once per unit, after the Watch, before the Check.",
+    p: "The rule from Even/Odd: when the math is an action (cut, draw), the student does it once in Explore. Try the Unit 2 prototype above.",
+    opts: ["A (recommended): one per unit. Unit 1: tap 4 dots on a dot grid, the sides join, name the shape. Unit 2: choose rows and columns, then add the rows. Unit 3: pick the cut that makes 3 equal shares (3 cuts to choose from).", "B: Units 2 and 3 only.", "C: none; Watch only."] },
+  { id: "7", title: "How many Unit 2 examples?", where: "Unit 2 Watch.",
+    opts: ["A (recommended): the pair plus 2 tabs (How many rows?, The middle counts), 4 examples.", "B: the pair plus How many rows? only; the \"only the edge\" mistake is taught in the Check and Practice hints."] },
+  { id: "8", title: "Counting the cube's faces", where: "Unit 1 \"A cube\" tab, Check question 4 show-it, cube Practice and Test.",
+    opts: ["A (recommended): count in pairs (front and back, top and bottom, left and right); each face slides out to a row of 5 and 1 more.", "B: count the faces 1 to 6, one at a time."] },
+  { id: "9", title: "A right Check answer still plays its \"show it\"", where: "All 12 Check questions (about 24 steps).",
+    p: "Only Add, Take Away, and Make 10 does this today; the other labs wait for your all-labs decision.",
+    opts: ["A: yes, here too (a lucky guess still sees the picture).", "B (recommended): not yet; follow the all-labs decision when you make it."] },
+  { id: "10", title: "Keep the \"Draw it\" tab in Unit 1?", where: "Unit 1 Watch.",
+    p: "The standard says \"recognize and draw\".",
+    opts: ["A (recommended): keep it (dots first, then the sides).", "B: drop it from the Watch; drawing only in Now you try and Practice."] },
+];
+document.getElementById("decisions").innerHTML = D.map(d => `<div class="decision" data-id="${d.id}"><h3>${d.id}. ${d.title}</h3>${d.p ? `<p>${d.p}</p>` : ""}<p class="where"><b>Where and how often:</b> ${d.where}</p>
+  ${d.opts.map(o => `<label><input type="radio" name="dec${d.id}" value="${o[0]}"> ${o}</label>`).join("")}
+  <textarea placeholder="Note (optional)"></textarea></div>`).join("");
+function upd() {
+  const parts = [];
+  document.querySelectorAll(".decision").forEach(d => { const v = (d.querySelector("input:checked") || {}).value, n = d.querySelector("textarea").value.trim(); if (v || n) parts.push(`${d.dataset.id}${v || ""}${n ? ` (${n})` : ""}`); });
+  document.querySelectorAll("[data-note]").forEach(t => { if (t.value.trim()) parts.push(`${t.dataset.note} note`); });
+  document.getElementById("ans").textContent = parts.length ? parts.join(", ") + "." : "Nothing picked yet.";
+}
+document.addEventListener("input", e => { if (!e.target.closest("[data-nosave]")) upd(); });
+document.getElementById("voiceOn").onchange = () => { if (!voiceOn()) hush(); };
+/* review aid: ?step=end shows the last step of every Watch (for screenshots); ?open=1 opens the Checks */
+const want = new URLSearchParams(location.search);
+if (want.get("step")) Object.values(PLAYERS).forEach(p => { if (p.list) p.jump(want.get("step") === "end" ? p.sc.steps.length - 1 : Math.min(+want.get("step"), p.sc.steps.length - 1), false); });
+if (want.get("open")) ["u1", "u2", "u3"].forEach(gateDone);
+if (want.get("tab")) want.get("tab").split(",").forEach((t, i) => openTab(["u1", "u2", "u3"][i], +t, true));
+</script>
+<script src="/_kit/answers.js"></script>
+<script>
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: "MG5 Shapes & Equal Shares: Watch and Check mockup",
+  collect: () => { const o = {}; document.querySelectorAll(".decision").forEach(d => { o["decision " + d.dataset.id + ": " + d.querySelector("h3").textContent.replace(/^\d+\.\s*/, "")] = { choice: (d.querySelector("input:checked") || {}).value || null, note: d.querySelector("textarea").value.trim() }; }); document.querySelectorAll("[data-note]").forEach(t => { o["notes " + t.dataset.note] = t.value.trim(); }); return o; },
+  apply: a => { document.querySelectorAll(".decision").forEach(d => { const v = a["decision " + d.dataset.id + ": " + d.querySelector("h3").textContent.replace(/^\d+\.\s*/, "")]; if (!v) return; const r = v.choice && d.querySelector(`input[value="${v.choice}"]`); if (r) r.checked = true; d.querySelector("textarea").value = v.note || ""; }); document.querySelectorAll("[data-note]").forEach(t => { t.value = a["notes " + t.dataset.note] || ""; }); upd(); },
+  summary: () => document.getElementById("ans").textContent,
+});
+</script>
+</body>
+</html>

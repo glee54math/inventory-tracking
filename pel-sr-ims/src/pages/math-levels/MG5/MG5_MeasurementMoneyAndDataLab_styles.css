@@ -191,3 +191,74 @@
   --bad-soft: #492230;
   --on-q: #140f0a;
 }
+
+/* ---- 2026-12-04 build (approved mockup): coin colors and the CoinTray ----
+   Decision 4: coin edges and their words share a color (quarter blue = --qa,
+   dime orange = --qb, nickel teal, penny brown). Graph rows use pink as a 4th
+   color. --qh (green) is dollars / bills. */
+.mmd-lab {
+  --qh: #2f9e63;
+  --qh-soft: #ddf3e6;
+  --qh-text: #1f7a4a;
+  --mmd-teal: #0d9488;
+  --mmd-teal-text: #0f766e;
+  --mmd-brown: #a16207;
+  --mmd-brown-text: #854d0e;
+  --mmd-pink: #db2777;
+  --mmd-pink-text: #be185d;
+}
+@media (prefers-color-scheme: dark) {
+  .mmd-lab:not([data-theme="light"]) {
+    --qh: #5fd49c;
+    --qh-soft: #1b3f30;
+    --qh-text: #8fe6bb;
+    --mmd-teal: #2dd4bf;
+    --mmd-teal-text: #5eead4;
+    --mmd-brown: #e0a458;
+    --mmd-brown-text: #f1c48a;
+    --mmd-pink: #f472b6;
+    --mmd-pink-text: #f9a8d4;
+  }
+}
+.mmd-lab[data-theme="dark"] {
+  --qh: #5fd49c;
+  --qh-soft: #1b3f30;
+  --qh-text: #8fe6bb;
+  --mmd-teal: #2dd4bf;
+  --mmd-teal-text: #5eead4;
+  --mmd-brown: #e0a458;
+  --mmd-brown-text: #f1c48a;
+  --mmd-pink: #f472b6;
+  --mmd-pink-text: #f9a8d4;
+}
+.mmd-lab .mmd-teal-text {
+  color: var(--mmd-teal-text);
+  font-weight: 700;
+}
+.mmd-lab .mmd-brown-text {
+  color: var(--mmd-brown-text);
+  font-weight: 700;
+}
+.mmd-lab .mmd-pink-text {
+  color: var(--mmd-pink-text);
+  font-weight: 700;
+}
+/* CoinTray running totals: each one fades in about a second apart. */
+.mmd-lab .mmd-fade-in {
+  opacity: 0;
+  animation: mmd-fade-in 0.4s ease forwards;
+}
+@keyframes mmd-fade-in {
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mmd-lab .mmd-fade-in {
+    animation: none;
+    opacity: 1;
+  }
+}
+.mmd-lab .mmd-coin-tray {
+  max-width: 460px;
+}

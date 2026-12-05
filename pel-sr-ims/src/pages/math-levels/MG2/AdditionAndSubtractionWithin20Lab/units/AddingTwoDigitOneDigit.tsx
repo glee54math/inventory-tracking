@@ -1,18 +1,14 @@
-import { SpeakSteps } from "../../../shared/anim/voice";
-import { useWatchFirstSource } from "../../../shared/anim/watchFirst";
 import { useEffect, useId, useState } from "react";
-import { AddNinePicture, FillTenPlayer, WayIcon, fillTenMs, fillTenParts, type AddNums, type Milestone, type PointAt, type Way } from "../diagrams";
-import { PlayStopButton, usePlayer } from "../../../shared/anim/player";
-import { reducedMotion } from "../../../shared/anim/timing";
+import { AddNinePicture, FillTenPlayer, FillTenShow, WayIcon, fillTenDraw, fillTenParts, fillTenShowMs, fillTenStepOf, fillTenSteps, type AddNums, type Milestone, type PointAt, type StepRole, type Way } from "../diagrams";
+import { StepListCarousel, type ListExample, type ListTab } from "../../../shared/anim/StepListPlayer";
 import { randInt } from "../../../shared/lib/math";
 import { pointing, type CustomStep, type NumberStep, type Problem, type Step, type VisualHelp } from "../../../shared/engine/types";
-import { Segmented, Stepper } from "../../../shared/engine/controls";
+import { Stepper } from "../../../shared/engine/controls";
 import type { Unit } from "../../../shared/units/types";
 import { addingTwoDigitOneDigitTest } from "./AddingTwoDigitOneDigitTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { getState, sayText } from "../../../shared/tts/speechEngine";
 import { CheckSequence, TypeCheck, type CheckMode } from "../../../shared/components/KCheck";
-import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
 import { onesW, tensW } from "./placeValueWords";
 
 // ============================================================================
@@ -22,8 +18,8 @@ import { onesW, tensW } from "./placeValueWords";
 //   - Fill the ten (Unit 2's make-ten, one ten higher): keep 38 whole, 38
 //     needs 2 to make 40, 5 is 2 and 3, 38 + 2 = 40, 40 + 3 = 43.
 //   - Ones first (Unit 5's fact, solved the Unit 2 way): 8 needs 2 to make
-//     10, so 13 ones; 10 of them make a new ten; 4 tens and 3 ones, 43.
-// Filling the frame and "10 of them make a new ten" are the same event on
+//     10, so 13 ones; 10 ones make a new ten; 4 tens and 3 ones, 43.
+// Filling the frame and "10 ones make a new ten" are the same event on
 // screen: the full frame slides into a new stick (diagrams/BaseTenBlocks.tsx,
 // FillTenPlayer). Nothing counts the added cubes one at a time any more.
 // The numbers line is said one way everywhere: "10 or more ones" (C1-08).
@@ -31,13 +27,6 @@ import { onesW, tensW } from "./placeValueWords";
 
 const WAY_NAME: Record<Way, string> = { fill: "Fill the ten", ones: "Ones first" };
 const expr = (n: AddNums) => (n.smallFirst ? `${n.add} + ${n.big}` : `${n.big} + ${n.add}`);
-
-/** The Explore line under the picture for these numbers (C1-08: one cutoff phrase). */
-function onesLine(n: AddNums): string {
-  const { ones, sum, newTen } = fillTenParts(n);
-  if (newTen) return `${ones} and ${n.add} make ${sum} ones. 10 of them make a new ten.`;
-  return ones > 0 ? `${ones} and ${n.add} make ${sum} ones. No new ten this time.` : `${onesW(n.add)}. No new ten this time.`;
-}
 
 // ============================================================================
 // CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
@@ -48,31 +37,59 @@ function onesLine(n: AddNums): string {
 // item (C1-04). None of these numbers is in the Explore carousel (34 + 5,
 // 36 + 4, 38 + 5, 5 + 38) or its default "Your numbers" (25 + 9), and no
 // answer below is a number the tab its "Look here" opens shows.
-//   1. 52 + 4 = 56     (no new ten)          → tab 34 + 5
-//   2. 24 + 9: 24 needs 6 to make 30         → tab 38 + 5, Fill the ten
-//      then (on the right): 9 is 6 and 3; so 24 + 9 = 33
-//   3. 47 + 5: 7 ones and 5 ones = 12 ones   → tab 38 + 5, Ones first
-//      then (on the right): 5 tens now; so 47 + 5 = 52
+// Step by step (2026-12-04): each "Look here" opens its Watch tab, jumps to the
+// step that teaches the missed step and holds its start (the earlier steps stay
+// listed); after the "Look here" line, that step acts itself out as it is read
+// (LOOK_AT below; targets are found by role, so step numbers follow the lists).
+//   1. 52 + 4 = 56     (no new ten)          → 34 + 5, Ones first, step 2 "Put the ones together."
+//   2. 24 + 9: 24 needs 6 to make 30         → 38 + 5, Fill the ten, step 2 "38 needs 2 more to make 40."
+//      then (on the right): 9 is 6 and 3     → no Look here (every Watch step that breaks a number
+//                                              apart shows "3", this step's answer)
+//      so 24 + 9 = 33                        → 38 + 5, Fill the ten, step 6 "Then add the rest: 3."
+//   3. 47 + 5: 7 ones and 5 ones = 12 ones   → 38 + 5, Ones first, step 2 "8 needs 2 more to make 10."
+//      then (on the right): 5 tens now       → 36 + 4, Fill the ten, step 4 "A full ten is a new ten."
+//                                              (new 2026-12-04; the 38 + 5 tab shows "5", this answer)
+//      so 47 + 5 = 52                        → 38 + 5, Ones first, step 7 "4 tens is 40. 40 and 3 is 43."
 // Questions that ask one part of a problem finish the problem (user request
 // 2026-11-30): the rest follows as typed steps beside the picture (TypeCheck `then`).
-//   4. 53 + 7 = 60     (lands on a ten)      → tab 36 + 4
-//   5. 4 + 58 = 62     (smaller number first; 52 = forgot the new ten) → tab 5 + 38
+//   4. 53 + 7 = 60     (lands on a ten)      → 36 + 4, Fill the ten, step 3 "The 4 fill the ten. 0 are left."
+//   5. 4 + 58 = 62     (smaller number first; 52 = forgot the new ten)
+//                                            → 5 + 38, Fill the ten, step 1 "5 + 38. Keep the bigger number whole: 38."
+//                                              (the boxes swap as it is read)
 
 // E1-02: the lines name the picture, not a button.
 const LOOK = {
   noNew: { target: "u7-nonew", label: "Explore: 34 + 5, no new ten", say: "Look here. Watch the ones." },
-  fill: { target: "u7-fill", label: "Explore: fill the ten", say: "Look here. Watch the ten fill." },
-  ones: { target: "u7-ones", label: "Explore: ones first", say: "Look here. Add the ones first." },
+  // Step round 1 (E1-01/-02/-03/-10): each line names what its step's picture does, and never
+  // repeats or quotes a different step (the step is read right after it).
+  fill: { target: "u7-fill", label: "Explore: fill the ten", say: "Look here. See the empty boxes." },
+  fillRest: { target: "u7-fill-rest", label: "Explore: fill the ten", say: "Look here. Watch the rest go in." },
+  ones: { target: "u7-ones", label: "Explore: ones first", say: "Look here. Watch the ones make 10." },
+  onesEnd: { target: "u7-ones-end", label: "Explore: ones first", say: "Look here. Count the tens, then the ones." },
   land: { target: "u7-land", label: "Explore: 36 + 4 makes 40", say: "Look here. Watch the ten fill." },
-  swap: { target: "u7-swap", label: "Explore: start with the bigger number", say: "Look here. Start with the bigger number." },
+  newTen: { target: "u7-newten", label: "Explore: 36 + 4 makes 40", say: "Look here. Watch the new ten." },
+  // E1-09: not "Start with" right before the step's "Keep … whole".
+  swap: { target: "u7-swap", label: "Explore: start with the bigger number", say: "Look here. Find the bigger number." },
 };
+
+/** Where each "Look here" goes in Watch: the problem tab, the way, and the step that teaches it. */
+const LOOK_AT: { spot: string; prob: number; way: Way; role: StepRole }[] = [
+  { spot: LOOK.noNew.target, prob: 0, way: "ones", role: "together" },
+  { spot: LOOK.land.target, prob: 1, way: "fill", role: "fill" },
+  { spot: LOOK.newTen.target, prob: 1, way: "fill", role: "newTen" },
+  { spot: LOOK.fill.target, prob: 2, way: "fill", role: "gap" },
+  { spot: LOOK.fillRest.target, prob: 2, way: "fill", role: "rest" },
+  { spot: LOOK.ones.target, prob: 2, way: "ones", role: "make10" },
+  { spot: LOOK.onesEnd.target, prob: 2, way: "ones", role: "end" },
+  { spot: LOOK.swap.target, prob: 3, way: "fill", role: "keep" },
+];
 
 /** A CFU picture: the problem as given ("ask"), a ring after a wrong try, the way played once ("show"), its end ("done"). */
 const cfuPicture =
   (n: AddNums, way: Way, to: Milestone, point: PointAt | undefined) =>
   (m: CheckMode) =>
     m === "show" ? (
-      <FillTenPlayer key="show" nums={n} way={way} to={to} run="once" />
+      <FillTenShow key="show" nums={n} way={way} to={to} />
     ) : m === "done" ? (
       <FillTenPlayer key="done" nums={n} way={way} to={to} run="end" />
     ) : (
@@ -84,7 +101,7 @@ const cfuNext =
   (n: AddNums, way: Way, from: Milestone, to: Milestone, point: PointAt | undefined) =>
   (m: CheckMode) =>
     m === "show" ? (
-      <FillTenPlayer key="show" nums={n} way={way} from={from} to={to} run="once" />
+      <FillTenShow key="show" nums={n} way={way} from={from} to={to} />
     ) : m === "done" ? (
       <FillTenPlayer key="done" nums={n} way={way} to={to} run="end" />
     ) : (
@@ -129,7 +146,7 @@ function AddingCheckForUnderstanding({ onComplete }: { onComplete?: () => void }
                 tone: "c",
                 picture: cfuNext({ big: 24, add: 9 }, "fill", "gap", "filled", "break"),
                 nudge: "6 of the 9 fill the ten. Count the rest.",
-                why: { 6: "6 fill the ten. Count the rest.", 9: "Count just the rest." },
+                why: { 6: "6 of the 9 fill the ten. Count the rest.", 9: "Count just the rest." },
                 showText: "Watch: 9 is 6 and 3. 24 + 6 = 30.",
                 praise: "Yes! 9 is 6 and 3.",
               },
@@ -142,7 +159,7 @@ function AddingCheckForUnderstanding({ onComplete }: { onComplete?: () => void }
                 why: { 30: "That is 30. Add the rest too.", 39: "You added all 9 to 30. Add just the rest.", 23: "Don't forget the new ten." },
                 showText: "Watch: 30 and 3 more is 33.",
                 praise: "Yes! 24 + 9 = 33.",
-                look: LOOK.fill,
+                look: LOOK.fillRest,
               },
             ]}
             onComplete={done}
@@ -157,12 +174,12 @@ function AddingCheckForUnderstanding({ onComplete }: { onComplete?: () => void }
             picture={cfuPicture({ big: 47, add: 5 }, "ones", "onesAll", "ones")}
             nudge="7 needs 3 more to make 10."
             why={{ 2: "Count all the ones.", 52: "Count just the ones." }}
-            showText="Watch: 7 needs 3 more to make 10. 2 more. 12 ones."
+            showText="Watch: 7 needs 3 more to make 10. 2 more go in. 12 ones."
             praise="Yes! 7 + 5 = 12 ones. 47 + 5 = 40 + 12."
             look={LOOK.ones}
             then={[
               {
-                prompt: "12 is 10 and 2. The 10 make a new ten. How many tens now?",
+                prompt: "12 is 10 and 2. 10 ones make a new ten. How many tens now?",
                 answer: 5,
                 tone: "a",
                 picture: cfuNext({ big: 47, add: 5 }, "ones", "onesAll", "newTen", "sticks"),
@@ -170,6 +187,7 @@ function AddingCheckForUnderstanding({ onComplete }: { onComplete?: () => void }
                 why: { 4: "Don't forget the new ten.", 12: "Count the sticks." },
                 showText: "Watch: 10 ones make a new stick. 4 tens and 1 more ten is 5 tens.",
                 praise: "Yes! 40 + 10 = 50. Now 50 + 2.",
+                look: LOOK.newTen,
               },
               {
                 prompt: "So 47 + 5 = ?",
@@ -180,7 +198,7 @@ function AddingCheckForUnderstanding({ onComplete }: { onComplete?: () => void }
                 why: { 42: "Don't forget the new ten.", 412: "10 ones make a new ten.", 50: "That is 50. Add the 2 ones too." },
                 showText: "Watch: 5 tens is 50. 50 and 2 is 52.",
                 praise: "Yes! 47 + 5 = 52.",
-                look: LOOK.ones,
+                look: LOOK.onesEnd,
               },
             ]}
             onComplete={done}
@@ -208,7 +226,7 @@ function AddingCheckForUnderstanding({ onComplete }: { onComplete?: () => void }
             picture={cfuPicture({ big: 58, add: 4, smallFirst: true }, "fill", "end", "gap")}
             nudge="Start with the bigger number. Keep it whole."
             why={{ 52: "Don't forget the new ten.", 98: "Add 4 to the ones, not the tens.", 512: "10 ones make a new ten." }}
-            showText="Watch: start with 58. 2 of the 4 fill the ten. 60. 2 more is 62."
+            showText="Watch: keep 58 whole. 2 of the 4 fill the ten. 58 + 2 = 60. 60 and 2 more is 62."
             praise="Yes! 4 + 58 = 62."
             look={LOOK.swap}
             onComplete={done}
@@ -222,9 +240,17 @@ function AddingCheckForUnderstanding({ onComplete }: { onComplete?: () => void }
 // ============================================================================
 // EXPLORE
 // ============================================================================
-// An autoplay ▶️ Play / ⏹️ Stop carousel (C1-06): each problem plays "Fill the
-// ten", then "Ones first", then the next problem. The same moving picture as
-// the CFU show-its (rule 11). "Your numbers" plays the student's own.
+// Step by step (Mr. Lee 2026-12-04, the design approved for MG5 Extending;
+// shared/anim/StepListPlayer.tsx). Each problem tab shows its way(s); a
+// problem that makes a new ten with ones left over shows "Fill the ten" (left)
+// and "Ones first" (right) side by side. Every step stays listed under its
+// picture with the number-sentence line it adds; the pace follows the voice;
+// Start over / Back / Play-Pause / Next. Only ONE picture plays at a time: the
+// opening pass plays each problem in turn (left, then right), once. Taps
+// outside the pictures don't stop it while the Check is still locked (Watch
+// first); once the Check is open, a tap anywhere else pauses the picture on its
+// step (step round 2, C2-01 / C2-04). "Your numbers" plays the student's own.
+// The pictures, captions and numbers are the ones the unit had (round 3).
 
 const PROBLEMS: AddNums[] = [
   { big: 34, add: 5 }, // no new ten
@@ -232,16 +258,8 @@ const PROBLEMS: AddNums[] = [
   { big: 38, add: 5 }, // a new ten
   { big: 38, add: 5, smallFirst: true }, // 5 + 38: swap first
 ];
-const OWN = PROBLEMS.length;
+const OWN = "own";
 
-// Side by side (Mr. Lee's side-by-side rule 2026-12-02; Unit 7 retrofit by Claude while he was away,
-// pending his OK): the two ways for the same problem sit next to each other, "Fill the ten" on
-// the left, "Ones first" on the right (his earlier "show both ways on one picture" decision).
-// Both move at once, each with its own Play / Stop; only the voice takes turns: the left talks,
-// then the right starts over and talks. Then the next problem. The problem tabs stay.
-// A "Look here" plays its side once with the voice; the other side waits at its start picture.
-const spotFor = (prob: number, way: Way): string | undefined =>
-  prob === 0 ? (way === "ones" ? "u7-nonew" : undefined) : prob === 1 ? (way === "fill" ? "u7-land" : undefined) : prob === 2 ? (way === "fill" ? "u7-fill" : "u7-ones") : prob === 3 ? (way === "fill" ? "u7-swap" : undefined) : undefined;
 const WAY_LINE: Record<Way, string> = {
   fill: "Keep the bigger number whole. Fill its ten if you can. Then add the rest.",
   ones: "Add the ones first. 10 ones make a new ten.",
@@ -257,126 +275,52 @@ const onlyWay = (n: AddNums): Way | null => {
   const { newTen, rest } = fillTenParts(n);
   return !newTen ? "ones" : rest === 0 ? "fill" : null;
 };
-const sideOf = (w: Way): 0 | 1 => (w === "fill" ? 0 : 1);
+
+/** One way's picture and step list for a tab (`prob`: the problem's index, for its "Look here" spots). */
+function wayExample(tabId: string, n: AddNums, way: Way, prob: number | null): ListExample {
+  const steps = fillTenSteps(n, way);
+  const looks = LOOK_AT.filter((t) => t.prob === prob && t.way === way).map((t) => ({ spot: t.spot, lookFrom: fillTenStepOf(n, way, t.role) }));
+  const only = onlyWay(n);
+  return {
+    id: `${tabId}-${way}`,
+    head: (
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+        <WayIcon way={way} />
+        {WAY_NAME[way]}
+      </span>
+    ),
+    note: (
+      <ReadAloud as="p" className="muted small" style={{ margin: 0 }}>
+        {only ? (only === "ones" ? `${n.add} is not enough to fill the ten. Both ways are the same here: add the ones.` : "The ones fill the ten. Both ways are the same here.") : WAY_LINE[way]}
+      </ReadAloud>
+    ),
+    steps,
+    draw: fillTenDraw(n, way, steps),
+    spot: looks[0]?.spot,
+    lookFrom: looks[0]?.lookFrom,
+    moreSpots: looks.slice(1),
+  };
+}
+
+const sidesOf = (n: AddNums): Way[] => {
+  const o = onlyWay(n);
+  return o ? [o] : SIDES;
+};
 
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
-  const [prob, setProb] = useState(0);
-  // Autoplay (K–5 rule 9). One shared Play / Stop engine per side (shared/anim/player).
-  const L = usePlayer({ autoplay: true });
-  const R = usePlayer({ autoplay: true });
-  const players = [L, R];
-  // Whose captions are spoken (0 = left "Fill the ten", 1 = right "Ones first", null = nobody).
-  // The first problem may be a one-picture problem (34 + 5: Ones first talks).
-  const [turn, setTurn] = useState<0 | 1 | null>(() => { const o = onlyWay(PROBLEMS[0]); return o ? sideOf(o) : 0; });
-  const [lookWaiting, setLookWaiting] = useState<0 | 1 | null>(null);
   // "Your numbers": not a CFU number or answer (25 + 9 = 34).
   const [start, setStart] = useState(25);
   const [add, setAdd] = useState(9);
-  const nums: AddNums = prob === OWN ? { big: start, add } : PROBLEMS[prob];
-  const only = onlyWay(nums);
-  const shownSides: Way[] = only ? [only] : SIDES;
-
-  /** Both sides start over on problem `p` (`n`: its numbers); the left talks first. One way only: just that side. */
-  const startPair = (p: number, n: AddNums = p === OWN ? { big: start, add } : PROBLEMS[p]) => {
-    setProb(p);
-    setLookWaiting(null);
-    const o = onlyWay(n);
-    const sides: (0 | 1)[] = o ? [sideOf(o)] : [0, 1];
-    if (o) players[sideOf(o) === 0 ? 1 : 0].stop();
-    setTurn(sides[0]);
-    for (const s of sides) {
-      if (reducedMotion()) players[s].playOnce();
-      else players[s].play();
-    }
-  };
-
-  // A CFU "Look here" opens the problem, plays the side that teaches it once with the voice,
-  // and holds its end. The other side waits at its start picture (retrofit review C1-04).
-  useLookHereRequest((id) => {
-    const target: [number, Way] | null =
-      id === "u7-nonew" ? [0, "ones"] : id === "u7-land" ? [1, "fill"] : id === "u7-fill" ? [2, "fill"] : id === "u7-ones" ? [2, "ones"] : id === "u7-swap" ? [3, "fill"] : null;
-    if (!target) return;
-    const side: 0 | 1 = target[1] === "fill" ? 0 : 1;
-    setProb(target[0]);
-    setTurn(side);
-    players[side].playOnceAfterScroll();
-    const other = players[side === 0 ? 1 : 0];
-    other.stop();
-    other.bump();
-    // A one-picture problem has no other side to wake up afterwards.
-    setLookWaiting(onlyWay(PROBLEMS[target[0]]) ? null : side === 0 ? 1 : 0);
-  });
-
-  // "Watch first" (2026-12-01): the left's first pass (or any voiced pass) opens the Check.
-  const watched = useWatchFirstSource();
-  const onSideFinished = (side: 0 | 1) => {
-    const me = players[side];
-    if (side === 0 || me.lookOnce || turn === side) watched();
-    if (me.lookOnce) {
-      me.stop();
-      if (lookWaiting !== null && lookWaiting !== side) {
-        // The Look-here side is done: the waiting side starts moving again, quietly.
-        const waiting = players[lookWaiting];
-        setLookWaiting(null);
-        if (turn === side) setTurn(null);
-        if (!reducedMotion()) waiting.play();
-        return;
-      }
-      if (side === 0 && turn === 0) {
-        // Reduced motion (a tab played both once): the right's turn to talk.
-        setTurn(1);
-        R.playOnce();
-        return;
-      }
-      if (turn === side) setTurn(null);
-      return;
-    }
-    if (reducedMotion()) me.stop();
-    else me.bump();
-    if (turn === 0 && side === 0 && !only) {
-      // The left's captions are done: the right's turn, started over so voice and motion line up.
-      setTurn(1);
-      if (L.speak) R.play();
-      else if (R.playing) R.bump();
-      return;
-    }
-    // The last side to talk on this problem (the only picture, or the right).
-    if (turn === side && side === (only ? sideOf(only) : 1)) {
-      // Both ways heard for this problem: the next problem (yours: hold).
-      if (prob === OWN) {
-        setTurn(null);
-        L.stop();
-        R.stop();
-        return;
-      }
-      const next = (prob + 1) % PROBLEMS.length;
-      startPair(next);
-      // Back to the first problem: one full pass heard, keep moving quietly (spoken captions).
-      if (next === 0) {
-        L.hush();
-        R.hush();
-        setTurn(null);
-      }
-      return;
-    }
-    if (turn === side) setTurn(null);
-  };
-  /** A side's own Play / Stop: Play starts that side over and gives it the voice. */
-  const toggleSide = (side: 0 | 1) => {
-    const me = players[side];
-    setLookWaiting(null);
-    if (me.playing) {
-      // Pause holds the picture where it is (Mr. Lee 2026-12-04, all labs).
-      me.pause();
-      if (turn === side) setTurn(null);
-    } else {
-      setTurn(side);
-      if (reducedMotion()) me.playOnce();
-      else me.play();
-    }
-  };
+  // A number changed: open "Your numbers" and play it (its pictures start over: new ids).
+  const [request, setRequest] = useState<{ tab: string; key: number } | undefined>(undefined);
+  const own: AddNums = { big: start, add };
+  const ownId = `${OWN}-${start}-${add}`;
+  const tabs: ListTab[] = [
+    ...PROBLEMS.map((p, k) => ({ id: String(k), label: expr(p), examples: sidesOf(p).map((w) => wayExample(String(k), p, w, k)) })),
+    { id: OWN, label: "Your numbers", examples: sidesOf(own).map((w) => wayExample(ownId, own, w, null)), noPass: true },
+  ];
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -393,69 +337,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
         )}
       </div>
 
-      <div className="control-row" data-readaloud-part>
-        <Segmented
-          label="Problem"
-          value={String(prob)}
-          onChange={(id) => startPair(Number(id))}
-          options={[...PROBLEMS.map((p, k) => ({ id: String(k), label: expr(p) })), { id: String(OWN), label: "Your numbers" }]}
-        />
-      </div>
-      {/* The two ways, side by side (they stack on a narrow screen). The talking side is outlined. */}
-      <div data-anim-pair="" style={{ display: "flex", flexWrap: "wrap", gap: 18, alignItems: "flex-start" }}>
-        {shownSides.map((w) => {
-          const side = sideOf(w);
-          const me = players[side];
-          const talking = turn === side && me.speak;
-          const spot = spotFor(prob, w);
-          return (
-            <div
-              key={`${w}-${spot ?? "none"}`}
-              ref={me.rootRef}
-              {...(spot ? lookHereSpot(spot) : {})}
-              style={{
-                flex: "1 1 300px",
-                minWidth: 0,
-                padding: 8,
-                borderRadius: 14,
-                display: "flex",
-                flexDirection: "column",
-                gap: 10,
-                border: `2px solid ${talking ? "rgba(124, 58, 237, 0.45)" : "transparent"}`,
-                transition: "border-color .3s ease",
-              }}
-            >
-              <div className="control-row" style={{ alignItems: "center" }} data-readaloud-part>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontWeight: 800 }}>
-                  <WayIcon way={w} />
-                  {WAY_NAME[w]}
-                </span>
-                <PlayStopButton playing={me.playing} onClick={() => toggleSide(side)} />
-              </div>
-              <SpeakSteps on={talking}>
-                <FillTenPlayer
-                  key={`${prob}-${w}-${me.run}-${nums.big}-${nums.add}`}
-                  nums={nums}
-                  way={w}
-                  playing={me.playing}
-                  onFinished={() => onSideFinished(side)}
-                />
-              </SpeakSteps>
-              {nums.smallFirst && (
-                <ReadAloud as="p" className="muted small" data-look-here-key>
-                  Start with the bigger number: {nums.big}.
-                </ReadAloud>
-              )}
-              <ReadAloud as="p" className="muted small" data-look-here-key>
-                {only ? (only === "ones" ? "No ten to fill. Both ways are the same here: add the ones." : "The ones fill the ten. Both ways are the same here.") : WAY_LINE[w]}
-              </ReadAloud>
-            </div>
-          );
-        })}
-      </div>
-      <ReadAloud as="p" className="muted small">
-        {onesLine(nums)}
-      </ReadAloud>
+      <StepListCarousel tabs={tabs} label="Problem" passTabs request={request} />
 
       {/* The student's own numbers (the "Your numbers" tab). Each range comes from the other: the total stays at most 99. */}
       <div className="control-row" data-readaloud-part>
@@ -467,7 +349,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           step={1}
           onChange={(v) => {
             setStart(v);
-            startPair(OWN, { big: v, add });
+            setRequest({ tab: OWN, key: Date.now() });
           }}
           tone="a"
         />
@@ -479,7 +361,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
           step={1}
           onChange={(v) => {
             setAdd(v);
-            startPair(OWN, { big: start, add: v });
+            setRequest({ tab: OWN, key: Date.now() });
           }}
           tone="b"
         />
@@ -574,7 +456,7 @@ function wayStepsFor(n: AddNums, way: Way, from: Milestone): PlanStep[] {
     // A named mistake never matches the right answer (e.g. 35 + 4: the ones and the gap are both 5).
     const named = step.diagnose;
     const diagnose = named && ((v: number) => (v === step.answer ? null : named(v)));
-    out.push({ step: { ...step, diagnose, showMeHoldMs: fillTenMs(n, way, at, to) }, to, point });
+    out.push({ step: { ...step, diagnose, showMeHoldMs: fillTenShowMs(n, way, at, to) }, to, point });
     at = to;
   };
   const totalPrompt = `So ${expr(n)} = ?`;
@@ -620,11 +502,11 @@ function wayStepsFor(n: AddNums, way: Way, from: Milestone): PlanStep[] {
               kind: "number",
               prompt: `${n.add} is ${take} and how many more?`,
               hint: `${take} of the ${n.add} ${take === 1 ? "fills" : "fill"} the ten. Count the rest.`,
-              showMe: `${n.add} is ${take} and ${rest}. ${take} ${take === 1 ? "fills" : "fill"} the ten. ${rest} ${rest === 1 ? "is" : "are"} the rest.`,
+              showMe: `${n.add} is ${take} and ${rest}. ${take} of the ${n.add} ${take === 1 ? "fills" : "fill"} the ten. ${rest} ${rest === 1 ? "is" : "are"} the rest.`,
               explain: `${n.add} is ${take} and ${rest}.`,
               answer: rest,
               tone: "c",
-              diagnose: (v) => (v === take ? `${take} ${take === 1 ? "fills" : "fill"} the ten. Count the rest.` : v === n.add ? "Count just the rest." : null),
+              diagnose: (v) => (v === take ? `${take} of the ${n.add} ${take === 1 ? "fills" : "fill"} the ten. Count the rest.` : v === n.add ? "Count just the rest." : null),
             }
           : {
               kind: "number",
@@ -678,7 +560,8 @@ function wayStepsFor(n: AddNums, way: Way, from: Milestone): PlanStep[] {
       // User request 2026-11-30: say each move in numbers too (26 + 8 = 20 + 6 + 8 = 20 + 14 …).
       prompt: `${n.big} is ${tens * 10} and ${ones}. ${onesW(ones)} and ${onesW(n.add)}. How many ones?`,
       hint: newTen ? `${ones} needs ${take} more to make 10.` : "Put the ones together.",
-      showMe: !newTen ? `${ones} and ${n.add} make ${sum} ones. No new ten this time.` : rest > 0 ? `${ones} needs ${take} more to make 10. ${rest} more. ${sum} ones.` : `${ones} needs ${take} more to make 10. 10 ones.`,
+      // Step round 1 (E1-05): "3 more go in.", the Watch step's words.
+      showMe: !newTen ? `${ones} and ${n.add} make ${sum} ones. No new ten this time.` : rest > 0 ? `${ones} needs ${take} more to make 10. ${rest} more ${rest === 1 ? "goes" : "go"} in. ${sum} ones.` : `${ones} needs ${take} more to make 10. 10 ones.`,
       explain: `${ones} + ${n.add} = ${sum}. So ${expr(n)} = ${tens * 10} + ${sum}.`,
       answer: sum,
       tone: "b",
@@ -691,7 +574,7 @@ function wayStepsFor(n: AddNums, way: Way, from: Milestone): PlanStep[] {
     add(
       {
         kind: "number",
-        prompt: rest > 0 ? `${sum} is 10 and ${rest}. The 10 make a new ten. How many tens now?` : "10 of the ones make a new ten. How many tens now?",
+        prompt: rest > 0 ? `${sum} is 10 and ${rest}. 10 ones make a new ten. How many tens now?` : "10 ones make a new ten. How many tens now?",
         hint: `Add the new ten to the ${tensW(tens)}.`,
         showMe: `10 ones make a new stick. ${tensW(tens)} and 1 more ten is ${tensW(tens + 1)}.`,
         // Landing on a ten, "= 40 + 0" would show the total before the last step.
@@ -761,7 +644,7 @@ function addingProblem(targetBucket?: string): Problem {
         hint: w === "fill" ? "Keep the bigger number whole." : "Start with the bigger number.",
         // u7 round 3 (E3-04): the Fill the ten path says "keep whole", like its prompt.
         showMe: w === "fill" ? `Keep the bigger number whole: ${n.big}.` : `Start with the bigger number: ${n.big}.`,
-        showMeHoldMs: fillTenMs(n, w, "swap", "start"),
+        showMeHoldMs: fillTenShowMs(n, w, "swap", "start"),
         explain: w === "fill" ? `Keep ${n.big} whole. It is bigger.` : `Start with ${n.big}. It is bigger.`,
         answer: n.big,
         tone: "a",
@@ -791,8 +674,8 @@ function addingProblem(targetBucket?: string): Problem {
       const w = way ?? "fill";
       const { stops, points } = cur();
       const i = help?.step ?? done;
-      // Show me: this step's part of the way, played once.
-      if (help?.showMe && help.step === i) return <FillTenPlayer key={`show-${w}-${i}`} nums={n} way={w} from={stops[i]} to={stops[i + 1]} run="once" />;
+      // Show me: this step's part of the way, in the step player (2026-12-04).
+      if (help?.showMe && help.step === i) return <FillTenShow key={`show-${w}-${i}`} nums={n} way={w} from={stops[i]} to={stops[i + 1]} />;
       // Before help: what the problem gives (and the finished steps). After a wrong try: ring what to look at.
       const point = pointing(help, i) ? points[i] : undefined;
       const at = stops[Math.min(done, stops.length - 1)];

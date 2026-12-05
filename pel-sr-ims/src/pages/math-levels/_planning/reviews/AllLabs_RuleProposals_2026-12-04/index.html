@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rule proposals from 4 lab reviews (2026-12-04)</title>
+<style>
+  :root { --ink:#1e293b; --mute:#64748b; --line:#cbd5e1; --bad:#dc2626; --badbg:#fef2f2; --ok:#16a34a; --okbg:#f0fdf4;
+          --h:#15803d; --t:#1d5fb8; --o:#b8410f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; color:var(--ink); background:#eef1f7; }
+  header.top { background:#1e293b; color:#fff; padding:18px 28px; }
+  header.top h1 { margin:0 0 6px; font-size:22px; }
+  header.top p { margin:4px 0; color:#cbd5e1; font-size:14px; max-width:1100px; }
+  nav.toc { display:flex; flex-wrap:wrap; gap:5px; padding:10px 28px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  nav.toc a { font-size:12.5px; text-decoration:none; color:var(--ink); border:1px solid var(--line); border-radius:999px; padding:2px 9px; background:#f8fafc; }
+  nav.toc a.add { background:#dcfce7; border-color:#86efac; } nav.toc a.skip { background:#fee2e2; border-color:#fca5a5; } nav.toc a.change { background:#fef9c3; border-color:#fde047; }
+  nav.toc .grp { font-size:12px; color:var(--mute); align-self:center; margin:0 3px 0 10px; font-weight:600; }
+  main { padding:18px 28px 90px; max-width:1260px; }
+  .intro { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 20px; margin-bottom:18px; font-size:14.5px; line-height:1.5; }
+  .intro h2 { margin:0 0 8px; font-size:18px; }
+  .intro ol, .intro ul { margin:6px 0; padding-left:22px; }
+  .intro li { margin:3px 0; }
+  table.sum { border-collapse:collapse; width:100%; font-size:13.5px; margin-top:6px; }
+  table.sum th, table.sum td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+  table.sum th { background:#f1f5f9; }
+  .merge { background:#fff; border:1px solid #c4b5fd; border-left:6px solid #7c3aed; border-radius:12px; padding:10px 16px; margin:0 0 12px; font-size:14px; line-height:1.5; }
+  .merge h3 { margin:0 0 4px; font-size:16px; }
+  .merge .ids a { display:inline-block; margin:2px 4px 2px 0; font-size:12.5px; border:1px solid var(--line); border-radius:999px; padding:1px 8px; text-decoration:none; color:var(--ink); background:#f8fafc; }
+  .merge .decide { border-top:1px dashed var(--line); margin-top:8px; padding:8px 0 0; }
+  .lab-h { margin:30px 0 12px; font-size:21px; border-bottom:3px solid #334155; padding-bottom:4px; }
+  .lab-h small { font-size:13px; color:var(--mute); font-weight:400; }
+  .sub-h { margin:18px 0 10px; font-size:16px; color:#334155; }
+  .rule, .merge, .lab-h { scroll-margin-top:110px; }
+  .rule { background:#fff; border:1px solid var(--line); border-radius:14px; margin:0 0 20px; overflow:hidden; }
+  .rule > .head { display:flex; gap:14px; padding:12px 18px; border-bottom:1px solid var(--line); background:#f8fafc; }
+  .num { flex:none; min-width:44px; height:34px; border-radius:17px; padding:0 8px; background:#334155; color:#fff; display:grid; place-items:center; font-weight:700; font-size:14px; }
+  .head h2 { margin:0 0 4px; font-size:16.5px; line-height:1.35; }
+  .tags { font-size:12.5px; color:var(--mute); }
+  .tags b { color:var(--ink); font-weight:600; }
+  .pill { display:inline-block; font-size:11.5px; font-weight:700; border-radius:999px; padding:1px 8px; margin-right:6px; }
+  .pill.b { background:#dbeafe; color:#1e3a8a; } .pill.e { background:#fce7f3; color:#9d174d; } .pill.q { background:#fef3c7; color:#92400e; }
+  .meta { display:grid; grid-template-columns:150px 1fr; gap:4px 12px; padding:10px 18px; font-size:13.5px; border-bottom:1px dashed var(--line); }
+  .meta dt { color:var(--mute); font-weight:600; } .meta dd { margin:0; }
+  code { background:#f1f5f9; padding:0 4px; border-radius:4px; font-size:12.5px; }
+  .scope { background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:1px 6px; }
+  .overlap { background:#f5f3ff; border:1px solid #ddd6fe; border-radius:6px; padding:1px 6px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:14px 18px; }
+  @media (max-width:900px){ .pair { grid-template-columns:1fr; } .meta { grid-template-columns:1fr; } }
+  .pane > .lab { font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; margin:0 0 6px; }
+  .pane.before > .lab { color:var(--bad); } .pane.after > .lab { color:var(--ok); }
+  .pane > .note { font-size:13px; margin:8px 2px 0; line-height:1.45; }
+  .pane.before > .note { color:#991b1b; } .pane.after > .note { color:#166534; }
+  .pane img { width:100%; border:2px solid var(--line); border-radius:10px; display:block; cursor:zoom-in; background:#fff; }
+  .before img { border-color:#fca5a5; } .after img { border-color:#86efac; }
+  .rebuilt { font-size:11.5px; color:var(--mute); font-style:italic; margin:0 0 4px; }
+  .screen { border-radius:12px; padding:12px; border:2px solid var(--line); background:#faf6ee; }
+  .before .screen { border-color:#fca5a5; } .after .screen { border-color:#86efac; }
+  .ttl { font-size:12px; color:var(--mute); font-weight:600; margin:2px 2px; }
+  .story { font-size:15px; margin:2px 2px 8px; }
+  .card { background:#fff; border:2px solid #2f6fd0; border-radius:10px; padding:8px 12px; margin-bottom:8px; }
+  .card.done { border-color:#86efac; background:#f0fdf4; }
+  .q { display:flex; gap:10px; align-items:flex-start; font-size:14.5px; font-weight:500; }
+  .q .n { flex:none; width:22px; height:22px; border-radius:50%; background:#2f6fd0; color:#fff; font-size:12px; display:grid; place-items:center; font-weight:700; margin-top:1px; }
+  .card.done .q .n { background:#16a34a; }
+  .choices { margin:6px 0 0 32px; display:flex; gap:6px; flex-wrap:wrap; }
+  .ch { border:2px solid #e2d7bf; border-radius:9px; padding:5px 12px; font-size:14px; background:#fff; }
+  .ch.flag { outline:3px solid #f59e0b; outline-offset:2px; }
+  .typed { margin:6px 0 0 32px; display:inline-block; min-width:56px; border:2px solid #cbd5e1; border-radius:8px; padding:3px 10px; font-size:15px; font-weight:600; background:#fff; }
+  .typed.ok { border-color:var(--ok); background:var(--okbg); } .typed.bad { border-color:var(--bad); background:var(--badbg); }
+  .fb { margin:6px 0 0 32px; font-size:13.5px; padding:5px 9px; border-radius:8px; }
+  .fb.ok { background:var(--okbg); color:#166534; } .fb.bad { background:var(--badbg); color:#991b1b; } .fb.hint { background:#eff6ff; color:#1e3a8a; } .fb.say { background:#f5f3ff; color:#4c1d95; }
+  .pic { border:2px dashed #e2d7bf; border-radius:10px; padding:8px 10px; margin-bottom:8px; background:#fff; font-size:13.5px; }
+  .hl { background:#fef08a; border-radius:3px; padding:0 2px; }
+  .x { color:var(--bad); font-weight:700; } .y { color:var(--ok); font-weight:700; }
+  .h { color:var(--h); font-weight:700; } .t { color:var(--t); font-weight:700; } .o { color:var(--o); font-weight:700; }
+  .tl { width:100%; border-collapse:collapse; font-size:13px; background:#fff; border-radius:8px; }
+  .tl td { border-bottom:1px solid #eee; padding:4px 6px; vertical-align:top; }
+  .tl td:first-child { width:70px; color:var(--mute); font-weight:600; white-space:nowrap; }
+  .tl tr.badrow td { background:#fef2f2; } .tl tr.okrow td { background:#f0fdf4; }
+  .steplist { background:#fff; border-radius:8px; padding:4px; }
+  .steplist div { border:1px solid #e2e8f0; border-radius:7px; padding:4px 8px; margin:3px 0; font-size:13.5px; }
+  .steplist div.cur { border:2px solid #7c3aed; background:#f5f3ff; }
+  .steplist div i { font-style:normal; color:#94a3b8; font-weight:700; margin-right:6px; }
+  .bars { display:grid; gap:5px; font-size:12.5px; margin-top:6px; }
+  .bar { display:grid; grid-template-columns:150px 1fr 40px; gap:8px; align-items:center; }
+  .bar .track { background:#e2e8f0; border-radius:4px; height:12px; overflow:hidden; }
+  .bar .fill { height:100%; display:block; background:#2f6fd0; } .bar .fill.r { background:var(--bad); }
+  .shots { padding:0 18px 14px; display:flex; flex-wrap:wrap; gap:14px; }
+  .shots figure { margin:0; max-width:380px; }
+  .shots img { width:100%; border:1px solid var(--line); border-radius:8px; display:block; cursor:zoom-in; background:#fff; }
+  .shots figcaption, .pane figcaption { font-size:12px; color:var(--mute); margin-top:4px; }
+  .why { padding:9px 18px; font-size:14px; background:#fffbeb; border-top:1px solid #fde68a; }
+  .decide { display:flex; gap:10px; align-items:center; padding:10px 18px; border-top:1px solid var(--line); font-size:14px; flex-wrap:wrap; }
+  .decide label { border:1px solid var(--line); border-radius:999px; padding:4px 12px; cursor:pointer; background:#fff; }
+  .decide input[type=radio] { margin-right:5px; }
+  .decide input[type=text] { flex:1; min-width:240px; border:1px solid var(--line); border-radius:8px; padding:5px 8px; font:inherit; }
+  .placeholder { background:#fff; border:2px dashed #94a3b8; border-radius:14px; padding:22px; color:var(--mute); font-size:15px; text-align:center; }
+  #answers { position:fixed; bottom:0; left:0; right:0; background:#1e293b; color:#fff; padding:9px 28px; font-size:13px; display:flex; gap:12px; align-items:center; z-index:6; }
+  #answers code { flex:1; background:#0f172a; padding:5px 10px; border-radius:6px; white-space:pre-wrap; color:#e2e8f0; max-height:64px; overflow:auto; }
+  #answers button { background:#22c55e; color:#06240f; border:0; border-radius:8px; padding:6px 14px; font-weight:700; cursor:pointer; }
+  dialog { border:0; padding:0; background:transparent; } dialog img { max-width:94vw; max-height:92vh; border-radius:8px; }
+  dialog::backdrop { background:rgba(15,23,42,.85); }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Rule proposals from four lab reviews: 79 cards to decide</h1>
+  <p>From the reviews of <b>MG5 Measurement, Money &amp; Data</b>, <b>MG5 Place Value to 1000</b> (step-by-step Watch, and Units 1–2), <b>MG2 Add &amp; Subtract, Unit 7</b> (step-by-step Watch) and <b>MG5 Shapes &amp; Equal Shares</b> (review rounds 1–3). None of these are in <code>math-lab-builder.md</code> or the English guideline files yet. This page only proposes; nothing changes until you decide.</p>
+  <p><b style="color:#fca5a5">Before</b> = what students saw when the review found it. <b style="color:#86efac">Now</b> = the lab today. Most code is already fixed, so the "before" is rebuilt in plain boxes using the review report's exact words (marked "rebuilt"). The "now" is a real screenshot from 2026-12-04 where one helps. Click any picture to enlarge.</p>
+</header>
+<nav class="toc" id="toc"></nav>
+<main id="main">
+  <section class="intro">
+    <h2>How to use this page</h2>
+    <ol>
+      <li>Start with <b>"Same idea from several labs"</b> below. If you Add a merged rule there, you can skip its separate cards (they're listed in the box).</li>
+      <li>On each card, pick <b>Add</b>, <b>Skip</b> or <b>Change</b>. With Change, type what to change in the note box (for example "K–2 only" or "Add, but word it shorter").</li>
+      <li>Each card shows a <span class="scope">proposed scope</span> (which grades or labs it would cover). Please confirm it or write a different one in the note.</li>
+      <li>Your choices save themselves to <code>answers.json</code> next to this page (look for the green "Saved" note at the bottom). You can close the page and come back; your choices load again.</li>
+      <li><span class="overlap">Purple boxes</span> say when an idea is close to a rule you already added (for example "Place Value rule 6", added 2026-12-03), or to the 21 MG5 Extending proposals that are still waiting on their own page.</li>
+    </ol>
+    <p style="margin:8px 0 0">Card numbers: <b>MD</b> = MG5 Measurement, Money &amp; Data · <b>PV</b> = MG5 Place Value to 1000 · <b>U7</b> = MG2 Add &amp; Subtract Unit 7 · <b>SH</b> = MG5 Shapes &amp; Equal Shares. "Builder" rules go into <code>.claude/agents/math-lab-builder.md</code>; "English" rules go into the named file in <code>.claude/reference/english-for-math/</code>.</p>
+  </section>
+
+  <section class="intro">
+    <h2>Strongest proposals (start here if you only have a few minutes)</h2>
+    <table class="sum">
+      <tr><th>Proposal</th><th>Why it's strong</th><th>Cards</th></tr>
+      <tr><td><b>The trap number is never the right answer</b></td><td>Found in 2 rounds in a row (rounds 2 and 3) in Measurement; copying the trap number was graded right in up to 10% of draws.</td><td><a href="#MD12">MD12</a></td></tr>
+      <tr><td><b>A Look-here line and the step it opens must fit together</b></td><td>Found in all 4 labs (4 Majors/Minors, plus a Shapes round-1 Major: "Look here. 3 thirds make the whole circle." was the answer). The line and the step are read back to back, so a mismatch sounds like a contradiction.</td><td><a href="#M-A">Merge A</a></td></tr>
+      <tr><td><b>Only one picture moves at a time on the page</b></td><td>Found in 2 labs and also proposed by MG5 Extending. Your builder file still says the two side-by-side pictures "move at the same time", so it needs a decision either way.</td><td><a href="#M-H">Merge H</a></td></tr>
+      <tr><td><b>Traps break both ways</b> / no picture cue predicts Yes/No</td><td>3 Majors in Measurement: a student who always tapped "fewer coins" or "the bigger unit" was right 100% of the time. Then a Shapes Major: "triangles or a grid means Yes" was right in 100% of draws.</td><td><a href="#MD1">MD1</a>, <a href="#SH3">SH3</a>, <a href="#M-E">Merge E</a></td></tr>
+      <tr><td><b>No answer printed anywhere before its step</b> (Key Idea, story, title, wrong-pick reason, the Look-here spot)</td><td>Shapes round 1: 5 of its 7 curriculum Majors and 3 English Majors were answers printed or said on screen. Measurement and Place Value found the same kind. The PV rule 6 you added covers earlier prompts only.</td><td><a href="#M-C">Merge C</a> (<a href="#SH2">SH2</a>, <a href="#SH7">SH7</a>, <a href="#SH17">SH17</a>)</td></tr>
+      <tr><td><b>Letter labels read as "uh"</b></td><td>Found in Measurement (MD13) and in all 3 Shapes rounds; it reached 7 other labs (86 lines). The shared fix is done; the rules keep it from coming back.</td><td><a href="#M-G">Merge G</a> (<a href="#SH16">SH16</a>, <a href="#SH21">SH21</a>, <a href="#SH23">SH23</a>)</td></tr>
+      <tr><td><b>Color words wear their own color</b></td><td>The round-2 Major in Measurement ("Red" drawn as a blue bar), then a round-3 follow-up (color word in wrong-answer red).</td><td><a href="#M-F">Merge F</a></td></tr>
+      <tr><td><b>A follow-up step never repeats the step before / uses its own picture</b></td><td>4 findings across rounds 2–3 in Measurement; same idea as the MG2 stale-number finding.</td><td><a href="#M-D">Merge D</a>, <a href="#M-E">E</a></td></tr>
+      <tr><td><b>Mostly already covered:</b> "an explain line above the next step must not hold its answer"</td><td>You already added this on 2026-11-28 (MG2) and as Place Value rule 15. Suggest Skip, or Add only as an example.</td><td><a href="#MD23">MD23</a>, <a href="#PV2">PV2</a></td></tr>
+    </table>
+  </section>
+
+  <h2 class="lab-h" id="merges">Same idea from several labs <small>Add one merged rule here, or decide the cards one by one</small></h2>
+  <div id="mergebox"></div>
+  <div id="labs"></div>
+</main>
+<div id="answers"><span>Your answers:</span><code id="ans">Nothing picked yet.</code><button id="copy">Copy</button></div>
+<dialog id="zoom"><img id="zoomImg" alt=""></dialog>
+
+<script>
+/* ===================== picture helpers ===================== */
+const H = s => `<span class="h">${s}</span>`, T = s => `<span class="t">${s}</span>`, O = s => `<span class="o">${s}</span>`, HL = s => `<span class="hl">${s}</span>`;
+function screen(o) {
+  let s = '<p class="rebuilt">rebuilt from the review report\'s words</p><div class="screen">';
+  if (o.pic) s += `<div class="pic">${o.pic}</div>`;
+  if (o.title) s += `<div class="ttl">${o.title}</div>`;
+  if (o.story) s += `<div class="story">${o.story}</div>`;
+  (o.steps || []).forEach(st => {
+    s += `<div class="card ${st.done ? "done" : ""}"><div class="q"><span class="n">${st.done ? "✓" : st.n}</span><span>${st.q}</span></div>`;
+    if (st.ch) s += `<div class="choices">${st.ch.map((c, i) => `<span class="ch ${(st.flag || []).includes(i) ? "flag" : ""}">${c}</span>`).join("")}</div>`;
+    if (st.typed !== undefined) s += `<div class="typed ${st.bad ? "bad" : st.done ? "ok" : ""}">${st.typed}</div>`;
+    (st.fb || []).forEach(f => s += `<div class="fb ${f[0]}">${f[0] === "hint" ? "💡 " : f[0] === "say" ? "🔊 " : ""}${f[1]}</div>`);
+    s += "</div>";
+  });
+  if (o.extra) s += o.extra;
+  return s + "</div>";
+}
+const tl = (rows, cap) => `<p class="rebuilt">${cap || "what happens, in order (from the review report)"}</p><table class="tl">${rows.map(r => `<tr class="${r[2] || ""}"><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>`;
+const steps = (list, cur) => `<div class="steplist">${list.map((x, i) => `<div class="${i === cur ? "cur" : ""}"><i>${i + 1}</i>${x}</div>`).join("")}</div>`;
+const bars = rows => `<div class="bars">${rows.map(r => `<div class="bar"><span>${r[0]}</span><span class="track"><span class="fill ${r[2] || ""}" style="width:${r[1]}%"></span></span><b>${r[1]}%</b></div>`).join("")}</div>`;
+const img = (f, cap) => `<figure style="margin:0"><img src="img/${f}" alt="${cap}" loading="lazy"><figcaption>${cap}</figcaption></figure>`;
+
+/* ===================== the cards =====================
+   To add cards later (for example MG5 Shapes & Equal Shares), push objects into CARDS with
+   lab: "SH" and they appear in that lab's section. Fields:
+   id, lab, kind ("Builder" | "English" | "Question"), file (target rule file), rule, scope,
+   src (report file + finding IDs), where (click path), code (file:line), often,
+   before / bnote, after / anote, shots: [[file, caption]], why, overlap, merge (letter) */
+const LABS = [
+  { key:"MD", name:"MG5 Measurement, Money & Data", note:"27 proposals, review rounds 1–3 (summary.md \"Rule proposals\"). The review screenshots were deleted at wrap-up, so the \"before\" boxes are rebuilt from round-1/2/3 reports; the \"now\" screenshots were taken 2026-12-04 in the current lab.", dir:"MG5_MeasurementMoneyAndDataLab/" },
+  { key:"PV", name:"MG5 Place Value to 1000", note:"19 proposals: step-by-step Watch rounds (Units 3–4) and the Units 1–2 step player rounds. Screenshots copied from u12-screenshots/.", dir:"MG5_PlaceValueTo1000Lab/" },
+  { key:"U7", name:"MG2 Add & Subtract Within 20, Unit 7 (step-by-step Watch)", note:"9 proposals from the Unit 7 step rounds 1–3 (summary.md lists 4; the step-round reports have 5 more).", dir:"MG2_AdditionAndSubtractionWithin20Lab/" },
+  { key:"SH", name:"MG5 Shapes & Equal Shares", note:"24 proposals: curriculum rule gaps from rounds 1–3 (round 1 §7: 6, round 2 §7: 5, round 3 §7: 5 new) and the English guideline gaps from rounds 1–3 (§6). Screenshots copied from <code>screenshots/</code> (r1-* = round-1 fixer shots, r2-* / r3c-* = review shots); \"before\" boxes for problems already fixed are rebuilt from the reports' words. Round-3 fixes were still being made when this page was written, so some \"Now\" boxes show the proposed fix. Already decided and done, not re-proposed: <b>Key Idea hidden on Tests in all labs</b> (your round-1 decision; see SH1).", dir:"MG5_ShapesAndEqualSharesLab/" },
+];
+const CARDS = [
+/* ======================= MG5 Measurement, Money & Data ======================= */
+{ id:"MD1", lab:"MD", kind:"Builder", rule:"Traps break both ways. When a unit teaches that a surface cue can mislead (fewer coins, a bigger unit, a keyword), also include draws where the cue happens to be right (about 40–60% each), so the opposite shortcut fails too.",
+  scope:"all grades", src:"round-1-curriculum.md MMC1-01, MMC1-02, MMC1-03 (3 Majors)",
+  where:"Unit 5 Money → Practice → \"Who has more money?\" (also Unit 5 Test Q7–Q8); Unit 2 → Practice → \"Look at the units\"; Unit 3 → Practice → \"What was there first?\"",
+  code:"<code>MoneyWordProblems.tsx:483-490</code>, <code>MoneyWordProblemsTest.tsx:57-77</code>, <code>ComparingUnitsLengthDifferences.tsx:487-493</code>, <code>LengthWordProblemsNumberLine.tsx:579-583</code>",
+  often:"Before: 100% of draws. All 6 coin pairs put fewer, bigger coins on the winning side; the Test answer was the second-named person every time; \"Add or take away to find the start?\" was Add in 100% of draws.",
+  before: screen({ title:"Who has more money?", story:"Ana has 6 pennies. Ben has 1 dime.", steps:[{ n:1, q:"Who has more money?", ch:["Ana","Ben"], flag:[1] }],
+    extra: bars([["fewer coins wins",100,"r"],["bigger unit wins (Unit 2)",100,"r"],["\"Add\" is right (Unit 3)",100,"r"]]) }),
+  bnote:"A student who learned \"fewer coins means more money\" or \"pick feet\" got every one right without counting.",
+  after: img("now-u5-more-coins-wins.png","Now (2026-12-04): \"Ben has 4 nickels. Ana has 1 dime.\" Here more coins IS more money."),
+  anote:"Coin pairs, units and add/take-away now go both ways. The Watch idea (\"count what they are worth, not how many\") is true in both cases.",
+  why:"A trap that always points the same way teaches a new wrong shortcut.",
+  overlap:"Close to the added rule \"Yes/No and pick Test answers vary\" (Even/Odd, 2026-12-03) and to MG5 Extending's pending proposals 2 and 7 (answers vary, not always the biggest). This one is about traps specifically.", merge:"E" },
+
+{ id:"MD2", lab:"MD", kind:"Builder", rule:"A Check follow-up step with no picture of its own keeps showing the finished step's picture. If that picture shows a readout or total the follow-up asks for, give the follow-up its own picture.",
+  scope:"all labs that use the one-at-a-time Check (KCheck) follow-up steps", src:"round-1-curriculum.md MMC1-04 (Major, checked in the browser)",
+  where:"Unit 4 Telling Time → Explore → Check → question 4 (\"It is 9:55. What hour is it 10 minutes later?\") → type 10",
+  code:"<code>TellingTime5Min.tsx:195-216</code>, <code>scenesTime.tsx:309-322</code>, shared <code>KCheck.tsx:573-584</code>",
+  often:"Every student who reached Check question 4.",
+  before: screen({ pic:"🕙 clock moved to the end &nbsp; digital readout: <b class='hl'>10:05</b>", title:"Check · question 4",
+    steps:[{ n:1, q:"It is 9:55. What hour is it 10 minutes later?", typed:"10", done:true },{ n:2, q:"How many minutes past 10?" }] }),
+  bnote:"Step 2 had no picture, so it kept step 1's finished clock, which printed 10:05. The answer (5) was on screen.",
+  after: img("now-u4-check-q4-step2.png","Now: step 1 stops at 10:00; step 2 has its own picture and asks while the clock reads 10:00."),
+  anote:"Step 1's picture stops at the new hour. Step 2 starts at 10:00 and plays the last 5 minutes only in its own show-it.",
+  why:"The follow-up's answer was printed in the picture above it.", merge:"D" },
+
+{ id:"MD3", lab:"MD", kind:"Builder", rule:"Running totals and readouts are answers: draw them only for steps already done (or in that step's own Show me).",
+  scope:"all grades", src:"round-1-curriculum.md MMC1-04, MMC1-05 (Majors)",
+  where:"Unit 5 Money → Practice → \"Bills and coins\" (answer \"How many dollars?\")",
+  code:"<code>MoneyWordProblems.tsx:323-325</code>, <code>CoinTray.tsx:40-52</code>",
+  often:"Every \"Bills and coins\" draw, once step 1 was right (and in step 1's Show me).",
+  before: screen({ pic:"💵 💵 &nbsp; 🪙 dime <small>10¢</small> 🪙 dime <small>20¢</small> 🪙 penny <small>21¢</small> … <b class='hl'>24¢</b>", title:"Bills and coins",
+    steps:[{ n:1, q:"How many dollars?", typed:"2", done:true },{ n:2, q:"How many cents?" }] }),
+  bnote:"A running total under every coin ended with the coins' total, so \"How many cents?\" was answered on screen.",
+  after: screen({ pic:"💵 $1 💵 $2 &nbsp; 🪙 🪙 🪙 🪙 🪙 <small>(no labels yet)</small>", title:"Bills and coins",
+    steps:[{ n:1, q:"How many dollars?", typed:"2", done:true },{ n:2, q:"How many cents?" }] }),
+  anote:"Step 1 labels only the bills. The coins get labels only in step 2's own Show me or once step 2 is done.",
+  why:"A total that grows under the picture is the answer, even when it's small print.",
+  overlap:"Same family as the added <b>Place Value rule 6</b> \"No earlier giveaway\" (2026-12-03). This adds: running totals and digital readouts in pictures count too.", merge:"C" },
+
+{ id:"MD4", lab:"MD", kind:"Builder", rule:"An estimate is not a count: the estimate picture doesn't show the exact answer, and the estimate differs from the measurement in most draws.",
+  scope:"grades 2–5", src:"round-1-curriculum.md MMC1-06 (Major)",
+  where:"Unit 1 Measure and Estimate → Explore → \"Guess, then measure\"; Check question 3; Practice \"Guess the length\"",
+  code:"<code>MeasuringEstimatingLength.tsx:157-189</code>, <code>scenesLength.tsx:141-178</code>",
+  often:"Every Watch play, Check question 3, and every \"Guess the length\" draw.",
+  before: screen({ pic:"📎📎📎📎📎📎📎 (clips exactly 1 inch each, end to end)", title:"Check · question 3",
+    steps:[{ n:1, q:"Guess. About how many inches?", typed:"7", done:true, fb:[["ok","Yes! About 7 inches."]] },{ n:2, q:"Now measure. How many inches long is it?", typed:"7" }] }),
+  bnote:"The \"guess\" was an exact count with 1-inch clips, and step 2 copied step 1. That is measuring with non-standard units (grade 1), not estimating (2.MD.3).",
+  after: img("now-u1-guess.png","Now: \"About 4 paper clips. Guess: about 4 inches.\" … \"It ends at 5. 5 inches. The guess was close!\""),
+  anote:"The guess and the measure now differ a little, and \"Good guess\" means close, not equal.",
+  why:"If the guess always equals the answer, students never practice estimating." },
+
+{ id:"MD5", lab:"MD", kind:"Builder", rule:"Every draw of every Practice group has at least one typed step (not just every group).",
+  scope:"all grades", src:"round-1-curriculum.md MMC1-09 (Major)",
+  where:"Unit 4 → Practice → \"a.m. or p.m.?\"; Unit 5 → Practice → \"Dollars and cents\" (cents to dollars); Unit 6 → Practice → \"Read the picture graph\"",
+  code:"<code>TellingTime5Min.tsx:339-365</code>, <code>MoneyWordProblems.tsx:574-578</code>, <code>LinePlotsAndGraphs.tsx:443-451</code>",
+  often:"\"a.m. or p.m.?\": every draw was one 2-button pick, so a guesser got a clean solve 50% of the time. Picture graph: pick-only in 40% of draws.",
+  before: screen({ title:"a.m. or p.m.?", story:"Sam eats breakfast at 7:15.", steps:[{ n:1, q:"a.m. or p.m.?", ch:["a.m.","p.m."] }],
+    extra: bars([["clean solve by guessing",50,"r"]]) }),
+  bnote:"A star by guessing: one tap, no typing.",
+  after: screen({ title:"a.m. or p.m.?", story:"Sam eats breakfast at 7:15.", steps:[{ n:1, q:"What time is it? Type the hour.", typed:"7" },{ n:2, q:"a.m. or p.m.?", ch:["a.m.","p.m."] }] }),
+  anote:"The clock is read first (typed), then a.m./p.m.",
+  why:"Stars by guessing are not honest stars.",
+  overlap:"The builder already says each Practice <i>type</i> needs a typed step; this makes it every <i>draw</i> (some draws of a type had none)." },
+
+{ id:"MD6", lab:"MD", kind:"Builder", rule:"Money with zeros: about a third of dollar-and-cent draws have a 0 ($1.05, $2.50), with the dropped-zero wrong choice ($1.5) and a message for it.",
+  scope:"grades 2–4", src:"round-1-curriculum.md MMC1-10 (Major)",
+  where:"Unit 5 Money → Practice → \"Dollars and cents\"; Unit 5 Test",
+  code:"<code>MoneyWordProblems.tsx:549-553</code>, <code>MoneyWordProblemsTest.tsx:84-89</code>",
+  often:"Before: never (dimes and pennies were both drawn 1–9).",
+  before: screen({ title:"Dollars and cents", story:"Write $3.47 in cents.", steps:[{ n:1, q:"$3.47 = ☐¢" }], extra:"<p class='rebuilt'>never drawn: $1.05, $2.50, 108¢</p>" }),
+  bnote:"The $1.5 / $1.50 / $15 mix-up that 2.MD.8 is about never came up.",
+  after: img("now-u5-zero.png","Now: \"Write $2.03 in cents.\""),
+  anote:"Zeros appear in about 1 in 3 draws.",
+  why:"Zero placeholders are where money notation breaks for students." },
+
+{ id:"MD7", lab:"MD", kind:"Builder", rule:"Scales stay even: the \"gap after 5\" is for counters and picture rows only, never a graph axis, ruler or number line.",
+  scope:"all grades", src:"round-1-curriculum.md MMC1-22 (Minor; rule gap 7)",
+  where:"Unit 6 Line Plots and Graphs → Explore → \"Now you try\" bar graph; every bar-graph Practice and Test",
+  code:"<code>scenesData.tsx:98</code> (<code>gpos = … + (i &gt; 5 ? 8 : 0)</code>)",
+  often:"Every bar graph.",
+  before: screen({ pic:"<code>0 1 2 3 4 5 &nbsp;&nbsp;&nbsp; 6 7</code> &nbsp;← wider space between 5 and 6", title:"Bar graph axis" }),
+  bnote:"The chunk-by-5 rule was applied to an axis, so 5 to 6 was wider than the other steps.",
+  after: img("now-u6-nowtry.png","Now: even axis 0–7 (and color-matched rows, see MD8)."),
+  anote:"Even spacing on the axis; the gap stays in picture-graph rows.",
+  why:"2.MD.10 and 2.MD.6 need equally spaced scales.",
+  overlap:"Clarifies your <b>Color match + chunk by 5</b> rule (2026-12): chunking applies to things you count, not to scales." },
+
+{ id:"MD8", lab:"MD", kind:"Builder", rule:"Color-named categories wear their own color: the word, bar, row, stepper and Now-you-try for \"Red\" are red.",
+  scope:"all grades", src:"round-2-curriculum.md MMC2-01 (the round-2 Major)",
+  where:"Unit 6 Line Plots and Graphs → Explore → \"Now you try\" (Bar graph); Practice \"Read the bar graph\", \"Draw a graph\"",
+  code:"<code>scenesData.tsx:96</code> (<code>CAT_COLORS</code> by position), <code>LinePlotsAndGraphs.tsx:66, :298-302, :633</code>",
+  often:"Every time in Now you try; about 1 in 4 draws of every graph Practice type, Unit 6 Test Q4–Q10, Module Test Q28–Q30.",
+  before: screen({ pic:"<span style='color:#2f7fb8;font-weight:700'>Red</span> <span style='display:inline-block;width:90px;height:12px;background:#2f7fb8'></span><br><span style='color:#d9731f;font-weight:700'>Blue</span> <span style='display:inline-block;width:50px;height:12px;background:#d9731f'></span><br><span style='color:#16a34a;font-weight:700'>Green</span> <span style='display:inline-block;width:110px;height:12px;background:#16a34a'></span>", title:"Now you try · Bar graph" }),
+  bnote:"\"Red\" was drawn blue and \"Blue\" orange (colors went by row position). Picture-graph icons 🟥🟦🟩 were the true colors, so the two disagreed.",
+  after: img("now-u6-nowtry.png","Now: Red is red, Blue is blue, Green is green."),
+  anote:"The color set has its own colors everywhere.",
+  why:"A beginning reader looks for red when they hear \"Red\".", merge:"F" },
+
+{ id:"MD9", lab:"MD", kind:"Builder", rule:"A custom Test step (like a tap board) keeps the student's work when they come back with \"Previous question\".",
+  scope:"labs with custom Test steps", src:"round-2-curriculum.md MMC2-04 (Minor, checked in the browser)",
+  where:"Unit 6 → Test → Q1 or Q8 (build a line plot) → Done → Previous question; Module Test Q26",
+  code:"shared <code>KCheck.tsx:1172</code>, <code>StepProblem.tsx:846-853</code>, <code>UnitTest.tsx:245</code>",
+  often:"Every time a student goes back to a tap question.",
+  before: screen({ title:"Unit 6 Test · question 1 (after Previous question)", pic:"line plot board: <b class='hl'>empty</b> (the X's the student placed are gone)", steps:[{ n:1, q:"Make the line plot.", ch:["Done (greyed out)"] }] }),
+  bnote:"The board came back empty, Done was grey, and there was no Next for a tap step: the student had to build it all again.",
+  after: screen({ title:"Unit 6 Test · question 1 (after Previous question)", pic:"line plot board: the student's X's are back", steps:[{ n:1, q:"Make the line plot.", ch:["Done"] }] }),
+  anote:"The saved answer is handed back to the step (shared, additive).",
+  why:"Going back to check your work must never erase it." },
+
+{ id:"MD10", lab:"MD", kind:"Builder", rule:"A fix that narrows a problem's numbers is re-checked for spread: no typed answer above about 40% of draws, and every Test case still appears in Practice.",
+  scope:"all grades", src:"round-2-curriculum.md MMC2-08 (Minor)",
+  where:"Unit 4 → Practice → \"Minutes later\"",
+  code:"<code>TellingTime5Min.tsx:468</code>",
+  often:"After the round-1 fix: step 2's answer was 5 in 75% of draws; the start was only ever :50 or :55; Practice never landed on :00 though the Test did in 42%.",
+  before: screen({ title:"Minutes later", story:"It is 3:55. 10 minutes later?", steps:[{ n:1, q:"What is the hour?", typed:"4", done:true },{ n:2, q:"How many minutes past 4?" }],
+    extra: bars([["answer is 5",75,"r"],["answer is 10",25]]) }),
+  bnote:"The round-1 fix (\"never land on :00\") squeezed the answers, so a guesser typed 5.",
+  after: screen({ title:"Minutes later", story:"It is 3:45. 20 minutes later?", steps:[{ n:1, q:"What is the hour?" },{ n:2, q:"How many minutes past 4?" }],
+    extra: bars([["most common answer",40]]) }),
+  anote:"Starts :40–:55, adds 10/15/20; landing on :00 is asked as the hour. Each answer at most about 40%.",
+  why:"Fixes can quietly create a new giveaway.",
+  overlap:"Close to MG5 Extending pending proposal 2 (a decision step's answer varies).", merge:"E" },
+
+{ id:"MD11", lab:"MD", kind:"Builder", rule:"A follow-up step never repeats the answer of the step before it, and isn't the same number every time.",
+  scope:"all grades", src:"round-2-curriculum.md MMC2-09, MMC2-10, MMC2-12",
+  where:"Unit 4 → Practice → \"Time facts\" (half hour); Unit 2 → Practice → \"Look at the units\"; Unit 5 → Practice → \"Count up for change\" step 2",
+  code:"<code>TellingTime5Min.tsx:438-448</code>, <code>ComparingUnitsLengthDifferences.tsx:543-557</code>, <code>MoneyWordProblems.tsx:518-527</code>",
+  often:"Time facts: 100% of half-hour draws repeated 30. \"Check it: price + change\": 100 in 100% of draws. \"Look at the units\": 12 or 100 every time.",
+  before: screen({ title:"Time facts", steps:[{ n:1, q:"How many minutes are in half an hour?", typed:"30", done:true },{ n:2, q:"It is 4:00. Half an hour later, it is 4:☐.", typed:"30" }] }),
+  bnote:"Step 2's answer was step 1's answer again, so it tested nothing.",
+  after: img("now-u4-facts-step2-miss.png","Now: \"It is 2:20. Half an hour later, it is 2:☐.\" (answer 50), with the 2:20 clock."),
+  anote:"Starts vary (:05–:30), so step 2 uses step 1's fact instead of repeating it.",
+  why:"A repeated answer gives a free step.", merge:"E" },
+
+{ id:"MD12", lab:"MD", kind:"Builder", rule:"The trap number is never the right answer: redraw when the number the misconception gives equals the answer.",
+  scope:"all grades", src:"round-2-curriculum.md MMC2-11 + round-3-curriculum.md MMC3-08 (found 2 rounds in a row)",
+  where:"Unit 6 → Practice → \"Read the line plot\" (also Test Q2); Unit 2 → \"How much longer?\" (Test Q6–Q7); Unit 3 cut stories (Test Q3/Q4/Q6, Module Test Q12/Q13)",
+  code:"<code>LinePlotsAndGraphs.tsx:461</code>, <code>LinePlotsAndGraphsTest.tsx:86</code>, <code>ComparingUnitsLengthDifferences.tsx:398-399</code>, <code>logic.ts cutDraw</code>",
+  often:"Round 2: 7–8% of line-plot draws, about 10% of \"How much longer\" draws. Round 3 leftovers: 1–2.5% of sittings.",
+  before: screen({ pic:"line plot: above 4 there are <b class='hl'>4</b> X's", title:"Read the line plot", steps:[{ n:1, q:"How many pencils are 4 inches long?", typed:"4", done:true, fb:[["ok","Yes!"]] }] }),
+  bnote:"Typing the length (the exact mistake the Check warns about) was marked right. Same with 12 vs 6 (\"how much longer?\" = 6 = the shorter one) and \"Max cuts off 15 of 30\".",
+  after: screen({ pic:"line plot: above 4 there are 3 X's", title:"Read the line plot", steps:[{ n:1, q:"How many pencils are 4 inches long?", typed:"4", bad:true, fb:[["bad","4 is the length. Count the X's above 4."]] }] }),
+  anote:"Draws where the trap equals the answer are thrown out; brute force reports 0.",
+  why:"A student with the misconception must never be told they are right.", merge:"E" },
+
+{ id:"MD13", lab:"MD", kind:"Builder", rule:"Speech rules that look at the next word must not treat the end of a text piece as the end of the sentence: test every speech rule on \"A {name}\" and \"A <colored word>\" as well as plain text.",
+  scope:"all labs (shared voice)", src:"round-3-curriculum.md MMC3-01 (rule gap 1)",
+  where:"Unit 2 → Explore → Watch step 1 (\"A pencil on an inch ruler.\"); Unit 2 → Practice \"How much longer?\"",
+  code:"shared <code>mathSpeech.ts:186-193</code> (<code>isLetterA</code>), <code>reading.ts:110-121</code>",
+  often:"Before every Unit 2 Check (the Watch plays first), plus Units 1 and 3 stories. Heard in 9 other labs after the shared fix.",
+  before: screen({ steps:[{ n:1, q:"A pencil on an inch ruler.", fb:[["say","\"<b class='x'>ay</b> pencil on an inch ruler.\""]] },{ n:2, q:"A blue strip and a orange strip start at 0.", fb:[["say","\"<b class='x'>ay</b> blue strip …\""]] }] }),
+  bnote:"\"A\" before a colored word sits alone in its own text piece, so the voice took it for the letter A.",
+  after: screen({ steps:[{ n:1, q:"A pencil on an inch ruler.", fb:[["say","\"a pencil on an inch ruler.\""]] }] }),
+  anote:"Fixed in the shared voice. Letter labels (\"Shape A\") still say \"ay\".",
+  why:"Colored words split sentences into pieces; speech rules must still see the whole sentence.", merge:"G" },
+
+{ id:"MD14", lab:"MD", kind:"Builder", rule:"When a step brings in new numbers, its stuck picture and its Show me are built from those numbers, not reused from the step before.",
+  scope:"all grades", src:"round-3-curriculum.md MMC3-02 (rule gap 2)",
+  where:"Unit 4 → Practice → \"Time facts\" → step 2 → miss once (picture) or twice (Show me)",
+  code:"<code>TellingTime5Min.tsx:411-428</code>",
+  often:"Every \"Time facts\" draw (seen after a miss).",
+  before: screen({ pic:"🕛 clock reading <b class='hl'>12:05</b> with \"+5\"", title:"Time facts", steps:[{ n:2, q:"It is 4:15. Half an hour later, it is 4:☐.", typed:"30", bad:true, fb:[["hint","Show me: \"Halfway around is 30 minutes. That is half an hour.\""]] }] }),
+  bnote:"The question is about 4:15, but the picture is a 12:00 clock. A student who reads the clock gets 30, which the step's own message calls wrong.",
+  after: img("now-u4-facts-step2-miss.png","Now: the step's own 2:20 clock, and \"Start at 20 minutes and count on.\""),
+  anote:"Step 2's picture is built from its own start time.",
+  why:"The first-miss line says \"Look at the picture\"; the picture must be about this question.", merge:"D" },
+
+{ id:"MD15", lab:"MD", kind:"Builder", rule:"A fix that adds a new kind of question also adds a Show me picture and one Watch step that teach it, or the reviewer asks you whether it's in scope.",
+  scope:"all grades", src:"round-3-curriculum.md MMC3-03 (rule gap 3); your decision: only 1 foot / 1 meter",
+  where:"Unit 2 → Practice → \"Look at the units\" (round 2 added \"How many inches are in 4 feet?\")",
+  code:"<code>ComparingUnitsLengthDifferences.tsx:539-560</code>",
+  often:"Before your decision: every \"Look at the units\" draw, about 3 in 4 asked 2–4 feet or meters.",
+  before: screen({ pic:"Zoe: 4 feet &nbsp;&nbsp; Ben: 3 inches &nbsp;<small>(two labels in an empty box)</small>", title:"Look at the units", steps:[{ n:1, q:"How many inches are in 4 feet?", typed:"12", bad:true, fb:[["hint","Show me: \"12 + 12 + 12 + 12 = 48.\" (words only, no picture)"]] }] }),
+  bnote:"Changing several feet to inches is a grade-4 standard, never shown in the Watch or Check; the picture didn't help.",
+  after: img("now-u2-units.png","Now: only \"How many inches are in 1 foot?\", the fact the Watch teaches."),
+  anote:"You chose to keep only 1 foot / 1 meter.",
+  why:"Review fixes shouldn't add untaught skills." },
+
+{ id:"MD16", lab:"MD", kind:"Builder", rule:"A \"no repeats\" check compares what the student sees (the question's text and its picture numbers), and a question built as a picture must not compare as empty.",
+  scope:"all labs", src:"round-3-curriculum.md §7 rule gap 4 (the round-2 <code>noRepeat</code> wrapper)",
+  where:"Not seen by students yet: a code safety rule for Unit Tests (repeats in one sitting).",
+  code:"<code>MeasurementMoneyAndDataLab/logic.ts:10-19</code>",
+  often:"0% repeats today (every question maker uses text). Would break the first time a question's prompt is a picture.",
+  before: tl([["today","Wrapper compares prompt strings. All prompts are strings → works (0% repeats)."],["future","A prompt built as a picture compares as \"\" → every draw looks like a repeat → redraws 30 times, then allows repeats.","badrow"]], "how the check works (from round-3-curriculum.md)"),
+  bnote:"A hidden trap for the next lab that copies the wrapper.",
+  after: tl([["proposed","Compare the text and the picture's numbers (counts, lengths, times).","okrow"]], "proposed"),
+  anote:"No student-facing change.",
+  why:"Prevents a silent failure of the no-repeat rule." },
+
+{ id:"MD17", lab:"MD", kind:"Builder", rule:"The article fits the noun: text that puts \"a\" before a name from a list uses an a/an helper, and the brute force flags \"a\" before a vowel.",
+  scope:"all grades", src:"round-3-curriculum.md MMC3-04",
+  where:"Unit 2 → Check question 3 picture caption; Practice \"How much longer?\"",
+  code:"<code>scenesLength.tsx:316</code>, <code>ComparingUnitsLengthDifferences.tsx:469</code>",
+  often:"Every student in Check question 3; about 1 in 6 \"How much longer?\" draws.",
+  before: screen({ pic:"blue strip / orange strip", story:"A blue strip and <span class='hl'>a orange</span> strip. Both start at 0." }),
+  bnote:"Wrong grammar shown and spoken to grade-2 readers.",
+  after: screen({ pic:"blue strip / orange strip", story:"A blue strip and an orange strip. Both start at 0." }),
+  anote:"Fixed with an a/an helper; brute force found 0 \"a [vowel]\" in 10,000 draws.",
+  why:"Small, but it teaches wrong grammar.",
+  overlap:"The builder already says \"a/an before pooled nouns\" (Audience section). New here: the brute-force check.", merge:"G" },
+
+{ id:"MD18", lab:"MD", kind:"English", file:"math-language-traps.md §8", rule:"The voice says a.m. / p.m. as \"ay em\" / \"pee em\".",
+  scope:"all grades", src:"round-1-english.md MME1-01 (Major), round-2-english.md MME2-02",
+  where:"Unit 4 → Explore → \"a.m. or p.m.\" tab → Play; Check question 3; Practice \"a.m. or p.m.?\"; Unit 4 Test",
+  code:"shared <code>mathSpeech.ts</code> (already changed)",
+  often:"Every a.m./p.m. in Unit 4, including the answer buttons.",
+  before: screen({ steps:[{ n:1, q:"Before noon is a.m.", fb:[["say","\"Before noon is <b class='x'>uh. em.</b>\""]] }] }),
+  bnote:"\"a\" was read as the article. The current guideline says \"A M\", which voices also read as \"uh M\".",
+  after: screen({ steps:[{ n:1, q:"Before noon is a.m.", fb:[["say","\"Before noon is ay em.\""]] }] }),
+  anote:"Done in the shared voice. Please listen once on the iPad.",
+  why:"The answer buttons are this word.",
+  overlap:"Updates the existing traps §8 line \"a.m.\" → \"A M\".", merge:"G" },
+
+{ id:"MD19", lab:"MD", kind:"English", file:"checklist.md §3", rule:"Unit and money plurals need a singular case: \"1 inch\", \"1 foot\", \"1 coin\", \"1 vote\", \"1 ten\"; irregular plurals (\"leaves\") are spelled right.",
+  scope:"grades 1–3 (proposed)", src:"round-1-english.md MME1-02, MME1-03 (Majors)",
+  where:"Unit 1 Practice \"Guess the length\" choices; Unit 1 and 6 Now you try; Unit 5 help picture; Unit 3 number-line pictures",
+  code:"<code>logic.ts:49-50</code>, <code>scenesLine.tsx:109, 182, 307</code>, <code>scenesMoney.tsx:218</code>, <code>LinePlotsAndGraphs.tsx:289, 322</code>",
+  often:"One wrong choice in every \"Guess the length\" draw was \"about 1 inches\"; jumps of 12–19 always said \"1 tens\".",
+  before: screen({ title:"Guess the length", story:"About how long is a shoe?", steps:[{ n:1, q:"Pick one.", ch:["about <span class='hl'>1 inches</span>","about 8 inches","about 80 inches"] }], extra:"<div class='fb bad'>Also: \"12 is <span class='hl'>1 tens</span> and 2 ones.\" · \"Mia has 1 coins.\" · \"We measured 7 <span class='hl'>leafs</span>.\"</div>" }),
+  bnote:"The bad grammar also marked the wrong choice.",
+  after: screen({ title:"Guess the length", story:"About how long is a shoe?", steps:[{ n:1, q:"Pick one.", ch:["about 1 inch","about 8 inches","about 80 inches"] }] }),
+  anote:"A unit-word helper and plural map fixed it.",
+  why:"Grammar that changes with the number is where generated text breaks.",
+  overlap:"Extends the existing checklist row \"Generated plurals and prepositions\" with units, money and irregular plurals." },
+
+{ id:"MD20", lab:"MD", kind:"English", file:"checklist.md §3", rule:"A Look-here line reused on several Check steps must fit each step it is attached to.",
+  scope:"all grades", src:"round-1-english.md MME1-06 (Major)",
+  where:"Unit 5 → Check Q1 step 2 and Q2 step 1; Unit 3 Check Q4; Unit 6 Check Q4 step 2 (two misses → Look here)",
+  code:"<code>MoneyWordProblems.tsx:96, :116</code>, <code>LengthWordProblemsNumberLine.tsx:294</code>, <code>LinePlotsAndGraphs.tsx:234</code>",
+  often:"4 Check steps, after the 2nd miss.",
+  before: screen({ title:"Check · question 2", steps:[{ n:1, q:"Who has more coins?", ch:["Ana","Ben"], fb:[["say","Look here. <span class='hl'>Count what the coins are worth, not how many.</span>"]] }], extra:"<div class='fb bad'>Also: \"Which has the most?\" (a picture graph) → \"Read the end of each bar.\" (there are no bars)</div>" }),
+  bnote:"The line was written for step 2 (\"more money\") and said the opposite of what step 1 asks.",
+  after: screen({ title:"Check · question 2", steps:[{ n:1, q:"Who has more coins?", ch:["Ana","Ben"], fb:[["say","Look here. Count the coins in each row."]] }] }),
+  anote:"Each step got its own line.",
+  why:"Students follow the Look-here line literally.", merge:"A" },
+
+{ id:"MD21", lab:"MD", kind:"English", file:"grade-2.md", rule:"The short forms in, cm, ft, m are taught once (one Watch caption) or written as the whole word; spoken lines always use the whole word.",
+  scope:"grade 2", src:"round-1-english.md MME1-10 (Major)",
+  where:"Unit 6 → Practice → \"Make a line plot\" hint and Show me; Unit 2 picture labels",
+  code:"<code>LinePlotsAndGraphs.tsx:353-354</code>, <code>scenesData.tsx:30</code>, <code>scenesLength.tsx:291, 317-318</code>",
+  often:"Every \"Make a line plot\" hint; Unit 2 Watch, Check Q4 and Practice labels.",
+  before: screen({ pic:"cards: 5 in · 3 in · 5 in", steps:[{ n:1, q:"Make the line plot.", fb:[["hint","Find the cards that say <span class='hl'>5 in.</span>"],["say","\"…cards that say five <b class='x'>in</b>.\""]] }] }),
+  bnote:"\"in\" sounds like the word \"in\", and the short forms were never taught.",
+  after: screen({ pic:"cards: 5 inches · 3 inches · 5 inches", steps:[{ n:1, q:"Make the line plot.", fb:[["hint","Find the cards that say 5 inches."]] }] }),
+  anote:"Whole words in speech; short forms taught once where used.",
+  why:"Abbreviations are untaught words for grade 2." },
+
+{ id:"MD22", lab:"MD", kind:"English", file:"math-language-traps.md §8", rule:"An abbreviation with a final dot (a.m., p.m.) at the end of a sentence keeps the sentence's pause.",
+  scope:"all grades", src:"round-2-english.md MME2-01",
+  where:"Unit 4 → Key Idea speaker; Unit 4 goal",
+  code:"shared <code>mathSpeech.ts:134</code>",
+  often:"Every sentence ending in a.m. or p.m.",
+  before: screen({ steps:[{ n:1, q:"Before noon is a.m. After noon is p.m.", fb:[["say","\"Before noon is A M <b class='x'>After</b> noon is P M\" (no pause)"]] }] }),
+  bnote:"The a.m. rule ate the period, so two sentences ran together.",
+  after: screen({ steps:[{ n:1, q:"Before noon is a.m. After noon is p.m.", fb:[["say","\"Before noon is ay em. After noon is pee em.\""]] }] }),
+  anote:"Fixed in the shared voice.",
+  why:"Listeners need the sentence break.", merge:"G" },
+
+{ id:"MD23", lab:"MD", kind:"English", file:"checklist.md §3 Giveaways", rule:"An explain line above the next step must not hold that step's answer.",
+  scope:"all grades", src:"round-2-english.md MME2-07",
+  where:"Unit 2 → Practice → \"Look at the units\" (smaller unit wins, about 1 in 3 draws)",
+  code:"<code>ComparingUnitsLengthDifferences.tsx:529-530, 544, 550</code>",
+  often:"About 1 in 3 \"Look at the units\" draws.",
+  before: screen({ title:"Look at the units", story:"Mia's stick is 20 inches. Sam's stick is 1 foot.", steps:[{ n:1, q:"Whose stick is longer?", ch:["Mia","Sam"], done:true, fb:[["ok","<span class='hl'>1 foot is 12 inches.</span> So 20 inches is longer than 1 foot."]] },{ n:2, q:"How many inches are in 1 foot?" }] }),
+  bnote:"Step 2's answer (12) was printed just above it.",
+  after: img("now-u2-units.png","Now: the 1-foot fact is asked first, with nothing above it."),
+  anote:"The fact moved to step 2's own explain.",
+  why:"(see overlap: mostly already a rule)",
+  overlap:"<b>Mostly already added:</b> MG2 English rule (2026-11-28) \"a finished step's explain line must not state the next step's answer\" and <b>Place Value rule 15</b>. Suggest Skip, or Add only as an example.", merge:"C" },
+
+{ id:"MD24", lab:"MD", kind:"English", file:"checklist.md §2", rule:"A Practice problem's title asks the same thing as its story.",
+  scope:"all grades", src:"round-2-english.md MME2-08",
+  where:"Unit 3 → Practice → \"What was there first?\" (about 1 in 4 of its draws)",
+  code:"<code>LengthWordProblemsNumberLine.tsx:685</code>",
+  often:"About 1 in 4 draws of that type.",
+  before: screen({ title:"<span class='hl'>What was there first?</span>", story:"Zoe had 30 inches of ribbon. She got some more. Now she has 52 inches.", steps:[{ n:1, q:"How much did she get? Add or take away?", ch:["Add","Take away"] }] }),
+  bnote:"The title asks for the start (30, given); a student who reads the title first may answer 30.",
+  after: img("now-u3-title.png","Now: title \"How much did she get?\" matches the story."),
+  anote:"The title follows the kind of story.",
+  why:"Titles are read first and taken as the question." },
+
+{ id:"MD25", lab:"MD", kind:"English", file:"math-language-traps.md §1", rule:"On a clock, say \"Start at 15 minutes\", not \"Start at 15\" (a bare number sends students to that number on the clock face).",
+  scope:"grades 1–3", src:"round-3-english.md MME3-02",
+  where:"Unit 4 → Practice → \"Time facts\" (half hour) → step 2 hint and wrong-answer reason",
+  code:"<code>TellingTime5Min.tsx:448, :461</code>",
+  often:"About 5 in 12 half-hour draws.",
+  before: screen({ story:"It is 6:05. Half an hour later, it is 6:☐.", steps:[{ n:2, q:"6:☐", typed:"55", bad:true, fb:[["hint","<span class='hl'>Start at 5.</span> Count on 30 minutes by 5s."]] }] }),
+  bnote:"The \"5\" on the clock face means 25 minutes, so \"Start at 5\" can give 55.",
+  after: img("now-u4-facts-step2-miss.png","Now: \"Start at 20 minutes. Count on 30 more minutes by 5s.\""),
+  anote:"Every minute number in a hint says \"minutes\".",
+  why:"Clock numbers mean two things." },
+
+{ id:"MD26", lab:"MD", kind:"English", file:"checklist.md §5", rule:"A row's color word is printed in its own color or in plain ink, never in wrong-answer red.",
+  scope:"K–5", src:"round-3-english.md MME3-05 (you chose: color it in the Check; Practice keeps red for now)",
+  where:"Unit 6 → Practice → \"Draw the bar graph\" (color set) → leave Green short → Check",
+  code:"shared <code>KCheck.tsx:850</code> (<code>tapBoardWhy</code>)",
+  often:"About 1 in 4 graph draws use the color set.",
+  before: screen({ pic:"bars: Red · Blue · <b style='color:#16a34a'>Green</b> (short)", steps:[{ n:1, q:"Draw the bar graph.", fb:[["bad","The <b>Green</b> bar is too short. Count again. <small>(whole line red)</small>"]] }] }),
+  bnote:"Same clash as the round-2 Major: \"Green\" in red.",
+  after: screen({ pic:"bars: Red · Blue · <b style='color:#16a34a'>Green</b> (short, ringed)", steps:[{ n:1, q:"Draw the bar graph. (Check)", fb:[["bad","The <b style='color:#16a34a'>Green</b> bar is too short. Count again."]] }] }),
+  anote:"Check: name colored. Practice: still red (the engine takes text only).",
+  why:"Color is how beginning readers find the row.", merge:"F" },
+
+{ id:"MD27", lab:"MD", kind:"English", file:"checklist.md §3 Giveaways", rule:"A \"Check it\" step whose answer is already in the story gets no hint that names that part of the story; the hint points at the work.",
+  scope:"all grades", src:"round-3-english.md MME3-03",
+  where:"Unit 5 → Practice → \"Count up for change\" → step 2 (\"Check it\") → miss",
+  code:"<code>MoneyWordProblems.tsx:522</code>",
+  often:"Every \"Count up for change\" draw, after a miss.",
+  before: screen({ story:"A ball costs 70¢. Mia pays with $1.", steps:[{ n:2, q:"Check it: 100¢ − 30¢ = ☐¢", fb:[["hint","Take the change away from what she paid. <span class='hl'>Do you get what it costs?</span>"]] }] }),
+  bnote:"The hint tells the student to copy 70 from the story.",
+  after: img("now-u5-checkit-hint.png","Now: \"Start at 100. Take away 15. Jump back the tens, then the ones.\""),
+  anote:"The hint points at the take-away.",
+  why:"Fits your self-learning hints rule: point at the work, don't hand over the answer.", merge:"C" },
+
+/* ======================= MG5 Place Value to 1000 ======================= */
+{ id:"PV1", lab:"PV", kind:"Builder", rule:"A step-player carousel plays its extra tabs once after the pair on the first visit. A tab that teaches a Check idea is never reachable only by a tap or a Look here.",
+  scope:"grade 2+ step-player labs (proposed; ask: all step-player labs?)", src:"step-round-1-curriculum.md §7 (SC1-01, Major)",
+  where:"Unit 4 Comparing → Explore (first visit) → the \"Which way it points\" tab",
+  code:"shared <code>StepFramePlayer.tsx</code> (<code>StepCarousel</code> tab tour)",
+  often:"Before: the tabs never played on their own, on every first visit.",
+  before: tl([["0 s","Pair plays (512 vs 498, then 347 vs 372)."],["end","Stops. Tabs \"Which way it points\" and others never play.","badrow"],["Check Q1","\"612 ☐ 389\": the sign idea was never shown.","badrow"]]),
+  bnote:"The sign's direction lived only in a tab nobody opened.",
+  after: img("pv-u1-tentens-end-1280.png","Now (Units 1–2 round): the \"10 tens make 100\" tab plays after the pair."),
+  anote:"Shared fix: each extra tab plays once after the pair, then returns to the pair (also in MG5 Extending).",
+  shots:[["pv-u2-by5-end-1280.png","Unit 2 \"By fives from 47\" tab (usually not played before Check Q4; reviewer recommends leaving it)"]],
+  why:"Ideas the Check asks must be seen before the Check.", merge:"I" },
+
+{ id:"PV2", lab:"PV", kind:"Builder", rule:"A show-it's written work lines (\"Hundreds: 6 > 3\") count as printed text for the no-giveaway rule: none may show a later step's answer.",
+  scope:"grade 2+ step-player labs", src:"step-round-1-curriculum.md §7 (SC1-02, SC1-03)",
+  where:"Unit 4 Comparing → Check Q1 (612 vs 389) → two misses → show-it",
+  code:"<code>MG5/PlaceValueTo1000Lab</code> Unit 4 Check show-its",
+  often:"Every student who reached the show-it on Q1.",
+  before: screen({ pic:"show-it: 612 vs 389 blocks<br><b>Hundreds: 6 <span class='hl'>&gt;</span> 3</b>", steps:[{ n:1, q:"Which has more hundreds?", done:true, typed:"612" },{ n:2, q:"612 ☐ 389" }] }),
+  bnote:"The work line printed the sign that step 2 asks for.",
+  after: screen({ pic:"show-it stops at: \"Look at the hundreds first.\" (no sign)", steps:[{ n:1, q:"Which has more hundreds?", done:true, typed:"612" },{ n:2, q:"612 ☐ 389" }] }),
+  anote:"The show-it stops before the sign.",
+  why:"Small work lines are easy to miss in a giveaway check.",
+  overlap:"Extends the added <b>Place Value rule 6</b> (No earlier giveaway) to show-it work lines.", merge:"C" },
+
+{ id:"PV3", lab:"PV", kind:"Builder", rule:"A step's work line belongs to its caption: never attach a line about one place to a caption that moves on to the next place.",
+  scope:"grade 2+ step-player labs", src:"step-round-1-curriculum.md §7 (round 1 Major: \"The same. Look at the tens.\")",
+  where:"Unit 4 Comparing → Explore → 347 and 372 → the tens step",
+  code:"<code>PlaceValueTo1000Lab/diagrams/MovingPictures.tsx</code> (Unit 4 frames)",
+  often:"Every play of the 347/372 example.",
+  before: steps(["347 and 372. Look at the hundreds first.","The same. Look at the tens.<br><b class='hl'>Hundreds: 3 = 3</b>","Tens: 4 &lt; 7"], 1),
+  bnote:"The caption says \"Look at the tens\" while the line under it (and the voice) gives the hundreds.",
+  after: steps(["347 and 372. Look at the hundreds first.<br><b>Hundreds: 3 = 3</b>","The same. Look at the tens.<br><b>Tens: 4 &lt; 7</b>"], 1),
+  anote:"Each line sits under the caption it explains.",
+  why:"Caption and line are read as one.", merge:"K" },
+
+{ id:"PV4", lab:"PV", kind:"Builder", rule:"When a tab teaches an idea that a Check asks before the tour reaches it, the first example gets a one-line version of that idea.",
+  scope:"grade 2+ step-player labs (reviewer asks: all step-player labs?)", src:"step-round-2-curriculum.md §7 (SC2-01); u12-round-1-curriculum.md U12C1-01 (Major)",
+  where:"Unit 1 → Check Q4 \"What number do 10 tens make?\"; Unit 4 → Check \"612 ☐ 389\"",
+  code:"<code>MovingPictures.tsx:205-216</code>, <code>HundredsTensOnes.tsx:218-229</code>",
+  often:"Most students: the tour ends at the first tap in the Check, which opens after the first example.",
+  before: steps(["342. Let's build it.","Count the hundreds: 100, 200, 300.<br>3 hundreds <small class='x'>(no \"a big square is 10 tens\")</small>","…"], 1),
+  bnote:"\"10 tens make 100\" was only in a tab that usually hadn't played when Check Q4 asked it.",
+  after: img("pv-r2c-q2-cued-1280.png","Now: step 2 says \"3 hundreds. A big square is 10 tens.\""),
+  anote:"One line in the pair's first example; no step added.",
+  why:"The Check opens before the tour ends.", merge:"I" },
+
+{ id:"PV5", lab:"PV", kind:"English", file:"checklist.md §3 (new row \"Look here + step read\")", rule:"A Look here that jumps to a step is followed at once by that step being read. The Look-here line must not repeat the step's words: it names the example and what to look at; the step says the rest.",
+  scope:"all grades", src:"step-round-1-english.md §7 (still standing in step-round-2-english.md)",
+  where:"Unit 4 → Check → miss twice → Look here",
+  code:"<code>ComparingThreeDigit</code> unit <code>LOOK</code> lines",
+  often:"Every Look here in Units 3–4.",
+  before: screen({ steps:[{ n:1, q:"Look here", fb:[["say","\"Look here. <span class='hl'>The hundreds are the same. Look at the tens.</span>\" → step read: \"<span class='hl'>The same. Look at the tens.</span>\""]] }] }),
+  bnote:"Heard twice in a row, it sounds like a stutter.",
+  after: screen({ steps:[{ n:1, q:"Look here", fb:[["say","\"Look here. In 347 and 372, look at the tens.\" → step: \"The same. Look at the tens. Tens: 4 is less than 7.\""]] }] }),
+  anote:"The line names the example; the step teaches.",
+  why:"Line and step are one spoken unit.", merge:"A" },
+
+{ id:"PV6", lab:"PV", kind:"Question", rule:"Should \"only one side plays at a time\" (your 5A answer for the step player) cover the older carousel labs too?",
+  scope:"proposed: all animated labs", src:"step-round-1-curriculum.md §7 (ask Mr. Lee)",
+  where:"Any unit with two side-by-side Watch pictures (older carousel: MK1–MK4, MG1–MG4)",
+  code:"builder <code>math-lab-builder.md</code> \"Side-by-side examples\" (says both pictures move at the same time)",
+  often:"Every Explore pair in the older labs.",
+  before: tl([["older labs","Both pictures move at once; only the voice takes turns (builder text today)."]], "today in the builder file"),
+  bnote:"Your memory note says \"only one plays at a time since 2026-12-04\" but the builder file still says both move.",
+  after: tl([["proposed","One picture moves at a time in every animated lab; the other waits at its start.","okrow"]], "proposed"),
+  anote:"Would replace the \"Both pictures MOVE AT THE SAME TIME\" sentence.",
+  why:"Two moving pictures are distracting (your words, MG2 answer 5).", merge:"H" },
+
+{ id:"PV7", lab:"PV", kind:"English", file:"checklist.md §3 (new row \"Caption and work line\")", rule:"A step's caption and its work line are read as one: same topic, same order as the picture. If the work line just repeats the caption word for word, make it silent.",
+  scope:"all grades with step players", src:"step-round-1-english.md §7; u12-round-1-english.md §7 (silent repeat)",
+  where:"Unit 4 → Explore → 347/372; Unit 1 → \"10 tens make 100\" tab",
+  code:"<code>MovingPictures.tsx:371, :528</code> (<code>Quiet</code>)",
+  often:"Every play of those examples.",
+  before: steps(["10 hundreds make 1000.<br><b>10 hundreds = 1000</b> <small class='x'>(read aloud too)</small>"], 0),
+  bnote:"The voice said the same thing twice.",
+  after: steps(["10 hundreds make 1000.<br><b>10 hundreds = 1000</b> <small class='y'>(silent)</small>"], 0),
+  anote:"Repeat lines are silent; lines with new information are read.",
+  why:"Same idea as PV3, in the English checklist.", merge:"K" },
+
+{ id:"PV8", lab:"PV", kind:"English", file:"checklist.md §3 (row \"Show line vs. picture\")", rule:"A show line has one sentence per picture step, in the same words, and says the answer last. If the show-it is cut short, cut the line to match.",
+  scope:"K–5 (all grades with show-it pictures)", src:"step-round-2-english.md §6; u12-round-2-english.md §6",
+  where:"Unit 2 → Check Q1 (397, 398, 399, ☐) → three misses → show-it",
+  code:"<code>CountingAndSkipCounting.tsx:71, :74</code>",
+  often:"Every show-it longer than 2 steps.",
+  before: tl([["0 s","Voice: \"Watch: 399 and 1 more. 10 ones make a ten. 10 tens make a hundred. <b>400!</b>\" (about 8 s)"],["8 s","Voice done, answer said.","badrow"],["11.5 s","Picture finally reaches 400.","badrow"]]),
+  bnote:"A 4-sentence line over a 5-step picture says the answer before the picture shows it.",
+  after: img("pv-r2c-u2q1-show-1280.png","Round-2 screenshot of this show-it (picture still pushing tens while the line is done)."),
+  anote:"Proposed: one sentence per step, answer last.",
+  why:"Hear the why before the answer.", merge:"J" },
+
+{ id:"PV9", lab:"PV", kind:"English", file:"checklist.md §3 (\"Double meanings\")", rule:"A caption that names a math word must not reuse a Practice direction that means something else (\"Expanded form: put the parts together.\" when Practice's \"Put the parts together.\" asks for the number).",
+  scope:"all grades", src:"step-round-2-english.md §6",
+  where:"Unit 3 Reading & Writing → Explore → 253 three ways, step 5",
+  code:"Unit 3 frames in <code>MovingPictures.tsx</code>",
+  often:"Every play of 253.",
+  before: steps(["200 + 50 + 3.","Expanded form: <span class='hl'>put the parts together.</span>"], 1),
+  bnote:"In Practice the same words mean \"type 253\".",
+  after: steps(["200 + 50 + 3.","Expanded form shows the parts."], 1),
+  anote:"One meaning per phrase in the lab.",
+  why:"One phrase, two jobs confuses English learners." },
+
+{ id:"PV10", lab:"PV", kind:"English", file:"scripts/english-check.cjs (tool)", rule:"The English check script should not flag \"is expanded form\" as a passive verb (add \"expanded\" to its exceptions).",
+  scope:"all labs (tool change)", src:"step-round-1-english.md §7",
+  where:"Running <code>node scripts/english-check.cjs</code> on Place Value",
+  code:"<code>scripts/english-check.cjs</code> passive check",
+  often:"Every run on a lab that names expanded form.",
+  before: tl([["script","flags \"200 + 50 + 3 is expanded form.\" as passive","badrow"]], "script output"),
+  bnote:"A false alarm each time.",
+  after: tl([["script","no flag","okrow"]], "proposed"),
+  anote:"A tool fix, not a writing rule.",
+  why:"Fewer false alarms." },
+
+{ id:"PV11", lab:"PV", kind:"Builder", rule:"A Look-here jump shows the step's motion going forward: show the step before, then move into the target step when its own reading starts.",
+  scope:"step-player labs, all grades", src:"u12-round-1-curriculum.md §8 #1 (U12C1-04)",
+  where:"Unit 2 → Check Q1 (397, 398, 399, ☐) → type 3100 twice → Look here",
+  code:"shared <code>StepFramePlayer.tsx:513-522</code>, <code>BlockFramePlayer.tsx:205</code>",
+  often:"Every Look here (most jump backward, because Watch first plays to the end).",
+  before: tl([["tap","Jump back from step 5 to step 4: the new big square fades BACK into sticks in 0.3 s.","badrow"],["~2 s","\"Look here.\" line"],["~4 s","Step read \"10 tens make a hundred.\" over a still picture.","badrow"]]),
+  bnote:"The push that makes the new hundred was never shown going forward.",
+  after: img("pv-r1-u1-q2-lookjump-after-1280.png","Look here now: holds the step before, then plays forward with the step's line."),
+  anote:"Shared fix (Place Value Units 1–4 and MG5 Extending).",
+  shots:[["pv-r1-u1-q2-lookjump-cued-1280.png","Look here, first moment: the step before is shown while the line is read"]],
+  why:"The motion is the lesson.",
+  overlap:"Builder already says \"A Look-here play starts after the 'Look here' line is read\". This adds: start from the step before, and move with the step's own reading.", merge:"B" },
+
+{ id:"PV12", lab:"PV", kind:"Builder", rule:"In a step list the earlier steps stay on screen, so a Look here must not land under a line that states a Check question's wrong choice.",
+  scope:"step-player labs (reviewer asks: grade 2+ only or all labs?)", src:"u12-round-1-curriculum.md §8 #2 (U12C1-02, Major)",
+  where:"Unit 1 → Check Q2 \"In 735, what is the 3 worth?\" → tap 3, then 300 → Look here",
+  code:"<code>HundredsTensOnes.tsx:165, :41-42</code>",
+  often:"Every Look here on that question; the guesser could tap 300 again.",
+  before: img("pv-u1-pair-end-820.png","Round 1: both pictures end on \"The 3 is worth 300.\" Q2 asked about the 3 in 735 (worth 30)."),
+  bnote:"The Look-here landed just under \"The 3 is worth 300.\", printed twice on screen: the trap answer.",
+  after: screen({ title:"Check · question 2", steps:[{ n:1, q:"In 758, what is the 5 worth?", ch:["5","50","500"] }] }),
+  anote:"The Check number changed to 758 so no asked digit matches 342 or 304.",
+  why:"A step list keeps everything on screen, including lines that match wrong choices." },
+
+{ id:"PV13", lab:"PV", kind:"Builder", rule:"A count inside one step spaces its pieces by how long each spoken number takes (about 450 ms per word + 250 ms), not a fixed 900 ms.",
+  scope:"step-player labs (reviewer asks: grade 2+ only or all labs?)", src:"u12-round-1-curriculum.md §8 #3 (U12C1-03)",
+  where:"Unit 1 → Explore → Build 342 step 3 \"Count on the tens from 300: 310, 320, 330, 340.\"",
+  code:"<code>MovingPictures.tsx:165, :220, :233</code> (<code>countAt</code>)",
+  often:"Every three-digit count.",
+  before: tl([["0.9 s","stick 1 lands — voice: \"three hundred ten\" (1.4 s)"],["2.7 s","stick 3 lands — voice still on \"three hundred twenty\"","badrow"],["3.6 s","stick 4 lands about 1.5 s before \"340\" is said","badrow"]]),
+  bnote:"Blocks ran ahead of the voice, so one block didn't match one spoken number.",
+  after: img("pv-u1-count-hundreds-1280.png","Build 342 count step (Units 1–2 round)."),
+  anote:"Proposed: pace by the spoken length.",
+  why:"Students learning one-to-one counting need block and word together." },
+
+{ id:"PV14", lab:"PV", kind:"Builder", rule:"A silent show-it starts with its show line, not after it.",
+  scope:"step-player labs, all grades", src:"u12-round-1-curriculum.md §8 #4 (U12C1-05)",
+  where:"Unit 2 → Check Q1 → three misses → show-it",
+  code:"<code>MovingPictures.tsx:40-42</code>, <code>StepFramePlayer.tsx:225-238</code>",
+  often:"Every Check show-it in Units 1–4 (same player).",
+  before: tl([["0–6 s","Show line read; picture sits still on \"399\".","badrow"],["6 s","Voice says \"400!\" — picture still 399.","badrow"],["6–19 s","Picture plays 5 steps in silence.","badrow"]]),
+  bnote:"Words, then a silent movie.",
+  after: tl([["0 s","Picture starts with the line.","okrow"],["~11 s","Reaches 400 (still ~3 s after the voice: see PV17)."]], "now (u12-round-2-curriculum.md)"),
+  anote:"Fixed in the shared player.",
+  why:"Picture and words should run together.", merge:"J" },
+
+{ id:"PV15", lab:"PV", kind:"Builder", rule:"When the early \"Look here!\" button appears, it scrolls into view above the read-aloud bar.",
+  scope:"all K–5 labs with the early \"Look here!\"", src:"u12-round-2-curriculum.md §8 #1 (U12C2-02)",
+  where:"Phone size 375 px → Unit 1 → Check Q2 → tap 500, then 5",
+  code:"shared <code>CfuPointers.tsx:115-133</code>, <code>lab-base.css:2116-2118</code>",
+  often:"Phones only; iPad (820) and desktop are clear.",
+  before: img("pv-r2c-q2-lookbtn-375.png","375 px: half of the \"Look here!\" button is under the read-aloud bar."),
+  bnote:"A non-reader on a phone who doesn't scroll may not see it.",
+  after: tl([["proposed","Button scrolls itself into view, 110 px clear of the bar.","okrow"]], "fix done in the shared code"),
+  anote:"Fixed in shared code.",
+  shots:[["pv-r1-u1-q2-lookhere-375.png","Round 1, same problem at 375 px"]],
+  why:"The help button must be visible when it appears." },
+
+{ id:"PV16", lab:"PV", kind:"Builder", rule:"A Look here only shows the step before (the cue) when the target step moves pieces; a step that only changes rings or labels is read in place.",
+  scope:"step-player labs", src:"u12-round-2-curriculum.md §8 #2 (U12C2-03)",
+  where:"Unit 1 → Check Q2 → tap 500, then 5 → Look here!",
+  code:"shared <code>StepFramePlayer.tsx:224-226</code>",
+  often:"Look-heres into \"worth\" steps.",
+  before: img("pv-r2c-q2-cued-1280.png","While \"In 342, the 4 is in the tens place.\" is read, the big squares (step 6) are ringed, not the sticks."),
+  bnote:"The wrong place was ringed during the line.",
+  after: tl([["proposed","Ring-only step: no cue; the sticks ring with the line.","okrow"]], "proposed"),
+  anote:"Small polish on PV11.",
+  why:"A cue only helps when something moves.", merge:"B" },
+
+{ id:"PV17", lab:"PV", kind:"Builder", rule:"A silent show-it's last step lands within about 1 second of its show line ending (check with the reading-time model).",
+  scope:"depends on your choice: shared silent show-its (a) or show-its that read their own steps (b)", src:"u12-round-2-curriculum.md §8 #3 (U12C2-01, ask user; you chose \"Faster picture\")",
+  where:"Unit 2 → Check Q1 → three misses → show-it",
+  code:"shared <code>StepFramePlayer.tsx:240-262</code>",
+  often:"Any show-it longer than 3 steps (Place Value and MG5 Extending).",
+  before: img("pv-r2c-u2q1-show-1280.png","Round 2: the voice had said \"400!\" while the picture was still pushing the tens."),
+  bnote:"3–4 s lag on Normal.",
+  after: tl([["now","Faster holds (300 ms / 1000 ms min): ~0.7 s behind on Normal, ~1.5 s on Fast.","okrow"]], "after your \"Faster picture\" choice"),
+  anote:"Rule would make the 1-second target a check.",
+  why:"Hear the answer as you see it.", merge:"J" },
+
+{ id:"PV18", lab:"PV", kind:"English", file:"math-language-traps.md (new row)", rule:"\"Count the big squares\" / \"Count the hundreds\" means count the pieces (1, 2, 3). A count by value says \"Count by 100s: 100, 200, 300.\" Don't put \"Count the hundreds:\" before a list of 100s in a unit that asks \"How many hundreds?\".",
+  scope:"grades 1–3", src:"u12-round-1-english.md §7 (with U12C1-06)",
+  where:"Unit 1 → Explore → Build 342 step 2; Check Q1 \"How many hundreds?\" Look here",
+  code:"<code>MovingPictures.tsx</code> Build frames; <code>HundredsTensOnes.tsx:36-37</code>",
+  often:"Every Build play; every Q1 Look here.",
+  before: img("pv-u1-pair-end-820.png","Round 1: \"Count the hundreds: 100, 200, 300.\" — then Check Q1 asks \"How many hundreds?\" (trap: 300)."),
+  bnote:"\"Count the hundreds\" followed by values invited 300 / 400 for \"How many hundreds?\".",
+  after: img("pv-r2c-q2-cued-1280.png","Now: \"Count by 100s: 100, 200, 300. 3 hundreds.\""),
+  anote:"Count-by-value says \"Count by 100s\".",
+  why:"\"Count the X\" and \"count by X\" ask different things." },
+
+{ id:"PV19", lab:"PV", kind:"English", file:"checklist.md §3 (\"Look here + step read\")", rule:"The Look-here line is heard while the picture still shows the step before. Don't say \"See the …\" about a piece that only arrives in the step.",
+  scope:"all grades with step players that cue the step before", src:"u12-round-2-english.md §6",
+  where:"Unit 2 → Check Q1 → Look here (299 → 300)",
+  code:"Look-here lines in <code>CountingAndSkipCounting.tsx</code>",
+  often:"Every cued Look here.",
+  before: screen({ pic:"still showing: 10 ones make a ten (no big square yet)", steps:[{ n:1, q:"Look here", fb:[["say","\"Look here. <span class='hl'>See the new hundred.</span>\""]] }] }),
+  bnote:"The new hundred isn't on screen yet when the line says \"See\".",
+  after: screen({ pic:"still showing: 10 ones make a ten", steps:[{ n:1, q:"Look here", fb:[["say","\"Look here. Watch the tens.\" → then the push plays"]] }] }),
+  anote:"The line tells what to watch for.",
+  why:"Follows from PV11's \"step before\" cue.", merge:"A" },
+
+/* ======================= MG2 Unit 7 ======================= */
+{ id:"U71", lab:"U7", kind:"Builder", rule:"While Watch first is still locked, nothing outside the Explore picture may pause it or end its first play, and a tap on the locked Check starts it again if it isn't playing. Every Explore player that can pause registers the \"start again\" hook.",
+  scope:"K–5 labs with Watch first", src:"step-round-2-curriculum.md M7C2-01 (Major) + step-round-3-curriculum.md M7C3-01",
+  where:"MG2 → Unit 7 → Explore (first visit) → tap the 🔊 on \"Watch the picture first\" while 34 + 5 plays",
+  code:"<code>StepListPlayer.tsx:506-522</code>, <code>watchFirst.tsx:94, :144-147</code>; MG5 <code>StepFramePlayer.tsx:436</code>",
+  often:"Every first visit where a student taps a speaker, the page, or Pause.",
+  before: tl([["tap 🔊","The note \"Watch the picture first.\" — its speaker pauses the picture.","badrow"],["after","Check stays locked; picture is still.","badrow"],["tap Check","\"Watch the picture first.\" — scrolls to a picture that isn't moving.","badrow"]]),
+  bnote:"A K student is very likely to sit there and call the teacher.",
+  after: tl([["now","Outside taps leave the first play running; a tap on the locked Check restarts it.","okrow"],["MG5","Same \"start again\" added to MG5 step players (round 3).","okrow"]], "now"),
+  anote:"Fixed in both step players.",
+  why:"Watch first must never become a dead end." },
+
+{ id:"U72", lab:"U7", kind:"Builder", rule:"When a shared button's label changes (Stop → Pause), update every rule that matches its text.",
+  scope:"all labs (shared try-me glow)", src:"step-round-2-curriculum.md M7C2-02 (Major, shared)",
+  where:"Any lab with a Play picture: the button glows while the picture plays",
+  code:"shared <code>tryMe.ts</code> (<code>/⏹|\\bStop\\b/</code>)",
+  often:"Every K–5 first visit after the shared Pause change.",
+  before: tl([["playing","Button says \"⏸️ Pause\"; the glow rule looks for \"Stop\" → Pause glows.","badrow"],["tap","Student taps the glowing Pause → picture stops (feeds U71).","badrow"]]),
+  bnote:"A text-matching rule silently broke.",
+  after: tl([["now","Rule matches Pause or Stop → no glow while playing.","okrow"]], "now"),
+  anote:"Fixed in shared code.",
+  why:"Rules that match label text break when labels change." },
+
+{ id:"U73", lab:"U7", kind:"English", file:"checklist.md §3 (new row \"Look-here line + jump\")", rule:"When a Look here jumps to a step and reads it, read the line and the step as one: the line must not repeat the step's words, must not quote a different step, and must name something the step's picture actually does.",
+  scope:"all labs whose Look here jumps to a step", src:"step-round-1-english.md M7E1-01 (Major), M7E1-02, M7E1-03; held for 2 rounds",
+  where:"MG2 → Unit 7 → Check 2 \"24 + 9. How many more does 24 need to make 30?\" → miss twice → Look here",
+  code:"<code>AddingTwoDigitOneDigit.tsx:60-67</code> (<code>LOOK</code>)",
+  often:"All 8 Look-here lines in Unit 7 were checked; 3 were wrong in round 1.",
+  before: screen({ steps:[{ n:1, q:"Look here", fb:[["say","\"Look here. <span class='hl'>Watch the ten fill.</span>\" → step: \"38 needs 2 more to make 40.\" (nothing fills)"],["say","\"Look here. <span class='hl'>Then add the rest.</span> Then add the rest: 3.\""]] }] }),
+  bnote:"One line promised motion that doesn't happen; one said the step twice.",
+  after: img("now-mg2-u7-38plus5.png","Now: 38 + 5 step list (the Look here says \"See the empty boxes.\" before step 2)."),
+  anote:"Lines like \"Look here. See the empty boxes.\" / \"Watch the rest go in.\"",
+  why:"Same idea in all three labs.", merge:"A" },
+
+{ id:"U74", lab:"U7", kind:"English", file:"math-language-traps.md §2 (sounds-alike)", rule:"\"Ten\" as a count and \"a ten\" as a stick sound the same. Don't put both in one sentence (\"The 10 make a new ten.\"); say \"10 ones make a new ten.\"",
+  scope:"K–2 read-aloud labs with base-ten pictures (reviewer asks: K–2 only, or all read-aloud grades?)", src:"step-round-2-english.md M7E2-01",
+  where:"MG2 → Unit 7 → Explore → 38 + 5 \"Ones first\"; Check 3b; Practice Ones-first step 2",
+  code:"<code>BaseTenBlocks.tsx:556</code>, <code>AddingTwoDigitOneDigit.tsx:182, :575</code>",
+  often:"Every problem with ones left over.",
+  before: screen({ steps:[{ n:1, q:"12 is 10 and 2. The 10 make a new ten. How many tens now?", fb:[["say","\"…<b class='x'>the ten make a new ten</b>…\""]] }] }),
+  bnote:"By ear, \"the ten\" (10 cubes) and \"a new ten\" (a stick) are the same word.",
+  after: img("now-mg2-u7-38plus5.png","Now: \"Add the ones first. 10 ones make a new ten.\""),
+  anote:"One sentence pattern everywhere.",
+  why:"The regroup step must be clear by ear.", merge:"G" },
+
+{ id:"U75", lab:"U7", kind:"Builder", rule:"A step player acts a step out whenever it arrives there to play it (Play from step 1, Start over, Play again, a tab, a Look here), not only on the first play. The still \"before\" picture is only for first load.",
+  scope:"all labs with step players", src:"step-round-1-curriculum.md M7C1-01",
+  where:"MG2 → Unit 7 → Check Q5 (4 + 58) → miss twice → Look here (opens 5 + 38)",
+  code:"<code>StepListPlayer.tsx:129-132, :242, :433</code>",
+  often:"Every replay of 5 + 38, and Q5's Look here.",
+  before: tl([["Look here","Boxes read \"5 + 38\", nothing moves.","badrow"],["voice","\"Keep the bigger number whole: 38.\" — but the swap never plays.","badrow"]]),
+  bnote:"After the first play, the swap (the whole point of 5 + 38) never moved again.",
+  after: tl([["now","Every arrival to play a step acts it out; Back while paused shows its end.","okrow"]], "now"),
+  anote:"Fixed in the shared step-list player.",
+  why:"A replay that doesn't move teaches nothing." },
+
+{ id:"U76", lab:"U7", kind:"Builder", rule:"A Look here into a step player starts that step's motion together with its spoken step, after the \"Look here\" line, never during the scroll.",
+  scope:"all labs with step players", src:"step-round-1-curriculum.md M7C1-02",
+  where:"MG2 → Unit 7 → Check Q3 \"How many tens now?\" → Look here",
+  code:"<code>StepListPlayer.tsx:487-495</code>",
+  often:"Every Look here with motion (worst: Q3 slide, Q5 swap).",
+  before: tl([["0 s","Tap Look here → page scrolls; slide plays (2.3 s).","badrow"],["~1 s","\"Look here. Watch the new ten.\""],["~3 s","Step read — motion already over.","badrow"]]),
+  bnote:"The student looked at the arrow while the motion happened.",
+  after: tl([["now","Line first, then motion and step read together.","okrow"]], "now"),
+  anote:"Same as PV11 in another player.",
+  why:"Motion and words together.",
+  overlap:"Builder already says a Look-here play starts after the line; this extends it to step players.", merge:"B" },
+
+{ id:"U77", lab:"U7", kind:"Builder", rule:"One picture moves at a time across the page: a tap in the Check pauses the Explore step player (it keeps its step), and a show-it never plays while an Explore picture moves.",
+  scope:"all labs with step players (see PV6 for all animated labs)", src:"step-round-1-curriculum.md M7C1-03; your answer 5A",
+  where:"MG2 → Unit 7 → Explore first visit → tap the Check number pad while 36 + 4 plays",
+  code:"<code>StepListPlayer.tsx:460-470</code>; MG5 <code>StepFramePlayer.tsx</code> <code>onTap</code>",
+  often:"Every first visit (36 + 4 played silently for about 30 s under the Check).",
+  before: tl([["tap pad","Voice goes quiet, but 36 + 4 keeps playing all 6 steps.","badrow"],["same time","The Check's show-it plays below it: two moving pictures.","badrow"]]),
+  bnote:"You said: \"too visually distracting to have two examples moving at the same time.\"",
+  after: img("now-mg2-u7-38plus5.png","Now: one side has played to its end; the other waits at step 1."),
+  anote:"A tap in the Check pauses Explore (except while Watch first is locked).",
+  why:"Same idea as PV6 and MG5 Extending.", merge:"H" },
+
+{ id:"U78", lab:"U7", kind:"Builder", rule:"A box's big number never sits under parts that no longer add up to it (the Fill-the-ten fix of 2026-12-03 applies to every way).",
+  scope:"all grades (pictures with a total over parts)", src:"step-round-1-curriculum.md M7C1-04 (ask user; still open)",
+  where:"MG2 → Unit 7 → Check 3b \"How many tens now?\" show-it end (Ones first way)",
+  code:"<code>BaseTenBlocks.tsx:782</code>",
+  often:"Every Ones-first picture once ones hop in; now held on screen by Pause / Next / show-it end.",
+  before: screen({ pic:"Keep box: big <b class='hl'>47</b> over \"50 + 2\"", steps:[{ n:1, q:"So 47 + 5 = ?" }] }),
+  bnote:"The stale 47 sits right above \"So 47 + 5 = ?\"; a guesser types 47.",
+  after: screen({ pic:"Keep box: big <b>?</b> over \"50 + 2\" (proposed)", steps:[{ n:1, q:"So 47 + 5 = ?" }] }),
+  anote:"Still open in MG2 (listed under \"Open for you\"). Proposed fix: grey \"?\" until the end.",
+  why:"A number on screen must be true for what's under it.", merge:"D" },
+
+{ id:"U79", lab:"U7", kind:"Question", file:"english-learners.md (\"Name the example a pointer is about\")", rule:"May a K–1 Look-here line skip naming its example when the opened tab shows the problem in big numbers?",
+  scope:"K–1 only (the existing rule covers all grades)", src:"step-round-1-english.md M7E1-08 (ask user)",
+  where:"MG2 → Unit 7 → Check 4 (53 + 7) → Look here",
+  code:"<code>AddingTwoDigitOneDigit.tsx:60-67</code>",
+  often:"All 8 Look-here lines in Unit 7.",
+  before: screen({ steps:[{ n:1, q:"Look here", fb:[["say","\"Look here. Watch the ten fill. <span class='hl'>The 4</span> fill the ten.\" (student was thinking about 7)"]] }] }),
+  bnote:"\"The 4\" comes from 36 + 4, named only on the tab.",
+  after: screen({ steps:[{ n:1, q:"Look here", fb:[["say","\"Look here at 36 + 4. Watch the ten fill.\" (+3–4 words)"]] }] }),
+  anote:"Add = follow the existing rule in K–1 too; Skip = K–1 exception when the tab shows the problem.",
+  why:"The existing all-grades rule (english-learners.md) would add words to every K–1 Look here.",
+  overlap:"Existing rule: english-learners.md \"Name the example a pointer is about\" (Place Value, 2026-12-03).", merge:"A" },
+
+/* ======================= MG5 Shapes & Equal Shares ======================= */
+{ id:"SH1", lab:"SH", kind:"Builder", rule:"The Key Idea states the method, never a fact that a Check, Practice or Test question asks (a name table, \"A cube has 6 faces\").",
+  scope:"all grades", src:"round-1-curriculum.md §7 #1 (SHC1-01, Major)",
+  where:"Unit 1 → Test → Q7 (cube faces), with the Key Idea box above it; Unit 3 → Test → Q6 \"Two same pizzas. Which is bigger: a fourth or a third?\"",
+  code:"<code>MG5_ShapesAndEqualSharesLab.tsx:280-282</code>, <code>ClassifyingShapesByAttributes.tsx:766</code>, <code>EqualSharesOfCirclesAndRectangles.tsx:591</code> (round-1 lines)",
+  often:"Before: the box answered 3 of 10 Unit 1 Test questions, 3 of 10 Unit 3 Test questions, 4 of 15 Module Test questions, plus Unit 1 Check Q4 and Unit 3 Check Q3/Q4.",
+  before: screen({ pic:"<b>Key Idea</b> (above every tab, the Test too): 3 angles: a triangle. 4: a quadrilateral. 5: a pentagon. 6: a hexagon. <span class='hl'>A cube has 6 faces.</span>", title:"Unit 1 Test · question 7", steps:[{ n:1, q:"A cube. How many faces?" }] }),
+  bnote:"The answer table sat above the question while the student took the Test.",
+  after: img("sh-r1-ses-keyidea-explore.png","Now (round-1 fix): \"Count the sides and the angles. The count tells the name, not the look. Start at the dot. Go around once. Count the faces of a cube in pairs.\""),
+  anote:"The Key Idea gives the method. And on the Test tab the box is hidden in every lab (your decision, already done).",
+  shots:[["sh-r1-ses-keyidea-test.png","Now: Unit 1 Test, no Key Idea box (shared CSS, all labs)"]],
+  why:"The Key Idea is on screen during Practice and (before) the Test; if it holds answers, it answers them.",
+  overlap:"<b>Already done, not re-proposed:</b> your 2026-12-04 decision \"Hide on Test, all labs\" (shared <code>lab-base.css:423</code>, checked in 4 shells). This card is only the writing rule for the box itself, which still shows in Explore, Check and Practice.", merge:"C" },
+
+{ id:"SH2", lab:"SH", kind:"Builder", rule:"The giveaway check includes the story, the title and wrong-pick reasons: brute force compares every typed answer against the story, the title, earlier prompts AND the reasons a wrong pick can show before it. A match is a finding unless the step only reads a given number on purpose.",
+  scope:"all grades", src:"round-1-curriculum.md §7 #2 (SHC1-02, -03, -06 Majors; SHC1-08)",
+  where:"Unit 1 → Practice → \"Two rules\" (now \"Angles and sides\"); Unit 2 → Practice → \"Same size?\"; Unit 1 → Explore → Check Q3 → tap A, then B; Unit 2 → Practice → \"Add the rows\" (word draws)",
+  code:"<code>ClassifyingShapesByAttributes.tsx:703-724, :248</code>, <code>PartitioningRectangles.tsx:553, :497-521</code> (round-1 lines)",
+  often:"Before: \"Two rules\" 66.6% of draws; \"Same size?\" 100%; Check Q3 every student who tapped A; \"Add the rows\" word draws 49.9%. After: 0% in all 13 Practice buckets.",
+  before: screen({ title:"Two rules", story:"<span class='hl'>Find the shape with 3 angles</span> and all sides the same length.", steps:[{ n:1, q:"How many angles does shape B have?", typed:"3" }],
+    extra:"<div class='fb bad'>Also: \"A rectangle is cut into <span class='hl'>6</span> parts.\" → \"How many squares in all?\" (6) · Check Q3 reason \"Count the angles of shape A. <span class='hl'>It has 5.</span>\" → next step \"How many angles does shape A have?\" (5)</div>" }),
+  bnote:"The number in the story or the reason was the typed answer. The builder's no-giveaway script looked at earlier prompts, not stories, titles or wrong-pick reasons.",
+  after: screen({ title:"Angles and sides", story:"Here are shapes A, B and C.", steps:[{ n:1, q:"Count shape B. How many angles?" }],
+    extra:"<div class='fb hint'>Check Q3 reason now: \"Count the angles of shape A. A quadrilateral has 4.\"</div>" }),
+  anote:"The rule shows only at step 2; \"Same size?\" has no number in its story; the Q3 reason names the rule, not the count.",
+  why:"Stories and reasons are read right before the question, so a number there is a free answer.",
+  overlap:"Extends the added <b>Place Value rule 6</b> (No earlier giveaway) to stories, titles and wrong-pick reasons. <a href='#MD23'>MD23</a> and <a href='#MD27'>MD27</a> are the same family.", merge:"C" },
+
+{ id:"SH3", lab:"SH", kind:"Builder", rule:"No surface cue predicts a Yes/No answer: for a Yes/No or pick item, every layout family (cut type, side, shape kind) appears with each answer 40–60% of the time, and the brute force reports the split by family.",
+  scope:"all grades", src:"round-1-curriculum.md §7 #3 (SHC1-04 Major, SHC1-11)",
+  where:"Unit 3 → Practice → \"Same size, new shape\" (also Unit 3 Test Q9–Q10, Module Q15); Unit 3 → Practice → \"Equal or not?\" (Test Q4/Q5, Module Q12)",
+  code:"<code>scenes3.tsx:593-603</code> (<code>makeTwoWays</code>), <code>scenes3.tsx:586</code> (<code>makeWhole</code>)",
+  often:"Before: 100% of 20,000 draws (triangles or a grid → Yes; two stripe squares → No; the uneven square always on the right). After: every family 49–52% Yes; uneven square left 7,406 / right 7,505.",
+  before: screen({ pic:"⬛ square cut corner to corner (triangles) &nbsp; ⬛ square cut into a 2 × 2 grid", title:"Same size, new shape", steps:[{ n:1, q:"Are the shares the same size?", ch:["Yes","No"], flag:[0] }],
+    extra: bars([["triangles or grid → Yes",100,"r"],["two stripe squares → No",100,"r"],["uneven square on the right",100,"r"]]) }),
+  bnote:"\"Triangles or a grid means Yes\" was right every time without comparing any share. The standard's point (equal shares need not have the same shape) was never tested.",
+  after: screen({ pic:"stripes in both squares, or an off-corner \"triangle\" cut, or a grid with one line off-center", title:"Same size, new shape", steps:[{ n:1, q:"Are the shares the same size?", ch:["Yes","No"] }],
+    extra: bars([["Yes, in each cut family",50],["uneven square on the left",50]]) }),
+  anote:"Stripes can be Yes; triangles and grids can be No; the uneven square is on either side.",
+  why:"A picture cue that always matches the answer teaches the cue, not the math.",
+  overlap:"Same idea as <a href='#MD1'>MD1</a> (Traps break both ways), applied to how the picture is drawn.", merge:"E" },
+
+{ id:"SH4", lab:"SH", kind:"Builder", rule:"Student-drawn shapes must be simple: a tap-to-draw or stick builder rejects shapes whose corners touch another side or whose sides overlap, with its own reason that names the dot; a script checks every dot set on the grid.",
+  scope:"K–5 geometry labs (also MG4's stick builder, its open item C2-40)", src:"round-1-curriculum.md §7 #4 (SHC1-07, Major, math)",
+  where:"Unit 1 → Explore → Now you try → \"5 angles\" → tap dots 19, 3, 31, 28, 17 (two triangles meeting at one dot); also Unit 1 → Practice → \"Draw a shape\"",
+  code:"<code>DotGridDraw.tsx:28-37</code> (<code>drawProblem</code>, <code>segsCross</code>)",
+  often:"Before: random taps, 21% of accepted 5-dot shapes and 32% of accepted 6-dot shapes were not real pentagons/hexagons. After: 0 disagreements with an independent check (150,000 dot sets per size).",
+  before: screen({ pic:"two triangles that meet at one dot (a pinched shape)", title:"Now you try · 5 angles", steps:[{ n:1, q:"Tap 5 dots.", fb:[["ok","Yes! 5 sides and 5 angles. <span class='hl'>It is a pentagon.</span>"]] }] }),
+  bnote:"A shape that touches itself was praised as a pentagon.",
+  after: img("sh-r3c-dots-touch.png","Now (round 3): \"Dot 4 is on a side. Sides meet only at the angles. Tap Start over.\" with a violet ring on dot 4."),
+  anote:"Crossing sides, a corner on a side, and 3 dots in a line each get their own reason and a ring on the dot.",
+  shots:[["sh-r1-u1-dotgrid-sides-touch.png","Round-1 fix: the report's pinched shape is now refused (\"The sides touch.\")"],["sh-r1-u1-dotgrid-line-ring.png","Related fix (SHC1-16): 3 dots in a line get a ring and \"Tap Start over.\""]],
+  why:"Praising a non-shape as a pentagon teaches wrong math." },
+
+{ id:"SH5", lab:"SH", kind:"Builder", rule:"A Look-here line never says its step's answer, including the word to pick. For naming steps, point to a step that names a different count. A twin step gets its own Look here when it is the opposite case.",
+  scope:"all labs with Check pointers", src:"round-1-curriculum.md §7 #5 (SHC1-05 Major, SHC1-15)",
+  where:"Unit 3 → Check Q4 \"How many thirds make the whole pizza?\" → type 2, then 1 → Look here; Unit 3 → Check Q1 follow-up \"Each share is …\"; Unit 3 → Check Q3 → wrong → twin → miss twice",
+  code:"<code>EqualSharesOfCirclesAndRectangles.tsx:43, :144, :247</code>; shared <code>KCheck.tsx:382-391</code> (<code>StepTwin</code> had no <code>look</code>)",
+  often:"Every 2nd miss on those three steps.",
+  before: screen({ title:"Check · question 4", steps:[{ n:1, q:"How many thirds make the whole pizza?", typed:"1", bad:true, fb:[["say","\"Look here. <span class='hl'>3 thirds make the whole circle.</span>\" → step: \"3 thirds make the whole circle.\""]] }],
+    extra:"<div class='fb bad'>Also: Q1 follow-up → \"Look here. <span class='hl'>4 equal shares are fourths.</span>\" · Q3's No-twin pointed at \"Same size, new shape\", which teaches \"it fits\" (the opposite case).</div>" }),
+  bnote:"A one-miss student typed 3 without counting.",
+  after: screen({ title:"Check · question 4", steps:[{ n:1, q:"How many thirds make the whole pizza?", fb:[["say","\"Look here. Count the shares. They make the whole circle.\" → the \"pull the shares apart and count\" step"]] }],
+    extra:"<div class='fb ok'>Twins now take their own Look here (shared, additive). The No-twin points at \"Not thirds\": \"Lay one part on the next one. Does it fit?\"</div>" }),
+  anote:"The line names what to do; the step it opens shows the count.",
+  why:"A pointer that says the answer skips the thinking the Look here is for.",
+  overlap:"Close to your <b>CFU points to Explore</b> rule and the rest of Merge A. New here: the word to pick counts as an answer, and twins get their own pointer.", merge:"A" },
+
+{ id:"SH6", lab:"SH", kind:"Builder", rule:"\"How many more\" pictures count the more: the counted-on items get their own color, numbered from 1, and the show-it ends on the answer, not the total. A wrong-total reason names the total (\"6 is all of them\") and asks how many were added.",
+  scope:"K–3 count-on labs (reviewer asks: grade-specific or all grades?)", src:"round-2-curriculum.md §7 #1 (SHC2-01)",
+  where:"Unit 1 → Practice → \"A cube\" (\"2 faces have numbers. How many more faces?\") → type 6 → Show me; Unit 1 Test Q7 / Module Q5",
+  code:"<code>ClassifyingShapesByAttributes.tsx:671-686</code>, <code>diagrams/scenes1.tsx:259-289</code> (<code>cubeCountFrames</code>)",
+  often:"Half of \"A cube\" draws; half of Test Q7 / Module Q5 sittings.",
+  before: screen({ pic:"cube; tiles <b>1 2 3 4 5 <span class='hl'>6</span></b>, all the same blue", title:"A cube", story:"2 faces have numbers.", steps:[{ n:1, q:"How many more faces? Count on.", typed:"6", bad:true, fb:[["bad","That is all the faces. 2 have numbers. <span class='hl'>Count on.</span>"]] }] }),
+  bnote:"The child counts on 3, 4, 5, 6, types 6, and is told \"Count on\" again: a loop until Show me. The picture ended on 6; the answer was 4.",
+  after: img("sh-r3c-u1-practice-cube-showme.png","Now: new faces in violet, counted from 1: \"Count the new faces. Top: 1. Bottom: 2. Left: 3. Right: 4. 4 more.\""),
+  anote:"Wrong 6 now hears \"6 is all the faces. 2 have numbers already. How many more?\" (The violet tiles still wrap to a 2nd row: SHC3-02, in the round-3 fixes.)",
+  shots:[["sh-r2-fix-cube.png","Round-2 fix: picture frames for 2 and 4 lit faces (ask, show-it end, all, hint)"]],
+  why:"The last number seen and heard should be the answer.",
+  overlap:"Builds on your <b>K counts on</b> rule (\"each spoken count ends with the answer\"), for missing-part questions.", merge:"D" },
+
+{ id:"SH7", lab:"SH", kind:"Builder", rule:"The Look-here spot must not show the answer either: the Watch step a Look here plays (its caption, its voice and its picture labels) must not say or show the step's answer; point to a step that shows the method on one part.",
+  scope:"all labs with Check pointers", src:"round-2-curriculum.md §7 #2 (SHC2-02, SHC2-07; extends round 1 #5) + round-3-english.md SHE3-01",
+  where:"Unit 1 → Check Q4: type 6, tap \"a triangle\", \"a circle\" → Look here!; Unit 3 → Check Q2 \"How many parts?\" → miss twice → Look here",
+  code:"<code>ClassifyingShapesByAttributes.tsx:44, :328</code>; <code>EqualSharesOfCirclesAndRectangles.tsx:172</code>; <code>diagrams/scenes3.tsx:401-404</code>",
+  often:"Every 2nd miss on Unit 1 Q4's follow-up and on Unit 3 Q2.",
+  before: screen({ title:"Check · question 4 (2nd part)", steps:[{ n:1, q:"What shape is each face?", ch:["a triangle","a circle","a square"], fb:[["say","\"Look here. Look at each face. 6 faces. <span class='hl'>Each face is a square.</span> They are all the same size.\""]] }],
+    extra:"<div class='fb bad'>Also: Unit 3 Q2 (answer 3): the spot said \"<span class='hl'>This rectangle has 3 parts.</span>\" After that fix, its picture still printed <b class='hl'>1 2 3</b> over the parts.</div>" }),
+  bnote:"The line was method-only, but the step it played said the word to pick.",
+  after: img("sh-r3c-u1-check-q4-face-lookhere.png","Now: \"Look here. Look at one face. Count its sides.\" The front face is lit."),
+  anote:"Unit 3 Q2's spot now says \"Here is a rectangle, cut into parts. Count them.\" Hiding its 1 2 3 labels is in the round-3 fixes.",
+  shots:[["sh-r2-fix-grid.png","Round-2 picture grid: \"Not thirds: ask\" still prints 1 2 3 over the parts (SHE3-01)"]],
+  why:"The student hears the spot right after the line, so the spot's words count as the pointer's words.",
+  overlap:"Extends <a href='#SH5'>SH5</a> from the line to the spot it plays. Same family as the added <b>Place Value rule 6</b>.", merge:"C" },
+
+{ id:"SH8", lab:"SH", kind:"Builder", rule:"Every follow-up has a pointer, twins included: every Check step, including a twin's own follow-up steps, has a Look here; a brute check lists steps without one.",
+  scope:"all labs using KCheck", src:"round-2-curriculum.md §7 #3 (SHC2-05)",
+  where:"Unit 2 → Check Q2: tap Yes (wrong) → if the twin is the Yes twin, tap Yes → \"How many squares in all?\" → type 4, then 5",
+  code:"<code>PartitioningRectangles.tsx:160-171</code> (no <code>look</code> on the twin's follow-up step)",
+  often:"Half of visits (when the Yes twin is drawn), after 2 misses.",
+  before: tl([["miss 1","\"That is one row. Add the rows.\""],["miss 2","The show-it plays \"4 + 4 = 8\" right away. No \"Look here!\" rung.","badrow"]]),
+  bnote:"The Look-here rung of the help ladder was skipped.",
+  after: tl([["miss 2","\"Look here!\" appears (<code>LOOK.add</code>).","okrow"],["but","Its spot said \"4 + 4 = 8\", this twin's answer → see <a href='#SH15'>SH15</a>."]], "now (round 3)"),
+  anote:"Fixed in round 2; the fix caused SH15.",
+  why:"A missing pointer quietly drops a rung of the help ladder.",
+  overlap:"Your <b>Help ladder + retry</b> and <b>CFU points to Explore</b> rules already say every step; this adds a brute check so twins' follow-ups aren't missed." },
+
+{ id:"SH9", lab:"SH", kind:"Builder", rule:"No constant-answer Test slot: no Test question's right answer is the same in every sitting. If a fact is always true (a cube's face is a square), ask it in Practice only or pair it with a varying question. Yes/No slots flip per sitting.",
+  scope:"all grades", src:"round-2-curriculum.md §7 #4 (SHC2-03; also SHC1-09, SHC1-22)",
+  where:"Unit 1 → Test → Q8 (\"What shape is each face?\"); Unit 1 Test Q7 / Module Q5 (cube faces); the Yes/No slots in all 4 Tests",
+  code:"<code>ClassifyingShapesByAttributesTest.tsx:68-96</code>; Yes/No slots in every <code>*Test.tsx</code> of the lab",
+  often:"Before: Q8 \"a square\" in 100% of 3,000 sittings; Q7 always 6; Unit 1 Q4 always No, Q9 always Yes, and 8 more fixed Yes/No slots. After: Q8 asks the face pair (right choice 33/34/33% by position); Yes/No slots 49–51%.",
+  before: screen({ title:"Unit 1 Test · question 8", steps:[{ n:1, q:"What shape is each face?", ch:["a triangle","a circle","a square"], flag:[2] }],
+    extra: bars([["Q8 = \"a square\"",100,"r"],["Q7 = 6",100,"r"],["Unit 1 Q4 = No",100,"r"]]) }),
+  bnote:"A re-taker learns the slot: one free point with a 9/10 pass score.",
+  after: img("sh-r3c-cube-pair-pics.png","Now: Test Q8 asks the face pair (\"The back face.\" → \"The back and the front are a pair.\"), with the same pictures as Practice."),
+  anote:"Q7 asks \"how many more\" in half the sittings; Yes/No slots shuffle per sitting.",
+  why:"A slot that never changes is memorized, not answered.",
+  overlap:"Close to the added rule \"Yes/No and pick Test answers vary\" (Even/Odd, 2026-12-03). New here: one always-true fact can't be a whole Test slot.", merge:"E" },
+
+{ id:"SH10", lab:"SH", kind:"Builder", rule:"A hint frame must visibly change: a Practice or Check hint picture differs from the ask picture by a mark a student sees at arm's length (outline, arrow, numbers), not only a pale fill; check it in a side-by-side screenshot.",
+  scope:"all grades", src:"round-2-curriculum.md §7 #5 (SHC2-06)",
+  where:"Unit 2 → Practice → \"Add the rows\" (picture draws) → \"How many rows?\" → miss once",
+  code:"<code>diagrams/scenes2.tsx:321-327</code> (<code>hintRows</code>)",
+  often:"Half of \"Add the rows\" picture draws, after a miss.",
+  before: screen({ pic:"grid with row bands at opacity 1 / 0.35 on a very pale fill <small>(looks almost the same as the question picture)</small>", title:"Add the rows", steps:[{ n:1, q:"How many rows?", typed:"4", bad:true, fb:[["hint","A row goes across. Count the rows."]] }] }),
+  bnote:"The words carried the hint alone.",
+  after: img("sh-r2-fix-grid.png","Now (top row): the ask picture (left) vs. the new hint (right): thick blue row bands and arrows."),
+  anote:"Clearly different at every size from 2×2 to 5×5.",
+  shots:[["sh-r3c-grid-hint-fits-pics.png","Round 3: ask vs. hint vs. row count at 2×2, 3×4 and 4×5"]],
+  why:"After a wrong try, the picture should show where to look.",
+  overlap:"Builds on your <b>Visual scaffolding</b> rule (highlight and color-match the answer)." },
+
+{ id:"SH11", lab:"SH", kind:"Builder", rule:"A right-answer replay must reach its last frame: when a Check plays its show-it after a right answer, the next question waits until the show-it's last frame has shown, not for a fixed quiet time; check it by timing.",
+  scope:"all labs using the right-answer replay (K–5 today: MG2, MG5 Shapes). Reviewer asks: all grades?", src:"round-3-curriculum.md §7 #1 (SHC3-04)",
+  where:"Unit 2 → Check → Q1 right (3, 9) → Q2 tap No (right); or Unit 1 → Check → Q1 type 6",
+  code:"shared <code>KCheck.tsx:43-82</code> (<code>SETTLE_QUIET_MS = 2200</code>), <code>StepFramePlayer.tsx:52-54, 137-161</code>",
+  often:"Every right Check answer in this lab, on every speed (cut at 2,231–2,324 ms). MG2 to be re-checked.",
+  before: img("sh-r3c-u2-twin-yes-replay-step1.png","Round 3: the replay shows \"Step 1 of 2\" (a still frame), then the next question replaces it at about 2.2 s. \"It fits\" never appears."),
+  bnote:"Your decision 9 (a right answer still plays its show-it) was quietly turned off.",
+  after: tl([["right answer","The show-it plays every step (one part slides onto the next: \"It fits.\").","okrow"],["last frame","Then the next question opens (with a time cap).","okrow"]], "proposed (round-3 fix in progress)"),
+  anote:"The shared Check fix is on the round-3 fix list; MG2 is to be walked after it.",
+  why:"A replay cut after its first, still frame shows nothing.",
+  overlap:"Your <b>CFU plays on right</b> rule says it plays once; this makes \"reaches its end\" something to check.", merge:"J" },
+
+{ id:"SH12", lab:"SH", kind:"Builder", rule:"A hint picture marks only what is left to do: in a \"how many more\" hint, ring only the items not yet counted, in the \"more\" color; never ring items that are already counted or numbered.",
+  scope:"K–3", src:"round-3-curriculum.md §7 #2 (SHC3-01)",
+  where:"Unit 1 → Practice → A cube → New problem until \"4 faces have numbers.\" → type 6, then 3",
+  code:"<code>diagrams/scenes1.tsx:325</code>, <code>ClassifyingShapesByAttributes.tsx:692, :698</code>",
+  often:"About half of \"A cube\" draws (2 or 4 lit faces), after the 1st miss.",
+  before: img("sh-r3c-cube-lit4-hint.png","Round 3, 4 faces have numbers (answer 2): violet rings on back, bottom and left. Only the left is new."),
+  bnote:"The student types 3 (the rings) and hears \"Count the faces you can't see too\", which is what they just did.",
+  after: tl([["hint","Violet rings only on the faces with no number; counted faces stay blue.","okrow"],["wrong 3","\"Count only the faces with no number. Some are at the back.\"","okrow"]], "proposed (round-3 fix in progress)"),
+  anote:"On the round-3 fix list.",
+  shots:[["sh-r3c-cube-lit2-hint.png","2 faces have numbers (answer 4): the numbered back face is ringed too"]],
+  why:"Violet means \"new\" in the show-it, so the hint told students the wrong faces were new.", merge:"D" },
+
+{ id:"SH13", lab:"SH", kind:"Builder", rule:"A Yes/No step's teaching picture must be reachable: a 2-button step can't reach Show me, so the picture that teaches it (fits / doesn't fit) plays as its solved picture, on both the Yes and the No side.",
+  scope:"all grades", src:"round-3-curriculum.md §7 #3 (SHC3-05)",
+  where:"Unit 2 → Practice → Same size? → (a Yes draw) tap No → tap Yes",
+  code:"<code>PartitioningRectangles.tsx:649</code> (<code>done: g.at.ask</code>); its Show me at <code>:657</code> can't be reached",
+  often:"Every Yes draw of \"Same size?\" (about half).",
+  before: screen({ pic:"the plain grid again (the ask picture)", title:"Same size?", steps:[{ n:1, q:"Are these parts all the same size?", ch:["Yes","No"], done:true, fb:[["ok","Yes. They are same-size squares."]] }] }),
+  bnote:"After the right Yes, the picture went back to the plain grid. Only the No side ever showed its \"lay\" picture.",
+  after: img("sh-r3c-grid-hint-fits-pics.png","The \"It fits\" frames that exist but no student saw (\"grid 2x2 fits\", \"grid 3x4 fits\": \"Lay one part on the next one. It fits.\")"),
+  anote:"Proposed (round-3 fix in progress): the solved picture is the \"fits\" frame, so one part is laid on the next.",
+  why:"A 2-button step has no Show me; its solved picture is the only place left to teach.",
+  overlap:"Same family as <a href='#SH11'>SH11</a>: the same \"It fits\" picture was cut off in the Check too." },
+
+{ id:"SH14", lab:"SH", kind:"Builder", rule:"Write the article lowercase mid-sentence: in student text, the article \"a\" is lowercase except at the start of a sentence. A capital \"A\" after a word is read as the letter \"ay\".",
+  scope:"all labs (shared voice)", src:"round-3-curriculum.md §7 #4 (§0b; follows SHE2-13)",
+  where:"No lab today. A future button like \"Draw A shape\" or \"Tap A dot\" would be read \"Draw ay shape\".",
+  code:"shared <code>mathSpeech.ts:196-206</code> (<code>isLetterA</code>)",
+  often:"0 strings today (all 41 matching phrases in <code>src/</code> are letter labels). It would happen the first time a Title Case button uses \"A\".",
+  before: tl([["today","\"Make A Ten\" (Title Case) → article ✓; \"Pattern A term\", \"Store A sells\" → \"ay\" ✓","okrow"],["future","\"Draw A shape\" → \"Draw <b class='x'>ay</b> shape\"","badrow"]], "how the shared voice reads it (round-3-curriculum.md §0b)"),
+  bnote:"The new letter-A rule (needed for labels) makes any mid-sentence capital A a letter.",
+  after: tl([["rule","Write \"Draw a shape\" (lowercase a) in every student line.","okrow"]], "proposed"),
+  anote:"No code change; a writing rule for builders.",
+  why:"Keeps the shared letter-A rule safe as new labs are written.", merge:"G" },
+
+{ id:"SH15", lab:"SH", kind:"Builder", rule:"Twin numbers differ from their Look-here spot: a Check twin's numbers must differ from the Watch step its Look here plays (brute-check twin answers against the spot's caption numbers).",
+  scope:"all labs with KCheck twins", src:"round-3-curriculum.md §7 #5 (SHC3-03)",
+  where:"Unit 2 → Check → Q1 (3, 9) → Q2 tap Yes (wrong) → Yes twin → tap Yes → \"How many squares in all?\" → type 4, then 5 → Look here!",
+  code:"<code>PartitioningRectangles.tsx:172</code> (<code>look: LOOK.add</code>), twin grid <code>gridFrames(2, 4)</code> at <code>:85</code>; spot <code>diagrams/scenes2.tsx:56-61</code>",
+  often:"Half of visits (Yes twin), after 2 misses.",
+  before: screen({ pic:"2 × 4 rectangle (the twin)", steps:[{ n:1, q:"How many squares in all?", typed:"5", bad:true, fb:[["say","\"Look here. Add the rows, one at a time. <span class='hl'>Add row 2: 4 + 4 = 8.</span>\""]] }] }),
+  bnote:"The spot is a different (Watch) example, but its numbers matched the twin's, so the answer 8 was read aloud.",
+  after: screen({ pic:"2 × 5 rectangle (the twin, proposed)", steps:[{ n:1, q:"How many squares in all?", fb:[["say","\"Look here. Add the rows, one at a time. Add row 2: 4 + 4 = 8.\" (this twin's answer is 10)"]] }] }),
+  anote:"Proposed (round-3 fix in progress): make the Yes twin 2 × 5.",
+  why:"The 2026-11-26 worked-example exception doesn't cover a spot whose number is the answer.",
+  overlap:"Same idea as the MG2 stale-number finding (<a href='#U78'>U78</a>) and Merge D's \"no stale number\".", merge:"C" },
+
+{ id:"SH16", lab:"SH", kind:"English", file:"math-language-traps.md §8", rule:"Check the word after a letter label too: the voice reads \"A\" as the letter only before punctuation or words it knows. \"Does shape A have\" and \"Shape A follows\" were read \"uh\". Put the letter before punctuation (\"Count shape A. How many…?\").",
+  scope:"all grades", src:"round-1-english.md SHE1-01 (Major), §6",
+  where:"Unit 1 → Explore → Check Q3, 2nd part \"How many angles does shape A have?\"; Unit 1 → Practice → Two rules (1 in 3 problems)",
+  code:"<code>ClassifyingShapesByAttributes.tsx:260, :717, :737</code>; shared <code>mathSpeech.ts:178</code> (<code>AFTER_LETTER</code>)",
+  often:"Every Check Q3; 1 in 3 \"Two rules\" draws.",
+  before: screen({ steps:[{ n:1, q:"How many angles does shape A have?", fb:[["say","\"…does shape <b class='x'>uh</b> have?\""]] }] }),
+  bnote:"\"have\" and \"follows\" were not on the voice's list, so \"A\" was read as the article.",
+  after: screen({ steps:[{ n:1, q:"Count shape A. How many angles?", fb:[["say","\"Count shape ay. How many angles?\""]] }] }),
+  anote:"Fixed in the lab's lines and in the shared voice (more verbs in round 1, then the broader rule in SH21).",
+  why:"A misread letter makes the question nonsense by ear.",
+  overlap:"Updates traps §8 \"A capital letter as a name\". Same family as <a href='#MD13'>MD13</a>.", merge:"G" },
+
+{ id:"SH17", lab:"SH", kind:"English", file:"checklist.md §3 Giveaways", rule:"A twin question's wrong-answer line is a giveaway too: with Yes/No, \"It fits. They are the same size.\" is the answer. Write the action, not the result (\"Lay one part on the next one. Look for a gap.\").",
+  scope:"all grades", src:"round-1-english.md SHE1-06, SHE1-14, SHE1-21 (3 Majors), §6",
+  where:"Unit 1 → Check Q2 → twin \"Is this shape a pentagon?\" → tap Yes; Unit 2 → Check Q2 → twin → tap No; Unit 3 → Check Q2 → twin → tap No",
+  code:"<code>ClassifyingShapesByAttributes.tsx:227</code>, <code>PartitioningRectangles.tsx:153</code>, <code>EqualSharesOfCirclesAndRectangles.tsx:185</code>",
+  often:"Every student who misses a twin once (3 twins).",
+  before: screen({ title:"Check · question 2 (twin)", steps:[{ n:1, q:"This rectangle has 3 parts too. Are they thirds?", ch:["Yes","No"], fb:[["bad","Lay one part on the next one. <span class='hl'>It fits. They are the same size.</span>"]] }],
+    extra:"<div class='fb bad'>Also: \"Count the angles: <span class='hl'>there are 6. A pentagon has 5.</span>\" (= No) · \"Look again. <span class='hl'>Every part is the same square.</span>\" (= Yes)</div>" }),
+  bnote:"With only two buttons, the reason said which one was right.",
+  after: screen({ title:"Check · question 2 (twin)", steps:[{ n:1, q:"This rectangle has 3 parts too. Are they thirds?", ch:["Yes","No"], fb:[["bad","Lay one part on the next one. Look for a gap."]] }] }),
+  anote:"Each reason now names the action to take.",
+  why:"On a 2-button step, the result sentence is the answer.",
+  overlap:"Close to <a href='#MD27'>MD27</a> and MG2's 2026-11-28 English rule. New: wrong-answer lines on Yes/No steps.", merge:"C" },
+
+{ id:"SH18", lab:"SH", kind:"English", file:"english-learners.md", rule:"\"Two same squares\" is not English; say \"Two squares. They are the same size.\"",
+  scope:"all grades", src:"round-1-english.md SHE1-03, §6",
+  where:"Unit 3 → Check Q2/Q3 stories; Practice \"Which is bigger?\"; Unit 3 Test Q7–Q8; 4 Watch captions",
+  code:"<code>EqualSharesOfCirclesAndRectangles.tsx:197, 239, 481, 526</code>, <code>EqualSharesOfCirclesAndRectanglesTest.tsx:70</code>, <code>scenes3.tsx:392, 453, 498, 543</code>",
+  often:"Every \"Which is bigger?\" problem and 4 Watch captions.",
+  before: screen({ story:"<span class='hl'>Two same pizzas.</span> Which is bigger: a fourth or a third?", extra:"<div class='fb bad'>Also: \"Three same rectangles\", \"two same <span class='hl'>wholes</span>\" (sounds like \"holes\")</div>" }),
+  bnote:"English learners copy the pattern.",
+  after: screen({ story:"Two pizzas are the same size. Which is bigger: a fourth or a third?" }),
+  anote:"Fixed in round 1.",
+  why:"Model correct English in every line." },
+
+{ id:"SH19", lab:"SH", kind:"English", file:"math-language-traps.md §1", rule:"Don't explain a word with \"even\" or \"odd\" outside number work: \"Lopsided means not even.\" can be heard as \"odd\".",
+  scope:"grades 2–3 (proposed)", src:"round-2-english.md SHE2-01, §6",
+  where:"Unit 1 → Explore → Watch → tab \"Draw it\" → lopsided step (also the Check Q3 Look here jumps there)",
+  code:"<code>diagrams/scenes1.tsx:362</code> (round 2; now about <code>:425</code>)",
+  often:"Every time the Watch reaches that step.",
+  before: steps(["Each side has a mark. All the sides are the same length.","<span class='hl'>Lopsided means not even.</span>"], 1),
+  bnote:"\"Even\" is a number word in MG5 Even/Odd & Arrays, the same level.",
+  after: steps(["Each side has a mark. All the sides are the same length.","It looks lopsided. Its sides are not the same length."], 1),
+  anote:"Lead call while you were away (round 2); round 3 added \"length\".",
+  why:"One word, one meaning for English learners.",
+  overlap:"Changes your round-1 word call (\"Lopsided means not even.\"); listed as a lead call in the lab's summary." },
+
+{ id:"SH20", lab:"SH", kind:"English", file:"checklist.md §2 (generated text)", rule:"Pluralize pool words with a stored plural, not word + \"s\" (sandwich → sandwiches).",
+  scope:"all grades", src:"round-2-english.md SHE2-04, §6",
+  where:"Unit 3 → Practice → Which is bigger? / Which is smaller? (rectangle draws)",
+  code:"<code>EqualSharesOfCirclesAndRectangles.tsx:563, 571, 575-576</code>",
+  often:"About 1 in 4 of those problems.",
+  before: screen({ story:"Two <span class='hl'>sandwichs</span>, the same size. One is cut into …", extra:"<div class='fb say'>🔊 \"sandwitch-s\"</div>" }),
+  bnote:"Generated with <code>${word}s</code>.",
+  after: screen({ story:"Two sandwiches, the same size. One is cut into …" }),
+  anote:"Fixed in round 2; brute force found 0 plural slips.",
+  why:"Generated text breaks where the grammar changes with the word.",
+  overlap:"Extends <a href='#MD19'>MD19</a> (singular and irregular plurals) and the checklist row \"Generated plurals and prepositions\".", merge:"G" },
+
+{ id:"SH21", lab:"SH", kind:"English", file:"math-language-traps.md §8", rule:"A letter label after \"the\" or after a capitalized noun (\"the A term\", \"Team A sells\") is read \"uh\" unless the voice knows the next word. Check every label line with <code>speakableText</code>.",
+  scope:"all grades", src:"round-2-english.md SHE2-13, §6 (plus round-3-english.md SHE3-06)",
+  where:"Other labs: MG10 Patterns (\"the A term\"), MM1 Ratio (\"Store A sells\"), MK1 (\"Group A runs out first\"), MG8 Angles, MG7 Division",
+  code:"shared <code>mathSpeech.ts:196-207</code> (<code>isLetterA</code>); MG10 <code>lib/patternSteps.ts</code>, <code>units/Patterns.tsx</code>",
+  often:"86 lines in 7 labs changed to \"ay\" with the shared fix. 3 MM1 lines (\"subtract A from B\") were still open in round 3 (SHE3-06, on the fix list).",
+  before: screen({ steps:[{ n:1, q:"Each B term is 2 times the A term.", fb:[["say","\"…times the <b class='x'>uh</b> term.\""]] }] }),
+  bnote:"Adding words to the list one at a time kept missing cases.",
+  after: screen({ steps:[{ n:1, q:"Each B term is 2 times the A term.", fb:[["say","\"…times the ay term.\""]] }] }),
+  anote:"Lead call while you were away: one shared rule (a capital A after \"the\" / \"its\" / a capitalized word, before a lowercase word, is the letter). Please listen once on the iPad.",
+  why:"\"The uh term\" confuses listeners in every lab that names things A and B.", merge:"G" },
+
+{ id:"SH22", lab:"SH", kind:"English", file:"checklist.md §2 (generated text)", rule:"A story is read before the prompt: don't start it with \"it\" / \"its\". Name the thing first (\"Count the angles of a pentagon. Then draw it.\").",
+  scope:"all grades", src:"round-3-english.md SHE3-04, §6",
+  where:"Unit 1 → Practice → Draw a shape",
+  code:"<code>ClassifyingShapesByAttributes.tsx:621</code>",
+  often:"Every \"Draw a shape\" draw.",
+  before: screen({ title:"Draw a shape", story:"<span class='hl'>Count its angles.</span> Then draw it.", steps:[{ n:1, q:"How many angles does a pentagon have?" }] }),
+  bnote:"\"its\" points at nothing: the shape is named only in the prompt, heard after the story.",
+  after: screen({ title:"Draw a shape", story:"Count the angles of a pentagon. Then draw it.", steps:[{ n:1, q:"How many angles does a pentagon have?" }] }),
+  anote:"On the round-3 fix list.",
+  why:"Listeners hear the story first.",
+  overlap:"Close to english-learners.md \"say the noun first\". New: stories are heard before the prompt." },
+
+{ id:"SH23", lab:"SH", kind:"English", file:"math-language-traps.md §8", rule:"After a change to the shared voice rules, compare <code>speakableText</code> before and after on every capital-\"A\" line in <code>src/</code>, and list each changed line.",
+  scope:"all labs (shared voice)", src:"round-3-english.md §0b, §6",
+  where:"Not seen by students: a check for whoever changes <code>mathSpeech.ts</code>",
+  code:"shared <code>mathSpeech.ts</code>",
+  often:"Each shared voice change. Round 3 ran it on 4,669 samples: 86 changed, all letter labels, no article changed.",
+  before: tl([["rounds 1–2","Words were added to the list one at a time; each round found more labels read \"uh\" in other labs.","badrow"]], "history (round-2/3 English reports)"),
+  bnote:"A voice rule touches every lab at once.",
+  after: tl([["proposed","Before/after scan of every capital-A line; list each change; no article may change.","okrow"]], "proposed"),
+  anote:"A check, not a writing rule.",
+  why:"Catches both misses and new misreads in other labs.", merge:"G" },
+
+{ id:"SH24", lab:"SH", kind:"Question", rule:"Should a Yes/No twin's answer be Yes or No at random (or keep the original's answer) in every lab that uses Check twins? Today, outside MG5 Shapes, a twin always flips, so tapping the same button twice passes.",
+  scope:"all labs using KCheck twins (you chose \"This lab only\" for MG5 Shapes)", src:"round-1-curriculum.md §7 #6 (SHC1-14, Ask user); your decision 2 in round-1-merged.md",
+  where:"Unit 1 → Check Q2 follow-up; Unit 2 → Check Q2; Unit 3 → Check Q2 and Q3 follow-ups → tap the wrong button → twin",
+  code:"shared <code>KCheck.tsx</code> twins; MG5 Shapes sets it in its own Check data (lab-only)",
+  often:"Every Yes/No twin in every lab that uses KCheck twins (4 in this lab).",
+  before: tl([["question (No)","Student taps Yes → wrong → twin appears."],["twin","Twin's answer is always the flip (Yes) → student taps Yes again → right.","badrow"]], "how the shared twin works (round-1-curriculum.md)"),
+  bnote:"A student who always taps Yes passes every twin.",
+  after: tl([["MG5 Shapes","Twin's answer is Yes or No at random per visit → the same button passes about half the time (your decision 2).","okrow"],["other labs","Still always the flip.","badrow"],["option (b)","Twin keeps the original's answer → repeating the wrong tap is always wrong again (the reviewer's pick)."]], "now, and the options"),
+  anote:"Add = use random for all labs (or write \"keep the answer\" in the note); Skip = keep the flip in other labs.",
+  why:"Only \"keep the answer\" fully stops the same-button-twice pass; random halves it.",
+  overlap:"Close to the added \"Yes/No and pick Test answers vary\" rule, for Check twins.", merge:"E" },
+];
+
+/* ===================== merges ===================== */
+const MERGES = [
+  { m:"A", title:"A Look-here line and the step it opens fit together", rule:"A Look-here line is read right before the step it opens, so the two are one spoken unit: the line names the example and what to watch for, never repeats the step's words, never quotes a different step, never says \"See …\" about something not on screen yet, never says the step's answer (including the word to pick), and fits every step it is attached to; a twin that is the opposite case gets its own line.", scope:"all grades", labs:"Measurement, Place Value, MG2 Unit 7, MG5 Shapes", already:"Close to added: builder \"Look here within ~5 s, and names its idea\" (PV R2) and english-learners.md \"Name the example a pointer is about\"." },
+  { m:"B", title:"Look-here motion plays forward, with its step", rule:"A Look here into a step player shows the step before, then plays the step's motion together with its spoken step, after the Look-here line; skip the cue when the step only changes rings or labels.", scope:"step-player labs", labs:"Place Value, MG2 Unit 7", already:"Extends the builder line \"A Look-here play starts after the 'Look here' line is read.\"" },
+  { m:"C", title:"No answer shown before its step (running totals, show-it work lines, hints)", rule:"Running totals, digital readouts, show-it work lines and hints all count as printed text for the no-earlier-giveaway check. So do the Key Idea box, stories, titles, wrong-pick reasons (on Yes/No steps the result sentence is the answer), the Watch step a Look here plays (caption, voice and picture labels), and a Look-here spot whose numbers equal a twin's answer.", scope:"all grades", labs:"Measurement, Place Value, MG5 Shapes", already:"<b>Already added as Place Value rule 6 / 15</b> and MG2's 2026-11-28 English rule. Adding this merge just lists the new places to check. (The Key Idea is already hidden on every Test, your 2026-12-04 decision.)" },
+  { m:"D", title:"A step's picture is about that step", rule:"Each step's picture, stuck picture and Show me use that step's own numbers; no stale number or later readout stays on screen. A \"how many more\" picture counts the added items from 1 and ends on the answer, and its hint marks only what is left to count.", scope:"all grades (the \"how many more\" part: K–3)", labs:"Measurement, MG2 Unit 7, MG5 Shapes", already:"" },
+  { m:"E", title:"Answers spread out; traps both ways", rule:"After any fix, brute force checks: no typed answer above ~40%, a follow-up never repeats the step before, the trap number never equals the answer, a misleading cue is right in about half of draws, no picture layout (cut type, side) predicts a Yes/No answer, no Test slot has the same answer every sitting, and a Yes/No twin doesn't simply flip.", scope:"all grades", labs:"Measurement, MG5 Shapes (+ MG5 Extending pending 2, 7, 11)", already:"Close to added \"Yes/No and pick Test answers vary\" (Even/Odd)." },
+  { m:"F", title:"Color words wear their own color", rule:"A color-named category is drawn in its own color everywhere (label, bar, row, stepper) and its name is never printed in wrong-answer red.", scope:"K–5 (or all grades)", labs:"Measurement rounds 2 and 3", already:"Builds on your Color match rule." },
+  { m:"G", title:"Voice and grammar checks for generated text", rule:"Test speech rules on split text (\"A {name}\"), say a.m./p.m. as \"ay em\"/\"pee em\" with the sentence pause kept, use an a/an helper and stored plurals, don't mix \"ten\" the count with \"a ten\" the stick, write the article \"a\" lowercase mid-sentence, and check letter labels (\"shape A have\", \"the A term\") with speakableText before and after any voice change.", scope:"all read-aloud labs", labs:"Measurement, MG2 Unit 7, MG5 Shapes", already:"Updates traps §8 (\"a.m.\" → \"A M\") and the builder's a/an line." },
+  { m:"H", title:"Only one picture moves at a time", rule:"In every animated lab, one picture moves at a time: side-by-side examples take turns, and a tap in the Check pauses Explore.", scope:"all animated labs", labs:"Place Value, MG2 Unit 7 (+ MG5 Extending summary)", already:"<b>Conflicts with the builder text today</b> (\"Both pictures MOVE AT THE SAME TIME\"), so a yes means replacing that sentence." },
+  { m:"I", title:"Tabs reach the Check's ideas in time", rule:"Extra tabs play once after the pair; if the Check asks a tab's idea before the tour gets there, the first example says it in one line.", scope:"step-player labs (grade 2+, or all)", labs:"Place Value (MG2's opening-pass issue is the same kind)", already:"" },
+  { m:"J", title:"Show-its keep pace with their words", rule:"A show line has one sentence per picture step, answer last; a silent show-it starts with its line and finishes within about 1 s of it; a right-answer replay reaches its last frame before the next question opens.", scope:"K–5 / step-player labs", labs:"Place Value, MG5 Shapes", already:"" },
+  { m:"K", title:"Caption and work line are one", rule:"A step's work line is about its caption, in picture order; a word-for-word repeat is silent.", scope:"all grades with step players", labs:"Place Value (builder + English versions)", already:"" },
+];
+
+/* ===================== render ===================== */
+const main = document.getElementById("labs"), toc = document.getElementById("toc"), mb = document.getElementById("mergebox");
+const decideHtml = (key) => `<div class="decide" data-id="${key}"><b>Your call:</b>
+  <label><input type="radio" name="d_${key}" value="add">Add</label>
+  <label><input type="radio" name="d_${key}" value="skip">Skip</label>
+  <label><input type="radio" name="d_${key}" value="change">Change</label>
+  <input type="text" placeholder="Note: change it how? Different grade scope? (optional)"></div>`;
+toc.insertAdjacentHTML("beforeend", `<a href="#merges">Merges</a>`);
+MERGES.forEach(g => {
+  const ids = CARDS.filter(c => c.merge === g.m).map(c => `<a href="#${c.id}">${c.id}</a>`).join("");
+  mb.insertAdjacentHTML("beforeend", `<div class="merge" id="M-${g.m}"><h3>Merge ${g.m}: ${g.title}</h3>
+    <div><b>Merged rule:</b> ${g.rule}</div>
+    <div><b>Proposed scope:</b> <span class="scope">${g.scope}</span> · <b>From:</b> ${g.labs}</div>
+    ${g.already ? `<div><span class="overlap">${g.already}</span></div>` : ""}
+    <div class="ids">Cards: ${ids}</div>${decideHtml("merge-" + g.m)}</div>`);
+});
+LABS.forEach(L => {
+  toc.insertAdjacentHTML("beforeend", `<span class="grp">${L.key}</span>`);
+  if (L.placeholder) {
+    main.insertAdjacentHTML("beforeend", `<h2 class="lab-h" id="lab-${L.key}">${L.name} <small>added after its review finishes</small></h2>
+      <div class="placeholder" id="placeholder-${L.key}">MG5 Shapes &amp; Equal Shares — its rule proposals will be added here after its review finishes.</div>`);
+    return;
+  }
+  const cards = CARDS.filter(c => c.lab === L.key);
+  main.insertAdjacentHTML("beforeend", `<h2 class="lab-h" id="lab-${L.key}">${L.name} <small>${cards.length} cards · source folder <code>${L.dir}</code></small></h2><p style="font-size:13.5px;color:#475569;margin:-4px 0 12px">${L.note}</p>`);
+  let lastKind = "";
+  cards.forEach(c => {
+    const kindLabel = c.kind === "Builder" ? "Builder rules (math-lab-builder.md)" : c.kind === "English" ? "English guidelines (english-for-math files)" : "Questions for you";
+    if (kindLabel !== lastKind) { main.insertAdjacentHTML("beforeend", `<h3 class="sub-h">${kindLabel}</h3>`); lastKind = kindLabel; }
+    toc.insertAdjacentHTML("beforeend", `<a href="#${c.id}" id="toc-${c.id}">${c.id}</a>`);
+    const pill = c.kind === "Builder" ? '<span class="pill b">Builder</span>' : c.kind === "English" ? '<span class="pill e">English</span>' : '<span class="pill q">Question</span>';
+    const shots = (c.shots || []).map(([f, cap]) => `<figure><img src="img/${f}" alt="${cap}" loading="lazy"><figcaption>${cap}</figcaption></figure>`).join("");
+    main.insertAdjacentHTML("beforeend", `
+    <section class="rule" id="${c.id}">
+      <div class="head"><div class="num">${c.id}</div><div><h2>${c.rule}</h2>
+        <div class="tags">${pill}${c.file ? `<b>Goes in:</b> ${c.file} · ` : c.kind === "Builder" ? "<b>Goes in:</b> math-lab-builder.md · " : ""}<b>Proposed scope:</b> <span class="scope">${c.scope}</span>${c.merge ? ` · <a href="#M-${c.merge}">part of Merge ${c.merge}</a>` : ""}</div></div></div>
+      <dl class="meta"><dt>Where in the app</dt><dd>${c.where}</dd><dt>Code (file:line)</dt><dd>${c.code}</dd><dt>How often</dt><dd>${c.often}</dd><dt>Found in</dt><dd><code>${L.dir}${c.src.split(" ")[0]}</code> ${c.src.split(" ").slice(1).join(" ")}</dd>${c.overlap ? `<dt>Overlap</dt><dd><span class="overlap">${c.overlap}</span></dd>` : ""}</dl>
+      <div class="pair">
+        <div class="pane before"><p class="lab">✗ Before (what students saw)</p>${c.before}<p class="note">${c.bnote || ""}</p></div>
+        <div class="pane after"><p class="lab">✓ Now</p>${c.after}<p class="note">${c.anote || ""}</p></div>
+      </div>
+      ${shots ? `<div class="shots">${shots}</div>` : ""}
+      <div class="why"><b>Why a rule:</b> ${c.why}</div>
+      ${decideHtml(c.id)}
+    </section>`);
+  });
+});
+
+function update() {
+  const add = [], skip = [], change = [];
+  document.querySelectorAll(".decide").forEach(d => {
+    const id = d.dataset.id, v = (d.querySelector("input:checked") || {}).value, note = d.querySelector("input[type=text]").value.trim();
+    const t = document.getElementById("toc-" + id); if (t) t.className = v || "";
+    if (v === "add") add.push(id); else if (v === "skip") skip.push(id);
+    if (v === "change" || (note && v !== "change")) change.push(`${id}${v === "change" ? "" : " (" + (v || "no pick") + ")"}: ${note || "(change)"}`);
+  });
+  const parts = [];
+  if (add.length) parts.push(`Add ${add.join(", ")}`);
+  if (skip.length) parts.push(`Skip ${skip.join(", ")}`);
+  if (change.length) parts.push(`Change/notes ${change.join("; ")}`);
+  document.getElementById("ans").textContent = parts.length ? parts.join(". ") + "." : "Nothing picked yet.";
+}
+document.addEventListener("input", update);
+document.getElementById("copy").onclick = () => navigator.clipboard.writeText(document.getElementById("ans").textContent);
+const dlg = document.getElementById("zoom");
+document.addEventListener("click", e => { if (e.target.matches(".pane img, .shots img")) { document.getElementById("zoomImg").src = e.target.src; dlg.showModal(); } });
+dlg.addEventListener("click", () => dlg.close());
+</script>
+<script src="/_kit/answers.js"></script>
+<script>
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: "All labs: rule proposals 2026-12-04 (MG5 Measurement, MG5 Place Value, MG2 Unit 7, MG5 Shapes)",
+  collect: () => { const o = {}; document.querySelectorAll(".decide").forEach(d => { const sec = d.closest(".rule, .merge"); o[d.dataset.id] = { rule: sec ? (sec.querySelector("h2, h3") || {}).textContent : "", choice: (d.querySelector("input:checked") || {}).value || null, note: d.querySelector("input[type=text]").value.trim() }; }); return o; },
+  apply: a => { document.querySelectorAll(".decide").forEach(d => { const v = a[d.dataset.id]; if (!v) return; const r = v.choice && d.querySelector(`input[value="${v.choice}"]`); if (r) r.checked = true; d.querySelector("input[type=text]").value = v.note || ""; }); update(); },
+  summary: () => document.getElementById("ans").textContent,
+});
+</script>
+</body>
+</html>

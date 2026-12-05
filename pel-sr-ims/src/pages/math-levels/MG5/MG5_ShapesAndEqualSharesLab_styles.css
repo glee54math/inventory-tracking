@@ -75,25 +75,6 @@
 .seas-lab .feedback.good {
   color: var(--good);
 }
-/* lab-base.css's .answer styling is scoped to `input.answer` only — this
-   lab's Check-for-Understanding dropdowns are <select>s, which that selector
-   doesn't match, so they need their own rule (same pattern as
-   MM1_NegativeNumbersLab_styles.css's / MG4_ShapesAndFractionsIntroLab_styles.css's
-   own select.answer rule). */
-.seas-lab select.answer {
-  padding: 9px 12px;
-  font-size: 16px;
-  font-weight: 600;
-  border: 2px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--card);
-  color: var(--ink);
-}
-.seas-lab select.answer:focus {
-  border-color: var(--qa);
-  outline: none;
-  box-shadow: 0 0 0 3px var(--qa-soft);
-}
 /* Module test nav/card — same rules as every other Lab's own module test chrome. */
 .seas-lab .module-test-nav {
   display: flex;
@@ -197,4 +178,81 @@
   --item-yellow-soft: #4a3c14;
   --item-yellow-text: #f2d98a;
   --on-q: #0e1626;
+}
+
+/* ---- 2026-12-04 build (approved mockup + decisions-2026-12-04.md) ----
+   Decision 5: Unit 3 shares are blue (--qa), orange (--qb), green (--qh) and
+   pink; "a half", "a third", "a fourth" take their share's color. --seas-shape
+   is the plain shape fill on the stage. */
+.seas-lab {
+  --qh: #16a34a;
+  --qh-soft: #dcfce7;
+  --qh-text: #15803d;
+  --seas-pink: #db2777;
+  --seas-pink-text: #be185d;
+  --seas-shape: #eef2f7;
+}
+@media (prefers-color-scheme: dark) {
+  .seas-lab:not([data-theme="light"]) {
+    --qh: #4ade80;
+    --qh-soft: #173d2e;
+    --qh-text: #86efac;
+    --seas-pink: #f472b6;
+    --seas-pink-text: #f9a8d4;
+    --seas-shape: #2a3850;
+  }
+}
+.seas-lab[data-theme="dark"] {
+  --qh: #4ade80;
+  --qh-soft: #173d2e;
+  --qh-text: #86efac;
+  --seas-pink: #f472b6;
+  --seas-pink-text: #f9a8d4;
+  --seas-shape: #2a3850;
+}
+.seas-lab .seas-pink-text {
+  color: var(--seas-pink-text);
+  font-weight: 700;
+}
+/* "Now you try" (Unit 1): the dot grid the student taps. */
+.seas-lab .seas-dotgrid {
+  touch-action: manipulation;
+  max-width: 340px;
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.seas-lab .seas-try {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 2px dashed var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+}
+.seas-lab .seas-cut-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+/* The one stacked fraction (decision 4: 1 over 3 beside "a third" in the
+   Thirds Watch only). The shared Frac has no styling in lab-base.css (same rule
+   as MG9 / MG10). */
+.seas-lab .frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  margin: 0 0.15em;
+  font-size: 0.88em;
+  line-height: 1.05;
+}
+.seas-lab .frac-n,
+.seas-lab .frac-d {
+  padding: 0 0.12em;
+}
+.seas-lab .frac-n {
+  border-bottom: 1.5px solid currentColor;
 }

@@ -4,7 +4,7 @@ import { getState, play as playSpeech, speechStarted, stop as stopSpeech, subscr
 import { useTtsEnabled } from "../tts/ttsContext";
 import { lookHereSpot, useLookHereRequest } from "../lib/lookHere";
 import { Segmented } from "../engine/controls";
-import { useWatchFirstSource } from "./watchFirst";
+import { useWatchFirstActive, useWatchFirstResume, useWatchFirstSource } from "./watchFirst";
 import { KEEP_VOICE, PLAY_AFTER_SCROLL_MS } from "./player";
 import { reducedMotion } from "./timing";
 import { VIOLET } from "./placeColors";
@@ -36,6 +36,22 @@ import { VIOLET } from "./placeColors";
  */
 
 const HOLD_MS = { slow: 2500, normal: 1500, fast: 1000 } as const;
+/**
+ * A silent show-it (a Check show-it, a Practice Show me: `pace="show"`, no voice of its own):
+ * each step stays for its reading-time estimate (at least SHOW_MIN_MS), then SHOW_HOLD_MS, so
+ * the picture keeps up with the show line that is read over it (Mr. Lee 2026-12-04, "Faster
+ * picture", MG5 Place Value Units 1-2 round 2, U12C2-01; was 1600 / 900). stepsMs uses the same.
+ */
+const SHOW_HOLD_MS = 300;
+const SHOW_MIN_MS = 1000;
+/**
+ * `pace="quick"` (added 2026-12-04, MG5 Shapes & Equal Shares decision 9; additive): the show-it
+ * a RIGHT Check answer still plays once is "a little faster" than the one after misses: shorter
+ * holds and about 70% of the reading-time estimate. Nothing else uses it.
+ */
+const QUICK_HOLD_MS = 150;
+const QUICK_MIN_MS = 700;
+const QUICK_SCALE = 0.7;
 const RATE = { slow: 0.7, normal: 0.9, fast: 1.1 } as const;
 /** Wait (at most this long) for other reading (a question, a "Look here" line) to finish first. */
 const IDLE_WAIT_MAX = 6000;
@@ -73,8 +89,30 @@ function nodeText(n: ReactNode): string {
 
 /** About how long `frames` take to play with the voice off (a Practice Show me waits this long). */
 export function stepsMs(frames: Frame[], pace: "explore" | "show" = "show"): number {
-  const hold = pace === "show" ? 900 : HOLD_MS[getState().speed];
-  return frames.reduce((s, f) => s + Math.max(1600, estimateMs(`${f.speak ?? nodeText(f.cap)} ${nodeText(f.work)}`)) + hold, 0);
+  const hold = pace === "show" ? SHOW_HOLD_MS : HOLD_MS[getState().speed];
+  const min = pace === "show" ? SHOW_MIN_MS : 1600;
+  return frames.reduce((s, f) => s + Math.max(min, estimateMs(`${f.speak ?? nodeText(f.cap)} ${nodeText(f.work)}`)) + hold, 0);
+}
+
+/**
+ * Does going from frame `a` to frame `b` move, add, remove or recolor a piece? (A step that only
+ * moves the violet rings, or changes a label's text, does not.) A Look here cues the step before
+ * only when the step moves pieces; otherwise it reads the step in place (MG5 Place Value Units 1-2
+ * round 2, U12C2-03).
+ */
+function hasMotion(a: Frame | undefined, b: Frame | undefined): boolean {
+  if (!a || !b) return false;
+  const on = (p: Piece | undefined) => !!p && !p.hide;
+  const pa = new Map(a.pieces.map((p) => [p.id, p]));
+  const pb = new Map(b.pieces.map((p) => [p.id, p]));
+  for (const id of new Set([...pa.keys(), ...pb.keys()])) {
+    const p = pa.get(id);
+    const q = pb.get(id);
+    if (on(p) !== on(q)) return true;
+    if (!on(p) || !p || !q) continue;
+    if (p.x !== q.x || p.y !== q.y || p.w !== q.w || p.h !== q.h || p.c !== q.c || !!p.slash !== !!q.slash) return true;
+  }
+  return false;
 }
 
 const ours = (id: string | null) => id === null || id.startsWith(ID);
@@ -96,7 +134,7 @@ function whenIdle(fn: () => void): () => void {
  * `done` after the hold. Without sound, `done` comes after a reading-time
  * estimate plus the hold. Returns a cancel (stops our own speech).
  */
-function readStep(id: string, el: Element | null, voice: boolean, done: () => void, hold: number): () => void {
+function readStep(id: string, el: Element | null, voice: boolean, done: () => void, hold: number, minMs = 1600, scale = 1): () => void {
   let t = 0;
   let over = false;
   let unsub: () => void = () => {};
@@ -120,7 +158,7 @@ function readStep(id: string, el: Element | null, voice: boolean, done: () => vo
       if (!speechStarted()) finish();
       else t = window.setTimeout(finish, estimateMs(text) + 4000);
     }, 1600);
-  } else t = window.setTimeout(finish, Math.max(1600, estimateMs(text)));
+  } else t = window.setTimeout(finish, Math.max(minMs, Math.round(estimateMs(text) * scale)));
   return () => {
     over = true;
     unsub();
@@ -172,14 +210,29 @@ export interface StepFramePlayerProps {
   voice?: boolean;
   /** Changes when the current step should be read once, without moving on (a jump, a Look here). */
   sayKey?: number;
-  /** Pause after each step: "explore" (2.5 s on Slow) or "show" (shorter, a Check show-it). */
-  pace?: "explore" | "show";
+  /**
+   * A "Look here" sent the player to this step (2026-12-04, MG5 Place Value Units 1-2 round 1,
+   * U12C1-04; the rule MG2's StepListPlayer uses): the picture shows the step BEFORE it, still,
+   * until the next `sayKey` read; then it moves forward into the step as the step is read, and
+   * `onCued` is called. So a Look-here never shows a step's motion in reverse, and a count
+   * inside the step comes in with the voice, not under the "Look here" line.
+   */
+  cued?: boolean;
+  onCued?: () => void;
+  /** Pause after each step: "explore" (2.5 s on Slow) or "show" (shorter, a Check show-it), or "quick" (a show-it after a right answer). */
+  pace?: "explore" | "show" | "quick";
   /** Hide the buttons (a still Check picture that moves only when a step is answered). */
   controls?: boolean;
   /** Hide the step list. */
   list?: boolean;
   /** Mark the current step as the "Look here" line (yellow when the spot is lit). */
   lookKey?: boolean;
+  /**
+   * Show the current frame's `line` under the picture (a place chart, a number line:
+   * something that belongs with the picture, not a step). Off where `line` is the
+   * written work the step list already shows (MG5 Extending).
+   */
+  showLine?: boolean;
 }
 
 /** One step-by-step picture, controlled by its parent (StepCarousel / StepPlay). */
@@ -194,57 +247,78 @@ export function StepFramePlayer({
   onEnd,
   voice = true,
   sayKey,
+  cued = false,
+  onCued,
   pace = "explore",
   controls = true,
   list = true,
   lookKey,
+  showLine = false,
 }: StepFramePlayerProps) {
   const ttsOn = useTtsEnabled();
   const last = frames.length - 1;
   const k = Math.max(0, Math.min(last, step));
+  // The frame the picture shows: the step itself, or (cued by a Look here) the step before it.
+  const shownF = cued ? Math.max(0, k - 1) : k;
   const { width, height } = size ?? frameStageSize(frames);
   const itemRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const id = useRef(`${ID}:${Math.random().toString(36).slice(2, 8)}`).current;
-  const prevStep = useRef(k);
-  const fast = k < prevStep.current;
+  const prevStep = useRef(shownF);
+  const fast = shownF < prevStep.current;
   useEffect(() => {
-    prevStep.current = k;
-  }, [k]);
-  const cbs = useRef({ onStep, onEnd });
-  cbs.current = { onStep, onEnd };
-  const hold = pace === "show" ? 900 : HOLD_MS[getState().speed];
+    prevStep.current = shownF;
+  }, [shownF]);
+  const cbs = useRef({ onStep, onEnd, onCued });
+  cbs.current = { onStep, onEnd, onCued };
+  const cuedRef = useRef(cued);
+  cuedRef.current = cued;
+  // Read at the time of the read, so a voice change mid-wait doesn't cancel a waiting Look here.
+  const speakRef = useRef(voice && ttsOn);
+  speakRef.current = voice && ttsOn;
+  // A Check show-it has no voice of its own: it starts with the Check's show line, not after it
+  // (2026-12-04, MG5 Place Value Units 1-2 round 1, U12C1-05), and keeps up with it (shorter
+  // pauses, round 2, U12C2-01). Everything else waits for other reading.
+  const quick = pace === "quick";
+  const silentShow = (pace === "show" || quick) && !voice;
+  const hold = quick ? QUICK_HOLD_MS : silentShow ? SHOW_HOLD_MS : pace === "show" ? 900 : HOLD_MS[getState().speed];
 
   // Playing: read this step, hold, then the next step (or the end).
   useEffect(() => {
     if (!playing) return;
     let cancelRead = () => {};
-    const cancelIdle = whenIdle(() => {
+    const go = () => {
       cancelRead = readStep(id, itemRefs.current[k], voice && ttsOn, () => {
         if (k >= last) cbs.current.onEnd?.();
         else cbs.current.onStep(k + 1, true);
-      }, hold);
-    });
+      }, hold, quick ? QUICK_MIN_MS : silentShow ? SHOW_MIN_MS : 1600, quick ? QUICK_SCALE : 1);
+    };
+    let cancelIdle = () => {};
+    if (silentShow) go();
+    else cancelIdle = whenIdle(go);
     return () => {
       cancelIdle();
       cancelRead();
     };
-  }, [playing, k, last, voice, ttsOn, id, hold]);
+  }, [playing, k, last, voice, ttsOn, id, hold, silentShow, quick]);
 
-  // A jump or a Look here while paused: read the step once.
+  // A jump or a Look here while paused: read the step once. A Look here (cued) also moves the
+  // picture forward into the step now, with its read, after the "Look here" line (whenIdle waits
+  // for it), as MG2's StepListPlayer does.
   const lastSay = useRef(sayKey);
   useEffect(() => {
     if (sayKey === undefined || sayKey === lastSay.current) return;
     lastSay.current = sayKey;
-    if (playing || !voice || !ttsOn) return;
+    if (playing || (!speakRef.current && !cuedRef.current)) return;
     let cancelRead = () => {};
     const cancelIdle = whenIdle(() => {
-      cancelRead = readStep(id, itemRefs.current[k], true, () => {}, 0);
+      if (cuedRef.current) cbs.current.onCued?.();
+      if (speakRef.current) cancelRead = readStep(id, itemRefs.current[k], true, () => {}, 0);
     });
     return () => {
       cancelIdle();
       cancelRead();
     };
-  }, [sayKey, playing, voice, ttsOn, id, k]);
+  }, [sayKey, playing, id, k]);
 
   const say = (i: number) => {
     const el = itemRefs.current[i];
@@ -258,8 +332,9 @@ export function StepFramePlayer({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <div data-tts-skip>
-        <FrameStage frames={frames} f={k} width={width} height={height} fast={fast} />
+        <FrameStage frames={frames} f={shownF} width={width} height={height} fast={fast} instant={cued} />
       </div>
+      {showLine && frames[shownF].line && <div data-tts-skip>{frames[shownF].line}</div>}
       {controls && (
         <div className="control-row" data-keep-anim-voice style={{ flexWrap: "wrap", alignItems: "center" }}>
           <button type="button" className="btn ghost" onClick={() => jump(0)} disabled={k === 0}>
@@ -342,13 +417,18 @@ export function StepPlay({
   voice = true,
   pace = "explore",
   controls = true,
+  showLine,
+  onEnd,
 }: {
   frames: Frame[];
+  showLine?: boolean;
+  /** Optional: called when the last step has been shown (additive, 2026-12-04, MG5 Shapes round 3 SHC3-04: a right-answer replay tells the Check it has ended). */
+  onEnd?: () => void;
   from?: number;
   to?: number;
   autoplay?: boolean;
   voice?: boolean;
-  pace?: "explore" | "show";
+  pace?: "explore" | "show" | "quick";
   controls?: boolean;
 }) {
   const slice = frames.slice(from, (to ?? frames.length - 1) + 1);
@@ -364,10 +444,14 @@ export function StepPlay({
       onStep={(i) => setStep(i)}
       onPlay={() => setPlaying(true)}
       onPause={() => setPlaying(false)}
-      onEnd={() => setPlaying(false)}
+      onEnd={() => {
+        setPlaying(false);
+        onEnd?.();
+      }}
       voice={voice}
       pace={pace}
       controls={controls}
+      showLine={showLine}
     />
   );
 }
@@ -383,12 +467,16 @@ export interface StepExample {
   lookFrom?: number;
   /** More "Look here" ids on this example, each jumping to its own step. */
   moreSpots?: { spot: string; lookFrom?: number }[];
+  /** Show each frame's `line` under the picture (see StepFramePlayerProps.showLine). */
+  showLine?: boolean;
 }
 
 interface Walk {
   step: number;
   playing: boolean;
   sayKey: number;
+  /** A "Look here" sent it to its step: it shows the step before, still, until the step is read (U12C1-04). */
+  cued?: boolean;
 }
 
 /**
@@ -419,6 +507,8 @@ export function StepCarousel({
   const chain = useRef(autoplay && !reducedMotion());
   const rootRef = useRef<HTMLDivElement | null>(null);
   const watched = useWatchFirstSource();
+  const lockedRef = useRef(false);
+  lockedRef.current = useWatchFirstActive();
   const walk = (id: string): Walk => walks[id] ?? { step: 0, playing: false, sayKey: 0 };
   const patch = (id: string, p: Partial<Walk>, pauseOthers = false) =>
     setWalks((w) => {
@@ -443,8 +533,11 @@ export function StepCarousel({
 
   // A tap outside the carousel (the student is working in the Check): the voice goes quiet
   // and the opening pass stops after the example that is playing. Play / Look here turn it back on.
+  // Not while Watch first still locks the Check: then a tap outside (a 🔊, the page) leaves the
+  // opening play alone, also in its first 0.6 s (MG2 Unit 7 step round 2, C2-01).
   useEffect(() => {
     const onTap = (e: MouseEvent) => {
+      if (lockedRef.current) return;
       const root = rootRef.current;
       const t = e.target as Element | null;
       if (!root || !t || root.contains(t) || t.closest?.(KEEP_VOICE)) return;
@@ -454,6 +547,27 @@ export function StepCarousel({
     document.addEventListener("click", onTap, true);
     return () => document.removeEventListener("click", onTap, true);
   }, []);
+
+  // The picture that last played, so a restart goes on with the one the student paused
+  // (MG2 Unit 7 step round 3, C3-02).
+  const lastPlayed = useRef<string | null>(null);
+  useEffect(() => {
+    const on = Object.entries(walks).find(([, w]) => w.playing);
+    if (on) lastPlayed.current = on[0];
+  }, [walks]);
+
+  // A tap on the locked Check ("Watch the picture first.") with nothing playing: the picture
+  // the student paused (else the open view's first one) plays on from its step and the opening
+  // pass goes on, so its end opens the Check (as StepListCarousel; step round 3, C3-01).
+  useWatchFirstResume(() => {
+    if (reducedMotion() || Object.values(walks).some((w) => w.playing)) return;
+    const open = pair && view === "__pair" ? examples.slice(0, 2) : examples.filter((e) => e.id === view);
+    const e = open.find((x) => x.id === lastPlayed.current) ?? open[0] ?? examples[0];
+    chain.current = true;
+    setQuiet(false);
+    setLookId(null);
+    patch(e.id, { playing: true, cued: false }, true);
+  });
 
   useLookHereRequest((spot) => {
     let ex = examples.find((e) => e.spot === spot);
@@ -469,18 +583,25 @@ export function StepCarousel({
     const idx = examples.indexOf(target);
     setView(pair && idx < 2 ? "__pair" : target.id);
     setLookId(target.id);
-    // Pause everything; jump to the step that teaches it; read it once the scroll and the
-    // "Look here" line are done (it waits for other reading to finish).
+    // Pause everything; jump to the step that teaches it, showing the step BEFORE it still (cued);
+    // once the scroll and the "Look here" line are done (it waits for other reading to finish),
+    // the picture moves forward into the step as it is read (U12C1-04, MG2 StepListPlayer's rule).
+    // A step that moves no pieces (only rings) is shown and read in place (U12C2-03).
+    const at = Math.max(0, Math.min(target.frames.length - 1, start ?? 0));
+    const cue = start !== undefined && at > 0 && hasMotion(target.frames[at - 1], target.frames[at]);
     setWalks((w) => {
       const next: Record<string, Walk> = {};
       for (const e of examples) {
         const cur = w[e.id] ?? { step: 0, playing: false, sayKey: 0 };
-        next[e.id] = e.id === target.id ? { ...cur, step: Math.max(0, Math.min(target.frames.length - 1, start ?? 0)), playing: false } : { ...cur, playing: false };
+        next[e.id] =
+          e.id === target.id
+            ? { ...cur, step: at, playing: false, cued: cue }
+            : { ...cur, playing: false, cued: false };
       }
       return next;
     });
     // No step named: play the example from the start (it waits for the "Look here" line).
-    window.setTimeout(() => patch(target.id, start === undefined ? { playing: true } : { sayKey: Date.now() }), PLAY_AFTER_SCROLL_MS);
+    window.setTimeout(() => patch(target.id, start === undefined ? { playing: true, cued: false } : { sayKey: Date.now() }), PLAY_AFTER_SCROLL_MS);
     watched();
   });
 
@@ -495,19 +616,22 @@ export function StepCarousel({
         playing={w.playing}
         voice={!quiet}
         sayKey={w.sayKey}
+        cued={!!w.cued}
+        onCued={() => patch(e.id, { cued: false })}
         lookKey={lookId === e.id}
+        showLine={e.showLine}
         onStep={(i, auto) => {
           if (!auto) {
             chain.current = false;
             setQuiet(false);
           }
-          patch(e.id, { step: i, ...(auto ? {} : { sayKey: Date.now() }) });
+          patch(e.id, { step: i, cued: false, ...(auto ? {} : { sayKey: Date.now() }) });
         }}
         onPlay={() => {
           chain.current = false;
           setQuiet(false);
           setLookId(null);
-          patch(e.id, { playing: true }, true);
+          patch(e.id, { playing: true, cued: false }, true);
         }}
         onPause={() => {
           chain.current = false;
@@ -516,9 +640,19 @@ export function StepCarousel({
         onEnd={() => {
           watched();
           patch(e.id, { playing: false });
-          // The opening pass: the left one is done, the right one plays (only one at a time).
-          if (chain.current && pair && e.id === examples[0].id) patch(examples[1].id, { playing: true }, true);
-          else chain.current = false;
+          // The opening pass: the left one is done, the right one plays (only one at a time);
+          // then each extra tab plays once and the carousel goes back to the pair (as the
+          // Explore carousel: Mr. Lee 2026-12-03, C1-03; MG5 Place Value step round 1, SC1-01).
+          // A tap outside (the student is in the Check) ends the pass, so nothing switches on its own then.
+          const i = examples.indexOf(e);
+          if (chain.current && i + 1 < examples.length) {
+            const next = examples[i + 1];
+            if (!(pair && i + 1 < 2)) setView(next.id);
+            patch(next.id, { step: 0, playing: true, cued: false }, true);
+          } else {
+            if (chain.current && pair && examples.length > 2) setView("__pair");
+            chain.current = false;
+          }
         }}
       />
     );
@@ -571,7 +705,7 @@ export function StepCarousel({
                 const next: Record<string, Walk> = {};
                 for (const e of examples) {
                   const cur = w[e.id] ?? { step: 0, playing: false, sayKey: 0 };
-                  next[e.id] = e.id === first && !reducedMotion() ? { ...cur, step: 0, playing: true } : { ...cur, playing: false };
+                  next[e.id] = e.id === first && !reducedMotion() ? { ...cur, step: 0, playing: true, cued: false } : { ...cur, playing: false, cued: false };
                 }
                 return next;
               });
@@ -586,3 +720,10 @@ export function StepCarousel({
     </div>
   );
 }
+
+/*
+ * The pacing, voice and list look above, shared with StepListPlayer.tsx (a step
+ * list around any picture that can draw "step i": MG2 Unit 7, 2026-12-04).
+ * Exports only; nothing above changes.
+ */
+export { HOLD_MS, estimateMs, nodeText, whenIdle, readStep, listStyle, itemStyle, badgeStyle };

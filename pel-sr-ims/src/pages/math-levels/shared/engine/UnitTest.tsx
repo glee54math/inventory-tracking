@@ -38,6 +38,8 @@ const studentAnswerText = (step: Step, inputs: string[]): string => {
     return text || "(blank)";
   }
   if (!inputs[0]) return "(blank)";
+  // A graded custom step (MG5 Measurement tap-to-place) describes its own answer.
+  if (step.kind === "custom" && step.inputText) return step.inputText(inputs);
   // BuildExprStep (MG10): the expression as built, with "?" for any blank part.
   if (step.kind === "buildExpr") return builtInputText(inputs);
   // FactorsStep / PlotStep (MG10 Expressions & Patterns).

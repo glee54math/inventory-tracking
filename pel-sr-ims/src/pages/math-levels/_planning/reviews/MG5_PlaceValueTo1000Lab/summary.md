@@ -58,6 +58,38 @@ From the build (round-0-build.md, 11 items), the main ones: green hundreds as a 
 - **To move to shared after the MG2 review:** mathSpeech digit plurals (1s, 2s, 5s, 9s, 100s); KCheck reads pick choices with the question; KCheck allows 4-digit typing (the "1100" mistake); green hundreds tone into colorWords/controls/lab-base.css; `Blocks3` (hundreds flats) next to `shared/anim/BaseTenBlocks`; `FramePlayer`.
 - LAB_STATUS row updated; glossary updated for both MG5 labs.
 
+## Step-by-step Watch (2026-12-04; built and reviewed while Mr. Lee was away)
+Files: `step-round-0-build.md`, `step-round-1-*.md`, `step-round-2-*.md`; the step screenshots were deleted 2026-12-04 (Mr. Lee).
+- **Built:** Units 3 (Reading & Writing) and 4 (Comparing) Watch on the shared step player (`StepCarousel`): every step stays listed with its written line; each Check step's Look here jumps to the Watch step that teaches it; show-its play only their own steps. Units 1–2 keep the old carousel (Unit 1 counts block by block: 13 steps per example as a list).
+- **Rounds:** round 1: 0 Blocker, 4 Major (tabs never played on their own; two show-its showed the next step's answer; "The same. Look at the tens." read the hundreds line) → fixed. Round 2: 0 Blocker, 0 Major → small fixes, stop.
+- **Shared change (lead):** the step carousel now plays each extra tab once after the pair, then returns to the pair (as the old carousel did; stops at a tap outside). Also applies to MG5 Extending.
+- **Calls made while you were away (easy to undo):**
+  1. "Greater means bigger." moved up to the 512/498 hundreds step, so it comes before the voice first says "greater".
+  2. Unit 3 step 5 and Key Idea: "Expanded form shows the parts." ("Put the parts together." is Practice's words for the whole number.)
+  3. The pair's sign steps also say "The open side faces 512." / "…faces 372.", because most students reach the first sign Check before the "Which way it points" tab plays.
+  4. Unit 4 Check 1's show-it stops at "Look at the hundreds first." (no sign); Unit 3 Check 4's 542 show-it is a place chart (no "40").
+  5. Work lines that only repeat their caption are silent; lines with new information are read.
+- **Open for you:**
+  - Units 1–2 on the old carousel → **decided 2026-12-04 (Mr. Lee): move Units 1 and 2 to the step player**, then review rounds (see "Units 1–2 step player" below).
+  - On narrow phones the growing step list (and the tab tour switching) moves the Check up and down; fine at iPad 820 px.
+  - Not heard on a real iPad voice; caption number colors not confirmed in the live app (the test page lacked the lab colors).
+- **Rule proposals (not added; source MG5 Place Value step rounds; proposed scope: grade 2+ step-player labs unless noted):**
+  1. A step-player carousel plays its extra tabs once after the pair on the first visit; a tab that teaches a Check idea is never reachable only by a tap or a Look here.
+  2. A show-it's written work lines count as printed text for the no-giveaway rule: none may show a later step's answer.
+  3. A step's work line belongs to its caption: never attach one place's line to a caption that moves on to the next place.
+  4. When a tab teaches an idea a Check asks before the tour reaches it, the first example gets a one-line version of it.
+  5. English: a Look-here line and the step it jumps to are read back to back, so they must not repeat or contradict each other; the line names the example and what to look at. (All grades.)
+  6. Question: should "only one side plays at a time" (5A) cover the old carousel labs too? Proposed: all animated labs.
+
+## Units 1–2 step player (2026-12-04; Mr. Lee asked for it)
+Files: `u12-round-0-build.md`, `u12-round-{1,2}-*.md`; screenshots in `u12-screenshots/` (r2-* newest).
+- **Built:** Unit 1 (Build 342: 7 steps, Build 304: 6, 10 tens make 100: 4) and Unit 2 (299 → 300, by 10s to 310, by 100s, by 5s from 47) Watch on `StepCarousel`; each place is one step and its blocks come in one at a time with the count. Every Check step's Look here goes to the step that teaches it. Show-its step by step.
+- **Rounds:** round 1: 0 Blocker, 3 Major (big square = 10 tens dropped; hundreds count invited "400" for "How many hundreds?"; Check Q2's Look here showed the trap answer 300) → fixed. Round 2: 0 Blocker, 0 Major → small fixes, stop.
+- **Changes to note:** Check Q2 now asks about 758 (was 735); Mia's twin uses 598/599/5100 (was 298/299/2100) so the Look here doesn't show her answer; counts say "Count by 100s: 100, 200, 300." and Look-here lines name pieces ("342 has 3 big squares.").
+- **Shared (all step-player labs: PV Units 1–4, MG5 Extending):** Look here shows the step before, then plays forward after its line (only when the step moves pieces); show-its move with their line; silent show-its use 300 ms hold / 1000 ms min per step (**Mr. Lee: "Faster picture"**; picture now ~0.7 s behind the spoken answer on Normal, ~1.5 s on Fast); reduced motion shows blocks at once; the early "Look here!" button scrolls clear of the read-aloud bar (`CfuPointers.tsx`); optional `delay` on block pieces.
+- **Open for you (recommend leave):** Mia's 5-big-square show-it is tiny at 375 px (iPad fine); Unit 2 "By fives from 47" tab usually hasn't played before Check Q4 (Look here teaches it); Unit 2 Practice "Show me" still uses the old one-caption picture; not heard on a real iPad voice.
+- **Rule proposals:** curriculum `u12-round-{1,2}-curriculum.md` §8 and English checklist lines in `u12-round-2-english.md` (source MG5 Place Value Units 1–2; proposed scope: step-player labs) — not added; picture pages when you want to go through them.
+
 ## Rule changes: all ADDED 2026-12-03 (Mr. Lee: "Yes to all"; the no-picture Practice rule stressed as important for self-learning)
 Added, merged with the other MG5 lab's list (22 rules), to `math-lab-builder.md` ("Rules from the MG5 Even/Odd and Place Value reviews" + pointers in Practice and Unit Test), `checklist.md` §3, `math-language-traps.md` §1 and §8, `grade-2.md` Math words, `english-learners.md` What helps. Each is tagged with source lab and grade range.
 

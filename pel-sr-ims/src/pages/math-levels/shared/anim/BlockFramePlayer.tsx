@@ -1,6 +1,6 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { palette } from "../lib/palette";
-import { useRun, type Run } from "./timing";
+import { reducedMotion, useRun, type Run } from "./timing";
 import { countStepMs } from "./countPace";
 import { StepSay } from "./voice";
 import { FitWidth } from "./FitWidth";
@@ -48,6 +48,13 @@ export interface Piece {
   /** Text pieces: what to draw (centered on x). */
   node?: ReactNode;
   size?: number;
+  /**
+   * Wait this many ms before the piece moves or shows (added 2026-12-04, MG5
+   * Place Value Units 1-2 step player): a count inside ONE step, each block
+   * coming in as the voice says its number ("100, 200, 300"). Set it only in
+   * the frame where the piece arrives. Going back a step ignores it.
+   */
+  delay?: number;
 }
 
 export interface Frame {
@@ -69,15 +76,17 @@ export interface Frame {
 
 const TRANSITION = "left .8s ease, top .8s ease, width .6s ease, height .6s ease, background-color .5s ease, border-color .5s ease, box-shadow .4s ease, opacity .5s ease";
 
-function pieceStyle(p: Piece, shown: boolean): CSSProperties {
+function pieceStyle(p: Piece, shown: boolean, still = false): CSSProperties {
   const base: CSSProperties = {
     position: "absolute",
     left: p.x,
     top: p.y,
     boxSizing: "border-box",
-    transition: TRANSITION,
+    // `still` (reduced motion, a "Look here" cue, a piece whose delayed arrival was skipped): in place at once.
+    transition: still ? "none" : TRANSITION,
     opacity: shown && !p.hide ? 1 : 0,
     boxShadow: p.ring ? `0 0 0 3px var(--card, #fff), 0 0 0 6px ${VIOLET}` : "none",
+    ...(p.delay && !still ? { transitionDelay: `${p.delay}ms` } : {}),
   };
   const w = p.w ?? 0;
   const h = p.h ?? 0;
@@ -175,9 +184,29 @@ export const SLASH_STYLE: CSSProperties = {
  * StepFramePlayer). Every piece that appears in any frame stays mounted, so it
  * can slide between frames; a piece missing from this frame keeps its last place
  * and fades out. `fast`: short transitions (going back a step).
+ *
+ * Added 2026-12-04 (MG5 Place Value Units 1-2, round 1; additive):
+ *   - `instant`: every piece is in place at once, no motion (a "Look here" shows the step
+ *     before its target this way, then moves forward with the voice; U12C1-04).
+ *   - Reduced motion: pieces appear in place at once, no slide, no delay (U12C1-08).
+ *   - A forward move right after a step with delayed pieces (a fast Next during a count):
+ *     a piece that had a delay and stays put is put in place at once, so it can't
+ *     still drop in during the next step (U12C1-15).
  */
-export function FrameStage({ frames, f, width, height, fast }: { frames: Frame[]; f: number; width: number; height: number; fast?: boolean }) {
-  const frame = frames[Math.max(0, Math.min(frames.length - 1, f))];
+export function FrameStage({ frames, f, width, height, fast, instant }: { frames: Frame[]; f: number; width: number; height: number; fast?: boolean; instant?: boolean }) {
+  const cur = Math.max(0, Math.min(frames.length - 1, f));
+  const frame = frames[cur];
+  const prevF = useRef(cur);
+  const from = prevF.current;
+  useEffect(() => {
+    prevF.current = cur;
+  }, [cur]);
+  const before = cur > from ? new Map(frames[from].pieces.map((p) => [p.id, p])) : null;
+  const settled = (p: Piece) => {
+    const q = before?.get(p.id);
+    return !!q && !!q.delay && !p.delay && q.x === p.x && q.y === p.y && q.w === p.w && q.h === p.h && q.c === p.c && !!q.hide === !!p.hide;
+  };
+  const still = instant || reducedMotion();
   const order: string[] = [];
   const lastSeen = new Map<string, Piece>();
   frames.forEach((fr, k) =>
@@ -192,9 +221,9 @@ export function FrameStage({ frames, f, width, height, fast }: { frames: Frame[]
       <div style={{ position: "relative", width, height }}>
         {order.map((id) => {
           const p = now.get(id) ?? lastSeen.get(id)!;
-          const st = pieceStyle(p, now.has(id));
+          const st = pieceStyle(p, now.has(id), still || (now.has(id) && settled(p)));
           return (
-            <div key={id} style={fast ? { ...st, transitionDuration: ".3s" } : st}>
+            <div key={id} style={fast && !still ? { ...st, transitionDuration: ".3s", ...(p.delay ? { transitionDelay: "0s" } : {}) } : st}>
               {p.k === "txt" ? p.node : null}
               {p.k !== "txt" && <div style={{ ...SLASH_STYLE, opacity: p.slash && now.has(id) ? 1 : 0, transition: "opacity .5s ease" }} />}
             </div>

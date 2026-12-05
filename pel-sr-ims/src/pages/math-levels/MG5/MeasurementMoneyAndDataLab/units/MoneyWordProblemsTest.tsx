@@ -1,181 +1,115 @@
-import { CoinRow, coinSpec, totalCents, type CoinId } from "../diagrams";
-import { randInt, shuffle } from "../../../shared/lib/math";
+import { pick, randInt, shuffle } from "../../../shared/lib/math";
 import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
+import { coinName, type CoinKind, type MoneyKind } from "../diagrams/mmd";
+import { CoinTray } from "../diagrams/CoinTray";
+import { cents2, coinHandful, coinTotal, dollarsCentsDraw, dollarsText, noRepeat, pursesDraw } from "../logic";
 
-// ---------- end-of-unit test: Money Word Problems ----------
-// Self-contained (no import from MoneyWordProblems.tsx).
+// ---------- Unit 5 Test: Money ----------
+// Self-contained (never imports the unit file). Plain words; coins show no values (decision 4).
 
-const NAMES = ["Mia", "Jun", "Sam", "Priya", "Leo", "Ava", "Noah", "Zoe"] as const;
-const pickName = () => shuffle(NAMES)[0];
-const dollars = (cents: number) => (cents / 100).toFixed(2);
-
-function randomCoinSet(countRange: [number, number] = [3, 5]): CoinId[] {
-  const kinds: CoinId[] = ["penny", "nickel", "dime", "quarter"];
-  const n = randInt(countRange[0], countRange[1]);
-  return Array.from({ length: n }, () => kinds[randInt(0, kinds.length - 1)]);
-}
-
-export const countCoinsQuestion = (difficulty: "easy" | "medium" = "easy"): TestQuestion[] => {
-  const name = pickName();
-  let ids = randomCoinSet();
-  let total = totalCents(ids);
-  while (new Set(ids).size === 1) {
-    ids = randomCoinSet();
-    total = totalCents(ids);
-  }
+/** Count a handful of coins (blank coins the student may move). */
+const countCoinsQuestionOnce = (): TestQuestion[] => {
+  const list = coinHandful(4, 7);
+  const tot = coinTotal(list);
   return [
     {
-      visual: <CoinRow ids={ids} />,
-      difficulty,
-      step: { kind: "number", prompt: `${name} has these coins. How much money is this, in cents?`, hint: "Add up each coin's own value.", explain: `${ids.map((id) => coinSpec(id).label).join(" + ")} = ${total}¢.`, answer: total, suffix: "¢" },
-    },
-  ];
-};
-
-/** The core "count coins instead of adding values" misconception, isolated. */
-export const countValueMisconceptionQuestion = (): TestQuestion[] => {
-  const ids: CoinId[] = ["quarter", "quarter", "dime", "dime", "nickel"];
-  const total = totalCents(ids);
-  return [
-    {
-      visual: <CoinRow ids={ids} />,
+      visual: <CoinTray items={list} blank label="Coins" />,
       difficulty: "medium",
-      step: choice(
-        { prompt: "How much money is this?", hint: "There are 5 coins, but don't just count them — add their values.", explain: `25+25+10+10+5 = ${total}¢.` },
-        `${total}¢`,
-        [`${ids.length}¢`, `${total + 5}¢`]
-      ),
+      step: { kind: "number", prompt: "How much money is here? ☐¢", hint: "", explain: `${tot}¢.`, answer: tot },
     },
   ];
 };
 
-export const billsAndCoinsQuestion = (): TestQuestion[] => {
-  const name = pickName();
-  const bills = randInt(1, 3);
-  const coins = randomCoinSet([2, 4]);
-  const total = bills * 100 + totalCents(coins);
-  const ids: CoinId[] = [...Array.from({ length: bills }, () => "dollar1" as CoinId), ...coins];
+/** Bills and coins: how many dollars, or pick the amount with a dot. */
+export const billsCoinsQuestion = (pickDot: boolean): TestQuestion[] => {
+  const bills = shuffle([pick([1, 5] as const), ...Array.from({ length: randInt(1, 3) }, () => 1 as const)]);
+  const coins = coinHandful(3, 5);
+  const items: MoneyKind[] = shuffle([...bills.map((b) => (b === 5 ? "b5" : "b1") as MoneyKind), ...coins]);
+  const d = bills.reduce<number>((s, b) => s + b, 0);
+  const c = coinTotal(coins);
+  const right = dollarsText(d, c);
   return [
     {
-      visual: <CoinRow ids={ids} />,
-      difficulty: "medium",
-      step: { kind: "number", prompt: `${name} has these bills and coins. How much money is that altogether, in dollars?`, hint: "Add the bills and the coins together.", explain: `$${bills}.00 + ${coinSpec(coins[0]).label}... = $${dollars(total)}.`, answer: total / 100, prefix: "$", money: true },
-    },
-  ];
-};
-
-export const makeChangeQuestion = (): TestQuestion[] => {
-  const name = pickName();
-  const costCents = randInt(125, 475);
-  const paidOptions = [500, 1000].filter((p) => p > costCents);
-  const paidCents = paidOptions[randInt(0, paidOptions.length - 1)];
-  const changeCents = paidCents - costCents;
-  return [
-    {
-      visual: (
-        <div className="digital-display" style={{ fontSize: 22 }}>
-          Paid: ${dollars(paidCents)} − Cost: ${dollars(costCents)}
-        </div>
-      ),
+      visual: <CoinTray items={items} blank label="Bills and coins" />,
       difficulty: "hard",
-      step: { kind: "number", prompt: `${name} buys something for $${dollars(costCents)} and pays with $${dollars(paidCents)}. How much change should ${name} get?`, hint: `Subtract: $${dollars(paidCents)} − $${dollars(costCents)}.`, explain: `$${dollars(paidCents)} − $${dollars(costCents)} = $${dollars(changeCents)}.`, answer: changeCents / 100, prefix: "$", money: true },
+      step: pickDot
+        ? choice({ prompt: "How much money is here?", hint: "", explain: `$${d} and ${c}¢ is ${right}.` }, right, [`$${d}${cents2(c)}`, `$${bills.length}.${cents2(c)}`].filter((x) => x !== right))
+        : { kind: "number", prompt: "How many dollars do the bills make? $☐", hint: "", explain: `$${d}.`, answer: d },
     },
   ];
 };
 
-export const compareAmountsQuestion = (): TestQuestion[] => {
-  const [nameA, nameB] = shuffle(NAMES).slice(0, 2);
-  const idsA = randomCoinSet([2, 4]);
-  let idsB = randomCoinSet([2, 4]);
-  const totalA = totalCents(idsA);
-  let totalB = totalCents(idsB);
-  while (totalA === totalB) {
-    idsB = randomCoinSet([2, 4]);
-    totalB = totalCents(idsB);
-  }
-  const moreName = totalA > totalB ? nameA : nameB;
-  const diff = Math.abs(totalA - totalB);
+/** Count up for change from $1 (words only). */
+export const changeQuestion = (pool?: 0 | 1): TestQuestion[] => {
+  // Round 1 MMC1-20: the Test's two change questions draw from different prices.
+  const price = pool === 0 ? 5 * randInt(11, 14) : pool === 1 ? 5 * randInt(15, 19) : 5 * randInt(11, 19);
+  const it = pick(["A toy", "A pencil box", "An apple", "A ball"]);
+  const who = pick(["Ana", "Mia", "Zoe"]);
   return [
     {
-      visual: (
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <div className="control-row" style={{ alignItems: "center" }}>
-            <span style={{ fontWeight: 700, minWidth: 60 }}>{nameA}:</span> <CoinRow ids={idsA} />
-          </div>
-          <div className="control-row" style={{ alignItems: "center" }}>
-            <span style={{ fontWeight: 700, minWidth: 60 }}>{nameB}:</span> <CoinRow ids={idsB} />
-          </div>
-        </div>
-      ),
-      difficulty: "medium",
-      step: choice(
-        { prompt: "Who has more money?", hint: "Add up the value of each person's coins first.", explain: `${nameA} has ${totalA}¢ and ${nameB} has ${totalB}¢.` },
-        moreName,
-        [moreName === nameA ? nameB : nameA]
-      ),
-    },
-    {
       visual: null,
-      difficulty: "medium",
-      step: { kind: "number", prompt: `How much MORE does ${moreName} have than the other person?`, hint: "Subtract the smaller total from the bigger total.", explain: `${Math.max(totalA, totalB)}¢ − ${Math.min(totalA, totalB)}¢ = ${diff}¢.`, answer: diff, suffix: "¢" },
+      difficulty: "hard",
+      step: { kind: "number", prompt: `${it} costs ${price}¢. ${who} pays with $1. How much change does she get? ☐¢`, hint: "", explain: `100 − ${price} = ${100 - price}.`, answer: 100 - price },
     },
   ];
 };
 
-export const notationQuestion = (direction: "toCents" | "toDollars"): TestQuestion[] => {
-  const wholeDollars = randInt(1, 4);
-  const extraCents = [0, 25, 50, 75][randInt(0, 3)];
-  const totalCentsVal = wholeDollars * 100 + extraCents;
-  const dollarText = `$${dollars(totalCentsVal)}`;
-  if (direction === "toCents") {
-    return [
-      {
-        visual: null,
-        difficulty: "medium",
-        step: { kind: "number", prompt: `${dollarText} is the same amount of money as how many cents?`, hint: "Each whole dollar is 100 cents.", explain: `${dollarText} = ${totalCentsVal}¢.`, answer: totalCentsVal, suffix: "¢" },
-      },
-    ];
-  }
+const say = (coins: CoinKind[]) => `${coins.length} ${coinName(coins[0], coins.length)}`;
+
+/** More coins is not always more money (words only). */
+export const compareQuestion = (dir?: "more" | "fewer"): TestQuestion[] => {
+  // Round 1 MMC1-01: more coins wins about half the time; the first or the second name wins.
+  const [many, few] = pursesDraw(dir);
+  const [p1, p2] = pick([
+    ["Sam", "Mia"],
+    ["Ben", "Ana"],
+  ] as const);
+  const [c1, c2] = Math.random() < 0.5 ? [many, few] : [few, many];
+  const winner = coinTotal(c1) > coinTotal(c2) ? p1 : p2;
   return [
     {
       visual: null,
       difficulty: "medium",
-      step: { kind: "number", prompt: `${totalCentsVal}¢ is the same amount of money as how many dollars?`, hint: "Every 100 cents is one whole dollar.", explain: `${totalCentsVal}¢ = ${dollarText}.`, answer: totalCentsVal / 100, prefix: "$", money: true },
+      step: choice({ prompt: `${p1} has ${say(c1)}. ${p2} has ${say(c2)}. Who has more money?`, hint: "", explain: `${p1}: ${coinTotal(c1)}¢. ${p2}: ${coinTotal(c2)}¢.` }, winner, [winner === p1 ? p2 : p1]),
     },
   ];
 };
 
-/** Generalization / true-false trap. */
-export const moreCoinsTrapQuestion = (): TestQuestion[] => [
-  {
-    visual: (
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <CoinRow ids={["penny", "penny", "penny"]} />
-        <span style={{ fontWeight: 700 }}>vs</span>
-        <CoinRow ids={["quarter"]} />
-      </div>
-    ),
-    difficulty: "medium",
-    step: choice(
-      { prompt: "True or false: whoever has MORE coins always has more money.", hint: "Compare 3 pennies to 1 quarter.", explain: "False — 3 pennies is only 3¢, but 1 quarter is 25¢." },
-      "False",
-      ["True"]
-    ),
-  },
-];
+/** $ and ¢ (decision 3): $1.35 = 135¢, either way. */
+export const dollarsCentsQuestion = (toCents: boolean): TestQuestion[] => {
+  // Round 1 MMC1-10: zeros too ($1.05, $2.50).
+  const { d, dimes, pennies } = dollarsCentsDraw();
+  const c = d * 100 + dimes * 10 + pennies;
+  const amt = dollarsText(d, dimes * 10 + pennies);
+  const dropZero = dimes === 0 ? `$${d}.${pennies}` : pennies === 0 ? `$${d}.0${dimes}` : `$${dimes}${pennies}.${d}`;
+  return [
+    {
+      visual: null,
+      difficulty: "medium",
+      step: toCents
+        ? { kind: "number", prompt: `How many cents is ${amt}? ☐¢`, hint: "", explain: `${amt} = ${c}¢.`, answer: c }
+        : choice({ prompt: `Which one is the same as ${c}¢?`, hint: "", explain: `${c}¢ = ${amt}.` }, amt, [`$${c}`, dropZero].filter((x, k, a) => x !== amt && a.indexOf(x) === k)),
+    },
+  ];
+};
+
+/** Round 2: the two in a sitting are never the same question (noRepeat). */
+export const countCoinsQuestion = noRepeat(countCoinsQuestionOnce);
 
 export const moneyWordProblemsTest: Unit["test"] = {
   questions: [
-    () => countCoinsQuestion("easy"),
-    () => countCoinsQuestion("medium"),
-    () => countValueMisconceptionQuestion(),
-    () => billsAndCoinsQuestion(),
-    () => makeChangeQuestion(),
-    () => compareAmountsQuestion(),
-    () => notationQuestion("toCents"),
-    () => notationQuestion("toDollars"),
-    () => moreCoinsTrapQuestion(),
+    () => countCoinsQuestion(),
+    () => countCoinsQuestion(),
+    () => billsCoinsQuestion(false),
+    () => billsCoinsQuestion(true),
+    () => changeQuestion(0),
+    () => changeQuestion(1),
+    // One where more coins is more money, one where fewer coins is (round 1 MMC1-01 / MMC1-20).
+    () => compareQuestion("more"),
+    () => compareQuestion("fewer"),
+    () => dollarsCentsQuestion(true),
+    () => dollarsCentsQuestion(false),
   ],
   passScore: 9,
 };

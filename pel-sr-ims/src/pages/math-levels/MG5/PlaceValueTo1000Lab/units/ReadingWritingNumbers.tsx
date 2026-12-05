@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
+import { StepCarousel } from "../../../shared/anim/StepFramePlayer";
 import { countAlongMs } from "../../../shared/anim/countPace";
 import { CheckSequence, PickCheck, TypeCheck, type CheckMode } from "../../../shared/components/KCheck";
 import { Stepper } from "../../../shared/engine/controls";
@@ -9,7 +9,7 @@ import type { Unit } from "../../../shared/units/types";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { lookHereSpot } from "../../../shared/lib/lookHere";
 import { Blocks3, PlaceValueChart } from "../diagrams";
-import { PartsColored, ThreeWaysPlayer, WordsColored } from "../diagrams/MovingPictures";
+import { PartsColored, ShowPlay, WordsColored, threeWaysFrames } from "../diagrams/MovingPictures";
 import { BySkip, Digits, T3, TONE_H, hundredsW, onesW, pv, pvN, tensW } from "../diagrams/pvColors";
 import { digitByDigit, digitsOf, expandedForm, numberWords, swapHundredsTens, swapTensOnes, valueFromDigits, wordFormZeroTrap } from "../logic";
 import { readingWritingNumbersTest } from "./ReadingWritingNumbersTest";
@@ -20,12 +20,28 @@ import { readingWritingNumbersTest } from "./ReadingWritingNumbersTest";
 // Rebuilt 2026-12-03 from the approved mockup (one question at a time). The
 // numbers (168, 506, 706/760, 542) are not the Explore examples (253, 403, 340).
 
+// The Watch examples' frames (step by step since 2026-12-04): a Check step's "Look here" jumps to the Watch step that teaches it.
+const ex253 = threeWaysFrames(253);
+const ex403 = threeWaysFrames(403);
+const ex340 = threeWaysFrames(340);
+/** Watch steps (0-based, threeWaysFrames): the number, hundreds, tens, ones, expanded form, words. */
+const AT = { hundreds: 1, tens: 2, ones: 3, parts: 4, words: 5 } as const;
+
 const LOOK = {
-  threeWays: { target: "u3-threeways", label: "Explore: 253 three ways", say: "Look here. Write what each part is worth." },
-  noTens: { target: "u3-notens", label: "Explore: 403 has no tens", say: "Look here. No tens. We do not say a word for the tens." },
-  noOnes: { target: "u3-noones", label: "Explore: 340 has no ones", say: "Look here. No ones. We do not say a word for the ones." },
-  // Round 2 (C2-23): 403's "4 hundreds. 400." frame (frame 1), for "What is the first part?".
-  hundredsPart: { target: "u3-403-hundreds", label: "Explore: 403, the hundreds part", say: "Look here. 4 hundreds are 400. That is the first part." },
+  // 2026-12-04: one spot per Watch step; each line names the example it points to (rule 17).
+  // Step round 1 (SE1-03, SE1-05, SC1-08): a line names its example and what to look at, and never
+  // repeats the words of the step it jumps to (that step is read right after it).
+  threeWays: { target: "u3-threeways", label: "Explore: 253 three ways", say: "Look here. 253 has 3 parts." },
+  threeWaysH: { target: "u3-253-hundreds", label: "Explore: 253 three ways", say: "Look here. In 253, 2 hundreds are 200." },
+  threeWaysT: { target: "u3-253-tens", label: "Explore: 253 three ways", say: "Look here. In 253, 5 tens are 50." },
+  threeWaysO: { target: "u3-253-ones", label: "Explore: 253 three ways", say: "Look here. In 253, 3 ones are 3." },
+  threeWaysWords: { target: "u3-253-words", label: "Explore: 253 three ways", say: "Look here. In 253, the words start with the hundreds." },
+  noTens: { target: "u3-notens", label: "Explore: 403 has no tens", say: "Look here. 403 has 0 tens. The 0 is in the tens place." },
+  noTensOnes: { target: "u3-403-ones", label: "Explore: 403 has no tens", say: "Look here. 403 has no tens. The parts are 400 and 3." },
+  noTensWords: { target: "u3-403-words", label: "Explore: 403 has no tens", say: "Look here. 403 has no tens. We do not say a word for tens." },
+  noOnes: { target: "u3-noones", label: "Explore: 340 has no ones", say: "Look here. 340 has no ones. We do not say a word for ones." },
+  // Round 2 (C2-23): 403's "4 hundreds. 400." step, for "What is the first part?".
+  hundredsPart: { target: "u3-403-hundreds", label: "Explore: 403, the hundreds part", say: "Look here. In 403, 4 hundreds are 400. That is the first part." },
 };
 
 /** 168 as blocks; the asked part's worth is written once found ("done") or ringed after a miss. */
@@ -56,6 +72,16 @@ function WordsPic({ n }: { n: number }) {
   );
 }
 
+/** The words, then the same number in the place columns (Check 4's show-it: words → digits). */
+function WordsInChart({ n }: { n: number }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <WordsPic n={n} />
+      <PlaceValueChart value={n} />
+    </div>
+  );
+}
+
 function ReadingWritingCheck({ onComplete }: { onComplete?: () => void }) {
   return (
     <CheckSequence
@@ -72,7 +98,7 @@ function ReadingWritingCheck({ onComplete }: { onComplete?: () => void }) {
             why={{ 1: pv("There is 1 big square. What is 1 hundred worth?") }}
             showText={pv("1 hundred is 100.", { nums: { 100: "h" } })}
             praise={pv("Yes! 1 hundred is 100.", { nums: { 100: "h" } })}
-            look={LOOK.threeWays}
+            look={LOOK.threeWaysH}
             then={[
               {
                 prompt: pv("What are the tens worth?"),
@@ -83,7 +109,7 @@ function ReadingWritingCheck({ onComplete }: { onComplete?: () => void }) {
                 why: { 6: pv("There are 6 sticks. Count them by tens."), 600: pv("Sticks are tens, not hundreds.") },
                 showText: pv("Watch: 10, 20, 30, 40, 50, 60. 6 tens are 60.", { nums: { 60: "a" } }),
                 praise: pv("Yes! 6 tens are 60.", { nums: { 60: "a" } }),
-                look: LOOK.threeWays,
+                look: LOOK.threeWaysT,
               },
               {
                 prompt: pv("What are the ones worth?"),
@@ -100,7 +126,7 @@ function ReadingWritingCheck({ onComplete }: { onComplete?: () => void }) {
                 },
                 showText: pv("Watch: 8 cubes. 8 ones are 8.", { nums: { 8: "b" } }),
                 praise: pv("Yes! 8 ones are 8.", { nums: { 8: "b" } }),
-                look: LOOK.threeWays,
+                look: LOOK.threeWaysO,
               },
               {
                 prompt: (
@@ -155,7 +181,7 @@ function ReadingWritingCheck({ onComplete }: { onComplete?: () => void }) {
                 why: { 60: pv("The 6 is in the ones place."), 0: pv("Write what the ones are worth.") },
                 showText: pv("500 and 6 is 506. No tens, so nothing to add for the tens.", { nums: { 500: "h", 6: "b" } }),
                 praise: pv("Yes! 506 = 500 + 6.", { nums: { 500: "h", 6: "b" } }),
-                look: LOOK.noTens,
+                look: LOOK.noTensOnes,
               },
               {
                 // Round 1 (C1-01): the 2.NBT.1 frame, not "How many tens are in 506?".
@@ -186,7 +212,7 @@ function ReadingWritingCheck({ onComplete }: { onComplete?: () => void }) {
               </>
             }
             picture={<PlaceValueChart value={706} />}
-            showPicture={<ThreeWaysPlayer n={706} words={numberWords(706)} />}
+            showPicture={<ShowPlay frames={threeWaysFrames(706)} />}
             options={[
               { id: "a", label: "seven hundred six" },
               { id: "b", label: "seven hundred sixty" },
@@ -199,7 +225,7 @@ function ReadingWritingCheck({ onComplete }: { onComplete?: () => void }) {
                 Yes! <WordsColored n={706} />.
               </>
             }
-            look={LOOK.noTens}
+            look={LOOK.noTensWords}
             twin={{
               prompt: (
                 <>
@@ -207,7 +233,7 @@ function ReadingWritingCheck({ onComplete }: { onComplete?: () => void }) {
                 </>
               ),
               picture: <PlaceValueChart value={805} />,
-              showPicture: <ThreeWaysPlayer n={805} words={numberWords(805)} />,
+              showPicture: <ShowPlay frames={threeWaysFrames(805)} />,
               options: [
                 { id: "a", label: "eight hundred fifty" },
                 { id: "b", label: "eight hundred five" },
@@ -260,7 +286,9 @@ function ReadingWritingCheck({ onComplete }: { onComplete?: () => void }) {
             prompt='Write "five hundred forty-two" as a number.'
             answer={542}
             tone="c"
-            picture={(m) => (m === "show" ? <ThreeWaysPlayer n={542} words={numberWords(542)} /> : m === "done" ? <PlaceValueChart value={542} /> : <WordsPic n={542} />)}
+            // Step round 1 (SC1-02): the show-it puts the words into the place columns and writes no
+            // part's worth: the 542 picture wrote "542 = 500 + 40 + 2", the next step's answer (40).
+            picture={(m) => (m === "show" ? <WordsInChart n={542} /> : m === "done" ? <PlaceValueChart value={542} /> : <WordsPic n={542} />)}
             nudge={pv("Five hundred is 5 hundreds. Forty is 4 tens. Two is 2 ones.")}
             why={{ 50042: "Write 1 digit for each place.", 524: pv("Forty is 4 tens. The tens come before the ones."), 5042: "Write 1 digit for each place." }}
             showText={pv("5 hundreds, 4 tens, 2 ones. 542.")}
@@ -269,7 +297,7 @@ function ReadingWritingCheck({ onComplete }: { onComplete?: () => void }) {
                 Yes! <WordsColored n={542} /> is <Digits n={542} />.
               </>
             }
-            look={LOOK.threeWays}
+            look={LOOK.threeWaysWords}
             then={[
               {
                 prompt: (
@@ -288,7 +316,7 @@ function ReadingWritingCheck({ onComplete }: { onComplete?: () => void }) {
                     Yes! <Digits n={542} /> = <PartsColored n={542} />.
                   </>
                 ),
-                look: LOOK.threeWays,
+                look: LOOK.threeWaysT,
               },
             ]}
             onComplete={done}
@@ -303,10 +331,14 @@ function ReadingWritingCheck({ onComplete }: { onComplete?: () => void }) {
 // EXPLORE
 // ============================================================================
 
-/** Moving pictures (approved mockup): 253 three ways beside 403 (no tens); a tab for 340 (no ones). */
+/**
+ * Moving pictures (approved mockup): 253 three ways beside 403 (no tens); a tab for 340 (no ones).
+ * Step by step since 2026-12-04 (StepCarousel): the expanded form grows in the work lines, then
+ * the words; one example plays at a time; a Check's "Look here" jumps to the step it names.
+ */
 function Watch() {
   return (
-    <ExploreCarousel
+    <StepCarousel
       label="Watch"
       layout="pair"
       pairLabel="253 and 403"
@@ -315,37 +347,33 @@ function Watch() {
           id: "253",
           label: "253 three ways",
           spot: LOOK.threeWays.target,
-          say: (
-            <>
-              <Digits n={253} /> = <PartsColored n={253} />. <PartsColored n={253} /> is expanded form. We say <WordsColored n={253} />.
-            </>
-          ),
-          render: (p) => <ThreeWaysPlayer n={253} words={numberWords(253)} {...p} />,
+          lookFrom: AT.parts,
+          frames: ex253,
+          moreSpots: [
+            { spot: LOOK.threeWaysH.target, lookFrom: AT.hundreds },
+            { spot: LOOK.threeWaysT.target, lookFrom: AT.tens },
+            { spot: LOOK.threeWaysO.target, lookFrom: AT.ones },
+            { spot: LOOK.threeWaysWords.target, lookFrom: AT.words },
+          ],
         },
         {
           id: "403",
           label: "403: no tens",
           spot: LOOK.noTens.target,
-          lookFrom: 2,
-          moreSpots: [{ spot: LOOK.hundredsPart.target, lookFrom: 1 }],
-          say: (
-            <>
-              <Digits n={403} /> = <PartsColored n={403} />. {pv("No tens. Nothing to add.")}
-            </>
-          ),
-          render: (p) => <ThreeWaysPlayer n={403} words={numberWords(403)} {...p} />,
+          lookFrom: AT.tens,
+          frames: ex403,
+          moreSpots: [
+            { spot: LOOK.hundredsPart.target, lookFrom: AT.hundreds },
+            { spot: LOOK.noTensOnes.target, lookFrom: AT.ones },
+            { spot: LOOK.noTensWords.target, lookFrom: AT.words },
+          ],
         },
         {
           id: "340",
           label: "340: no ones",
           spot: LOOK.noOnes.target,
-          lookFrom: 3,
-          say: (
-            <>
-              <Digits n={340} /> = <PartsColored n={340} />. {pv("No ones. Nothing to add.")}
-            </>
-          ),
-          render: (p) => <ThreeWaysPlayer n={340} words={numberWords(340)} {...p} />,
+          lookFrom: AT.words,
+          frames: ex340,
         },
       ]}
     />
@@ -578,7 +606,8 @@ export const readingWritingNumbers: Unit = {
         You can write a number 3 ways: <Digits n={253} />, <WordsColored n={253} />, <PartsColored n={253} />.
       </p>
       <p>
-        <Digits n={253} /> = <PartsColored n={253} />. <PartsColored n={253} /> is expanded form.
+        {/* Step round 2 (SE2-01 / SC2-03): the same words as the Watch's step 5. */}
+        Expanded form shows the parts: <Digits n={253} /> = <PartsColored n={253} />.
       </p>
       <p>
         {pv("A 0 means no tens or no ones. We do not say a word for it. Nothing to add.")} <Digits n={403} /> = <PartsColored n={403} />.

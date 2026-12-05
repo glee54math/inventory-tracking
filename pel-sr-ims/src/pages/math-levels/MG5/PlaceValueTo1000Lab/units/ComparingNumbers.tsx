@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
+import { StepCarousel } from "../../../shared/anim/StepFramePlayer";
 import { CheckSequence, PickCheck, TypeCheck, type CheckMode } from "../../../shared/components/KCheck";
 import { QC, Stepper } from "../../../shared/engine/controls";
 import { pick, randInt } from "../../../shared/lib/math";
@@ -8,7 +8,7 @@ import type { Unit } from "../../../shared/units/types";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { lookHereSpot } from "../../../shared/lib/lookHere";
 import { Blocks3, type Part } from "../diagrams";
-import { ComparePlayer, PartsColored, SignsPlayer, WordsColored } from "../diagrams/MovingPictures";
+import { PartsColored, ShowPlay, WordsColored, compareFrames, signsFrames } from "../diagrams/MovingPictures";
 import { Digits, T3, TONE_H, hundredsW, onesW, pv, tensW } from "../diagrams/pvColors";
 import { compareNumbers, digitsOf, expandedForm, numberWords, valueFromDigits } from "../logic";
 import { comparingNumbersTest } from "./ComparingNumbersTest";
@@ -68,12 +68,28 @@ function signChoice(base: Parameters<typeof choice>[0], symbol: ">" | "<" | "=")
 // numbers (612/389, 299/301, 456/465, 421/412) are not the Explore examples
 // (512/498, 347/372). Q1's two-button pick has a twin.
 
+// The Watch examples' frames (step by step since 2026-12-04): a Check step's "Look here" jumps to the Watch step that teaches it.
+// Step round 2 (SC2-01): the sign step also says which way it points ("The open side faces 512.").
+const ex512 = compareFrames(512, 498, "498 has two nines. It is still less.", true, undefined, true);
+const ex347 = compareFrames(347, 372, undefined, false, undefined, true);
+const exSigns = signsFrames();
+/** Watch steps (0-based): 512/498 and 347/372 from compareFrames, the sign steps from signsFrames. */
+// Step round 1 (SE1-01): 347's step 3 is "3 hundreds. 3 hundreds. The same."; step 4 "Look at the tens. 4 tens. 7 tens."
+const AT = { first: 1, hundreds: 2, trap: 4, tens: 3, sign: 4, faces: 1, read: 5 } as const;
+
 const LOOK = {
-  hundreds: { target: "u4-hundreds", label: "Explore: 512 and 498", say: "Look here. Look at the hundreds first." },
+  // 2026-12-04: each Look here names the step it jumps to. Step round 1 (SE1-03, SE1-05): each line
+  // names its example and what to look at, and never repeats the words of the step it jumps to
+  // (that step is read right after it).
+  hundreds: { target: "u4-hundreds", label: "Explore: 512 and 498", say: "Look here. Count the big squares in 512 and 498." },
+  trap: { target: "u4-trap", label: "Explore: 512 and 498", say: "Look here. 498 has only 4 hundreds." },
   // Round 2 (C2-24): Now you try writes the first number in words.
-  words: { target: "u4-words", label: "Explore: Now you try, the number in words", say: "Look here. The words say the hundreds, then the tens, then the ones." },
-  tens: { target: "u4-tens", label: "Explore: 347 and 372", say: "Look here. The hundreds are the same. Look at the tens." },
-  signs: { target: "u4-signs", label: "Explore: which way it points", say: "Look here. The open side faces the greater number." },
+  words: { target: "u4-words", label: "Explore: Now you try, the number in words", say: "Look here. See how we say and write the first number." },
+  tens: { target: "u4-tens", label: "Explore: 347 and 372", say: "Look here. 347 and 372 have the same hundreds." },
+  tensCount: { target: "u4-tens-count", label: "Explore: 347 and 372", say: "Look here. 347 and 372 have the same hundreds. Count the sticks." },
+  tensSign: { target: "u4-tens-sign", label: "Explore: 347 and 372", say: "Look here. 347 has 4 tens. 372 has 7 tens." },
+  signs: { target: "u4-signs", label: "Explore: which way it points", say: "Look here. Find the open side in 512 and 498." },
+  signsRead: { target: "u4-signs-read", label: "Explore: which way it points", say: "Look here. Start with 347." },
 };
 
 const rowsPic = (a: number, b: number, part: Part) => (m: CheckMode) => <TwoRows a={a} b={b} ring={m === "wrong" || m === "show" ? part : undefined} />;
@@ -88,27 +104,27 @@ function ComparingCheck({ onComplete }: { onComplete?: () => void }) {
             n={1}
             prompt={pv("Which number has more hundreds?")}
             picture={(m) => <TwoRows a={612} b={389} ring={m === "wrong" ? "h" : undefined} />}
-            showPicture={<ComparePlayer a={612} b={389} />}
+            showPicture={<ShowPlay frames={compareFrames(612, 389)} to={AT.first} />}
             options={[
               { id: "612", label: <Digits n={612} /> },
               { id: "389", label: <Digits n={389} /> },
             ]}
             answer="612"
             why={{ "389": pv("389 has an 8 and a 9, but only 3 hundreds. Count the big squares.") }}
-            showText={pv("Look at the hundreds first. 6 hundreds. 3 hundreds. 612 is greater.")}
+            showText={pv("Look at the hundreds first. 6 hundreds. 3 hundreds. 612 has more hundreds.")}
             praise={pv("Yes! 6 hundreds are more than 3 hundreds.")}
             look={LOOK.hundreds}
             twin={{
               prompt: pv("Which number has more hundreds?"),
               picture: <TwoRows a={285} b={704} />,
-              showPicture: <ComparePlayer a={285} b={704} />,
+              showPicture: <ShowPlay frames={compareFrames(285, 704)} to={AT.first} />,
               options: [
                 { id: "285", label: <Digits n={285} /> },
                 { id: "704", label: <Digits n={704} /> },
               ],
               answer: "704",
               why: { "285": pv("285 has an 8 and a 5, but only 2 hundreds. Count the big squares.") },
-              showText: pv("Look at the hundreds first. 2 hundreds. 7 hundreds. 704 is greater."),
+              showText: pv("Look at the hundreds first. 2 hundreds. 7 hundreds. 704 has more hundreds."),
               praise: pv("Yes! 7 hundreds are more than 2 hundreds."),
               then: [
                 {
@@ -183,12 +199,12 @@ function ComparingCheck({ onComplete }: { onComplete?: () => void }) {
                   { id: "yes", label: "Yes" },
                   { id: "no", label: "No" },
                 ],
-                picture: (m) => (m === "show" ? <ComparePlayer a={299} b={301} trap="299 has two nines. It is still less." /> : rowsPic(299, 301, "h")(m)),
+                picture: (m) => (m === "show" ? <ShowPlay frames={compareFrames(299, 301, "299 has two nines. It is still less.")} from={AT.hundreds} /> : rowsPic(299, 301, "h")(m)),
                 nudge: pv("3 hundreds are more than 2 hundreds."),
                 why: { yes: pv("Look at the hundreds first. 301 has more hundreds.") },
                 showText: "299 has two nines. It is still less.",
                 praise: "Good! Mia made a mistake. 299 is less than 301.",
-                look: LOOK.hundreds,
+                look: LOOK.trap,
               },
             ]}
             onComplete={done}
@@ -209,7 +225,7 @@ function ComparingCheck({ onComplete }: { onComplete?: () => void }) {
             why={{ 6: pv("In 456, the 6 is in the ones place. Count the sticks."), 4: pv("The 4 is in the hundreds place. Count the sticks.") }}
             showText={pv("456 has 5 sticks. 5 tens.")}
             praise={pv("Yes! 5 tens.")}
-            look={LOOK.tens}
+            look={LOOK.tensCount}
             then={[
               {
                 prompt: pv("Count the sticks next to 465. How many tens?"),
@@ -220,7 +236,7 @@ function ComparingCheck({ onComplete }: { onComplete?: () => void }) {
                 why: { 5: pv("In 465, the 5 is in the ones place. Count the sticks.") },
                 showText: pv("465 has 6 sticks. 6 tens."),
                 praise: pv("Yes! 6 tens."),
-                look: LOOK.tens,
+                look: LOOK.tensCount,
               },
               {
                 prompt: (
@@ -230,12 +246,12 @@ function ComparingCheck({ onComplete }: { onComplete?: () => void }) {
                 ),
                 answer: "<",
                 options: SIGN_OPTIONS,
-                picture: (m) => (m === "show" ? <ComparePlayer a={456} b={465} /> : rowsPic(456, 465, "t")(m)),
+                picture: (m) => (m === "show" ? <ShowPlay frames={compareFrames(456, 465)} from={AT.tens} /> : rowsPic(456, 465, "t")(m)),
                 nudge: pv("5 tens are less than 6 tens. The open side faces the greater number."),
                 why: { ">": pv("456 has more ones, but look at the tens first."), "=": "They are not the same." },
                 showText: pv("5 tens. 6 tens. 456 is less than 465."),
                 praise: "Yes! 456 is less than 465.",
-                look: LOOK.tens,
+                look: LOOK.tensSign,
               },
             ]}
             onComplete={done}
@@ -266,7 +282,7 @@ function ComparingCheck({ onComplete }: { onComplete?: () => void }) {
                 ),
                 answer: ">",
                 options: SIGN_OPTIONS,
-                picture: (m) => (m === "show" ? <ComparePlayer a={421} b={412} /> : <TwoRows a={421} b={412} ring={m === "wrong" ? "t" : undefined} />),
+                picture: (m) => (m === "show" ? <ShowPlay frames={compareFrames(421, 412, undefined, false, "The open side faces 421.")} from={AT.tens} /> : <TwoRows a={421} b={412} ring={m === "wrong" ? "t" : undefined} />),
                 nudge: pv("The hundreds are the same. Look at the tens."),
                 why: { "<": pv("412 has more ones, but look at the tens first."), "=": "They are not the same." },
                 // Round 2 (E2-27): the praise stays on screen and is read, so it must not say "Read it"'s answer.
@@ -285,12 +301,12 @@ function ComparingCheck({ onComplete }: { onComplete?: () => void }) {
                   { id: "greater", label: "greater than" },
                   { id: "less", label: "less than" },
                 ],
-                picture: (m) => (m === "show" ? <SignsPlayer /> : <ReadAloud as="p" style={{ fontSize: 34, fontWeight: 900, margin: 0 }}>421 <QC><span data-tts-say="this sign">&gt;</span></QC> 412</ReadAloud>),
+                picture: (m) => (m === "show" ? <ShowPlay frames={exSigns} /> : <ReadAloud as="p" style={{ fontSize: 34, fontWeight: 900, margin: 0 }}>421 <QC><span data-tts-say="this sign">&gt;</span></QC> 412</ReadAloud>),
                 nudge: "Read from left to right. The open side faces 421.",
                 why: { less: "The open side faces 421. 421 is the greater number." },
                 showText: "421 is greater than 412.",
                 praise: "Yes! 421 is greater than 412.",
-                look: LOOK.signs,
+                look: LOOK.signsRead,
               },
             ]}
             onComplete={done}
@@ -305,10 +321,14 @@ function ComparingCheck({ onComplete }: { onComplete?: () => void }) {
 // EXPLORE
 // ============================================================================
 
-/** Moving pictures (approved mockup): 512 & 498 beside 347 & 372; a tab for which way the sign points. */
+/**
+ * Moving pictures (approved mockup): 512 & 498 beside 347 & 372; a tab for which way the sign points.
+ * Step by step since 2026-12-04 (StepCarousel): every step stays listed with its work line; one
+ * example plays at a time; a Check's "Look here" jumps to the step it names.
+ */
 function Watch() {
   return (
-    <ExploreCarousel
+    <StepCarousel
       label="Watch"
       layout="pair"
       pairLabel="Hundreds first, then tens"
@@ -317,24 +337,30 @@ function Watch() {
           id: "512",
           label: "512 and 498",
           spot: LOOK.hundreds.target,
-          // Round 2 (E2-35): "Greater means bigger." right where *greater* is first used.
-          say: pv("Look at the hundreds first. 5 hundreds. 4 hundreds. 512 is greater than 498. Greater means bigger. 498 has two nines. It is still less."),
-          render: (p) => <ComparePlayer a={512} b={498} trap="498 has two nines. It is still less." meaning {...p} />,
+          lookFrom: AT.hundreds,
+          // Round 2 (E2-35) / step round 1 (SE1-02): "Greater means bigger." right where *greater* is first said (the hundreds step).
+          frames: ex512,
+          moreSpots: [{ spot: LOOK.trap.target, lookFrom: AT.trap }],
         },
         {
           id: "347",
           label: "347 and 372",
           spot: LOOK.tens.target,
-          lookFrom: 2,
-          say: pv("The hundreds are the same. Look at the tens. 4 tens. 7 tens. 347 is less than 372."),
-          render: (p) => <ComparePlayer a={347} b={372} {...p} />,
+          // Step round 1: Q4's "421 ☐ 412" lands on "Look at the tens." (steps 1-3, the same hundreds, stay listed above it).
+          lookFrom: AT.tens,
+          frames: ex347,
+          moreSpots: [
+            { spot: LOOK.tensCount.target, lookFrom: AT.tens },
+            { spot: LOOK.tensSign.target, lookFrom: AT.sign },
+          ],
         },
         {
           id: "signs",
           label: "Which way it points",
           spot: LOOK.signs.target,
-          say: "The open side faces the greater number. Read from left to right.",
-          render: (p) => <SignsPlayer {...p} />,
+          lookFrom: AT.faces,
+          frames: exSigns,
+          moreSpots: [{ spot: LOOK.signsRead.target, lookFrom: AT.read }],
         },
       ]}
     />

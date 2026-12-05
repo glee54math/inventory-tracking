@@ -1,0 +1,51 @@
+{
+  "mockup": "MG5 Shapes & Equal Shares: Watch and Check mockup",
+  "page": "/MG5_ShapesAndEqualSharesLab/mockup/",
+  "answers": {
+    "decision 1: Angles or corners?": {
+      "choice": "A",
+      "note": ""
+    },
+    "decision 2: What do we call the equal pieces?": {
+      "choice": "A",
+      "note": ""
+    },
+    "decision 3: Say \"quarters\" too?": {
+      "choice": "A",
+      "note": ""
+    },
+    "decision 4: Fraction numbers": {
+      "choice": "B",
+      "note": ""
+    },
+    "decision 5: Colors": {
+      "choice": "A",
+      "note": ""
+    },
+    "decision 6: The student does the action once in Explore (\"Now you try\")": {
+      "choice": "A",
+      "note": ""
+    },
+    "decision 7: How many Unit 2 examples?": {
+      "choice": "A",
+      "note": ""
+    },
+    "decision 8: Counting the cube's faces": {
+      "choice": "B",
+      "note": "Also, count in pairs, front/back, top/bottom, and left/right (for 1 through 6)"
+    },
+    "decision 9: A right Check answer still plays its \"show it\"": {
+      "choice": "A",
+      "note": "But make sure it's speed is a little faster."
+    },
+    "decision 10: Keep the \"Draw it\" tab in Unit 1?": {
+      "choice": "A",
+      "note": ""
+    },
+    "notes u1": "",
+    "notes u2": "",
+    "notes u3": ""
+  },
+  "summary": "1A, 2A, 3A, 4B, 5A, 6A, 7A, 8B (Also, count in pairs, front/back, top/bottom, and left/right (for 1 through 6)), 9A (But make sure it's speed is a little faster.), 10A.",
+  "savedAt": "2026-12-05T00:13:11.755Z"
+}

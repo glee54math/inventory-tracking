@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from "react";
-import { ExploreCarousel } from "../../../shared/anim/ExploreCarousel";
+import { useMemo, useState, type ReactNode } from "react";
+import { useTtsState } from "../../../shared/tts/ttsContext";
+import { StepCarousel } from "../../../shared/anim/StepFramePlayer";
 import { countAlongMs } from "../../../shared/anim/countPace";
 import { CheckSequence, PickCheck, TypeCheck, type CheckMode } from "../../../shared/components/KCheck";
 import { Segmented, Stepper } from "../../../shared/engine/controls";
@@ -9,7 +10,7 @@ import type { Unit } from "../../../shared/units/types";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { lookHereSpot } from "../../../shared/lib/lookHere";
 import { Blocks3, SkipLine } from "../diagrams";
-import { CrossOnePlayer, CrossTensPlayer, HopPlayer, HundredsPlayer } from "../diagrams/MovingPictures";
+import { CrossOnePlayer, CrossTensPlayer, ShowPlay, crossOneFrames, crossTensAt, crossTensFrames, hopFrames, hundredsFrames } from "../diagrams/MovingPictures";
 import { BySkip, Digits, pv } from "../diagrams/pvColors";
 import { buildSequence } from "../logic";
 import { countingAndSkipCountingTest } from "./CountingAndSkipCountingTest";
@@ -19,15 +20,28 @@ import { countingAndSkipCountingTest } from "./CountingAndSkipCountingTest";
 // ============================================================================
 // Rebuilt 2026-12-03 from the approved mockup: one question at a time (KCheck),
 // every question has typed steps; Q2's Yes/No pick has a twin. The counts
-// (397 → 401, 198 → 200, 470 → 510, by 5s from 23) are not the Explore
+// (397 → 401, 198 → 200 / 598 → 600, 470 → 510, by 5s from 23) are not the Explore
 // examples (299 → 300, 280 → 310, by 5s from 47).
 
+// The Watch plays step by step since 2026-12-04 (Mr. Lee: the old carousel moved both pictures at
+// once). A Check step's "Look here" jumps to the Watch step that teaches it, pauses and reads it; the
+// line names the example and never repeats the step's own words (step round 1, SE1-03 / SE1-05).
+
+/** Watch steps (0-based): 299 → 300 (crossOneFrames), 280 → 310 by 10s (crossTensFrames(2, 8, 1)), by 5s from 47 (hopFrames). */
+const ONE = { oneMore: 1, tenOnes: 2, newHundred: 3, done: 4 } as const;
+const TENS_T0 = 8;
+const TENS = { tenTens: crossTensAt(TENS_T0), newHundred: crossTensAt(TENS_T0) + 1, landed: crossTensAt(TENS_T0) + 2, after: crossTensAt(TENS_T0) + 3 } as const;
+const FIVE = { firstHop: 1 } as const;
+
 const LOOK = {
-  crossOne: { target: "u2-crossone", label: "Explore: 299 to 300", say: "Look here. Watch 1 more make a new hundred." },
-  crossTens: { target: "u2-crosstens", label: "Explore: count by 10s past 300", say: "Look here. 10 tens make a new hundred." },
-  by5: { target: "u2-by5", label: "Explore: count by fives from 47", say: "Look here. Each hop adds 5." },
-  // Round 2 (C2-28): the "1 more" frame of 299 → 300 (one cube comes in), for "What comes after 400?".
-  oneMore: { target: "u2-onemore", label: "Explore: 1 more cube", say: "Look here. Watch 1 more cube come in." },
+  // Round 1 of the step player (U12E1-06): two short sentences, then the step "10 tens make a new hundred." is read.
+  crossOne: { target: "u2-crossone", label: "Explore: 299 to 300", say: "Look here. 299 has 9 tens. 1 more cube makes 10 tens." },
+  crossTens: { target: "u2-crosstens", label: "Explore: count by 10s past 300", say: "Look here. 290 has 9 sticks. 1 more makes 10 sticks." },
+  // A Check step after the new hundred ("500, ☐" by 10s): 300 and 1 more ten.
+  tensAfter: { target: "u2-tens-after", label: "Explore: count by 10s past 300", say: "Look here. Count by 10s from 300." },
+  by5: { target: "u2-by5", label: "Explore: count by fives from 47", say: "Look here. From 47, each hop adds 5." },
+  // Round 2 (C2-28): the "1 more" step of 299 → 300 (one cube comes in), for "What comes after 400?".
+  oneMore: { target: "u2-onemore", label: "Explore: 1 more cube", say: "Look here. Watch 1 new cube come in." },
 };
 
 /** "Count by 5s: 23, 28, 33, ☐" — the voice says "fives" and "blank". */
@@ -54,11 +68,11 @@ function CountingCheck({ onComplete }: { onComplete?: () => void }) {
             prompt={countPrompt(1, [397, 398, 399])}
             answer={400}
             tone="c"
-            picture={(m) => (m === "show" ? <CrossOnePlayer h={3} /> : m === "done" ? <Blocks3 h={4} t={0} o={0} showEmpty /> : <Blocks3 h={3} t={9} o={9} ring={m === "wrong" ? "o" : undefined} />)}
-            nudge={pv("399 and 1 more. 10 ones make a ten. 10 tens make a hundred.")}
+            picture={(m) => (m === "show" ? <ShowPlay frames={crossOneFrames(3)} /> : m === "done" ? <Blocks3 h={4} t={0} o={0} showEmpty /> : <Blocks3 h={3} t={9} o={9} ring={m === "wrong" ? "o" : undefined} />)}
+            nudge={pv("399 and 1 more. 10 ones make a ten. 10 tens make a new hundred.")}
             why={{ 3100: "That is not how we write it. 10 tens make a new hundred.", 390: "Count up, not down.", 300: "Count up. 399 and 1 more." }}
-            showText={pv("Watch: 399 and 1 more. 10 ones make a ten. 10 tens make a hundred. 400!")}
-            praise="Yes! After 399 comes 400."
+            showText={pv("Watch: 399 and 1 more. 10 ones make a ten. 10 tens make a new hundred. 400!")}
+            praise="Yes! 400 comes after 399."
             look={LOOK.crossOne}
             then={[
               {
@@ -81,38 +95,42 @@ function CountingCheck({ onComplete }: { onComplete?: () => void }) {
             n={2}
             prompt="Sam counts 198, 199, 1100. Is he right?"
             picture={<SkipLine seq={[198, 199, 200]} known={2} step={1} />}
-            showPicture={<CrossOnePlayer h={1} />}
+            // 2026-12-04 (Units 1-2 step player): the show-it stops at "10 tens make a new hundred." and the
+            // show line no longer says 200: "What comes after 199?" asks for it next. Round 2 (U12E2-11):
+            // one sentence per picture step, in the captions' words.
+            showPicture={<ShowPlay frames={crossOneFrames(1)} to={ONE.newHundred} />}
             options={[
               { id: "yes", label: "Yes" },
               { id: "no", label: "No" },
             ]}
             answer="no"
             why={{ yes: "199 and 1 more is not 1100. 1100 is much bigger." }}
-            showText={pv("Watch: 199 and 1 more. 10 tens make a new hundred. 200, not 1100.")}
+            showText={pv("Watch: 199 and 1 more. 10 ones make a ten. 10 tens make a new hundred. Not 1100.")}
             praise="Good! Sam made a mistake."
             look={LOOK.crossOne}
             twin={{
-              prompt: "Mia counts 298, 299, 2100. Is she right?",
-              picture: <SkipLine seq={[298, 299, 300]} known={2} step={1} />,
-              showPicture: <CrossOnePlayer h={2} />,
+              // Round 1 of the step player: 598 → 600, not the Watch's own 299 → 300 (the Look here showed the answer).
+              prompt: "Mia counts 598, 599, 5100. Is she right?",
+              picture: <SkipLine seq={[598, 599, 600]} known={2} step={1} />,
+              showPicture: <ShowPlay frames={crossOneFrames(5)} to={ONE.newHundred} />,
               options: [
                 { id: "yes", label: "Yes" },
                 { id: "no", label: "No" },
               ],
               answer: "no",
-              why: { yes: "299 and 1 more is not 2100. 2100 is much bigger." },
-              showText: pv("Watch: 299 and 1 more. 10 tens make a new hundred. 300, not 2100."),
+              why: { yes: "599 and 1 more is not 5100. 5100 is much bigger." },
+              showText: pv("Watch: 599 and 1 more. 10 ones make a ten. 10 tens make a new hundred. Not 5100."),
               praise: "Good! Mia made a mistake.",
               then: [
                 {
-                  prompt: "What comes after 299?",
-                  answer: 300,
+                  prompt: "What comes after 599?",
+                  answer: 600,
                   tone: "c",
-                  picture: (m) => (m === "show" ? <CrossOnePlayer h={2} /> : <SkipLine seq={[298, 299, 300]} known={m === "done" ? 3 : 2} step={1} hopTo={m === "wrong" ? 2 : undefined} />),
-                  nudge: "299 and 1 more makes a new hundred.",
-                  why: { 2100: "That is Mia's mistake. 10 tens make a new hundred.", 210: "299 and 1 more makes a new hundred." },
-                  showText: "Watch: 299 and 1 more. 300.",
-                  praise: "Yes! 298, 299, 300.",
+                  picture: (m) => (m === "show" ? <ShowPlay frames={crossOneFrames(5)} /> : <SkipLine seq={[598, 599, 600]} known={m === "done" ? 3 : 2} step={1} hopTo={m === "wrong" ? 2 : undefined} />),
+                  nudge: "599 and 1 more makes a new hundred.",
+                  why: { 5100: "That is Mia's mistake. 10 tens make a new hundred.", 510: "599 and 1 more makes a new hundred." },
+                  showText: pv("Watch: 599 and 1 more. 10 ones make a ten. 10 tens make a new hundred. 600!"),
+                  praise: "Yes! 598, 599, 600.",
                   look: LOOK.crossOne,
                 },
               ],
@@ -122,10 +140,10 @@ function CountingCheck({ onComplete }: { onComplete?: () => void }) {
                 prompt: "What comes after 199?",
                 answer: 200,
                 tone: "c",
-                picture: (m) => (m === "show" ? <CrossOnePlayer h={1} /> : <SkipLine seq={[198, 199, 200]} known={m === "done" ? 3 : 2} step={1} hopTo={m === "wrong" ? 2 : undefined} />),
+                picture: (m) => (m === "show" ? <ShowPlay frames={crossOneFrames(1)} /> : <SkipLine seq={[198, 199, 200]} known={m === "done" ? 3 : 2} step={1} hopTo={m === "wrong" ? 2 : undefined} />),
                 nudge: "199 and 1 more makes a new hundred.",
                 why: { 1100: "That is Sam's mistake. 10 tens make a new hundred.", 110: "199 and 1 more makes a new hundred." },
-                showText: "Watch: 199 and 1 more. 200.",
+                showText: pv("Watch: 199 and 1 more. 10 ones make a ten. 10 tens make a new hundred. 200!"),
                 praise: "Yes! 198, 199, 200.",
                 look: LOOK.crossOne,
               },
@@ -139,10 +157,10 @@ function CountingCheck({ onComplete }: { onComplete?: () => void }) {
             prompt={countPrompt(10, by10.slice(0, 3))}
             answer={500}
             tone="c"
-            picture={(m) => (m === "show" ? <CrossTensPlayer h={4} t0={7} after={0} /> : linePic(by10, 3, 10)(m))}
+            picture={(m) => (m === "show" ? <ShowPlay frames={crossTensFrames(4, 7, 0)} from={crossTensAt(7) - 1} /> : linePic(by10, 3, 10)(m))}
             nudge={pv("490 and 1 more ten. 10 tens make a new hundred.")}
             why={{ 4100: "That is not how we write it. 10 tens make a new hundred.", 491: <>Count by 10s, not by <BySkip n={1} />.</>, 410: "Count by 10s. 490 and 10 more." }}
-            showText={pv("Watch: 470, 480, 490. 10 tens make a new hundred. 500.")}
+            showText={pv("Watch: 490 and 1 more ten. 10 tens make a new hundred. 500.")}
             praise="Yes! 490 and 10 more is 500."
             look={LOOK.crossTens}
             then={[
@@ -150,12 +168,12 @@ function CountingCheck({ onComplete }: { onComplete?: () => void }) {
                 prompt: countPrompt(10, by10.slice(0, 4)),
                 answer: 510,
                 tone: "c",
-                picture: (m) => (m === "show" ? <CrossTensPlayer h={4} t0={7} after={1} /> : linePic(by10, 4, 10)(m)),
+                picture: (m) => (m === "show" ? <ShowPlay frames={crossTensFrames(4, 7, 1)} from={crossTensAt(7) + 2} /> : linePic(by10, 4, 10)(m)),
                 nudge: pv("500 and 1 more ten."),
                 why: { 501: <>Count by 10s, not by <BySkip n={1} />.</>, 600: <>Count by 10s, not by <BySkip n={100} />.</> },
-                showText: "Watch: 500 and 10 more. 510.",
+                showText: pv("Watch: 500 and 1 more ten. 510."),
                 praise: "Yes! 470, 480, 490, 500, 510.",
-                look: LOOK.crossTens,
+                look: LOOK.tensAfter,
               },
             ]}
             onComplete={done}
@@ -167,7 +185,7 @@ function CountingCheck({ onComplete }: { onComplete?: () => void }) {
             prompt={countPrompt(5, by5.slice(0, 3))}
             answer={38}
             tone="c"
-            picture={(m) => (m === "show" ? <HopPlayer seq={by5.slice(0, 4)} step={5} known={3} /> : linePic(by5, 3, 5, 5)(m))}
+            picture={(m) => (m === "show" ? <ShowPlay frames={hopFrames(by5.slice(0, 4), 5, 3)} /> : linePic(by5, 3, 5, 5)(m))}
             nudge="Start at 33. Count on 5. 34, 35 …"
             why={{ 35: "This count starts at 23, not 0. Add 5 to 33.", 34: <>Count by <BySkip n={5} />, not by <BySkip n={1} />.</>, 43: "That is 2 hops. Make 1 hop of 5." }}
             showText="Watch: 33 and 5 more. 38."
@@ -178,7 +196,7 @@ function CountingCheck({ onComplete }: { onComplete?: () => void }) {
                 prompt: countPrompt(5, by5.slice(0, 4)),
                 answer: 43,
                 tone: "c",
-                picture: (m) => (m === "show" ? <HopPlayer seq={by5} step={5} known={4} /> : linePic(by5, 4, 5, 5)(m)),
+                picture: (m) => (m === "show" ? <ShowPlay frames={hopFrames(by5, 5, 4)} /> : linePic(by5, 4, 5, 5)(m)),
                 nudge: "Start at 38. Count on 5. 39, 40 …",
                 why: { 40: "This count starts at 23, not 0. Add 5 to 38.", 39: <>Count by <BySkip n={5} />, not by <BySkip n={1} />.</> },
                 showText: "Watch: 38 and 5 more. 43.",
@@ -198,10 +216,27 @@ function CountingCheck({ onComplete }: { onComplete?: () => void }) {
 // EXPLORE
 // ============================================================================
 
-/** Moving pictures (approved mockup): 299 → 300 beside 280 → 310; tabs for by 100s to 1000 and by 5s from 47. */
+/**
+ * Moving pictures (approved mockup): 299 → 300 beside 280 → 310; tabs for by 100s to 1000 and by 5s from 47.
+ * Step by step since 2026-12-04 (StepCarousel): one step per count or per action (crossing a hundred
+ * gets its own steps); one example plays at a time; a Check's "Look here" jumps to the step it names.
+ */
 function Watch() {
+  // Built when the Watch opens, so the count inside the "by 100s" step follows the read-aloud speed;
+  // rebuilt when the student changes the speed (round 1 of the step player, U12C1-10).
+  const speed = useTtsState().speed;
+  const ex = useMemo(
+    () => ({
+      speed,
+      one: crossOneFrames(2),
+      tens: crossTensFrames(2, TENS_T0, 1),
+      hundreds: hundredsFrames(),
+      by5: hopFrames([47, 52, 57, 62, 67], 5, 1, "You can start at any number. Add 5 each hop."),
+    }),
+    [speed]
+  );
   return (
-    <ExploreCarousel
+    <StepCarousel
       label="Watch"
       layout="pair"
       pairLabel="Cross a hundred"
@@ -209,37 +244,31 @@ function Watch() {
         {
           id: "crossOne",
           label: "299 to 300",
+          frames: ex.one,
           spot: LOOK.crossOne.target,
-          moreSpots: [{ spot: LOOK.oneMore.target, lookFrom: 1 }],
-          say: pv("299 and 1 more is 300. 10 ones make a ten. 10 tens make a hundred."),
-          render: (p) => <CrossOnePlayer h={2} {...p} />,
+          lookFrom: ONE.newHundred,
+          moreSpots: [{ spot: LOOK.oneMore.target, lookFrom: ONE.oneMore }],
         },
         {
           id: "crossTens",
           label: "By 10s to 310",
+          frames: ex.tens,
           spot: LOOK.crossTens.target,
-          lookFrom: 3,
-          say: pv("280, 290, 300, 310. 10 tens make a new hundred."),
-          render: (p) => <CrossTensPlayer h={2} t0={8} after={1} {...p} />,
+          lookFrom: TENS.newHundred,
+          moreSpots: [{ spot: LOOK.tensAfter.target, lookFrom: TENS.after }],
         },
         {
           id: "hundreds",
           label: "By hundreds to 1000",
+          frames: ex.hundreds,
           spot: "u2-hundreds",
-          say: pv("600, 700, 800, 900, 1000. 10 hundreds make 1000."),
-          render: (p) => <HundredsPlayer {...p} />,
         },
         {
           id: "by5",
           label: "By fives from 47",
+          frames: ex.by5,
           spot: LOOK.by5.target,
-          lookFrom: 1,
-          say: (
-            <>
-              Count by <BySkip n={5} /> from 47: 47, 52, 57, 62, 67. Each hop adds 5.
-            </>
-          ),
-          render: (p) => <HopPlayer seq={[47, 52, 57, 62, 67]} step={5} known={1} endCap="You can start at any number. Add 5 each hop." {...p} />,
+          lookFrom: FIVE.firstHop,
         },
       ]}
     />

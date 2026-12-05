@@ -120,12 +120,21 @@ function clockWords(raw: string): string {
 }
 
 // Order matters: longer/more specific patterns first.
+// MG5 Measurement round 1 (MME1-01/-17/-20, shared 2026-12-04; all grades): "a.m." / "p.m."
+// are said "ay em" / "pee em" (round 2), "1¢" is "1 cent", and "☐:00" is "blank o'clock". Nothing else changes.
 const TOKEN_RE = new RegExp(
   [
     String.raw`(?<money>\$\d[\d,]*(?:\.\d{2})?)`,
     String.raw`(?<clock>\d{1,2}:\d{2}(?!\d))`,
     String.raw`(?<frac>\d+\/\d+)`,
+    // ":00" right after a blank ("In 10 minutes, it is ☐:00.") is "o'clock", not "zero zero".
+    String.raw`(?<oclock>(?<=[☐□]):00(?!\d))`,
     String.raw`(?<num>\d[\d,]*(?:\.\d+)?[A-Za-z]*)`,
+    // "a.m." / "p.m." (the voice would split "a.m." into the article "a" and "m"). The last dot is
+    // part of it only inside a sentence ("a.m. or p.m.?"); before a capital or the end it is left
+    // as the sentence's period, so "Before noon is a.m. After noon is p.m." keeps its pause
+    // (MG5 Measurement round 2, MME2-01, shared 2026-12-04).
+    String.raw`(?<ampm>[apAP]\.[mM](?:\.(?=\s*[a-z?,!;:)]))?)`,
     String.raw`(?<word>[A-Za-zÀ-ɏ]+(?:['’\-][A-Za-zÀ-ɏ]+)*)`,
     String.raw`(?<blank>_+)`,
     String.raw`(?<space>\s+)`,
@@ -165,8 +174,14 @@ function isWordSlash(text: string, at: number): boolean {
   return !SLASH_UNITS.has(after.toLowerCase());
 }
 
-/** Words that can follow a letter label ("Shape A is…", "A to E", "A or B") but never the article "a". */
-const AFTER_LETTER = new Set(["to", "is", "and", "or", "has"]);
+/**
+ * Words that can follow a letter label ("Shape A is…", "A to E", "A or B") but never the article "a".
+ * "from" added 2026-12-04 (MG5 Shapes & Equal Shares round 3, SHE3-06, lead call; all grades):
+ * MM1 "subtract A from B" was read "subtract uh from B".
+ * Verbs added 2026-12-04 (MG5 Shapes & Equal Shares round 1, SHE1-01; all grades): "Does shape A
+ * have…?", "Shape A follows both rules." were read "shape uh have". "A pencil" stays the article.
+ */
+const AFTER_LETTER = new Set(["to", "is", "and", "or", "has", "have", "had", "was", "were", "follows", "looks", "fits", "makes", "gets", "goes", "shows", "from"]);
 /**
  * A capital "A" used as a label ("Shape A.", "A, C, D", a button "A",
  * "A or B?") is said as the letter "ay", not the word "uh" (MG4 round 1
@@ -177,10 +192,23 @@ const AFTER_LETTER = new Set(["to", "is", "and", "or", "has"]);
 function isLetterA(text: string, end: number): boolean {
   const rest = text.slice(end);
   const next = rest.trimStart();
-  if (next === "" || /^[.,?!;:)]/.test(next)) return true;
+  // A text node that ends in "A " is the article before a JSX part ("A {name} …",
+  // "A <b>row</b>"): reading.ts reads each text node alone (MG5 Measurement round 3
+  // MMC3-01, 2026-12-04; all grades). A label ends the node with no space ("A") or punctuation.
+  if (next === "" && rest !== "") return false;
+  // A dash after it ends the phrase too: "B − A — …" (round 3, SHE3-06, 2026-12-04; all grades).
+  if (next === "" || /^[.,?!;:)—–]/.test(next)) return true;
   if (rest === next) return false; // "A" glued to something else
-  const word = /^[A-Za-z]+/.exec(next)?.[0]?.toLowerCase();
-  return !!word && AFTER_LETTER.has(word);
+  const raw = /^[A-Za-z]+/.exec(next)?.[0];
+  const word = raw?.toLowerCase();
+  if (!!word && AFTER_LETTER.has(word)) return true;
+  // A label between a word and a lowercase word: "the A term", "its A side", "Pattern A term",
+  // "Team A sells", "Store A has". The article "a" is written lowercase after a word, so a
+  // capital "A" there is the letter. Title Case ("Make A Ten") is left alone: the next word is
+  // capitalized. (MG5 Shapes & Equal Shares round 2, SHE2-13, 2026-12-04; all grades.)
+  const prev = /([A-Za-z]+)[ \t]+A$/.exec(text.slice(0, end))?.[1];
+  if (prev && raw && /^[a-z]/.test(raw) && (/^(the|its)$/i.test(prev) || /^[A-Z][a-z]+$/.test(prev))) return true;
+  return false;
 }
 
 export function tokenizeForSpeech(text: string): SpeechToken[] {
@@ -196,6 +224,10 @@ export function tokenizeForSpeech(text: string): SpeechToken[] {
     if (g.space !== undefined) continue;
     else if (g.money !== undefined) tok = { start, end, spoken: moneyWords(raw) };
     else if (g.clock !== undefined) tok = { start, end, spoken: clockWords(raw) };
+    else if (g.oclock !== undefined) tok = { start, end, spoken: "o'clock" };
+    // Said "ay em" / "pee em": a lone capital "A" can be read as the article "uh" (see isLetterA;
+    // MME2-02). The screen still shows "a.m." / "p.m.".
+    else if (g.ampm !== undefined) tok = { start, end, spoken: /^[aA]/.test(raw) ? "ay em" : "pee em" };
     else if (g.frac !== undefined) {
       const [n, d] = raw.split("/").map(Number);
       tok = { start, end, spoken: fractionWords(n, d) };
@@ -207,6 +239,8 @@ export function tokenizeForSpeech(text: string): SpeechToken[] {
       const next = text.slice(end).trimStart()[0] ?? "";
       const prevIsSpace = start === 0 || /\s/.test(text[start - 1]);
       if (VULGAR[ch]) tok = { start, end, spoken: VULGAR[ch] };
+      // "1¢" is "1 cent", not "1 cents" (moneyWords does the same for "$0.01").
+      else if (ch === "¢" && lastNonSpace && text.slice(lastNonSpace.start, lastNonSpace.end) === "1") tok = { start, end, spoken: "cent" };
       else if (SYMBOLS[ch]) tok = { start, end, spoken: SYMBOLS[ch] };
       else if (ch === "/" && isWordSlash(text, start)) tok = { start, end, spoken: "or" };
       else if (ch === "-") {

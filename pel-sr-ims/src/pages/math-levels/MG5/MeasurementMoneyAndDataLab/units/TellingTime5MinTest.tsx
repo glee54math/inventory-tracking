@@ -1,184 +1,100 @@
-import { ClockG2, clockLabelG2, type ClockTimeG2 } from "../diagrams";
-import { randInt } from "../../../shared/lib/math";
+import { StillFrame } from "../../../shared/anim/StepFrameKit";
+import { pick, randInt } from "../../../shared/lib/math";
 import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
+import { laterFrames, readTimeFrames, timeText } from "../diagrams/scenesTime";
+import { AM_THINGS, PM_THINGS, hours12, minute5, nextHour, noRepeat } from "../logic";
 
-// ---------- end-of-unit test: Telling Time to 5 Minutes ----------
-// Self-contained (no import from TellingTime5Min.tsx).
+// ---------- Unit 4 Test: Telling Time to 5 Minutes ----------
+// Self-contained (never imports the unit file). Plain words (no colors).
 
-function randomHour(): number {
-  return randInt(1, 12);
-}
-
-function fiveMinMinute(): number {
-  return randInt(0, 11) * 5;
-}
-
-export const exactFiveMinQuestion = (difficulty: "easy" | "medium" = "easy"): TestQuestion[] => {
-  const hour = randomHour();
-  const minute = fiveMinMinute();
-  const t: ClockTimeG2 = { hour, minute };
+/**
+ * Read a clock: the minutes (count by 5s) or the hour (near the next number is
+ * the trap). `range` (round 1 MMC1-20): the two near-hour questions draw from
+ * different minutes, so they are never the same question.
+ */
+export const readClockQuestion = (near: boolean, ask: "minutes" | "hour", range?: [number, number]): TestQuestion[] => {
+  const h = hours12();
+  const m = range ? minute5(range[0], range[1]) : near ? minute5(40, 55) : minute5(5, 35);
+  const f = readTimeFrames(h, m);
   return [
     {
-      visual: <ClockG2 time={t} tone="a" />,
-      difficulty,
-      step: {
-        kind: "ratio",
-        prompt: "What time does this clock show?",
-        hint: "Read the hour hand first, then count the minute hand's 5-minute marks.",
-        explain: `This clock shows ${clockLabelG2(t)}.`,
-        answer: [hour, minute],
-        labels: ["hour", "minutes"],
-        frame: ["", " : ", ""],
-        tones: "none",
-      },
+      visual: <StillFrame frames={f.frames} k={f.at.ask} label="A clock" />,
+      difficulty: near ? "hard" : "easy",
+      step:
+        ask === "minutes"
+          ? { kind: "number", prompt: "How many minutes?", hint: "", explain: `${timeText(h, m)}: ${m} minutes.`, answer: m }
+          : choice({ prompt: "What time is it?", hint: "", explain: `It is ${timeText(h, m)}.` }, timeText(h, m), 
+              // Reads the next hour; swaps the hands.
+              [timeText(nextHour(h), m), timeText(m / 5, (h % 12) * 5)].filter((x, i, a) => a.indexOf(x) === i && x !== timeText(h, m))
+            ),
     },
   ];
 };
 
-/** THE core misconception, isolated as a choice question. */
-export const hourHandBetweenQuestion = (): TestQuestion[] => {
-  const hour = randomHour();
-  const minute = [40, 45, 50, 55][randInt(0, 3)];
-  const t: ClockTimeG2 = { hour, minute };
-  const nextHour = hour === 12 ? 1 : hour + 1;
+/** a.m. or p.m. from what someone is doing (words only). */
+const amPmQuestionOnce = (): TestQuestion[] => {
+  const pm = Math.random() < 0.5;
+  const it = pick(pm ? PM_THINGS : AM_THINGS);
+  const h = randInt(it.h[0], it.h[1]);
+  const m = minute5(0, 55);
+  const who = pick(["Sam", "Ana", "Leo", "Mia"] as const);
   return [
     {
-      visual: <ClockG2 time={t} tone="b" />,
+      visual: null,
+      difficulty: "easy",
+      step: choice({ prompt: `${who} ${it.what} at ${timeText(h, m)}. a.m. or p.m.?`, hint: "", explain: pm ? "After noon is p.m." : "Before noon is a.m." }, pm ? "p.m." : "a.m.", [pm ? "a.m." : "p.m."]),
+    },
+  ];
+};
+
+/** Minutes in an hour / half an hour (words only). */
+export const factsQuestion = (half: boolean): TestQuestion[] => [
+  {
+    visual: null,
+    difficulty: "easy",
+    step: { kind: "number", prompt: half ? "How many minutes are in half an hour?" : "How many minutes are in 1 hour?", hint: "", explain: half ? "30 minutes." : "60 minutes.", answer: half ? 30 : 60 },
+  },
+];
+
+/** Time later, across the hour: pick the new time. */
+export const elapsedQuestion = (): TestQuestion[] => {
+  const h = hours12();
+  const add = pick([10, 15]);
+  const m = 5 * randInt((60 - add) / 5, 11);
+  const t2 = h * 60 + m + add;
+  const h2 = Math.floor(t2 / 60) % 12 || 12;
+  const m2 = t2 % 60;
+  const f = laterFrames(h, m, add, false);
+  return [
+    {
+      visual: <StillFrame frames={f.frames} k={f.at.ask} label="A clock" />,
       difficulty: "hard",
       step: choice(
-        { prompt: "The hour hand looks close to the next number. What time is it?", hint: "The hour hasn't changed until the hour hand actually reaches the next number.", explain: `This clock shows ${clockLabelG2(t)} — the hour hand hasn't reached ${nextHour} yet.` },
-        clockLabelG2(t),
-        [`${nextHour}:${String(minute).padStart(2, "0")}`]
+        { prompt: `It is ${timeText(h, m)}. What time is it ${add} minutes later?`, hint: "", explain: `${timeText(h, m)} + ${add} minutes = ${timeText(h2, m2)}.` },
+        timeText(h2, m2),
+        // Keeps the old hour; adds past 60.
+        [timeText(h, m2), `${h}:${m + add}`]
       ),
     },
   ];
 };
 
-/** Same misconception, free-typed. */
-export const hourHandBetweenTypedQuestion = (): TestQuestion[] => {
-  const hour = randomHour();
-  const minute = [40, 45, 50, 55][randInt(0, 3)];
-  const t: ClockTimeG2 = { hour, minute };
-  return [
-    {
-      visual: <ClockG2 time={t} tone="b" />,
-      difficulty: "hard",
-      step: {
-        kind: "ratio",
-        prompt: "The hour hand looks close to the next number. What time does this clock actually show?",
-        hint: "The hour hasn't changed yet — it's still the earlier hour.",
-        explain: `This clock shows ${clockLabelG2(t)}.`,
-        answer: [hour, minute],
-        labels: ["hour", "minutes"],
-        frame: ["", " : ", ""],
-        tones: "none",
-      },
-    },
-  ];
-};
-
-const AMPM_CONTEXTS = [
-  { text: "eating breakfast before school", correct: "am" as const },
-  { text: "eating dinner with your family", correct: "pm" as const },
-  { text: "getting ready for bed", correct: "pm" as const },
-  { text: "walking into school at the start of the day", correct: "am" as const },
-] as const;
-
-export const amPmQuestion = (): TestQuestion[] => {
-  const ctx = AMPM_CONTEXTS[randInt(0, AMPM_CONTEXTS.length - 1)];
-  const correctLabel = ctx.correct === "am" ? "a.m. (morning)" : "p.m. (afternoon/evening)";
-  const otherLabel = ctx.correct === "am" ? "p.m. (afternoon/evening)" : "a.m. (morning)";
-  return [
-    {
-      visual: null,
-      difficulty: "easy",
-      step: choice({ prompt: `You are ${ctx.text}. Is this more likely a.m. or p.m.?`, hint: "Picture what time of day this usually happens.", explain: `${ctx.text} usually happens in the ${ctx.correct === "am" ? "morning (a.m.)" : "afternoon or evening (p.m.)"}.` }, correctLabel, [otherLabel]),
-    },
-  ];
-};
-
-export const timeFactQuestion = (which: "hour" | "halfHour"): TestQuestion[] => [
-  {
-    visual: null,
-    difficulty: "easy",
-    step: {
-      kind: "number",
-      prompt: which === "hour" ? "How many minutes are in one hour?" : "How many minutes are in half an hour?",
-      hint: which === "hour" ? "This is a fact to know by heart." : "Half of 60.",
-      explain: which === "hour" ? "One hour is 60 minutes." : "Half an hour is 30 minutes.",
-      answer: which === "hour" ? 60 : 30,
-      suffix: "min",
-    },
-  },
-];
-
-/** Same bounded-rollover logic as TellingTime5Min.tsx's own
- *  randomCrossHourElapsed — not every (startMinute, elapsed) combination
- *  actually crosses the hour, so elapsed is filtered to only the values
- *  guaranteed to roll over. Duplicated deliberately (never imported from
- *  the unit file). */
-function randomCrossHourElapsed(): { startMinute: number; elapsed: number; totalMinutes: number } {
-  const startMinute = [45, 50, 55][randInt(0, 2)];
-  const validElapsed = [10, 15, 20].filter((e) => startMinute + e >= 60);
-  const elapsed = validElapsed[randInt(0, validElapsed.length - 1)];
-  return { startMinute, elapsed, totalMinutes: startMinute + elapsed };
-}
-
-export const elapsedTimeQuestion = (): TestQuestion[] => {
-  const hour = randInt(1, 11);
-  const { startMinute, elapsed, totalMinutes } = randomCrossHourElapsed();
-  const endHour = hour === 12 ? 1 : hour + 1;
-  const endMinute = totalMinutes % 60;
-  const start: ClockTimeG2 = { hour, minute: startMinute };
-  const end: ClockTimeG2 = { hour: endHour, minute: endMinute };
-  return [
-    {
-      visual: <ClockG2 time={start} tone="a" />,
-      difficulty: "hard",
-      step: {
-        kind: "ratio",
-        prompt: `It is ${clockLabelG2(start)}. ${elapsed} minutes later, what time is it?`,
-        hint: `${startMinute} + ${elapsed} = ${totalMinutes}, which rolls past 60 — the hour becomes ${endHour}, and the minutes are ${endMinute}.`,
-        explain: `${clockLabelG2(start)} + ${elapsed} minutes = ${clockLabelG2(end)}.`,
-        answer: [endHour, endMinute],
-        labels: ["hour", "minutes"],
-        frame: ["", " : ", ""],
-        tones: "none",
-      },
-    },
-  ];
-};
-
-/** Generalization / true-false trap. */
-export const hourHandTrapQuestion = (): TestQuestion[] => [
-  {
-    visual: null,
-    difficulty: "medium",
-    step: choice(
-      {
-        prompt: "True or false: whenever the hour hand is very close to a number, the hour has already become that number.",
-        hint: "Think about :50 — the hour hand looks close, but has it arrived?",
-        explain: "False — the hour hand only reaches the next number once a full hour has passed.",
-      },
-      "False",
-      ["True"]
-    ),
-  },
-];
+/** Round 2: the two in a sitting are never the same question (noRepeat). */
+export const amPmQuestion = noRepeat(amPmQuestionOnce);
 
 export const tellingTime5MinTest: Unit["test"] = {
   questions: [
-    () => exactFiveMinQuestion("easy"),
-    () => exactFiveMinQuestion("medium"),
-    () => hourHandBetweenQuestion(),
-    () => hourHandBetweenTypedQuestion(),
-    () => hourHandTrapQuestion(),
+    () => readClockQuestion(false, "minutes"),
+    () => readClockQuestion(false, "hour"),
+    () => readClockQuestion(true, "minutes"),
+    () => readClockQuestion(true, "hour", [40, 45]),
+    () => readClockQuestion(true, "hour", [50, 55]),
     () => amPmQuestion(),
     () => amPmQuestion(),
-    () => timeFactQuestion("hour"),
-    () => timeFactQuestion("halfHour"),
-    () => elapsedTimeQuestion(),
+    () => factsQuestion(false),
+    () => factsQuestion(true),
+    () => elapsedQuestion(),
   ],
   passScore: 9,
 };

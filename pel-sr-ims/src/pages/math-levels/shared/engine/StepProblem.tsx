@@ -337,7 +337,9 @@ export const check = (s: Step, inputs: string[], opts: { early?: boolean; tries?
   // Grading already happened inside the widget itself — it only ever calls
   // onDone (which submits this step) once every one of its own digits is
   // confirmed correct, so by the time we get here there's nothing left to check.
-  if (s.kind === "custom") return { ok: true, msg: "" };
+  // A custom step with `grade` (a Test's tap-to-place board, MG5 Measurement) is graded from
+  // the inputs its widget submitted; without `grade`, unchanged.
+  if (s.kind === "custom") return !s.grade || s.grade(inputs) ? { ok: true, msg: "" } : { ok: false, msg: "Not yet. Try again." };
   const a = parseAnswer(inputs[0]);
   const b = parseAnswer(inputs[1]);
   if (a === null || b === null) return { ok: false, msg: "Fill in both boxes with numbers." };
@@ -844,9 +846,14 @@ export function StepInput({
   }
   if (step.kind === "custom") {
     return <div className="custom-step">{step.render(
-          () => onSubmit(["done"]),
+          // A widget may hand over what the student built (CustomStep.grade); a bare call (or a
+          // click event, when onDone is used as an onClick handler) submits "done" as before.
+          (v?: unknown) => onSubmit(Array.isArray(v) ? (v as string[]) : ["done"]),
           (reason) => onWrong?.(reason),
-          () => onEdit?.()
+          () => onEdit?.(),
+          // The inputs last submitted for this step (CustomStep.render `prev`): a Unit Test's
+          // "Previous question" brings them back. Widgets that ignore the argument don't change.
+          state.inputs
         )}</div>;
   }
   if (step.kind === "sentence") {

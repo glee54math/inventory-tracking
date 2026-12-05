@@ -4,6 +4,22 @@
 - Dates: 2026-11-16 (CFU pointer pilot) → 2026-11-17 (3 review rounds). Not committed. Agents ran as general-purpose agents following `.claude/agents/*.md`.
 - First review of this lab (built before the workflow; no round-0 build report).
 
+## Unit 7 step-by-step Watch (2026-12-04; built and reviewed while Mr. Lee was away)
+Files: `step-round-0-build.md`, `step-round-{1,2,3}-*.md`; the step screenshots were deleted 2026-12-04 (Mr. Lee).
+- **Built:** Unit 7 Watch on the step-by-step design (every step stays listed with its number-sentence line; voice-paced; Start over / Back / Play–Pause / Next; one picture plays at a time; Look here jumps to the exact step). MG2's own picture is kept: a new shared `shared/anim/StepListPlayer.tsx` puts the list and buttons around any picture that can show "step i". Teaching, both ways, Pick a way, Practice and Tests unchanged.
+- **Rounds:** round 1: 3+1 Major (swap not acted out after a jump; Look here moved before its line ended; a second picture kept playing during the Check; a Look-here line that didn't match its step) → fixed. Round 2: 2 Major (a tap could pause the first picture while the Check was still locked → dead end; the Pause button glowed in every lab, from the shared Pause change) → fixed. Round 3: 0 Blocker, 0 Major → final small fixes.
+- **Player rule now:** a played step acts itself out from its start; a jump while paused shows the step's end; a Look here waits for its line, then acts the step out while it is read. While Watch first is locked, taps outside the picture don't pause it, and a tap on the greyed Check starts it again.
+- **Calls made while you were away (easy to undo):** 36 + 4's steps 3–4 merged ("The 4 fill the ten. 0 are left."); 4+ cubes filling the ten get their own result step; "10 ones make a new ten." everywhere; a tap in the Check now *pauses* the Explore picture (so only one thing moves), except while Watch first is locked; number-sentence lines under each step are not read aloud (as before).
+- **Open for you:**
+  - The Keep box's big number goes stale in Ones first ("30 + 13" over 38, "50 + 2" over 47); older bug, more visible now that the player pauses there.
+  - The opening pass plays all 6 pictures (~4 min on Slow) and stops at the first tap in the Check, so most students never see the 38 + 5 pair play. Open on the 38 + 5 pair instead?
+  - K–1 load: 7 steps per way; show-it buttons make the Check card tall.
+  - Look-here lines don't name their problem (an MG5 rule; adds 3–4 words in K–1).
+  - The voice says "new stick" where the list says "new ten": on purpose?
+  - After the student's own Pause while the Check is locked, should the try-me glow point at Play?
+  - Check 2b ("9 is 6 and how many more?") has no Look here (every split step shows its answer).
+- **Rule proposals (not added):** (1) while Watch first is locked, nothing outside the picture may pause it, and a tap on the greyed Check restarts it (K–5 Watch-first labs); (2) when a shared button's label changes, update every rule that matches its text (all labs); (3) a Look-here line and the step it jumps to must not repeat or contradict each other (all grades); (4) don't use "ten" the count and "a ten" the stick in the same sentence (K–2 read-aloud).
+
 ## Before round 1
 - CFU "Look here" pointer pilot (early-grade variant) — approved by the user.
 - Making Ten rule (user): always break apart the smaller number; the bigger is closer to 10; wording bigger/smaller. Fixed in U2 generators, Test, Explore steppers, CFU, Key Idea.

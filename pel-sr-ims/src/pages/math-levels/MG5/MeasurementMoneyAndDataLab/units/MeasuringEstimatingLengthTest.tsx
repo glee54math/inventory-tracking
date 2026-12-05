@@ -1,182 +1,125 @@
-import { Ruler, rulerReading, type RulerUnit } from "../diagrams";
-import { randInt, shuffle } from "../../../shared/lib/math";
+import { StillFrame } from "../../../shared/anim/StepFrameKit";
+import { pick, randInt } from "../../../shared/lib/math";
 import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
+import { guessFrames, lineUpFrames, notZeroFrames } from "../diagrams/scenesLength";
+import { CUSTOMARY, METRIC, SMALL_THINGS, UNIT_THINGS, guessDraw, rulerDraw, sizeChoices, unitWord } from "../logic";
 
-// ---------- end-of-unit test: Measuring and Estimating Length ----------
-// 10 single-question generators, self-contained (never imported from
-// MeasuringEstimatingLength.tsx — importing between a unit and its own Test
-// file in either direction is a circular import that silently breaks the
-// level, per this project's own convention/warning).
+// ---------- Unit 1 Test: Measure and Estimate Length ----------
+// Self-contained (never imports the unit file). Plain words (no colors).
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
-const SMALL_OBJECTS = [
-  { name: "Pencil", glyph: "✏️" },
-  { name: "Crayon", glyph: "🖍️" },
-  { name: "Marker", glyph: "🖊️" },
-  { name: "Key", glyph: "🔑" },
-  { name: "Toothbrush", glyph: "🪥" },
-  { name: "Spoon", glyph: "🥄" },
-] as const;
+type U = "inches" | "centimeters";
 
-const pickObject = () => shuffle(SMALL_OBJECTS)[0];
-
-/** Zero-aligned ruler reading. */
-export const zeroAlignedQuestion = (difficulty: "easy" | "medium" = "easy"): TestQuestion[] => {
-  const obj = pickObject();
-  const unit: RulerUnit = Math.random() < 0.5 ? "in" : "cm";
-  const maxUnits = unit === "in" ? 12 : 20;
-  const length = unit === "in" ? randInt(4, 8) : randInt(6, 14);
+/** Lined up at 0: read the end. */
+export const zeroAlignedQuestion = (unit: U = pick(["inches", "centimeters"] as const)): TestQuestion[] => {
+  const name = pick(SMALL_THINGS);
+  const { len } = rulerDraw(unit, false);
+  const f = lineUpFrames(len, name, unit);
   return [
     {
-      visual: <Ruler unit={unit} maxUnits={maxUnits} objectStart={0} objectLength={length} label={obj.glyph} tone="a" />,
-      difficulty,
-      step: {
-        kind: "number",
-        prompt: `How long is the ${obj.name.toLowerCase()}?`,
-        hint: "It starts right at 0, so you can read the end mark directly.",
-        explain: `The ${obj.name.toLowerCase()} is ${length} ${unit} long.`,
-        answer: length,
-        suffix: unit,
-      },
+      visual: <StillFrame frames={f.frames} k={f.at.line} label={`A ${name} on a ruler`} />,
+      difficulty: "easy",
+      step: { kind: "number", prompt: `How many ${unit} long is the ${name}?`, hint: "", explain: `It starts at 0 and ends at ${len}.`, answer: len, suffix: unit },
     },
   ];
 };
 
-/** The broken-ruler misconception: must subtract start from end. */
-export const brokenRulerQuestion = (difficulty: "medium" | "hard" = "hard"): TestQuestion[] => {
-  const obj = pickObject();
-  const unit: RulerUnit = Math.random() < 0.5 ? "in" : "cm";
-  const maxUnits = unit === "in" ? 12 : 20;
-  const length = unit === "in" ? randInt(4, 7) : randInt(6, 12);
-  const start = randInt(1, maxUnits - length - 1);
-  const { end } = rulerReading(start, length);
+/** Not at 0: the end is NOT the length. */
+export const brokenRulerQuestion = (unit: U = pick(["inches", "centimeters"] as const)): TestQuestion[] => {
+  const name = pick(SMALL_THINGS);
+  const { len, s, e } = rulerDraw(unit, true);
+  const f = notZeroFrames(s, e, name, unit);
   return [
     {
-      visual: <Ruler unit={unit} maxUnits={maxUnits} objectStart={start} objectLength={length} label={obj.glyph} tone="b" />,
-      difficulty,
-      step: {
-        kind: "number",
-        prompt: `This ${obj.name.toLowerCase()} does NOT start at 0. How long is it?`,
-        hint: `It starts at ${start} and ends at ${end}.`,
-        explain: `${end} − ${start} = ${length} ${unit}.`,
-        answer: length,
-        suffix: unit,
-      },
+      visual: <StillFrame frames={f.frames} k={f.at.end} label={`A ${name} on a ruler`} />,
+      difficulty: "hard",
+      step: { kind: "number", prompt: `How many ${unit} long is the ${name}?`, hint: "", explain: `${e} − ${s} = ${len}.`, answer: len, suffix: unit },
     },
   ];
 };
 
-/** Choice version of the broken-ruler misconception, with the endpoint-misread distractor explicit. */
+/** Pick the length; the end number and the start number are the traps. */
 export const brokenRulerChoiceQuestion = (): TestQuestion[] => {
-  const obj = pickObject();
-  const unit: RulerUnit = "in";
-  const maxUnits = 12;
-  const length = randInt(4, 6);
-  const start = randInt(2, maxUnits - length - 2);
-  const { end } = rulerReading(start, length);
+  const name = pick(SMALL_THINGS);
+  let d = rulerDraw("inches", true);
+  while (d.s === d.len) d = rulerDraw("inches", true);
+  const f = notZeroFrames(d.s, d.e, name, "inches");
   return [
     {
-      visual: <Ruler unit={unit} maxUnits={maxUnits} objectStart={start} objectLength={length} label={obj.glyph} tone="b" />,
+      visual: <StillFrame frames={f.frames} k={f.at.end} label={`A ${name} on a ruler`} />,
       difficulty: "hard",
       step: choice(
-        { prompt: `How long is the ${obj.name.toLowerCase()}?`, hint: "Don't just read the end mark — subtract the start mark too.", explain: `${end} − ${start} = ${length} ${unit}.` },
-        `${length} ${unit}`,
-        [`${end} ${unit}`, `${start} ${unit}`]
+        { prompt: `How long is the ${name}?`, hint: "", explain: `${d.e} − ${d.s} = ${d.len} inches.` },
+        unitWord(d.len, "inches"),
+        // Reads the end mark as the length; reads the start mark.
+        [unitWord(d.e, "inches"), unitWord(d.s, "inches")]
       ),
     },
   ];
 };
 
-const CUSTOMARY_ESTIMATES = [
-  { name: "a crayon", glyph: "🖍️", reasonable: 3, small: 1, big: 20, unit: "inches" },
-  { name: "a new pencil", glyph: "✏️", reasonable: 7, small: 1, big: 30, unit: "inches" },
-  { name: "a classroom door", glyph: "🚪", reasonable: 7, small: 1, big: 30, unit: "feet" },
-] as const;
-
-const METRIC_ESTIMATES = [
-  { name: "a paperclip", glyph: "📎", reasonable: 3, small: 1, big: 30, unit: "centimeters" },
-  { name: "a notebook", glyph: "📓", reasonable: 25, small: 2, big: 100, unit: "centimeters" },
-  { name: "a classroom door", glyph: "🚪", reasonable: 2, small: 1, big: 20, unit: "meters" },
-] as const;
-
-export const estimateQuestion = (system: "customary" | "metric"): TestQuestion[] => {
-  const pool = system === "customary" ? CUSTOMARY_ESTIMATES : METRIC_ESTIMATES;
-  const item = pool[randInt(0, pool.length - 1)];
-  const correctText = `About ${item.reasonable} ${item.unit}`;
+/** Paper clips (about 1 inch) or cubes (about 1 centimeter) end to end: the guess is how many fit (round 1 MMC1-06). */
+export const estimateUnitsQuestion = (): TestQuestion[] => {
+  const metric = Math.random() < 0.5;
+  const { len, clips } = guessDraw(metric ? randInt(5, 12) : randInt(4, 8));
+  const name = pick(SMALL_THINGS);
+  const f = guessFrames(len, name, metric ? "centimeters" : "inches", false, clips);
   return [
     {
-      visual: (
-        <div style={{ fontSize: 48, textAlign: "center" }} role="img" aria-label={item.name}>
-          {item.glyph}
-        </div>
-      ),
-      difficulty: "medium",
-      step: choice(
-        { prompt: `About how long is ${item.name}?`, hint: `Think about ${item.name}'s real size.`, explain: `${correctText} is reasonable for ${item.name}.` },
-        correctText,
-        [`About ${item.small} ${item.unit}`, `About ${item.big} ${item.unit}`]
-      ),
-    },
-  ];
-};
-
-const TOOL_OBJECTS = [
-  { name: "a pencil", glyph: "✏️", small: true },
-  { name: "a paperclip", glyph: "📎", small: true },
-  { name: "a school bus", glyph: "🚌", small: false },
-  { name: "a basketball court", glyph: "🏀", small: false },
-] as const;
-
-export const chooseToolQuestion = (): TestQuestion[] => {
-  const item = TOOL_OBJECTS[randInt(0, TOOL_OBJECTS.length - 1)];
-  const correctTool = item.small ? "A small ruler" : "A long tape measure or yardstick";
-  const otherTool = item.small ? "A long tape measure or yardstick" : "A small ruler";
-  return [
-    {
-      visual: (
-        <div style={{ fontSize: 48, textAlign: "center" }} role="img" aria-label={item.name}>
-          {item.glyph}
-        </div>
-      ),
+      visual: <StillFrame frames={f.frames} k={f.at.guess} label={metric ? "Cubes" : "Paper clips"} />,
       difficulty: "easy",
-      step: choice(
-        { prompt: `Which tool makes more sense for measuring ${item.name}?`, hint: "Match the tool's size to the object's size.", explain: `${correctTool} fits ${item.name}'s size.` },
-        correctTool,
-        [otherTool]
-      ),
+      step: {
+        kind: "number",
+        prompt: `A ${metric ? "cube is about 1 centimeter" : "paper clip is about 1 inch"}. About how many ${metric ? "centimeters" : "inches"} long is the ${name}?`,
+        hint: "",
+        explain: `${clips} ${metric ? "cubes" : "paper clips"}: about ${unitWord(clips, metric ? "centimeters" : "inches")}.`,
+        answer: clips,
+      },
     },
   ];
 };
 
-/** Generalization / true-false trap, as a standalone test question. */
-export const generalizationTrapQuestion = (): TestQuestion[] => [
-  {
-    visual: null,
-    difficulty: "medium",
-    step: choice(
-      {
-        prompt: "True or false: you can always find an object's length just by reading the number at its right end.",
-        hint: "That's only true in one specific case.",
-        explain: "False — that only works when the object starts at 0. Otherwise you must subtract the start mark from the end mark.",
-      },
-      "False",
-      ["True"]
-    ),
-  },
-];
+/** About how long is …? (no picture). */
+export const estimateQuestion = (system: "customary" | "metric"): TestQuestion[] => {
+  const it = pick(system === "customary" ? CUSTOMARY : METRIC);
+  const c = sizeChoices(it);
+  return [
+    {
+      visual: null,
+      difficulty: "medium",
+      // Too small and too big in the same unit.
+      step: choice({ prompt: `About how ${it.verb ?? "long"} is ${it.name}?`, hint: "", explain: `${cap(it.name)} is ${c.right}.` }, c.right, c.wrong),
+    },
+  ];
+};
+
+/** Which unit fits? Big things: feet / meters; small things: inches / centimeters. `big` decides (half and half). */
+export const chooseUnitQuestion = (big = Math.random() < 0.5, metric = Math.random() < 0.5): TestQuestion[] => {
+  const thing = pick(UNIT_THINGS.filter((t) => t.big === big));
+  const [s, b] = metric ? ["centimeters", "meters"] : ["inches", "feet"];
+  return [
+    {
+      visual: null,
+      difficulty: "easy",
+      // Round 1 MME1-12: no "unit" / "fits best"; the Practice wording.
+      step: choice({ prompt: `You want to measure ${thing.name}. ${s[0].toUpperCase()}${s.slice(1)} or ${b}?`, hint: "", explain: big ? `It is big: ${b}.` : `It is small: ${s}.` }, big ? b : s, [big ? s : b]),
+    },
+  ];
+};
 
 export const measuringEstimatingLengthTest: Unit["test"] = {
   questions: [
-    () => zeroAlignedQuestion("easy"),
-    () => zeroAlignedQuestion("medium"),
-    () => brokenRulerQuestion("medium"),
-    () => brokenRulerQuestion("hard"),
+    () => zeroAlignedQuestion("inches"),
+    () => zeroAlignedQuestion("centimeters"),
+    () => brokenRulerQuestion("inches"),
+    () => brokenRulerQuestion("centimeters"),
     () => brokenRulerChoiceQuestion(),
-    () => estimateQuestion("customary"),
+    () => estimateUnitsQuestion(),
     () => estimateQuestion("customary"),
     () => estimateQuestion("metric"),
-    () => chooseToolQuestion(),
-    () => generalizationTrapQuestion(),
+    () => chooseUnitQuestion(true),
+    () => chooseUnitQuestion(false),
   ],
   passScore: 9,
 };

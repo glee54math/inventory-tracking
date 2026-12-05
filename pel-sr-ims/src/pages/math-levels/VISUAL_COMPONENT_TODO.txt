@@ -591,6 +591,20 @@ ELEMENTARY
           the randomization jointly instead of drawing values independently.
 
           No new shared/engine Step kinds needed.
+
+          REBUILT 2026-12-04 from the approved mockup (round 0,
+          _planning/reviews/MG5_MeasurementMoneyAndDataLab/round-0-build.md):
+          Ruler.tsx, Coins.tsx, NumberLineMD.tsx, LinePlot.tsx,
+          PictureBarGraph.tsx and diagrams/index.ts were DELETED (nothing
+          imports them). ClockG2.tsx stays (Unit 4 "Now you try" drag clock).
+          New lab-local: diagrams/mmd.tsx (ruler, 0-100 number line, clock
+          whose hands turn between frames, coins/bills in real colors and
+          sizes, cards, X's), scenes{Length,Line,Time,Money,Data}.tsx (Watch /
+          Check / Practice frame lists), CoinTray.tsx (press-and-hold drag;
+          help slides the coins into order). New SHARED, additive:
+          shared/anim/StepFrameKit.tsx (Scene frame builder + StillFrame /
+          ShowPlay / checkPic / planVisual / wordFirst). Module Test now
+          30 questions, passScore 28 (5-star band).
 [~] MG5  — TapeDiagram                  (MG5/MG5.tsx) — authored, not wired
 [x] MG6  — TwoDigitVisualAddition       (MG6/MG6_TwoDigitVisualAddition.tsx) — wired 2026-09-02
          — VerticalMath                 (MG6/MG6_VerticalAddition.tsx) — wired 2026-09-02

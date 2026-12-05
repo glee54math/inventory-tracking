@@ -413,6 +413,17 @@
   font-size: 17px;
 }
 
+/*
+ * The Key Idea is hidden while a Unit Test is open (Mr. Lee 2026-12-04, MG5
+ * Shapes & Equal Shares round 1, SHC1-01; all labs): it can hold facts a test
+ * question asks ("A cube has 6 faces."). Explore and Practice still show it.
+ * Every shell renders `.unit > aside.key-idea` and the Test tab's
+ * `UnitTestView` (`.unit-test`, also on its results screen) in the same `.unit`.
+ */
+.lab-base .unit:has(.unit-test) > .key-idea {
+  display: none;
+}
+
 .lab-base .tabs {
   display: flex;
   gap: 4px;

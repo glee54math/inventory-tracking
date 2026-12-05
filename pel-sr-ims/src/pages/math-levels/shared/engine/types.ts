@@ -415,9 +415,23 @@ export interface CustomStep extends BaseStep {
    *  widget then shouldn't print the same line itself. With no reason the generic line is used.
    *  `onEdit` (optional to call) clears that feedback line: call it when the student changes their
    *  work after a wrong try, so an old "There is a gap." doesn't stay beside a fixed build (MK4
-   *  round 3, C3-02 / E3-08). Like a typed step's onChange; widgets that never call it are unchanged. */
-  render: (onDone: () => void, onWrong: (reason?: string) => void, onEdit: () => void) => ReactNode;
+   *  round 3, C3-02 / E3-08). Like a typed step's onChange; widgets that never call it are unchanged.
+   *  `prev` (optional to read; MG5 Measurement round 2, MMC2-04, shared 2026-12-04): the inputs the
+   *  widget last handed to `onDone(inputs)` for this step, e.g. when a Unit Test student comes back
+   *  with "Previous question". A widget can start from them so the built answer isn't erased.
+   *  Widgets that ignore it are unchanged. */
+  render: (onDone: (inputs?: string[]) => void, onWrong: (reason?: string) => void, onEdit: () => void, prev?: string[]) => ReactNode;
   resultText: string;
+  /**
+   * Optional (MG5 Measurement round 1, shared 2026-12-04; Mr. Lee's tap-to-place
+   * decision): grade the step from the inputs the widget hands to `onDone(inputs)`.
+   * Used by a Unit Test, where the widget can't give feedback, so it submits what
+   * the student built and the engine grades it like any other answer. Without
+   * `grade` a custom step is right once `onDone` is called, exactly as before.
+   */
+  grade?: (inputs: string[]) => boolean;
+  /** Optional, with `grade`: the student's answer as text for the Test's review list. */
+  inputText?: (inputs: string[]) => string;
   /**
    * Optional: no "Show hint" button. For a step with no wrong answer (an
    * ungraded pick, e.g. MG2 Unit 7's "Pick a way"), where tapping a hint

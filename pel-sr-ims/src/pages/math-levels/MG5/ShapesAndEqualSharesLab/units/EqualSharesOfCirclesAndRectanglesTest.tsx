@@ -1,174 +1,132 @@
-import { SharePartition, unequalFractions, type ShareShape, type RectCutStyle } from "../diagrams/SharePartition";
-import { pick } from "../../../shared/lib/math";
+import { pick, shuffle } from "../../../shared/lib/math";
 import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
+import { still, yesNoSlots } from "../diagrams/ses";
+import { SHARE_NAME, compareFrames, makeTwoWays, makeWhole, sharesFrames, twoWaysFrames, type Whole } from "../diagrams/scenes3";
 
-// ---------- end-of-unit test: Equal Shares of Circles and Rectangles ----------
-// 10 single-question generators across the 6 Practice buckets (halves-equal,
-// thirds-equal, fourths-equal, same-whole-different-shape, unequal-trap,
-// half-vs-third-compare) — self-contained (not importing from
-// EqualSharesOfCirclesAndRectangles.tsx), same independence convention as
-// every other *Test.tsx in this app. Thirds gets extra weight (2 of the 10
-// questions) since it's the genuinely new idea at Grade 2 (halves/fourths
-// carry over from Grade 1). Individual generators are exported so
-// ModuleTest.tsx can draw a cumulative sample.
+// ---------- Unit 3 Test: Equal Shares ----------
+// Self-contained (never imports the unit file). Plain words (no colors in the
+// question words; a picture's shares keep their fill so they can be seen).
 
-const SHAPES: ShareShape[] = ["circle", "rectangle"];
+const ONE_OF = ["a half", "a third", "a fourth"];
+const thingOf = (wh: Whole) => (wh.cut === "circle" ? "circle" : (wh.h ?? wh.w) === wh.w ? "square" : "rectangle");
+const cap = (t: string) => `${t[0].toUpperCase()}${t.slice(1)}`;
 
-/** Q1 — halves-equal: count the equal pieces. */
-export const halvesEqualCountQuestion = (difficulty: "easy" | "medium"): TestQuestion[] => {
-  const shape = pick(SHAPES);
-  const cutStyle: RectCutStyle = shape === "rectangle" ? pick(["stripesV", "stripesH", "diag"]) : "stripesV";
+/** How many equal shares. */
+export const countSharesQuestion = (): TestQuestion[] => {
+  const n = pick([3, 4]);
+  const wh = makeWhole(n, "circle", true);
+  const f = sharesFrames(wh, { W: 260, H: 200 });
+  return [{ visual: still(f.frames, f.at.ask, "A circle cut into equal shares"), difficulty: "easy", step: { kind: "number", prompt: "How many equal shares?", hint: "", explain: `${n} equal shares.`, answer: n } }];
+};
+
+/** Name one share. */
+export const nameShareQuestion = (shape: "circle" | "rect"): TestQuestion[] => {
+  const n = pick([2, 3, 4]);
+  const wh = makeWhole(n, shape, true);
+  const f = sharesFrames(wh, { W: 260, H: 200 });
+  const one = SHARE_NAME[n].one;
   return [
     {
-      visual: <SharePartition shape={shape} pattern="halves-equal" cutStyle={cutStyle} width={140} height={100} />,
-      difficulty,
-      step: { kind: "number", prompt: "How many EQUAL pieces is this shape cut into?", hint: "Count the pieces, and check they're the same size.", explain: "It's cut into 2 equal pieces.", answer: 2 },
+      visual: still(f.frames, f.at.ask, `A ${thingOf(wh)} cut into equal shares`),
+      difficulty: "medium",
+      step: choice({ prompt: "What is each share?", hint: "", explain: `${n} equal shares: each is ${one}.` }, one, ONE_OF.filter((o) => o !== one)),
     },
   ];
 };
 
-/** Q2 — halves-equal: name the piece. */
-export const halvesEqualNameQuestion = (difficulty: "easy" | "medium"): TestQuestion[] => {
-  const shape = pick(SHAPES);
+/** "Are they …?" Equal or not. `yes` decides the answer. */
+export const equalOrNotQuestion = (yes: boolean): TestQuestion[] => {
+  const n = pick([2, 3, 4]);
+  const wh = makeWhole(n, Math.random() < 0.4 ? "circle" : "rect", yes);
+  const f = sharesFrames(wh, { W: 260, H: 200, word: "parts" });
+  const many = SHARE_NAME[n].many;
   return [
     {
-      visual: <SharePartition shape={shape} pattern="halves-equal" width={140} height={100} />,
-      difficulty,
-      step: choice({ prompt: "What do we call one of these 2 equal pieces?", hint: "2 equal pieces of a whole are called...", explain: "2 equal pieces are called halves." }, "A half", ["A third", "A fourth"]),
+      visual: still(f.frames, f.at.ask, `A ${thingOf(wh)} cut into ${n} parts`),
+      difficulty: yes ? "medium" : "hard",
+      step: choice({ prompt: `Are they ${many}?`, hint: "", explain: yes ? `Yes. ${n} equal shares.` : "No. The parts are not the same size." }, yes ? "Yes" : "No", [yes ? "No" : "Yes"]),
     },
   ];
 };
 
-/** Q3 — thirds-equal: count the equal pieces (new at Grade 2). */
-export const thirdsEqualCountQuestion = (difficulty: "easy" | "medium"): TestQuestion[] => {
-  const shape = pick(SHAPES);
-  const cutStyle: RectCutStyle = shape === "rectangle" ? pick(["stripesV", "stripesH"]) : "stripesV";
-  return [
-    {
-      visual: <SharePartition shape={shape} pattern="thirds-equal" cutStyle={cutStyle} width={140} height={100} />,
-      difficulty,
-      step: { kind: "number", prompt: "How many EQUAL pieces is this shape cut into?", hint: "Count the pieces, and check they're the same size.", explain: "It's cut into 3 equal pieces.", answer: 3 },
-    },
-  ];
+/** No picture: how many of a share make the whole circle (round 1, SHE1-22: "a whole" was heard as "a hole"). */
+export const makeWholeQuestion = (): TestQuestion[] => {
+  const n = pick([2, 3, 4]);
+  const many = SHARE_NAME[n].many;
+  return [{ visual: null, difficulty: "easy", step: { kind: "number", prompt: `How many ${many} make the whole circle?`, hint: "", explain: `${n} ${many} make the whole circle.`, answer: n } }];
 };
 
-/** Q4 — thirds-equal: name the piece. */
-export const thirdsEqualNameQuestion = (difficulty: "easy" | "medium"): TestQuestion[] => {
-  const shape = pick(SHAPES);
+/** Two share sizes, and whether the question asks the bigger or (round 1, SHC1-10) the smaller one. */
+function comparePair() {
+  const [a, b] = shuffle([2, 3, 4]).slice(0, 2);
+  const smaller = Math.random() < 0.5;
+  const right = smaller ? Math.max(a, b) : Math.min(a, b);
+  const other = smaller ? Math.min(a, b) : Math.max(a, b);
+  return { a, b, word: smaller ? "smaller" : "bigger", right: SHARE_NAME[right].one, other: SHARE_NAME[other].one };
+}
+
+/** No picture: which share is bigger (or smaller). */
+export const compareWordsQuestion = (): TestQuestion[] => {
+  const c = comparePair();
+  const thing = pick(["pizza", "pie", "cake"]);
   return [
     {
-      visual: <SharePartition shape={shape} pattern="thirds-equal" width={140} height={100} />,
-      difficulty,
-      step: choice({ prompt: "What do we call one of these 3 equal pieces?", hint: "3 equal pieces of a whole are called...", explain: "3 equal pieces are called thirds." }, "A third", ["A half", "A fourth"]),
-    },
-  ];
-};
-
-/** Q5 — fourths-equal: name the piece. */
-export const fourthsEqualNameQuestion = (difficulty: "easy" | "medium"): TestQuestion[] => {
-  const shape = pick(SHAPES);
-  return [
-    {
-      visual: <SharePartition shape={shape} pattern="fourths-equal" width={140} height={100} />,
-      difficulty,
-      step: choice({ prompt: "What do we call one of these 4 equal pieces?", hint: "4 equal pieces of a whole are called...", explain: "4 equal pieces are called fourths (or quarters)." }, "A fourth (or quarter)", ["A half", "A third"]),
-    },
-  ];
-};
-
-/** Q6 — generalization: 2 different-looking cuts of the same whole are BOTH equal shares. */
-export const sameWholeDifferentShapeQuestion = (): TestQuestion[] => [
-  {
-    visual: (
-      <div style={{ display: "flex", gap: 16 }}>
-        <SharePartition shape="rectangle" pattern="halves-equal" cutStyle="stripesV" width={120} height={90} />
-        <SharePartition shape="rectangle" pattern="halves-equal" cutStyle="diag" width={120} height={90} />
-      </div>
-    ),
-    difficulty: "hard",
-    step: choice(
-      { prompt: "A rectangle cut straight down the middle (left) and the SAME-size rectangle cut diagonally (right) — are BOTH of these examples of halves?", hint: "Halves just means 2 EQUAL-amount pieces — it doesn't require one exact cutting pattern or outline shape.", explain: "True — both pictures show 2 equal-amount pieces, so both are halves, even though the pieces are shaped differently (rectangles vs. triangles)." },
-      "True — both show 2 equal-amount pieces.",
-      ["False — only one of these is really halves."]
-    ),
-  },
-];
-
-/** Q7 — unequal-trap: piece-count-vs-equal-size, with thirds. */
-export const unequalTrapThirdsQuestion = (difficulty: "medium" | "hard"): TestQuestion[] => {
-  const shape = pick(SHAPES);
-  return [
-    {
-      visual: <SharePartition shape={shape} pattern="thirds-unequal" fractions={unequalFractions(3)} width={140} height={100} />,
-      difficulty,
+      visual: null,
+      difficulty: "hard",
       step: choice(
-        { prompt: "This shape is cut into 3 pieces that are NOT all the same size. Can we call them thirds?", hint: "Thirds must be 3 equal-size pieces, not just any 3 pieces.", explain: "No — thirds have to be 3 pieces that are all the same size." },
-        "No — thirds have to be 3 equal-size pieces.",
-        ["Yes — there are 3 pieces, so they're thirds."]
+        { prompt: `Two ${thing}s are the same size. Which is ${c.word}: ${SHARE_NAME[c.a].one} or ${SHARE_NAME[c.b].one}?`, hint: "", explain: `${cap(c.right)}. More shares make smaller shares.` },
+        c.right,
+        [c.other]
       ),
     },
   ];
 };
 
-/** Q8 — unequal-trap: the count-vs-equal trap, fresh angle with fourths. */
-export const countVsEqualTrapQuestion = (difficulty: "medium" | "hard"): TestQuestion[] => {
-  const shape = pick(SHAPES);
+/** With a picture: which share is bigger (or smaller). */
+export const comparePictureQuestion = (): TestQuestion[] => {
+  const c = comparePair();
+  const f = compareFrames(c.a, c.b, Math.random() < 0.5 ? "circle" : "rectangle");
   return [
     {
-      visual: <SharePartition shape={shape} pattern="fourths-unequal" fractions={unequalFractions(4)} width={140} height={100} />,
-      difficulty,
-      step: choice(
-        { prompt: "This shape is cut into 4 pieces. Which statement is correct?", hint: "Count isn't enough — check whether the pieces are equal size too.", explain: "They are NOT fourths — the 4 pieces are clearly different sizes, and fourths must be equal." },
-        "They are NOT fourths, because the pieces aren't equal size.",
-        ["They ARE fourths, because there are 4 pieces.", "They are thirds."]
-      ),
+      visual: still(f.frames, f.at.ask, `Two wholes, the same size, in ${SHARE_NAME[c.a].many} and ${SHARE_NAME[c.b].many}`),
+      difficulty: "medium",
+      step: choice({ prompt: `Which is ${c.word}: ${SHARE_NAME[c.a].one} or ${SHARE_NAME[c.b].one}?`, hint: "", explain: `${cap(c.right)} is ${c.word}.` }, c.right, [c.other]),
     },
   ];
 };
 
-/** Q9 — half-vs-third-compare: which is bigger. */
-export const halfVsThirdSizeQuestion = (difficulty: "easy" | "medium"): TestQuestion[] => {
-  const shape = pick(SHAPES);
+/** Two same squares cut two ways: both halves (fourths)? `yes` decides the answer. */
+export const twoWaysQuestion = (yes: boolean): TestQuestion[] => {
+  const n = pick([2, 4] as const);
+  const [L, R] = makeTwoWays(n, yes);
+  const f = twoWaysFrames(L, R);
+  const many = SHARE_NAME[n].many;
   return [
     {
-      visual: (
-        <div style={{ display: "flex", gap: 16 }}>
-          <SharePartition shape={shape} pattern="halves-equal" width={110} height={90} />
-          <SharePartition shape={shape} pattern="thirds-equal" width={110} height={90} />
-        </div>
-      ),
-      difficulty,
-      step: choice({ prompt: "These are the same-size whole. Which piece is bigger — a half, or a third?", hint: "More pieces from the same-size whole means each piece is smaller.", explain: "A half is bigger than a third of the same-size whole." }, "A half", ["A third", "They're the same size"]),
+      visual: still(f.frames, f.at.ask, "Two squares, the same size, cut two ways"),
+      difficulty: "hard",
+      step: choice({ prompt: `Are both squares cut into ${many}?`, hint: "", explain: yes ? `Yes. Equal shares can have different shapes.` : "No. One square's parts are not the same size." }, yes ? "Yes" : "No", [yes ? "No" : "Yes"]),
     },
   ];
 };
 
-/** Q10 — half-vs-third-compare: why (the misconception-targeted reasoning question). */
-export const halfVsThirdWhyQuestion = (difficulty: "medium" | "hard"): TestQuestion[] => [
-  {
-    visual: null,
-    difficulty,
-    step: choice(
-      { prompt: "Why is a third smaller than a half, of the same-size whole?", hint: "Think about cutting the SAME whole into more pieces.", explain: "Cutting the same-size whole into more pieces makes each piece smaller, not bigger." },
-      "Cutting into more pieces makes each piece smaller.",
-      ["3 is a bigger number than 2, so thirds must be bigger.", "Halves and thirds are actually the same size."]
-    ),
-  },
-];
+// Which slot of each Yes / No pair is Yes is drawn again each sitting (round 1, SHC1-22).
+const ynEqual = yesNoSlots(2);
+const ynTwo = yesNoSlots(2);
 
 export const equalSharesTest: Unit["test"] = {
   questions: [
-    () => halvesEqualCountQuestion("easy"),
-    () => halvesEqualNameQuestion("easy"),
-    () => thirdsEqualCountQuestion("easy"),
-    () => thirdsEqualNameQuestion("medium"),
-    () => fourthsEqualNameQuestion("medium"),
-    sameWholeDifferentShapeQuestion,
-    () => unequalTrapThirdsQuestion("medium"),
-    () => countVsEqualTrapQuestion("hard"),
-    () => halfVsThirdSizeQuestion("medium"),
-    () => halfVsThirdWhyQuestion("hard"),
+    () => countSharesQuestion(),
+    () => nameShareQuestion("rect"),
+    () => nameShareQuestion("circle"),
+    () => equalOrNotQuestion(ynEqual(0)),
+    () => equalOrNotQuestion(ynEqual(1)),
+    () => makeWholeQuestion(),
+    () => compareWordsQuestion(),
+    () => comparePictureQuestion(),
+    () => twoWaysQuestion(ynTwo(0)),
+    () => twoWaysQuestion(ynTwo(1)),
   ],
   passScore: 9,
 };

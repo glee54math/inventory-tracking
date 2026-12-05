@@ -1,10 +1,12 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { numberPadProps, useEarlyLearner } from "../engine/audience";
 import { InlineNumberPad } from "./NumberPad";
 import { ReadAloud } from "../tts/ReadAloud";
 import { WatchFirstGate } from "../anim/watchFirst";
 import { SpeakSteps } from "../anim/voice";
 import { StuckBox, useCfuPointers, type ExploreTarget } from "./CfuPointers";
+import { FitWidth } from "../anim/FitWidth";
+import { palette } from "../lib/palette";
 
 // Check-for-understanding questions built for Kindergarten (the K-1 labs): one short
 // question, a picture of what's asked, a typed answer on the number pad (or
@@ -28,11 +30,87 @@ import { StuckBox, useCfuPointers, type ExploreTarget } from "./CfuPointers";
  */
 export const PlayShowOnRight = createContext(false);
 
+/**
+ * True around a "show it" picture that is playing because the answer was
+ * RIGHT (the PlayShowOnRight replay), false everywhere else, including a
+ * show-it after misses. A picture may read it to play a little faster
+ * (MG5 Shapes & Equal Shares decision 9; SHC1-21, 2026-12-04). Additive:
+ * nothing reads it unless a lab's picture asks, so other labs are unchanged.
+ */
+export const RightReplay = createContext(false);
+
 /** The picture counts as finished once it hasn't changed for this long (longer than any 0.6× step). */
 const SETTLE_QUIET_MS = 2200;
-const SETTLE_MAX_MS = 15000;
+/** The cap: the next question never waits longer than this. */
+const SETTLE_MAX_MS = 20000;
+/** After a replay says it reached its last frame, that frame stays this long before the next question. */
+const REPLAY_END_HOLD_MS = 700;
 
-/** Call `onComplete` once `done` — right away, or (when `wait`) once the picture in `boxRef` stops changing. */
+/**
+ * Replay wait (MG5 Shapes & Equal Shares round 3, SHC3-04, 2026-12-04;
+ * additive). A step-by-step show-it has still frames that last longer than
+ * SETTLE_QUIET_MS, so "no change for 2.2 s" cut it off after its first frame.
+ * A picture that knows when it ends calls `useReplayEnd(true)` while it plays
+ * as a right-answer replay: the Check then waits for its end (capped at
+ * SETTLE_MAX_MS) instead of for a quiet spell. Pictures that don't call it
+ * (MG2's players) are timed by the quiet spell exactly as before.
+ */
+interface ReplayWait {
+  pending: number;
+  begin: () => () => void;
+  listen: (fn: () => void) => () => void;
+}
+const replayWaits = new WeakMap<object, ReplayWait>();
+function replayWaitFor(box: object): ReplayWait {
+  let w = replayWaits.get(box);
+  if (!w) {
+    const fns = new Set<() => void>();
+    const reg: ReplayWait = {
+      pending: 0,
+      begin: () => {
+        reg.pending += 1;
+        fns.forEach((f) => f());
+        let over = false;
+        return () => {
+          if (over) return;
+          over = true;
+          reg.pending -= 1;
+          fns.forEach((f) => f());
+        };
+      },
+      listen: (fn) => {
+        fns.add(fn);
+        return () => fns.delete(fn);
+      },
+    };
+    w = reg;
+    replayWaits.set(box, w);
+  }
+  return w;
+}
+const ReplayWaitCtx = createContext<ReplayWait | null>(null);
+
+/**
+ * For a picture under `RightReplay`: while `active`, the Check waits for this
+ * picture. Call the returned function when its last frame has shown (it is
+ * also called if the picture goes away first).
+ */
+export function useReplayEnd(active: boolean): () => void {
+  const reg = useContext(ReplayWaitCtx);
+  const endRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    if (!active || !reg) return;
+    const end = reg.begin();
+    endRef.current = end;
+    return () => {
+      end();
+      endRef.current = null;
+    };
+  }, [active, reg]);
+  return useCallback(() => endRef.current?.(), []);
+}
+
+/** Call `onComplete` once `done` — right away, or (when `wait`) once the picture in `boxRef` stops changing (or, if it reports its end, once it has ended). */
 function useCompleteWhenSettled(done: boolean, wait: boolean, boxRef: RefObject<HTMLElement | null>, onComplete?: () => void) {
   const cb = useRef(onComplete);
   cb.current = onComplete;
@@ -45,25 +123,38 @@ function useCompleteWhenSettled(done: boolean, wait: boolean, boxRef: RefObject<
       cb.current?.();
       return;
     }
+    const reg = replayWaitFor(boxRef);
     let fired = false;
     let quiet = 0;
+    // Once a picture has said it will report its end, only its end (or the cap) moves on.
+    let reported = reg.pending > 0;
     const fire = () => {
       if (fired) return;
       fired = true;
       mo.disconnect();
+      unlisten();
       window.clearTimeout(quiet);
       window.clearTimeout(max);
       cb.current?.();
     };
-    const mo = new MutationObserver(() => {
+    const restartQuiet = () => {
       window.clearTimeout(quiet);
-      quiet = window.setTimeout(fire, SETTLE_QUIET_MS);
+      if (reg.pending > 0) return;
+      quiet = window.setTimeout(fire, reported ? REPLAY_END_HOLD_MS : SETTLE_QUIET_MS);
+    };
+    const unlisten = reg.listen(() => {
+      if (reg.pending > 0) reported = true;
+      restartQuiet();
+    });
+    const mo = new MutationObserver(() => {
+      if (!reported) restartQuiet();
     });
     mo.observe(el, { subtree: true, childList: true, attributes: true, characterData: true });
-    quiet = window.setTimeout(fire, SETTLE_QUIET_MS);
+    restartQuiet();
     const max = window.setTimeout(fire, SETTLE_MAX_MS);
     return () => {
       mo.disconnect();
+      unlisten();
       window.clearTimeout(quiet);
       window.clearTimeout(max);
     };
@@ -256,7 +347,11 @@ export function PickCheck({
           ring={follow.started ? follow.ring : (!!last || onTwin) && !done}
           ringKey={follow.started ? follow.ringKey : picked.length + (firstWrong !== null ? 1 : 0)}
         >
-          {stepPic ?? (showing || (done && playOnRight && sawShow) || replay ? q.showPicture : askPic)}
+          <ReplayWaitCtx.Provider value={replayWaitFor(boxRef)}>
+            <RightReplay.Provider value={follow.started ? follow.replaying : replay}>
+              {stepPic ?? (showing || (done && playOnRight && sawShow) || replay ? q.showPicture : askPic)}
+            </RightReplay.Provider>
+          </ReplayWaitCtx.Provider>
         </PictureBox>
       )}
       <div
@@ -386,6 +481,12 @@ export interface StepTwin {
   why?: Record<string | number, ReactNode>;
   showText: ReactNode;
   praise: ReactNode;
+  /**
+   * Optional: the twin's own "Look here" spot, when the twin is the opposite
+   * case of the step (MG5 Shapes & Equal Shares round 1, SHC1-15; additive).
+   * Default: the step's `look`. `activeStep` spreads it over the step's.
+   */
+  look?: ExploreTarget;
 }
 
 /** The step as it is asked now: the twin's fields over the step's once the twin is on. */
@@ -445,6 +546,8 @@ interface StepView {
   wrong: number;
   /** The step's twin is on (its picture is drawn). */
   twin?: boolean;
+  /** The "show it" is the replay after a RIGHT answer (RightReplay). */
+  replay?: boolean;
 }
 
 /** One live follow-up step: its own tries, feedback, "Look here", and show-it replay on a right answer. */
@@ -479,7 +582,7 @@ function FollowStep({
   const mode: CheckMode = replay ? "show" : shown;
   const reportRef = useRef(onView);
   reportRef.current = onView;
-  useEffect(() => reportRef.current({ mode, wrong: done ? 0 : wrong, twin: onTwin }), [mode, wrong, done, onTwin]);
+  useEffect(() => reportRef.current({ mode, wrong: done ? 0 : wrong, twin: onTwin, replay }), [mode, wrong, done, onTwin, replay]);
 
   const check = (v: number | string) => {
     ptr.record(() => v === step.answer);
@@ -640,7 +743,7 @@ function useFollowUps(then: TypeStep[], tone: Tone, boxRef: RefObject<HTMLDivEle
         {stepsIn(true)}
       </div>
     ) : null;
-  return { start, started, allDone, picture, ring: started && !allDone && view.wrong > 0, ringKey: 1000 + (k ?? 0) * 100 + view.wrong, column, middle };
+  return { start, started, allDone, picture, replaying: started && !allDone && !!view.replay, ring: started && !allDone && view.wrong > 0, ringKey: 1000 + (k ?? 0) * 100 + view.wrong, column, middle };
 }
 
 /**
@@ -731,7 +834,11 @@ export function TypeCheck({
     <div className="align-stack-wrap" style={card}>
       <QuestionHead n={n}>{prompt}</QuestionHead>
       <PictureBox boxRef={boxRef} ring={follow.started ? follow.ring : wrong > 0 && !done} ringKey={follow.started ? follow.ringKey : wrong}>
-        {stepPic ?? picture(replay && !follow.started ? "show" : mode)}
+        <ReplayWaitCtx.Provider value={replayWaitFor(boxRef)}>
+          <RightReplay.Provider value={follow.started ? follow.replaying : replay}>
+            {stepPic ?? picture(replay && !follow.started ? "show" : mode)}
+          </RightReplay.Provider>
+        </ReplayWaitCtx.Provider>
       </PictureBox>
       {done ? (
         <div className="control-row" style={{ alignItems: "center", gap: 8 }}>
@@ -785,3 +892,486 @@ export function CheckSequence({ items, onComplete }: { items: Array<(onDone: () 
     </WatchFirstGate>
   );
 }
+
+// ============================================================================
+// TAP TO PLACE (Mr. Lee 2026-12-04, MG5 Measurement round 1 MMC1-07; all labs).
+// 2.MD.9 "make a line plot" and 2.MD.10 "draw a picture graph and a bar graph":
+// the student builds it by tapping. A line plot: tap above a number to put an
+// X; tap an X to take it away. A bar graph: tap a box to grow the bar to it
+// (scale of 1s); tap the bar's last box to take one away. A picture graph row:
+// the same, with a picture in each box (gap after 5). No number pad. Checked
+// when the student taps Check.
+//
+//   - BuildCheck: a Check question (one at a time, Look here, show it, `then`).
+//   - TapBuildInput: the board and its own Check / Done button, for a Practice
+//     or Test `customStep` (Practice reports wrong tries; a Test submits what
+//     was built and the engine grades it with CustomStep.grade).
+// Additive: nothing above changes.
+// ============================================================================
+
+export interface TapBoardSpec {
+  /** "plot": X's above numbers on a line. "bars": a bar (or a row of pictures) for each name. */
+  kind: "plot" | "bars";
+  /** The numbers under a line plot, or each bar's name (may be colored). */
+  labels: ReactNode[];
+  /** Plain words for each label (read aloud, and in feedback). Default: the label as text. */
+  names?: string[];
+  /** How many X's above each number / how long each bar is, when right. */
+  answer: number[];
+  /** How many boxes each column / row has (default: line plot 6, bars 10). */
+  max?: number;
+  /** Bars only: rows already drawn (shown at their answer, not tappable). */
+  fixed?: boolean[];
+  /** Bars only: a picture graph, one picture per box (rows of 5 with a gap). */
+  icons?: string[];
+  /** Bars only: each bar's color (default: violet). */
+  colors?: string[];
+  /** Under a line plot: what the numbers are, e.g. "pencil length (inches)". */
+  axisTitle?: string;
+}
+
+/** Where a built board first differs from the answer (null when it is right). */
+export function tapBoardCheck(spec: TapBoardSpec, value: number[]): { ok: boolean; first: number | null; have: number; want: number } {
+  const i = spec.answer.findIndex((a, k) => (value[k] ?? 0) !== a);
+  if (i < 0) return { ok: true, first: null, have: 0, want: 0 };
+  return { ok: false, first: i, have: value[i] ?? 0, want: spec.answer[i] };
+}
+
+/** A board's starting counts: fixed bars drawn, everything else empty. */
+export const tapBoardStart = (spec: TapBoardSpec): number[] => spec.answer.map((a, i) => (spec.fixed?.[i] ? a : 0));
+
+const nameOf = (spec: TapBoardSpec, i: number) => spec.names?.[i] ?? (typeof spec.labels[i] === "string" || typeof spec.labels[i] === "number" ? String(spec.labels[i]) : `row ${i + 1}`);
+
+/** The short reason for the first wrong column / row (never says how many). */
+export function tapBoardWhy(spec: TapBoardSpec, value: number[], thing = "cards"): string | null {
+  const r = tapBoardCheck(spec, value);
+  if (r.ok || r.first === null) return null;
+  const nm = nameOf(spec, r.first);
+  if (spec.kind === "plot")
+    return r.have > r.want ? `Too many X's above ${nm}. Tap an X to take it away.` : `Look at ${nm} again. Count the ${thing} that say ${nm}.`;
+  // Too short (MG5 Measurement round 2, MME2-17): a bar drawn from pictures has no number to
+  // "check again", so bars say "Count again." and picture rows (drawn from bars) "Read its bar again."
+  if (r.have > r.want) return `The ${nm} ${spec.icons ? "row" : "bar"} is too long. Tap its last box to take one away.`;
+  return spec.icons ? `The ${nm} row is too short. Read its bar again.` : `The ${nm} bar is too short. Count again.`;
+}
+
+/**
+ * tapBoardWhy with the row's name in the row's own color (MG5 Measurement round 3, MME3-05;
+ * K–5): "The Green bar is too short." never prints "Green" in the red of a wrong-answer line.
+ * Used by the Check (BuildCheck); Practice feedback is plain text, so it keeps tapBoardWhy.
+ */
+function tapBoardWhyNode(spec: TapBoardSpec, value: number[], thing = "cards"): ReactNode | null {
+  const text = tapBoardWhy(spec, value, thing);
+  const r = tapBoardCheck(spec, value);
+  const color = r.first !== null ? spec.colors?.[r.first] : undefined;
+  if (!text || r.first === null || !color) return text;
+  const nm = nameOf(spec, r.first);
+  const k = text.indexOf(nm);
+  if (k < 0) return text;
+  return (
+    <>
+      {text.slice(0, k)}
+      <span style={{ color, fontWeight: 800 }}>{nm}</span>
+      {text.slice(k + nm.length)}
+    </>
+  );
+}
+
+/**
+ * The board never sets its column's width (MG5 Measurement round 3, MMC3-05): width 0 with
+ * min-width 100% gives no min-content width to the grid / flex parents, so on a phone the page
+ * stays the screen's width. FitWidth shrinks the board, but never below 60% (cells ≥ 26 px); past
+ * that the board scrolls sideways inside its own box. On an iPad it is full size (44 px cells).
+ */
+const TAP_BOARD_FIT: React.CSSProperties = { width: 0, minWidth: "100%", overflowX: "auto" };
+const TAP_BOARD_MIN_SCALE = 0.6;
+const BoardFit = ({ width, height, children }: { width: number; height: number; children: ReactNode }) => (
+  <div style={{ minWidth: Math.round(width * TAP_BOARD_MIN_SCALE) }}>
+    <FitWidth width={width} height={height}>
+      {children}
+    </FitWidth>
+  </div>
+);
+
+// Cells are at least 44 px on an iPad (MG5 Measurement round 2, MMC2-06).
+const PLOT_CW = 50;
+const PLOT_CH = 44;
+const BAR_LW = 84;
+const BAR_CW = 44;
+const BAR_CH = 44;
+const BAR_GAP5 = 10;
+
+/**
+ * The board. `value` is the count for each column / row. `ghost` draws the
+ * right answer as faint outlines (the "show it" help). `ring` outlines one
+ * column / row (the first wrong one, after a miss). `locked` stops taps.
+ */
+export function TapBoard({
+  spec,
+  value,
+  onChange,
+  ghost,
+  ring,
+  locked,
+}: {
+  spec: TapBoardSpec;
+  value: number[];
+  onChange?: (v: number[]) => void;
+  ghost?: boolean;
+  ring?: number | null;
+  locked?: boolean;
+}) {
+  const plot = spec.kind === "plot";
+  const max = spec.max ?? (plot ? 6 : 10);
+  const set = (i: number, n: number) => {
+    if (locked || spec.fixed?.[i] || !onChange) return;
+    onChange(value.map((v, k) => (k === i ? Math.max(0, Math.min(max, n)) : v)));
+  };
+  const cellProps = (i: number, n: number, label: string) => ({
+    role: "button" as const,
+    tabIndex: locked || spec.fixed?.[i] ? -1 : 0,
+    "aria-label": label,
+    onClick: () => set(i, n),
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        set(i, n);
+      }
+    },
+  });
+  const ringStyle = (on: boolean): React.CSSProperties => (on ? { boxShadow: `0 0 0 3px ${palette.paper}, 0 0 0 6px ${palette.c}`, borderRadius: 8 } : {});
+
+  if (plot) {
+    const W = spec.labels.length * PLOT_CW + 24;
+    const H = max * PLOT_CH + 64;
+    return (
+      <div className="tap-board" data-tts-skip data-tap-board="plot" style={TAP_BOARD_FIT}>
+        <BoardFit width={W} height={H}>
+          <div style={{ position: "relative", width: W, height: H }}>
+            {spec.labels.map((lab, i) => {
+              const have = value[i] ?? 0;
+              const want = spec.answer[i];
+              const x = 12 + i * PLOT_CW;
+              const nm = nameOf(spec, i);
+              return (
+                <div key={i} style={{ position: "absolute", left: x + 3, top: 0, width: PLOT_CW - 6, height: max * PLOT_CH, ...ringStyle(ring === i) }}>
+                  {Array.from({ length: max }, (_, k) => {
+                    const filled = k < have;
+                    const shadow = ghost && !filled && k < want;
+                    return (
+                      <div
+                        key={k}
+                        {...cellProps(i, filled ? have - 1 : have + 1, `${nm}: ${have} ${have === 1 ? "X" : "X's"}. ${filled ? "Tap to take one away." : "Tap to put one more."}`)}
+                        data-tap-cell={`${i}-${k}`}
+                        style={{
+                          position: "absolute",
+                          left: 0,
+                          bottom: k * PLOT_CH,
+                          width: PLOT_CW - 6,
+                          height: PLOT_CH,
+                          display: "grid",
+                          placeItems: "center",
+                          cursor: locked ? "default" : "pointer",
+                          background: k === have && !locked ? palette.grid : "transparent",
+                          borderRadius: 6,
+                          touchAction: "manipulation",
+                          userSelect: "none",
+                          fontSize: 24,
+                          fontWeight: 900,
+                          lineHeight: 1,
+                          color: filled ? palette.a : palette.c,
+                          opacity: shadow ? 0.35 : 1,
+                          outline: shadow ? `2px dashed ${palette.c}` : "none",
+                          outlineOffset: -4,
+                        }}
+                      >
+                        {filled || shadow ? "✕" : ""}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+            <div style={{ position: "absolute", left: 4, top: max * PLOT_CH + 4, width: W - 8, height: 3, background: palette.ink, borderRadius: 2 }} />
+            {spec.labels.map((lab, i) => (
+              <div key={`l${i}`} style={{ position: "absolute", left: 12 + i * PLOT_CW, top: max * PLOT_CH, width: PLOT_CW, textAlign: "center" }}>
+                <div style={{ width: 2, height: 12, background: palette.ink, margin: "0 auto" }} />
+                <div style={{ fontSize: 16, fontWeight: 800, color: palette.ink }}>{lab}</div>
+              </div>
+            ))}
+            {spec.axisTitle && (
+              <div style={{ position: "absolute", left: 0, top: max * PLOT_CH + 44, width: W, textAlign: "center", fontSize: 13, fontWeight: 700, color: palette.muted }}>{spec.axisTitle}</div>
+            )}
+          </div>
+        </BoardFit>
+      </div>
+    );
+  }
+
+  const pics = !!spec.icons;
+  const cx = (j: number) => BAR_LW + j * BAR_CW + (pics && j >= 5 ? BAR_GAP5 : 0);
+  const W = cx(max) + 16;
+  const H = spec.labels.length * (BAR_CH + 8) + (pics ? 6 : 30);
+  return (
+    <div className="tap-board" data-tts-skip data-tap-board={pics ? "pictures" : "bars"} style={TAP_BOARD_FIT}>
+      <BoardFit width={W} height={H}>
+        <div style={{ position: "relative", width: W, height: H }}>
+          {spec.labels.map((lab, i) => {
+            const y = i * (BAR_CH + 8);
+            const have = value[i] ?? 0;
+            const want = spec.answer[i];
+            const color = spec.colors?.[i] ?? palette.c;
+            const fixed = !!spec.fixed?.[i];
+            const nm = nameOf(spec, i);
+            return (
+              <div key={i}>
+                {/* Round 3 (MG5 Measurement): the label ends 10 px before the ring's 6 px outline, so the ring never covers it. */}
+                <div style={{ position: "absolute", left: 0, top: y, width: BAR_LW - 14, height: BAR_CH, display: "flex", alignItems: "center", justifyContent: "flex-end", fontSize: 15, fontWeight: 800 }}>{lab}</div>
+                <div style={{ position: "absolute", left: BAR_LW - 4, top: y - 3, width: cx(max) - BAR_LW + 8, height: BAR_CH + 6, ...ringStyle(ring === i) }} />
+                {Array.from({ length: max }, (_, j) => {
+                  const filled = j < have;
+                  const shadow = ghost && !filled && j < want;
+                  const tapTo = filled && j === have - 1 ? have - 1 : j + 1;
+                  return (
+                    <div
+                      key={j}
+                      {...cellProps(
+                        i,
+                        tapTo,
+                        pics
+                          ? filled && j === have - 1
+                            ? `Take a picture away from the ${nm} row`
+                            : `Put ${j + 1} ${j === 0 ? "picture" : "pictures"} in the ${nm} row`
+                          : filled && j === have - 1
+                            ? `Take a box away from the ${nm} bar`
+                            : `Make the ${nm} bar ${j + 1} long`
+                      )}
+                      data-tap-cell={`${i}-${j}`}
+                      style={{
+                        position: "absolute",
+                        left: cx(j),
+                        top: y,
+                        width: BAR_CW,
+                        height: BAR_CH,
+                        boxSizing: "border-box",
+                        display: "grid",
+                        placeItems: "center",
+                        cursor: locked || fixed ? "default" : "pointer",
+                        touchAction: "manipulation",
+                        userSelect: "none",
+                        fontSize: 20,
+                        lineHeight: 1,
+                        background: filled && !pics ? color : "transparent",
+                        // Longhand only (React warns when border and borderWidth mix, MMC2-06).
+                        borderStyle: filled && !pics ? "solid" : "dashed",
+                        borderColor: filled && !pics ? "rgba(0,0,0,.2)" : shadow ? palette.c : palette.line,
+                        borderWidth: shadow ? 2 : 1,
+                        opacity: shadow ? 0.6 : 1,
+                        borderRadius: pics ? 6 : 0,
+                      }}
+                    >
+                      {pics && (filled || shadow) ? <span style={{ opacity: filled ? 1 : 0.4 }}>{spec.icons![i]}</span> : null}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
+          {!pics &&
+            Array.from({ length: max + 1 }, (_, j) => (
+              <div key={`ax${j}`} style={{ position: "absolute", left: cx(j) - 12, top: spec.labels.length * (BAR_CH + 8) + 2, width: 24, textAlign: "center", fontSize: 13, fontWeight: 700, color: palette.ink }}>
+                {j}
+              </div>
+            ))}
+        </div>
+      </BoardFit>
+    </div>
+  );
+}
+
+/**
+ * A Check question built by tapping (see TAP TO PLACE above). `picture` (the
+ * cards, the votes) sits above the board. A wrong Check rings the first wrong
+ * column / row and says why (`why`, or the board's own short reason). With
+ * `look`: the 2nd miss points at Explore, the 3rd shows the right answer as
+ * faint outlines to copy ("show it"). Without `look`, the 2nd miss shows it.
+ * `then`: typed follow-up steps on the right, as on TypeCheck.
+ */
+export function BuildCheck({
+  n,
+  prompt,
+  picture,
+  spec,
+  thing,
+  nudge,
+  why,
+  showText,
+  praise,
+  look,
+  then = [],
+  onComplete,
+}: {
+  n: number;
+  prompt: ReactNode;
+  picture?: ReactNode;
+  spec: TapBoardSpec;
+  /** What the student counts for a line plot ("cards", "pencils"), for the reason line. */
+  thing?: string;
+  nudge: ReactNode;
+  /** Optional reason for the built board (return null for the default). */
+  why?: (value: number[]) => ReactNode | null;
+  showText: ReactNode;
+  praise: ReactNode;
+  look?: ExploreTarget;
+  then?: TypeStep[];
+  onComplete?: () => void;
+}) {
+  const [value, setValue] = useState<number[]>(() => tapBoardStart(spec));
+  const [wrong, setWrong] = useState(0);
+  const [done, setDone] = useState(false);
+  const [fb, setFb] = useState<ReactNode>(null);
+  const [ring, setRing] = useState<number | null>(null);
+  const ptr = useCfuPointers(look ? [{ key: "q", to: look }] : [], { done, early: true });
+  const boxRef = useRef<HTMLDivElement>(null);
+  const follow = useFollowUps(then, "b", boxRef, onComplete);
+  useCompleteWhenSettled(done, false, boxRef, follow.start);
+  const showing = !done && wrong >= showAfter(look);
+  const stepPic = follow.picture();
+  const changed = value.some((v, i) => v !== tapBoardStart(spec)[i]);
+
+  const check = () => {
+    const r = tapBoardCheck(spec, value);
+    ptr.record(() => r.ok);
+    if (r.ok) {
+      setDone(true);
+      setRing(null);
+      setFb(null);
+      return;
+    }
+    setWrong((w) => w + 1);
+    setRing(r.first);
+    setFb(why?.(value) ?? tapBoardWhyNode(spec, value, thing) ?? nudge);
+  };
+  const feedback = done ? praise : showing ? (
+    <>
+      {fb && <>{fb} </>}
+      {showText}
+    </>
+  ) : (
+    fb
+  );
+
+  const left = (
+    <div className="align-stack-wrap" style={card}>
+      <QuestionHead n={n}>{prompt}</QuestionHead>
+      {(picture || stepPic) && (
+        <PictureBox boxRef={boxRef} ring={follow.started ? follow.ring : false} ringKey={follow.started ? follow.ringKey : 0}>
+          {stepPic ?? picture}
+        </PictureBox>
+      )}
+      <div style={{ width: "100%", maxWidth: 560 }}>
+        <TapBoard
+          spec={spec}
+          value={done ? spec.answer : value}
+          onChange={(v) => {
+            setValue(v);
+            setRing(null);
+          }}
+          ghost={showing}
+          ring={done ? null : ring}
+          locked={done}
+        />
+      </div>
+      {!done && (
+        <div className="control-row">
+          <button className="btn primary" type="button" disabled={!changed} onClick={check}>
+            Check
+          </button>
+        </div>
+      )}
+      {feedback && (
+        <ReadAloud as="p" className={`feedback ${done ? "good" : showing ? "" : "bad"}`} role="alert" autoPlayKey={`build|${done}|${showing}|${wrong}`}>
+          {feedback}
+        </ReadAloud>
+      )}
+      <StuckBox {...ptr} early />
+    </div>
+  );
+  return <WithColumn left={left} column={follow.column} middle={follow.middle} has={then.length > 0} />;
+}
+
+/** A board's counts as one input string ("0,2,3"), for a Test custom step. */
+export const tapBoardText = (v: number[]) => v.join(",");
+export const tapBoardParse = (raw: string | undefined, n: number): number[] => {
+  const parts = (raw ?? "").split(",").map((x) => Number(x) || 0);
+  return Array.from({ length: n }, (_, i) => parts[i] ?? 0);
+};
+
+/**
+ * The board with its own button, for a `customStep` (Practice or a Unit Test).
+ * Practice (`test` off): a wrong Check calls `onWrong(reason)` and rings the
+ * first wrong column; a right one calls `onDone`. A Test (`test` on): no
+ * feedback, "Done" hands the board to `onDone([counts])` and the engine grades
+ * it (CustomStep.grade = `tapBoardGrade(spec)`).
+ * `start`: the board last handed to `onDone` (CustomStep.render's `prev[0]`), so
+ * a Test's "Previous question" shows what the student built (MMC2-04).
+ */
+export function TapBuildInput({
+  spec,
+  test,
+  thing,
+  start,
+  onDone,
+  onWrong,
+  onEdit,
+}: {
+  spec: TapBoardSpec;
+  test?: boolean;
+  thing?: string;
+  start?: string;
+  onDone: (inputs?: string[]) => void;
+  onWrong?: (reason?: string) => void;
+  onEdit?: () => void;
+}) {
+  const [value, setValue] = useState<number[]>(() => {
+    const base = tapBoardStart(spec);
+    if (!start || !/^\d+(,\d+)*$/.test(start)) return base;
+    // Fixed bars stay as drawn; the rest come back as the student left them.
+    return tapBoardParse(start, spec.answer.length).map((v, i) => (spec.fixed?.[i] ? base[i] : v));
+  });
+  const [ring, setRing] = useState<number | null>(null);
+  const changed = value.some((v, i) => v !== tapBoardStart(spec)[i]);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%", maxWidth: 560 }}>
+      <TapBoard
+        spec={spec}
+        value={value}
+        ring={ring}
+        onChange={(v) => {
+          setValue(v);
+          setRing(null);
+          onEdit?.();
+        }}
+      />
+      <div className="control-row">
+        <button
+          className="btn primary"
+          type="button"
+          disabled={!changed}
+          onClick={() => {
+            if (test) return onDone([tapBoardText(value)]);
+            const r = tapBoardCheck(spec, value);
+            if (r.ok) return onDone([tapBoardText(value)]);
+            setRing(r.first);
+            onWrong?.(tapBoardWhy(spec, value, thing) ?? undefined);
+          }}
+        >
+          {test ? "Done" : "Check"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** CustomStep.grade for a board (see TapBuildInput). */
+export const tapBoardGrade = (spec: TapBoardSpec) => (inputs: string[]) => tapBoardCheck(spec, tapBoardParse(inputs[0], spec.answer.length)).ok;

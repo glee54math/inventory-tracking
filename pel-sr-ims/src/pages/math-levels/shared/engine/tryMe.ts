@@ -53,8 +53,9 @@ export function useTryMeButtons(root: RefObject<HTMLElement | null>, resetKey: u
         }
         if (!done && !next && !b.disabled && b.offsetParent !== null) next = b;
       }
-      // A picture is playing (its button reads "⏹️ Stop"): no glow, so it doesn't compete with the picture.
-      const playing = candidates().some((b) => b.offsetParent !== null && /⏹|\bStop\b/.test(label(b)));
+      // A picture is playing (its button reads "⏸️ Pause", or "⏹️ Stop" before 2026-12-04): no glow,
+      // so it doesn't compete with the picture (MG2 Unit 7 step round 2, M7C2-02: Pause glowed).
+      const playing = candidates().some((b) => b.offsetParent !== null && /⏹|⏸|\bStop\b|\bPause\b/.test(label(b)));
       for (const b of candidates()) b.classList.toggle("try-next", glow && !reduce && !playing && b === next);
     };
     const schedule = () => {

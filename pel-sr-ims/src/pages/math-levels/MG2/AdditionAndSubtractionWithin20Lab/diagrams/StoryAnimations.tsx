@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "rea
 import { palette } from "../../../shared/lib/palette";
 import type { Tone } from "./TenFrame";
 import type { StoryPart } from "./StoryStrip";
-import { Big, C, Cells, GREY, MissingBoxesPlayer, TONE, RoleBox, Sign, StoryEquation, list, nums, playMs, reducedMotion, rep, roomFor, StepSay, useRun, useSteps, type Cell, type MissingStep, type Run, type ExplorePlay } from "./AnimKit";
+import { Big, C, Cells, GREY, MissingBoxesPlayer, TONE, RoleBox, Sign, StoryEquation, list, nums, playMs, reducedMotion, rep, roomFor, StepSay, useRun, type Cell, type MissingStep, type Run, type ExplorePlay } from "./AnimKit";
 
 /*
  * MG2 U3 "Add To and Take From Stories" Explore pictures.

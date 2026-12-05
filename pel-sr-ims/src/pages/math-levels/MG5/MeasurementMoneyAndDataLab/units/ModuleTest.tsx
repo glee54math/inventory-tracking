@@ -1,25 +1,17 @@
 import { moduleStars } from "../../../shared/engine/moduleStars";
 import type { Unit } from "../../../shared/units/types";
-import { zeroAlignedQuestion, brokenRulerQuestion, estimateQuestion, chooseToolQuestion } from "./MeasuringEstimatingLengthTest";
-import { sameObjectQuestion, differenceQuestion, crossUnitTrapQuestion, whySmallerUnitQuestion } from "./ComparingUnitsLengthDifferencesTest";
-import { addToQuestion, takeFromQuestion, compareDifferenceQuestion, startUnknownQuestion, numberLineReadQuestion } from "./LengthWordProblemsNumberLineTest";
-import { exactFiveMinQuestion, hourHandBetweenQuestion, amPmQuestion, timeFactQuestion, elapsedTimeQuestion } from "./TellingTime5MinTest";
-import { countCoinsQuestion, billsAndCoinsQuestion, makeChangeQuestion, compareAmountsQuestion } from "./MoneyWordProblemsTest";
-import { generatePlotQuestion, readPictureGraphQuestion, readBarGraphQuestion, putTogetherQuestion, compareBarQuestion } from "./LinePlotsAndGraphsTest";
+import { brokenRulerChoiceQuestion, brokenRulerQuestion, chooseUnitQuestion, estimateQuestion, zeroAlignedQuestion } from "./MeasuringEstimatingLengthTest";
+import { differenceQuestion, twoUnitsQuestion, unitFactQuestion, unitsTrapQuestion } from "./ComparingUnitsLengthDifferencesTest";
+import { compareQuestion as lengthCompareQuestion, cutQuestion, joinQuestion, numberLineQuestion, startUnknownQuestion } from "./LengthWordProblemsNumberLineTest";
+import { amPmQuestion, elapsedQuestion, factsQuestion, readClockQuestion } from "./TellingTime5MinTest";
+import { billsCoinsQuestion, changeQuestion, compareQuestion as moneyCompareQuestion, countCoinsQuestion, dollarsCentsQuestion } from "./MoneyWordProblemsTest";
+import { barGraphQuestion, buildLinePlotQuestion, pictureGraphQuestion, readLinePlotQuestion } from "./LinePlotsAndGraphsTest";
 
-// ---------- cumulative end-of-module test: Measurement, Money & Data ----------
-// 30 questions, 5 drawn from each of the 6 units' own *Test.tsx question
-// banks — same reuse pattern as MG3's own ModuleTest.tsx and MM1 Ratio
-// Lab's. Every generator is still its own independent random draw, so
-// retaking the module test doesn't replay the exact same 30 questions.
-//
-// Diagrams stay visible here (a ruler, a clock face, coins, a line plot/
-// graph are intrinsic to what each question tests at this grade, not
-// scaffolding on top of a word problem) — same call MG3's own module test
-// made for the same reason.
+// ---------- Module Test: Measurement, Money & Data ----------
+// 30 questions, 5 from each unit's own Test bank (each a fresh random draw).
+// Pictures stay (a ruler, a clock, coins and graphs are what is being tested);
+// coins show no values, as in the unit Tests (decision 4).
 
-// Hand-maintained rather than computed from the array below (same reasoning
-// as every other lab's own ModuleTest.tsx). Keep in sync with `questions`.
 export const MODULE_TEST_TOTAL = 30;
 
 /** 0–5 stars. The rule for every lab is in shared/engine/moduleStars.ts. */
@@ -27,44 +19,42 @@ export const moduleTestStars = (score: number): number => moduleStars(score, MOD
 
 export const moduleTest: NonNullable<Unit["test"]> = {
   questions: [
-    // Measuring and Estimating Length
-    () => zeroAlignedQuestion("easy"),
-    () => brokenRulerQuestion("hard"),
-    () => estimateQuestion("customary"),
-    () => estimateQuestion("metric"),
-    () => chooseToolQuestion(),
-    // Comparing Measurement Units and Length Differences
-    () => sameObjectQuestion(),
-    () => whySmallerUnitQuestion(),
-    () => differenceQuestion("medium"),
-    () => crossUnitTrapQuestion(),
-    () => differenceQuestion("hard"),
-    // Length Word Problems and the Number Line
-    () => addToQuestion("medium"),
-    () => takeFromQuestion("medium"),
-    () => compareDifferenceQuestion(),
+    // Unit 1: Measure and Estimate Length
+    () => zeroAlignedQuestion(),
+    () => brokenRulerQuestion(),
+    () => brokenRulerChoiceQuestion(),
+    () => estimateQuestion(Math.random() < 0.5 ? "customary" : "metric"),
+    () => chooseUnitQuestion(),
+    // Unit 2: Two Units, and How Much Longer
+    () => twoUnitsQuestion(),
+    () => differenceQuestion(true),
+    () => differenceQuestion(false),
+    () => unitsTrapQuestion(),
+    () => unitFactQuestion(),
+    // Unit 3: Length Stories and the Number Line
+    () => joinQuestion(),
+    () => cutQuestion(),
+    () => lengthCompareQuestion(false),
     () => startUnknownQuestion(),
-    () => numberLineReadQuestion(),
-    // Telling Time to 5 Minutes
-    () => exactFiveMinQuestion("medium"),
-    () => hourHandBetweenQuestion(),
+    () => numberLineQuestion(Math.random() < 0.5),
+    // Unit 4: Telling Time to 5 Minutes
+    () => readClockQuestion(false, "minutes"),
+    () => readClockQuestion(true, "hour"),
     () => amPmQuestion(),
-    () => timeFactQuestion("hour"),
-    () => elapsedTimeQuestion(),
-    // Money Word Problems (compareAmountsQuestion contributes 2 questions on
-    // its own — a "who has more" choice plus a "how much more" number step
-    // sharing one scenario — so only 4 calls are listed here to keep this
-    // section's flattened total at 5, matching every other unit's share).
-    () => countCoinsQuestion("medium"),
-    () => billsAndCoinsQuestion(),
-    () => makeChangeQuestion(),
-    () => compareAmountsQuestion(),
-    // Line Plots and Picture/Bar Graphs
-    () => generatePlotQuestion(),
-    () => readPictureGraphQuestion(),
-    () => readBarGraphQuestion(),
-    () => putTogetherQuestion(),
-    () => compareBarQuestion(),
+    () => factsQuestion(Math.random() < 0.5),
+    () => elapsedQuestion(),
+    // Unit 5: Money
+    () => countCoinsQuestion(),
+    () => billsCoinsQuestion(true),
+    () => changeQuestion(),
+    () => moneyCompareQuestion(),
+    () => dollarsCentsQuestion(Math.random() < 0.5),
+    // Unit 6: Line Plots and Graphs
+    () => buildLinePlotQuestion(),
+    () => readLinePlotQuestion(true),
+    () => pictureGraphQuestion(false),
+    () => barGraphQuestion("inAll"),
+    () => barGraphQuestion("more"),
   ],
   // Passes at 5 stars.
   passScore: 28,

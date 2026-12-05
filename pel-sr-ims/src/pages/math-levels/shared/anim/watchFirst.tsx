@@ -20,9 +20,15 @@ import { reducedMotion } from "./timing";
  *            calls `const seen = useWatchFirstSource();` and `seen()` when its
  *            first example has played through. Looping pictures (useSteps
  *            loop) report themselves.
+ *            A step player may also call `useWatchFirstActive()` (while the
+ *            Check is locked, a tap outside the picture must not stop it) and
+ *            `useWatchFirstResume(fn)` (a tap on the locked Check starts the
+ *            paused picture again). StepListCarousel and StepCarousel do both
+ *            (MG2 Unit 7 step rounds 2–3).
  *   Gate:    CheckSequence (KCheck) wraps itself in <WatchFirstGate>. Tapping
  *            the greyed Check says "Watch the picture first." and scrolls up
- *            to the picture (round 2, C2-09 / E2-11).
+ *            to the picture (round 2, C2-09 / E2-11), and calls the resume
+ *            a step player registered, if any.
  * Without `watchFirst` on ExploreArea nothing waits (other labs unchanged).
  */
 
@@ -32,6 +38,9 @@ interface Ctx {
   markSeen: () => void;
   registerLoop: (token: object) => () => void;
   loopCycled: (token: object) => void;
+  /** The source's "start the first example again" (a tap on the locked Check; step round 2 C2-01). */
+  registerResume: (fn: () => void) => () => void;
+  resume: () => void;
 }
 
 const WatchFirstContext = createContext<Ctx | null>(null);
@@ -81,9 +90,17 @@ function WatchFirstInner({ storageKey, children }: { storageKey: string; childre
     },
     [markSeen]
   );
+  const resumeRef = useRef<(() => void) | null>(null);
+  const registerResume = useCallback((fn: () => void) => {
+    resumeRef.current = fn;
+    return () => {
+      if (resumeRef.current === fn) resumeRef.current = null;
+    };
+  }, []);
+  const resume = useCallback(() => resumeRef.current?.(), []);
   const value = useMemo(
-    () => ({ active: sources + loops > 0 && !seen, register, markSeen, registerLoop, loopCycled }),
-    [sources, loops, seen, register, markSeen, registerLoop, loopCycled]
+    () => ({ active: sources + loops > 0 && !seen, register, markSeen, registerLoop, loopCycled, registerResume, resume }),
+    [sources, loops, seen, register, markSeen, registerLoop, loopCycled, registerResume, resume]
   );
   return <WatchFirstContext.Provider value={value}>{children}</WatchFirstContext.Provider>;
 }
@@ -126,15 +143,40 @@ export function useWatchFirstLoop(on: boolean): () => void {
   return useCallback(() => cycledRef.current?.(token.current), []);
 }
 
+/**
+ * True while the Check is still locked ("Watch the picture first."). A picture
+ * uses it so that nothing outside it pauses or quiets its first example while
+ * the student waits (MG2 Unit 7 step round 2, C2-01). False outside a provider.
+ */
+export function useWatchFirstActive(): boolean {
+  return !!useContext(WatchFirstContext)?.active;
+}
+
+/**
+ * A source's way to get its first example moving again: called when the
+ * student taps the locked Check and nothing is playing (step round 2, C2-01).
+ * The latest `fn` is used. Outside a WatchFirstProvider it does nothing.
+ */
+export function useWatchFirstResume(fn: () => void): void {
+  const ctx = useContext(WatchFirstContext);
+  const fnRef = useRef(fn);
+  fnRef.current = fn;
+  const registerResume = ctx?.registerResume;
+  useEffect(() => registerResume?.(() => fnRef.current()), [registerResume]);
+}
+
 const NOTE = "👀 Watch the picture first. Then show what you know.";
 
 /** Greys its children ("Watch the picture first.") until the Explore picture has played once. */
 export function WatchFirstGate({ children }: { children: ReactNode }) {
-  const active = !!useContext(WatchFirstContext)?.active;
+  const ctx = useContext(WatchFirstContext);
+  const active = !!ctx?.active;
   const tts = useTtsEnabled();
   // A tap on the greyed Check says the note and scrolls up to the moving picture (C2-09).
+  // If the picture is not moving (paused), it starts again (step round 2, C2-01).
   const remind = () => {
     if (tts) sayText("watch-first", "Watch the picture first. Then show what you know.");
+    ctx?.resume();
     const target = document.querySelector("[data-anim-carousel], [data-step-say]");
     target?.scrollIntoView({ behavior: "smooth", block: "center" });
   };

@@ -1,214 +1,291 @@
-import { useEffect, useState } from "react";
-import { LinePlot, PictureGraph, BarGraph, type GraphCategory } from "../diagrams";
-import { randInt, shuffle } from "../../../shared/lib/math";
-import { choice, type Problem } from "../../../shared/engine/types";
-import { Stepper, Segmented } from "../../../shared/engine/controls";
+import { useMemo, useState } from "react";
+import { StepCarousel } from "../../../shared/anim/StepFramePlayer";
+import { StillFrame, checkPic, idStarts, ofIds, planVisual, showMs } from "../../../shared/anim/StepFrameKit";
+import { BuildCheck, CheckSequence, TapBuildInput, TypeCheck, tapBoardGrade, type TapBoardSpec } from "../../../shared/components/KCheck";
+import { Segmented, Stepper } from "../../../shared/engine/controls";
+import { pick, shuffle } from "../../../shared/lib/math";
+import { choice, customStep, type Problem } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
-import { linePlotsAndGraphsTest } from "./LinePlotsAndGraphsTest";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
+import { lookHereSpot } from "../../../shared/lib/lookHere";
+import { A, C } from "../diagrams/mmd";
+import { barGraphFrames, catColor, catColors, cardsRow, linePlotFrames, picGraphFrames, picToBarFrames, type Cat } from "../diagrams/scenesData";
+import { catDraw, plotDraw, plural } from "../logic";
+import { linePlotsAndGraphsTest } from "./LinePlotsAndGraphsTest";
 
-const fieldOk = (ok: boolean, checked: boolean) => (checked ? { borderColor: ok ? "var(--good)" : "var(--bad)" } : {});
+// ============================================================================
+// WATCH (approved mockup, Unit 6): Make a line plot · Picture graph to bar graph (pair),
+// How many more? In all? (tab). Decision 10: one count-by-2 bar graph, Practice only.
+// ============================================================================
 
-const CATEGORY_SETS: { glyph: string; label: string }[][] = [
-  [
-    { glyph: "🐶", label: "Dogs" },
-    { glyph: "🐱", label: "Cats" },
-    { glyph: "🐠", label: "Fish" },
-    { glyph: "🐦", label: "Birds" },
-  ],
-  [
-    { glyph: "🍎", label: "Apples" },
-    { glyph: "🍌", label: "Bananas" },
-    { glyph: "🍇", label: "Grapes" },
-  ],
-  [
-    { glyph: "⚽", label: "Soccer" },
-    { glyph: "🏀", label: "Basketball" },
-    { glyph: "⚾", label: "Baseball" },
-    { glyph: "🎾", label: "Tennis" },
-  ],
+const PETS: Cat[] = [
+  { name: "Cats", icon: "🐱", n: 6 },
+  { name: "Dogs", icon: "🐶", n: 4 },
+  { name: "Fish", icon: "🐟", n: 3 },
+  { name: "Birds", icon: "🐦", n: 5 },
 ];
 
-function randomCategories(n?: number): GraphCategory[] {
-  const set = shuffle(CATEGORY_SETS)[0];
-  const picked = set.slice(0, n ?? set.length);
-  const tones: ("a" | "b" | "c")[] = ["a", "b", "c"];
-  return picked.map((c, i) => ({ ...c, count: randInt(2, 9), tone: tones[i % tones.length] }));
+const W = {
+  // Round 1 MMC1-19: the line plot ends with a "how many more" step.
+  plot: () => linePlotFrames([5, 6, 6, 7, 6, 8, 5], 4, 9, { focus: 6, compare: [6, 5] }),
+  picToBar: () => picToBarFrames(PETS),
+  moreAll: () => barGraphFrames(PETS, { more: [0, 2], inAll: [0, 1] }),
+};
+
+const LOOK = {
+  place: { target: "u6-place", label: "Watch: Make a line plot", say: "Look here. Each one gets 1 X above its length." },
+  stack: { target: "u6-stack", label: "Watch: Make a line plot, count the X's", say: "Look here. Count the X's above one number." },
+  read: { target: "u6-read", label: "Watch: Picture graph to bar graph", say: "Look here. Read the end of each bar." },
+  bars: { target: "u6-bars", label: "Watch: Picture graph to bar graph, make the bars", say: "Look here. Each bar is as long as its row of pictures." },
+  rows: { target: "u6-rows", label: "Watch: Picture graph to bar graph, the rows", say: "Look here. Count the pictures in each row." },
+  plotMore: { target: "u6-plot-more", label: "Watch: Make a line plot, how many more", say: "Look here. Start at the shorter stack. Count on to the top of the taller one." },
+  more: { target: "u6-more", label: "Watch: How many more?", say: "Look here. Start at the shorter bar. Count on." },
+  all: { target: "u6-all", label: "Watch: In all?", say: "Look here. Put the bars end to end." },
+};
+
+function Watch() {
+  const ex = useMemo(() => ({ p: W.plot(), pb: W.picToBar(), m: W.moreAll() }), []);
+  return (
+    <StepCarousel
+      label="Watch"
+      layout="pair"
+      pairLabel="Make a line plot and Picture graph to bar graph"
+      examples={[
+        { id: "plot", label: "Make a line plot", frames: ex.p.frames, spot: LOOK.place.target, lookFrom: ex.p.at.place, moreSpots: [{ spot: LOOK.stack.target, lookFrom: ex.p.at.focus }, { spot: LOOK.plotMore.target, lookFrom: ex.p.at.compare }] },
+        { id: "pictobar", label: "Picture graph to bar graph", frames: ex.pb.frames, spot: LOOK.read.target, lookFrom: ex.pb.at.read, moreSpots: [{ spot: LOOK.rows.target, lookFrom: ex.pb.at.ask }, { spot: LOOK.bars.target, lookFrom: ex.pb.at.bars }] },
+        { id: "moreall", label: "How many more? In all?", frames: ex.m.frames, spot: LOOK.more.target, lookFrom: ex.m.at.moreLook, moreSpots: [{ spot: LOOK.all.target, lookFrom: ex.m.at.allJoin }] },
+      ]}
+    />
+  );
 }
 
 // ============================================================================
-// CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
+// CHECK (approved list, decision 12)
 // ============================================================================
 
-function VocabQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === "one";
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-  return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>1.</b> On a line plot, each × above a number stands for how many measurements?
-      </p>
-      <LinePlot values={[4, 5, 5]} min={3} max={6} />
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldOk(ok, checked)}>
-          <option value="" disabled>
-            choose
-          </option>
-          <option value="one">Exactly one measurement</option>
-          <option value="all">All of the measurements at once</option>
-        </select>
-        <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok ? "Correct — every × is its own separate measurement." : "Not quite — each × is its OWN measurement. Several ×'s stacked above the same number means several separate measurements landed on that same value."}
-        </ReadAloud>
-      )}
-    </ReadAloud>
+// Round 2 MMC2-01: a color word wears its own color (catColor), other names their row's color.
+const name = (c: Cat, r: number, lower = false) => <span style={{ color: catColor(c, r), fontWeight: 800 }}>{lower ? c.name.toLowerCase() : c.name}</span>;
+
+function GraphCheck({ onComplete }: { onComplete?: () => void }) {
+  const q1 = useMemo(() => linePlotFrames([4, 5, 5, 6, 5, 7], 3, 8, { focus: 5, compare: [5, 6], plotted: true }), []);
+  // Round 1 MMC1-07 (Mr. Lee: tap-to-place): Q2 makes the line plot by tapping.
+  const plot: TapBoardSpec = useMemo(() => ({ kind: "plot", labels: [2, 3, 4, 5, 6], answer: [0, 1, 2, 1, 0], max: 4, axisTitle: "card length (inches)" }), []);
+  const fruit: Cat[] = useMemo(
+    () => [
+      { name: "Apples", icon: "🍎", n: 7 },
+      { name: "Bananas", icon: "🍌", n: 4 },
+      { name: "Grapes", icon: "🍇", n: 5 },
+      { name: "Pears", icon: "🍐", n: 2 },
+    ],
+    []
   );
-}
-
-/** THE core misconception: stacked ×'s above one value are MULTIPLE data
- *  points, not a single one. */
-function StackedMarksQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === "three";
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-  return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>2.</b> Three pencils were each measured at exactly 4 inches.
-      </p>
-      <LinePlot values={[4, 4, 4]} min={3} max={6} />
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <label>
-          How many ×'s should be stacked above the 4?{" "}
-          <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldOk(ok, checked)}>
-            <option value="" disabled>
-              choose
-            </option>
-            <option value="one">Just one × — they're all the same length, so they count as one mark</option>
-            <option value="three">Three ×'s — one for each pencil that measured 4 inches</option>
-          </select>
-        </label>
-        <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok
-            ? "Correct — each pencil gets its OWN ×, even if several pencils share the same length. Three pencils at 4 inches means three stacked ×'s, not one."
-            : "Not quite — each pencil is a separate measurement and needs its own ×, even though they're all the same length. Three pencils at 4 inches means three stacked ×'s above the 4."}
-        </ReadAloud>
-      )}
-    </ReadAloud>
+  const fruitPic = useMemo(() => picGraphFrames(fruit, "1 vote"), [fruit]);
+  // Q3 draws the last two bars from the picture graph (Apples and Bananas are drawn).
+  const bars: TapBoardSpec = useMemo(
+    () => ({
+      kind: "bars",
+      labels: fruit.map((c, r) => name(c, r)),
+      names: fruit.map((c) => c.name),
+      answer: fruit.map((c) => c.n),
+      fixed: [true, true, false, false],
+      colors: catColors(fruit),
+      max: 9,
+    }),
+    [fruit]
   );
-}
-
-/** Generalization / true-false trap, restating the stacked-marks misconception. */
-function StackedTrapQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === "false";
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-  return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>3.</b> True or false: if three ×'s are stacked above the number 4, that only counts as ONE measurement of 4 inches.
-      </p>
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldOk(ok, checked)}>
-          <option value="" disabled>
-            choose
-          </option>
-          <option value="true">True</option>
-          <option value="false">False</option>
-        </select>
-        <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok
-            ? "Correct — three stacked ×'s means THREE separate measurements of 4 inches, not one."
-            : "Not quite — each × is its own measurement. Three stacked ×'s above the 4 means three separate measurements of 4 inches."}
-        </ReadAloud>
-      )}
-    </ReadAloud>
+  const pets: Cat[] = useMemo(
+    () => [
+      { name: "Cats", icon: "🐱", n: 6 },
+      { name: "Dogs", icon: "🐶", n: 3 },
+    ],
+    []
   );
-}
-
-/** The bar-graph misconception: read the gridline LABEL, not just a raw
- *  count of gridlines. */
-function GridlineQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === "6";
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-  const categories: GraphCategory[] = [{ glyph: "⚽", label: "Soccer", count: 6, tone: "a" }];
+  const q4 = useMemo(() => picGraphFrames(pets), [pets]);
   return (
-    <ReadAloud className="align-stack-wrap">
-      <p>
-        <b>4.</b> This bar graph's gridlines are labeled 0, 2, 4, 6, 8 — they go up by 2 each time, not by 1.
-      </p>
-      <BarGraph categories={categories} tickStep={2} />
-      <div className="control-row" style={{ alignItems: "center" }}>
-        <label>
-          The bar's top lines up with the 3rd gridline. How tall is the bar?{" "}
-          <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldOk(ok, checked)}>
-            <option value="" disabled>
-              choose
-            </option>
-            <option value="3">3 — it's the 3rd gridline up</option>
-            <option value="6">6 — read the NUMBER the gridline is labeled with</option>
-          </select>
-        </label>
-        <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && (
-        <ReadAloud as="p" className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok
-            ? "Correct — since these gridlines count by 2, the 3rd one up is labeled 6, not 3. Always read the LABEL, not just how many lines you passed."
-            : "Not quite — these gridlines count by 2 (0, 2, 4, 6...), so the 3rd gridline up is labeled 6. Counting \"1, 2, 3 gridlines\" gives the wrong number when the scale isn't by 1."}
-        </ReadAloud>
-      )}
-    </ReadAloud>
-  );
-}
-
-function DataCheckForUnderstanding({ onComplete }: { onComplete?: () => void }) {
-  const [done, setDone] = useState({ vocab: false, stacked: false, trap: false, gridline: false });
-  const allDone = Object.values(done).every(Boolean);
-  useEffect(() => {
-    if (allDone) onComplete?.();
-  }, [allDone, onComplete]);
-  const mark = (key: keyof typeof done) => () => setDone((d) => (d[key] ? d : { ...d, [key]: true }));
-
-  return (
-    <div className="align-drill">
-      <ReadAloud as="p" className="intro-gate-title">Check for understanding: let's make sure reading plots and graphs makes sense before you try practice problems.</ReadAloud>
-      <VocabQuestion onComplete={mark("vocab")} />
-      <StackedMarksQuestion onComplete={mark("stacked")} />
-      <StackedTrapQuestion onComplete={mark("trap")} />
-      <GridlineQuestion onComplete={mark("gridline")} />
-    </div>
+    <CheckSequence
+      onComplete={onComplete}
+      items={[
+        (done) => (
+          <TypeCheck
+            n={1}
+            prompt={
+              <>
+                How many <A>X's</A> are above 5?
+              </>
+            }
+            answer={3}
+            tone="a"
+            picture={checkPic(q1.frames, q1.at.ask, q1.at.focus, ofIds(["bx"]))}
+            nudge="Find 5 on the line. Count the X's above it."
+            why={{ 5: "5 is the number on the line. Count the X's above it." }}
+            showText="3 X's above 5. 3 pencils are 5 inches long."
+            praise="Yes! 3 X's."
+            look={LOOK.stack}
+            then={[
+              {
+                prompt: "How many pencils in all?",
+                answer: 6,
+                tone: "c",
+                picture: checkPic(q1.frames, q1.at.focus, q1.at.all),
+                nudge: "Each X is 1 pencil. Count every X.",
+                why: { 7: "7 is the biggest number. Count the X's." },
+                showText: "6 X's. 6 pencils.",
+                praise: "Yes! 6 pencils.",
+                look: LOOK.place,
+              },
+              {
+                prompt: (
+                  <>
+                    How many more <A>X's</A> are above 5 than above 6?
+                  </>
+                ),
+                answer: 2,
+                tone: "c",
+                picture: checkPic(q1.frames, q1.at.all, q1.at.compare, ofIds(["cx"])),
+                nudge: "Count the X's above 5. Count the X's above 6. Start at the smaller and count on.",
+                why: { 4: "Do not add. How many more?", 1: "1 is above 6. Count on from it." },
+                showText: "3 above 5. 1 above 6. Start at 1: 2, 3. That is 2 more.",
+                praise: (
+                  <>
+                    Yes! 3 − 1 = <C>2</C>.
+                  </>
+                ),
+                look: LOOK.plotMore,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <BuildCheck
+            n={2}
+            prompt={
+              <>
+                Make a line plot. Each card gets 1 <A>X</A> above its number. Tap above a number to put an <A>X</A>.
+              </>
+            }
+            picture={cardsRow([3, 4, 4, 5])}
+            spec={plot}
+            thing="cards"
+            nudge="Each card gets 1 X. Tap above its number. Tap an X to take it away."
+            showText="Tap on the light X's: 1 X for each card."
+            praise="Yes! 1 X for each card."
+            look={LOOK.place}
+            then={[
+              {
+                prompt: (
+                  <>
+                    How many <A>X's</A> are above 4?
+                  </>
+                ),
+                answer: 2,
+                tone: "a",
+                nudge: "Find 4 on the line. Count the X's above it.",
+                why: { 1: "Look at every card. Find each card that says 4.", 4: "4 is the number. How many X's are above it?" },
+                showText: "Two cards say 4. 2 X's above 4.",
+                praise: "Yes! 2 X's above 4.",
+                look: LOOK.stack,
+              },
+              {
+                prompt: "How many X's in all?",
+                answer: 4,
+                tone: "c",
+                nudge: "Count every X. 1 X for each card.",
+                showText: "4 cards, 4 X's.",
+                praise: "Yes! 4 X's, 1 for each card.",
+                look: LOOK.place,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <BuildCheck
+            n={3}
+            prompt={
+              <>
+                Make the bar graph. Count the pictures. Draw the {name(fruit[2], 2)} bar and the {name(fruit[3], 3)} bar.
+              </>
+            }
+            picture={<StillFrame frames={fruitPic.frames} k={fruitPic.at.ask} label="A picture graph of fruit votes" />}
+            spec={bars}
+            nudge="Count the pictures in the row. Tap the box with that number."
+            showText="Tap to match the light bars: Grapes 5, Pears 2."
+            praise="Yes! The bars match the pictures."
+            look={LOOK.bars}
+            then={[
+              {
+                prompt: <>How many votes for {name(fruit[0], 0, true)}?</>,
+                answer: 7,
+                tone: "a",
+                nudge: "Read the number at the end of the bar.",
+                why: { 6: "Read the number under the end of the bar." },
+                showText: "The apple bar ends at 7.",
+                praise: "Yes! 7 votes.",
+                look: LOOK.read,
+              },
+              {
+                prompt: (
+                  <>
+                    How many more {name(fruit[0], 0, true)} than {name(fruit[1], 1, true)}?
+                  </>
+                ),
+                answer: 3,
+                tone: "c",
+                nudge: "Look past the end of the banana bar. Start at the banana number and count on.",
+                why: { 11: "Do not add. How many more?", 4: "4 is the bananas. Count on from 4 to the end of the apple bar." },
+                showText: "Start at 4: 5, 6, 7. 3 more.",
+                praise: (
+                  <>
+                    Yes! 7 − 4 = <C>3</C>.
+                  </>
+                ),
+                look: LOOK.more,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={4}
+            prompt={
+              <>
+                {name(pets[0], 0)} and {name(pets[1], 1, true)}: how many in all?
+              </>
+            }
+            answer={9}
+            tone="c"
+            picture={checkPic(q4.frames, q4.at.ask, q4.at.count)}
+            nudge="Count the cats. Then count on the dogs."
+            why={{ 3: "Put the two rows together. Count them all.", 2: "Count the pictures, not the rows." }}
+            showText="6 cats. Then 7, 8, 9. 9 in all."
+            praise={
+              <>
+                Yes! 6 + 3 = <C>9</C>.
+              </>
+            }
+            look={LOOK.all}
+            then={[
+              {
+                prompt: "Which has more?",
+                answer: "cats",
+                options: [
+                  { id: "cats", label: name(pets[0], 0) },
+                  { id: "dogs", label: name(pets[1], 1) },
+                ],
+                nudge: "The longer row has more.",
+                why: { dogs: "Count each row again. Which row is longer?" },
+                showText: "The cats row has 6. That is more.",
+                praise: "Yes! The cats row has more.",
+                look: LOOK.rows,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+      ]}
+    />
   );
 }
 
@@ -216,236 +293,545 @@ function DataCheckForUnderstanding({ onComplete }: { onComplete?: () => void }) 
 // EXPLORE
 // ============================================================================
 
-const PLOT_VALUES = [4, 5, 6, 7, 8, 9];
+function NowTry() {
+  const [view, setView] = useState<"plot" | "bar">("bar");
+  const [ns, setNs] = useState([5, 3, 6]);
+  const cats: Cat[] = [
+    { name: "Red", icon: "🟥", n: ns[0] },
+    { name: "Blue", icon: "🟦", n: ns[1] },
+    { name: "Green", icon: "🟩", n: ns[2] },
+  ];
+  const bar = useMemo(() => barGraphFrames(cats), [ns[0], ns[1], ns[2]]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pic = useMemo(() => picGraphFrames(cats, "1 vote"), [ns[0], ns[1], ns[2]]); // eslint-disable-line react-hooks/exhaustive-deps
+  const set = (i: number) => (v: number) => setNs((a) => a.map((x, j) => (j === i ? v : x)));
+  return (
+    <div {...lookHereSpot("u6-try")} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <ReadAloud as="p" style={{ fontWeight: 800, margin: 0 }}>
+        Now you try. Change the votes. Watch the graph change.
+      </ReadAloud>
+      <div className="control-row" data-readaloud-part>
+        <Segmented
+          label="Graph"
+          value={view}
+          onChange={setView}
+          options={[
+            { id: "bar", label: "Bar graph" },
+            { id: "plot", label: "Picture graph" },
+          ]}
+        />
+        {cats.map((c, i) => (
+          <Stepper key={c.name} label={name(c, i)} value={ns[i]} min={0} max={9} onChange={set(i)} />
+        ))}
+      </div>
+      <div style={{ maxWidth: 440 }}>
+        {view === "bar" ? <StillFrame frames={bar.frames} k={bar.at.read} label="A bar graph" /> : <StillFrame frames={pic.frames} k={pic.at.ask} label="A picture graph" />}
+      </div>
+      <ReadAloud as="p" style={{ fontWeight: 800, fontSize: 19, margin: 0 }}>
+        <>
+          {cats.map((c, i) => (
+            <span key={c.name}>
+              {name(c, i)} {c.n}.{" "}
+            </span>
+          ))}
+          <C>{`${ns[0] + ns[1] + ns[2]} ${ns[0] + ns[1] + ns[2] === 1 ? "vote" : "votes"} in all.`}</C>
+        </>
+      </ReadAloud>
+    </div>
+  );
+}
 
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
-  const [mode, setMode] = useState<"plot" | "graph">("plot");
-  const [counts, setCounts] = useState<Record<number, number>>({});
-  const [graphMode, setGraphMode] = useState<"picture" | "bar">("picture");
-  const [categories, setCategories] = useState<GraphCategory[]>(() => randomCategories(3));
-
-  const values = PLOT_VALUES.flatMap((v) => Array.from({ length: counts[v] ?? 0 }, () => v));
-
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div className="control-row" data-readaloud-part>
-        <Segmented
-          label="What to explore"
-          value={mode}
-          onChange={setMode}
-          options={[
-            { id: "plot", label: "Line Plot" },
-            { id: "graph", label: "Picture/Bar Graph" },
-          ]}
-        />
-        {!introActive && (
-          <button
-            type="button"
-            className="btn ghost"
-            style={showCheck ? { background: "var(--good-soft)", borderColor: "var(--good)" } : undefined}
-            onClick={() => setShowCheck((v) => !v)}
-          >
+      <Watch />
+      <NowTry />
+      {!introActive && (
+        <div className="control-row">
+          <button type="button" className="btn ghost" style={showCheck ? { background: "var(--good-soft)", borderColor: "var(--good)" } : undefined} onClick={() => setShowCheck((v) => !v)}>
             Check for Understanding
           </button>
-        )}
-      </div>
-
-      {mode === "plot" ? (
-        <>
-          <ReadAloud as="p" className="muted small">Pretend each stepper is a pencil you measured. Raise a value's count and watch its ×'s stack up.</ReadAloud>
-          <div className="control-row" data-readaloud-part>
-            {PLOT_VALUES.map((v) => (
-              <Stepper key={v} label={`${v} in`} value={counts[v] ?? 0} min={0} max={5} onChange={(n) => setCounts((c) => ({ ...c, [v]: n }))} tone="a" />
-            ))}
-          </div>
-          <LinePlot values={values.length ? values : [PLOT_VALUES[0]]} min={PLOT_VALUES[0]} max={PLOT_VALUES[PLOT_VALUES.length - 1]} unitLabel="pencil length (inches)" />
-        </>
-      ) : (
-        <>
-          <div className="control-row" data-readaloud-part>
-            <Segmented label="Graph type" value={graphMode} onChange={setGraphMode} options={[{ id: "picture", label: "Picture Graph" }, { id: "bar", label: "Bar Graph" }]} />
-            <button className="btn ghost" onClick={() => setCategories(randomCategories(3))}>
-              New categories
-            </button>
-          </div>
-          <div className="control-row" data-readaloud-part>
-            {categories.map((c, i) => (
-              <Stepper key={c.label} label={`${c.glyph} ${c.label}`} value={c.count} min={0} max={9} onChange={(n) => setCategories((cs) => cs.map((x, k) => (k === i ? { ...x, count: n } : x)))} tone="a" />
-            ))}
-          </div>
-          {graphMode === "picture" ? <PictureGraph categories={categories} /> : <BarGraph categories={categories} />}
-        </>
+        </div>
       )}
-      {/* Below the picture, so students explore first, then check. */}
-      {(introActive || showCheck) && <DataCheckForUnderstanding onComplete={onIntroDone} />}
+      {(introActive || showCheck) && <GraphCheck onComplete={onIntroDone} />}
     </div>
   );
 }
 
 // ============================================================================
-// PROBLEM TYPES
+// PRACTICE
 // ============================================================================
 
-type Bucket = "generatePlotData" | "readLinePlot" | "readPictureGraph" | "readBarGraph" | "putTogetherBarGraph" | "compareBarGraph";
-const BUCKETS: Bucket[] = ["generatePlotData", "readLinePlot", "readPictureGraph", "readBarGraph", "putTogetherBarGraph", "compareBarGraph"];
+export const GRAPH_BUCKETS = ["buildLinePlot", "readLinePlot", "pictureGraph", "barGraph", "drawGraph", "combine", "compare"] as const;
+type Bucket = (typeof GRAPH_BUCKETS)[number];
 
-function randomPlotData(): { values: number[]; min: number; max: number } {
-  const min = randInt(3, 6);
-  const max = min + randInt(3, 4);
-  const values: number[] = [];
-  for (let v = min; v <= max; v++) {
-    const n = randInt(0, 3);
-    for (let i = 0; i < n; i++) values.push(v);
-  }
-  if (values.length < 3) return randomPlotData();
-  return { values, min, max };
-}
+const THINGS = ["pencil", "crayon", "leaf", "shell"] as const;
 
-function generatePlotProblem(): Problem {
-  const { values, min, max } = randomPlotData();
-  // Drawn from the values ACTUALLY present (never an in-range value that
-  // happens to have zero occurrences) — asking "how many measured X" when
-  // X never appears in the list at all is confusing for a first encounter,
-  // even though 0 would technically be a correct answer.
-  const targetValue = values[randInt(0, values.length - 1)];
-  const targetCount = values.filter((v) => v === targetValue).length;
-  const sorted = shuffle(values);
+/** A value that is in the data. */
+const someValue = (data: number[]) => pick(data);
+
+/** A color set's rows are votes ("votes for Red"); other rows are things ("apples"). Round 1 MME1-24. */
+const COLOR_NAMES = ["Red", "Blue", "Green", "Yellow"];
+const isColor = (c: Cat) => COLOR_NAMES.includes(c.name);
+const what = (c: Cat, r: number) => (isColor(c) ? <>votes for {name(c, r)}</> : name(c, r, true));
+
+let boardKey = 0;
+
+function buildLinePlotProblem(): Problem {
+  const { lo, hi, data } = plotDraw();
+  const v = someValue(data);
+  const thing = pick(THINGS);
+  const n = data.filter((x) => x === v).length;
+  const f = linePlotFrames(data, lo, hi, { focus: v, thing });
+  const labels = Array.from({ length: hi - lo + 1 }, (_, k) => lo + k);
+  const counts = labels.map((x) => data.filter((y) => y === x).length);
+  // Round 1 MMC1-07 (Mr. Lee: tap-to-place): the student makes the line plot.
+  const spec: TapBoardSpec = { kind: "plot", labels, answer: counts, max: Math.max(4, Math.max(...counts) + 1), axisTitle: `${thing} length (inches)` };
+  const key = ++boardKey;
   return {
-    title: "Build the line plot from data",
-    bucket: "generatePlotData",
-    story: `A class measured some pencils (in inches): ${sorted.join(", ")}.`,
-    visual: (done) =>
-      done < 1 ? (
-        <div className="digital-display" style={{ fontSize: 18 }}>
-          Raw measurements: {sorted.join(", ")}
-        </div>
-      ) : (
-        <LinePlot values={values} min={min} max={max} unitLabel="pencil length (inches)" />
-      ),
+    title: "Make a line plot",
+    bucket: "buildLinePlot",
+    story: (
+      <>
+        Each {thing} gets 1 <A>X</A> above its length.
+      </>
+    ),
+    // Round 2 MMC2-02: while the student builds, the picture is only the cards (one number
+    // line on screen: the tap board). Show me still plays the plot filling in.
+    visual: (() => {
+      const plan = planVisual(f.frames, [
+        { from: f.at.ask, to: f.at.place, ring: idStarts("cd") },
+        { from: f.at.place, to: f.at.focus },
+        { from: f.at.focus, to: f.at.all },
+      ]);
+      return (done: number, help?: Parameters<typeof plan>[1]) => (done === 0 && !(help?.showMe && help.step === 0) ? cardsRow(data) : plan(done, help));
+    })(),
     steps: [
-      { kind: "number", prompt: `How many pencils measured exactly ${targetValue} inches?`, hint: "Count how many times that number appears in the list.", explain: `${targetValue} appears ${targetCount} time${targetCount === 1 ? "" : "s"} in the list.`, answer: targetCount },
-      { kind: "number", prompt: "How many pencils were measured in all?", hint: "Count every number in the list.", explain: `There are ${values.length} measurements in all.`, answer: values.length },
+      {
+        ...customStep(
+          {
+            prompt: "Make the line plot. Tap above a number to put an X. Tap an X to take it away.",
+            hint: "Take one card. Find its number on the line. Put 1 X above it. Do that for every card.",
+            showMe: `Each card gets 1 X above its number: ${data.join(", ")}.`,
+            showMeHoldMs: showMs(f.frames, f.at.ask, f.at.place),
+            explain: `1 X for each ${thing}.`,
+          },
+          (onDone, onWrong, onEdit, prev) => <TapBuildInput key={key} spec={spec} thing="cards" start={prev?.[0]} onDone={onDone} onWrong={onWrong} onEdit={onEdit} />,
+          "Line plot made"
+        ),
+        grade: tapBoardGrade(spec),
+      },
+      {
+        kind: "number",
+        prompt: (
+          <>
+            How many <A>X's</A> are above {v}?
+          </>
+        ),
+        hint: `Find ${v} on the line. Count the X's above it.`,
+        showMe: `${n} ${n === 1 ? "card says" : "cards say"} ${v} inches. ${n} ${n === 1 ? "X" : "X's"} above ${v}.`,
+        showMeHoldMs: showMs(f.frames, f.at.place, f.at.focus),
+        explain: `${n}.`,
+        answer: n,
+        tone: "a",
+        diagnose: (x) => (x === v && v !== n ? `${v} is the number on the line. Count the X's above it.` : null),
+      },
+      {
+        kind: "number",
+        prompt: "How many X's in all?",
+        // Round 2 MMC2-03: the cards are X's now.
+        hint: `Count every X. 1 X for each ${thing}.`,
+        showMe: `${data.length} ${plural(thing)}, ${data.length} X's.`,
+        showMeHoldMs: showMs(f.frames, f.at.focus, f.at.all),
+        explain: `${data.length}.`,
+        answer: data.length,
+        tone: "c",
+      },
     ],
-    wrapUp: `Once plotted, each measurement becomes its own × — ${targetCount} ×'s stack above ${targetValue}.`,
+    wrapUp: `${data.length} ${plural(thing)}, ${data.length} X's. Each X is 1 ${thing}.`,
   };
 }
 
 function readLinePlotProblem(): Problem {
-  const { values, min, max } = randomPlotData();
-  const vals = Array.from(new Set(values)).sort((a, b) => a - b);
-  if (vals.length < 2) return readLinePlotProblem();
-  const [valA, valB] = shuffle(vals).slice(0, 2);
-  const countA = values.filter((v) => v === valA).length;
-  const countB = values.filter((v) => v === valB).length;
-  const bigger = countA >= countB ? valA : valB;
-  const biggerCount = Math.max(countA, countB);
-  const smallerCount = Math.min(countA, countB);
-  const diff = biggerCount - smallerCount;
+  let d = plotDraw();
+  const counts = (dd: typeof d) => {
+    const c: Record<number, number> = {};
+    dd.data.forEach((x) => (c[x] = (c[x] || 0) + 1));
+    return c;
+  };
+  // Two different stack heights to compare.
+  // Round 2 MMC2-11: the tallest stack's count is never its own length (typing the
+  // length, the trap Check Q1 teaches, must not be right).
+  const tallest = (dd: typeof d) => {
+    const cc = counts(dd);
+    const top = Math.max(...Object.values(cc));
+    return Object.keys(cc).map(Number).filter((x) => cc[x] === top);
+  };
+  // Round 3 MMC3-08: "how many more" is never one of the two lengths it names (typing a label
+  // must not be right).
+  let c: Record<number, number>;
+  let big: number;
+  let small: number;
+  for (;;) {
+    while (new Set(Object.values(counts(d))).size < 2 || tallest(d).some((x) => counts(d)[x] === x)) d = plotDraw();
+    c = counts(d);
+    const vals = Object.keys(c).map(Number);
+    big = shuffle(vals).sort((x, y) => c[y] - c[x])[0];
+    small = pick(vals.filter((x) => c[x] < c[big]));
+    const diff = c[big] - c[small];
+    if (diff !== big && diff !== small) break;
+    d = plotDraw();
+  }
+  const { lo, hi, data } = d;
+  const thing = pick(THINGS);
+  const f = linePlotFrames(data, lo, hi, { focus: big, compare: [big, small], thing, plotted: true });
   return {
     title: "Read the line plot",
     bucket: "readLinePlot",
-    story: "This line plot shows a class's pencil-length measurements.",
-    visual: () => <LinePlot values={values} min={min} max={max} unitLabel="pencil length (inches)" tone="b" />,
+    story: <>Each X is 1 {thing}.</>,
+    visual: planVisual(f.frames, [
+      { from: f.at.ask, to: f.at.focus, ring: ofIds(["bx"]) },
+      { from: f.at.all, to: f.at.compare, ring: ofIds(["cx"]) },
+    ]),
     steps: [
-      { kind: "number", prompt: `How many pencils measured ${bigger} inches?`, hint: "Count the ×'s stacked above that number.", explain: `${biggerCount} pencils measured ${bigger} inches.`, answer: biggerCount },
-      { kind: "number", prompt: `How many MORE pencils measured ${bigger} inches than measured ${bigger === valA ? valB : valA} inches?`, hint: "Subtract the smaller stack's count from the bigger stack's count.", explain: `${biggerCount} − ${smallerCount} = ${diff}.`, answer: diff },
+      {
+        kind: "number",
+        prompt: (
+          <>
+            How many {plural(thing)} are {big} inches long?
+          </>
+        ),
+        hint: `Find ${big} on the line. Count the X's above it.`,
+        showMe: `${c[big]} ${c[big] === 1 ? "X" : "X's"} above ${big}.`,
+        showMeHoldMs: showMs(f.frames, f.at.ask, f.at.focus),
+        explain: `${c[big]}.`,
+        answer: c[big],
+        tone: "a",
+        diagnose: (x) => (x === big && big !== c[big] ? `${big} is the length. Count the X's above it.` : null),
+      },
+      {
+        kind: "number",
+        // Round 1 MME1-09: the taught "X's above" words, as on the Test.
+        prompt: (
+          <>
+            How many more <A>X's</A> are above {big} than above {small}?
+          </>
+        ),
+        hint: `Count the X's above ${small}. Start there and count on to the top of the ${big} stack.`,
+        showMe: `${c[big]} − ${c[small]} = ${c[big] - c[small]}.`,
+        showMeHoldMs: showMs(f.frames, f.at.all, f.at.compare),
+        explain: `${c[big]} − ${c[small]} = ${c[big] - c[small]}.`,
+        answer: c[big] - c[small],
+        tone: "c",
+        diagnose: (x) => (x === c[big] + c[small] ? "Do not add. How many more?" : null),
+      },
     ],
-    wrapUp: `${biggerCount} pencils measured ${bigger} inches — ${diff} more than the other value you checked.`,
+    wrapUp: (
+      <>
+        {c[big]} − {c[small]} = <C>{c[big] - c[small]}</C>.
+      </>
+    ),
   };
 }
 
-function readPictureGraphProblem(): Problem {
-  const categories = randomCategories();
-  const target = categories[randInt(0, categories.length - 1)];
+const drawCats = (k: number) => catDraw(k) as Cat[];
+
+function pictureGraphProblem(): Problem {
+  const cats = drawCats(3);
+  const r = pick([0, 1, 2]);
+  const f = picGraphFrames(cats, "1 vote");
+  const most = cats.reduce((m, c, i) => (c.n > cats[m].n ? i : m), 0);
+  const askMost = Math.random() < 0.4;
+  const total = cats.reduce((s, c) => s + c.n, 0);
+  const plan = [
+    { from: f.at.ask, to: f.at.count, ring: askMost ? undefined : idStarts(`i${r}_`) },
+    { from: f.at.count, to: f.at.count, ring: askMost ? idStarts(`i${most}_`) : undefined },
+  ];
   return {
     title: "Read the picture graph",
-    bucket: "readPictureGraph",
-    story: "This picture graph shows how many of each kind were counted.",
-    visual: () => <PictureGraph categories={categories} />,
-    steps: [{ kind: "number", prompt: `How many ${target.label.toLowerCase()} are shown?`, hint: `Count the ${target.glyph} in the ${target.label} row.`, explain: `There are ${target.count} ${target.label.toLowerCase()}.`, answer: target.count }],
-    wrapUp: `There are ${target.count} ${target.label.toLowerCase()}.`,
+    bucket: "pictureGraph",
+    story: <>Each picture is 1 vote.</>,
+    visual: planVisual(f.frames, plan),
+    // Round 1 MMC1-09 / MMC1-21: "most" is followed by a typed count; a row count by "in all".
+    steps: askMost
+      ? [
+          choice({ prompt: "Which has the most votes?", hint: "Find the longest row.", explain: `${cats[most].name}: ${cats[most].n}. That is the most.` }, cats[most].name, cats.filter((_, i) => i !== most).map((c) => c.name)),
+          {
+            kind: "number",
+            prompt: <>How many votes for {name(cats[most], most)}?</>,
+            hint: `Count the pictures in the ${cats[most].name} row.`,
+            showMe: `${cats[most].name}: ${cats[most].n}.`,
+            explain: `${cats[most].n}.`,
+            answer: cats[most].n,
+            tone: "a",
+          },
+        ]
+      : [
+          {
+            kind: "number",
+            prompt: <>How many votes for {name(cats[r], r)}?</>,
+            hint: `Count the pictures in the ${cats[r].name} row.`,
+            showMe: `${cats[r].name}: ${cats[r].n}.`,
+            showMeHoldMs: showMs(f.frames, f.at.ask, f.at.count),
+            explain: `${cats[r].n}.`,
+            answer: cats[r].n,
+            tone: "a",
+          },
+          {
+            kind: "number",
+            prompt: "How many votes in all?",
+            hint: "Count every picture. Start with the first row and count on.",
+            showMe: `${cats.map((c) => c.n).join(" + ")} = ${total}.`,
+            explain: `${cats.map((c) => c.n).join(" + ")} = ${total}.`,
+            answer: total,
+            tone: "c",
+            diagnose: (x) => (x === 3 ? "3 is how many rows. Count the pictures." : null),
+          },
+        ],
+    wrapUp: cats.map((c) => `${c.name} ${c.n}.`).join(" "),
   };
 }
 
-function readBarGraphProblem(): Problem {
-  const categories = randomCategories();
-  const target = categories[randInt(0, categories.length - 1)];
+function barGraphProblem(): Problem {
+  const cats = drawCats(4);
+  const r = pick([0, 1, 2, 3]);
+  const f = barGraphFrames(cats);
+  // Round 1 MMC1-21: then compare with the shortest bar (or the longest, when r is the shortest).
+  const order = [0, 1, 2, 3].sort((x, y) => cats[x].n - cats[y].n);
+  const [p, q] = r === order[0] ? [order[3], r] : [r, order[0]];
+  const d = cats[p].n - cats[q].n;
   return {
     title: "Read the bar graph",
-    bucket: "readBarGraph",
-    story: "This bar graph shows how many of each kind were counted.",
-    visual: () => <BarGraph categories={categories} />,
-    steps: [{ kind: "number", prompt: `How many ${target.label.toLowerCase()} are shown?`, hint: "Find that bar and read its height against the gridlines.", explain: `The ${target.label} bar shows ${target.count}.`, answer: target.count }],
-    wrapUp: `${target.count} ${target.label.toLowerCase()} were counted.`,
-  };
-}
-
-function putTogetherBarGraphProblem(): Problem {
-  const categories = randomCategories();
-  const [a, b] = shuffle(categories).slice(0, 2);
-  const total = a.count + b.count;
-  return {
-    title: "Combine two categories",
-    bucket: "putTogetherBarGraph",
-    story: `How many ${a.label.toLowerCase()} and ${b.label.toLowerCase()} are there TOGETHER?`,
-    visual: () => <BarGraph categories={categories} />,
-    steps: [{ kind: "number", prompt: `How many ${a.label.toLowerCase()} and ${b.label.toLowerCase()} are there combined?`, hint: `Add the two bars: ${a.count} + ${b.count}.`, explain: `${a.count} + ${b.count} = ${total}.`, answer: total }],
-    wrapUp: `${a.label} and ${b.label} together make ${total}.`,
-  };
-}
-
-function compareBarGraphProblem(): Problem {
-  const categories = randomCategories();
-  let [a, b] = shuffle(categories).slice(0, 2);
-  while (a.count === b.count) {
-    [a, b] = shuffle(categories).slice(0, 2);
-  }
-  const bigger = a.count > b.count ? a : b;
-  const smaller = a.count > b.count ? b : a;
-  const diff = bigger.count - smaller.count;
-  return {
-    title: "Compare two categories",
-    bucket: "compareBarGraph",
-    story: `How many MORE ${bigger.label.toLowerCase()} are there than ${smaller.label.toLowerCase()}?`,
-    visual: () => <BarGraph categories={categories} />,
+    bucket: "barGraph",
+    story: <>Read the end of each bar.</>,
+    visual: planVisual(f.frames, [
+      { from: f.at.ask, to: f.at.read, ring: ofIds([`bar${r}`]) },
+      { from: f.at.read, to: f.at.read, ring: ofIds([`bar${p}`, `bar${q}`]) },
+    ]),
     steps: [
-      choice({ prompt: `Which has more: ${bigger.label.toLowerCase()} or ${smaller.label.toLowerCase()}?`, hint: "Compare the two bars' heights.", explain: `${bigger.label} has more (${bigger.count} vs ${smaller.count}).` }, bigger.label, [smaller.label]),
-      { kind: "number", prompt: `How many MORE ${bigger.label.toLowerCase()} are there than ${smaller.label.toLowerCase()}?`, hint: `Subtract: ${bigger.count} − ${smaller.count}.`, explain: `${bigger.count} − ${smaller.count} = ${diff}.`, answer: diff },
+      {
+        kind: "number",
+        prompt: <>How many {what(cats[r], r)}?</>,
+        hint: "Find where the bar ends. Read the number under it.",
+        showMe: `The bar ends at ${cats[r].n}.`,
+        showMeHoldMs: showMs(f.frames, f.at.ask, f.at.read),
+        explain: `${cats[r].n}.`,
+        answer: cats[r].n,
+        tone: "a",
+      },
+      {
+        kind: "number",
+        prompt: (
+          <>
+            How many more {what(cats[p], p)} than {isColor(cats[q]) ? name(cats[q], q) : name(cats[q], q, true)}?
+          </>
+        ),
+        hint: `Start at the end of the ${cats[q].name} bar. Count on to the end of the ${cats[p].name} bar.`,
+        showMe: `${cats[p].n} − ${cats[q].n} = ${d}.`,
+        explain: `${cats[p].n} − ${cats[q].n} = ${d}.`,
+        answer: d,
+        tone: "c",
+        diagnose: (x) => (x === cats[p].n + cats[q].n ? "Do not add. How many more?" : null),
+      },
     ],
-    wrapUp: `There are ${diff} more ${bigger.label.toLowerCase()} than ${smaller.label.toLowerCase()}.`,
+    wrapUp: cats.map((c) => `${c.name} ${c.n}.`).join(" "),
   };
 }
 
-function dataProblem(targetBucket?: string): Problem {
-  const bucket = (targetBucket as Bucket | undefined) ?? BUCKETS[randInt(0, BUCKETS.length - 1)];
-  if (bucket === "generatePlotData") return generatePlotProblem();
+/**
+ * Draw a graph (round 1 MMC1-07, Mr. Lee: tap-to-place). Half the time a
+ * picture graph is turned into a bar graph; half the time a bar graph into
+ * picture rows. Then a typed "how many more".
+ */
+function drawGraphProblem(): Problem {
+  const cats = drawCats(3);
+  const toBars = Math.random() < 0.5;
+  const pic = picGraphFrames(cats, "1 vote");
+  const bar = barGraphFrames(cats);
+  const spec: TapBoardSpec = {
+    kind: "bars",
+    labels: cats.map((c, r) => name(c, r)),
+    names: cats.map((c) => c.name),
+    answer: cats.map((c) => c.n),
+    colors: catColors(cats),
+    icons: toBars ? undefined : cats.map((c) => c.icon),
+    max: 10,
+  };
+  const order = [0, 1, 2].sort((x, y) => cats[y].n - cats[x].n);
+  const [p, q] = [order[0], order[2]];
+  const d = cats[p].n - cats[q].n;
+  const key = ++boardKey;
+  return {
+    title: toBars ? "Draw the bar graph" : "Draw the picture graph",
+    bucket: "drawGraph",
+    story: toBars ? <>Make a bar graph of the picture graph.</> : <>Make a picture graph of the bar graph. Each picture is 1 vote.</>,
+    visual: toBars ? () => <StillFrame frames={pic.frames} k={pic.at.ask} label="A picture graph" /> : () => <StillFrame frames={bar.frames} k={bar.at.ask} label="A bar graph" />,
+    steps: [
+      {
+        ...customStep(
+          {
+            prompt: toBars ? "Tap a box to make each bar. Make it as long as its row." : "Tap a box to fill each row. Use the number at the end of its bar.",
+            // Round 2 MMC2-14: picture rows have no numbers to tap.
+            hint: toBars ? "Count the pictures in a row. Tap the box with that number." : "Read the end of a bar. Fill that many boxes in its row.",
+            showMe: cats.map((c) => `${c.name}: ${c.n}.`).join(" "),
+            explain: toBars ? "Each bar is as long as its row." : "Each row has as many pictures as its bar.",
+          },
+          (onDone, onWrong, onEdit, prev) => <TapBuildInput key={key} spec={spec} start={prev?.[0]} onDone={onDone} onWrong={onWrong} onEdit={onEdit} />,
+          toBars ? "Bar graph made" : "Picture graph made"
+        ),
+        grade: tapBoardGrade(spec),
+      },
+      {
+        kind: "number",
+        prompt: (
+          <>
+            How many more votes for {name(cats[p], p)} than {name(cats[q], q)}?
+          </>
+        ),
+        hint: `Start at the ${cats[q].name} number. Count on to the ${cats[p].name} number.`,
+        showMe: `${cats[p].n} − ${cats[q].n} = ${d}.`,
+        explain: `${cats[p].n} − ${cats[q].n} = ${d}.`,
+        answer: d,
+        tone: "c",
+        diagnose: (x) => (x === cats[p].n + cats[q].n ? "Do not add. How many more?" : null),
+      },
+    ],
+    wrapUp: cats.map((c) => `${c.name} ${c.n}.`).join(" "),
+  };
+}
+
+function combineProblem(): Problem {
+  const cats = drawCats(4);
+  const [p, q] = shuffle([0, 1, 2, 3]).slice(0, 2);
+  const f = barGraphFrames(cats, { inAll: [p, q] });
+  const t = cats[p].n + cats[q].n;
+  const more = cats[p].n > cats[q].n ? p : q;
+  const less = more === p ? q : p;
+  return {
+    title: "In all",
+    bucket: "combine",
+    story: <>Use the bar graph.</>,
+    visual: planVisual(f.frames, [
+      { from: f.at.allAsk, to: f.at.all, ring: ofIds([`bar${p}`, `bar${q}`]) },
+      { from: f.at.all, to: f.at.all, ring: ofIds([`bar${p}`, `bar${q}`]) },
+    ]),
+    steps: [
+      {
+        kind: "number",
+        prompt: (
+          <>
+            {name(cats[p], p)} and {isColor(cats[q]) ? name(cats[q], q) : name(cats[q], q, true)}: how many in all?
+          </>
+        ),
+        hint: `${cats[p].n} and ${cats[q].n}. Start at ${cats[p].n} and count on.`,
+        showMe: `Put the bars end to end. ${cats[p].n} + ${cats[q].n} = ${t}.`,
+        showMeHoldMs: showMs(f.frames, f.at.allAsk, f.at.all),
+        explain: `${cats[p].n} + ${cats[q].n} = ${t}.`,
+        answer: t,
+        tone: "c",
+        diagnose: (x) => (x === Math.abs(cats[p].n - cats[q].n) ? "Put the two bars end to end. Count them all." : null),
+      },
+      // Round 1 MMC1-21: a 2nd step on the same two bars.
+      choice(
+        { prompt: "Which of the two has more?", hint: "The longer bar has more.", explain: `${cats[more].name}: ${cats[more].n}. ${cats[less].name}: ${cats[less].n}.` },
+        cats[more].name,
+        [cats[less].name]
+      ),
+    ],
+    wrapUp: (
+      <>
+        {cats[p].n} + {cats[q].n} = <C>{t}</C>.
+      </>
+    ),
+  };
+}
+
+function compareProblem(by: 1 | 2 = 1): Problem {
+  let cats = drawCats(4);
+  if (by === 2) cats = cats.map((c) => ({ ...c, n: c.n * 2 }));
+  const order = [0, 1, 2, 3].sort((x, y) => cats[y].n - cats[x].n);
+  const [p, q] = Math.random() < 0.5 ? [order[0], order[2]] : [order[1], order[3]];
+  const f = barGraphFrames(cats, { more: [p, q], by });
+  const d = cats[p].n - cats[q].n;
+  return {
+    title: by === 2 ? "Count by 2s (challenge)" : "How many more?",
+    bucket: by === 2 ? "byTwos" : "compare",
+    story: by === 2 ? <>This bar graph counts by 2s.</> : <>Use the bar graph.</>,
+    visual: planVisual(f.frames, [
+      { from: f.at.ask, to: f.at.read, ring: ofIds([`bar${p}`, `bar${q}`]) },
+      { from: f.at.moreAsk, to: f.at.more, ring: ofIds(["ex"]) },
+    ]),
+    steps: [
+      {
+        kind: "number",
+        prompt: <>How many {what(cats[q], q)}?</>,
+        hint: by === 2 ? "The numbers count by 2s. Read the number under the end of the bar." : "Read the number under the end of the bar.",
+        showMe: `The bar ends at ${cats[q].n}.`,
+        showMeHoldMs: showMs(f.frames, f.at.ask, f.at.read),
+        explain: `${cats[q].n}.`,
+        answer: cats[q].n,
+        tone: "b",
+        diagnose: by === 2 ? (x) => (x === cats[q].n / 2 ? "This graph counts by 2s. Read the number at the end." : null) : undefined,
+      },
+      {
+        kind: "number",
+        prompt: (
+          <>
+            How many more {what(cats[p], p)} than {isColor(cats[q]) ? name(cats[q], q) : name(cats[q], q, true)}?
+          </>
+        ),
+        hint: `${cats[p].n} and ${cats[q].n}. Start at ${cats[q].n} and count on${by === 2 ? " by 2s" : ""}.`,
+        showMe: `${cats[p].n} − ${cats[q].n} = ${d}.`,
+        showMeHoldMs: showMs(f.frames, f.at.moreAsk, f.at.more),
+        explain: `${cats[p].n} − ${cats[q].n} = ${d}.`,
+        answer: d,
+        tone: "c",
+        diagnose: (x) => (x === cats[p].n + cats[q].n ? "Do not add. How many more?" : by === 2 && x === d / 2 ? "The numbers count by 2s. Count on by 2s." : null),
+      },
+    ],
+    wrapUp: (
+      <>
+        {cats[p].n} − {cats[q].n} = <C>{d}</C>.
+      </>
+    ),
+  };
+}
+
+export function graphProblem(b?: string): Problem {
+  const bucket = (b as Bucket) ?? pick([...GRAPH_BUCKETS]);
+  if (bucket === "buildLinePlot") return buildLinePlotProblem();
   if (bucket === "readLinePlot") return readLinePlotProblem();
-  if (bucket === "readPictureGraph") return readPictureGraphProblem();
-  if (bucket === "readBarGraph") return readBarGraphProblem();
-  if (bucket === "putTogetherBarGraph") return putTogetherBarGraphProblem();
-  return compareBarGraphProblem();
+  if (bucket === "pictureGraph") return pictureGraphProblem();
+  if (bucket === "barGraph") return barGraphProblem();
+  if (bucket === "drawGraph") return drawGraphProblem();
+  if (bucket === "combine") return combineProblem();
+  return compareProblem();
 }
 
 export const linePlotsAndGraphs: Unit = {
   id: "linePlotsAndGraphs",
-  title: "Line Plots and Picture/Bar Graphs",
-  goal: "Turn measurement data into a line plot, and read and solve problems from picture graphs and bar graphs.",
+  title: "Line Plots and Graphs",
+  goal: "Make and read line plots. Draw and read picture graphs and bar graphs. Find how many more and how many in all.",
   standard: "2.MD.9, 2.MD.10",
   keyIdea: (
     <>
-      <p>Every × on a line plot is its own measurement — several stacked ×'s mean several measurements shared that same value.</p>
-      <p>On a bar graph, always read the gridline's LABEL, not just how many lines you passed.</p>
+      <p>A line plot gets 1 X for each thing you measure.</p>
+      <p>Read the end of a bar. How many more? Start at the shorter bar and count on.</p>
     </>
   ),
   Explore,
   requiresIntro: true,
   problems: [
-    { label: "Line Plot", make: (b) => (b === "generatePlotData" ? generatePlotProblem() : readLinePlotProblem()), buckets: ["generatePlotData", "readLinePlot"] },
-    { label: "Picture Graph", make: readPictureGraphProblem, buckets: ["readPictureGraph"] },
-    { label: "Bar Graph", make: dataProblem, buckets: ["readBarGraph", "putTogetherBarGraph", "compareBarGraph"] },
+    { label: "Make a line plot", make: buildLinePlotProblem, buckets: ["buildLinePlot"] },
+    { label: "Read the line plot", make: readLinePlotProblem, buckets: ["readLinePlot"] },
+    { label: "Read the picture graph", make: pictureGraphProblem, buckets: ["pictureGraph"] },
+    { label: "Read the bar graph", make: barGraphProblem, buckets: ["barGraph"] },
+    { label: "Draw a graph", make: drawGraphProblem, buckets: ["drawGraph"] },
+    { label: "In all", make: combineProblem, buckets: ["combine"] },
+    { label: "How many more?", make: () => compareProblem(), buckets: ["compare"] },
+    { label: "Count by 2s (challenge)", make: () => compareProblem(2), buckets: ["byTwos"], optional: true },
   ],
-  requiredBuckets: BUCKETS,
+  requiredBuckets: [...GRAPH_BUCKETS],
   test: linePlotsAndGraphsTest,
 };
