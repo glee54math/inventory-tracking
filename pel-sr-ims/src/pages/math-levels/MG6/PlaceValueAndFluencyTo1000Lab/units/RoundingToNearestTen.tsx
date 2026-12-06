@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { StepCarousel } from "../../../shared/anim/StepFramePlayer";
+import { TONE_H } from "../../../shared/anim/placeColors";
 import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
 import { pick } from "../../../shared/lib/math";
 import type { Problem } from "../../../shared/engine/types";
@@ -149,7 +150,20 @@ function RoundTenCheck({ onComplete }: { onComplete?: () => void }) {
                 nudge: pv("Look at the hundreds digit of 298. Then of 300."),
                 why: { no: pv("298 has 2 hundreds. 300 has 3 hundreds.") },
                 showText: pv("Watch: the hundreds digit changed from 2 to 3.", { nums: { 2: "h", 3: "h" } }),
-                praise: pv("Yes! The hundreds digit changed: 2 to 3.", { nums: { 2: "h", 3: "h" } }),
+                // The praise does not name the new digit: the follow-up asks it (Q4).
+                praise: pv("Yes! The hundreds digit changed."),
+                look: LOOK.acrossDigits,
+              },
+              // Q4 (Mr. Lee 2026-12-05): every Yes / No has a follow-up, mostly typed.
+              {
+                prompt: pv("What is the hundreds digit of 300?"),
+                answer: 3,
+                tone: TONE_H,
+                picture: checkPic(q3.frames, { ask: q3.at.digitsLook!, from: q3.at.digitsLook!, to: q3.at.digits!, ring: ofIds(["dg"]) }),
+                nudge: pv("The hundreds digit is the first digit of 300."),
+                why: { 300: "Type only the hundreds digit.", 2: pv("2 is the hundreds digit of 298. Look at 300.") },
+                showText: pv("Watch: 300 has 3 hundreds. The hundreds digit is 3.", { nums: { 3: "h" } }),
+                praise: pv("Yes! The hundreds digit of 300 is 3.", { nums: { 3: "h" } }),
                 look: LOOK.acrossDigits,
               },
             ]}
@@ -177,7 +191,20 @@ function RoundTenCheck({ onComplete }: { onComplete?: () => void }) {
                 nudge: "You found 470. Is that the same as 460?",
                 why: { yes: "468 is past the middle. It rounds up to 470." },
                 showText: "Watch: 468 is past the middle. It rounds up to 470, not 460.",
-                praise: "Yes! Jay made a mistake. 468 rounds to 470.",
+                // Q6: the right answer is No, so the praise starts "Right!", never "Yes!".
+                praise: "Right! Jay made a mistake. 468 rounds to 470.",
+                look: LOOK.pastUp,
+              },
+              // Q4 follow-up (typed): how close 470 is.
+              {
+                prompt: "468 is ☐ away from 470.",
+                answer: 2,
+                tone: "b",
+                picture: checkPic(q4.frames, { ask: q4.at.side, from: q4.at.side, to: q4.at.arcs, ring: ofIds(["d", "e460", "e470"]) }, { words: true }),
+                nudge: "Count up from 468 to 470.",
+                why: { 8: "8 is how far 468 is from 460. Look at 470.", 470: "Type how far apart they are." },
+                showText: "Watch: 468 is 2 away from 470 and 8 away from 460.",
+                praise: "Yes! 468 is 2 away from 470. It is closer to 470.",
                 look: LOOK.pastUp,
               },
             ]}

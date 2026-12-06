@@ -21,6 +21,10 @@
   --qc: #8a4fd8;
   --qc-soft: #eadffa;
   --qc-text: #6a35b0;
+  /* Hundreds are green, tone "h" (Unit 6 Multiplying by Tens, moved from MG6 Place Value 2026-12-05). */
+  --qh: #16a34a;
+  --qh-soft: #dcfce7;
+  --qh-text: #15803d;
   --good: #1f8f5f;
   --good-soft: #d7f2e4;
   --bad: #c93848;
@@ -56,6 +60,9 @@
     --qc: #b48cf0;
     --qc-soft: #352a55;
     --qc-text: #cfb4f7;
+    --qh: #4ade80;
+    --qh-soft: #14361f;
+    --qh-text: #86efac;
     --good: #4cc98f;
     --good-soft: #173d2e;
     --bad: #ff6b7a;
@@ -79,6 +86,9 @@
   --qc: #b48cf0;
   --qc-soft: #352a55;
   --qc-text: #cfb4f7;
+  --qh: #4ade80;
+  --qh-soft: #14361f;
+  --qh-text: #86efac;
   --good: #4cc98f;
   --good-soft: #173d2e;
   --bad: #ff6b7a;
@@ -142,4 +152,38 @@
 }
 .mf-lab .module-test-back {
   margin-bottom: 20px;
+}
+
+/* ---- Unit 6 Multiplying by Tens (moved from MG6 Place Value 2026-12-05): the times-facts
+   table (Explore "Times facts" button; Practice help after a miss; never on a Test) ---- */
+.mf-lab .mf-facts {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--grid);
+  overflow-x: auto;
+}
+.mf-lab .mf-facts-table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.mf-lab .mf-facts-table th,
+.mf-lab .mf-facts-table td {
+  min-width: 2.2em;
+  padding: 3px 6px;
+  text-align: center;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+.mf-lab .mf-facts-table th {
+  color: var(--muted);
+}
+.mf-lab .mf-facts-table td.hard {
+  background: var(--qb-soft);
+  color: var(--qb-text);
+  font-weight: 700;
+}
+
+/* Words-first Practice problems (Unit 6) hold the picture back until a miss: no empty dashed box meanwhile. */
+.mf-lab .problem-visual:empty {
+  display: none;
 }

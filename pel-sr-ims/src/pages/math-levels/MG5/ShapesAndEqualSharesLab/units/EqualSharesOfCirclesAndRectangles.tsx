@@ -185,7 +185,7 @@ function SharesCheck({ onComplete }: { onComplete?: () => void }) {
                   ),
                 },
                 showText: "Lay the blue part on the orange part. It does not fit. They are not thirds.",
-                praise: "Yes! The parts are not the same size. They are not thirds.",
+                praise: "Right! The parts are not the same size. They are not thirds.",
                 look: LOOK.notThirds,
                 twin: {
                   prompt: "This rectangle has 3 parts too. Are they thirds?",
@@ -195,7 +195,7 @@ function SharesCheck({ onComplete }: { onComplete?: () => void }) {
                   nudge: "Lay one part on the next one. Look for a gap.",
                   why: yes2 ? { no: "Lay one part on the next one. Look for a gap." } : { yes: "Lay one part on the next one. Look for a gap." },
                   showText: yes2 ? "Lay the blue part on the orange part. It fits. 3 equal shares are thirds." : "Lay the blue part on the orange part. It does not fit. They are not thirds.",
-                  praise: yes2 ? "Yes! 3 equal shares. They are thirds." : "Yes! The parts are not the same size. They are not thirds.",
+                  praise: yes2 ? "Yes! 3 equal shares. They are thirds." : "Right! The parts are not the same size. They are not thirds.",
                 },
               },
             ]}
@@ -265,7 +265,7 @@ function SharesCheck({ onComplete }: { onComplete?: () => void }) {
                         ),
                       },
                       showText: "In the second square, the parts do not fit. They are not halves.",
-                      praise: "Yes! The second square's parts are not the same size.",
+                      praise: "Right! The second square's parts are not the same size.",
                       // The opposite case of the step: point at "it does not fit" (SHC1-15).
                       look: LOOK.notThirds,
                     },

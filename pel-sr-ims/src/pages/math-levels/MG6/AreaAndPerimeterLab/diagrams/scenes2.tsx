@@ -1,10 +1,12 @@
-import { A, O, C, Rd, AreaScene, BLUE, BLUE_SOFT, INK, ORANGE, PAPER, RED, RUG, VIOLET, VIOLET_SOFT, cellFor, plusRow, rectPts, rectRows, rowsOf, runList, type Built } from "./apKit";
+import { A, O, C, Rd, AreaScene, BLUE, BLUE_SOFT, INK, ORANGE, PAPER, RED, RUG, VIOLET, VIOLET_SOFT, cellFor, rectPts, rectRows, rowsOf, runList, type Built } from "./apKit";
 
 /*
  * Unit 2 (3.MD.7a, 7b) pictures. Rows first (decision 1): the top side tells
  * how many squares fit in a row (orange), the side tells how many rows
- * (blue); the rows are added; "3 rows of 7. We write 3 × 7." A missing side
- * is found by adding rows until the area is reached (no ÷ sign).
+ * (blue); the rows are skip counted (7, 14, 21: each row lights up as it is
+ * counted), then named once: "3 rows of 7. We write 3 × 7." (Mr. Lee
+ * 2026-12-05, rule page Q2). A missing side is found by skip counting until
+ * the area is reached (no ÷ sign).
  */
 
 export interface SidesOpts {
@@ -104,12 +106,17 @@ export function sidesFrames(R: number, Cn: number, o: SidesOpts = {}): Built<"as
     </>
   );
   sc.g("ringSide", { op: 0 });
-  for (let r = 0; r < R; r++) sc.reveal(`trun${r}`, 400 + r * 900);
+  // Decision 2026-12-05 (rule page Q2): skip count the rows first. Each row
+  // lights up (violet, like its count) as its running count shows.
+  for (let r = 0; r < R; r++) {
+    sc.g(`tr${r}`, { fill: VIOLET_SOFT, stroke: VIOLET, delay: 400 + r * 900 });
+    sc.reveal(`trun${r}`, 400 + r * 900);
+  }
   const add = sc.snap(
     <>
-      Add the <A>rows</A>: {runList(Cn, R)}.
+      Skip count the <A>rows</A> by {Cn}s: {runList(Cn, R)}.
     </>,
-    { work: <>{plusRow(Cn, R)} = <C>{R * Cn}</C></> }
+    { work: <>{runList(Cn, R - 1)}{R > 1 ? ", " : ""}<C>{R * Cn}</C></> }
   );
   const write = sc.snap(
     <>
@@ -123,8 +130,10 @@ export function sidesFrames(R: number, Cn: number, o: SidesOpts = {}): Built<"as
     </>,
     { work: <><A>{R}</A> × <O>{Cn}</O> = <C>{R * Cn}</C></> }
   );
-  // Still hint frames: nothing inside, one side ringed.
+  // Still hint frames: nothing inside, one side ringed (the rows back to blue).
+  const rowFill = o.rug ? "rgba(201,214,250,.85)" : BLUE_SOFT;
   for (let r = 0; r < R; r++) {
+    sc.g(`tr${r}`, { fill: rowFill, stroke: BLUE });
     sc.hideRow("t", r);
     sc.conceal(`trun${r}`);
   }
@@ -173,9 +182,9 @@ export function addSidesTrapFrames(R: number, Cn: number): Built<"ask" | "trap" 
   }
   const fill = sc.snap(
     <>
-      Add the <A>rows</A> of {Cn}: {runList(Cn, R)}.
+      Skip count the <A>rows</A> by {Cn}s: {runList(Cn, R)}.
     </>,
-    { work: <>{plusRow(Cn, R)} = <C>{R * Cn}</C></> }
+    { work: <>{runList(Cn, R - 1)}{R > 1 ? ", " : ""}<C>{R * Cn}</C></> }
   );
   return { frames: sc.frames, at: { ask, trap, fill } };
 }
@@ -221,7 +230,7 @@ export function missingSideFrames(area: number, Cn: number, o: { unit?: string; 
   }
   const rows = sc.snap(
     <>
-      Add rows until you reach <C>{area}</C>: {runList(Cn, R)}.
+      Skip count by {Cn}s until you reach <C>{area}</C>: {runList(Cn, R)}.
     </>
   );
   for (let r = 0; r < R; r++) sc.reveal(`rn${r}`, 300 + r * 500);

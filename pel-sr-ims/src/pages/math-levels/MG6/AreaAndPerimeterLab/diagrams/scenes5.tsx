@@ -1,5 +1,5 @@
 import { pick, randInt, shuffle } from "../../../shared/lib/math";
-import { A, C, O, AreaScene, rowsOf, BLUE, BLUE_SOFT, INK, ORANGE, PAPER, VIOLET, rectPts, rectRows, type Built } from "./apKit";
+import { A, C, O, AreaScene, rowsOf, BLUE, BLUE_SOFT, INK, ORANGE, PAPER, VIOLET, rectPts, rectRows, skipOk, type Built } from "./apKit";
 import type { Pt } from "../../../shared/anim/GeoNodes";
 
 /*
@@ -389,7 +389,8 @@ export function rectHalfFrames(L: number, W: number, unit = "centimeters"): Buil
 export function fencePair(find: "area" | "perim"): [number, number][] {
   if (find === "area") {
     const half = randInt(6, 10);
-    const Ls = shuffle(Array.from({ length: half - 1 }, (_, i) => i + 1).filter((L) => L >= half - L && L <= 9 && half - L <= 6 && half - L >= 2));
+    // Rule page Q2 (2026-12-05): each area is easy to skip count (skipOk); every half keeps 2+ pairs.
+    const Ls = shuffle(Array.from({ length: half - 1 }, (_, i) => i + 1).filter((L) => L >= half - L && L <= 9 && half - L <= 6 && half - L >= 2 && skipOk(half - L, L)));
     const [a, b] = Ls;
     return [
       [a, half - a],

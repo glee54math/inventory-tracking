@@ -211,6 +211,34 @@
   text-decoration: underline;
   cursor: pointer;
 }
+/* Smaller bar and banner on iPad-portrait and phones (Mr. Lee 2026-12-05, Q8: "change the size if it is too big"). */
+@media (max-width: 900px) {
+  .tts-toolbar {
+    right: 8px;
+    bottom: 8px;
+    gap: 6px;
+    padding: 4px 6px 4px 10px;
+    font-size: 13px;
+  }
+  .tts-toolbar-label {
+    display: none;
+  }
+  .tts-speed button,
+  .tts-toolbar .tts-auto,
+  .tts-toolbar-stop {
+    padding: 5px 9px;
+  }
+  .tts-sound-banner {
+    bottom: 12px;
+    gap: 10px;
+    padding: 8px 12px;
+  }
+  .tts-sound-banner .tts-sound-on {
+    min-height: 52px;
+    padding: 8px 18px;
+    font-size: 19px;
+  }
+}
 @keyframes ttsSoundNudge {
   50% {
     transform: scale(1.06);

@@ -67,6 +67,18 @@ export const rectsPath = (rs: [number, number, number, number][]) => (rs.length 
 
 /** "4, 8, 12" (adding rows of `per`, `k` rows). */
 export const runList = (per: number, k: number, start = 0) => Array.from({ length: k }, (_, i) => start + per * (i + 1)).join(", ");
+/**
+ * Skip counting stays easy (Mr. Lee 2026-12-05, rule page Q2: area is found by
+ * skip counting the rows first; × is named after). Rows of 2–5 or 10 can be
+ * counted any number of times; rows of 6–9 only up to 3 rows (7, 14, 21).
+ */
+export const skipOk = (rows: number, per: number) => per <= 5 || per === 10 || rows <= 3;
+/**
+ * The filled-in big rectangle of a "corner is missing" shape (4–6 rows):
+ * rows of up to 6 (skipOk alone leaves too few shapes, so one answer came up
+ * over 40% of the time).
+ */
+export const cornerOk = (rows: number, per: number) => skipOk(rows, per) || per <= 6;
 /** "3 rows of 5" (or "1 row of 5"). */
 export const rowsOf = (n: number, per: number) => `${n} ${n === 1 ? "row" : "rows"} of ${per}`;
 /** "4 + 4 + 4" */

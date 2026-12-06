@@ -3,6 +3,7 @@ import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 import { still } from "../../../shared/anim/GeoCheck";
 import { cleanL, lFrames, ownSideL, stairsDraw, stairsFrames, type LSpec } from "../diagrams/scenes4";
+import { cornerOk } from "../diagrams/apKit";
 
 // ---------- Unit 4 Test: Area of Shapes Made of Rectangles ----------
 // Self-contained (never imports the unit file). Plain words; the pictures
@@ -146,7 +147,8 @@ export const cornerSentenceQuestion = (): TestQuestion[] => {
 
 /** The corner is missing: the shape's area (any way). */
 export const cornerTotalQuestion = (): TestQuestion[] => {
-  const l = cleanL(cornerAreas, { corner: true, shown: cornerShown });
+  // Rule page Q2: the big rectangle is easy to skip count (skipOk).
+  const l = cleanL(cornerAreas, { corner: true, shown: cornerShown, ok: (x) => cornerOk(x.gh, x.gw + x.pw) });
   const Wc = l.gw + l.pw;
   const ch = l.gh - l.ph;
   const big = l.gh * Wc;

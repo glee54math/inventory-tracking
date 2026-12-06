@@ -251,7 +251,7 @@ function ArrayTotalCheck({ onComplete }: { onComplete?: () => void }) {
                   nudge: <>Add the {A("rows")} of picture B. {addEach(3, "row")}</>,
                   why: { yes: <>Add the {A("rows")} of picture B. {addEach(3, "row")}</> },
                   showText: <>Picture A has {V(10)}. Picture B has 3, 6, 9. Not the same total.</>,
-                  praise: <>Yes! {V(10)} and 9. Not the same total.</>,
+                  praise: <>Right! {V(10)} and 9. Not the same total.</>,
                 },
               },
               {
@@ -261,7 +261,7 @@ function ArrayTotalCheck({ onComplete }: { onComplete?: () => void }) {
                 nudge: <>Look at the {A("rows")}.</>,
                 why: { yes: <>Count the {A("rows")} in each picture.</> },
                 showText: <>Picture A has 2 {A("rows")}. Picture B has 5 {A("rows")}. Different picture.</>,
-                praise: "Yes! Same total. Different picture.",
+                praise: "Right! Same total. Different picture.",
                 // C1-06: the twin's picture B is also 2 rows of 5, so the answer flips to Yes.
                 twin: {
                   prompt: "Look at the new picture B. Are picture A and picture B the same picture?",

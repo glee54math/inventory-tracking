@@ -145,7 +145,7 @@ function RowsCheck({ onComplete }: { onComplete?: () => void }) {
             answer="no"
             why={{ yes: "Lay one part on the next one. Look for a gap." }}
             showText="Lay one part on the next one. It does not fit. They are not the same size."
-            praise="Yes! They are not the same size."
+            praise="Right! They are not the same size."
             look={LOOK.lay}
             twin={
               twinYes
@@ -182,7 +182,7 @@ function RowsCheck({ onComplete }: { onComplete?: () => void }) {
                     answer: "no",
                     why: { yes: "Lay one part on the next one. Look for a gap." },
                     showText: "Lay one part on the next one. It does not fit. They are not the same size.",
-                    praise: "Yes! They are not the same size.",
+                    praise: "Right! They are not the same size.",
                     then: [
                       {
                         prompt: (

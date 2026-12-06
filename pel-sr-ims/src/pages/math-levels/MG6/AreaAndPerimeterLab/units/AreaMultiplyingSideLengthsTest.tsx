@@ -3,44 +3,61 @@ import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 import { still, yesNoSlots } from "../../../shared/anim/GeoCheck";
 import { missingSideFrames, sidesFrames, tiledFrames } from "../diagrams/scenes2";
+import { skipOk } from "../diagrams/apKit";
 
 // ---------- Unit 2 Test: Area = Rows × Squares in a Row ----------
 // Self-contained (never imports the unit file). Plain words (no colors).
-// Rows first (decision 1): sizes stay addable (up to 6 rows, up to 10 in a
-// row); a missing side is found by adding rows (no ÷).
+// Skip count first, then × (Mr. Lee 2026-12-05, rule page Q2): every size can
+// be skip counted easily (apKit `skipOk`: rows of 6–9 only up to 3 rows); a
+// missing side is found by skip counting (no ÷). Explanations skip count first.
 
 const runs = (c: number, r: number) => Array.from({ length: r }, (_, k) => c * (k + 1)).join(", ");
 
-/** R rows of Cn with Cn > R: the top (long, across) is never shorter than the side (wide) (round 1, E1-03). */
-const size = (rLo: number, rHi: number, cLo: number, cHi: number): [number, number] => {
-  const R = randInt(rLo, rHi);
-  const Cn = randInt(Math.max(cLo, R + 1), Math.max(cHi, R + 1));
-  return [R, Cn];
+/** R rows of Cn with Cn > R: the top (long, across) is never shorter than the side (wide) (round 1, E1-03). Easy to skip count (Q2). */
+const size = (rLo: number, rHi: number, cLo: number, cHi: number, ok: (R: number, Cn: number) => boolean = () => true): [number, number] => {
+  for (;;) {
+    const R = randInt(rLo, rHi);
+    const Cn = randInt(Math.max(cLo, R + 1), Math.max(cHi, R + 1));
+    if (skipOk(R, Cn) && ok(R, Cn)) return [R, Cn];
+  }
 };
+/**
+ * A missing side's sizes: the side R (the answer) is drawn first, evenly over
+ * rLo–rHi, then a top that is easy to skip count (skipOk; rows of 10 let 4–5
+ * rows in), so no side is the answer much more often than the others.
+ */
+const missingSize = (rLo: number, rHi: number, cLo: number, cHi: number): [number, number] => {
+  const R = randInt(rLo, rHi);
+  const tops = Array.from({ length: cHi - cLo + 1 }, (_, i) => cLo + i).filter((c) => c > R && skipOk(R, c));
+  if (R >= 4) tops.push(10);
+  return [R, tops[randInt(0, tops.length - 1)]];
+};
+const skip = (c: number, r: number) => `Skip count by ${c}s: ${runs(c, r)}.`;
 
 /** Sides marked, nothing inside: the area. */
 export const sidesAreaQuestion = (): TestQuestion[] => {
   const [R, Cn] = size(2, 4, 3, 7);
   const f = sidesFrames(R, Cn);
-  return [{ visual: still(f.frames, f.at.ask, `A rectangle ${Cn} units long and ${R} units wide`), difficulty: "easy", step: { kind: "number", prompt: "What is the area of this rectangle?", hint: "", explain: `${R} rows of ${Cn}: ${runs(Cn, R)}. ${R} × ${Cn} = ${R * Cn}.`, answer: R * Cn, suffix: "square units" } }];
+  return [{ visual: still(f.frames, f.at.ask, `A rectangle ${Cn} units long and ${R} units wide`), difficulty: "easy", step: { kind: "number", prompt: "What is the area of this rectangle?", hint: "", explain: `${R} rows of ${Cn}. ${skip(Cn, R)} ${R} × ${Cn} = ${R * Cn}.`, answer: R * Cn, suffix: "square units" } }];
 };
 
-/** A bigger one (5–6 rows). */
+/** A bigger one (4–6 rows): rows of 5 or 10, easy to skip count (Q2). */
 export const bigSidesQuestion = (): TestQuestion[] => {
-  const [R, Cn] = size(5, 6, 6, 9);
+  const R = randInt(4, 6);
+  const Cn = R === 4 && Math.random() < 0.5 ? 5 : 10;
   const f = sidesFrames(R, Cn);
-  return [{ visual: still(f.frames, f.at.ask, `A rectangle ${Cn} units long and ${R} units wide`), difficulty: "hard", step: { kind: "number", prompt: "What is the area of this rectangle?", hint: "", explain: `${R} rows of ${Cn}: ${runs(Cn, R)}. ${R} × ${Cn} = ${R * Cn}.`, answer: R * Cn, suffix: "square units" } }];
+  return [{ visual: still(f.frames, f.at.ask, `A rectangle ${Cn} units long and ${R} units wide`), difficulty: "hard", step: { kind: "number", prompt: "What is the area of this rectangle?", hint: "", explain: `${R} rows of ${Cn}. ${skip(Cn, R)} ${R} × ${Cn} = ${R * Cn}.`, answer: R * Cn, suffix: "square units" } }];
 };
 
 /** No picture: the sides, the area. */
 export const wordsAreaQuestion = (): TestQuestion[] => {
   const [R, Cn] = size(2, 6, 3, 8);
-  return [{ visual: null, difficulty: "medium", step: { kind: "number", prompt: `A rectangle is ${Cn} units long and ${R} units wide. What is its area?`, hint: "", explain: `${R} rows of ${Cn}. ${R} × ${Cn} = ${R * Cn}.`, answer: R * Cn, suffix: "square units" } }];
+  return [{ visual: null, difficulty: "medium", step: { kind: "number", prompt: `A rectangle is ${Cn} units long and ${R} units wide. What is its area?`, hint: "", explain: `${R} rows of ${Cn}. ${skip(Cn, R)} ${R} × ${Cn} = ${R * Cn}.`, answer: R * Cn, suffix: "square units" } }];
 };
 
 /** No picture: 1 unit longer, the new area. */
 export const longerQuestion = (): TestQuestion[] => {
-  const [R, Cn] = size(2, 5, 3, 7);
+  const [R, Cn] = size(2, 5, 3, 7, (r, c) => skipOk(r, c + 1));
   return [
     {
       visual: null,
@@ -52,19 +69,19 @@ export const longerQuestion = (): TestQuestion[] => {
 
 /** The area and the top are marked: the other side. */
 export const missingSideQuestion = (): TestQuestion[] => {
-  const [R, Cn] = size(2, 5, 3, 8);
+  const [R, Cn] = missingSize(2, 5, 3, 8);
   const f = missingSideFrames(R * Cn, Cn);
-  return [{ visual: still(f.frames, f.at.ask, `A rectangle: area ${R * Cn}, top ${Cn}, the other side unknown`), difficulty: "medium", step: { kind: "number", prompt: "How long is the side with the question mark?", hint: "", explain: `Add rows of ${Cn}: ${runs(Cn, R)}. ${R} rows. ${R} × ${Cn} = ${R * Cn}.`, answer: R, suffix: "units" } }];
+  return [{ visual: still(f.frames, f.at.ask, `A rectangle: area ${R * Cn}, top ${Cn}, the other side unknown`), difficulty: "medium", step: { kind: "number", prompt: "How long is the side with the question mark?", hint: "", explain: `${skip(Cn, R)} ${R} rows. ${R} × ${Cn} = ${R * Cn}.`, answer: R, suffix: "units" } }];
 };
 
 /** No picture: a missing side. */
 export const missingSideWordsQuestion = (): TestQuestion[] => {
-  const [R, Cn] = size(2, 6, 3, 7);
+  const [R, Cn] = missingSize(2, 5, 3, 7);
   return [
     {
       visual: null,
       difficulty: "hard",
-      step: { kind: "number", prompt: `A rectangle has an area of ${R * Cn} square units. Its top side is ${Cn} units. How long is its other side?`, hint: "", explain: `Add rows of ${Cn}: ${runs(Cn, R)}. ${R} rows. The side is ${R}.`, answer: R, suffix: "units" },
+      step: { kind: "number", prompt: `A rectangle has an area of ${R * Cn} square units. Its top side is ${Cn} units. How long is its other side?`, hint: "", explain: `${skip(Cn, R)} ${R} rows. The side is ${R}.`, answer: R, suffix: "units" },
     },
   ];
 };
@@ -78,7 +95,7 @@ export const writeQuestion = (): TestQuestion[] => {
       visual: still(t.frames, t.at.ask, `${R} rows of ${Cn} squares`),
       difficulty: "medium",
       // Distractors: the sides added; the wrong number of rows; the squares in a row twice.
-      step: choice({ prompt: "Which number sentence matches the squares?", hint: "", explain: `${R} rows of ${Cn}: ${R} × ${Cn}.` }, `${R} × ${Cn}`, shuffle([`${R} + ${Cn}`, Cn === R + 1 ? `${R} × ${Cn + 1}` : `${R + 1} × ${Cn}`, `${Cn} × ${Cn}`])),
+      step: choice({ prompt: "Which number sentence matches the squares?", hint: "", explain: `${R} rows of ${Cn}. ${skip(Cn, R)} We write ${R} × ${Cn}.` }, `${R} × ${Cn}`, shuffle([`${R} + ${Cn}`, Cn === R + 1 ? `${R} × ${Cn + 1}` : `${R + 1} × ${Cn}`, `${Cn} × ${Cn}`])),
     },
   ];
 };
@@ -92,7 +109,7 @@ export const addSidesTrapQuestion = (): TestQuestion[] => {
       visual: still(f.frames, f.at.ask, `A rectangle ${Cn} units long and ${R} units wide`),
       difficulty: "medium",
       // Distractors: the two sides added; one row only.
-      step: choice({ prompt: "What is the area?", hint: "", explain: `${R} rows of ${Cn}. ${R} × ${Cn} = ${R * Cn}. Adding the sides leaves gaps.` }, `${R * Cn} square units`, [`${R + Cn} square units`, `${Cn} square units`]),
+      step: choice({ prompt: "What is the area?", hint: "", explain: `${R} rows of ${Cn}. ${skip(Cn, R)} ${R} × ${Cn} = ${R * Cn}. Adding the sides leaves gaps.` }, `${R * Cn} square units`, [`${R + Cn} square units`, `${Cn} square units`]),
     },
   ];
 };
@@ -112,7 +129,7 @@ export const storyQuestion = (): TestQuestion[] => {
     {
       visual: null,
       difficulty: "medium",
-      step: { kind: "number", prompt: `${st.thing} is ${Cn} ${st.unit} long and ${R} ${st.unit} wide. How many square ${st.unit} does it cover?`, hint: "", explain: `${R} × ${Cn} = ${R * Cn} square ${st.unit}.`, answer: R * Cn },
+      step: { kind: "number", prompt: `${st.thing} is ${Cn} ${st.unit} long and ${R} ${st.unit} wide. How many square ${st.unit} does it cover?`, hint: "", explain: `${skip(Cn, R)} ${R} × ${Cn} = ${R * Cn} square ${st.unit}.`, answer: R * Cn },
     },
   ];
 };
@@ -137,7 +154,7 @@ export const unitQuestion = (side: boolean): TestQuestion[] => {
           ? `${st.thing} covers ${area} square ${st.unit}. One side is ${Cn} ${st.unit}. How long is the other side?`
           : `${st.thing} is ${Cn} ${st.unit} long and ${R} ${st.unit} wide. How much space does it cover?`,
         hint: "",
-        explain: side ? `${R} rows of ${Cn} make ${area}. ${R} ${st.unit}. A side is a length.` : `${area} square ${st.unit}. Area counts squares.`,
+        explain: side ? `${skip(Cn, R)} ${R} rows of ${Cn} make ${area}. ${R} ${st.unit}. A side is a length.` : `${area} square ${st.unit}. Area counts squares.`,
         choices: opts,
         correct: side ? 0 : 1,
       },

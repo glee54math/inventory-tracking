@@ -117,7 +117,8 @@ export const partsNowQuestion = (): TestQuestion[] => {
 /** Two bars: equivalent? `yes` decides the answer. */
 export const sameOrNotQuestion = (yes: boolean): TestQuestion[] => {
   let n: number, d: number, m: number, D: number;
-  if (Math.random() < 0.34) [[n, d], [m, D]] = pick(yes ? CROSS_YES : CROSS);
+  const cross = Math.random() < 0.34;
+  if (cross) [[n, d], [m, D]] = pick(yes ? CROSS_YES : CROSS);
   else {
     const [dd, k] = pick(CUT_PAIRS);
     d = dd;
@@ -126,7 +127,18 @@ export const sameOrNotQuestion = (yes: boolean): TestQuestion[] => {
     m = otherTop(n, k, D, yes);
   }
   const f = twoBarsFrames([n, d], [m, D], 1, { plain: true });
-  return [{ visual: still(f.frames, f.at.ask, "Two bars, the same whole"), difficulty: "medium", step: yesNo(yes, `Are ${n}/${d} and ${m}/${D} equivalent?`, yes ? "Yes. Same amount." : "No. Not the same amount.") }];
+  // Mr. Lee 2026-12-05 (rule page Q4): the follow-up asks the fact deciding it, as Practice does: cut the
+  // first fraction again (into the second bar's parts; across two cuts, in half) and count.
+  const k = cross ? 2 : D / d;
+  const D1 = d * k;
+  return [
+    {
+      visual: still(f.frames, f.at.ask, "Two bars, the same whole"),
+      difficulty: "medium",
+      step: yesNo(yes, `Are ${n}/${d} and ${m}/${D} equivalent?`, yes ? "Yes. Same amount." : "No. Not the same amount."),
+      followUp: { kind: "number", prompt: `Cut each ${one(d)} ${cutWord(k)}. How many ${many(D1)} make ${n}/${d}⁠?`, hint: "", explain: `${n}/${d} = ${n * k}/${D1}.`, answer: n * k },
+    },
+  ];
 };
 
 /** Two number lines: the same point? `yes` decides the answer. */
@@ -136,7 +148,15 @@ export const samePointQuestion = (yes: boolean): TestQuestion[] => {
   const n = topFor(d);
   const m = otherTop(n, k, D, yes);
   const f = twoLinesFrames([n, d], [m, D], { dots: true, plain: true });
-  return [{ visual: still(f.frames, f.at.ask, "Two number lines, the same length, with points"), difficulty: "hard", step: yesNo(yes, `Is ${m}/${D} the same point as ${n}/${d}⁠?`, yes ? "Yes. Same point." : "No. Not the same point.") }];
+  return [
+    {
+      visual: still(f.frames, f.at.ask, "Two number lines, the same length, with points"),
+      difficulty: "hard",
+      step: yesNo(yes, `Is ${m}/${D} the same point as ${n}/${d}⁠?`, yes ? "Yes. Same point." : "No. Not the same point."),
+      // Mr. Lee 2026-12-05 (rule page Q4): a follow-up that asks the fact deciding it, the same for Yes and No.
+      followUp: { kind: "number", prompt: `How many ${many(D)} make ${n}/${d}⁠?`, hint: "", explain: `${n * k}/${D} = ${n}/${d}.`, answer: n * k },
+    },
+  ];
 };
 
 /** Hop on the line with more parts: how many parts to the point. */

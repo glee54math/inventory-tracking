@@ -3,6 +3,7 @@ import type { TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 import { still, yesNoSlots } from "../../../shared/anim/GeoCheck";
 import { compareRectFrames, fencePair, missingPerimFrames, rectHalfFrames, walkFrames } from "../diagrams/scenes5";
+import { skipOk } from "../diagrams/apKit";
 
 // ---------- Unit 5 Test: Perimeter ----------
 // Self-contained (never imports the unit file). Plain words. Rectangle
@@ -50,10 +51,10 @@ const STORIES = [
   { thing: "A poster", coverSay: "Paint covers it.", coverQ: "How much space does the paint cover?", aroundSay: "A ribbon goes around the edge.", aroundQ: "How long is the ribbon?", unit: "feet" },
 ];
 
-/** No area = perimeter (C1-36). */
+/** No area = perimeter (C1-36). The area (W rows of L) is easy to skip count (rule page Q2, skipOk). */
 const storySize = (): [number, number] => {
   let [L, W] = rectSize();
-  while (L * W === 2 * (L + W)) [L, W] = rectSize();
+  while (L * W === 2 * (L + W) || !skipOk(W, L)) [L, W] = rectSize();
   return [L, W];
 };
 
@@ -89,7 +90,7 @@ export const storyQuestion = (): TestQuestion[] => {
       difficulty: "medium",
       step: perim
         ? { kind: "number", prompt: `${st.thing} is ${L} ${st.unit} long and ${W} ${st.unit} wide. ${st.aroundSay} ${st.aroundQ}`, hint: "", explain: `${L} + ${W} = ${L + W}, ${L + W} + ${L + W} = ${2 * (L + W)} ${st.unit}.`, answer: 2 * (L + W) }
-        : { kind: "number", prompt: `${st.thing} is ${L} ${st.unit} long and ${W} ${st.unit} wide. ${st.coverSay} ${st.coverQ}`, hint: "", explain: `${W} rows of ${L} = ${L * W} square ${st.unit}.`, answer: L * W },
+        : { kind: "number", prompt: `${st.thing} is ${L} ${st.unit} long and ${W} ${st.unit} wide. ${st.coverSay} ${st.coverQ}`, hint: "", explain: `${W} rows of ${L}. Skip count by ${L}s: ${Array.from({ length: W }, (_, k) => L * (k + 1)).join(", ")}. ${L * W} square ${st.unit}.`, answer: L * W },
     },
   ];
 };

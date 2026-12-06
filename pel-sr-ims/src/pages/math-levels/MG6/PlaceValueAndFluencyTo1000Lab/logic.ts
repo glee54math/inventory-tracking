@@ -1,9 +1,12 @@
 import { pick, randInt } from "../../shared/lib/math";
 
 /*
- * MG6 Place Value & Fluency to 1000: the math behind every picture, Check,
+ * MG6 Round, Add, and Subtract within 1,000 (files still named Place Value &
+ * Fluency to 1000): the math behind every picture, Check,
  * Practice problem and Test (rebuilt 2026-12-05 from the approved mockup,
- * _planning/reviews/MG6_PlaceValueAndFluencyTo1000Lab/). One function feeds both
+ * _planning/reviews/MG6_PlaceValueAndFluencyTo1000Lab/). The Unit 4
+ * "Multiplying by tens" draws moved to MG7 Multiplication Foundations
+ * (MultiplicationFoundationsLab/tensLogic.ts) on 2026-12-05 (Mr. Lee, Q3). One function feeds both
  * the picture and the graded answers (builder rule: an algorithm's state comes
  * from ONE function). Plain math only: Test files import this too.
  */
@@ -309,42 +312,6 @@ export function drawAna(): { a: number; b: number; said: number; right: boolean 
 }
 
 // ---------------------------------------------------------------------------
-// Multiplying by tens (Unit 4)
-// ---------------------------------------------------------------------------
-
-/** Both numbers 6 or more: the hardest facts. */
-export const isHardFact = (a: number, m: number) => a >= 6 && m >= 6;
-
-export type MultKind = "byTen" | "easyFact" | "hardFact" | "zeroFact";
-
-/** [groups, tens in each group]. easyFact never ends in 0 (those are zeroFact: 5 × 60 = 300). */
-export function drawMult(kind: MultKind): [number, number] {
-  for (;;) {
-    const a = randInt(2, 9);
-    if (kind === "byTen") return [a, 1];
-    const m = kind === "hardFact" ? randInt(6, 9) : randInt(2, 9);
-    if (kind === "hardFact") return [randInt(6, 9), m];
-    const f = a * m;
-    if (kind === "zeroFact") {
-      if (f % 10 === 0) return [a, m];
-      continue;
-    }
-    if (f % 10 === 0 || isHardFact(a, m)) continue;
-    return [a, m];
-  }
-}
-
-/** g × ☐ = total, with total = g × m tens (☐ = m × 10). At most 45 tens, so the sharing picture fits. */
-export function drawReverse(): { g: number; m: number; total: number } {
-  for (;;) {
-    const g = randInt(2, 6);
-    const m = randInt(2, 9);
-    if (g * m > 45) continue;
-    return { g, m, total: g * m * 10 };
-  }
-}
-
-// ---------------------------------------------------------------------------
 // Tests: no prompt twice in one sitting
 // ---------------------------------------------------------------------------
 
@@ -355,13 +322,16 @@ export function drawReverse(): { g: number; m: number; total: number } {
  * (up to 30 times). Two separate draws can land on the same number (Round 834
  * to the nearest ten from two buckets): about 1 sitting in 150 before this.
  */
-export function distinct<Q extends { step: { prompt: unknown } }>(gens: (() => Q[])[]): (() => Q[])[] {
+export function distinct<Q extends { step: { prompt: unknown }; followUp?: { prompt: unknown } }>(gens: (() => Q[])[]): (() => Q[])[] {
   let used = new Set<string>();
+  // A question's follow-up (Q4, 2026-12-05) counts too: "Round 396 to the nearest ten." as one
+  // question's follow-up and as another question must not both show in one sitting.
+  const texts = (q: Q) => [String(q.step.prompt), ...(q.followUp ? [String(q.followUp.prompt)] : [])];
   return gens.map((g, i) => () => {
     if (i === 0) used = new Set();
     let qs = g();
-    for (let k = 0; k < 30 && qs.some((q) => used.has(String(q.step.prompt))); k++) qs = g();
-    qs.forEach((q) => used.add(String(q.step.prompt)));
+    for (let k = 0; k < 30 && qs.some((q) => texts(q).some((t) => used.has(t))); k++) qs = g();
+    qs.forEach((q) => texts(q).forEach((t) => used.add(t)));
     return qs;
   });
 }

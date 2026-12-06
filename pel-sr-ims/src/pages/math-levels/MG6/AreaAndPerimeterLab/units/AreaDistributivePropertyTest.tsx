@@ -2,11 +2,17 @@ import { pick, randInt, shuffle } from "../../../shared/lib/math";
 import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 import { still, yesNoSlots } from "../../../shared/anim/GeoCheck";
+import { keyed } from "../../../shared/engine/noRepeat";
 import { splitFrames, twoCutsFrames } from "../diagrams/scenes3";
+import { skipOk } from "../diagrams/apKit";
 
 // ---------- Unit 3 Test: Split a Rectangle to Find Area ----------
 // Self-contained (never imports the unit file). Plain words (no colored
 // words; the pictures keep their part colors). Up to 6 rows, 6 to 9 in a row.
+// 2026-12-05 (rule page Q2): every part asked is easy to skip count (skipOk);
+// Q4: the Yes / No question has a follow-up (`followUp`). The questions that
+// ask a whole cut rectangle share one repeat key per size (`wholeKey`), so a
+// sitting never asks the same rectangle's area twice.
 
 const runs = (c: number, r: number) => Array.from({ length: r }, (_, k) => c * (k + 1)).join(", ");
 
@@ -15,18 +21,20 @@ const runs = (c: number, r: number) => Array.from({ length: r }, (_, k) => c * (
  * (a part 1 wide would make "R rows of 1" = the printed R).
  */
 const size = (rLo: number, rHi: number, cLo = 7): [number, number] => [randInt(rLo, rHi), randInt(cLo, 9)];
+/** One repeat key for "the whole area of R rows of Cn" (the shared engine redraws a repeated key). */
+const wholeKey = (R: number, Cn: number) => `ap-u3-whole|${R}|${Cn}`;
 
 /** The cut is drawn (cut after 5): the whole area. */
 export const splitTotalQuestion = (): TestQuestion[] => {
   const [R, Cn] = size(2, 4);
   const f = splitFrames(R, Cn, 5, { drawn: "right" });
-  return [
+  return keyed([
     {
       visual: still(f.frames, f.at.ask, `${R} rows of ${Cn}, cut after 5`),
       difficulty: "easy",
       step: { kind: "number", prompt: "What is the area of the whole rectangle?", hint: "", explain: `${R} rows of 5 = ${R * 5}. ${R} rows of ${Cn - 5} = ${R * (Cn - 5)}. ${R * 5} + ${R * (Cn - 5)} = ${R * Cn}.`, answer: R * Cn, suffix: "square units" },
     },
-  ];
+  ], wholeKey(R, Cn));
 };
 
 /** The left (green) part only. */
@@ -80,11 +88,17 @@ export const wordsPartQuestion = (): TestQuestion[] => {
   ];
 };
 
-/** Is the pink part right? `right` decides (Yes / No half each). */
+/**
+ * Is the pink part right? `right` decides (Yes / No half each). Follow-up
+ * (rule page Q4): the whole rectangle's area, the fact the pink part must
+ * fit (all R rows). It reads the same after a Yes or a No and does not tell
+ * which was right.
+ */
 export const checkSplitQuestion = (right: boolean): TestQuestion[] => {
   const [R, Cn] = size(3, 6);
+  const pw = Cn - 5;
   const f = splitFrames(R, Cn, 5, { drawn: right ? "right" : "short", name: "Ana" });
-  return [
+  return keyed([
     {
       // Round 1 (C1-30): the label never says how many rows the pink part has.
       visual: still(f.frames, f.at.ask, "A rectangle cut after 5 into a green part and a pink part"),
@@ -97,8 +111,16 @@ export const checkSplitQuestion = (right: boolean): TestQuestion[] => {
         choices: ["Yes", "No"],
         correct: right ? 0 : 1,
       },
+      followUp: {
+        kind: "number",
+        prompt: "What is the area of Ana's whole rectangle?",
+        hint: "",
+        explain: `${R} rows of 5 = ${R * 5}. ${R} rows of ${pw} = ${R * pw}. ${R * 5} + ${R * pw} = ${R * Cn} square units.`,
+        answer: R * Cn,
+        suffix: "square units",
+      },
     },
-  ];
+  ], wholeKey(R, Cn));
 };
 
 /** Two cuts: the 2nd cut's missing part (typed). */
@@ -106,7 +128,7 @@ export const twoCutsQuestion = (): TestQuestion[] => {
   const R = randInt(2, 5);
   const Cn = randInt(7, 9);
   // Not after 5, not its mirror (after Cn − 5), not the middle.
-  const cuts = Array.from({ length: Cn - 3 }, (_, i) => i + 2).filter((c) => c !== 5 && c !== Cn - 5 && 2 * c !== Cn && R * (Cn - c) !== Cn && R * (Cn - c) !== R);
+  const cuts = Array.from({ length: Cn - 3 }, (_, i) => i + 2).filter((c) => c !== 5 && c !== Cn - 5 && 2 * c !== Cn && R * (Cn - c) !== Cn && R * (Cn - c) !== R && skipOk(R, Cn - c));
   if (!cuts.length) return twoCutsQuestion();
   const cutB = pick(cuts);
   const f = twoCutsFrames(R, Cn, 5, cutB);
@@ -141,26 +163,26 @@ export const matchQuestion = (): TestQuestion[] => {
 export const wordsTotalQuestion = (): TestQuestion[] => {
   const [R, Cn] = size(2, 6);
   const pw = Cn - 5;
-  return [
+  return keyed([
     {
       visual: null,
       difficulty: "medium",
       step: { kind: "number", prompt: `A rectangle is ${R} rows of ${Cn}. Cut it into ${R} rows of 5 and ${R} rows of ${pw}. What is the whole area?`, hint: "", explain: `${R * 5} + ${R * pw} = ${R * Cn}.`, answer: R * Cn, suffix: "square units" },
     },
-  ];
+  ], wholeKey(R, Cn));
 };
 
 /** A bigger one (5–6 rows), cut after 5. */
 export const bigSplitQuestion = (): TestQuestion[] => {
   const [R, Cn] = size(5, 6);
   const f = splitFrames(R, Cn, 5, { drawn: "right" });
-  return [
+  return keyed([
     {
       visual: still(f.frames, f.at.ask, `${R} rows of ${Cn}, cut after 5`),
       difficulty: "hard",
       step: { kind: "number", prompt: "What is the area of the whole rectangle?", hint: "", explain: `${R * 5} + ${R * (Cn - 5)} = ${R * Cn}.`, answer: R * Cn, suffix: "square units" },
     },
-  ];
+  ], wholeKey(R, Cn));
 };
 
 /** A cut that is not after 5: the pink part. */
@@ -169,7 +191,7 @@ export const cutAnywhereQuestion = (): TestQuestion[] => {
   let cut = randInt(2, Cn - 2);
   if (cut === 5) cut = 3;
   // Round 1 (M3): no printed side equals the answer.
-  while ([cut, Cn - cut, R, Cn].includes(R * (Cn - cut))) {
+  while ([cut, Cn - cut, R, Cn].includes(R * (Cn - cut)) || !skipOk(R, Cn - cut)) {
     [R, Cn] = size(2, 5, 6);
     cut = randInt(2, Cn - 2);
     if (cut === 5) cut = 3;

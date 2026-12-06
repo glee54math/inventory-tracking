@@ -110,7 +110,11 @@ export function twoBarsFrames(top: [number, number], bot: [number, number], k = 
  * `hideB` (round 1 fix C1-01): the second point's label stays hidden until its
  * hops are counted, so a step that asks for its hops can't be copied.
  */
-export function twoLinesFrames(a: [number, number], b: [number, number], o: { dots?: boolean; hideB?: boolean; plain?: boolean } = {}): Built<"ask" | "hopsA" | "hopsB" | "join" | "say"> {
+export function twoLinesFrames(
+  a: [number, number],
+  b: [number, number],
+  o: { dots?: boolean; hideB?: boolean; plain?: boolean; down?: boolean } = {}
+): Built<"ask" | "hopsA" | "hopsB" | "join" | "say" | "down"> {
   const sc = new GeoScene(W, 270);
   const [n1, d1] = a;
   const [n2, d2] = b;
@@ -118,6 +122,10 @@ export function twoLinesFrames(a: [number, number], b: [number, number], o: { do
   const LB = nline(sc, "B", 30, 320, 200, d2, 1);
   arcs(sc, "ha", LA, 0, n1);
   arcs(sc, "hb", LB, 0, n2);
+  // Mr. Lee 2026-12-05 (Q4 follow-up): one more frame, looking down from the first point and hopping on the second line.
+  const nk = (n1 * d2) / d1;
+  const canDown = !!o.down && Number.isInteger(nk);
+  if (canDown) arcs(sc, "hk", LB, 0, nk);
   hopDot(sc, "da", LA, o.dots ? n1 : 0, !!o.dots);
   hopDot(sc, "db", LB, o.dots ? n2 : 0, !!o.dots);
   frLabel(sc, "Fa", LA.X(n1), 2, n1, d1, { size: 22, hide: !o.dots, plain: o.plain });
@@ -139,6 +147,18 @@ export function twoLinesFrames(a: [number, number], b: [number, number], o: { do
   show(sc, "jw", 900);
   const join = sc.snap(same ? "Draw a line down from the first point. It lands on the second point." : "Draw a line down from the first point. It misses the second point.");
   const say = sc.snap(same ? `Same point, same number. ${cap(fw(n1, d1))} and ${fw(n2, d2)} are equivalent.` : `Not the same point. They are not equivalent.`);
-  return { frames: sc.frames, at: { ask, hopsA, hopsB, join, say } };
+  let down = say;
+  if (canDown) {
+    // The second point's hops go away; a violet line goes down from the first point; hop to it on the second line.
+    for (let k = 0; k < n2; k++) {
+      sc.g(`hb${k}`, { op: 0 });
+      sc.set(`hbk${k}`, { hide: true });
+    }
+    sc.set("jw", { hide: true });
+    sc.g("join", { drawn: true, color: VIOLET });
+    hops(sc, "hk", LB, 0, nk, { delay: 500, step: 600 });
+    down = sc.snap(`Look straight down from ${fw(n1, d1)}. Hop on the line in ${many(d2)}: ${nums(nk)}. ${cap(fw(nk, d2))} make ${fw(n1, d1)}.`);
+  }
+  return { frames: sc.frames, at: { ask, hopsA, hopsB, join, say, down } };
 }
 

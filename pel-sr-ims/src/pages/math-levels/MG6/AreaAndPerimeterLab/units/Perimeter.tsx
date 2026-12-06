@@ -7,7 +7,7 @@ import { choice, type Problem } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { lookHereSpot } from "../../../shared/lib/lookHere";
-import { A, C, O, INK, ORANGE, PAPER, playOnMiss, rowsOf } from "../diagrams/apKit";
+import { A, C, O, INK, ORANGE, PAPER, playOnMiss, rowsOf, runList, skipOk } from "../diagrams/apKit";
 import { areaPerimFrames, compareRectFrames, fencePair, missingPerimFrames, rectHalfFrames, walkFrames } from "../diagrams/scenes5";
 import { perimeterTest } from "./PerimeterTest";
 
@@ -16,7 +16,8 @@ import { perimeterTest } from "./PerimeterTest";
 // then the tabs Find a missing side and Same fence, different space.
 // Perimeter is orange and goes around; area is blue squares inside, violet
 // total. Rectangle perimeter the faster way: 5 + 3 = 8, 8 + 8 = 16 (decision
-// 13). Watch 16, 15, 5, 12, 8, 9, 14; Check 24, 28, 22, 14, 6, 21, 24.
+// 13). Watch 16, 15, 5, 12, 8, 9, 14; Check 24, 28, 22, 14, 6, 21, 24, No, 3
+// (2026-12-05 rule page Q4: Q4's Yes / No gets a typed follow-up, 24 − 21).
 // ============================================================================
 
 const LOOK = {
@@ -131,7 +132,7 @@ function PerimeterCheck({ onComplete }: { onComplete?: () => void }) {
             tone="c"
             picture={geoPic(q2.frames, { ask: q2.at.ask, from: q2.at.ask, to: q2.at.area }, "A floor 7 meters long and 4 meters wide")}
             nudge="The rug covers the inside: 4 rows of 7."
-            why={{ 22: "22 goes around. The rug covers the inside.", 11: "7 + 4 adds two sides. Add the rows of 7." }}
+            why={{ 22: "22 goes around. The rug covers the inside.", 11: "7 + 4 adds two sides. Skip count by 7s." }}
             showText="4 rows of 7: 7, 14, 21, 28. 28 square meters."
             praise={
               <>
@@ -219,7 +220,7 @@ function PerimeterCheck({ onComplete }: { onComplete?: () => void }) {
             tone="c"
             picture={geoPic(q4.frames, { ask: q4.at.ask, from: q4.at.ask, to: q4.at.r0 }, "Rectangle A, 7 long and 3 wide, and rectangle B, 6 long and 4 wide")}
             nudge="A is 3 rows of 7."
-            why={{ 20: "20 is the perimeter. Area counts the squares inside.", 10: "7 + 3 adds the sides. Add the rows." }}
+            why={{ 20: "20 is the perimeter. Area counts the squares inside.", 10: "7 + 3 adds the sides. Skip count the rows." }}
             showText="3 rows of 7: 7, 14, 21."
             praise={
               <>
@@ -238,7 +239,7 @@ function PerimeterCheck({ onComplete }: { onComplete?: () => void }) {
                 tone: "c",
                 picture: geoPic(q4.frames, { ask: q4.at.r0, from: q4.at.r0, to: q4.at.r1 }, "Rectangle A and rectangle B"),
                 nudge: "B is 4 rows of 6.",
-                why: { 20: "20 is the perimeter. Count the squares inside.", 10: "6 + 4 adds the sides. Add the rows." },
+                why: { 20: "20 is the perimeter. Count the squares inside.", 10: "6 + 4 adds the sides. Skip count the rows." },
                 showText: "4 rows of 6: 6, 12, 18, 24.",
                 praise: (
                   <>
@@ -259,6 +260,26 @@ function PerimeterCheck({ onComplete }: { onComplete?: () => void }) {
                 why: { yes: "21 and 24 are not the same." },
                 showText: "21 and 24. The same perimeter, but not the same area.",
                 praise: "Right! Not the same area.",
+                look: LOOK.fence,
+              },
+              {
+                // Rule page Q4 (2026-12-05, MG6+): every Yes / No gets a follow-up, typed.
+                prompt: (
+                  <>
+                    B covers more. How many more square units? 24 − 21 = ☐.
+                  </>
+                ),
+                answer: 3,
+                tone: "c",
+                picture: geoPic(q4.frames, { ask: q4.at.end, from: q4.at.r1, to: q4.at.end }, "Rectangle A, 21 square units, and rectangle B, 24 square units"),
+                nudge: "Count up from 21 to 24.",
+                why: { 45: "Take away. Do not add: 24 − 21.", 24: "24 is B. Take away A: 24 − 21." },
+                showText: "21 and 3 more make 24. B covers 3 more square units.",
+                praise: (
+                  <>
+                    Yes! B covers <C>3</C> more square units.
+                  </>
+                ),
                 look: LOOK.fence,
               },
             ]}
@@ -555,7 +576,8 @@ const STORIES = [
 function areaOrPerimProblem(): Problem {
   // C1-36: area never equals the perimeter (then a wrong pick could be "right").
   let [L, W] = rectSize();
-  while (L * W === 2 * (L + W)) [L, W] = rectSize();
+  // Rule page Q2: the area is easy to skip count (W rows of L, skipOk).
+  while (L * W === 2 * (L + W) || !skipOk(W, L)) [L, W] = rectSize();
   const st = pick(STORIES);
   // M2: the picture's totals carry no unit; the show-it for a wrong unit pick uses the unit frames.
   const f = areaPerimFrames(L, W, { unit: st.unit, maxW: 200, bare: true });
@@ -575,13 +597,13 @@ function areaOrPerimProblem(): Problem {
         {st.cover} {areaQ}
       </>
     ),
-    hint: `The ${st.aWord} ${st.aCovers} the inside: ${W} rows of ${L}.`,
-    showMe: `${W} rows of ${L} = ${area}.`,
+    hint: `The ${st.aWord} ${st.aCovers} the inside: ${W} rows of ${L}. Skip count by ${L}s.`,
+    showMe: `${W} rows of ${L}. Skip count by ${L}s: ${runList(L, W)}.`,
     showMeHoldMs: playMs(f.frames, f.at.ask, f.at.area),
     explain: `${W} × ${L} = ${area}.`,
     answer: area,
     tone: "c" as const,
-    diagnose: (v: number) => (v === area ? null : v === P ? `${P} goes around. The ${st.aWord} ${st.aCovers} the inside.` : v === L + W ? "That adds two sides. Add the rows." : null),
+    diagnose: (v: number) => (v === area ? null : v === P ? `${P} goes around. The ${st.aWord} ${st.aCovers} the inside.` : v === L + W ? "That adds two sides. Skip count the rows." : null),
   };
   const perimStep = {
     kind: "number" as const,
@@ -779,14 +801,14 @@ function sameFenceProblem(): Problem {
               What is the <C>area</C> of {name}?
             </>
           ),
-          hint: `${name} is ${rowsOf(W, L)}.`,
-          showMe: `${rowsOf(W, L)} = ${L * W}.`,
+          hint: `${name} is ${rowsOf(W, L)}. Skip count by ${L}s.`,
+          showMe: `${rowsOf(W, L)}. Skip count by ${L}s: ${runList(L, W)}.`,
           showMeHoldMs: playMs(f.frames, i === 0 ? f.at.ask : f.at.r0, i === 0 ? f.at.r0 : f.at.r1),
           explain: `${W} × ${L} = ${L * W} square units.`,
           answer: L * W,
           tone: "c" as const,
           suffix: "square units",
-          diagnose: (v: number) => (v === L * W ? null : v === 2 * (L + W) ? "That is the perimeter. Count the squares inside." : v === L + W ? "That adds two sides. Add the rows." : null),
+          diagnose: (v: number) => (v === L * W ? null : v === 2 * (L + W) ? "That is the perimeter. Count the squares inside." : v === L + W ? "That adds two sides. Skip count the rows." : null),
         }
       : {
           kind: "number" as const,

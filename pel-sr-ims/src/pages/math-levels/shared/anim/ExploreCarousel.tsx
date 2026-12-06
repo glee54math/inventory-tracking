@@ -4,7 +4,7 @@ import { ReadAloud } from "../tts/ReadAloud";
 import { lookHereSpot, useLookHereRequest } from "../lib/lookHere";
 import { PlayStopButton, usePlayer } from "./player";
 import { SpeakSteps } from "./voice";
-import { useWatchFirstSource } from "./watchFirst";
+import { useWatchFirstResume, useWatchFirstSource } from "./watchFirst";
 import { reducedMotion } from "./timing";
 
 /*
@@ -420,6 +420,23 @@ export function ExploreCarousel({
       else me.play();
     }
   };
+
+  // A tap on the locked Check or "Show me the picture" (Mr. Lee 2026-12-05, all labs): the
+  // picture that opens the Check plays (if nothing is moving) and is returned, so the page can
+  // scroll to it and outline it. In the pair that is the left one (or the side that is moving).
+  useWatchFirstResume(() => {
+    if (inPair) {
+      if (L.playing) return L.rootRef.current;
+      if (R.playing) return R.rootRef.current;
+      if (!reducedMotion()) toggleSide(0);
+      return L.rootRef.current;
+    }
+    if (!p.playing && !reducedMotion()) {
+      setFromLook(false);
+      p.play();
+    }
+    return p.rootRef.current;
+  });
 
   const onFinished = () => {
     played.current.add(ex.id);

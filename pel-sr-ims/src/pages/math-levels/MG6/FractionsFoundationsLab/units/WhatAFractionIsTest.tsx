@@ -81,6 +81,8 @@ export const equalPartsQuestion = (yes: boolean): TestQuestion[] => {
       visual: still(f.frames, f.at.ask, `A bar in parts, 1 blue`),
       difficulty: yes ? "medium" : "hard",
       step: yesNo(yes, `Is the blue part 1 ${one(d)}?`, yes ? "Yes. The parts are equal." : "No. The parts are not equal."),
+      // Mr. Lee 2026-12-05 (rule page Q4): a follow-up that asks the fact deciding it, the same for Yes and No.
+      followUp: { kind: "number", prompt: `1 ${one(d)} is 1 of how many equal parts?`, hint: "", explain: `1 ${one(d)} is 1 of ${d} equal parts.`, answer: d },
     },
   ];
 };

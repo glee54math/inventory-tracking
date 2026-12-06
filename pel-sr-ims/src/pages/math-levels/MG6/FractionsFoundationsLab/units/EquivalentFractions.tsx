@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { StepCarousel } from "../../../shared/anim/StepFramePlayer";
-import { CheckSequence, TypeCheck } from "../../../shared/components/KCheck";
-import { geoPic, playMs, still } from "../../../shared/anim/GeoCheck";
+import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
+import { GeoShow, geoPic, playMs, still } from "../../../shared/anim/GeoCheck";
 import { pick } from "../../../shared/lib/math";
 import { pictureChoice, type Problem } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
@@ -17,8 +17,9 @@ import { equivalentFractionsTest } from "./EquivalentFractionsTest";
 // Unit 4 · Equivalent Fractions (3.NF.3a/b), built 2026-12-05 from the
 // approved mockup. Find equivalents by cutting each part again (decision 10:
 // no "times 2" rule). Watch pair: "Cut each part again" and "Same point";
-// tab "Not the same". "Same or not?" Practice is half Yes, half No, and
-// starts with a typed count.
+// tab "Not the same". "Same or not?" Practice is half Yes, half No. Since
+// 2026-12-05 (Mr. Lee, rule page Q4) every Yes / No is followed by a typed
+// question that asks the fact deciding it ("How many sixths make 1 half?").
 // ============================================================================
 
 const LOOK = {
@@ -58,8 +59,9 @@ function Watch() {
 }
 
 // ============================================================================
-// CHECK (approved list): 4 questions, 4 of 8 answers typed (round 1 C1-12:
-// Q1's 2nd step asks what the cut means instead of the same count again).
+// CHECK (approved list): 4 questions, 5 of 9 answers typed (round 1 C1-12:
+// Q4's 2nd step asks what the cut means instead of the same count again).
+// 2026-12-05 (Mr. Lee, Q4): every Yes / No has a follow-up right after it.
 // ============================================================================
 
 const yesNo = [
@@ -71,83 +73,89 @@ function EquivCheck({ onComplete }: { onComplete?: () => void }) {
   const q1 = useMemo(() => cutAgainFrames(1, 2, 4), []);
   const q2 = useMemo(() => twoBarsFrames([2, 3], [3, 6], 2), []);
   // Round 1 C1-01: the second point's label stays hidden until its hops are counted.
-  const q3 = useMemo(() => twoLinesFrames([1, 2], [3, 6], { dots: true, hideB: true }), []);
+  const q3 = useMemo(() => twoLinesFrames([1, 2], [3, 6], { dots: true, hideB: true, down: true }), []);
   const q4 = useMemo(() => cutAgainFrames(1, 4, 2), []);
   return (
     <CheckSequence
       onComplete={onComplete}
       items={[
+        // Mr. Lee 2026-12-05 (rule page Q4): every Yes / No gets a follow-up, mostly typed. Q1 and Q2 now ask
+        // the Yes / No first and the count that decides it right after ("How many eighths make 1 half?").
         (done) => (
-          <TypeCheck
+          <PickCheck
             n={1}
             prompt={
               <>
-                <Fr n={1} d={2} /> is blue. Cut each half into 4 equal parts. How many <A>eighths</A> are blue?
+                Cut each half into 4 equal parts. Is <Fr n={1} d={2} /> the same amount as <Fr n={4} d={8} />{QM}
               </>
             }
-            answer={4}
-            tone="a"
-            picture={geoPic(q1.frames, { ask: q1.at.ask, from: q1.at.cut, to: q1.at.count }, "A bar, 1 half blue")}
-            nudge="Cut each half into 4. Count the small blue parts."
-            why={{ 1: "Count the small parts, not the half.", 8: "That is all the parts. Count the blue ones." }}
-            showText="Cut each half into 4. Count the blue eighths: 1, 2, 3, 4."
-            praise="Yes! 4 eighths are blue."
-            look={LOOK.cut}
+            options={yesNo}
+            answer="yes"
+            picture={() => still(q1.frames, q1.at.ask, "A bar, 1 half blue")}
+            showPicture={<GeoShow frames={q1.frames} from={q1.at.cut} to={q1.at.cut} />}
+            why={{ no: "The blue part did not change. Cutting makes more parts, not more blue." }}
+            showText="Cut each half into 4 equal parts. The blue part does not change. Same amount, more parts."
+            praise="Yes! Same amount, more parts."
+            look={LOOK.eq}
             then={[
               {
                 prompt: (
                   <>
-                    Is <Fr n={1} d={2} /> the same amount as <Fr n={4} d={8} />{QM}
+                    How many <A>eighths</A> make <Fr n={1} d={2} />{QM}
                   </>
                 ),
-                answer: "yes",
-                options: yesNo,
-                picture: geoPic(q1.frames, { ask: q1.at.count, from: q1.at.count, to: q1.at.eq }, "The bar in eighths"),
-                nudge: "The cut did not change the blue part. It only made more parts.",
-                why: { no: "The blue part did not change. Cutting makes more parts, not more blue." },
-                showText: "The same blue part: 1 half = 4 eighths. Same amount, more parts.",
+                answer: 4,
+                tone: "a",
+                picture: geoPic(q1.frames, { ask: q1.at.cut, from: q1.at.cut, to: q1.at.count }, "The bar in eighths, 1 half blue"),
+                nudge: "Count the small blue parts.",
+                why: { 1: "Count the small parts, not the half.", 8: "That is all the parts. Count the blue ones." },
+                showText: "Count the blue eighths: 1, 2, 3, 4.",
                 praise: (
                   <>
-                    Yes! <Fr n={1} d={2} /> = <Fr n={4} d={8} />. Same amount, more parts.
+                    Yes! <Fr n={1} d={2} /> = <Fr n={4} d={8} />.
                   </>
                 ),
-                look: LOOK.eq,
+                look: LOOK.cut,
               },
             ]}
             onComplete={done}
           />
         ),
         (done) => (
-          <TypeCheck
+          <PickCheck
             n={2}
             prompt={
               <>
-                Cut each third in half. How many <A>sixths</A> make <Fr n={2} d={3} />{QM}
+                Are <Fr n={2} d={3} /> and <Fr n={3} d={6} /> equivalent?
               </>
             }
-            answer={4}
-            tone="a"
-            picture={geoPic(q2.frames, { ask: q2.at.ask, from: q2.at.ask, to: q2.at.count }, "Two bars, 2 thirds and 3 sixths")}
-            nudge="Cut each third in half. Count the small blue parts in the first bar."
-            why={{ 2: "Count the small parts after the cut.", 3: "That is the second bar. Count the first bar." }}
-            showText="Cut each third in half. Count: 1, 2, 3, 4. 4 sixths."
-            praise="Yes! 2 thirds = 4 sixths."
-            look={LOOK.cut}
+            options={yesNo}
+            answer="no"
+            picture={() => still(q2.frames, q2.at.ask, "Two bars, 2 thirds and 3 sixths")}
+            showPicture={<GeoShow frames={q2.frames} from={q2.at.ends} to={q2.at.say} />}
+            why={{ yes: "Look straight down from the end of the blue part in the first bar. The ends do not match." }}
+            showText="Draw a line down from where the blue ends in the first bar. The ends do not match."
+            praise="Right! The ends do not match. They are not equivalent."
+            look={LOOK.not}
             then={[
               {
                 prompt: (
                   <>
-                    Are <Fr n={2} d={3} /> and <Fr n={3} d={6} /> equivalent?
+                    Cut each third in half. How many <A>sixths</A> make <Fr n={2} d={3} />{QM}
                   </>
                 ),
-                answer: "no",
-                options: yesNo,
-                picture: geoPic(q2.frames, { ask: q2.at.count, from: q2.at.count, to: q2.at.say }, "Two bars, 2 thirds and 3 sixths"),
-                nudge: "Look straight down from the end of the blue part in the first bar. Do the ends match?",
-                why: { yes: "2 thirds is 4 sixths, not 3 sixths. The ends do not match." },
-                showText: "The ends do not match. 4 sixths is not 3 sixths.",
-                praise: "Yes! They are not equivalent. 2 thirds is 4 sixths.",
-                look: LOOK.not,
+                answer: 4,
+                tone: "a",
+                picture: geoPic(q2.frames, { ask: q2.at.say, from: q2.at.cut, to: q2.at.count }, "Two bars, 2 thirds and 3 sixths"),
+                nudge: "Cut each third in half. Count the small blue parts in the first bar.",
+                why: { 2: "Count the small parts after the cut.", 3: "That is the second bar. Count the first bar." },
+                showText: "Cut each third in half. Count: 1, 2, 3, 4. 4 sixths.",
+                praise: (
+                  <>
+                    Yes! <Fr n={2} d={3} /> = <Fr n={4} d={6} />, not <Fr n={3} d={6} />.
+                  </>
+                ),
+                look: LOOK.cut,
               },
             ]}
             onComplete={done}
@@ -182,8 +190,28 @@ function EquivCheck({ onComplete }: { onComplete?: () => void }) {
                 nudge: "Look straight down from the first point.",
                 why: { no: "Look straight down from the first point. It lands on the second point." },
                 showText: "The line lands on the second point. Same point.",
-                praise: "Yes! Same point. 3 sixths = 1 half.",
+                praise: "Yes! Same point. They are equivalent.",
                 look: LOOK.point,
+              },
+              {
+                // Q4 follow-up: the fact that decides it, on the line in sixths.
+                prompt: (
+                  <>
+                    How many <A>sixths</A> make <Fr n={1} d={2} />{QM}
+                  </>
+                ),
+                answer: 3,
+                tone: "a",
+                picture: geoPic(q3.frames, { ask: q3.at.say, from: q3.at.say, to: q3.at.down }, "Two number lines"),
+                nudge: "Look straight down from 1 half. Hop on the line in sixths.",
+                why: { 6: "That is all the sixths. Hop only to the line down from 1 half.", 1: "Count every hop from 0." },
+                showText: "Look straight down from 1 half. Hop: 1, 2, 3. 3 sixths.",
+                praise: (
+                  <>
+                    Yes! <Fr n={3} d={6} /> = <Fr n={1} d={2} />.
+                  </>
+                ),
+                look: LOOK.hops,
               },
             ]}
             onComplete={done}
@@ -342,7 +370,7 @@ const CROSS_YES: [[number, number], [number, number]][] = [
 
 const yn = (yes: boolean) => pictureChoice({ prompt: "", hint: "", explain: "" }, [["Yes", "Yes"], ["No", "No"]], yes ? 0 : 1);
 
-/** Same or not? (half and half): cut the first fraction again and count, then decide. About 1 in 3 Yes and 1 in 3 No draws are across two cuts. */
+/** Same or not? (half and half): decide (the ends), then cut the first fraction again and count (Q4 follow-up, 2026-12-05). About 1 in 3 Yes and 1 in 3 No draws are across two cuts. */
 function recognizeProblem(): Problem {
   const same = Math.random() < 0.5;
   const cross = Math.random() < 0.34;
@@ -366,11 +394,24 @@ function recognizeProblem(): Problem {
         Two bars, the same whole: <Fr n={n} d={d} /> and <Fr n={m} d={d2} />.
       </>
     ),
+    // Mr. Lee 2026-12-05 (rule page Q4): the Yes / No first, then the count that decides it (as the Test asks it).
     visual: ffSteps([
-      { frames: f.frames, plan: { ask: f.at.ask, from: f.at.ask, to: f.at.count }, label: "Two bars, the same whole" },
-      { frames: f.frames, plan: { ask: f.at.count, from: f.at.count, to: f.at.say }, label: "Two bars, the same whole", choice: true },
+      { frames: f.frames, plan: { ask: f.at.ask, from: f.at.ends, to: f.at.say }, label: "Two bars, the same whole", choice: true },
+      { frames: f.frames, plan: { ask: f.at.say, hint: f.at.cut, from: f.at.ask, to: f.at.count }, label: "Two bars, the same whole" },
     ]),
     steps: [
+      {
+        ...yn(same),
+        prompt: (
+          <>
+            Are <Fr n={n} d={d} /> and <Fr n={m} d={d2} /> equivalent?
+          </>
+        ),
+        hint: "Look straight down from the end of the blue part in the first bar. Do the ends match?",
+        showMe: same ? "The ends match. Same amount." : "The ends do not match.",
+        showMeHoldMs: playMs(f.frames, f.at.ends, f.at.say),
+        explain: same ? "Yes. Same amount." : "No. The ends do not match.",
+      },
       {
         kind: "number",
         prompt: (
@@ -385,18 +426,6 @@ function recognizeProblem(): Problem {
         answer: n * k,
         tone: "a",
         diagnose: (v) => (v === n ? "Count the small parts after the cut." : v === m && m !== n * k ? "That is the second bar. Count the first bar." : null),
-      },
-      {
-        ...yn(same),
-        prompt: (
-          <>
-            Are <Fr n={n} d={d} /> and <Fr n={m} d={d2} /> equivalent?
-          </>
-        ),
-        hint: "Look straight down from the end of the blue part in the first bar. Do the ends match?",
-        showMe: same ? "The ends match. Same amount." : "The ends do not match.",
-        showMeHoldMs: playMs(f.frames, f.at.count, f.at.say),
-        explain: same ? "Yes. Same amount." : cross ? "No. The ends do not match." : `No. ${cap(fw(n, d))} is ${fw(n * k, D)}, not ${fw(m, D)}.`,
       },
     ],
     wrapUp: same ? (
@@ -483,7 +512,7 @@ function explainProblem(): Problem {
   const same = Math.random() < 0.5;
   const m = otherTop(n, k, D, same);
   // Round 1 C1-01: the second point's label stays hidden until its hops are counted.
-  const f = twoLinesFrames([n, d], [m, D], { dots: true, hideB: true });
+  const f = twoLinesFrames([n, d], [m, D], { dots: true, hideB: true, down: true });
   return {
     title: "Same point?",
     bucket: "explain",
@@ -495,6 +524,7 @@ function explainProblem(): Problem {
     visual: ffSteps([
       { frames: f.frames, plan: { ask: f.at.ask, from: f.at.ask, to: f.at.hopsB }, label: `Two number lines, ${many(d)} and ${many(D)}` },
       { frames: f.frames, plan: { ask: f.at.hopsB, from: f.at.hopsB, to: f.at.say }, label: "Two number lines", choice: true },
+      { frames: f.frames, plan: { ask: f.at.say, from: f.at.say, to: f.at.down }, label: "Two number lines" },
     ]),
     steps: [
       {
@@ -523,6 +553,22 @@ function explainProblem(): Problem {
         showMe: same ? "The line lands on the second point." : "The line misses the second point.",
         showMeHoldMs: playMs(f.frames, f.at.hopsB, f.at.say),
         explain: same ? "Yes. Same point: equivalent." : "No. Not the same point.",
+      },
+      {
+        // Mr. Lee 2026-12-05 (rule page Q4): the follow-up asks the fact that decides it.
+        kind: "number",
+        prompt: (
+          <>
+            How many <A>{many(D)}</A> make <Fr n={n} d={d} />{QM}
+          </>
+        ),
+        hint: `Look straight down from ${fw(n, d)}. Hop on the line in ${many(D)}.`,
+        showMe: `Look straight down from ${fw(n, d)}. Hop: ${nums(n * k)}.`,
+        showMeHoldMs: playMs(f.frames, f.at.say, f.at.down),
+        explain: `${cap(fw(n * k, D))} make ${fw(n, d)}.`,
+        answer: n * k,
+        tone: "a",
+        diagnose: (v) => (v === n ? `Count the ${many(D)}, not the ${many(d)}.` : v === m && m !== n * k ? `That is the second point. Hop to the line down from ${fw(n, d)}.` : null),
       },
     ],
     wrapUp: same ? (

@@ -345,6 +345,15 @@ Scope: all grades; the autoplay carousel is the K–5 default.
   MG2 Units 1–6; the kit does this). A unit with no moving picture doesn't
   wait. Tapping the greyed Check says "Watch the picture first." and
   scrolls up to the picture.
+  **Which picture, and skipping ahead (Mr. Lee 2026-12-05, all labs; shared
+  kit):** a "👀 Show me the picture" button sits next to the note. It (and a
+  tap on the greyed Check) scrolls to the exact example that opens the Check,
+  outlines it in violet ("👀 Watch this") until the Check opens, and plays it
+  if it is still. On a step-by-step picture (StepCarousel, StepListCarousel),
+  reaching the last step by Next, a step bar or a tap on a step counts as
+  watched, so a student who steps ahead is not held for the whole autoplay.
+  A hand-built source should register `useWatchFirstResume(() => element)`
+  so the button can find it (otherwise it falls back to the first carousel).
 - Tapping a carousel tab plays that example once and holds its end (no
   empty "before" picture; MG1 review C1-10).
 
@@ -463,6 +472,54 @@ approved by Mr. Lee 2026-12-03. Each rule names its grade range.
   Check step's Look here starts within about 5 s of the frame that teaches
   that step, and its line names that step's idea. (Place Value R2)
 
+### Rules from the MG6 reviews (Mr. Lee's answers, 2026-12-05)
+Source: rule page `_planning/reviews/AllLabs_RuleProposals_2026-12-05/` (answers.json).
+Each rule names its grade range.
+- **Every Yes/No has a follow-up (MG6 and up; Checks, Practice and Tests).**
+  Right after a Yes/No question comes a follow-up question about the fact
+  that decides it, even if it restates the problem or the example (mostly
+  typed: "Is 2/4 = 4/8? Yes" → "How many eighths fill the same space as 2
+  fourths?"). In a Check or Practice it is the next step (after a wrong tap
+  the two-button rule still runs first). In a Test, give the TestQuestion a
+  `followUp` step (shared engine): part 2 shows under part 1 and the
+  question counts right only when both parts are right; since a Test gives
+  no feedback, the follow-up must not give away part 1 and must make sense
+  whatever was picked. (Mr. Lee Q4; source MG6 all three labs)
+- **Tests never repeat a question (all labs; shared engine).** UnitTestView
+  redraws a question whose key (kind + prompt words + answer + picture
+  props) was already asked in the sitting (`shared/engine/noRepeat.ts`); a
+  pair question that is the same in the other order sets its own key with
+  `keyed`. Labs still balance Yes/No themselves. (Mr. Lee Q5; source MG6 Fractions)
+- **"Right!" for a right No (all grades).** When the right answer is No,
+  the praise starts "Right!", never "Yes!" (heard aloud, "Yes!" after
+  tapping No sounds like the other button). A generated step picks the
+  word from its answer. (Mr. Lee Q6; source MG6 Area)
+- **Skip count before × (area and first multiplication, grade 3).** Before
+  MG7 Multiplication, a rectangle's area is found by skip counting its
+  rows (7, 14, 21); × is named once after ("3 rows of 7. We write 3 × 7.").
+  Use sizes that are fair to skip count. (Mr. Lee Q2; source MG6 Area)
+- **The student chooses the split (grades 3–5).** When a standard says
+  split, break apart or decompose, the student picks the split and any split
+  that makes two rectangles (or two fair parts) is right; the easy split (at
+  5, or at a ten) is shown after as "That works. Next time, try …". This is
+  the area model that 4th-grade multi-digit multiplication builds on.
+  (Mr. Lee AP1; source MG6 Area)
+- **Fraction rules (grades 3–5; Mr. Lee FF1–FF4; source MG6 Fractions;
+  details in `.claude/reference/strands/fractions.md`):**
+  - "Top" and "bottom" mean only the top and bottom number. Bars and lines
+    are named by what they show ("the bar in thirds", "the first bar"),
+    never "the bar on top" or "the bottom point".
+  - A "Sam says…" comparison names the fractions ("Sam says 1/2 is bigger
+    than 1/8"), never a pictured piece; the wholes are the same size in about
+    40% of draws, so the picture can be trusted sometimes. Comparison draws
+    (Now you try included) make >, < and = each possible.
+  - Say what is counted: "More blue parts make a greater fraction" (same
+    bottom number) and "More equal parts make smaller parts" (more cuts);
+    never the bare "more parts".
+  - Equivalent fractions come from cutting each part again (2/4 → cut each
+    fourth in 2 → 4/8), never a "× 2 top and bottom" rule; cut tools only
+    offer cuts that stay in halves to eighths.
+
 ### Early-learner shell (K–1 labs only)
 Mirror `MG2/MG2_AdditionAndSubtractionWithin20Lab.tsx`:
 - Add the `lab-early` class to the root div (`"{prefix}-lab lab-base
@@ -470,7 +527,8 @@ Mirror `MG2/MG2_AdditionAndSubtractionWithin20Lab.tsx`:
 - Wrap the lab's content in `<EarlyLearnerProvider>` (from
   `shared/engine/audience.tsx`), just inside `<TtsProvider>`. This turns on
   plain-language feedback, locked tried buttons, and the on-screen number
-  pad across the shared engine. Don't add it to MG6+ labs. (The help ladder
+  pad across the shared engine. Don't add it to MG6+ labs: they keep read-aloud
+  (TtsProvider, see "Read-aloud") but type with the iPad keyboard. (The help ladder
   and "Try one like it" are for every lab; see the next section.)
 - The CFU gate and near-copy rules below the next section apply here too.
 
@@ -1022,8 +1080,10 @@ MK1–MK4.
 - State every chosen CFU question, its correct answer, and why you picked
   it, in your final report — this is the part the user most wants to review.
 
-### Read-aloud (required for MK1–MK4 and MG1–MG5 labs only)
-PreK–2nd students can't reliably read instructions, so these labs use the
+### Read-aloud (required for MK1–MK4 and MG1–MG11 labs)
+(Mr. Lee 2026-12-05, rule page Q1: "Keep read-aloud in MG6+ … go up to
+MG11". Was K–2 only. Source: MG6 labs; scope MK1–MG11.) Younger readers and
+older students who are behind can't reliably read instructions, so these labs use the
 shared read-aloud components in `shared/tts/ReadAloud.tsx` (speaker icon,
 word-by-word highlight, browser voice). Practice/Test text, `Says`,
 fractions and steppers are already covered by the shared engine; you only
@@ -1042,7 +1102,8 @@ wire up the shell and the hand-written Explore/CFU text. Mirror
   small`, plain `<p>`): `<ReadAloud as="p" …>`. Explore `control-row`s get
   `data-readaloud-part` so "Read all" includes them.
 - Don't add `ReadAloud` inside `keyIdea` (the shell reads it) or inside
-  `preview` components. Don't add any of this to MG6+ labs.
+  `preview` components. MG6–MG11 get all of this too; only labs above MG11
+  leave it out.
 - Auto-read comes free with `TtsProvider`: it shows a big "Turn on sound"
   banner on first visit (the tap also unlocks iOS speech), and once sound
   is on, Practice/Test questions, hints, Show me lines, and every

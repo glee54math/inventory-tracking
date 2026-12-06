@@ -9,6 +9,7 @@ import { formBoxes, formName, isAnswerForm } from "../components/answerKinds";
 import { parsePoints, pointsText, splitFactorBoxes, timesText } from "../lib/factors";
 import { builtInputText } from "../lib/buildExpr";
 import { useEarlyLearner } from "./audience";
+import { drawDistinct } from "./noRepeat";
 
 export interface UnitTestViewProps {
   /** A unit's `test` field — or any other `{questions, passScore}` config, e.g. a cross-unit module test. */
@@ -67,7 +68,8 @@ const studentAnswerText = (step: Step, inputs: string[]): string => {
   return inputs[1] ? inputs.join(" : ") : "(blank)";
 };
 
-const makeQuestions = (test: NonNullable<Unit["test"]>): TestQuestion[] => test.questions.flatMap((make) => make());
+// No repeated question in one sitting (Mr. Lee 2026-12-05, Q5; all labs): see noRepeat.ts.
+const makeQuestions = (test: NonNullable<Unit["test"]>): TestQuestion[] => drawDistinct(test.questions);
 
 /**
  * A fixed-length test (10 questions for a unit, or however many a module test
@@ -87,6 +89,9 @@ export function UnitTestView({ test, onComplete }: UnitTestViewProps) {
   );
   const [current, setCurrent] = useState(0);
   const [states, setStates] = useState<StepState[]>(() => questions.map(fresh));
+  // A question's follow-up part (TestQuestion.followUp; Q4 2026-12-05): its answers, and which part is showing.
+  const [fstates, setFstates] = useState<StepState[]>(() => questions.map(fresh));
+  const [part, setPart] = useState<0 | 1>(0);
   const [results, setResults] = useState<{ ok: boolean }[] | null>(null);
   // Read-aloud: the question's icon also reads its answer choices and buttons.
   const inputRef = useRef<HTMLDivElement>(null);
@@ -148,20 +153,40 @@ export function UnitTestView({ test, onComplete }: UnitTestViewProps) {
   useEffect(() => {
     stopIfPlaying();
     if (current < questions.length) {
-      const choices = questions[current].step.kind === "choice" ? inputRef.current : null;
+      const now = part === 1 ? questions[current].followUp : questions[current].step;
+      const choices = now?.kind === "choice" ? inputRef.current : null;
       autoRead(readerId, [promptRef.current, choices]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current, questions]);
+  }, [current, questions, part]);
 
   const update = (i: number, patch: Partial<StepState>) => setStates((all) => all.map((s, k) => (k === i ? { ...s, ...patch } : s)));
 
+  const updateF = (i: number, patch: Partial<StepState>) => setFstates((all) => all.map((s, k) => (k === i ? { ...s, ...patch } : s)));
+  const bothOk = (q: TestQuestion, a: string[], b: string[]) => check(q.step, a).ok && (!q.followUp || check(q.followUp, b).ok);
+
   const next = (inputs: string[]) => {
     update(current, { inputs });
+    if (questions[current].followUp && part === 0) {
+      setPart(1);
+      return;
+    }
+    advance(states[current].inputs, fstates[current].inputs, inputs);
+  };
+  const nextF = (inputs: string[]) => {
+    updateF(current, { inputs });
+    advance(states[current].inputs, inputs, null);
+  };
+  /** Go on to the next question (or grade). `main`/`fol`: this question's answers; `latest`: a just-picked main answer. */
+  const advance = (main: string[], fol: string[], latest: string[] | null) => {
+    const mainNow = latest ?? main;
+    setPart(0);
     if (current + 1 < questions.length) {
       setCurrent((c) => c + 1);
     } else {
-      const graded = questions.map((q, i) => ({ ok: check(q.step, i === current ? inputs : states[i].inputs).ok }));
+      const graded = questions.map((q, i) =>
+        i === current ? { ok: bothOk(q, mainNow, fol) } : { ok: bothOk(q, states[i].inputs, fstates[i].inputs) }
+      );
       setResults(graded);
       onComplete(graded.filter((r) => r.ok).length);
       setCurrent(questions.length);
@@ -169,14 +194,20 @@ export function UnitTestView({ test, onComplete }: UnitTestViewProps) {
   };
 
   const back = () => {
-    if (current > 0) setCurrent((c) => c - 1);
+    if (part === 1) setPart(0);
+    else if (current > 0) {
+      setCurrent((c) => c - 1);
+      setPart(0);
+    }
   };
 
   const retake = () => {
     setAttempt((a) => a + 1);
     setCurrent(0);
     setResults(null);
+    setPart(0);
     setStates(questions.map(fresh));
+    setFstates(questions.map(fresh));
   };
 
   if (finished && results) {
@@ -203,7 +234,7 @@ export function UnitTestView({ test, onComplete }: UnitTestViewProps) {
                   <MathText>{studentAnswerText(q.step, states[i].inputs)}</MathText>
                 </b>
               </div>
-              {!results[i].ok && (
+              {!check(q.step, states[i].inputs).ok && (
                 <div className="test-review-correct">
                   Correct answer:{" "}
                   <b>
@@ -211,8 +242,35 @@ export function UnitTestView({ test, onComplete }: UnitTestViewProps) {
                   </b>
                 </div>
               )}
+              {q.followUp && (
+                <>
+                  <div className="test-review-prompt">
+                    <MathText>{q.followUp.prompt}</MathText>
+                  </div>
+                  <div className="test-review-answer">
+                    Your answer:{" "}
+                    <b>
+                      <MathText>{studentAnswerText(q.followUp, fstates[i].inputs)}</MathText>
+                    </b>
+                  </div>
+                  {!check(q.followUp, fstates[i].inputs).ok && (
+                    <div className="test-review-correct">
+                      Correct answer:{" "}
+                      <b>
+                        <MathText>{answerText(q.followUp)}</MathText>
+                      </b>
+                    </div>
+                  )}
+                </>
+              )}
               <div className="test-review-explain">
                 <MathText>{q.step.explain}</MathText>
+                {q.followUp && (
+                  <>
+                    {" "}
+                    <MathText>{q.followUp.explain}</MathText>
+                  </>
+                )}
               </div>
             </ReadAloud>
           ))}
@@ -226,6 +284,10 @@ export function UnitTestView({ test, onComplete }: UnitTestViewProps) {
 
   const q = questions[current];
   const st = states[current];
+  // Part 2 of a question with a follow-up: part 1 stays on screen (answered), the follow-up asks.
+  const onF = part === 1 && !!q.followUp;
+  const shown = onF ? q.followUp! : q.step;
+  const lastQ = current + 1 >= questions.length;
 
   return (
     <div className="unit-test">
@@ -236,18 +298,35 @@ export function UnitTestView({ test, onComplete }: UnitTestViewProps) {
       </div>
       <div className="test-question" ref={questionRef}>
         {q.visual && <div className="problem-visual"><MathText>{q.visual}</MathText></div>}
+        {onF && (
+          <div className="test-part-done" style={{ marginBottom: 10 }}>
+            <ReadAloud className="test-prompt">
+              <MathText>{q.step.prompt}</MathText>
+            </ReadAloud>
+            <div className="test-review-answer">
+              Your answer:{" "}
+              <b>
+                <MathText>{studentAnswerText(q.step, st.inputs)}</MathText>
+              </b>
+            </div>
+          </div>
+        )}
         <div ref={promptRef}>
           <ReadAloud className="test-prompt" alsoRead={[inputRef, toolsRef]}>
-            <MathText>{q.step.prompt}</MathText>
+            <MathText>{shown.prompt}</MathText>
           </ReadAloud>
         </div>
         <div ref={inputRef} data-readaloud-part>
-          <StepInput step={q.step} state={st} onChange={(inputs) => update(current, { inputs })} onSubmit={next} />
+          {onF ? (
+            <StepInput key={`f${current}`} step={shown} state={fstates[current]} onChange={(inputs) => updateF(current, { inputs })} onSubmit={nextF} />
+          ) : (
+            <StepInput key={`m${current}`} step={shown} state={st} onChange={(inputs) => update(current, { inputs })} onSubmit={next} />
+          )}
         </div>
         <div className="step-tools" ref={toolsRef} data-readaloud-part>
-          {current > 0 && (
+          {(current > 0 || onF) && (
             <button className="btn ghost" onClick={back}>
-              ← Previous question
+              {onF ? "← Back" : "← Previous question"}
             </button>
           )}
           {/* Excludes "custom" the same way StepProblem.tsx's own Check button
@@ -256,9 +335,9 @@ export function UnitTestView({ test, onComplete }: UnitTestViewProps) {
               button here would let a student skip the widget entirely
               (type nothing, click this) and still pass the question. The
               widget supplies its own way to advance once genuinely correct. */}
-          {q.step.kind !== "choice" && q.step.kind !== "custom" && (
-            <button className="btn primary" onClick={() => next(st.inputs)}>
-              {current + 1 < questions.length ? "Next question" : "Finish test"}
+          {shown.kind !== "choice" && shown.kind !== "custom" && (
+            <button className="btn primary" onClick={() => (onF ? nextF(fstates[current].inputs) : next(st.inputs))}>
+              {!onF && q.followUp ? "Next" : lastQ ? "Finish test" : "Next question"}
             </button>
           )}
         </div>

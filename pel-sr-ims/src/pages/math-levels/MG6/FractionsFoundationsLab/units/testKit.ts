@@ -1,4 +1,3 @@
-import { isValidElement, type ReactNode } from "react";
 import { shuffle } from "../../../shared/lib/math";
 import type { TestQuestion } from "../../../shared/engine/types";
 
@@ -17,35 +16,9 @@ import type { TestQuestion } from "../../../shared/engine/types";
  *     the slot's answer.
  */
 
-/** The words and numbers a node shows (a stacked fraction reads "n/d"). */
-export function nodeText(n: ReactNode): string {
-  if (n === null || n === undefined || typeof n === "boolean") return "";
-  if (typeof n === "string" || typeof n === "number") return String(n);
-  if (Array.isArray(n)) return n.map(nodeText).join("");
-  if (isValidElement(n)) {
-    const p = n.props as { n?: unknown; d?: unknown; children?: ReactNode };
-    if (p.n !== undefined && p.d !== undefined) return `${String(p.n)}/${String(p.d)}`;
-    return nodeText(p.children);
-  }
-  return "";
-}
-
-const KEYS = new WeakMap<TestQuestion, string>();
-
-/** Give questions their own repeat key (e.g. a sorted pair). */
-export function keyed(qs: TestQuestion[], key: string): TestQuestion[] {
-  qs.forEach((q) => KEYS.set(q, key));
-  return qs;
-}
-
-/** A question's repeat key. */
-export function questionKey(q: TestQuestion): string {
-  const own = KEYS.get(q);
-  if (own) return own;
-  const st = q.step as unknown as { kind: string; prompt?: ReactNode; answer?: unknown; resultText?: string };
-  const ans = st.answer !== undefined ? JSON.stringify(st.answer) : (st.resultText ?? "");
-  return `${st.kind}|${nodeText(st.prompt)}|${ans}`;
-}
+// Keys and `keyed` now live in the shared engine (Q5, 2026-12-05), so the engine and this kit agree.
+export { nodeText, keyed, questionKey } from "../../../shared/engine/noRepeat";
+import { questionKey } from "../../../shared/engine/noRepeat";
 
 /** An unordered pair of fractions, for sign picks and "same?" pairs. */
 export const pairKey = (tag: string, a: [number, number], b: [number, number]) => {

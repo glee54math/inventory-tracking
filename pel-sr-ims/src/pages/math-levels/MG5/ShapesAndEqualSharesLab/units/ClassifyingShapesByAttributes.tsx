@@ -245,7 +245,7 @@ function ShapesCheck({ onComplete }: { onComplete?: () => void }) {
                   nudge: "Count the angles. A pentagon has 5.",
                   why: twinYes ? { no: "Count the angles. The angle that points in counts too." } : { yes: "Count the angles. The angle that points in counts too." },
                   showText: twinYes ? "5 angles. It is a pentagon too." : "6 angles. It is a hexagon, not a pentagon.",
-                  praise: twinYes ? "Yes! It has 5 angles. It is a pentagon." : "Yes! It has 6 angles. It is a hexagon.",
+                  praise: twinYes ? "Yes! It has 5 angles. It is a pentagon." : "Right! It has 6 angles. It is a hexagon.",
                 },
               },
             ]}

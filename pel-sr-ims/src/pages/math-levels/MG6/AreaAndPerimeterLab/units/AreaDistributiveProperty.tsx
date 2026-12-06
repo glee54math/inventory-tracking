@@ -7,10 +7,11 @@ import { choice, pointing, type CustomStep, type Problem, type Step, type Visual
 import type { Unit } from "../../../shared/units/types";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { lookHereSpot } from "../../../shared/lib/lookHere";
-import { A, C, G, O, Pk, BLUE, GREEN, GREEN_SOFT, INK, ORANGE, PAPER, PINK, PINK_SOFT, GRIDLINE, playOnMiss, runList } from "../diagrams/apKit";
+import { A, C, G, O, Pk, BLUE, GREEN, GREEN_SOFT, INK, ORANGE, PAPER, PINK, PINK_SOFT, GRIDLINE, playOnMiss, runList, skipOk } from "../diagrams/apKit";
 import { RectCutPick } from "../diagrams/CutPick";
 import { splitFrames, twoCutsFrames } from "../diagrams/scenes3";
 import { lFrames } from "../diagrams/scenes4";
+import { sidesFrames } from "../diagrams/scenes2";
 import { areaDistributivePropertyTest } from "./AreaDistributivePropertyTest";
 
 // ============================================================================
@@ -19,8 +20,10 @@ import { areaDistributivePropertyTest } from "./AreaDistributivePropertyTest";
 // Rectangle to Find Area"; the word "distributive" never shows. Each part
 // keeps all the rows; the parts add up to the whole. A cut after 5 makes the
 // adding easy. Watch answers 30 + 12 = 42, 18 + 24 = 42, 10 + 12 = 22; Check
-// answers 15, 9, 24, 4, 12, 30, 30, Yes, No, 6, 21 (round 1, C1-12: Q2 is
-// 4 rows of 8 so no top equals the 4 rows asked).
+// answers 15, 9, 24, 4, 12, 30, 30, Yes, 30, No, 6, 21 (round 1, C1-12: Q2 is
+// 4 rows of 8 so no top equals the 4 rows asked; 2026-12-05 rule page Q4: Q3's
+// Yes / No gets a typed follow-up, the whole skip counted by 6s; Q4's Yes / No
+// already goes on to typed steps).
 // ============================================================================
 
 const LOOK = {
@@ -78,6 +81,7 @@ function SplitCheck({ onComplete }: { onComplete?: () => void }) {
   const q1 = useMemo(() => splitFrames(3, 8, 5), []);
   const q2 = useMemo(() => splitFrames(4, 8, 5, { pinkUnknown: true }), []);
   const q3 = useMemo(() => twoCutsFrames(5, 6, 5, 3), []);
+  const q3w = useMemo(() => sidesFrames(5, 6), []);
   const q4 = useMemo(() => splitFrames(3, 7, 5, { drawn: "short" }), []);
   return (
     <CheckSequence
@@ -95,8 +99,8 @@ function SplitCheck({ onComplete }: { onComplete?: () => void }) {
             tone="c"
             picture={geoPic(q1.frames, { ask: q1.at.cut, hint: q1.at.hintKeep, from: q1.at.keep, to: q1.at.green }, "3 rows of 8, cut after 5")}
             nudge="The green part is 3 rows of 5."
-            why={{ 5: "That is one row. There are 3 rows.", 8: "5 + 3 adds the sides. Add the rows of 5." }}
-            showText="Green: 3 rows of 5. 5, 10, 15."
+            why={{ 5: "That is one row. There are 3 rows.", 8: "5 + 3 adds the sides. Skip count by 5s." }}
+            showText="Green: 3 rows of 5. Skip count by 5s: 5, 10, 15."
             praise={
               <>
                 Yes! <G>3 rows of 5 = 15</G>.
@@ -115,7 +119,7 @@ function SplitCheck({ onComplete }: { onComplete?: () => void }) {
                 picture: geoPic(q1.frames, { ask: q1.at.greenDone, hint: q1.at.hintKeep, from: q1.at.green, to: q1.at.pink }, "The rectangle, cut"),
                 nudge: "The pink part keeps all 3 rows. 3 rows of 3.",
                 why: { 3: "That is one row. Pink keeps all 3 rows.", 6: "That is 2 rows. Pink has 3 rows." },
-                showText: "Pink: 3 rows of 3. 3, 6, 9.",
+                showText: "Pink: 3 rows of 3. Skip count by 3s: 3, 6, 9.",
                 praise: (
                   <>
                     Yes! <Pk>3 rows of 3 = 9</Pk>.
@@ -176,8 +180,8 @@ function SplitCheck({ onComplete }: { onComplete?: () => void }) {
                 answer: 12,
                 tone: "c",
                 picture: geoPic(q2.frames, { ask: q2.at.keep, from: q2.at.green, to: q2.at.pink }, "The rectangle, cut"),
-                nudge: "Add the rows of 3: 3, 6, …",
-                why: { 6: "3 + 3 is 2 rows. Pink has 4 rows.", 9: "That is 3 rows. Add one more row.", 7: "4 + 3 adds the sides. Add the rows." },
+                nudge: "Skip count by 3s: 3, 6, …",
+                why: { 6: "3 + 3 is 2 rows. Pink has 4 rows.", 9: "That is 3 rows. Count one more row.", 7: "4 + 3 adds the sides. Skip count the rows." },
                 showText: "3, 6, 9, 12.",
                 praise: (
                   <>
@@ -241,6 +245,26 @@ function SplitCheck({ onComplete }: { onComplete?: () => void }) {
                 praise: "Yes! The same area. The cut does not change it.",
                 look: LOOK.other,
               },
+              {
+                // Rule page Q4 (2026-12-05, MG6+): every Yes / No gets a follow-up, typed.
+                prompt: (
+                  <>
+                    The whole rectangle is <A>5</A> rows of <O>6</O>. Skip count by 6s: 6, 12, 18, 24, ☐.
+                  </>
+                ),
+                answer: 30,
+                tone: "c",
+                picture: geoPic(q3w.frames, { ask: q3w.at.rows, hint: q3w.at.rows, from: q3w.at.add, to: q3w.at.add }, "The whole rectangle, 5 rows of 6"),
+                nudge: "One more row: 6 more.",
+                why: { 24: "That is 4 rows. Count the 5th row.", 11: "5 + 6 adds the sides. Skip count the rows.", 36: "That is 6 rows. There are 5 rows." },
+                showText: "6, 12, 18, 24, 30. The whole is 30. Both cuts make 30.",
+                praise: (
+                  <>
+                    Yes! <A>5</A> rows of <O>6</O> is <C>30</C>. Both cuts make the whole <C>area</C>.
+                  </>
+                ),
+                look: LOOK.other,
+              },
             ]}
             onComplete={done}
           />
@@ -275,8 +299,8 @@ function SplitCheck({ onComplete }: { onComplete?: () => void }) {
                 answer: 6,
                 tone: "c",
                 picture: geoPic(q4.frames, { ask: q4.at.leoFix, from: q4.at.green, to: q4.at.pink }, "Leo's cut, fixed"),
-                nudge: "Add the rows of 2: 2, 4, …",
-                why: { 4: "That is 2 rows. Pink has 3 rows.", 5: "3 + 2 adds the sides. Add the rows of 2." },
+                nudge: "Skip count by 2s: 2, 4, …",
+                why: { 4: "That is 2 rows. Pink has 3 rows.", 5: "3 + 2 adds the sides. Skip count by 2s." },
                 showText: "2, 4, 6.",
                 praise: (
                   <>
@@ -365,7 +389,7 @@ function NowTry() {
         node:
           stage < 2 ? (
             <>
-              It keeps all <A>{TRY_R}</A> rows. Add the rows of {w}: {runList(w, 2)}, …
+              It keeps all <A>{TRY_R}</A> rows. Skip count by {w}s: {runList(w, 2)}, …
             </>
           ) : (
             <>
@@ -499,7 +523,7 @@ type Bucket = (typeof SPLIT_BUCKETS)[number];
 function partWhy(R: number, w: number) {
   return (v: number): string | null => {
     if (v === w && R > 1) return `That is one row. The part keeps all ${R} rows.`;
-    if (v === R + w && R + w !== R * w) return "That adds the sides. Add the rows.";
+    if (v === R + w && R + w !== R * w) return "That adds the sides. Skip count the rows.";
     if (v === R * w - w && R > 1) return `That is ${R - 1} rows. The part keeps all ${R} rows.`;
     return null;
   };
@@ -524,7 +548,8 @@ function split5Problem(): Problem {
           <G>Green</G>: {R} rows of 5. What is the area of the <G>green part</G>?
         </>
       ),
-      hint: `Add the rows of 5: 5, 10, …`,
+      // Never print the answer: 2 rows of 5 would show "5, 10" (= 10).
+      hint: `Skip count by 5s: ${R > 2 ? "5, 10, …" : "5, …"}`,
       showMe: `${runList(5, R)}.`,
       showMeHoldMs: playMs(f.frames, f.at.keep, f.at.green),
       explain: `${R} rows of 5 = ${gA}.`,
@@ -789,7 +814,7 @@ function rowsTallProblem(): Problem {
     R = randInt(3, 6);
     Cn = randInt(6, 9);
     cut = Math.random() < 0.6 ? 5 : randInt(2, Cn - 2);
-  } while (cut === R || Cn - cut === R || Cn === R || Cn - cut < 2 || R * (Cn - cut) === cut || R * (Cn - cut) === Cn);
+  } while (cut === R || Cn - cut === R || Cn === R || Cn - cut < 2 || R * (Cn - cut) === cut || R * (Cn - cut) === Cn || !skipOk(R, Cn - cut));
   const pw = Cn - cut;
   const f = splitFrames(R, Cn, cut, { pinkUnknown: true });
   const pA = R * pw;
@@ -828,7 +853,7 @@ function rowsTallProblem(): Problem {
             What is the area of the <Pk>pink part</Pk>?
           </>
         ),
-        hint: `${R} rows of ${pw}. Add the rows.`,
+        hint: `${R} rows of ${pw}. Skip count by ${pw}s.`,
         showMe: `${R} rows of ${pw}: ${runList(pw, R)}.`,
         showMeHoldMs: playMs(f.frames, f.at.green, f.at.pink),
         explain: `${R} rows of ${pw} = ${pA}.`,
@@ -925,8 +950,10 @@ function twoCutsProblem(): Problem {
   const cuts = Array.from({ length: Cn - 3 }, (_, i) => i + 2).filter((c) => c !== cutA && c !== Cn - cutA && 2 * c !== Cn);
   let cutB = pick(cuts);
   // Round 1 (M3): the pink part's area is never a number in the story (R or Cn).
-  for (let i = 0; i < 50 && [R, Cn].includes(R * (Cn - cutB)); i++) cutB = pick(cuts);
-  if ([R, Cn].includes(R * (Cn - cutB))) return twoCutsProblem();
+  // Rule page Q2: the pink part is easy to skip count (skipOk).
+  const bad = (c: number) => [R, Cn].includes(R * (Cn - c)) || !skipOk(R, Cn - c);
+  for (let i = 0; i < 50 && bad(cutB); i++) cutB = pick(cuts);
+  if (bad(cutB)) return twoCutsProblem();
   const f = twoCutsFrames(R, Cn, cutA, cutB);
   const area = R * Cn;
   const pB = R * (Cn - cutB);

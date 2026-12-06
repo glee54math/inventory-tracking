@@ -4,7 +4,8 @@
    green (tone "h", --qh), tens blue (--qa), ones orange (--qb), violet (--qc) for
    pieces that move, are new or are broken apart, and for the rounded answer.
    Shared button/tone rules live in shared/styles/lab-base.css; this file holds the
-   lab's colors (light + dark), its own chrome and the times-facts table. */
+   lab's colors (light + dark) and its own chrome. The times-facts table moved to MG7
+   Multiplication Foundations with Unit 4 "Multiplying by Tens" (2026-12-05, Q3). */
 .pvf-lab {
   --bg: #f2f6fb;
   --card: #ffffff;
@@ -198,34 +199,6 @@
   border-color: var(--qa);
   outline: none;
   box-shadow: 0 0 0 3px var(--qa-soft);
-}
-
-/* ---- Times facts table (Unit 4 "Times facts" button; Practice help after a miss; never on a Test) ---- */
-.pvf-lab .pvf-facts {
-  padding: 12px 14px;
-  border-radius: var(--radius-sm);
-  background: var(--grid);
-  overflow-x: auto;
-}
-.pvf-lab .pvf-facts-table {
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-.pvf-lab .pvf-facts-table th,
-.pvf-lab .pvf-facts-table td {
-  min-width: 2.2em;
-  padding: 3px 6px;
-  text-align: center;
-  border: 1px solid var(--line);
-  background: var(--card);
-}
-.pvf-lab .pvf-facts-table th {
-  color: var(--muted);
-}
-.pvf-lab .pvf-facts-table td.hard {
-  background: var(--qb-soft);
-  color: var(--qb-text);
-  font-weight: 700;
 }
 
 /* Words-first Practice problems hold the picture back until a miss: no empty dashed box meanwhile. */

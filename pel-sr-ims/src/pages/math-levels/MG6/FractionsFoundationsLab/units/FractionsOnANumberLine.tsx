@@ -69,7 +69,8 @@ function Watch() {
 }
 
 // ============================================================================
-// CHECK (approved list): 4 questions, 9 of 10 answers typed.
+// CHECK (approved list): 4 questions, 10 of 11 answers typed (Q4 gets a typed
+// Yes / No follow-up, Mr. Lee 2026-12-05 Q4).
 // ============================================================================
 
 const yesNo = [
@@ -258,9 +259,26 @@ function LineCheck({ onComplete }: { onComplete?: () => void }) {
                 picture: geoPic(q4.frames, { ask: q4.at.write, from: q4.at.write, to: q4.at.past }, "The line from 0 to 2"),
                 nudge: "Find 1 on the line. Is the point past it?",
                 why: { no: "Find 1 on the line. The point is past 1." },
-                showText: "3 thirds make 1. The point is past 1. 4 thirds is more than 1.",
+                // 2026-12-05: "3 thirds make 1" left out here; the follow-up asks it.
+                showText: "Find 1 on the line. The point is past 1. 4 thirds is more than 1.",
                 praise: "Yes! 4 thirds is more than 1.",
                 look: LOOK.past1,
+              },
+              {
+                // Mr. Lee 2026-12-05 (Q4): the follow-up asks the fact that decides it.
+                prompt: (
+                  <>
+                    How many <B>thirds</B> make <C>1</C>{QM}
+                  </>
+                ),
+                answer: 3,
+                tone: "b",
+                picture: geoPic(q4.frames, { ask: q4.at.past, hint: q4.at.hint, from: q4.at.hint, to: q4.at.spaces }, "The line from 0 to 2"),
+                nudge: "Count the spaces from 0 to 1.",
+                why: { 4: "That counts the hops to the point. Count the spaces from 0 to 1.", 6: "That is 0 to 2. Count the spaces from 0 to 1." },
+                showText: "Count the spaces from 0 to 1: 1, 2, 3. 3 thirds make 1.",
+                praise: "Yes! 3 thirds make 1.",
+                look: LOOK.spaces,
               },
             ]}
             onComplete={done}
@@ -553,6 +571,7 @@ function beyondProblem(): Problem {
       { frames: f.frames, plan: { ask: f.at.ask, hint: f.at.hint, from: f.at.spaces, to: f.at.hops }, label: "A number line from 0 to 2" },
       { frames: f.frames, plan: { ask: f.at.hops, from: f.at.hops, to: f.at.write }, label: `The line in ${many(d)}` },
       { frames: f.frames, plan: { ask: f.at.write, from: f.at.write, to: f.at.past }, label: `The line in ${many(d)}`, choice: true },
+      { frames: f.frames, plan: { ask: f.at.past, hint: f.at.hint, from: f.at.hint, to: f.at.spaces }, label: `The line in ${many(d)}` },
     ]),
     steps: [
       {
@@ -589,6 +608,22 @@ function beyondProblem(): Problem {
         showMe: more ? "The point is past 1." : "The point is before 1.",
         showMeHoldMs: playMs(f.frames, f.at.write, f.at.past),
         explain: more ? "Yes. It is past 1." : "No. It is before 1.",
+      },
+      {
+        // Mr. Lee 2026-12-05 (rule page Q4): the follow-up asks the fact that decides it.
+        kind: "number",
+        prompt: (
+          <>
+            How many <B>{many(d)}</B> make <C>1</C>{QM}
+          </>
+        ),
+        hint: "Count the spaces from 0 to 1.",
+        showMe: `Count the spaces from 0 to 1: ${nums(d)}.`,
+        showMeHoldMs: playMs(f.frames, f.at.hint, f.at.spaces),
+        explain: `${d} ${many(d)} make 1.`,
+        answer: d,
+        tone: "b",
+        diagnose: (v) => (v === n && n !== d ? "That counts the hops to the point. Count the spaces from 0 to 1." : v === 2 * d ? "That is 0 to 2. Count the spaces from 0 to 1." : null),
       },
     ],
     wrapUp: (

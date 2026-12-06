@@ -312,17 +312,8 @@
   zoom: 0.6;
 }
 
-/* Round 2 C2-09: room under the page for the fixed read-aloud toolbar
-   (shared/tts/tts.css: bottom 16px, about 50px tall), so the Check and
-   "Look here!" buttons can always scroll above it; scroll-padding keeps
-   focus / scrollIntoView from parking a button under it. Lab-only; the same
-   could go into the shared toolbar layout (note for the lead). */
-.ff-lab {
-  padding-bottom: 110px;
-}
-html:has(.ff-lab) {
-  scroll-padding-bottom: 110px;
-}
+/* Round 2 C2-09 (room under the page for the read-aloud bar) moved to the shared TtsProvider
+   BottomSpace (Mr. Lee 2026-12-05, Q8, all labs). */
 
 /* Round 3 C3-01: while a Practice tap line sits in the picture box
    (diagrams/tools.tsx ToolSlot), the picture column is wider in the

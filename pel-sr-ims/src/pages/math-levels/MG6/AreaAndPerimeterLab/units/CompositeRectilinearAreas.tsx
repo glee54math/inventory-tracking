@@ -7,7 +7,7 @@ import { choice, type CustomStep, type Problem, type Step, type VisualHelp } fro
 import type { Unit } from "../../../shared/units/types";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { lookHereSpot } from "../../../shared/lib/lookHere";
-import { A, C, G, O, Pk, Rd, Tl, BLUE, GREEN, GREEN_SOFT, GRIDLINE, INK, ORANGE, PAPER, PINK, PINK_SOFT, runList } from "../diagrams/apKit";
+import { A, C, G, O, Pk, Rd, Tl, BLUE, GREEN, GREEN_SOFT, GRIDLINE, INK, ORANGE, PAPER, PINK, PINK_SOFT, runList, cornerOk } from "../diagrams/apKit";
 import { cleanL, lFrames, lParts, ownSideL, stairsDraw, stairsFrames, type LSpec } from "../diagrams/scenes4";
 import { LCutPick, type LCut } from "../diagrams/CutPick";
 import { compositeRectilinearAreasTest } from "./CompositeRectilinearAreasTest";
@@ -96,7 +96,7 @@ function ShapesCheck({ onComplete }: { onComplete?: () => void }) {
             tone="c"
             picture={geoPic(q1.frames, { ask: q1.at.cut, from: q1.at.cut, to: q1.at.green }, "A shape cut into a green part and a pink part, with side numbers 3, 4, 4 and 2")}
             nudge="The green part is 4 rows of 3."
-            why={{ 7: "3 + 4 adds the sides. Add the rows.", 3: "That is one row. Green has 4 rows." }}
+            why={{ 7: "3 + 4 adds the sides. Skip count the rows.", 3: "That is one row. Green has 4 rows." }}
             showText="Green: 4 rows of 3. 3, 6, 9, 12."
             praise={
               <>
@@ -115,7 +115,7 @@ function ShapesCheck({ onComplete }: { onComplete?: () => void }) {
                 tone: "c",
                 picture: geoPic(q1.frames, { ask: q1.at.greenDone, hint: q1.at.hintPinkSide, from: q1.at.pinkSide, to: q1.at.pink }, "The shape, cut"),
                 nudge: "Pink uses its own side: 2 rows of 4.",
-                why: { 16: "That uses the green side, 4. Pink has its own side: 2.", 6: "4 + 2 adds the sides. Add the rows." },
+                why: { 16: "That uses the green side, 4. Pink has its own side: 2.", 6: "4 + 2 adds the sides. Skip count the rows." },
                 showText: "Pink: 2 rows of 4. 4, 8.",
                 praise: (
                   <>
@@ -177,8 +177,8 @@ function ShapesCheck({ onComplete }: { onComplete?: () => void }) {
                 answer: 12,
                 tone: "c",
                 picture: geoPic(q2.frames, { ask: q2.at.width, from: q2.at.green, to: q2.at.pink }, "The shape, cut"),
-                nudge: "Add the rows of 4: 4, …",
-                why: { 7: "3 + 4 adds the sides. Add the rows.", 4: "That is one row. Pink has 3 rows." },
+                nudge: "Skip count by 4s: 4, …",
+                why: { 7: "3 + 4 adds the sides. Skip count the rows.", 4: "That is one row. Pink has 3 rows." },
                 showText: "4, 8, 12.",
                 praise: (
                   <>
@@ -240,8 +240,8 @@ function ShapesCheck({ onComplete }: { onComplete?: () => void }) {
                 answer: 24,
                 tone: "c",
                 picture: geoPic(q3.frames, { ask: q3.at.pinkSide, from: q3.at.green, to: q3.at.pink }, "The shape, cut"),
-                nudge: "Add the rows of 6: 6, 12, …",
-                why: { 42: "That uses 7 rows. Pink has 4 rows.", 10: "4 + 6 adds the sides. Add the rows.", 6: "That is one row. Pink has 4 rows." },
+                nudge: "Skip count by 6s: 6, 12, …",
+                why: { 42: "That uses 7 rows. Pink has 4 rows.", 10: "4 + 6 adds the sides. Skip count the rows.", 6: "That is one row. Pink has 4 rows." },
                 showText: "6, 12, 18, 24.",
                 praise: (
                   <>
@@ -302,8 +302,8 @@ function ShapesCheck({ onComplete }: { onComplete?: () => void }) {
                 answer: 24,
                 tone: "a",
                 picture: geoPic(q4.frames, { ask: q4.at.fill, from: q4.at.fill, to: q4.at.big }, "The big rectangle"),
-                nudge: "Add the rows of 6: 6, 12, …",
-                why: { 10: "4 + 6 adds the sides. Add the rows.", 18: "That is 3 rows. There are 4 rows." },
+                nudge: "Skip count by 6s: 6, 12, …",
+                why: { 10: "4 + 6 adds the sides. Skip count the rows.", 18: "That is 3 rows. There are 4 rows." },
                 showText: "6, 12, 18, 24.",
                 praise: (
                   <>
@@ -321,7 +321,7 @@ function ShapesCheck({ onComplete }: { onComplete?: () => void }) {
                 answer: 4,
                 tone: "c",
                 picture: geoPic(q4.frames, { ask: q4.at.big, from: q4.at.big, to: q4.at.slash }, "The corner"),
-                nudge: "2 rows of 2: 2, 4.",
+                nudge: "2 rows of 2. Skip count by 2s: 2, …",
                 why: { 2: "That is one row. The corner has 2 rows." },
                 showText: "2, 4.",
                 praise: (
@@ -555,7 +555,7 @@ type Bucket = (typeof SHAPE_BUCKETS)[number];
 function partWhy(rows: number, w: number, otherRows?: number, otherMsg?: string) {
   return (v: number): string | null => {
     if (otherRows !== undefined && v === otherRows * w && otherRows !== rows) return otherMsg ?? `That uses the other part's side. This part has its own side: ${rows}.`;
-    if (v === rows + w && rows + w !== rows * w) return "That adds the sides. Add the rows.";
+    if (v === rows + w && rows + w !== rows * w) return "That adds the sides. Skip count the rows.";
     if (v === w && rows > 1) return `That is one row. There are ${rows} rows.`;
     return null;
   };
@@ -871,8 +871,8 @@ function noNumberProblem(): Problem {
             <Pk>Pink</Pk>: {ph} rows of {pw}. What is the area of the <Pk>pink part</Pk>?
           </>
         ),
-        hint: `Add the rows of ${pw}.`,
-        showMe: `${runList(pw, ph)}.`,
+        hint: `Skip count by ${pw}s.`,
+        showMe: `Skip count by ${pw}s: ${runList(pw, ph)}.`,
         showMeHoldMs: playMs(f.frames, f.at.pinkSide, f.at.pink),
         explain: `${ph} rows of ${pw} = ${pA}.`,
         answer: pA,
@@ -926,7 +926,8 @@ function cornerProblem(): Problem {
     const c = x.pw * (x.gh - x.ph);
     return [b, c, b - c];
   };
-  const l = cleanL(cornerAnswers, { corner: true, shown: (x) => [...sides(x), x.gw + x.pw] });
+  // Rule page Q2: the big rectangle (gh rows of gw + pw) is skip counted, so it stays easy (cornerOk: rows of up to 6).
+  const l = cleanL(cornerAnswers, { corner: true, shown: (x) => [...sides(x), x.gw + x.pw], ok: (x) => cornerOk(x.gh, x.gw + x.pw) });
   const { gw, gh, pw, ph } = l;
   const Wc = gw + pw;
   const ch = gh - ph;
@@ -957,8 +958,8 @@ function cornerProblem(): Problem {
             The big rectangle: {gh} rows of {Wc} = ☐.
           </>
         ),
-        hint: `Add the rows of ${Wc}.`,
-        showMe: `${runList(Wc, gh)}.`,
+        hint: `Skip count by ${Wc}s.`,
+        showMe: `Skip count by ${Wc}s: ${runList(Wc, gh)}.`,
         showMeHoldMs: playMs(f.frames, f.at.fill, f.at.big),
         explain: `${gh} rows of ${Wc} = ${big}.`,
         answer: big,
@@ -973,7 +974,7 @@ function cornerProblem(): Problem {
           </>
         ),
         hint: `The corner is ${ch} rows of ${pw}.`,
-        showMe: `${runList(pw, ch)}.`,
+        showMe: `Skip count by ${pw}s: ${runList(pw, ch)}.`,
         showMeHoldMs: playMs(f.frames, f.at.big, f.at.slash),
         explain: `${ch} rows of ${pw} = ${cA}.`,
         answer: cA,
@@ -1027,7 +1028,7 @@ function stairsProblem(): Problem {
   const part = (h: number, name: ReactNode, from: number, to: number): Step => ({
     kind: "number",
     prompt: <>What is the area of {name}?</>,
-    hint: `${h} rows of ${w}. Add the rows.`,
+    hint: `${h} rows of ${w}. Skip count by ${w}s.`,
     showMe: `${h} rows of ${w}: ${runList(w, h)}.`,
     showMeHoldMs: playMs(f.frames, from, to),
     explain: `${h} rows of ${w} = ${h * w}.`,

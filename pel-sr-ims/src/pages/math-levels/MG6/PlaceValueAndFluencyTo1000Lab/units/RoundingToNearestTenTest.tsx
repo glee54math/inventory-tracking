@@ -1,5 +1,5 @@
 import { randInt } from "../../../shared/lib/math";
-import { choice, numberBlank, sentence, type TestQuestion } from "../../../shared/engine/types";
+import { choice, numberBlank, sentence, type NumberStep, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 import { SIDE_LABEL, drawJayTen, drawTen, roundPlan, distinct } from "../logic";
 
@@ -23,6 +23,25 @@ const roundQ = (n: number, difficulty: TestQuestion["difficulty"]): TestQuestion
       },
     },
   ];
+};
+
+/** A typed follow-up to a Yes / No question (Q4): "Round 396 to the nearest ten." */
+export const roundFollow = (n: number, unit: 10 | 100): NumberStep => {
+  const p = roundPlan(n, unit);
+  const w = unit === 10 ? "ten" : "hundred";
+  return { kind: "number", prompt: `Round ${n} to the nearest ${w}.`, hint: `Find the two ${w}s. Find the middle.`, explain: `${n} rounds to ${p.R}.`, answer: p.R };
+};
+
+/**
+ * The typed follow-up to "Is Jay right?" (Q4): "How far is 468 from the nearest ten?" Its answer is
+ * never printed in the question (Jay's number is the rounded number half the time, so "Round 468"
+ * would be).
+ */
+export const awayFollow = (n: number, unit: 10 | 100): NumberStep => {
+  const p = roundPlan(n, unit);
+  const w = unit === 10 ? "ten" : "hundred";
+  const d = Math.abs(n - p.R);
+  return { kind: "number", prompt: `How far is ${n} from the nearest ${w}?`, hint: `Round ${n} first. Then count.`, explain: `${n} rounds to ${p.R}. ${n} is ${d} away from ${p.R}.`, answer: d };
 };
 
 /** clear, easy: a 2-digit number. */
@@ -87,6 +106,8 @@ export const hundredsDigitTenQuestion = (): TestQuestion[] => {
         p.hundredsChange ? "Yes" : "No",
         [p.hundredsChange ? "No" : "Yes"]
       ),
+      // Q4 (Mr. Lee 2026-12-05): a typed follow-up. It does not say what n rounds to.
+      followUp: roundFollow(n, 10),
     },
   ];
 };
@@ -108,6 +129,8 @@ export const jayTenQuestion = (): TestQuestion[] => {
         d.right ? "Yes" : "No",
         [d.right ? "No" : "Yes"]
       ),
+      // Q4 follow-up (typed). It makes sense whatever was picked and does not say who is right.
+      followUp: awayFollow(d.n, 10),
     },
   ];
 };

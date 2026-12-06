@@ -215,8 +215,25 @@ function Within1000Check({ onComplete }: { onComplete?: () => void }) {
                 nudge: "Adding back must give 702 again. Did it?",
                 why: { yes: pv("810 is not 702. Ana did 6 − 2 in the ones. Not enough ones: break first.") },
                 showText: pv("Watch: 2 ones. Not enough to take away 6. Ana did 6 − 2."),
-                praise: "Yes! Ana made a mistake. She did 6 − 2.",
+                // Q6: the right answer is No, so "Right!", not "Yes!".
+                praise: "Right! Ana made a mistake. She did 6 − 2.",
                 look: LOOK.takeStart,
+              },
+              // Q4 (Mr. Lee 2026-12-05): every Yes / No has a follow-up, mostly typed. The ones the right way.
+              {
+                prompt: (
+                  <>
+                    {pv("Break first. Then do the ones.")} <T3 tone="b">Ones: 12 − 6</T3> = ☐
+                  </>
+                ),
+                answer: 6,
+                tone: "b",
+                picture: checkPic(q3.frames, { ask: q3.at.breakT!, from: q3.at.breakT!, to: q3.at.ones, ring: matRing.ones }, { words: true }),
+                nudge: "Start at 12. Take away 6.",
+                why: { 4: "That is 6 − 2, Ana's way. Do 12 − 6.", 18: "Take away. Do not add." },
+                showText: pv("Watch: 12 ones. Take away 6 ones. 6 ones are left."),
+                praise: "Yes! 12 − 6 = 6.",
+                look: LOOK.takeNoTens,
               },
             ]}
             onComplete={done}
@@ -239,6 +256,22 @@ function Within1000Check({ onComplete }: { onComplete?: () => void }) {
             praise={pv("Right! 8 ones is enough. No need to break.")}
             look={LOOK.takeStart}
             then={[
+              // Q4 follow-up (typed): take away the ones.
+              {
+                prompt: (
+                  <>
+                    <T3 tone="b">Ones: 8 − 2</T3> = ☐
+                  </>
+                ),
+                answer: 6,
+                tone: "b",
+                picture: checkPic(q4.frames, { ask: q4.at.notEnough!, from: q4.at.notEnough!, to: q4.at.ones, ring: matRing.ones }),
+                nudge: "Start at 8. Take away 2.",
+                why: { 10: "Take away. Do not add." },
+                showText: pv("Watch: 8 ones. Take away 2 ones. 6 ones are left."),
+                praise: "Yes! 8 − 2 = 6.",
+                look: LOOK.takeStart,
+              },
               {
                 prompt: (
                   <>
@@ -486,10 +519,33 @@ function addSteps(a: number, b: number): Step[] {
       prompt: pv(`${onesW(p.onesSum)}. Do you make a new ten?`),
       hint: pv("10 ones make a new ten. Are there 10 ones or more?"),
       showMe: p.newTen ? pv(oneMore(p.onesSum, onesW, "ones", "ten")) : pv(`Only ${onesW(p.onesSum)}. Less than 10.`),
-      explain: p.newTen ? pv(`Yes. ${oneMore(p.onesSum, onesW, "ones", "ten")}`) : pv(`No. ${onesW(p.onesSum)} is less than 10.`),
+      // The explain does not give the follow-up's answer (Q4).
+      explain: p.newTen ? pv("Yes. 10 ones make a new ten.") : pv("No. There are less than 10 ones."),
     },
     p.newTen
   );
+  // Q4 (Mr. Lee 2026-12-05): a typed follow-up right after the Yes / No.
+  const left1 = p.onesSum - 10;
+  const onesFollow: NumberStep = p.newTen
+    ? {
+        kind: "number",
+        prompt: pv(`${p.onesSum} ones = 1 ten and ☐ ${left1 === 1 ? "one" : "ones"}`),
+        hint: pv("10 of the ones make the new ten. How many ones are left?"),
+        showMe: pv(oneMore(p.onesSum, onesW, "ones", "ten")),
+        explain: pv(oneMore(p.onesSum, onesW, "ones", "ten")),
+        answer: left1,
+        tone: "b",
+        diagnose: (v) => (v === p.onesSum ? "10 of the ones make the new ten. How many are left?" : null),
+      }
+    : {
+        kind: "number",
+        prompt: pv("No new ten. How many ones are in the answer?"),
+        hint: pv("All the ones stay in the ones place."),
+        showMe: pv(`${onesW(p.onesSum)} stay in the ones place.`),
+        explain: pv(`${onesW(p.onesSum)} in the answer.`),
+        answer: p.onesSum,
+        tone: "b",
+      };
   const tensLine = `Tens: ${p.A.t} + ${p.B.t}${p.newTen ? " + 1" : ""}`;
   const tens: NumberStep = {
     kind: "number",
@@ -510,10 +566,31 @@ function addSteps(a: number, b: number): Step[] {
       prompt: pv(`${tensW(p.tensSum)}. Do you make a new hundred?`),
       hint: pv("10 tens make a new hundred. Are there 10 tens or more?"),
       showMe: p.newHundred ? pv(oneMore(p.tensSum, tensW, "tens", "hundred")) : pv(`Only ${tensW(p.tensSum)}. Less than 10.`),
-      explain: p.newHundred ? pv(`Yes. ${oneMore(p.tensSum, tensW, "tens", "hundred")}`) : pv(`No. ${tensW(p.tensSum)} is less than 10.`),
+      explain: p.newHundred ? pv("Yes. 10 tens make a new hundred.") : pv("No. There are less than 10 tens."),
     },
     p.newHundred
   );
+  const left10 = p.tensSum - 10;
+  const tensFollow: NumberStep = p.newHundred
+    ? {
+        kind: "number",
+        prompt: pv(`${p.tensSum} tens = 1 hundred and ☐ ${left10 === 1 ? "ten" : "tens"}`),
+        hint: pv("10 of the tens make the new hundred. How many tens are left?"),
+        showMe: pv(oneMore(p.tensSum, tensW, "tens", "hundred")),
+        explain: pv(oneMore(p.tensSum, tensW, "tens", "hundred")),
+        answer: left10,
+        tone: "a",
+        diagnose: (v) => (v === p.tensSum ? "10 of the tens make the new hundred. How many are left?" : null),
+      }
+    : {
+        kind: "number",
+        prompt: pv("No new hundred. How many tens are in the answer?"),
+        hint: pv("All the tens stay in the tens place."),
+        showMe: pv(p.tensSum ? `${tensW(p.tensSum)} ${p.tensSum === 1 ? "stays" : "stay"} in the tens place.` : "There are no tens."),
+        explain: pv(p.tensSum ? `${tensW(p.tensSum)} in the answer.` : "No tens in the answer."),
+        answer: p.tensSum,
+        tone: "a",
+      };
   const flat = Number(`${p.A.h + p.B.h}${p.A.t + p.B.t}${p.A.o + p.B.o}`);
   const total: NumberStep = {
     kind: "number",
@@ -535,7 +612,7 @@ function addSteps(a: number, b: number): Step[] {
       return null;
     },
   };
-  return [ones, newTen, tens, newHundred, total];
+  return [ones, newTen, onesFollow, tens, newHundred, tensFollow, total];
 }
 
 function addProblem(bucket: AddBucket): Problem {
@@ -547,13 +624,16 @@ function addProblem(bucket: AddBucket): Problem {
     { ask: at.start, from: at.start, to: at.ones, ring: matRing.ones },
     // Round 2 (C2-03): the Yes / No steps play their show-it on a wrong tap, then ask the same question again.
     { ask: at.ones, from: at.ones, to: at.newTen ?? at.ones, ring: matRing.ones, playOnMiss: true },
+    // Q4 follow-up: asked on the "new ten" picture (or the ones, with no new ten).
+    { ask: at.newTen ?? at.ones, from: at.newTen ?? at.ones, to: at.newTen ?? at.ones, ring: matRing.ones },
     { ask: at.newTen ?? at.ones, from: at.newTen ?? at.ones, to: at.tens, ring: matRing.tens },
     { ask: at.tens, from: at.tens, to: at.newHundred ?? at.tens, ring: matRing.tens, playOnMiss: true },
+    { ask: at.newHundred ?? at.tens, from: at.newHundred ?? at.tens, to: at.newHundred ?? at.tens, ring: matRing.tens },
     { ask: at.newHundred ?? at.tens, from: at.newHundred ?? at.tens, to: at.end, ring: either(matRing.hundreds, colRing("h")) },
   ];
-  // The "new ten? new hundred?" Yes / No steps only where the answer is in doubt (one of the two
-  // is Yes): with none or both, they would always be No or always Yes. The pictures still make them.
-  const keep = kind === "ten" || kind === "hundred" ? [0, 1, 2, 3, 4] : [0, 2, 4];
+  // The "new ten? new hundred?" Yes / No steps (and their follow-ups) only where the answer is in
+  // doubt (one of the two is Yes): with none or both, they would always be No or always Yes.
+  const keep = kind === "ten" || kind === "hundred" ? [0, 1, 2, 3, 4, 5, 6] : [0, 3, 6];
   const steps = keep.map((i) => all[i]);
   const plan = keep.map((i, j) => (j > 0 && keep[j - 1] !== i - 1 ? { ...fullPlan[i], from: fullPlan[keep[j - 1]].to, ask: fullPlan[keep[j - 1]].to } : fullPlan[i]));
   hold(steps, frames, plan);
@@ -611,10 +691,28 @@ function takeSteps(a: number, b: number): Step[] {
       ),
       hint: p.B.t === 0 ? pv("There are no tens to take away.") : pv(`${thereAre(p.tensAfterOnes, "ten", "tens")} Can you take away ${tensW(p.B.t)}?`),
       showMe: p.breakHundred ? pv(`${p.tensAfterOnes === 0 ? "No tens" : `Only ${tensW(p.tensAfterOnes)}`}. Not enough. Break a hundred.`) : p.tensAfterOnes === 0 ? pv("No tens to take away. You do not need to break.") : pv(`${tensW(p.tensAfterOnes)}. That is enough.`),
-      explain: p.breakHundred ? pv(`Yes. Break a hundred. Now ${tensW(p.tensNow)}.`) : pv("No. There are enough tens."),
+      // The explain does not give the follow-up's answer (Q4).
+      explain: p.breakHundred ? pv("Yes. Break a hundred into 10 tens.") : pv("No. There are enough tens."),
     },
     p.breakHundred
   );
+  // Q4 (Mr. Lee 2026-12-05): a typed follow-up right after the Yes / No.
+  const tensNowStep: NumberStep = {
+    kind: "number",
+    prompt: p.breakHundred ? pv("You break a hundred into 10 tens. How many tens are there now?") : pv("You do not break a hundred. How many tens are there now?"),
+    hint: p.breakHundred
+      ? pv(`${thereAre(p.tensAfterOnes, "ten", "tens")} Add the 10 new tens.`)
+      : p.first === "none"
+        ? pv(`Look at the tens digit of ${a}.`)
+        : p.first === "ten"
+          ? pv("You broke 1 ten into ones. How many tens are left?")
+          : pv("You broke a hundred into 10 tens. Then 1 ten into ones. How many tens are left?"),
+    showMe: p.breakHundred ? pv(`${p.tensAfterOnes} + 10 = ${p.tensNow}. ${tensW(p.tensNow)}.`) : pv(`${thereAre(p.tensNow, "ten", "tens")}`),
+    explain: pv(`${thereAre(p.tensNow, "ten", "tens")}`),
+    answer: p.tensNow,
+    tone: "a",
+    diagnose: (v) => (p.breakHundred && v === p.tensAfterOnes ? "Count the 10 new tens too." : p.breakHundred && v === 10 ? "Count the tens that were there too." : null),
+  };
   const tens: NumberStep = {
     kind: "number",
     prompt: <T3 tone="a">{`Tens: ${p.tensNow} − ${p.B.t} = ?`}</T3>,
@@ -641,7 +739,7 @@ function takeSteps(a: number, b: number): Step[] {
       return null;
     },
   };
-  return [first, ones, breakH, tens, total];
+  return [first, ones, breakH, tensNowStep, tens, total];
 }
 
 function takeProblem(bucket: SubBucket): Problem {
@@ -654,12 +752,14 @@ function takeProblem(bucket: SubBucket): Problem {
     { ask: at.start, from: at.start, to: afterOnesBreak, ring: matRing.ones },
     { ask: afterOnesBreak, from: afterOnesBreak, to: at.ones, ring: matRing.ones },
     { ask: at.ones, from: at.ones, to: at.breakH2 ?? at.ones, ring: matRing.tens, playOnMiss: true },
+    // Q4 follow-up: how many tens now (asked on the picture after the break, if any).
+    { ask: at.breakH2 ?? at.ones, from: at.breakH2 ?? at.ones, to: at.breakH2 ?? at.ones, ring: matRing.tens },
     { ask: at.breakH2 ?? at.ones, from: at.breakH2 ?? at.ones, to: at.tens, ring: matRing.tens },
     { ask: at.tens, from: at.tens, to: at.end, ring: either(matRing.hundreds, colRing("h")) },
   ];
   // No break at all: the two "break?" questions would always be No, so they are left out here
   // (the other two buckets ask them, Yes or No about half each).
-  const keep = kind === "none" ? [1, 3, 4] : [0, 1, 2, 3, 4];
+  const keep = kind === "none" ? [1, 4, 5] : [0, 1, 2, 3, 4, 5];
   const steps = keep.map((i) => all[i]);
   const plan = keep.map((i, j) => (j === 0 && i > 0 ? { ...fullPlan[i], ask: at.start, from: at.start } : j > 0 && keep[j - 1] !== i - 1 ? { ...fullPlan[i], from: fullPlan[keep[j - 1]].to, ask: fullPlan[keep[j - 1]].to } : fullPlan[i]));
   hold(steps, frames, plan);
@@ -678,9 +778,10 @@ function takeProblem(bucket: SubBucket): Problem {
 }
 
 /**
- * Ana's answer: type the difference first, then check ANA's number by adding it back (round 1,
- * C1-09: the sum is never already printed; when she is wrong it shows why), then judge Ana (right
- * half the time). Words only at first, as on the Test.
+ * Ana's answer: check ANA's number by adding it back (round 1, C1-09: the sum is never already
+ * printed; when she is wrong it shows why), judge Ana (right half the time), then find the
+ * difference yourself: the typed follow-up to "Is Ana right?" (Q4, Mr. Lee 2026-12-05; it was the
+ * first step before). Words only at first, as on the Test.
  */
 function anaProblem(): Problem {
   const d = drawAna();
@@ -689,16 +790,6 @@ function anaProblem(): Problem {
   const t = takeFrames(d.a, d.b);
   const add = addFrames(d.said, d.b);
   const steps: Step[] = [
-    {
-      kind: "number",
-      prompt: `${d.a} − ${d.b} = ?`,
-      hint: "Ones first. Not enough? Break a ten. No tens? Break a hundred.",
-      showMe: `${d.a} − ${d.b} = ${diff}.`,
-      explain: `${d.a} − ${d.b} = ${diff}.`,
-      answer: diff,
-      tone: "c",
-      diagnose: (v) => (v === flipOf(d.a, d.b) && v !== diff ? flipWhy(d.a, d.b) : null),
-    },
     {
       kind: "number",
       prompt: (
@@ -718,21 +809,32 @@ function anaProblem(): Problem {
         prompt: `Adding back gives ${back}. Ana started with ${d.a}. Is Ana right?`,
         hint: `Adding back must give ${d.a} again. Did it?`,
         showMe: d.right ? `Yes. Adding back gives ${d.a} again.` : `No. Adding back gives ${back}, not ${d.a}. Ana took the smaller digit from the bigger one.`,
-        explain: d.right ? `Yes. ${d.a} − ${d.b} = ${diff}.` : `No. ${d.a} − ${d.b} = ${diff}, not ${d.said}.`,
+        // The explain does not give the follow-up's answer (Q4).
+        explain: d.right ? `Yes. Adding back gives ${d.a} again.` : `No. Adding back gives ${back}, not ${d.a}.`,
       },
       d.right
     ),
+    {
+      kind: "number",
+      prompt: d.right ? `Ana is right. Find it yourself too: ${d.a} − ${d.b} = ?` : `Ana made a mistake. Find the right answer: ${d.a} − ${d.b} = ?`,
+      hint: "Ones first. Not enough? Break a ten. No tens? Break a hundred.",
+      showMe: `${d.a} − ${d.b} = ${diff}.`,
+      explain: `${d.a} − ${d.b} = ${diff}.`,
+      answer: diff,
+      tone: "c",
+      diagnose: (v) => (v === flipOf(d.a, d.b) && v !== diff ? flipWhy(d.a, d.b) : null),
+    },
   ];
   const plan: PicPlan[] = [
-    { ask: t.at.start, from: t.at.start, to: t.at.end, ring: matRing.ones },
     { frames: add.frames, ask: add.at.start, from: add.at.start, to: add.at.end, ring: matRing.ones },
     { frames: add.frames, ask: add.at.end, from: add.at.hund, to: add.at.end, ring: either(colRing("h"), colRing("t"), colRing("o")), playOnMiss: true },
+    { ask: t.at.start, from: t.at.start, to: t.at.end, ring: matRing.ones },
   ];
   hold(steps, t.frames, plan);
   return {
     title: "Is Ana right?",
     bucket: "checkAdd",
-    story: `Ana finds ${d.a} − ${d.b}. Find it too. Then check Ana's answer.`,
+    story: `Ana finds ${d.a} − ${d.b}. Check Ana's answer. Then find it yourself.`,
     steps,
     visual: planVisual(t.frames, plan, { words: true, label: `Blocks for ${d.a} − ${d.b}` }),
     wrapUp: d.right ? `${d.a} − ${d.b} = ${diff}. ${diff} + ${d.b} = ${d.a}. Ana is right.` : `${d.a} − ${d.b} = ${diff}. ${d.said} + ${d.b} = ${back}, not ${d.a}. Ana made a mistake.`,

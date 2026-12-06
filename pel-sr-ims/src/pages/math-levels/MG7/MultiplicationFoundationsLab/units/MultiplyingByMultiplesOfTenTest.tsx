@@ -1,13 +1,13 @@
 import { pick } from "../../../shared/lib/math";
 import type { TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
-import { drawMult, drawReverse, distinct, hundredsW, tensW } from "../logic";
+import { drawMult, drawReverse, distinct, hundredsW, tensW } from "../tensLogic";
 
 // ---------- end-of-unit test: Multiplying by Tens ----------
-// Rebuilt 2026-12-05. 10 questions over every Practice bucket (byTen, easyFact,
+// Rebuilt 2026-12-05 in MG6 Place Value; moved to MG7 as Unit 6 the same day (Q3). 10 questions over every Practice bucket (byTen, easyFact,
 // hardFact, zeroFact, reverse). Words only, no colored words, no facts table
 // (decision 12). Half the hard-fact questions give the fact (decision 2).
-// Imports logic.ts only. Never the word "multiple" (decision 3).
+// Imports tensLogic.ts only. No Yes / No question, so no follow-ups (Q4). Never the word "multiple" (decision 3).
 
 const num = (prompt: string, answer: number, explain: string, difficulty: TestQuestion["difficulty"]): TestQuestion[] => [
   { visual: null, difficulty, step: { kind: "number", prompt, hint: "How many tens?", explain, answer } },

@@ -74,8 +74,8 @@ function Watch() {
 }
 
 // ============================================================================
-// CHECK (approved list, look-2026-12-05.md): 4 questions, one at a time; 7 of
-// 10 answers typed; fractions typed top first in two stacked boxes
+// CHECK (approved list, look-2026-12-05.md): 4 questions, one at a time; 9 of
+// 12 answers typed (2 typed Yes / No follow-ups added 2026-12-05, Mr. Lee Q4); fractions typed top first in two stacked boxes
 // (decision 14). Numbers kept off the Watch numbers (decision 13).
 // ============================================================================
 
@@ -165,10 +165,23 @@ function FractionCheck({ onComplete }: { onComplete?: () => void }) {
                 answer: "no",
                 options: yesNo,
                 picture: geoPic(q2.frames, { ask: q2.at.count, from: q2.at.count, to: q2.at.name }, "The bar in 3 parts"),
-                nudge: "A third is 1 of 3 equal parts. Lay a real third on the blue part.",
+                nudge: "Lay a real third on the blue part. Does it fit?",
                 why: { yes: "Lay a real third on the blue part. Look for a gap." },
                 showText: "Lay a real third on the blue part. It does not fit. The parts are not equal.",
-                praise: "Yes! The parts are not equal. The blue part is not 1 third.",
+                // Mr. Lee 2026-12-05 (Q6): a right "No" is praised with "Right!", never "Yes!".
+                praise: "Right! The parts are not equal. The blue part is not 1 third.",
+                look: LOOK.lay,
+              },
+              {
+                // Mr. Lee 2026-12-05 (Q4): the follow-up asks the fact that decides it.
+                prompt: "1 third is 1 of how many equal parts?",
+                answer: 3,
+                tone: "b",
+                picture: geoPic(q2.frames, { ask: q2.at.name, from: q2.at.lay, to: q2.at.lay }, "The bar in 3 parts"),
+                nudge: "Cut 1 whole into thirds. How many equal parts?",
+                why: { 1: "That is 1 part. How many equal parts make the whole?" },
+                showText: "1 third is 1 of 3 equal parts. These 3 parts are not equal.",
+                praise: "Yes! 1 third is 1 of 3 equal parts.",
                 look: LOOK.lay,
               },
             ]}
@@ -257,6 +270,18 @@ function FractionCheck({ onComplete }: { onComplete?: () => void }) {
                 showText: "Each blue part is 1 fourth. The parts are apart. It is still 2 fourths.",
                 praise: "Yes! It is still 2 fourths. The parts can be anywhere.",
                 look: LOOK.apart,
+              },
+              {
+                // Mr. Lee 2026-12-05 (Q4): the follow-up asks the fact that decides it.
+                prompt: "Each blue part is 1 of how many equal parts?",
+                answer: 4,
+                tone: "b",
+                picture: geoPic(q4.frames, { ask: q4.at.end, hint: q4.at.hint, from: q4.at.parts, to: q4.at.each }, "The bar, 2 parts blue"),
+                nudge: "Count all the parts, blue and white.",
+                why: { 2: "2 parts are blue. Count all the parts.", 1: "Count all the parts, blue and white." },
+                showText: "Count the parts: 1, 2, 3, 4. Each blue part is 1 of 4 equal parts.",
+                praise: "Yes! Each blue part is 1 fourth.",
+                look: LOOK.parts,
               },
             ]}
             onComplete={done}
@@ -643,6 +668,7 @@ function trapProblem(): Problem {
     visual: ffSteps([
       { frames: f.frames, plan: { ask: f.at.ask, from: f.at.ask, to: f.at.count }, label: `A bar in ${d} parts` },
       { frames: f.frames, plan: { ask: f.at.count, from: f.at.count, to: f.at.name }, label: `A bar in ${d} parts`, choice: true },
+      { frames: f.frames, plan: { ask: f.at.name, from: f.at.count, to: f.at.lay }, label: `A bar in ${d} parts` },
     ]),
     steps: [
       {
@@ -658,10 +684,22 @@ function trapProblem(): Problem {
       {
         ...yn(equal),
         prompt: `Is the blue part 1 ${nm}?`,
-        hint: `1 ${nm} is 1 of ${d} equal parts. Lay one part on the next one.`,
+        hint: "Are the parts equal? Lay one part on the next one.",
         showMe: equal ? `Lay 1 ${nm} on the blue part. It fits.` : `Lay 1 ${nm} on the blue part. It does not fit.`,
         showMeHoldMs: playMs(f.frames, f.at.count, f.at.name),
         explain: equal ? `Yes. The parts are equal. The blue part is 1 ${nm}.` : `No. The parts are not equal.`,
+      },
+      {
+        // Mr. Lee 2026-12-05 (rule page Q4): the follow-up asks the fact that decides it.
+        kind: "number",
+        prompt: `1 ${nm} is 1 of how many equal parts?`,
+        hint: `Cut 1 whole into ${many(d)}. How many equal parts?`,
+        showMe: `1 ${nm} is 1 of ${d} equal parts.`,
+        showMeHoldMs: playMs(f.frames, f.at.count, f.at.lay),
+        explain: `${d} equal parts.`,
+        answer: d,
+        tone: "b",
+        diagnose: (v) => (v === 1 ? "That is 1 part. How many equal parts make the whole?" : null),
       },
     ],
     wrapUp: equal ? (

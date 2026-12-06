@@ -18,7 +18,11 @@ import { ReadAllButton, ReadAloud, SpeakButton, TtsProvider } from "../shared/tt
 import { PlayShowOnRight } from "../shared/components/KCheck";
 
 /*
- * MG6 Place Value & Fluency to 1000 (rebuilt 2026-12-05 from the approved
+ * MG6 "Round, Add, and Subtract within 1,000" (title from Mr. Lee 2026-12-05,
+ * rule page Q7; the files, ids and export keep the old Place Value & Fluency to
+ * 1000 names, so saved progress is kept). Unit 4 "Multiplying by Tens" moved to
+ * the end of MG7 Multiplication Foundations the same day (Q3).
+ * Rebuilt 2026-12-05 from the approved
  * mockup, _planning/reviews/MG6_PlaceValueAndFluencyTo1000Lab/). Same shell as
  * MG5 Extending: read-aloud (decision 1: TtsProvider + ReadAloud, but NO
  * EarlyLearnerProvider, so typed boxes use the iPad number keyboard), Watch
@@ -95,8 +99,8 @@ function Home({
     <div className="home">
       <section className="hero">
         <div className="hero-text">
-          <h1>Place Value and Fluency to 1000</h1>
-          <ReadAloud as="p">Round to the nearest ten and hundred. Add and take away within 1000. Multiply by tens.</ReadAloud>
+          <h1>Round, Add, and Subtract within 1,000</h1>
+          <ReadAloud as="p">Round to the nearest ten and hundred. Add and take away within 1000.</ReadAloud>
           <button className="btn primary big" onClick={() => onPick(next === -1 ? 0 : next)}>
             {next <= 0 ? "Start exploring" : `Continue: ${units[next].title}`}
           </button>
@@ -433,7 +437,7 @@ function PlaceValueAndFluencyTo1000Lab() {
         <div className="app">
           <nav className="rail" aria-label="Units">
             <button className="brand" onClick={() => go(null)}>
-              <span>Place Value and Fluency to 1000</span>
+              <span>Round, Add, and Subtract within 1,000</span>
             </button>
             <ol>
               {units.map((u, i) => (
@@ -487,7 +491,7 @@ function PlaceValueAndFluencyTo1000Lab() {
                   </div>
                 </header>
                 <button className="btn ghost module-test-back" onClick={() => go(null)}>
-                  ← Back to Place Value and Fluency
+                  ← Back to Round, Add, and Subtract
                 </button>
                 <div className="panel">
                   <ReadAllButton />

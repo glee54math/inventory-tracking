@@ -70,7 +70,8 @@ function Watch() {
 }
 
 // ============================================================================
-// CHECK (approved list): 4 questions, 8 of 10 answers typed. Q4 uses 4
+// CHECK (approved list): 4 questions, 9 of 11 answers typed (Q2 gets a typed
+// Yes / No follow-up, Mr. Lee 2026-12-05 Q4; Q3 already had one). Q4 uses 4
 // wholes (the Watch tab shows 3; decision 13 keeps the Check off it).
 // ============================================================================
 
@@ -171,9 +172,10 @@ function WholesCheck({ onComplete }: { onComplete?: () => void }) {
                 answer: 2,
                 tone: "c",
                 picture: geoPic(q2.frames, { ask: q2.at.count, from: q2.at.count, to: q2.at.wholes }, "2 bars in fourths"),
-                nudge: "4 fourths fill 1 bar.",
+                // 2026-12-05: "4 fourths fill 1 bar" moved to the follow-up (step 4), which asks it.
+                nudge: "Each full bar is 1 whole. Count the full bars.",
                 why: { 8: "8 counts the parts. How many full bars?" },
-                showText: "4 fourths fill 1 bar. 8 fourths fill 2 bars.",
+                showText: "Count the full bars: 1, 2. 8 fourths fill 2 bars.",
                 praise: "Yes! 2 wholes.",
                 look: LOOK.wholes,
               },
@@ -197,6 +199,22 @@ function WholesCheck({ onComplete }: { onComplete?: () => void }) {
                   </>
                 ),
               },
+              {
+                // Mr. Lee 2026-12-05 (Q4): the follow-up asks the fact that decides it.
+                prompt: (
+                  <>
+                    How many <A>fourths</A> make <C>1</C>{QM}
+                  </>
+                ),
+                answer: 4,
+                tone: "a",
+                picture: geoPic(q2.frames, { ask: q2.at.eq, hint: q2.at.wholes, from: q2.at.count, to: q2.at.wholes }, "2 bars in fourths"),
+                nudge: "Look at 1 whole bar. Count its fourths.",
+                why: { 8: "8 fourths make 2. How many fill 1 bar?", 2: "2 counts the wholes. Count the fourths in 1 bar." },
+                showText: "4 fourths fill 1 whole bar. 4 fourths = 1.",
+                praise: "Yes! 4 fourths = 1. So 8 fourths = 2.",
+                look: LOOK.wholes,
+              },
             ]}
             onComplete={done}
           />
@@ -215,7 +233,7 @@ function WholesCheck({ onComplete }: { onComplete?: () => void }) {
             showPicture={<GeoShow frames={q3.frames} from={q3.at.ask} to={q3.at.wholes} />}
             why={{ yes: "Look at the second bar. Is it full?" }}
             showText="7 sixths fill 1 bar and 1 more part. It is not a whole number."
-            praise="Yes! 1 part is left over. It is not a whole number."
+            praise="Right! 1 part is left over. It is not a whole number."
             look={LOOK.notWhole}
             then={[
               {

@@ -1,0 +1,92 @@
+{
+  "mockup": "All labs: rule proposals 2026-12-05 (MG6 Fractions Foundations, Place Value & Fluency, Area & Perimeter)",
+  "page": "/AllLabs_RuleProposals_2026-12-05/",
+  "answers": {
+    "Q1": {
+      "rule": "Read-aloud in MG6 and up? I turned it on in all three MG6 labs (no on-screen number pad; the iPad number keyboard is used).",
+      "choice": "keep",
+      "choiceText": "Keep read-aloud in MG6+ (update the builder rule)",
+      "note": "Go up to MG11"
+    },
+    "Q2": {
+      "rule": "Area & Perimeter teaches area with \"rows of\" and the × sign (\"3 rows of 7. We write 3 × 7.\"), but the lab order puts it before MG7 Multiplication.",
+      "choice": "keep",
+      "choiceText": "Keep the order (× first met here as rows of)",
+      "note": "Students introduced to learn through skip counting without multiplication."
+    },
+    "Q3": {
+      "rule": "Place Value & Fluency keeps Unit 4, Multiplying by Tens (6 × 70 = 42 tens = 420), even though × and the times facts are taught in MG7.",
+      "choice": "move",
+      "choiceText": "Move it to the end of MG7",
+      "note": ""
+    },
+    "Q4": {
+      "rule": "Practice wrong Yes/No taps in the shared engine: mark the wrong button (red, ✗) and replace \"Reread each choice and test it against the picture.\" with a plainer line, in every lab?",
+      "choice": "change",
+      "choiceText": "Other",
+      "note": "Whether it's a yes/no, let's make it so that all yes/no questions have a follow up logic (starting in MG6), even if it's restating something that was stated in the problem or the example."
+    },
+    "Q5": {
+      "rule": "\"A Test never asks the same question twice in one sitting\" — move it into the shared engine for every lab?",
+      "choice": "yes",
+      "choiceText": "Yes, shared engine",
+      "note": ""
+    },
+    "Q6": {
+      "rule": "When the right answer is No, praise with \"Right!\", not \"Yes!\". For all grades, or K–2 only?",
+      "choice": "all",
+      "choiceText": "All grades",
+      "note": ""
+    },
+    "Q7": {
+      "rule": "Place Value & Fluency titles: Unit 3 says \"Subtracting\" while every student line says \"take away\"; the lab title says \"Fluency\". Keep them?",
+      "choice": null,
+      "choiceText": null,
+      "note": "Round, Add, and Subtract within 1,000"
+    },
+    "Q8": {
+      "rule": "Three shared-screen fixes to schedule (they touch every lab): the read-aloud bar covering the Check button at 820 wide; the \"Turn on sound\" banner covering the bottom until closed; side-by-side pictures too small at 820 wide.",
+      "choice": null,
+      "choiceText": null,
+      "note": "I don't want the banner to cover the content on screen (in any lab). That means that the scrolling should go slightly past the Lab's content so that the read-aloud bar has space. Feel free to change the size if it is too big."
+    },
+    "FF1": {
+      "rule": "In fraction labs, \"top\" and \"bottom\" mean only the top and bottom number. Bars and lines are named by what they show (\"the bar in thirds\", \"the first bar\"), never \"the bar on top\" or \"the bottom point\".",
+      "choice": "add",
+      "choiceText": "Add",
+      "note": ""
+    },
+    "FF2": {
+      "rule": "A \"Sam says…\" comparison names the fractions (\"Sam says 1/2 is bigger than 1/8\"), never a pictured piece (\"the blue half\"). The wholes are the same size in about 40% of draws, so the picture can be trusted sometimes.",
+      "choice": "add",
+      "choiceText": "Add",
+      "note": "In the \"Now, you try\" always have an answer that is >. Can we make sure that there are some variability so that >, < and = can be the result of the \"Two new fractions\" button?"
+    },
+    "FF3": {
+      "rule": "Say what is counted: \"More blue parts make a greater fraction\" (same bottom number) and \"More equal parts make smaller parts\" (more cuts). Never the bare \"more parts\".",
+      "choice": "add",
+      "choiceText": "Add",
+      "note": ""
+    },
+    "FF4": {
+      "rule": "Equivalent fractions are made by cutting each part again (2/4 → cut each fourth in 2 → 4/8), never a \"× 2 top and bottom\" rule. Cut tools only offer cuts that stay in halves to eighths.",
+      "choice": "add",
+      "choiceText": "Add",
+      "note": ""
+    },
+    "AP1": {
+      "rule": "When a standard says split, break apart or decompose, the student chooses the split, and any split that makes two rectangles is right. A cut at 5 is shown as the easy one (\"That works. Next time, try rows of 5. They are easy to add.\").",
+      "choice": "add",
+      "choiceText": "Add",
+      "note": ""
+    },
+    "made": {
+      "rule": "made",
+      "choice": "ok",
+      "choiceText": "OK, keep them all",
+      "note": ""
+    }
+  },
+  "summary": "Q1: Keep read-aloud in MG6+ (update the builder rule) — Go up to MG11. Q2: Keep the order (× first met here as rows of) — Students introduced to learn through skip counting without multiplication.. Q3: Move it to the end of MG7. Q4: Other — Whether it's a yes/no, let's make it so that all yes/no questions have a follow up logic (starting in MG6), even if it's restating something that was stated in the problem or the example.. Q5: Yes, shared engine. Q6: All grades. Q7: (no pick) — Round, Add, and Subtract within 1,000. Q8: (no pick) — I don't want the banner to cover the content on screen (in any lab). That means that the scrolling should go slightly past the Lab's content so that the read-aloud bar has space. Feel free to change the size if it is too big.. FF1: Add. FF2: Add — In the \"Now, you try\" always have an answer that is >. Can we make sure that there are some variability so that >, < and = can be the result of the \"Two new fractions\" button?. FF3: Add. FF4: Add. AP1: Add. made: OK, keep them all.",
+  "savedAt": "2026-12-06T01:10:33.082Z"
+}

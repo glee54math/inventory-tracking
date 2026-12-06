@@ -83,7 +83,7 @@ const CFU_QUESTIONS: CfuQuestion[] = [
       { label: "Can one triangle have TWO right angles?", choices: ["Yes", "No"], correct: 1 },
       { label: "Can a right triangle also be scalene?", choices: ["Yes", "No"], correct: 0 },
     ],
-    good: "Yes! Two square corners would make two sides parallel, so they could never meet to close a triangle — at most one right angle. But a right triangle can have all different sides (like 3 cm, 4 cm, 5 cm) — right AND scalene.",
+    good: "Right! Two square corners would make two sides parallel, so they could never meet to close a triangle — at most one right angle. But a right triangle can have all different sides (like 3 cm, 4 cm, 5 cm) — right AND scalene.",
     bad: "Not quite — try drawing two square corners on one side: the other two sides go straight up side by side and never meet, so no triangle has two right angles. But a right triangle's sides can all be different, like 3, 4 and 5 — right and scalene at once.",
   },
 ];

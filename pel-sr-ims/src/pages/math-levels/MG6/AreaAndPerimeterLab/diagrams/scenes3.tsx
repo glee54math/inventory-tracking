@@ -85,7 +85,7 @@ export function splitFrames(
       </>
     ) : o.hard ? (
       <>
-        <A>{R}</A> rows of <O>{Cn}</O>. Adding {Cn}s is hard. Break the {Cn} apart.
+        <A>{R}</A> rows of <O>{Cn}</O>. Skip counting by {Cn}s is hard. Break the {Cn} apart.
       </>
     ) : (
       <>
@@ -136,7 +136,7 @@ export function splitFrames(
   sc.reveal("gT", 300 + R * 700);
   const green = sc.snap(
     <>
-      <G>Green</G>: {R} rows of {cut}. {runList(cut, R)}.
+      <G>Green</G>: {R} rows of {cut}. Skip count by {cut}s: {runList(cut, R)}.
     </>,
     { work: <><G>{R} rows of {cut} = {gTot}</G></> }
   );
@@ -148,7 +148,7 @@ export function splitFrames(
   sc.reveal("pT", 300 + R * 700);
   const pink = sc.snap(
     <>
-      <Pk>Pink</Pk>: {R} rows of {pinkW}. {runList(pinkW, R)}.
+      <Pk>Pink</Pk>: {R} rows of {pinkW}. Skip count by {pinkW}s: {runList(pinkW, R)}.
     </>,
     { work: <><Pk>{R} rows of {pinkW} = {pTot}</Pk></> }
   );

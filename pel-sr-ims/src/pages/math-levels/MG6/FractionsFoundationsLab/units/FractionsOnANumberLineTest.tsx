@@ -50,7 +50,15 @@ export const moreThanOneQuestion = (yes: boolean): TestQuestion[] => {
   const d = pick([3, 4, 6]);
   const n = yes ? d + 1 + Math.floor(Math.random() * (d - 1)) : 1 + Math.floor(Math.random() * (d - 1));
   const f = lineFrames(d, 2, n, { dotShown: true });
-  return [{ visual: still(f.frames, f.at.ask, "A number line from 0 to 2, with a point"), difficulty: "medium", step: yesNo(yes, `The point is at ${n}/${d}. Is it more than 1?`, yes ? "Yes. It is past 1." : "No. It is before 1.") }];
+  return [
+    {
+      visual: still(f.frames, f.at.ask, "A number line from 0 to 2, with a point"),
+      difficulty: "medium",
+      step: yesNo(yes, `The point is at ${n}/${d}. Is it more than 1?`, yes ? "Yes. It is past 1." : "No. It is before 1."),
+      // Mr. Lee 2026-12-05 (rule page Q4): a follow-up that asks the fact deciding it, the same for Yes and No.
+      followUp: { kind: "number", prompt: `How many ${many(d)} make 1?`, hint: "", explain: `${d} ${many(d)} make 1.`, answer: d },
+    },
+  ];
 };
 
 /** How many marks between 0 and 1 (a line already cut). */

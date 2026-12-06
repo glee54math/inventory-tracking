@@ -101,6 +101,8 @@ export const samQuestion = (yes: boolean): TestQuestion[] => {
       visual: still(f.frames, f.at.ask, sd.kind === "same" ? "Two bars, the same size" : "A big bar and a small bar"),
       difficulty: "hard",
       step: yesNo(yes, `${sizes} Sam says 1/${sd.named} is ${sd.bigger ? "bigger" : "smaller"} than 1/${sd.other}. Is Sam right?`, yes ? "Yes." : "No. On the same whole it is the other way."),
+      // Mr. Lee 2026-12-05 (rule page Q4): a follow-up that asks the fact deciding it, the same for Yes and No.
+      followUp: { kind: "number", prompt: `On the same whole, how many ${many(sd.b)} cover 1 ${one(sd.a)}?`, hint: "", explain: `${sd.b / sd.a} ${many(sd.b)} cover 1 ${one(sd.a)}.`, answer: sd.b / sd.a },
     },
   ];
 };

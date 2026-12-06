@@ -76,9 +76,17 @@ export const overKQuestion = (): TestQuestion[] => {
 
 /** "Is it a whole number?" `yes` decides the answer. */
 export const wholeOrNotQuestion = (yes: boolean): TestQuestion[] => {
-  const { d, count, n } = wholeOrNotDraw(yes);
+  const { d, k, count, n } = wholeOrNotDraw(yes);
   const f = wholesFrames(d, count, n);
-  return [{ visual: still(f.frames, f.at.ask, `Bars in ${many(d)}, some parts blue`), difficulty: "medium", step: yesNo(yes, `${n}/${d} is blue. Is ${n}/${d} a whole number?`, yes ? "Yes. It fills whole bars." : "No. One bar is only part blue.") }];
+  return [
+    {
+      visual: still(f.frames, f.at.ask, `Bars in ${many(d)}, some parts blue`),
+      difficulty: "medium",
+      step: yesNo(yes, `${n}/${d} is blue. Is ${n}/${d} a whole number?`, yes ? "Yes. It fills whole bars." : "No. One bar is only part blue."),
+      // Mr. Lee 2026-12-05 (rule page Q4): a follow-up that asks the fact deciding it, the same for Yes and No.
+      followUp: { kind: "number", prompt: "How many bars are all blue?", hint: "", explain: `${k} ${k === 1 ? "bar is" : "bars are"} all blue.`, answer: k },
+    },
+  ];
 };
 
 /** How many more parts fill the last bar. */

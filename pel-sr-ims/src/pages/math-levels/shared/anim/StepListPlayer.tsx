@@ -548,15 +548,20 @@ export function StepListCarousel({
   // student paused in the open tab (else its first picture) plays on from its step (from step 1
   // if it never started) and the pass goes on, so its end opens the Check (C2-01, C3-02). Its
   // read waits for the reminder line (whenIdle).
+  // It returns the exact picture to watch ("Show me the picture", Mr. Lee 2026-12-05, all labs).
+  const exEl = (id: string) => rootRef.current?.querySelector(`[data-watch-ex="${CSS.escape(id)}"]`) ?? null;
   useWatchFirstResume(() => {
-    if (reducedMotion() || Object.values(walks).some((x) => x.playing)) return;
+    const on = Object.entries(walks).find(([, x]) => x.playing);
+    if (on) return exEl(on[0]);
     const t = tabs.find((x) => x.id === view) ?? tabs[0];
     const e = t.examples.find((x) => x.id === lastPlayed.current) ?? t.examples[0];
+    if (reducedMotion()) return exEl(e.id);
     touched.current = true;
     chain.current = passTabs && !t.noPass ? "all" : "tab";
     setQuiet(false);
     setLookId(null);
-    patch(e.id, { playing: true, cued: false }, true);
+    patch(e.id, { playing: true, cued: false, ...(walk(e.id).step >= e.steps.length - 1 ? { step: 0 } : {}) }, true);
+    return exEl(e.id);
   });
 
   useLookHereRequest((spot) => {
@@ -649,6 +654,7 @@ export function StepListCarousel({
     return (
       <div
         key={e.id}
+        data-watch-ex={e.id}
         {...(e.spot ? lookHereSpot(e.spot) : {})}
         style={{
           flex: "1 1 320px",

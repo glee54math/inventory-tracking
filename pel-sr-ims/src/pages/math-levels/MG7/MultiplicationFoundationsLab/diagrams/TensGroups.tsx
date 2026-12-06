@@ -2,11 +2,11 @@ import { Scene } from "../../../shared/anim/StepFrameKit";
 import { BLUE, GREEN, VIOLET } from "../../../shared/anim/placeColors";
 import { palette } from "../../../shared/lib/palette";
 import { Digits, pv } from "../../../shared/components/placeWords";
-import { hundredsW, isHardFact, tensW } from "../logic";
-import type { Frame } from "./pics";
+import { hundredsW, isHardFact, tensW } from "../tensLogic";
+import type { Frame } from "./TensPics";
 
 /*
- * Unit 4: multiplying by tens with groups of ten-sticks (approved mockup
+ * Unit 6 (moved from MG6 Place Value, 2026-12-05): multiplying by tens with groups of ten-sticks (approved mockup
  * 2026-12-05, `multScene` / `missScene`). 6 × 70: 6 boxes of 7 tens; 6 × 7 = 42,
  * so 42 tens; 10 tens make 1 hundred (each bundle slides together and becomes
  * a big square); 42 tens = 4 hundreds and 2 tens = 420. Missing factor
@@ -179,11 +179,11 @@ export function missFrames(g: number, total: number): { frames: Frame[]; at: Mis
 export function FactsTable({ mark }: { mark?: [number, number] }) {
   const nums = [2, 3, 4, 5, 6, 7, 8, 9];
   return (
-    <div className="pvf-facts">
+    <div className="mf-facts">
       <p className="small muted" style={{ margin: "0 0 6px" }}>
         Times facts. The orange ones are harder.
       </p>
-      <table className="pvf-facts-table">
+      <table className="mf-facts-table">
         <thead>
           <tr>
             <th>×</th>

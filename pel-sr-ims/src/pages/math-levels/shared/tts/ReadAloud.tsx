@@ -31,6 +31,7 @@ export function TtsProvider({ children, enabled = true }: { children: React.Reac
   return (
     <TtsContext.Provider value={{ enabled: on }}>
       {children}
+      {on && <BottomSpace />}
       {on && <TtsToolbar />}
       {on && <SoundBanner />}
     </TtsContext.Provider>
@@ -58,6 +59,26 @@ export function autoRead(id: string, els: (Element | null | undefined)[]) {
 }
 
 /** One-time big "turn on sound" ask. The tap also unlocks speech on iOS. */
+/*
+ * Room under the lab for the fixed read-aloud bar and the "Turn on sound" banner (Mr. Lee
+ * 2026-12-05, rule page Q8, all labs): the page scrolls a little past the lab's content, so the
+ * bar and the banner never cover a button or a picture. scroll-padding keeps a scrollIntoView
+ * (Look here, Watch first) from parking something under them.
+ */
+function BottomSpace() {
+  const { autoRead: choice } = useTtsState();
+  const space = choice === null ? 128 : 84;
+  useEffect(() => {
+    const html = document.documentElement;
+    const before = html.style.scrollPaddingBottom;
+    html.style.scrollPaddingBottom = `${space}px`;
+    return () => {
+      html.style.scrollPaddingBottom = before;
+    };
+  }, [space]);
+  return <div className="tts-bottom-space" aria-hidden="true" data-tts-skip style={{ height: space }} />;
+}
+
 function SoundBanner() {
   const { autoRead: choice } = useTtsState();
   const id = useId();

@@ -43,7 +43,8 @@ function Watch() {
 }
 
 // ============================================================================
-// CHECK (approved list): 4 questions, 4 of 9 answers typed (no dropdowns).
+// CHECK (approved list): 4 questions, 5 of 10 answers typed (no dropdowns).
+// 2026-12-05 (Mr. Lee Q4): Q3's Yes / No is followed by a typed cover count.
 // ============================================================================
 
 const SIGN_OPTS = [
@@ -68,7 +69,7 @@ function CompareCheck({ onComplete }: { onComplete?: () => void }) {
   // Round 1 C1-06: Q1's labels stay hidden until the sign step, so the counts are real.
   const q1 = useMemo(() => sameBottomFrames(4, 2, 6, { hideFr: true }), []);
   const q2 = useMemo(() => sameTopFrames(1, 4, 8), []);
-  const q3 = useMemo(() => sameWholeFrames(3, 2, 120, { sam: "Sam says 1 third is bigger than 1 half." }), []);
+  const q3 = useMemo(() => sameWholeFrames(6, 2, 76, { sam: "Sam says 1 sixth is bigger than 1 half." }), []);
   // Round 2 C2-08: Q4 is 2 sixths (off the Watch's 3 eighths and 5 eighths); its show-it shades more parts.
   const q4 = useMemo(() => moreThanFrames(2, 6), []);
   return (
@@ -182,39 +183,57 @@ function CompareCheck({ onComplete }: { onComplete?: () => void }) {
             onComplete={done}
           />
         ),
+        // Mr. Lee 2026-12-05 (rule page Q4): the Yes / No gets a typed follow-up, the cover count that decides it,
+        // so Q3 is now 1 sixth vs 1 half (thirds and halves have no cover count). The bar in halves is small, so
+        // 1 sixth looks bigger (Sam's trick).
         (done) => (
           <PickCheck
             n={3}
             prompt={
               <>
-                Sam says <Fr n={1} d={3} /> is bigger than <Fr n={1} d={2} />. Is he right?
+                Sam says <Fr n={1} d={6} /> is bigger than <Fr n={1} d={2} />. Is he right?
               </>
             }
             options={yesNo}
             answer="no"
-            picture={() => still(q3.frames, q3.at.ask, "A big bar in thirds and a small bar in halves")}
+            picture={() => still(q3.frames, q3.at.ask, "A big bar in sixths and a small bar in halves")}
             showPicture={<GeoShow frames={q3.frames} from={q3.at.ask} to={q3.at.stretch} />}
             why={{ yes: "The wholes are not the same size. Make them the same first." }}
             showText="Stretch the small bar to the same size. The blue half is bigger."
-            praise="Yes! Sam is not right. Compare on the same whole."
+            praise="Right! Sam is wrong. Compare on the same whole."
             look={LOOK.whole}
             then={[
               {
                 prompt: (
                   <>
-                    On the same whole: <Fr n={1} d={3} /> ☐ <Fr n={1} d={2} />. Which sign goes in the blank?
+                    On the same whole, how many <A>sixths</A> cover 1 half?
+                  </>
+                ),
+                answer: 3,
+                tone: "a",
+                picture: geoPic(q3.frames, { ask: q3.at.stretch, from: q3.at.stretch, to: q3.at.cover }, "The two bars, the same whole"),
+                nudge: "Draw a line down from the end of 1 half. Count the sixths under it.",
+                why: { 6: "That is all the sixths. Count only the sixths under 1 half.", 1: "Count every sixth under 1 half." },
+                showText: "Draw a line down from the end of 1 half. 3 sixths cover it.",
+                praise: "Yes! 3 sixths cover 1 half.",
+                look: LOOK.whole,
+              },
+              {
+                prompt: (
+                  <>
+                    On the same whole: <Fr n={1} d={6} /> ☐ <Fr n={1} d={2} />. Which sign goes in the blank?
                   </>
                 ),
                 answer: "<",
                 options: SIGN_OPTS,
-                picture: geoPic(q3.frames, { ask: q3.at.stretch, from: q3.at.stretch, to: q3.at.sign }, "The two bars, the same whole"),
+                picture: geoPic(q3.frames, { ask: q3.at.cover, from: q3.at.cover, to: q3.at.sign }, "The two bars, the same whole"),
                 nudge: "On the same whole, which part is bigger?",
                 why: { ">": "On the same whole, 1 half is bigger. The open side faces it.", "=": "They are not the same size." },
-                showText: "On the same whole, 1 third is less than 1 half.",
+                showText: "On the same whole, 1 sixth is less than 1 half.",
                 look: LOOK.whole,
                 praise: (
                   <>
-                    Yes! <Fr n={1} d={3} /> &lt; <Fr n={1} d={2} />.
+                    Yes! <Fr n={1} d={6} /> &lt; <Fr n={1} d={2} />.
                   </>
                 ),
               },
@@ -251,27 +270,71 @@ function CompareCheck({ onComplete }: { onComplete?: () => void }) {
 // EXPLORE: Watch, then "Now you try": lay one part on the other, then pick the sign.
 // ============================================================================
 
-// Round 1: starts off the Watch pair (C1-16); the 4th pair has a top number of 2 (C1-14).
+// Round 1: off the Watch pair (C1-16); some pairs have a top number of 2 or 3 (C1-14).
 const TRY_PAIRS: [number, number, number][] = [
   [1, 2, 8],
   [1, 4, 8],
   [1, 2, 6],
   [2, 3, 6],
+  [1, 2, 4],
+  [3, 4, 8],
+  [2, 4, 8],
 ];
 
+/** One "Now you try" draw: n / L ☐ n / R (the same top number). */
+export interface TryDraw {
+  n: number;
+  L: number;
+  R: number;
+}
+
+/**
+ * "Now you try" draws (Mr. Lee 2026-12-05, rule page FF2 note: the result was
+ * always ">"). The signs come from a shuffled bag of >, < and =, so each is the
+ * answer 1 time in 3. "=" is the same fraction twice (lay 1 part on the other:
+ * it fits), as Practice's "Same top number" does. A draw is never the same as
+ * the one before it.
+ */
+export function tryDraws(): () => TryDraw {
+  let bag: Sign[] = [];
+  let prev: TryDraw | null = null;
+  return () => {
+    if (!bag.length) bag = shuffle<Sign>([">", "<", "="]);
+    const sign = bag.pop()!;
+    for (;;) {
+      const [n, d1, d2] = pick(TRY_PAIRS);
+      const d = pick([d1, d2]);
+      const t: TryDraw = sign === "=" ? { n, L: d, R: d } : sign === ">" ? { n, L: d1, R: d2 } : { n, L: d2, R: d1 };
+      if (!prev || t.n !== prev.n || t.L !== prev.L || t.R !== prev.R) {
+        prev = t;
+        return t;
+      }
+    }
+  };
+}
+
 function NowTry() {
-  const [i, setI] = useState(0);
+  const [next] = useState(tryDraws);
+  const [t, setT] = useState<TryDraw>(() => next());
   const [laid, setLaid] = useState(false);
   const [picked, setPicked] = useState<Sign | null>(null);
-  const [n, d1, d2] = TRY_PAIRS[i % TRY_PAIRS.length];
-  const f = useMemo(() => sameTopFrames(n, d1, d2), [n, d1, d2]);
-  const right = signOf(d2, d1);
+  const { n, L, R } = t;
+  const big = Math.min(L, R);
+  const small = Math.max(L, R);
+  // The bar with bigger parts is drawn first; the compare line follows the question's order.
+  const f = useMemo(() => sameTopFrames(n, big, small, { flip: L !== big }), [n, big, small, L]);
+  const right = signOf(R, L);
+  const good =
+    right === "="
+      ? `Yes! The parts are the same size. ${cap(fw(n, L))} is equal to ${fw(n, R)}.`
+      : `Yes! ${n === 1 ? "" : `Each ${one(big)} is bigger. `}${cap(fw(n, L))} ${signWord[right]} ${fw(n, R)}. More equal parts make smaller parts.`;
+  const bad = right === "=" ? `Not yet. Lay 1 ${one(L)} on 1 ${one(R)}. Does it fit?` : `Not yet. Lay 1 ${one(small)} on 1 ${one(big)}. Which part is bigger?`;
   return (
     <div {...lookHereSpot("u5-try")} className="ff-try">
       <ReadAloud as="p" style={{ fontWeight: 800, margin: 0 }}>
-        Now you try. Lay one part on the other. Then pick the sign: <Fr n={n} d={d1} /> ☐ <Fr n={n} d={d2} />.
+        Now you try. Lay one part on the other. Then pick the sign: <Fr n={n} d={L} /> ☐ <Fr n={n} d={R} />.
       </ReadAloud>
-      <div style={{ maxWidth: 380 }}>{laid ? <GeoPlay key={`${i}`} frames={f.frames} from={f.at.ask} to={f.at.lay} /> : still(f.frames, f.at.ask, "Two bars, the same whole")}</div>
+      <div style={{ maxWidth: 380 }}>{laid ? <GeoPlay key={`${n}-${L}-${R}`} frames={f.frames} from={f.at.ask} to={f.at.lay} /> : still(f.frames, f.at.ask, "Two bars, the same whole")}</div>
       <div className="control-row" style={{ gap: 8, flexWrap: "wrap" }}>
         <button type="button" className="btn ghost" disabled={laid} onClick={() => setLaid(true)}>
           Lay it on
@@ -285,7 +348,7 @@ function NowTry() {
           type="button"
           className="btn ghost"
           onClick={() => {
-            setI((k) => k + 1);
+            setT(next());
             setLaid(false);
             setPicked(null);
           }}
@@ -295,9 +358,7 @@ function NowTry() {
       </div>
       {picked && (
         <ReadAloud as="p" className={`feedback ${picked === right ? "good" : "bad"}`} role="alert" style={{ margin: 0 }}>
-          {picked === right
-            ? `Yes! ${n === 1 ? "" : `Each ${one(d1)} is bigger. `}${cap(fw(n, d1))} ${signWord[right]} ${fw(n, d2)}. More equal parts make smaller parts.`
-            : `Not yet. Lay 1 ${one(d2)} on 1 ${one(d1)}. Which part is bigger?`}
+          {picked === right ? good : bad}
         </ReadAloud>
       )}
     </div>
@@ -557,14 +618,23 @@ function samProblem(): Problem {
         <Fr n={1} d={sd.other} />.
       </>
     ),
+    // Mr. Lee 2026-12-05 (rule page Q4): "Is Sam right?" first, then the cover count that decides it (typed),
+    // then the sign. The Test asks the same Yes / No with the same follow-up.
     visual: ffSteps([
-      // Round 2 C2-07: after a miss on the cover count, the hint picture lays the bars on the same whole.
-      // Round 3 C3-04: Show me goes on to the cover (a line down from 1 bigger part, the small parts under it counted).
-      { frames: f.frames, plan: { ask: f.at.ask, hint: f.at.stretch, from: f.at.ask, to: f.at.cover }, label: sd.kind === "same" ? "Two bars, the same size" : "A big bar and a small bar" },
-      { frames: f.frames, plan: { ask: f.at.cover, from: f.at.cover, to: f.at.sign }, label: "The two bars, the same whole", choice: true },
+      { frames: f.frames, plan: { ask: f.at.ask, from: f.at.ask, to: f.at.stretch }, label: sd.kind === "same" ? "Two bars, the same size" : "A big bar and a small bar", choice: true },
+      // Round 2 C2-07 / round 3 C3-04: the cover count is asked on the same whole; Show me draws the cover.
+      { frames: f.frames, plan: { ask: f.at.stretch, from: f.at.stretch, to: f.at.cover }, label: "The two bars, the same whole" },
       { frames: f.frames, plan: { ask: f.at.cover, from: f.at.cover, to: f.at.sign }, label: "The two bars, the same whole" },
     ]),
     steps: [
+      {
+        ...yn(samRight),
+        prompt: "Is Sam right?",
+        hint: `${sd.kind === "same" ? "The wholes are the same size." : "Make the wholes the same size."} Which part is bigger?`,
+        showMe: `On the same whole, 1 ${one(a)} is bigger than 1 ${one(b)}.`,
+        showMeHoldMs: playMs(f.frames, f.at.ask, f.at.stretch),
+        explain: samRight ? "Yes. On the same whole, Sam's words are true." : "No. On the same whole it is the other way.",
+      },
       {
         kind: "number",
         prompt: (
@@ -572,22 +642,14 @@ function samProblem(): Problem {
             On the same whole, how many <A>{many(b)}</A> cover 1 {one(a)}{QM}
           </>
         ),
-        // Round 2 (English note): the hint no longer says which part is smaller (that was step 2's answer).
-        hint: `${sd.kind === "same" ? "The wholes are the same size." : "Make the wholes the same size."} Lay ${many(b)} on 1 ${one(a)}. Count them.`,
+        // Round 2 (English note): the hint does not say which part is smaller.
+        hint: `Draw a line down from the end of 1 ${one(a)}. Count the ${many(b)} under it.`,
         showMe: `${b / a} ${many(b)} cover 1 ${one(a)}.`,
-        showMeHoldMs: playMs(f.frames, f.at.ask, f.at.cover),
+        showMeHoldMs: playMs(f.frames, f.at.stretch, f.at.cover),
         explain: `${b / a} ${many(b)}.`,
         answer: b / a,
         tone: "a",
         diagnose: (v) => (v === b ? `That is all the ${many(b)}. Count only the ${many(b)} under 1 ${one(a)}.` : null),
-      },
-      {
-        ...yn(samRight),
-        prompt: "Is Sam right?",
-        hint: "Compare on the same whole. Which part is bigger?",
-        showMe: `On the same whole, 1 ${one(a)} is bigger than 1 ${one(b)}.`,
-        showMeHoldMs: playMs(f.frames, f.at.cover, f.at.sign),
-        explain: samRight ? "Yes. On the same whole, Sam's words are true." : "No. On the same whole it is the other way.",
       },
       signStep(first, second, {
         prefix: "On the same whole: ",

@@ -2,6 +2,7 @@ import { randInt } from "../../../shared/lib/math";
 import { choice, numberBlank, sentence, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 import { drawHundred, drawJayHundred, roundPlan, roundTo, distinct } from "../logic";
+import { awayFollow, roundFollow } from "./RoundingToNearestTenTest";
 
 // ---------- end-of-unit test: Rounding to the Nearest Hundred ----------
 // Rebuilt 2026-12-05. 10 questions over every Practice bucket (clear, midpoint,
@@ -84,6 +85,8 @@ export const pastMiddleHundredQuestion = (): TestQuestion[] => {
         past ? "Yes" : "No",
         [past ? "No" : "Yes"]
       ),
+      // Q4 (Mr. Lee's own example): "Is 347 past the middle?" → "Round 347 to the nearest hundred." (typed).
+      followUp: roundFollow(n, 100),
     },
   ];
 };
@@ -105,6 +108,8 @@ export const jayHundredQuestion = (): TestQuestion[] => {
         d.right ? "Yes" : "No",
         [d.right ? "No" : "Yes"]
       ),
+      // Q4 follow-up (typed). It makes sense whatever was picked and does not say who is right.
+      followUp: awayFollow(d.n, 100),
     },
   ];
 };

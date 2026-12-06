@@ -105,10 +105,12 @@ export const lParts = (l: LSpec, across = false): { g: [number, number]; p: [num
  * printed on the picture. `answers(l)` lists the answers; `shown(l)` the
  * printed numbers (default: the four side labels).
  */
-export function cleanL(answers: (l: LSpec) => number[], o: { big?: boolean; corner?: boolean; shown?: (l: LSpec) => number[] } = {}): LSpec {
+export function cleanL(answers: (l: LSpec) => number[], o: { big?: boolean; corner?: boolean; shown?: (l: LSpec) => number[]; ok?: (l: LSpec) => boolean } = {}): LSpec {
   const shown = o.shown ?? ((l: LSpec) => [l.gw, l.gh, l.pw, l.ph]);
+  // `ok` (2026-12-05, rule page Q2): e.g. the filled-in big rectangle is easy to skip count.
+  const bad = (l: LSpec) => answers(l).some((a) => shown(l).includes(a)) || (o.ok ? !o.ok(l) : false);
   let l = randomL(o.big, o.corner);
-  for (let i = 0; i < 200 && answers(l).some((a) => shown(l).includes(a)); i++) l = randomL(o.big, o.corner);
+  for (let i = 0; i < 2000 && bad(l); i++) l = randomL(o.big, o.corner);
   return l;
 }
 
@@ -253,7 +255,7 @@ export function lFrames(
   sc.reveal("gT", 300 + gR * 600);
   const green = sc.snap(
     <>
-      <G>{o.place ? `The ${gName}` : "Green"}</G>: {rowsOfW(gR, gw)}. {runList(gw, gR)}.
+      <G>{o.place ? `The ${gName}` : "Green"}</G>: {rowsOfW(gR, gw)}. Skip count by {gw}s: {runList(gw, gR)}.
     </>,
     { work: <G>{rowsOfW(gR, gw)} = {gA}</G> }
   );
@@ -272,7 +274,7 @@ export function lFrames(
   sc.reveal("pT", 300 + ph * 600);
   const pink = sc.snap(
     <>
-      <Pk>{o.place ? `The ${pName}` : "Pink"}</Pk>: {ph} rows of {pWd}. {runList(pWd, ph)}.
+      <Pk>{o.place ? `The ${pName}` : "Pink"}</Pk>: {ph} rows of {pWd}. Skip count by {pWd}s: {runList(pWd, ph)}.
     </>,
     { work: <Pk>{ph} rows of {pWd} = {pA}</Pk> }
   );

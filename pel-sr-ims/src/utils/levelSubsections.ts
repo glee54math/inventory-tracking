@@ -110,7 +110,8 @@ export const LEVEL_SKILLS: Record<string, LevelSkill[]> = {
     {
       type: "standalone",
       skillId: "PlaceValueAndFluencyTo1000Lab",
-      label: "Place Value & Fluency to 1000",
+      // Title from Mr. Lee 2026-12-05 (rule page Q7); file names and ids keep the old name.
+      label: "Round, Add, and Subtract within 1,000",
       componentFile: "MG6_PlaceValueAndFluencyTo1000Lab",
       componentExport: "PlaceValueAndFluencyTo1000Lab",
     },
@@ -480,7 +481,9 @@ export const LAB_NEEDS: Record<string, string[]> = {
   MG6_AreaAndPerimeterLab: ["MG5_EvenOddAndArraysLab", "MG5_MeasurementMoneyAndDataLab"],
   MG6_FractionsFoundationsLab: ["MG5_ShapesAndEqualSharesLab"],
   MG6_BarModel: ["MG5_ExtendingAdditionAndSubtractionLab"],
-  MG7_MultiplicationFoundationsLab: ["MG5_EvenOddAndArraysLab"],
+  // Its last unit, Multiplying by Tens (6 × 70 = 42 tens = 420), moved in from
+  // MG6 Place Value on 2026-12-05 (Q3) and uses tens and hundreds from it.
+  MG7_MultiplicationFoundationsLab: ["MG5_EvenOddAndArraysLab", "MG6_PlaceValueAndFluencyTo1000Lab"],
   MG7_DivisionAndWordProblemsLab: ["MG7_MultiplicationFoundationsLab"],
   MG7_QuadrilateralsAndPartitioningLab: ["MG5_ShapesAndEqualSharesLab", "MG6_FractionsFoundationsLab"],
   MG7_TimeMeasurementAndDataLab: ["MG5_MeasurementMoneyAndDataLab", "MG7_MultiplicationFoundationsLab"],

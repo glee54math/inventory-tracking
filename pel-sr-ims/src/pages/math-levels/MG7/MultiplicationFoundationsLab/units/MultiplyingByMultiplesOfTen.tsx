@@ -7,17 +7,22 @@ import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
 import { pointing, type NumberStep, type Problem, type Step } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 import { pv } from "../../../shared/components/placeWords";
-import { checkPic, idStarts, planVisual, showMs, type PicPlan } from "../diagrams/pics";
-import { FactsTable, missFrames, multFrames } from "../diagrams/groups";
-import { drawMult, drawReverse, hundredsW, placesW, tensW, type MultKind } from "../logic";
+import { checkPic, idStarts, planVisual, showMs, type PicPlan } from "../diagrams/TensPics";
+import { FactsTable, missFrames, multFrames } from "../diagrams/TensGroups";
+import { drawMult, drawReverse, hundredsW, placesW, tensW, type MultKind } from "../tensLogic";
 import { multiplyMultiplesOfTenTest } from "./MultiplyingByMultiplesOfTenTest";
 
 // ============================================================================
-// Unit 4: Multiplying by Tens (3.NBT.3). Rebuilt 2026-12-05 from the approved
-// mockup. 6 × 70 means 6 groups of 70; 70 is 7 tens; 6 × 7 = 42, so 42 tens;
-// 10 tens make 1 hundred; 42 tens = 420. Never the word "multiple"
-// (decision 3). The times-facts table is help in Explore and after a Practice
-// miss, never on a Test (decision 12). Unit id kept, so saved progress is kept.
+// Unit 6: Multiplying by Tens (3.NBT.3). Built 2026-12-05 in MG6 Place Value
+// from the approved mockup (_planning/reviews/MG6_PlaceValueAndFluencyTo1000Lab/),
+// reviewed there in 2 rounds, then moved to the END of MG7 Multiplication
+// Foundations the same day (Mr. Lee, rule page AllLabs_RuleProposals_2026-12-05
+// Q3: × and the times facts are taught in this lab first). Students now know
+// the facts, so the unit leans on them: 6 × 7 = 42, so 6 × 70 = 42 tens = 420.
+// 70 is 7 tens; 10 tens make 1 hundred. Never the word "multiple" (decision 3).
+// The times-facts table is help in Explore and after a Practice miss, never on
+// a Test (decision 12). The unit id is kept. It has no Yes / No question, so
+// the Q4 follow-up rule adds nothing here.
 // ============================================================================
 
 // Watch numbers (never Check numbers): 6 × 70, 5 × 60, 4 × ☐ = 280. Their answers on the way (42 tens,
@@ -27,14 +32,14 @@ const ex60 = multFrames(5, 6, { zero: true });
 const exMiss = missFrames(4, 280);
 
 const LOOK = {
-  groups: { target: "u4-groups", label: "Explore: 6 × 70", say: "Look here. 70 is 7 tens. 6 × 7 = 42 tens." },
-  hund: { target: "u4-groups-hund", label: "Explore: 6 × 70", say: "Look here. 10 tens make 1 hundred." },
-  end: { target: "u4-groups-end", label: "Explore: 6 × 70", say: "Look here. 42 tens = 420." },
-  zero: { target: "u4-zero", label: "Explore: 5 × 60", say: "Look here. The fact already ends in 0. Count the zeros." },
-  facts: { target: "u4-facts", label: "Explore: Times facts", say: "Look here. Find the times fact." },
-  missTens: { target: "u4-miss", label: "Explore: Missing number", say: "Look here. 280 is 28 tens." },
-  missShare: { target: "u4-miss-share", label: "Explore: Missing number", say: "Look here. Share the tens into the groups." },
-  missEnd: { target: "u4-miss-end", label: "Explore: Missing number", say: "Look here. 7 tens in each group. 70." },
+  groups: { target: "u6-groups", label: "Explore: 6 × 70", say: "Look here. 70 is 7 tens. 6 × 7 = 42 tens." },
+  hund: { target: "u6-groups-hund", label: "Explore: 6 × 70", say: "Look here. 10 tens make 1 hundred." },
+  end: { target: "u6-groups-end", label: "Explore: 6 × 70", say: "Look here. 42 tens = 420." },
+  zero: { target: "u6-zero", label: "Explore: 5 × 60", say: "Look here. The fact already ends in 0. Count the zeros." },
+  facts: { target: "u6-facts", label: "Explore: Times facts", say: "Look here. Find the times fact." },
+  missTens: { target: "u6-miss", label: "Explore: Missing number", say: "Look here. 280 is 28 tens." },
+  missShare: { target: "u6-miss-share", label: "Explore: Missing number", say: "Look here. Share the tens into the groups." },
+  missEnd: { target: "u6-miss-end", label: "Explore: Missing number", say: "Look here. 7 tens in each group. 70." },
 };
 
 const sticks = idStarts("s", "fl", "big");
@@ -452,7 +457,8 @@ export const multiplyMultiplesOfTen: Unit = {
   keyIdea: (
     <>
       <p>{pv("6 × 70 means 6 groups of 70. 70 is 7 tens.")}</p>
-      <p>{pv("Use the times fact to find how many tens. Then 10 tens make 1 hundred.")}</p>
+      <p>{pv("Use the times fact: 6 × 7 = 42. So 6 × 70 = 42 tens.")}</p>
+      <p>{pv("10 tens make 1 hundred. 42 tens = 420.")}</p>
     </>
   ),
   Explore,

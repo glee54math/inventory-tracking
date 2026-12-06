@@ -92,7 +92,8 @@ function RoundHundredCheck({ onComplete }: { onComplete?: () => void }) {
             answer="no"
             why={{ yes: "446 is less than 450." }}
             showText="Watch: 446 is just before the middle. It is not past it."
-            praise="Yes! 446 is just before the middle."
+            // Q6: the right answer is No, so "Right!", not "Yes!". Its follow-up (Q4) is the typed rounding next.
+            praise="Right! 446 is just before the middle."
             look={LOOK.justBefore}
             then={[
               {

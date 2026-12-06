@@ -594,6 +594,12 @@ export interface TestQuestion {
   /** Diagram shown above the question, or null for a plain-text question. */
   visual: ReactNode | null;
   step: Step;
+  /**
+   * A second part asked right after `step` (Mr. Lee 2026-12-05, rule page Q4: every Yes/No has a
+   * follow-up, MG6 and up, in Checks, Practice and Tests). The question counts as right only when
+   * both parts are right. Phrase it so it does not give away part 1 (no feedback in a Test).
+   */
+  followUp?: Step;
   /** Informational only (review/maintenance) — not read by any rendering logic. */
   difficulty: "easy" | "medium" | "hard";
 }

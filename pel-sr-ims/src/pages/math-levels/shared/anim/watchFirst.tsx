@@ -38,9 +38,13 @@ interface Ctx {
   markSeen: () => void;
   registerLoop: (token: object) => () => void;
   loopCycled: (token: object) => void;
-  /** The source's "start the first example again" (a tap on the locked Check; step round 2 C2-01). */
-  registerResume: (fn: () => void) => () => void;
-  resume: () => void;
+  /**
+   * The source's "start the picture to watch again" (a tap on the locked Check; step round 2
+   * C2-01). It returns the element of the exact picture the student must watch, if it knows it
+   * (Mr. Lee 2026-12-05: "Show me the picture", all labs).
+   */
+  registerResume: (fn: () => Element | null | void) => () => void;
+  resume: () => Element | null;
 }
 
 const WatchFirstContext = createContext<Ctx | null>(null);
@@ -90,14 +94,14 @@ function WatchFirstInner({ storageKey, children }: { storageKey: string; childre
     },
     [markSeen]
   );
-  const resumeRef = useRef<(() => void) | null>(null);
-  const registerResume = useCallback((fn: () => void) => {
+  const resumeRef = useRef<(() => Element | null | void) | null>(null);
+  const registerResume = useCallback((fn: () => Element | null | void) => {
     resumeRef.current = fn;
     return () => {
       if (resumeRef.current === fn) resumeRef.current = null;
     };
   }, []);
-  const resume = useCallback(() => resumeRef.current?.(), []);
+  const resume = useCallback(() => resumeRef.current?.() ?? null, []);
   const value = useMemo(
     () => ({ active: sources + loops > 0 && !seen, register, markSeen, registerLoop, loopCycled, registerResume, resume }),
     [sources, loops, seen, register, markSeen, registerLoop, loopCycled, registerResume, resume]
@@ -157,7 +161,7 @@ export function useWatchFirstActive(): boolean {
  * student taps the locked Check and nothing is playing (step round 2, C2-01).
  * The latest `fn` is used. Outside a WatchFirstProvider it does nothing.
  */
-export function useWatchFirstResume(fn: () => void): void {
+export function useWatchFirstResume(fn: () => Element | null | void): void {
   const ctx = useContext(WatchFirstContext);
   const fnRef = useRef(fn);
   fnRef.current = fn;
@@ -166,6 +170,31 @@ export function useWatchFirstResume(fn: () => void): void {
 }
 
 const NOTE = "👀 Watch the picture first. Then show what you know.";
+const SAY = "Watch the picture first. Then show what you know.";
+
+/*
+ * "Show me the picture" (Mr. Lee 2026-12-05, all labs): the student could not tell WHICH picture
+ * to watch. A button under the note (and a tap on the greyed Check) scrolls to the exact picture
+ * that opens the Check, starts it again if it is not moving, and outlines it ("Watch this")
+ * until the Check opens.
+ */
+const MARK = "data-watch-here";
+const CSS = `
+[${MARK}] { position: relative; outline: 4px solid #7c3aed; outline-offset: 6px; border-radius: 12px; box-shadow: 0 0 0 12px rgba(124,58,237,.12); scroll-margin-top: 150px; }
+[${MARK}]::before { content: "👀 Watch this"; position: absolute; top: -20px; left: 8px; z-index: 3; background: #7c3aed; color: #fff; font-weight: 800; font-size: 15px; padding: 2px 12px; border-radius: 999px; pointer-events: none; }
+`;
+let cssAdded = false;
+function addCss() {
+  if (cssAdded || typeof document === "undefined") return;
+  cssAdded = true;
+  const el = document.createElement("style");
+  el.setAttribute("data-watch-first-css", "");
+  el.textContent = CSS;
+  document.head.appendChild(el);
+}
+function clearMarks() {
+  document.querySelectorAll(`[${MARK}]`).forEach((n) => n.removeAttribute(MARK));
+}
 
 /** Greys its children ("Watch the picture first.") until the Explore picture has played once. */
 export function WatchFirstGate({ children }: { children: ReactNode }) {
@@ -174,37 +203,53 @@ export function WatchFirstGate({ children }: { children: ReactNode }) {
   const tts = useTtsEnabled();
   // A tap on the greyed Check says the note and scrolls up to the moving picture (C2-09).
   // If the picture is not moving (paused), it starts again (step round 2, C2-01).
-  const remind = () => {
-    if (tts) sayText("watch-first", "Watch the picture first. Then show what you know.");
-    ctx?.resume();
-    const target = document.querySelector("[data-anim-carousel], [data-step-say]");
-    target?.scrollIntoView({ behavior: "smooth", block: "center" });
+  const remind = (speak: boolean) => {
+    if (tts && speak) sayText("watch-first", SAY);
+    const exact = ctx?.resume() ?? null;
+    const target = exact ?? document.querySelector("[data-anim-carousel], [data-step-say]");
+    if (!target) return;
+    addCss();
+    clearMarks();
+    target.setAttribute(MARK, "");
+    target.scrollIntoView({ behavior: "smooth", block: exact ? "start" : "center" });
   };
+  // The outline stays on the picture until the Check opens.
+  useEffect(() => {
+    if (!active) clearMarks();
+  }, [active]);
+  useEffect(() => () => clearMarks(), []);
   // Same tree either way, so nothing under it remounts when it opens.
   return (
-    <div style={{ position: "relative" }} data-no-anim-voice="">
+    <div data-no-anim-voice="">
       {active && (
-        <ReadAloud as="p" className="watch-first-note" style={{ fontSize: 22, fontWeight: 800, margin: "0 0 8px" }}>
-          {NOTE}
-        </ReadAloud>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 12px", margin: "0 0 8px" }}>
+          <ReadAloud as="p" className="watch-first-note" style={{ fontSize: 22, fontWeight: 800, margin: 0 }}>
+            {NOTE}
+          </ReadAloud>
+          <button type="button" className="btn" data-no-tryme="" data-keep-anim-voice="" data-watch-show="" onClick={() => remind(false)}>
+            👀 Show me the picture
+          </button>
+        </div>
       )}
-      <div
-        inert={active}
-        aria-disabled={active || undefined}
-        style={active ? { opacity: 0.4, filter: "grayscale(0.6)", pointerEvents: "none", userSelect: "none" } : undefined}
-      >
-        {children}
+      <div style={{ position: "relative" }}>
+        <div
+          inert={active}
+          aria-disabled={active || undefined}
+          style={active ? { opacity: 0.4, filter: "grayscale(0.6)", pointerEvents: "none", userSelect: "none" } : undefined}
+        >
+          {children}
+        </div>
+        {active && (
+          <button
+            type="button"
+            aria-label="Watch the picture first"
+            data-no-tryme=""
+            data-keep-anim-voice=""
+            onClick={() => remind(true)}
+            style={{ position: "absolute", inset: 0, background: "transparent", border: "none", cursor: "pointer" }}
+          />
+        )}
       </div>
-      {active && (
-        <button
-          type="button"
-          aria-label="Watch the picture first"
-          data-no-tryme=""
-          data-keep-anim-voice=""
-          onClick={remind}
-          style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: 48, background: "transparent", border: "none", cursor: "pointer" }}
-        />
-      )}
     </div>
   );
 }

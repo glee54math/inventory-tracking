@@ -559,14 +559,22 @@ export function StepCarousel({
   // A tap on the locked Check ("Watch the picture first.") with nothing playing: the picture
   // the student paused (else the open view's first one) plays on from its step and the opening
   // pass goes on, so its end opens the Check (as StepListCarousel; step round 3, C3-01).
+  // It returns the exact picture to watch, so "Show me the picture" can scroll to it and outline
+  // it (Mr. Lee 2026-12-05, all labs).
+  const exEl = (id: string) => rootRef.current?.querySelector(`[data-watch-ex="${CSS.escape(id)}"]`) ?? null;
   useWatchFirstResume(() => {
-    if (reducedMotion() || Object.values(walks).some((w) => w.playing)) return;
+    const on = Object.entries(walks).find(([, w]) => w.playing);
+    if (on) return exEl(on[0]);
     const open = pair && view === "__pair" ? examples.slice(0, 2) : examples.filter((e) => e.id === view);
     const e = open.find((x) => x.id === lastPlayed.current) ?? open[0] ?? examples[0];
+    if (reducedMotion()) return exEl(e.id);
     chain.current = true;
     setQuiet(false);
     setLookId(null);
-    patch(e.id, { playing: true, cued: false }, true);
+    // A picture left on its last step starts over (its end is what opens the Check).
+    const atEnd = walk(e.id).step >= e.frames.length - 1;
+    patch(e.id, { playing: true, cued: false, ...(atEnd ? { step: 0 } : {}) }, true);
+    return exEl(e.id);
   });
 
   useLookHereRequest((spot) => {
@@ -625,6 +633,10 @@ export function StepCarousel({
             chain.current = false;
             setQuiet(false);
           }
+          // Reaching the last step by Next, a bar or a tap on a step counts as watched too, so a
+          // student who steps ahead is not held for the whole autoplay (Mr. Lee 2026-12-05, all
+          // labs; StepListCarousel already did this, MG2 C1-07).
+          if (!auto && i >= e.frames.length - 1) watched();
           patch(e.id, { step: i, cued: false, ...(auto ? {} : { sayKey: Date.now() }) });
         }}
         onPlay={() => {
@@ -660,6 +672,7 @@ export function StepCarousel({
     return (
       <div
         key={e.id}
+        data-watch-ex={e.id}
         {...(e.spot ? lookHereSpot(e.spot) : {})}
         style={{
           flex: "1 1 320px",

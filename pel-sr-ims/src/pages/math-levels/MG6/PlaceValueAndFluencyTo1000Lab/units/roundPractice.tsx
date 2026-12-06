@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { choice, numberBlank, sentence, type ChoiceStep, type NumberStep, type Problem, type Step } from "../../../shared/engine/types";
 import { pv, type PvTone } from "../../../shared/components/placeWords";
+import { TONE_H } from "../../../shared/anim/placeColors";
 import { ofIds, planVisual, showMs, type PicPlan } from "../diagrams/pics";
 import { roundFrames, twoWayFrames, type RoundAt } from "../diagrams/roundLine";
 import { SIDE_LABEL, roundPlan, roundTo, type RoundPlan } from "../logic";
@@ -100,7 +101,10 @@ export function roundStep(p: RoundPlan, o: { prompt?: ReactNode } = {}): NumberS
   };
 }
 
-/** "Did the hundreds digit change?" (Unit 1, the last ten of a hundred). */
+/**
+ * "Did the hundreds digit change?" (Unit 1, the last ten of a hundred). The explain does not name the
+ * new digit: the typed follow-up asks it (Q4, Mr. Lee 2026-12-05: every Yes / No has a follow-up).
+ */
 export function hundredsDigitStep(p: RoundPlan): Step {
   const ch = p.hundredsChange;
   const h0 = Math.floor(p.n / 100);
@@ -110,11 +114,42 @@ export function hundredsDigitStep(p: RoundPlan): Step {
       prompt: pv(`${p.n} rounds to ${p.R}. Did the hundreds digit change?`),
       hint: pv(`Look at the hundreds digit of ${p.n} and of ${p.R}.`),
       showMe: ch ? pv(`Yes. ${h0} changed to ${h1}.`, { nums: { [h0]: "h", [h1]: "h" } }) : pv(`No. It is ${h0} in both.`, { nums: { [h0]: "h" } }),
-      explain: ch ? pv(`Yes. The hundreds digit changed: ${h0} to ${h1}.`, { nums: { [h0]: "h", [h1]: "h" } }) : pv(`No. The hundreds digit is ${h0} in both.`, { nums: { [h0]: "h" } }),
+      explain: ch ? pv("Yes. The hundreds digit changed.") : pv("No. The hundreds digit did not change."),
     },
     ch ? "Yes" : "No",
     [ch ? "No" : "Yes"]
   );
+}
+
+/** Follow-up to "Did the hundreds digit change?" (Q4): "What is the hundreds digit of 300?" (typed). */
+export function hundredsDigitFollowUp(p: RoundPlan): NumberStep {
+  const h0 = Math.floor(p.n / 100);
+  const h1 = Math.floor(p.R / 100);
+  return {
+    kind: "number",
+    prompt: pv(`What is the hundreds digit of ${p.R}?`),
+    hint: pv(`The hundreds digit is the first digit of ${p.R}.`),
+    showMe: pv(`${p.R} has ${h1} hundreds. The hundreds digit is ${h1}.`, { nums: { [h1]: "h" } }),
+    explain: p.hundredsChange ? pv(`The hundreds digit is ${h1}. It changed from ${h0}.`, { nums: { [h0]: "h", [h1]: "h" } }) : pv(`The hundreds digit is ${h1}, the same as in ${p.n}.`, { nums: { [h1]: "h" } }),
+    answer: h1,
+    tone: TONE_H,
+    diagnose: (v) => (v === p.R ? "Type only the hundreds digit." : v === h0 && h0 !== h1 ? `That is the hundreds digit of ${p.n}. Look at ${p.R}.` : null),
+  };
+}
+
+/** "468 is ☐ away from 470." Follow-up to "Is Jay right?" (Q4): how close the rounded number is. */
+export function awayStep(p: RoundPlan): NumberStep {
+  const d = Math.abs(p.n - p.R);
+  return {
+    kind: "number",
+    prompt: `${p.n} is ☐ away from ${p.R}.`,
+    hint: p.R > p.n ? `Count up from ${p.n} to ${p.R}.` : `Count up from ${p.R} to ${p.n}.`,
+    showMe: `${p.n} is ${d} away from ${p.R}.`,
+    explain: `${p.n} is ${d} away from ${p.R}. It is closer to ${p.R}.`,
+    answer: d,
+    tone: "b",
+    diagnose: (v) => (v === p.unit - d ? `That is how far ${p.n} is from the other ${p.unit === 10 ? "ten" : "hundred"}. Look at ${p.R}.` : null),
+  };
 }
 
 /** The picture plan for the steps above (frames from roundFrames, `check`). */
@@ -128,6 +163,8 @@ export function linePlan(at: RoundAt, p: RoundPlan): PicPlan[] {
     // "Did the hundreds digit change?" is asked where the digit row is drawn, so a miss rings the hundreds
     // digits; a wrong tap plays the show-it, then the same question again (round 1, C1-04).
     ...(at.digits !== undefined && at.digitsLook !== undefined ? [{ ask: at.digitsLook, from: at.digitsLook, to: at.digits, ring: ofIds(["dg"]), playOnMiss: true }] : []),
+    // Its typed follow-up (Q4): asked on the same digit row, rings the hundreds digits after a miss.
+    ...(at.digits !== undefined && at.digitsLook !== undefined ? [{ ask: at.digitsLook, from: at.digitsLook, to: at.digits, ring: ofIds(["dg"]) }] : []),
   ];
 }
 
@@ -160,7 +197,7 @@ export function roundProblem(n: number, unit: 10 | 100, bucket: string, o: { dig
     steps = [betweenStep(p), middleStep(p), sideStep(p), roundStep(p)];
     plan = full;
   }
-  if (o.digits) steps.push(hundredsDigitStep(p));
+  if (o.digits) steps.push(hundredsDigitStep(p), hundredsDigitFollowUp(p));
   hold(steps, frames, plan);
   const words = o.words ?? Math.random() < 0.5;
   return {
@@ -190,11 +227,15 @@ export function jayProblem(d: { n: number; jay: number; right: boolean }, unit: 
       d.right ? "Yes" : "No",
       [d.right ? "No" : "Yes"]
     ),
+    // Q4 follow-up (typed): how far it is from the rounded number.
+    awayStep(p),
   ];
   const plan: PicPlan[] = [
     { ask: at.find, from: at.find, to: at.slide, ring: ofIds(["d", `e${p.lo}`, `e${p.hi}`]) },
     // Round 2 (C2-03): a wrong Yes / No tap plays the show-it, then the same question again (two-button rule).
     { ask: at.slide, from: at.side, to: at.slide, ring: ofIds(["d", "m"]), playOnMiss: true },
+    // The follow-up is asked before the distances are drawn; its Show me draws them.
+    { ask: at.side, from: at.side, to: at.arcs, ring: ofIds(["d", `e${p.lo}`, `e${p.hi}`]) },
   ];
   hold(steps, frames, plan);
   return {

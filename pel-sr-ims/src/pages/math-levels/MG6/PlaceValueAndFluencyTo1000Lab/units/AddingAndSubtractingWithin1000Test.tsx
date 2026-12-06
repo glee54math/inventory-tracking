@@ -79,10 +79,13 @@ export const anaQuestion = (): TestQuestion[] => {
       visual: null,
       difficulty: "hard",
       step: choice(
-        { prompt: `Ana finds ${d.a} − ${d.b}. She gets ${d.said}. Is she right?`, hint: "Find the answer. Check by adding.", explain: `${d.a} − ${d.b} = ${d.a - d.b}.` },
+        { prompt: `Ana finds ${d.a} − ${d.b}. She gets ${d.said}. Is she right?`, hint: "Find the answer. Check by adding.", explain: d.right ? "Yes. She is right." : "No. She made a mistake." },
         d.right ? "Yes" : "No",
         [d.right ? "No" : "Yes"]
       ),
+      // Q4 (Mr. Lee 2026-12-05): a typed follow-up. It makes sense whatever was picked and does not
+      // say whether Ana is right.
+      followUp: { kind: "number", prompt: `${d.a} − ${d.b} = ?`, hint: "Ones first. Not enough? Break a ten. No tens? Break a hundred.", explain: `${d.a} − ${d.b} = ${d.a - d.b}.`, answer: d.a - d.b },
     },
   ];
 };

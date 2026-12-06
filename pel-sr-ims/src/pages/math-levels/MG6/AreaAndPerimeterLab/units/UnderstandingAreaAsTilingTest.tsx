@@ -2,12 +2,17 @@ import { pick, randInt, shuffle } from "../../../shared/lib/math";
 import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 import { still, yesNoSlots } from "../../../shared/anim/GeoCheck";
+import { keyed } from "../../../shared/engine/noRepeat";
 import { compareFrames, gapsFrames, gridFrames, partialFrames, shapeFrames, unevenRows, type GapKind } from "../diagrams/scenes1";
 import type { RowSpec } from "../diagrams/apKit";
 
 // ---------- Unit 1 Test: Cover a Shape with Squares ----------
 // Self-contained (never imports the unit file). Plain words (no colors).
 // No × yet (decision 1): every explanation adds the rows.
+// 2026-12-05 (rule page Q4): the Yes / No question has a follow-up
+// (`followUp`). Questions that show a covered R × Cn rectangle share one repeat
+// key per size (`rectKey`), so a sitting never shows the same rectangle twice.
+const rectKey = (R: number, Cn: number) => `ap-u1-rect|${R}|${Cn}`;
 
 const plus = (c: number, r: number) => Array.from({ length: r }, () => c).join(" + ");
 
@@ -16,7 +21,7 @@ export const smallAreaQuestion = (): TestQuestion[] => {
   const R = randInt(2, 3);
   const Cn = randInt(3, 6);
   const g = gridFrames(R, Cn);
-  return [{ visual: still(g.frames, g.at.ask, `A rectangle covered by ${R} rows of squares`), difficulty: "easy", step: { kind: "number", prompt: "What is the area?", hint: "", explain: `${plus(Cn, R)} = ${R * Cn} square units.`, answer: R * Cn, suffix: "square units" } }];
+  return keyed([{ visual: still(g.frames, g.at.ask, `A rectangle covered by ${R} rows of squares`), difficulty: "easy", step: { kind: "number", prompt: "What is the area?", hint: "", explain: `${plus(Cn, R)} = ${R * Cn} square units.`, answer: R * Cn, suffix: "square units" } }], rectKey(R, Cn));
 };
 
 /** Area of a bigger covered rectangle (4–6 rows, 6–10 in a row). */
@@ -24,7 +29,7 @@ export const bigAreaQuestion = (): TestQuestion[] => {
   const R = randInt(4, 6);
   const Cn = randInt(6, R >= 5 ? 8 : 10);
   const g = gridFrames(R, Cn);
-  return [{ visual: still(g.frames, g.at.ask, `A rectangle covered by ${R} rows of squares`), difficulty: "hard", step: { kind: "number", prompt: "What is the area?", hint: "", explain: `${plus(Cn, R)} = ${R * Cn} square units. Every square inside counts.`, answer: R * Cn, suffix: "square units" } }];
+  return keyed([{ visual: still(g.frames, g.at.ask, `A rectangle covered by ${R} rows of squares`), difficulty: "hard", step: { kind: "number", prompt: "What is the area?", hint: "", explain: `${plus(Cn, R)} = ${R * Cn} square units. Every square inside counts.`, answer: R * Cn, suffix: "square units" } }], rectKey(R, Cn));
 };
 
 /** Squares in one row. */
@@ -58,17 +63,32 @@ export const partialQuestion = (): TestQuestion[] => {
   return [{ visual: still(p.frames, p.at.ask, "A rectangle with marks on the top and the side"), difficulty: "medium", step: { kind: "number", prompt: "This rectangle has only a few marks. How many unit squares cover it?", hint: "", explain: `${Cn} in each row, ${R} rows. ${plus(Cn, R)} = ${R * Cn}.`, answer: R * Cn } }];
 };
 
-/** Laid right (Yes) or a gap / an overlap (No). `right` decides the answer. */
+/**
+ * Laid right (Yes) or a gap / an overlap (No). `right` decides the answer.
+ * Follow-up (rule page Q4): how many squares cover the rectangle with no gaps
+ * and no overlaps. It reads the same after a Yes or a No (the picture always
+ * has R × Cn squares), so it does not tell which was right.
+ */
 export const gapsQuestion = (right: boolean): TestQuestion[] => {
   const kind: GapKind = right ? "right" : pick(["gap", "overlap"] as GapKind[]);
-  const g = gapsFrames(randInt(2, 4), randInt(3, 6), kind, "");
-  return [
+  const R = randInt(2, 4);
+  const Cn = randInt(3, 6);
+  const g = gapsFrames(R, Cn, kind, "");
+  return keyed([
     {
       visual: still(g.frames, g.at.ask, "Squares on a rectangle"),
       difficulty: "medium",
       step: choice({ prompt: "Do the squares cover it with no gaps and no overlaps?", hint: "", explain: right ? "Yes. No gaps and no overlaps." : kind === "gap" ? "No. There is a gap." : "No. Two squares overlap." }, right ? "Yes" : "No", [right ? "No" : "Yes"]),
+      followUp: {
+        kind: "number",
+        prompt: "With no gaps and no overlaps, how many squares cover the rectangle?",
+        hint: "",
+        explain: `${R} rows of ${Cn}: ${plus(Cn, R)} = ${R * Cn} squares.`,
+        answer: R * Cn,
+        suffix: "squares",
+      },
     },
-  ];
+  ], rectKey(R, Cn));
 };
 
 /** Pick the area: only the edge and "add the two sides" are the traps. */
@@ -77,14 +97,14 @@ export const edgeTrapQuestion = (): TestQuestion[] => {
   const Cn = randInt(4, 7);
   const g = gridFrames(R, Cn);
   const edge = 2 * Cn + 2 * (R - 2);
-  return [
+  return keyed([
     {
       visual: still(g.frames, g.at.ask, `A rectangle covered by ${R} rows of squares`),
       difficulty: "hard",
       // Distractors: only the edge squares (the middle forgotten); the two sides added.
       step: choice({ prompt: "What is the area?", hint: "", explain: `${plus(Cn, R)} = ${R * Cn}. The middle squares count too.` }, `${R * Cn} square units`, [`${edge} square units`, `${R + Cn} square units`]),
     },
-  ];
+  ], rectKey(R, Cn));
 };
 
 /** Which shape has more area: A, B or the same (a third each). */
