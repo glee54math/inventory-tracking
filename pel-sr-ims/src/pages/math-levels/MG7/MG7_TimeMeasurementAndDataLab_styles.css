@@ -1,54 +1,56 @@
-/* Scoped under .tmd3-lab (the wrapper div in MG7_TimeMeasurementAndDataLab.tsx)
-   instead of :root/html/body, since this file is imported into one page of a
-   much larger app, not a standalone site — same reasoning as every other
-   lab's own _styles.css. This lab reuses the SAME shared engine chrome those
-   do (shared/styles/lab-base.css), so this file only holds: this lab's own
-   color palette (light + dark), the gated Check-for-Understanding box chrome
-   (not in lab-base.css), select.answer (lab-base.css's .answer only targets
-   `input.answer`), and the handful of rules genuinely unique to this lab's
-   own diagrams (clock-setting stage, digital readout, icon rows).
-   Import BOTH stylesheets, and add "lab-base" alongside "tmd3-lab" on the
-   wrapper div. */
+/* Scoped under .tmd3-lab (the wrapper div in MG7_TimeMeasurementAndDataLab.tsx).
+   Rebuilt 2026-12-06 from MG6_FractionsFoundationsLab_styles.css (root class renamed).
+   Palette: MG5 Measurement's blue / orange / violet, so the shared clock's hour hand
+   (blue) and minute hand (orange) look the same as in MG5 (decision 17). Shared engine
+   chrome comes from shared/styles/lab-base.css. Import BOTH stylesheets, and add
+   "lab-base" alongside "tmd3-lab". */
 
 .tmd3-lab {
-  --bg: #f5f8ec;
+  --bg: #f2f6fb;
   --card: #ffffff;
-  --ink: #1f2e2a;
-  --muted: #5c7268;
-  --line: #cfe0c9;
-  --grid: #e8f1e1;
-  --qa: #2f8f7e;
-  --qa-soft: #dcf0ec;
-  --qa-text: #1f6a5c;
-  --qb: #e3972a;
-  --qb-soft: #fdecd0;
-  --qb-text: #a5690f;
-  --qc: #8a5fd6;
-  --qc-soft: #eadffb;
-  --qc-text: #6b40b3;
-  --good: #289a66;
-  --good-soft: #ddf3e6;
-  --bad: #d4495b;
-  --bad-soft: #fbe3e7;
+  --ink: #1b2540;
+  --muted: #5d6782;
+  --line: #c9d0e2;
+  --grid: #e6edf6;
+  --qa: #2f7fb8;
+  --qa-soft: #dcecf8;
+  --qa-text: #1f5f8c;
+  --qb: #d98a1f;
+  --qb-soft: #fbe9ce;
+  --qb-text: #a1650f;
+  --qc: #7a56c7;
+  --qc-soft: #e7defb;
+  --qc-text: #5c3da3;
+  --good: #1f8f5f;
+  --good-soft: #d7f2e4;
+  --bad: #c93848;
+  --bad-soft: #fbe1e4;
+  --item-red: #c4432e;
+  --item-red-soft: #f6ddd6;
+  --item-red-text: #9a3420;
+  --item-green: #4c8c2b;
+  --item-green-soft: #e1edd4;
+  --item-green-text: #386b1f;
+  --item-yellow: #d4a72c;
+  --item-yellow-soft: #fbf1d1;
+  --item-yellow-text: #8c6b14;
   --on-q: #ffffff;
-  --radius-lg: 20px;
-  --radius-sm: 12px;
+  --radius-lg: 18px;
+  --radius-sm: 10px;
   --font: "Segoe UI", system-ui, -apple-system, sans-serif;
   box-sizing: border-box;
   font-family: var(--font);
-  font-size: 17px;
+  font-size: 16px;
   line-height: 1.55;
   color: var(--ink);
   background-color: var(--bg);
-  background-image: radial-gradient(circle, var(--grid) 1.5px, transparent 1.5px);
-  background-size: 24px 24px;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 28px 28px;
   -webkit-font-smoothing: antialiased;
 }
-
 /* .align-drill/.align-stack-wrap/.intro-gate-title aren't in lab-base.css —
-   they're the box chrome AlignDecimalsDrill (MG11) introduced for a
-   mandatory gated exercise, reused by every lab's Check-for-Understanding
-   gate since. */
+   they're the box chrome AlignDecimalsDrill (MG11) introduced for a mandatory
+   gated exercise, reused here for PositiveNegativePreCheck's same role. */
 .tmd3-lab .align-drill {
   padding: 16px 18px;
   border-radius: var(--radius-sm);
@@ -64,9 +66,10 @@
 .tmd3-lab .feedback.good {
   color: var(--good);
 }
-
-/* lab-base.css's .answer styling is scoped to `input.answer` only — this
-   lab's Check-for-Understanding dropdowns are <select>s. */
+/* lab-base.css's .answer styling is scoped to `input.answer` only — the
+   Coordinate Plane Check for Understanding's dropdowns are <select>s, which
+   that selector doesn't match, so they need their own rule (same pattern as
+   MG9_IntroToFractionsLab_styles.css's .itf-lab select.answer). */
 .tmd3-lab select.answer {
   padding: 9px 12px;
   font-size: 16px;
@@ -81,45 +84,8 @@
   outline: none;
   box-shadow: 0 0 0 3px var(--qa-soft);
 }
-
-
-/* ---------- Clock (Units 1-2: clock-setting stage, digital readout) ---------- */
-.tmd3-lab .clock-set-stage {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 0;
-}
-.tmd3-lab .digital-display {
-  font-family: "Courier New", monospace;
-  font-size: 40px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  color: var(--qa-text);
-  background: var(--qa-soft);
-  border-radius: var(--radius-sm);
-  padding: 18px 30px;
-  text-align: center;
-}
-
-/* ---------- Unit 4: icon rows (N containers of X each) ---------- */
-.tmd3-lab .icon-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 0;
-}
-
-/* Side-by-side diagrams (two clocks, two containers, two scales, graph pairs)
-   wrap instead of overflowing on narrow screens. */
-.tmd3-lab .control-row > svg {
-  flex: 0 1 auto;
-}
-
-/* Module test nav/card — same rules as every other lab's own module test
-   chrome, since this feature's markup is shared verbatim. */
+/* Module test nav/card — same rules as MM1_RatioLab_styles.css's own module
+   test chrome, since the two labs share this feature's markup verbatim. */
 .tmd3-lab .module-test-nav {
   display: flex;
   flex-direction: column;
@@ -159,52 +125,69 @@
 .tmd3-lab .module-test-back {
   margin-bottom: 20px;
 }
-
 @media (prefers-color-scheme: dark) {
   .tmd3-lab:not([data-theme="light"]) {
-    --bg: #131d19;
-    --card: #1d2b26;
-    --ink: #e9f3ee;
-    --muted: #a8c2b8;
-    --line: #35483f;
-    --grid: #233830;
-    --qa: #5fd6c1;
-    --qa-soft: #1f4a42;
-    --qa-text: #a6ebdd;
-    --qb: #f5b45c;
-    --qb-soft: #4a3a1c;
-    --qb-text: #f7cb8e;
-    --qc: #c0a3f5;
-    --qc-soft: #3c2e63;
-    --qc-text: #ddcdfb;
-    --good: #5fd49c;
-    --good-soft: #1b3f30;
-    --bad: #ff7b8a;
-    --bad-soft: #492230;
-    --on-q: #0f1815;
+    --bg: #121a26;
+    --card: #1b2636;
+    --ink: #e8eefa;
+    --muted: #9bacc4;
+    --line: #34435e;
+    --grid: #202c3e;
+    --qa: #7cb3ff;
+    --qa-soft: #243a58;
+    --qa-text: #a8d0ff;
+    --qb: #f2976a;
+    --qb-soft: #4a3018;
+    --qb-text: #f5b38f;
+    --qc: #b696f5;
+    --qc-soft: #382a5c;
+    --qc-text: #c7a8fa;
+    --good: #4cc98f;
+    --good-soft: #173d2e;
+    --bad: #ff6b7a;
+    --bad-soft: #45202a;
+    --item-red: #e8775e;
+    --item-red-soft: #4a2a22;
+    --item-red-text: #f2a68f;
+    --item-green: #7fc44b;
+    --item-green-soft: #243318;
+    --item-green-text: #a3db7a;
+    --item-yellow: #e8c455;
+    --item-yellow-soft: #4a3c14;
+    --item-yellow-text: #f2d98a;
+    --on-q: #0e1626;
   }
 }
 .tmd3-lab[data-theme="dark"] {
-  --bg: #131d19;
-  --card: #1d2b26;
-  --ink: #e9f3ee;
-  --muted: #a8c2b8;
-  --line: #35483f;
-  --grid: #233830;
-  --qa: #5fd6c1;
-  --qa-soft: #1f4a42;
-  --qa-text: #a6ebdd;
-  --qb: #f5b45c;
-  --qb-soft: #4a3a1c;
-  --qb-text: #f7cb8e;
-  --qc: #c0a3f5;
-  --qc-soft: #3c2e63;
-  --qc-text: #ddcdfb;
-  --good: #5fd49c;
-  --good-soft: #1b3f30;
-  --bad: #ff7b8a;
-  --bad-soft: #492230;
-  --on-q: #0f1815;
+  --bg: #121a26;
+  --card: #1b2636;
+  --ink: #e8eefa;
+  --muted: #9bacc4;
+  --line: #34435e;
+  --grid: #202c3e;
+  --qa: #7cb3ff;
+  --qa-soft: #243a58;
+  --qa-text: #a8d0ff;
+  --qb: #f2976a;
+  --qb-soft: #4a3018;
+  --qb-text: #f5b38f;
+  --qc: #b696f5;
+  --qc-soft: #382a5c;
+  --qc-text: #c7a8fa;
+  --good: #4cc98f;
+  --good-soft: #173d2e;
+  --bad: #ff6b7a;
+  --bad-soft: #45202a;
+  --item-red: #e8775e;
+  --item-red-soft: #4a2a22;
+  --item-red-text: #f2a68f;
+  --item-green: #7fc44b;
+  --item-green-soft: #243318;
+  --item-green-text: #a3db7a;
+  --item-yellow: #e8c455;
+  --item-yellow-soft: #4a3c14;
+  --item-yellow-text: #f2d98a;
+  --on-q: #0e1626;
 }
 
 /* Stacked fractions — the shared Frac component has no styling in lab-base.css
@@ -224,7 +207,8 @@
   padding: 0 0.12em;
 }
 .tmd3-lab .frac-n {
-  border-bottom: 1.5px solid currentColor;
+  /* Ink bar: the top number may be blue and the bottom orange (decision 3). */
+  border-bottom: 1.5px solid var(--ink);
 }
 
 /* Every fraction in this lab's text is stacked, the handwritten way (shared
@@ -283,4 +267,77 @@
 .tmd3-lab .frac .frac-n select.answer,
 .tmd3-lab .frac .frac-n .tap-select {
   margin: 0 0 3px;
+}
+
+
+/* ---- 2026-12-06 rebuild (mockup + decisions-2026-12-06.md) ---- */
+.tmd3-lab {
+  --qh: #16a34a;
+  --tmd-water: #7cc4f2;
+  --tmd-crayon: #e0567a;
+}
+.tmd3-lab .qh-text {
+  color: var(--qh);
+  font-weight: 700;
+}
+/* "Now you try" box (one per unit). */
+.tmd3-lab .tmd-try {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 2px dashed var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+}
+/* Typed stacked fractions (top box blue, bottom box orange), as in MG6 Fractions. */
+.tmd3-lab input.answer.frac-entry-box.qa {
+  border-color: var(--qa);
+}
+.tmd3-lab input.answer.frac-entry-box.qb {
+  border-color: var(--qb);
+}
+/* A time typed in two boxes (hour blue, minutes orange). */
+.tmd3-lab input.answer.qa {
+  border-color: var(--qa);
+}
+.tmd3-lab input.answer.qb {
+  border-color: var(--qb);
+}
+/* Home page unit pictures (stages are about 340 wide; the carousel art box is 150 tall). */
+.tmd3-lab .unit-carousel-art .tmd-preview {
+  zoom: 0.55;
+}
+
+/* While a Practice widget (the clock to turn, a tap board) sits in the picture box
+   (shared FractionTools ToolSlot), the picture column is wider in the two-column
+   layout, as in MG6 Fractions Foundations (round 3 C3-01). */
+@media (min-width: 1041px) {
+  .tmd3-lab .problem:has(.ff-tool-slot) {
+    grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+  }
+}
+
+/* More Than One Way (2026-12-07): two ways of one trip, side by side (one time line each; wraps under on a narrow screen). */
+.tmd3-lab .tmd-ways-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+}
+.tmd3-lab .tmd-way-panel {
+  flex: 1 1 250px;
+  min-width: 0;
+}
+
+/* Round 7 (C7-04): the quiet "Watch both ways to compare." box that holds the Compare box's space. */
+.tmd3-lab .tmd-compare-wait {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed #cbd5e1;
+  border-radius: 12px;
+  color: #64748b;
+  padding: 12px;
 }

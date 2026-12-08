@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MG7 Time elapsed-time redesign: rules, questions and open items (2026-12-07)</title>
+<style>
+  :root { --ink:#1e293b; --mute:#64748b; --line:#cbd5e1; --bad:#dc2626; --badbg:#fef2f2; --ok:#16a34a; --okbg:#f0fdf4;
+          --h:#15803d; --t:#1d5fb8; --o:#b8410f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; color:var(--ink); background:#eef1f7; }
+  header.top { background:#1e293b; color:#fff; padding:18px 28px; }
+  header.top h1 { margin:0 0 6px; font-size:22px; }
+  header.top p { margin:4px 0; color:#cbd5e1; font-size:14px; max-width:1100px; }
+  nav.toc { display:flex; flex-wrap:wrap; gap:5px; padding:10px 28px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  nav.toc a { font-size:12.5px; text-decoration:none; color:var(--ink); border:1px solid var(--line); border-radius:999px; padding:2px 9px; background:#f8fafc; }
+  nav.toc a.add { background:#dcfce7; border-color:#86efac; } nav.toc a.skip { background:#fee2e2; border-color:#fca5a5; } nav.toc a.change { background:#fef9c3; border-color:#fde047; }
+  nav.toc .grp { font-size:12px; color:var(--mute); align-self:center; margin:0 3px 0 10px; font-weight:600; }
+  main { padding:18px 28px 90px; max-width:1260px; }
+  .intro { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 20px; margin-bottom:18px; font-size:14.5px; line-height:1.5; }
+  .intro h2 { margin:0 0 8px; font-size:18px; }
+  .intro ol, .intro ul { margin:6px 0; padding-left:22px; }
+  .intro li { margin:3px 0; }
+  table.sum { border-collapse:collapse; width:100%; font-size:13.5px; margin-top:6px; }
+  table.sum th, table.sum td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+  table.sum th { background:#f1f5f9; }
+  .merge { background:#fff; border:1px solid #c4b5fd; border-left:6px solid #7c3aed; border-radius:12px; padding:10px 16px; margin:0 0 12px; font-size:14px; line-height:1.5; }
+  .merge h3 { margin:0 0 4px; font-size:16px; }
+  .merge .ids a { display:inline-block; margin:2px 4px 2px 0; font-size:12.5px; border:1px solid var(--line); border-radius:999px; padding:1px 8px; text-decoration:none; color:var(--ink); background:#f8fafc; }
+  .merge .decide { border-top:1px dashed var(--line); margin-top:8px; padding:8px 0 0; }
+  .lab-h { margin:30px 0 12px; font-size:21px; border-bottom:3px solid #334155; padding-bottom:4px; }
+  .lab-h small { font-size:13px; color:var(--mute); font-weight:400; }
+  .sub-h { margin:18px 0 10px; font-size:16px; color:#334155; }
+  .rule, .merge, .lab-h { scroll-margin-top:110px; }
+  .rule { background:#fff; border:1px solid var(--line); border-radius:14px; margin:0 0 20px; overflow:hidden; }
+  .rule > .head { display:flex; gap:14px; padding:12px 18px; border-bottom:1px solid var(--line); background:#f8fafc; }
+  .num { flex:none; min-width:44px; height:34px; border-radius:17px; padding:0 8px; background:#334155; color:#fff; display:grid; place-items:center; font-weight:700; font-size:14px; }
+  .head h2 { margin:0 0 4px; font-size:16.5px; line-height:1.35; }
+  .tags { font-size:12.5px; color:var(--mute); }
+  .tags b { color:var(--ink); font-weight:600; }
+  .pill { display:inline-block; font-size:11.5px; font-weight:700; border-radius:999px; padding:1px 8px; margin-right:6px; }
+  .pill.b { background:#dbeafe; color:#1e3a8a; } .pill.e { background:#fce7f3; color:#9d174d; } .pill.q { background:#fef3c7; color:#92400e; }
+  .meta { display:grid; grid-template-columns:150px 1fr; gap:4px 12px; padding:10px 18px; font-size:13.5px; border-bottom:1px dashed var(--line); }
+  .meta dt { color:var(--mute); font-weight:600; } .meta dd { margin:0; }
+  code { background:#f1f5f9; padding:0 4px; border-radius:4px; font-size:12.5px; }
+  .scope { background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:1px 6px; }
+  .overlap { background:#f5f3ff; border:1px solid #ddd6fe; border-radius:6px; padding:1px 6px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:14px 18px; }
+  @media (max-width:900px){ .pair { grid-template-columns:1fr; } .meta { grid-template-columns:1fr; } }
+  .pane > .lab { font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; margin:0 0 6px; }
+  .pane.before > .lab { color:var(--bad); } .pane.after > .lab { color:var(--ok); }
+  .pane > .note { font-size:13px; margin:8px 2px 0; line-height:1.45; }
+  .pane.before > .note { color:#991b1b; } .pane.after > .note { color:#166534; }
+  .pane img { width:100%; border:2px solid var(--line); border-radius:10px; display:block; cursor:zoom-in; background:#fff; }
+  .before img { border-color:#fca5a5; } .after img { border-color:#86efac; }
+  .rebuilt { font-size:11.5px; color:var(--mute); font-style:italic; margin:0 0 4px; }
+  .screen { border-radius:12px; padding:12px; border:2px solid var(--line); background:#faf6ee; }
+  .before .screen { border-color:#fca5a5; } .after .screen { border-color:#86efac; }
+  .ttl { font-size:12px; color:var(--mute); font-weight:600; margin:2px 2px; }
+  .story { font-size:15px; margin:2px 2px 8px; }
+  .card { background:#fff; border:2px solid #2f6fd0; border-radius:10px; padding:8px 12px; margin-bottom:8px; }
+  .card.done { border-color:#86efac; background:#f0fdf4; }
+  .q { display:flex; gap:10px; align-items:flex-start; font-size:14.5px; font-weight:500; }
+  .q .n { flex:none; width:22px; height:22px; border-radius:50%; background:#2f6fd0; color:#fff; font-size:12px; display:grid; place-items:center; font-weight:700; margin-top:1px; }
+  .card.done .q .n { background:#16a34a; }
+  .choices { margin:6px 0 0 32px; display:flex; gap:6px; flex-wrap:wrap; }
+  .ch { border:2px solid #e2d7bf; border-radius:9px; padding:5px 12px; font-size:14px; background:#fff; }
+  .ch.flag { outline:3px solid #f59e0b; outline-offset:2px; }
+  .typed { margin:6px 0 0 32px; display:inline-block; min-width:56px; border:2px solid #cbd5e1; border-radius:8px; padding:3px 10px; font-size:15px; font-weight:600; background:#fff; }
+  .typed.ok { border-color:var(--ok); background:var(--okbg); } .typed.bad { border-color:var(--bad); background:var(--badbg); }
+  .fb { margin:6px 0 0 32px; font-size:13.5px; padding:5px 9px; border-radius:8px; }
+  .fb.ok { background:var(--okbg); color:#166534; } .fb.bad { background:var(--badbg); color:#991b1b; } .fb.hint { background:#eff6ff; color:#1e3a8a; } .fb.say { background:#f5f3ff; color:#4c1d95; }
+  .pic { border:2px dashed #e2d7bf; border-radius:10px; padding:8px 10px; margin-bottom:8px; background:#fff; font-size:13.5px; }
+  .hl { background:#fef08a; border-radius:3px; padding:0 2px; }
+  .x { color:var(--bad); font-weight:700; } .y { color:var(--ok); font-weight:700; }
+  .h { color:var(--h); font-weight:700; } .t { color:var(--t); font-weight:700; } .o { color:var(--o); font-weight:700; }
+  .tl { width:100%; border-collapse:collapse; font-size:13px; background:#fff; border-radius:8px; }
+  .tl td { border-bottom:1px solid #eee; padding:4px 6px; vertical-align:top; }
+  .tl td:first-child { width:70px; color:var(--mute); font-weight:600; white-space:nowrap; }
+  .tl tr.badrow td { background:#fef2f2; } .tl tr.okrow td { background:#f0fdf4; }
+  .steplist { background:#fff; border-radius:8px; padding:4px; }
+  .steplist div { border:1px solid #e2e8f0; border-radius:7px; padding:4px 8px; margin:3px 0; font-size:13.5px; }
+  .steplist div.cur { border:2px solid #7c3aed; background:#f5f3ff; }
+  .steplist div i { font-style:normal; color:#94a3b8; font-weight:700; margin-right:6px; }
+  .bars { display:grid; gap:5px; font-size:12.5px; margin-top:6px; }
+  .bar { display:grid; grid-template-columns:150px 1fr 40px; gap:8px; align-items:center; }
+  .bar .track { background:#e2e8f0; border-radius:4px; height:12px; overflow:hidden; }
+  .bar .fill { height:100%; display:block; background:#2f6fd0; } .bar .fill.r { background:var(--bad); }
+  .shots { padding:0 18px 14px; display:flex; flex-wrap:wrap; gap:14px; }
+  .shots figure { margin:0; max-width:380px; }
+  .shots img { width:100%; border:1px solid var(--line); border-radius:8px; display:block; cursor:zoom-in; background:#fff; }
+  .shots figcaption, .pane figcaption { font-size:12px; color:var(--mute); margin-top:4px; }
+  .why { padding:9px 18px; font-size:14px; background:#fffbeb; border-top:1px solid #fde68a; }
+  .decide { display:flex; gap:10px; align-items:center; padding:10px 18px; border-top:1px solid var(--line); font-size:14px; flex-wrap:wrap; }
+  .decide label { border:1px solid var(--line); border-radius:999px; padding:4px 12px; cursor:pointer; background:#fff; }
+  .decide input[type=radio] { margin-right:5px; }
+  .decide input[type=text] { flex:1; min-width:240px; border:1px solid var(--line); border-radius:8px; padding:5px 8px; font:inherit; }
+  .placeholder { background:#fff; border:2px dashed #94a3b8; border-radius:14px; padding:22px; color:var(--mute); font-size:15px; text-align:center; }
+  #answers { position:fixed; bottom:0; left:0; right:0; background:#1e293b; color:#fff; padding:9px 28px; font-size:13px; display:flex; gap:12px; align-items:center; z-index:6; }
+  #answers code { flex:1; background:#0f172a; padding:5px 10px; border-radius:6px; white-space:pre-wrap; color:#e2e8f0; max-height:64px; overflow:auto; }
+  #answers button { background:#22c55e; color:#06240f; border:0; border-radius:8px; padding:6px 14px; font-weight:700; cursor:pointer; }
+  dialog { border:0; padding:0; background:transparent; } dialog img { max-width:94vw; max-height:92vh; border-radius:8px; }
+  dialog::backdrop { background:rgba(15,23,42,.85); }
+  .helps { padding:10px 18px; font-size:14px; background:#ecfdf5; border-bottom:1px solid #a7f3d0; display:grid; gap:4px; }
+  .sub-h.strand { font-size:17px; color:#065f46; border-left:5px solid #10b981; padding-left:8px; }
+  .secnote { font-size:13.5px; color:#475569; margin:-4px 0 12px; line-height:1.45; }
+  .group { background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin:0 0 16px; scroll-margin-top:110px; }
+  .group h3 { margin:0 0 6px; font-size:16px; } .group h3 small { font-weight:400; color:var(--mute); font-size:12.5px; }
+  details.row { border-top:1px solid #e2e8f0; } details.row > summary { display:flex; gap:10px; align-items:flex-start; padding:7px 2px; cursor:pointer; font-size:14px; list-style:none; }
+  details.row > summary::-webkit-details-marker { display:none; }
+  details.row > summary:hover { background:#f8fafc; } details.row[open] > summary { background:#f1f5f9; }
+  .num.sm { min-width:42px; height:24px; font-size:12px; border-radius:12px; }
+  .rt { flex:1; line-height:1.4; } .from { flex:none; max-width:330px; font-size:12px; color:var(--mute); text-align:right; }
+  details.row .rule { margin:8px 0 12px; }
+  table.calls td { font-size:13px; } table.calls label { font-size:12.5px; white-space:nowrap; }
+  .pill.applied { background:#16a34a; color:#fff; }
+  .applied-note { padding:9px 18px; font-size:13.5px; background:#f0fdf4; border-bottom:1px solid #86efac; color:#14532d; line-height:1.45; }
+  .applied-note code { background:#dcfce7; }
+  .applied-note details { margin-top:4px; } .applied-note summary { cursor:pointer; font-weight:600; }
+  .applied-note ul { margin:4px 0; padding-left:20px; font-size:12.5px; }
+  .rule.is-applied { border-color:#86efac; } .rule.is-applied > .head { background:#f0fdf4; }
+  nav.toc a.applied::after { content:" ✓"; color:#16a34a; font-weight:700; }
+</style>
+<style>
+  .mock { background:#fff; border:2px solid #c4b5fd; border-radius:12px; padding:12px; font-size:14px; }
+  .mock svg { width:100%; height:auto; display:block; }
+  .mock .askbox { border:2px solid #7c3aed; background:#f5f3ff; border-radius:10px; padding:8px 10px; margin-top:8px; }
+  .mock .askbox button, .mock .ctl button { font:inherit; border:2px solid #cbd5e1; border-radius:9px; padding:4px 12px; margin:4px 6px 0 0; background:#fff; cursor:pointer; }
+  .mock .askbox button.right { border-color:#16a34a; background:#f0fdf4; } .mock .askbox button.wrong { border-color:#dc2626; background:#fef2f2; }
+  .mock .say { color:#4c1d95; margin-top:6px; min-height:20px; }
+  .mock .ctl { margin-top:6px; font-size:13px; color:#475569; }
+  .mock .steps div { font-size:13px; border:1px solid #e2e8f0; border-radius:7px; padding:3px 8px; margin:3px 0; }
+  .mock .steps div.cur { border:2px solid #7c3aed; background:#f5f3ff; }
+  .mock .sig { font-size:12.5px; margin-top:6px; padding:4px 8px; border-radius:6px; background:#fffbeb; border:1px solid #fde68a; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>MG7 Time redesign, sorted: 1 rule, 4 questions, 1 group of my calls, 3 open items</h1>
+  <p>From today's work on <b>MG7 Time, Measurement &amp; Data</b>: your own fixes (make 60, the Practice button glow, "No printed computation"), your elapsed-time mockup (1A, 2A, 3A, 4A, 6A), the new units <b>Get to the Hour</b> and <b>More Than One Way</b>, and review rounds 6–8 (2 Major → 1 Major → 0 Major; every finding fixed).</p>
+  <p><b style="color:#fca5a5">Before</b> = what students saw when it was found (a real screenshot, or rebuilt from the report's exact words). <b style="color:#86efac">Now</b> = the lab today. Click a picture to enlarge. Pictures are copies in <code>img/</code>; the lab's own screenshot folder is kept too.</p>
+</header>
+<nav class="toc" id="toc"></nav>
+<main id="main">
+  <section class="intro">
+    <h2>What's on this page</h2>
+    <table class="sum">
+      <tr><th>Section</th><th>What it means</th><th>Count</th><th>What you do</th></tr>
+      <tr><td><a href="#sec-a"><b>A. Rule to decide</b></a></td><td>One wording choice from the reviews whose reach into later add/subtract labs isn't obvious. It is already in the Time lab.</td><td id="n-a"></td><td>Pick on the card.</td></tr>
+      <tr><td><a href="#sec-b"><b>B. Questions for you</b></a></td><td>Make 60 in Unit 1; "No printed computation" in the other grade-3 labs; "the box" in MG8–MG11; and a new idea to replace "Watch first".</td><td id="n-b"></td><td>Pick on each card.</td></tr>
+      <tr><td><a href="#sec-c"><b>C. My calls to confirm</b></a></td><td>The "Lead's call" rows of rounds 6–8 and the two mockup decisions you left open (5 and 7).</td><td id="n-c"></td><td>OK the group, or tick rows to change.</td></tr>
+      <tr><td><a href="#sec-d"><b>D. Open items</b></a></td><td>The blank space under short Watch tabs, a big back jump in "Two ways", and what is still open on the 2026-12-06 page.</td><td id="n-d"></td><td>Pick on each card.</td></tr>
+      <tr><td><a href="#sec-e"><b>E. Applied and noted</b></a></td><td>Checklist lines, a strand note, a builder note and shared-code fixes. Not shown one by one.</td><td id="n-e"></td><td>Nothing, or name one to undo.</td></tr>
+    </table>
+    <p style="margin:10px 0 0">Unit numbers are today's: 1 Telling Time, 2 Get to the Hour, 3 More Than One Way, 4 How Heavy? How Much Does It Hold?, 5 Word Problems with Mass and Volume (was Unit 4), 6 graphs, 7 line plots. Your choices save themselves to <code>answers.json</code>.</p>
+    <p style="margin:6px 0 0;color:#475569;font-size:13.5px">Still needed: a pass in the live app and on a real iPad (voice, the iPad keyboard, the Watch pair's timing, how a student uses Two ways). Review folder: <code>_planning/reviews/MG7_TimeMeasurementAndDataLab/</code> (<code>summary.md</code>).</p>
+  </section>
+  <div id="labs"></div>
+</main>
+<div id="answers"><span>Your answers:</span><code id="ans">Nothing picked yet.</code><button id="copy">Copy</button></div>
+<dialog id="zoom"><img id="zoomImg" alt=""></dialog>
+<script>
+const HL = s => `<span class="hl">${s}</span>`;
+function screen(o) {
+  let s = `<p class="rebuilt">${o.cap || "rebuilt from the review report's words"}</p><div class="screen">`;
+  if (o.pic) s += `<div class="pic">${o.pic}</div>`;
+  if (o.title) s += `<div class="ttl">${o.title}</div>`;
+  if (o.story) s += `<div class="story">${o.story}</div>`;
+  (o.steps || []).forEach(st => {
+    s += `<div class="card ${st.done ? "done" : ""}"><div class="q"><span class="n">${st.done ? "✓" : st.n}</span><span>${st.q}</span></div>`;
+    if (st.ch) s += `<div class="choices">${st.ch.map((c, i) => `<span class="ch ${(st.flag || []).includes(i) ? "flag" : ""}">${c}</span>`).join("")}</div>`;
+    if (st.typed !== undefined) s += `<div class="typed ${st.bad ? "bad" : st.done ? "ok" : ""}">${st.typed}</div>`;
+    (st.fb || []).forEach(f => s += `<div class="fb ${f[0]}">${f[0] === "hint" ? "💡 " : f[0] === "say" ? "🔊 " : ""}${f[1]}</div>`);
+    s += "</div>";
+  });
+  if (o.extra) s += o.extra;
+  return s + "</div>";
+}
+const img = (f, cap) => `<figure style="margin:0"><img src="img/${f}" alt="${cap}" loading="lazy"><figcaption>${cap}</figcaption></figure>`;
+const two = (a, b) => `<div style="display:grid;gap:8px">${a}${b}</div>`;
+const LABS = {
+  TI:{ name:"MG7 Time, Measurement & Data", dir:"MG7_TimeMeasurementAndDataLab/" },
+  G3:{ name:"grade-3 labs (MG6, MG7)", dir:"" },
+  ALL:{ name:"several labs / shared code", dir:"" },
+};
+const T = "MG7/TimeMeasurementAndDataLab/";
+
+/* ======================= A. Rule to decide ======================= */
+const A = [
+{ id:"A1", kind:"show", lab:"TI", rule:"Words for the \"jump past and come back\" cue: a number that ends in 0 is \"an easy number\" (\"30 ends in 0, so it is easy\"), and the cue says \"24 is close to 20\" / \"28 is close to 30\". Use the same words in later add and subtract labs.",
+  scope:"Proposed grades 2–5 (add/subtract strategies)", src:"round-6-merged.md E6-06 (lead's call: \"nice\" was never taught), round-8-merged.md C8-03 / E8-05, L8-01",
+  helps:"The same move comes back in adding and subtracting: 47 + 29 = 47 + 30 − 1 (MG6 Place Value &amp; Fluency, grade 3), and mental math with bigger numbers in grades 4–5 (MG8–MG10). If each lab picks its own word (\"nice\", \"friendly\", \"round\", \"easy\"), students meet the same idea under 3 names. \"round\" is already taken (\"find the nearest ten\" in Division).",
+  goes:"<code>.claude/reference/strands/add-subtract.md</code> and <code>english-for-math/grade-3.md</code> if you Add (not added yet)",
+  where:"Time → Unit 3 More Than One Way → Explore → tab \"Same hour, jump past\" (9:23 → 9:51); also Check q3 \"30 ends in 0. It is an easy number. Jump 30 from 4:16.\" and the Two ways reply",
+  code:"<code>"+T+"diagrams/timeScenes.tsx:530</code> (Watch caption), <code>units/MoreThanOneWay.tsx:297</code> (Check q3), <code>units/waysLogic.ts</code> <code>cueLine</code> / <code>reasonsFor</code>",
+  often:"Every same-hour trip in Unit 3: about 2 in 5 of its Practice and Test trips (Tens, then ones 21%, Jump past in the same hour 21%).",
+  before: img("r6_u3_watch_samepast-820x1180.png","Round 6 build: the same-hour tab said \"nice\" (never taught)."),
+  bnote:"\"Jump a nice amount\" and \"Its first jump is nice\" used a word no lab had taught.",
+  after: two(img("f8_u3_two_ways_why_same.png","Now: \"Yes! Both are in the same hour. 28 is close to 30. So jumping past and coming back is quick here too.\""), img("f6_u3_watch_same_hour_jump_past.png","Now: the Watch tab \"Same hour, jump past\".")),
+  anote:"\"close to 20\" (add tens, then ones) and \"close to 30\" (jump past, come back) tell the two same-hour ways apart. True in 100,000 of 100,000 draws.",
+  why:"It is a word choice that later add and subtract labs will either reuse or contradict.",
+  opts:[["add","Add (grades 2–5): \"an easy number\" + \"close to\""],["friendly","Use \"a friendly number\" instead (change the Time lab too)"],["skip","Skip (Time lab only)"],["change","Change"]] },
+];
+
+/* ======================= B. Questions ======================= */
+const watchMock = `<div class="mock" id="wmock">
+  <div style="font-weight:600;margin-bottom:4px">Watch: 7:41 to 8:32, Jump past, come back <span style="font-weight:400;color:#64748b">(a working mock: try a wrong answer, a right one, or Skip)</span></div>
+  <svg viewBox="0 0 420 120" aria-label="time line">
+    <line x1="20" y1="70" x2="400" y2="70" stroke="#1e293b" stroke-width="2"/>
+    <line x1="40" y1="62" x2="40" y2="78" stroke="#1e293b" stroke-width="2"/><text x="40" y="98" text-anchor="middle" font-size="14" fill="#1d5fb8" font-weight="700">7:41</text>
+    <line x1="340" y1="62" x2="340" y2="78" stroke="#1e293b" stroke-width="2"/><text x="340" y="98" text-anchor="middle" font-size="14" fill="#1d5fb8" font-weight="700">8:32</text>
+    <g id="wm-j1" opacity="0"><path d="M40 68 Q210 -10 380 68" fill="none" stroke="#d97706" stroke-width="3"/><line x1="380" y1="62" x2="380" y2="78" stroke="#1e293b" stroke-width="2"/><text x="380" y="98" text-anchor="middle" font-size="14" font-weight="700">8:41</text><text x="210" y="22" text-anchor="middle" font-size="13" fill="#d97706" font-weight="700">+ 1 hour</text></g>
+    <g id="wm-j2" opacity="0"><path d="M380 72 Q360 110 340 72" fill="none" stroke="#dc2626" stroke-width="3"/><text x="362" y="117" text-anchor="middle" font-size="13" fill="#dc2626" font-weight="700">− 9</text></g>
+  </svg>
+  <div class="steps" id="wm-steps"><div class="cur">1. Start at 7:41. Stop at 8:32.</div></div>
+  <div class="askbox" id="wm-ask" hidden><b>Quick question:</b> 8:41 is past 8:32. How many minutes do we come back?<br>
+    <button data-v="9">9</button><button data-v="41">41</button><button data-v="51">51</button></div>
+  <div class="say" id="wm-say"></div>
+  <div class="ctl"><button id="wm-play">▶ Play the first example</button><button id="wm-skip">Skip to the Check</button><button id="wm-reset">Start over</button></div>
+  <div class="sig" id="wm-sig" hidden></div>
+</div>`;
+
+const B = [
+{ id:"B1", kind:"ask", lab:"TI", rule:"Unit 1 \"How many more minutes until 8:00?\" still prints \"56 + ☐ = 60\" in the question and under the clock. Keep it (the equation is the skill), or ask \"An hour is 60 minutes. How many more minutes?\" and move \"56 + ☐ = 60\" to the hint?",
+  scope:"MG7 Time Unit 1 (your \"No printed computation\" rule, grades 3+)", src:"round-5-fixes.md \"Left for Mr. Lee\"; round-4-fixes.md request 2",
+  where:"Time → Unit 1 Telling Time to the Minute → Explore → Check q3 (7:56, \"How many more minutes until 8:00?\"); Practice → \"Near the hour\" → the No side (e.g. 3:53)",
+  code:"<code>"+T+"units/TellingTimeToTheMinute.tsx:203</code> (Check q3), <code>:451</code> (Practice prompt), <code>:454</code> (hint); picture <code>diagrams/timeScenes.tsx:156</code> (\"{m} + ☐ = 60\" under the clock on the ask frame)",
+  often:"Check q3 every visit; Practice \"Near the hour\" about half its draws (the No side). The Unit 1 Test already asks without the equation.",
+  before: img("r4_u1_practice_until_ask.png","Now (unchanged since round 4): 3:53, \"53 + ☐ = 60\" in the question and under the clock."),
+  bnote:"It is a one-step question, so the equation IS the move being taught (you asked for make 60 in round 4). But it is the only place in the lab where the sum is printed before the answer.",
+  after: screen({ cap:"proposed (option B)", title:"Unit 1 Practice, Near the hour", steps:[{ n:2, q:"How many more minutes until 4:00? An hour is 60 minutes.", typed:"", fb:[["bad","Not yet."],["hint","53 + ☐ = 60. What do you add to 53 to make 60?"]] }], extra:"<p class='secnote' style='margin:6px 0 0'>The picture would show the 12 as 60, with no equation until the hint or Show me.</p>" }),
+  anote:"Option B matches the rule and the Unit 1 Test. Option A keeps the scaffold while make 60 is new.",
+  why:"It is a judgment call your rule left open: \"single-skill models where the equation is the skill: ask him\".",
+  opts:[["A","A: keep the equation in Unit 1"],["B","B: move it to the hint (and the picture after a miss)"],["C","C: Check keeps it, Practice moves it to the hint"],["change","Other"]] },
+
+{ id:"B2", kind:"ask", lab:"G3", rule:"\"No printed computation\" in the other grade-3 labs: apply it now, at each lab's next review, or skip?",
+  scope:"Grades 3 and up (your rule, 2026-12-07)", src:"round-5 fixer's count for the lead (rough counts); spot checks below",
+  where:"Division &amp; Word Problems → Unit 5 Two-Step Word Problems → Check q1 and Practice; Area &amp; Perimeter → Perimeter → Practice \"Walk around\"; Place Value &amp; Fluency → Unit 3; Multiplication Foundations → Unit 2 word problems",
+  code:"Division (~12 lines): <code>MG7/DivisionAndWordProblemsLab/units/TwoStepWordProblems.tsx:110</code> (\"One equation: 5 × 7 + 8 = n. n = ☐\"), <code>:142</code>, <code>:175</code>, <code>:192</code> (\"Max has 6 packs of 9 cards. He gives away 21. … Step 1: 6 × 9 = ☐\"), <code>:225</code> (\"Now the real answer: 54 − 21 = ☐\"). MG6 Area (~15): <code>MG6/AreaAndPerimeterLab/units/Perimeter.tsx:487</code> (\"Add all the sides. 3 + 5 + 3 + 5 = ☐.\"), <code>:693</code>. MG6 Place Value (~3): e.g. <code>AddingAndSubtractingWithin1000.tsx:183</code>. Multiplication (a few): <code>MultiplicationWordProblems.tsx:167</code> (\"4 × 5 = ☐\" after the student picked 4 × 5), <code>:208</code>.",
+  often:"About 30 prompts in 4 labs. Division's are in every two-step story.",
+  before: two(img("r4_u2_ben_step4_ask.png","Where the rule came from (Time round 4): \"How many minutes is the trip? 45 + 50 = ☐.\""), screen({ title:"Division Unit 5 Practice (today)", story:"Max has 6 packs of 9 cards. He gives away 21. How many cards are left?", steps:[{ n:1, q:"Step 1: <span class='hl'>6 × 9 = ☐</span>" },{ n:2, q:"Now the real answer: <span class='hl'>54 − 21 = ☐</span>" }] })),
+  bnote:"The printed equation lets a student compute without deciding what to do.",
+  after: two(img("r5_u2_ben_step4_ask.png","Time now: \"How many minutes is the trip?\" (the sum only in the hint)."), img("div-r3-u5-check-q1.png","Division Unit 5 Check today: \"How many marbles does he have now? Call it n.\"")),
+  anote:"<b>3.OA.8 note (Division):</b> the standard asks students to write the equation with a letter. So instead of printing \"5 × 7 + 8 = n\", the step could ask the student to build it (pick or type the equation), then solve it.",
+  why:"Your rule is for grades 3 and up; these labs were built before it. Changing them now means a fix pass in 4 labs.",
+  opts:[["now","Apply now (a fix pass in the 4 labs)"],["next","At each lab's next review"],["skip","Skip"],["change","Other (e.g. Division builds the equation, per 3.OA.8)"]] },
+
+{ id:"B3", kind:"ask", lab:"ALL", rule:"\"the box\" for a blank: 28 lines in MG8–MG11 still say it (grades 3+ say \"the blank\" since your 2026-12-07 answer). Fix MG11 now, or all at each lab's next review?",
+  scope:"Grades 3 and up (your A1 answer on the 2026-12-06 page)", src:"AllLabs_RuleProposals_2026-12-06/index.html, A1 fold-out",
+  where:"MG11 Powers of Ten → \"Find the power\" → \"10 × ▢ = 1,000. What goes in the box?\" (the clearest one); the rest are \"Fix the red box.\" / \"each box\" lines in MG8–MG10",
+  code:"<code>MG11/MG11_PowersOfTen_questions.tsx:96</code>; full list: <a href='../AllLabs_RuleProposals_2026-12-06/#A1'>2026-12-06 page, card A1, \"Older labs that still say box\"</a> (MG8 ×4 labs, MG9 ×3, MG10, MG11)",
+  often:"28 lines; many are about input boxes (\"Fix the red box.\"), which may be fine as is. Only MG11:96 names an answer blank in a question.",
+  before: screen({ title:"MG11 Powers of Ten (today)", steps:[{ n:1, q:"10 × ▢ = 1,000<br>What goes in the <span class='hl'>box</span>?", ch:["10","100","1,000"], fb:[["say","Voice: \"10 times blank equals 1,000. What goes in the box?\""]] }] }),
+  bnote:"The voice says \"blank\", then the words say \"box\".",
+  after: img("div-r1-u4-blank.png","Grade 3 today (Division): \"What goes in the blank?\""),
+  anote:"Input-box lines (\"Fix the red box.\") name a real box on screen; they could stay.",
+  why:"Small, but it is a change in labs you haven't reviewed yet.",
+  opts:[["mg11","Fix MG11:96 now; the rest at next review"],["all","All 28 at each lab's next review"],["answer","Only answer blanks; input-box lines stay"],["change","Other"]] },
+
+{ id:"B4", kind:"ask", lab:"ALL", rule:"Replace \"Watch first\" with \"answer the picture\": the first example pauses at its key moment and asks one small question. Right → it goes on. Wrong → that step plays. Students may also skip; a miss after skipping gets Look here, and you see \"skipped + missed\".",
+  scope:"Proposed K–5 (K–1 still autoplay, but can answer early)", src:"Your 2026-12-07 question about forced watching; the lead's proposal",
+  where:"Any K–5 unit on its first visit, e.g. Time → Unit 3 More Than One Way → Explore: the Check is grey (\"👀 Watch the picture first.\") until the first pair has played (about 70 s here)",
+  code:"<code>shared/anim/watchFirst.tsx</code> (the lock), <code>shared/anim/StepFramePlayer.tsx</code> (where a pause-and-ask would live), <code>shared/components/KCheck.tsx</code> (CheckSequence); 21 lab files opt in today",
+  often:"Every K–5 unit's first visit. Long Watch pairs (Time Unit 3, ~70 s) make it feel forced.",
+  before: img("f8_u3_explore_p_0s.png","Now: Time Unit 3 at 0 s. The Check is grey until the pair has played."),
+  bnote:"Today a student who already knows it has to sit through the example (or step through it).",
+  after: watchMock,
+  anote:"The question is about the step that matters most (here, the back jump). The student watches actively instead of waiting. The teacher signal lets you see who skipped and then missed.",
+  why:"It changes one of your rules (\"Watch first\", all K–5), so you decide. It's a shared change: one player and one Check lock.",
+  opts:[["A","A: adopt for all K–5 (shared)"],["B","B: pilot in one lab first (say which)"],["C","C: keep Watch first as is"],["change","Other (e.g. ask, but no skipping)"]] },
+];
+
+/* ======================= C. My calls ======================= */
+const C = [
+{ id:"C1", lab:"TI", title:"Time: my calls in rounds 6–8, and the 2 mockup decisions you left open",
+  src:"round-6/7/8-merged.md (\"Lead's call\"); mockup-elapsed/answers.json",
+  where:"Time → Units 2, 3 and 5 (each row names its place)",
+  code:"<code>"+T+"units/MoreThanOneWay.tsx</code>, <code>units/waysLogic.ts</code>, <code>units/testKit.ts</code>, <code>units/ElapsedTimeAndIntervals.tsx</code>; shared <code>hideDoneUntil</code>, <code>onExampleEnd</code>",
+  often:"Each row: one Practice kind, Check step or Test rule.",
+  rows:[
+   ["M5","Mockup decision 5 (no pick): built as A. The hint after a 1st miss or Show hint shows the sum (\"Add the two jumps: 45 + 50.\"); Show me on the 2nd miss."],
+   ["M7","Mockup decision 7 (your note \"fine if about even\"): each way is the quick one about 20% of the time."],
+   ["L6-01","Two ways: way 1's total stays \"✓\" only until way 2's total is answered."],
+   ["L6-02","The Compare box under the Watch opens only after both sides have played."],
+   ["L6-03","Two ways (9 steps) comes up half as often in Mixed."],
+   ["L6-04","\"Omar plays soccer for 55 minutes.\" instead of \"you\" in When does it end?"],
+   ["C6-03","Mia's claim is about her moves (\"She added her two jumps.\" / \"She took the second jump away from the first.\"); each is right about half the time."],
+   ["C6-04","One cue wording everywhere: \"a little less\" / \"a lot less\" (not \"smaller\")."],
+   ["C6-09","Check q3 takes turns: a same-hour jump past (4:16 → 4:44) or tens, then ones (4:16 → 4:39)."],
+   ["E6-06","\"an easy number like 30\" instead of \"nice\" (card A1)."],
+   ["E7-01","Tens, then ones reply states a true fact after the answer; then L8-01: \"24 is close to 20\"."],
+   ["C7-02","Tests never print another question's minutes or time answer (0% now)."],
+   ["C7-04 / C8-01","The Compare box holds its space; the Watch is held at its tallest height so the Check never moves (card D1)."],
+   ["C8-02","The Compare box shows both finished pictures."],
+   ["C8-04","\"55 minutes is a little less than 1 hour\" said once (step 1), step 2 is \"How many minutes back from 11:10?\"."],
+   ["E7-10 / E8-04","Names: Unit 2 \"Noor\", Unit 5 \"Jada\"; \"Mia\" is only Unit 3's checker."]],
+  before: img("r6_u3_two_ways_way2_ask-820x1180.png","Round 6 build: way 1's \"14 + 21 = 35 minutes\" on screen while way 2 is worked."),
+  after: img("f6_u3_two_way2_total_ask.png","Now: way 1's total shows ✓ only until way 2's total is answered."),
+  why:"Choices between options the checkers gave; each is easy to undo (the merged files list where)." },
+];
+
+/* ======================= D. Open items ======================= */
+const Dopen = [
+{ id:"D1", lab:"ALL", rule:"The held Watch leaves up to ~420 px of blank space under short tabs on an iPad held upright (820 px), and is too short on screens narrower than an iPad. Fix it once in the shared player?",
+  scope:"Shared step player (all labs with a Watch carousel)", src:"round-8-merged.md C8-01 (lead's call); round-8-fixes.md \"Noticed\"",
+  where:"Time → Unit 3 More Than One Way → Explore → tab \"Same hour\" (short) after the pair; also Unit 2 tab \"When does it end?\"",
+  code:"<code>"+T+"units/MoreThanOneWay.tsx:216</code> (<code>WATCH_H = 928</code>), <code>:717</code> (<code>minHeight</code>); shared <code>shared/anim/StepFramePlayer.tsx</code> (<code>StepCarousel</code>)",
+  often:"Every short tab at 820 px (Unit 3 up to ~420 px, Unit 2 ~400 px); landscape only 46 px.",
+  before: img("c8_u3_explore_45s.png","Round 8 check, before the hold: the Watch grew as it played and pushed the Check down."),
+  after: two(img("f8_u3_explore_p_120s.png","Now: held at 928 px; the Check doesn't move."), img("f8_u2_explore_p_85s.png","Now, Unit 2: blank space under a short tab.")),
+  anote:"A shared fix: the carousel's step list is as tall as its longest example (in rows, not pixels), so it fits any width and short tabs leave less blank.",
+  why:"A trade-off in shared code: a still Check vs. blank space.",
+  opts:[["shared","Do the shared fix (step list as tall as its longest example)"],["keep","Keep the lab's hold"],["change","Other"]] },
+
+{ id:"D2", lab:"TI", rule:"\"Two ways\" always pairs Get to the hour with Jump past, so a Get-to-the-hour trip sometimes shows a big back jump (\"11:47 is past 11:06. Come back 41 minutes.\"). Keep, or limit the back jump?",
+  scope:"MG7 Time Unit 3", src:"round-8-english.md §5 note 2; round-8-fixes.md \"Noticed\"",
+  where:"Time → Unit 3 → Practice → Two ways (or Check q1) with a start close to the hour, e.g. Lena 8:46 → 9:21: Get to the hour 14 + 21; Jump past 9:46, come back 25",
+  code:"<code>"+T+"units/waysLogic.ts:94</code> (<code>PAIR</code>: hour → past), <code>drawFor</code> (start :45–:57, end minutes much smaller)",
+  often:"About 1 in 5 Two ways problems (the Get-to-the-hour ones); back jumps of about 13–50 minutes.",
+  before: img("r6_u3_two_ways_way2_ask-820x1180.png","Two ways, 8:46 → 9:21: way 2 Jump past means 9:46, back 25."),
+  after: img("f8_u3_compare_open.png","The Compare box after both sides."),
+  anote:"The point of Compare ways is that the other way is clumsy here; a big back jump shows that. But a back jump over 30 can feel like a trick.",
+  why:"A teaching call: does a clumsy second way help students see why the cue picks Get to the hour?",
+  opts:[["keep","Keep: the big back jump shows why"],["limit","Limit the back jump (say to 20) by choosing the trips"],["pair","Pair Get to the hour with Jump 1 hour first instead"],["change","Other"]] },
+
+{ id:"D3", lab:"ALL", rule:"Still open on the 2026-12-06 page: B4 (Division calls), B6 (Time round 1–3 calls), C1–C9 (Quadrilaterals follow-ups, lab order, Fact Warm-up seconds, Test lock, Slow replays, Show me in the shared player, safety net, half tap, iPad list).",
+  scope:"MG7 labs", src:"<a href='../AllLabs_RuleProposals_2026-12-06/'>AllLabs_RuleProposals_2026-12-06</a> (its answers.json has A1–B5 only)",
+  where:"<a href='../AllLabs_RuleProposals_2026-12-06/#B4'>B4</a> · <a href='../AllLabs_RuleProposals_2026-12-06/#B6'>B6</a> · <a href='../AllLabs_RuleProposals_2026-12-06/#C1'>C1</a> … <a href='../AllLabs_RuleProposals_2026-12-06/#C9'>C9</a>",
+  code:"see each card there",
+  often:"—",
+  before: img("time-r3-u4-compare.png","From that page (B6): a Compare story, round 3."),
+  after: img("r6_mock_top.png","Today's elapsed-time mockup (answered)."),
+  anote:"Not repeated here; answer them on that page.",
+  why:"So nothing gets lost between pages.",
+  opts:[["ok","I'll answer them there"],["later","Later"]] },
+];
+
+/* ======================= E. Applied and noted ======================= */
+const E = [
+ ["Curriculum checker: 6 new checklist lines","A Yes/No replay ends on the decision (\"− ?\"); a Yes/No claim never says the deciding fact (40–60%); Tests check every answer and every part, keyed by numbers; both ways, no copied jumps and way 1's total hidden; Explore holds its place (placeholder, held Watch, measured 0–120 s); a box about one Watch example shows that example.",".claude/agents/math-lab-curriculum-design-checker.md (\"Review checklist, MG7 Time elapsed-time redesign\")"],
+ ["English checklist: 7 new lines","A taught cue keeps its words (said once per screen); cues about digits checked across a ten; preference buttons as \"It …\" sentences, at most 4; no quoted names inside a question; the move did it, not the story's person; Test review lines name the event (\"Kai started at 12:47.\"); one name, one role.",".claude/reference/english-for-math/checklist.md (\"Also check … 2026-12-07\")"],
+ ["Strand note (add and note)","Elapsed time: make 60 (\"52 + ☐ = 60\"), five ways with one cue, a jump back takes away, \"60 not 100\". Helps grade 4 elapsed time and conversions.",".claude/reference/strands/measurement.md"],
+ ["Builder (made these, tell me if wrong)","Under your Compare ways rule: how it was built here (way 1's total hidden, Compare box after both sides with a placeholder and both pictures, Two ways half as often in Mixed, no copied jumps). Grades 2–5.",".claude/agents/math-lab-builder.md (Compare ways)"],
+ ["Already added today (by the lead, before this page)","\"No printed computation\" (grades 3+) and \"Compare ways\" in the builder, the curriculum checker and the skill's Stage 0 (mockups).","math-lab-builder.md, math-lab-curriculum-design-checker.md, SKILL.md"],
+ ["Shared-code fixes (logged, not rules)","Practice button glow (38 labs); the read-aloud icon no longer covers the first word of a hint; hideDoneUntil (Practice and Check); StepCarousel onExampleEnd. Not done: Test keys by numbers in the engine; the step-list height (card D1).","_planning/reviews/SHARED_FIXES_LOG.md"],
+ ["Not rules (kept in the review files)","Proposals that stay inside this lab (Two ways step count, Check q3 alternation, names).","MG7_TimeMeasurementAndDataLab/round-N-merged.md"],
+];
+
+/* ======================= render ======================= */
+const APPLIED = {};
+const appliedPill = () => "", appliedNote = () => "";
+const main = document.getElementById("labs"), toc = document.getElementById("toc");
+const add = h => main.insertAdjacentHTML("beforeend", h);
+const chip = (href, t) => toc.insertAdjacentHTML("beforeend", `<a href="#${href}" id="toc-${href}">${t}</a>`);
+const grp = t => toc.insertAdjacentHTML("beforeend", `<span class="grp">${t}</span>`);
+const decideHtml = (key, opts, ph) => `<div class="decide" data-id="${key}"><b>Your call:</b>
+  ${opts.map(([v, t]) => `<label><input type="radio" name="d_${key}" value="${v}">${t}</label>`).join("")}
+  <input type="text" placeholder="${ph || "Note (optional): change it how? a different grade scope?"}"></div>`;
+function srcHtml(c) { const L = LABS[c.lab]; return L.dir ? `<code>${L.dir}</code> ${c.src}` : c.src; }
+function cardHtml(c, pillTxt, pillCls) {
+  const L = LABS[c.lab];
+  return `<section class="rule" id="${c.id}">
+    <div class="head"><div class="num">${c.id}</div><div><h2>${c.rule}</h2>
+      <div class="tags"><span class="pill ${pillCls}">${pillTxt}</span><b>From:</b> ${L.name} · <b>Scope:</b> <span class="scope">${c.scope}</span>${c.goes ? ` · <b>Goes in:</b> ${c.goes}` : ""}</div></div></div>
+    ${c.helps ? `<div class="helps"><div><b>Later concept it helps:</b> ${c.helps}</div></div>` : ""}
+    <dl class="meta"><dt>Where in the app</dt><dd>${c.where}</dd><dt>Code (file:line)</dt><dd>${c.code}</dd><dt>How often</dt><dd>${c.often}</dd><dt>Found in</dt><dd>${srcHtml(c)}</dd></dl>
+    <div class="pair">
+      <div class="pane before"><p class="lab">✗ Before / today</p>${c.before}<p class="note">${c.bnote || ""}</p></div>
+      <div class="pane after"><p class="lab">✓ Now / proposed</p>${c.after}<p class="note">${c.anote || ""}</p></div>
+    </div>
+    <div class="why"><b>Why it's here:</b> ${c.why}</div>
+    ${decideHtml(c.id, c.opts)}
+  </section>`;
+}
+function groupHtml(c) {
+  const L = LABS[c.lab];
+  return `<section class="rule" id="${c.id}">
+    <div class="head"><div class="num">${c.id}</div><div><h2>${c.title}</h2>
+      <div class="tags"><span class="pill q">Claude's calls</span><b>From:</b> ${L.name} · <b>${c.rows.length} rows</b></div></div></div>
+    <dl class="meta"><dt>Where in the app</dt><dd>${c.where}</dd><dt>Code</dt><dd>${c.code}</dd><dt>How often</dt><dd>${c.often}</dd><dt>Found in</dt><dd>${srcHtml(c)}</dd></dl>
+    <div style="padding:8px 18px"><table class="sum calls">
+      <tr><th style="width:110px">#</th><th>My call</th><th style="width:90px">Change?</th></tr>
+      ${c.rows.map(([n, t]) => `<tr><td><b>${n}</b></td><td>${t}</td><td><label><input type="checkbox" class="flag" data-card="${c.id}" value="${n}"> change</label></td></tr>`).join("")}
+    </table></div>
+    <div class="pair">
+      <div class="pane before"><p class="lab">✗ Before</p>${c.before}</div>
+      <div class="pane after"><p class="lab">✓ Now</p>${c.after}</div>
+    </div>
+    <div class="why"><b>Why it's here:</b> ${c.why}</div>
+    ${decideHtml(c.id, [["ok","OK, keep them all"],["change","Change the ticked rows (say how)"]], "Which rows, and how? (tick them above)")}
+  </section>`;
+}
+add(`<h2 class="lab-h" id="sec-a">A. Rule to decide <small>${A.length} card</small></h2>
+  <p class="secnote">Already in the Time lab. Add makes it a rule for later add and subtract labs.</p>`);
+grp("A. Rule"); A.forEach(c => { chip(c.id, c.id); add(cardHtml(c, "Rule with a later reach", "b")); });
+add(`<h2 class="lab-h" id="sec-b">B. Questions for you <small>${B.length} cards</small></h2>
+  <p class="secnote">B1–B3 are about your two new rules; B4 changes your "Watch first" rule.</p>`);
+grp("B. Questions"); B.forEach(c => { chip(c.id, c.id); add(cardHtml(c, "Question", "q")); });
+add(`<h2 class="lab-h" id="sec-c">C. My calls to confirm <small>${C.length} group · OK or tick rows to change</small></h2>`);
+grp("C. My calls"); C.forEach(c => { chip(c.id, c.id); add(groupHtml(c)); });
+add(`<h2 class="lab-h" id="sec-d">D. Open items <small>${Dopen.length} cards</small></h2>`);
+grp("D. Open"); Dopen.forEach(c => { chip(c.id, c.id); add(cardHtml(c, "Open item", "e")); });
+add(`<h2 class="lab-h" id="sec-e">E. Applied and noted <small>${E.length} groups · nothing to do</small></h2>
+  <p class="secnote">Sorted the way you asked on 2026-12-05: checks go to the checker files, shared-code fixes to the log, small notes are made and listed here.</p>`);
+grp("E. Noted"); chip("sec-e", "Applied");
+add(`<div class="group">${E.map(([t, what, where]) => `<details class="row"><summary><span class="rt"><b>${t}</b></span><span class="from"><code>${where}</code></span></summary><p class="secnote" style="margin:6px 0 10px 12px">${what}</p></details>`).join("")}
+  ${decideHtml("E", [["ok","OK"],["undo","Undo some (name them)"]], "Which to undo?")}</div>`);
+document.getElementById("n-a").textContent = A.length;
+document.getElementById("n-b").textContent = B.length;
+document.getElementById("n-c").textContent = C.length + " group (" + C.reduce((n, c) => n + c.rows.length, 0) + " calls)";
+document.getElementById("n-d").textContent = Dopen.length;
+document.getElementById("n-e").textContent = E.length + " groups";
+
+/* ---- the "answer the picture" mock (card B4) ---- */
+(function () {
+  const $ = id => document.getElementById(id);
+  const j1 = $("wm-j1"), j2 = $("wm-j2"), steps = $("wm-steps"), ask = $("wm-ask"), say = $("wm-say"), sig = $("wm-sig");
+  let timers = [], skipped = false;
+  const later = (ms, f) => timers.push(setTimeout(f, ms));
+  const step = (t, cur = true) => { steps.querySelectorAll("div").forEach(d => d.classList.remove("cur")); steps.insertAdjacentHTML("beforeend", `<div class="${cur ? "cur" : ""}">${t}</div>`); };
+  function reset() {
+    timers.forEach(clearTimeout); timers = []; skipped = false;
+    j1.setAttribute("opacity", "0"); j2.setAttribute("opacity", "0");
+    steps.innerHTML = `<div class="cur">1. Start at 7:41. Stop at 8:32.</div>`;
+    ask.hidden = true; say.textContent = ""; sig.hidden = true;
+    ask.querySelectorAll("button").forEach(b => { b.className = ""; b.disabled = false; });
+  }
+  function finish() {
+    j2.setAttribute("opacity", "1");
+    step("3. Come back 9. 8:41 − 9 minutes is 8:32.");
+    later(900, () => { step("4. 60 − 9 = 51. It is 51 minutes."); say.textContent = "The Check opens."; });
+  }
+  $("wm-play").onclick = () => {
+    reset();
+    later(700, () => { j1.setAttribute("opacity", "1"); step("2. Jump 1 hour: 7:41 to 8:41."); });
+    later(1700, () => { ask.hidden = false; say.textContent = "The picture pauses here and asks."; });
+  };
+  ask.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.v === "9") {
+      timers.forEach(clearTimeout); timers = []; b.className = "right"; ask.querySelectorAll("button").forEach(x => x.disabled = true);
+      say.textContent = "Right! 41 − 32 = 9. Let's finish."; later(700, finish);
+    } else {
+      b.className = "wrong"; b.disabled = true;
+      say.textContent = b.dataset.v === "41" ? "41 is the start minutes. Watch this step." : "51 is the whole trip. Watch this step.";
+      j2.setAttribute("opacity", "1"); later(1400, () => { j2.setAttribute("opacity", "0"); say.textContent = "Now you try again: how many minutes back?"; });
+    }
+  });
+  $("wm-skip").onclick = () => {
+    reset(); skipped = true;
+    steps.innerHTML = `<div>Skipped. The Check is open.</div>`;
+    say.innerHTML = "Check q1: … Jump 1 hour from 4:38. <b>A miss</b> → 👀 Look here (this example, step 2).";
+    sig.hidden = false; sig.textContent = "Teacher report: \"Skipped the Watch, then missed Check q1\" (one flag per unit).";
+  };
+  $("wm-reset").onclick = reset;
+})();
+
+function flagsFor(id) { return [...document.querySelectorAll(`input.flag[data-card="${id}"]:checked`)].map(x => x.value); }
+function update() {
+  const parts = [];
+  document.querySelectorAll(".decide").forEach(d => {
+    const id = d.dataset.id, inp = d.querySelector("input[type=radio]:checked"), note = d.querySelector("input[type=text]").value.trim(), fl = flagsFor(id);
+    const t = document.getElementById("toc-" + id); if (t) t.className = inp ? (["skip","undo","C","keep"].includes(inp.value) ? "skip" : inp.value === "change" ? "change" : "add") : (fl.length ? "change" : "");
+    if (inp || note || fl.length) parts.push(`${id}: ${inp ? inp.parentElement.textContent.trim() : "(no pick)"}${fl.length ? " [rows " + fl.join(", ") + "]" : ""}${note ? " — " + note : ""}`);
+  });
+  document.getElementById("ans").textContent = parts.length ? parts.join(". ") + "." : "Nothing picked yet.";
+}
+document.addEventListener("input", update); document.addEventListener("change", update);
+document.getElementById("copy").onclick = () => navigator.clipboard.writeText(document.getElementById("ans").textContent);
+const dlg = document.getElementById("zoom");
+document.addEventListener("click", e => { if (e.target.matches(".pane img, .shots img")) { document.getElementById("zoomImg").src = e.target.src; dlg.showModal(); } });
+dlg.addEventListener("click", () => dlg.close());
+</script>
+<script src="/_kit/answers.js"></script>
+<script>
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: "All labs: rule proposals 2026-12-07 (MG7 Time elapsed-time redesign)",
+  collect: () => { const o = {}; document.querySelectorAll(".decide").forEach(d => { const id = d.dataset.id; const sec = d.closest(".rule, .group"); const inp = d.querySelector("input[type=radio]:checked"); o[id] = { rule: sec && sec.querySelector("h2") ? sec.querySelector("h2").textContent : id, choice: inp ? inp.value : null, choiceText: inp ? inp.parentElement.textContent.trim() : null, rows: flagsFor(id), note: d.querySelector("input[type=text]").value.trim() }; }); return o; },
+  apply: a => { document.querySelectorAll(".decide").forEach(d => { const v = a[d.dataset.id]; if (!v) return; const r = v.choice && d.querySelector(`input[value="${v.choice}"]`); if (r) r.checked = true; d.querySelector("input[type=text]").value = v.note || ""; (v.rows || []).forEach(n => { const cb = document.querySelector(`input.flag[data-card="${d.dataset.id}"][value="${n}"]`); if (cb) cb.checked = true; }); }); update(); },
+  summary: () => document.getElementById("ans").textContent,
+});
+</script>
+</body>
+</html>

@@ -191,3 +191,55 @@
   --item-yellow-text: #f2d98a;
   --on-q: #0e1626;
 }
+
+/* Rebuilt 2026-12-06 (Mr. Lee's Division answers, 11A): added is green (QH),
+   taken away is red (with a red slash in the picture), the unknown is a dashed
+   grey "?" box (dwWords.tsx Q). The "Now you try" box (Unit 1) uses the
+   .align-drill chrome above for its question. */
+.dwp-lab {
+  --qh: #16a34a;
+  --qh-soft: #dcfce7;
+  --qh-text: #15803d;
+  --dw-red-text: #b91c1c;
+  --dw-q: #64748b;
+}
+@media (prefers-color-scheme: dark) {
+  .dwp-lab:not([data-theme="light"]) {
+    --qh: #4ade80;
+    --qh-soft: #14361f;
+    --qh-text: #86efac;
+    --dw-red-text: #fca5a5;
+    --dw-q: #a3b1c6;
+  }
+}
+.dwp-lab[data-theme="dark"] {
+  --qh: #4ade80;
+  --qh-soft: #14361f;
+  --qh-text: #86efac;
+  --dw-red-text: #fca5a5;
+  --dw-q: #a3b1c6;
+}
+.dwp-lab .dw-red-text {
+  color: var(--dw-red-text);
+  font-weight: 800;
+}
+.dwp-lab .dw-q {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0 0.3em;
+  border: 2px dashed var(--dw-q);
+  border-radius: 6px;
+  color: var(--dw-q);
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+}
+.dwp-lab .dw-nyt {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}

@@ -1,0 +1,78 @@
+{
+  "mockup": "All labs: rule proposals 2026-12-07 (MG7 Time elapsed-time redesign)",
+  "page": "/AllLabs_RuleProposals_2026-12-07/",
+  "answers": {
+    "A1": {
+      "rule": "Words for the \"jump past and come back\" cue: a number that ends in 0 is \"an easy number\" (\"30 ends in 0, so it is easy\"), and the cue says \"24 is close to 20\" / \"28 is close to 30\". Use the same words in later add and subtract labs.",
+      "choice": "add",
+      "choiceText": "Add (grades 2–5): \"an easy number\" + \"close to\"",
+      "rows": [],
+      "note": ""
+    },
+    "B1": {
+      "rule": "Unit 1 \"How many more minutes until 8:00?\" still prints \"56 + ☐ = 60\" in the question and under the clock. Keep it (the equation is the skill), or ask \"An hour is 60 minutes. How many more minutes?\" and move \"56 + ☐ = 60\" to the hint?",
+      "choice": "B",
+      "choiceText": "B: move it to the hint (and the picture after a miss)",
+      "rows": [],
+      "note": ""
+    },
+    "B2": {
+      "rule": "\"No printed computation\" in the other grade-3 labs: apply it now, at each lab's next review, or skip?",
+      "choice": "now",
+      "choiceText": "Apply now (a fix pass in the 4 labs)",
+      "rows": [],
+      "note": ""
+    },
+    "B3": {
+      "rule": "\"the box\" for a blank: 28 lines in MG8–MG11 still say it (grades 3+ say \"the blank\" since your 2026-12-07 answer). Fix MG11 now, or all at each lab's next review?",
+      "choice": "change",
+      "choiceText": "Other",
+      "rows": [],
+      "note": "The box in the equation is kind of small as it's typed in the equation. I prefer 5 x ___ = 40. What number goes in the blank? Address it later within in the next reviews."
+    },
+    "B4": {
+      "rule": "Replace \"Watch first\" with \"answer the picture\": the first example pauses at its key moment and asks one small question. Right → it goes on. Wrong → that step plays. Students may also skip; a miss after skipping gets Look here, and you see \"skipped + missed\".",
+      "choice": "A",
+      "choiceText": "A: adopt for all K–5 (shared)",
+      "rows": [],
+      "note": ""
+    },
+    "C1": {
+      "rule": "Time: my calls in rounds 6–8, and the 2 mockup decisions you left open",
+      "choice": "ok",
+      "choiceText": "OK, keep them all",
+      "rows": [],
+      "note": ""
+    },
+    "D1": {
+      "rule": "The held Watch leaves up to ~420 px of blank space under short tabs on an iPad held upright (820 px), and is too short on screens narrower than an iPad. Fix it once in the shared player?",
+      "choice": "change",
+      "choiceText": "Other",
+      "rows": [],
+      "note": "I don't know where it's currently held to, but as the steps play out, the sound bars can move down too. I think the student should be well aware of moving the screen if it's in its way given that there's still space to scroll."
+    },
+    "D2": {
+      "rule": "\"Two ways\" always pairs Get to the hour with Jump past, so a Get-to-the-hour trip sometimes shows a big back jump (\"11:47 is past 11:06. Come back 41 minutes.\"). Keep, or limit the back jump?",
+      "choice": "change",
+      "choiceText": "Other",
+      "rows": [],
+      "note": "The jumping of 1 hour and jumping back should be limited to jumping back no more than 15. Anything more than that should use a different technique. It's okay if the problem is a little bit forced so that the student is learning the more optimal technique in a situation."
+    },
+    "D3": {
+      "rule": "Still open on the 2026-12-06 page: B4 (Division calls), B6 (Time round 1–3 calls), C1–C9 (Quadrilaterals follow-ups, lab order, Fact Warm-up seconds, Test lock, Slow replays, Show me in the shared player, safety net, half tap, iPad list).",
+      "choice": "ok",
+      "choiceText": "I'll answer them there",
+      "rows": [],
+      "note": ""
+    },
+    "E": {
+      "rule": "E",
+      "choice": "ok",
+      "choiceText": "OK",
+      "rows": [],
+      "note": ""
+    }
+  },
+  "summary": "A1: Add (grades 2–5): \"an easy number\" + \"close to\". B1: B: move it to the hint (and the picture after a miss). B2: Apply now (a fix pass in the 4 labs). B3: Other — The box in the equation is kind of small as it's typed in the equation. I prefer 5 x ___ = 40. What number goes in the blank? Address it later within in the next reviews.. B4: A: adopt for all K–5 (shared). C1: OK, keep them all. D1: Other — I don't know where it's currently held to, but as the steps play out, the sound bars can move down too. I think the student should be well aware of moving the screen if it's in its way given that there's still space to scroll.. D2: Other — The jumping of 1 hour and jumping back should be limited to jumping back no more than 15. Anything more than that should use a different technique. It's okay if the problem is a little bit forced so that the student is learning the more optimal technique in a situation.. D3: I'll answer them there. E: OK.",
+  "savedAt": "2026-12-08T08:42:20.533Z"
+}

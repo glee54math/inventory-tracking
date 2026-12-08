@@ -187,3 +187,30 @@
 .mf-lab .problem-visual:empty {
   display: none;
 }
+
+/* Units 1–5 (rebuilt 2026-12-06): break-apart parts are green and pink (as in
+   MG6 Area); a taken row is red (with a red slash in the picture). */
+.mf-lab {
+  --mf-pink: #db2777;
+  --mf-pink-soft: #fbd0e3;
+  --mf-pink-text: #be185d;
+  --mf-red-text: #b91c1c;
+}
+@media (prefers-color-scheme: dark) {
+  .mf-lab:not([data-theme="light"]) {
+    --mf-pink-text: #f9a8d4;
+    --mf-red-text: #fca5a5;
+  }
+}
+.mf-lab[data-theme="dark"] {
+  --mf-pink-text: #f9a8d4;
+  --mf-red-text: #fca5a5;
+}
+.mf-lab .mf-pink-text {
+  color: var(--mf-pink-text);
+  font-weight: 800;
+}
+.mf-lab .mf-red-text {
+  color: var(--mf-red-text);
+  font-weight: 800;
+}

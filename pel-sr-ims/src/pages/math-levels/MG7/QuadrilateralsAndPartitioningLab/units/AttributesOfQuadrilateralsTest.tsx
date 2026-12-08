@@ -1,297 +1,229 @@
-import { QuadCanvas, QuadTile, QUAD_NAMES, SHAPE_COLORS, SHAPE_COLOR_NAMES, type QuadKind } from "../diagrams/QuadTile";
-import { randInt, pick, shuffle } from "../../../shared/lib/math";
+import { pick, shuffle } from "../../../shared/lib/math";
 import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
+import { still } from "../../../shared/anim/GeoCheck";
+import { NAMES, countTrue, fitPts, hexaPts, kindOf, pentaPts, placed, squareCorners, type Look } from "../diagrams/qp";
+import { quadFrames, ringPlaceFrames } from "../diagrams/scenes1";
+import { distinctTest, keyed, yesNoStep } from "./testKit";
 
-// ---------- end-of-unit test: Attributes That Define Quadrilaterals ----------
-// 10 single-question generators across the 4 Practice buckets (sort,
-// skewed-rhombus, rectangle-hierarchy, truefalse-pair) plus 2 extra
-// generalization checks — self-contained (NOT importing from
-// AttributesOfQuadrilaterals.tsx: that produced a real circular import the
-// first time this app's own MG1 PlaceValueTo120Lab hit it, caught via
-// ESLint/vite build; every *Test.tsx in this app keeps its own copy of
-// whatever small constants it needs instead). Individual generators are
-// exported so ModuleTest.tsx can draw a cumulative sample.
+// ---------- Unit 1 Test: What Makes a Quadrilateral (3.G.1) ----------
+// Rebuilt 2026-12-06 (decisions 2, 4, 7): no True / False and no dropdowns;
+// every Yes / No has a follow-up (both parts must be right); Yes / No slots
+// drawn half and half each sitting; no repeats in a sitting. Plain words.
+// Pictures show the square-corner and tick marks where the look could fool
+// (a turned square); "every" questions have no picture (Practice has the
+// same no-picture draws). Self-contained (never imports the unit file).
 
-const QUADS: QuadKind[] = ["square", "rectangle", "rhombus", "genericQuad", "trapezoidLike"];
-const NON_QUADS: QuadKind[] = ["triangle", "pentagon", "circle"];
-const ROTATIONS = [0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 210, 240, 270, 300, 330];
-
-const randomColorIdx = () => randInt(0, SHAPE_COLORS.length - 1);
-
-/** Q1 — sort: count the quadrilaterals. */
-export const sortCountQuestion = (difficulty: "easy" | "medium"): TestQuestion[] => {
-  const nonQuadKind = pick(NON_QUADS);
-  const oddPosition = randInt(0, 4);
-  const letters = ["A", "B", "C", "D", "E"];
-  const pieces = Array.from({ length: 5 }, (_, i) => ({
-    kind: i === oddPosition ? nonQuadKind : pick(QUADS),
-    rotation: pick(ROTATIONS),
-    colorIdx: randomColorIdx(),
-  }));
-  return [
-    {
-      visual: (
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          {pieces.map((p, i) => (
-            <div key={i} style={{ textAlign: "center" }}>
-              <QuadCanvas width={75} height={75} label={`Shape ${letters[i]}: a ${QUAD_NAMES[p.kind]}`}>
-                <QuadTile kind={p.kind} cx={37} cy={37} size={22} rotation={p.rotation} color={SHAPE_COLORS[p.colorIdx]} />
-              </QuadCanvas>
-              <b>{letters[i]}</b>
-            </div>
-          ))}
-        </div>
-      ),
-      difficulty,
-      step: {
-        kind: "number",
-        prompt: "How many of these 5 shapes are quadrilaterals?",
-        hint: "Count the straight sides on each shape.",
-        explain: `4 of the 5 shapes are quadrilaterals — only shape ${letters[oddPosition]} isn't.`,
-        answer: 4,
-      },
-    },
-  ];
+const pic = (pts: ReturnType<typeof placed>, marks: boolean, label: string) => {
+  const f = quadFrames(pts, { marks, order: [] });
+  return still(f.frames, f.at.ask, label);
 };
+/** "1 square corner." / "2 square corners." (round 2, E2-36). */
+const sqText = (k: number) => `${k} square ${k === 1 ? "corner" : "corners"}.`;
+const shapeKey = (pts: ReturnType<typeof placed>) => pts.map((p) => `${Math.round(p[0])},${Math.round(p[1])}`).join(" ");
 
-/** Q2 — sort: pick the odd one out. */
-export const sortOddOneOutQuestion = (difficulty: "medium" | "hard"): TestQuestion[] => {
-  const nonQuadKind = pick(NON_QUADS);
-  const oddPosition = randInt(0, 4);
-  const letters = ["A", "B", "C", "D", "E"];
-  const pieces = Array.from({ length: 5 }, (_, i) => ({
-    kind: i === oddPosition ? nonQuadKind : pick(QUADS),
-    rotation: pick(ROTATIONS),
-    colorIdx: randomColorIdx(),
-  }));
-  const quadLetters = letters.filter((_, i) => i !== oddPosition);
-  const [decoy1, decoy2] = shuffle(quadLetters).slice(0, 2);
-  return [
-    {
-      visual: (
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          {pieces.map((p, i) => (
-            <div key={i} style={{ textAlign: "center" }}>
-              <QuadCanvas width={75} height={75} label={`Shape ${letters[i]}: a ${QUAD_NAMES[p.kind]}`}>
-                <QuadTile kind={p.kind} cx={37} cy={37} size={22} rotation={p.rotation} color={SHAPE_COLORS[p.colorIdx]} />
-              </QuadCanvas>
-              <b>{letters[i]}</b>
-            </div>
-          ))}
-        </div>
-      ),
-      difficulty,
-      step: choice(
-        {
-          prompt: "Which letter is NOT a quadrilateral?",
-          hint: "Some of the real quadrilaterals look very different from each other — don't be fooled by that.",
-          explain: `Shape ${letters[oddPosition]} is a ${QUAD_NAMES[nonQuadKind]}, which doesn't have 4 straight sides.`,
-        },
-        letters[oddPosition],
-        [decoy1, decoy2]
-      ),
-    },
-  ];
-};
-
-/** Q3 — skewed rhombus: is it a quadrilateral. */
-export const skewedRhombusQuestion = (difficulty: "medium" | "hard"): TestQuestion[] => {
-  const rotation = pick(ROTATIONS.filter((r) => r !== 0));
-  const colorIdx = randomColorIdx();
-  return [
-    {
-      visual: (
-        <QuadCanvas width={130} height={130} label={`A slanted ${SHAPE_COLOR_NAMES[colorIdx]} rhombus`}>
-          <QuadTile kind="rhombus" cx={65} cy={65} size={32} rotation={rotation} rhombusRatio={2} color={SHAPE_COLORS[colorIdx]} />
-        </QuadCanvas>
-      ),
-      difficulty,
-      step: choice(
-        {
-          prompt: "Is this slanted shape a quadrilateral?",
-          hint: "Count its straight sides — does it matter that it's slanted?",
-          explain: "Yes — it has 4 straight sides, so it's a quadrilateral, no matter how slanted it looks.",
-        },
-        "Yes, it's a quadrilateral.",
-        ["No, it's too slanted.", "No, it doesn't look like a square."]
-      ),
-    },
-  ];
-};
-
-/** Q4 — skewed rhombus: name the kind by its equal sides. */
-export const rhombusKindQuestion = (difficulty: "medium" | "hard"): TestQuestion[] => {
-  const rotation = pick(ROTATIONS);
-  const colorIdx = randomColorIdx();
-  return [
-    {
-      visual: (
-        <QuadCanvas width={130} height={130} label={`A slanted ${SHAPE_COLOR_NAMES[colorIdx]} rhombus`}>
-          <QuadTile kind="rhombus" cx={65} cy={65} size={32} rotation={rotation} rhombusRatio={1.8} color={SHAPE_COLORS[colorIdx]} />
-        </QuadCanvas>
-      ),
-      difficulty,
-      step: choice(
-        {
-          prompt: "All 4 of this shape's sides are the same length. What kind of quadrilateral is that?",
-          hint: "4 equal-length sides is the one thing that matters here — not whether the corners are square corners.",
-          explain: "A rhombus has 4 equal-length sides — the corners don't have to be right angles.",
-        },
-        "A rhombus",
-        ["A rectangle", "Not a real shape"]
-      ),
-    },
-  ];
-};
-
-/** Q5 — non-square rectangle: still a quadrilateral. */
-export const nonSquareRectangleQuestion = (difficulty: "easy" | "medium"): TestQuestion[] => {
-  const aspect = randInt(22, 35) / 10;
-  const rotation = pick(ROTATIONS);
-  const colorIdx = randomColorIdx();
-  return [
-    {
-      visual: (
-        <QuadCanvas width={150} height={110} label={`A long thin ${SHAPE_COLOR_NAMES[colorIdx]} rectangle`}>
-          <QuadTile kind="rectangle" cx={75} cy={55} size={28} rotation={rotation} rectAspect={aspect} color={SHAPE_COLORS[colorIdx]} />
-        </QuadCanvas>
-      ),
-      difficulty,
-      step: choice(
-        {
-          prompt: "Is this long, thin shape a quadrilateral?",
-          hint: "It doesn't have to look square-ish to be a quadrilateral.",
-          explain: "Yes — 4 straight sides and 4 right angles makes it a rectangle, which is always a quadrilateral too.",
-        },
-        "Yes, it's a quadrilateral (and a rectangle).",
-        ["No, it's too long and thin to count.", "No, only squares count as quadrilaterals."]
-      ),
-    },
-  ];
-};
-
-/** Q6 — hierarchy: a square is always a rectangle. */
-export const squareIsRectangleQuestion = (difficulty: "medium" | "hard"): TestQuestion[] => [
-  {
-    visual: null,
-    difficulty,
-    step: choice(
-      {
-        prompt: "True or False: a square is always ALSO a rectangle.",
-        hint: "Check: does a square have 4 straight sides and 4 right angles, same as a rectangle needs?",
-        explain: "True — a square has 4 sides and 4 right angles, which is exactly what makes something a rectangle (it just ALSO has equal sides).",
-      },
-      "True",
-      ["False"]
-    ),
-  },
+/** A 5-sided shape with a corner that points in. */
+const DENT5 = (): [number, number][] => [
+  [0, 0],
+  [1, 0],
+  [1, 1],
+  [0.5, 0.55],
+  [0, 1],
 ];
 
-/** Q7 — the plan's required pair, part A: not every rhombus is a rectangle. */
-export const rhombusIsRectangleQuestion = (difficulty: "hard"): TestQuestion[] => {
-  const rotation = pick(ROTATIONS.filter((r) => r !== 0));
-  const colorIdx = randomColorIdx();
-  return [
-    {
-      visual: (
-        <QuadCanvas width={120} height={120} label="A slanted rhombus">
-          <QuadTile kind="rhombus" cx={60} cy={60} size={30} rotation={rotation} rhombusRatio={1.9} color={SHAPE_COLORS[colorIdx]} />
-        </QuadCanvas>
-      ),
-      difficulty,
-      step: choice(
-        {
-          prompt: "True or False: every rhombus (like the one shown) is a rectangle.",
-          hint: "A rhombus only needs 4 equal sides. Does this one have 4 right angles too?",
-          explain: "False — a rhombus just needs 4 equal sides; most rhombuses don't have right angles, so they aren't rectangles.",
-        },
-        "False",
-        ["True"]
-      ),
-    },
-  ];
+/**
+ * How many sides. Round 1 (C1-11): the plain slot is 3, 5 or 6 sides (never
+ * 4, so it is never the same question as the dented slot); the dented slot
+ * (`dent`) is a 4-sided dart or a 5-sided shape with a dent.
+ */
+export const sidesQuestion = (dent = false): TestQuestion[] => {
+  const n = dent ? pick([4, 5]) : pick([3, 5, 6]);
+  const pts =
+    dent
+      ? n === 4
+        ? placed("dart", 150, 110, 160)
+        : fitPts(DENT5(), 150, 110, 160)
+      : n === 5
+        ? pentaPts(150, 110, 160)
+        : n === 3
+          ? fitPts(
+              [
+                [0, 0.1],
+                [1, 0],
+                [0.4, 1],
+              ],
+              150,
+              110,
+              160
+            )
+          : hexaPts(150, 110, 160);
+  const prompt = dent ? "This shape has a corner that points in. How many sides does it have?" : "How many sides does this shape have?";
+  return keyed([{ visual: pic(pts, false, "A shape"), difficulty: dent ? "medium" : "easy", step: { kind: "number", prompt, hint: "", explain: `${n} sides.`, answer: n } }], `sides:${shapeKey(pts)}`);
 };
 
-/** Q8 — the plan's required pair, part B: every square is a rhombus. */
-export const squareIsRhombusQuestion = (difficulty: "hard"): TestQuestion[] => {
-  const rotation = pick(ROTATIONS);
-  const colorIdx = randomColorIdx();
-  return [
-    {
-      visual: (
-        <QuadCanvas width={110} height={110} label="A square">
-          <QuadTile kind="square" cx={55} cy={55} size={30} rotation={rotation} color={SHAPE_COLORS[colorIdx]} />
-        </QuadCanvas>
-      ),
-      difficulty,
-      step: choice(
-        {
-          prompt: "True or False: every square (like the one shown) is a rhombus.",
-          hint: "Does a square always have 4 equal sides?",
-          explain: "True — a square always has 4 equal sides, which is exactly what makes something a rhombus.",
-        },
-        "True",
-        ["False"]
-      ),
-    },
-  ];
-};
-
-/** Q9 — non-exclusive membership: a square is a rectangle AND a rhombus at once. */
-export const nonExclusiveQuestion = (difficulty: "medium" | "hard"): TestQuestion[] => {
-  const rotation = pick(ROTATIONS);
-  const colorIdx = randomColorIdx();
-  return [
-    {
-      visual: (
-        <QuadCanvas width={110} height={110} label="A square">
-          <QuadTile kind="square" cx={55} cy={55} size={30} rotation={rotation} color={SHAPE_COLORS[colorIdx]} />
-        </QuadCanvas>
-      ),
-      difficulty,
-      step: choice(
-        {
-          prompt: "Which statement about this square is TRUE?",
-          hint: "A shape isn't locked into just one category.",
-          explain: "A square is a rectangle AND a rhombus AND a quadrilateral, all at the same time — categories aren't exclusive.",
-        },
-        "It's a rectangle, a rhombus, and a quadrilateral, all at once.",
-        ["It's only a square — it can't also be a rectangle or a rhombus.", "It's a rectangle OR a rhombus, but not both."]
-      ),
-    },
-  ];
-};
-
-/** Q10 — generalization trap: does EVERY quadrilateral need equal sides? */
-export const equalSidesTrapQuestion = (difficulty: "medium" | "hard"): TestQuestion[] => [
-  {
-    visual: null,
-    difficulty,
-    step: choice(
+/** Is it a quadrilateral? (follow-up: how many sides). */
+export const isQuadQuestion = (yes: boolean): TestQuestion[] => {
+  const n = yes ? 4 : 5;
+  const pts = yes ? placed(pick(["lopsided", "dart", "kite"] as Look[]), 150, 110, 160) : pentaPts(150, 110, 160);
+  return keyed(
+    [
       {
-        prompt: "True or False: every quadrilateral must have 4 EQUAL-length sides.",
-        hint: "That's only true for rhombuses (and squares) — is it true for every 4-sided shape?",
-        explain: "False — a quadrilateral only needs 4 straight sides; a rectangle, a trapezoid, or an irregular 4-sided shape don't need equal sides at all.",
+        visual: pic(pts, false, "A shape"),
+        difficulty: "easy",
+        step: yesNoStep(yes, "Is this shape a quadrilateral?", yes ? "Yes. It has 4 sides." : "No. It has 5 sides."),
+        followUp: { kind: "number", prompt: "How many sides does it have?", hint: "", explain: `${n} sides.`, answer: n },
       },
-      "False",
-      ["True"]
-    ),
-  },
+    ],
+    `isQuad:${shapeKey(pts)}`
+  );
+};
+
+/** A rectangle or a look-alike: is it a rectangle? (follow-up: how many square corners). */
+export const rectQuestion = (yes: boolean): TestQuestion[] => {
+  const look: Look = yes ? "rectangle" : pick(["trapezoid", "slant"] as Look[]);
+  const pts = placed(look, 150, 110, 190, pick([0, -12, 15]));
+  const k = countTrue(squareCorners(pts));
+  return keyed(
+    [
+      {
+        visual: pic(pts, false, "A shape"),
+        difficulty: yes ? "easy" : "medium",
+        step: yesNoStep(yes, "Is this shape a rectangle?", yes ? "Yes. It has 4 square corners." : "No. Not all its corners are square."),
+        followUp: { kind: "number", prompt: "How many square corners does it have?", hint: "", explain: sqText(k), answer: k },
+      },
+    ],
+    `rect:${shapeKey(pts)}`
+  );
+};
+
+/** A turned square or a rhombus, with its marks: is it a rectangle? (follow-up: how many square corners). */
+export const turnedSquareQuestion = (yes: boolean): TestQuestion[] => {
+  const pts = yes ? placed("square", 150, 105, 140, pick([45, 30, -30])) : placed("rhombus", 150, 105, 180, pick([0, 30, -20]));
+  const k = countTrue(squareCorners(pts));
+  return keyed(
+    [
+      {
+        visual: pic(pts, true, "A shape with 4 same-length sides, with its marks"),
+        difficulty: "hard",
+        step: yesNoStep(yes, "All 4 sides are the same length. Is this shape a rectangle?", yes ? "Yes. It is a square: 4 square corners." : "No. It has no square corners."),
+        followUp: { kind: "number", prompt: "How many square corners does it have?", hint: "", explain: sqText(k), answer: k },
+      },
+    ],
+    `turned:${shapeKey(pts)}`
+  );
+};
+
+/** How many square corners (marks shown). */
+export const cornersQuestion = (): TestQuestion[] => {
+  // Round 1 (C1-10): 4, 2 and 0 square corners about equally often.
+  const look: Look = pick(["rectangle", "square", "square", "rhombus", "rightTrap", "rightTrap", "slant", "lopsided"] as Look[]);
+  const pts = placed(look, 150, 110, look === "rectangle" ? 190 : 150, pick([0, 20, -30]));
+  const k = countTrue(squareCorners(pts));
+  return keyed([{ visual: pic(pts, true, "A shape with its marks"), difficulty: "easy", step: { kind: "number", prompt: "How many square corners does this shape have?", hint: "", explain: sqText(k), answer: k } }], `corners:${shapeKey(pts)}`);
+};
+
+// Round 1 (C1-09 + E1-08): the same ring names as the Check and Practice.
+const RING = { quad: "Quadrilaterals ring only", rect: "Rectangles ring", rh: "Rhombuses ring", both: "Both rings: the middle" } as const;
+
+/**
+ * Where it goes in the rings. Round 2: the ring is drawn first, 25% each
+ * (C2-08), and the shape is shown alone, large, with its marks, beside the
+ * empty rings (C2-07), so its sides and corners can be checked.
+ */
+const RING_LOOKS: Record<keyof typeof RING, Look[]> = { both: ["square"], rect: ["rectangle"], rh: ["rhombus"], quad: ["lopsided", "kite", "rightTrap", "oneCorner"] };
+export const ringsQuestion = (): TestQuestion[] => {
+  const region = pick(Object.keys(RING) as (keyof typeof RING)[]);
+  const look: Look = pick(RING_LOOKS[region]);
+  const deg = pick([0, 30, 45]);
+  const pts = placed(look, 110, 100, look === "rectangle" ? 170 : 140, deg);
+  const shape = quadFrames(pts, { marks: true, order: [], W: 220, H: 200 });
+  const f = ringPlaceFrames(look, deg, true);
+  return keyed(
+    [
+      {
+        visual: (
+          <div className="qp-rings-test">
+            {still(shape.frames, shape.at.ask, "A shape with its marks")}
+            {still(f.frames, f.at.ask, "The rings")}
+          </div>
+        ),
+        difficulty: region === "both" ? "hard" : "medium",
+        step: choice({ prompt: "Where does this shape go in the rings?", hint: "", explain: RING[region] }, RING[region], shuffle(Object.values(RING).filter((r) => r !== RING[region]))),
+      },
+    ],
+    `rings:${region}:${look}:${deg}`
+  );
+};
+
+/** What is it (marks shown)? */
+export const nameQuestion = (): TestQuestion[] => {
+  const look: Look = pick(["square", "rectangle", "rhombus", "trapezoid", "kite"] as Look[]);
+  const pts = placed(look, 150, 105, look === "rectangle" ? 190 : 150, pick([0, 30, 45, -20]));
+  const kind = kindOf(pts);
+  const right = kind === "notQuad" ? NAMES.none : NAMES[kind];
+  return keyed(
+    [{ visual: pic(pts, true, "A shape with its marks"), difficulty: "medium", step: choice({ prompt: "What is it?", hint: "", explain: right }, right, Object.values(NAMES).filter((x) => x !== right)) }],
+    `name:${shapeKey(pts)}`
+  );
+};
+
+interface Every {
+  q: string;
+  yes: boolean;
+  follow: string;
+  answer: number;
+  /** Round 3 (C3-03 + E3-44): the fact the follow-up asks; one sitting never asks a topic twice. */
+  topic: string;
+}
+// Round 1 (C1-13 + E1-07): the same list as Practice "Every one?". No
+// follow-up names an example that gives part 1 away; each makes sense after
+// either pick. Round 2 (C2-03 + E2-32, lead's call; C2-04): each follow-up is
+// a positive count of the fact that decides it (never a 0 "must have"), and
+// no prompt prints its own answer.
+const EVERY: Every[] = [
+  { q: "Is every square a rectangle?", yes: true, follow: "How many square corners does every square have?", answer: 4, topic: "sq-corners" },
+  { q: "Is every square a rhombus?", yes: true, follow: "How many sides of a rhombus must be the same length?", answer: 4, topic: "rh-sides" },
+  { q: "Is every rectangle a quadrilateral?", yes: true, follow: "How many sides does every rectangle have?", answer: 4, topic: "rect-sides" },
+  { q: "Is every rhombus a quadrilateral?", yes: true, follow: "How many sides must a quadrilateral have?", answer: 4, topic: "quad-sides" },
+  { q: "Is every rhombus a rectangle?", yes: false, follow: "How many square corners must a rectangle have?", answer: 4, topic: "rect-corners" },
+  { q: "Is every rhombus a square?", yes: false, follow: "How many square corners must a square have?", answer: 4, topic: "sq-corners" },
+  { q: "Is every quadrilateral a rectangle?", yes: false, follow: "How many square corners must a rectangle have?", answer: 4, topic: "rect-corners" },
+  { q: "Is every rectangle a square?", yes: false, follow: "How many sides of a long rectangle are short?", answer: 2, topic: "long-rect" },
 ];
 
-export const attributesOfQuadrilateralsTest: Unit["test"] = {
-  questions: [
-    () => sortCountQuestion("easy"),
-    () => sortOddOneOutQuestion("medium"),
-    () => skewedRhombusQuestion("medium"),
-    () => rhombusKindQuestion("medium"),
-    () => nonSquareRectangleQuestion("easy"),
-    () => squareIsRectangleQuestion("medium"),
-    () => rhombusIsRectangleQuestion("hard"),
-    () => squareIsRhombusQuestion("hard"),
-    () => nonExclusiveQuestion("hard"),
-    () => equalSidesTrapQuestion("hard"),
-  ],
+/**
+ * "Is every … a …?" (no picture; follow-up: the fact that decides it).
+ * `taken` (round 3, C3-03 + E3-44): a follow-up topic already asked this
+ * sitting is skipped, so the two "every" slots never ask the same fact.
+ */
+export const everyQuestion = (yes: boolean, taken?: Set<string>): TestQuestion[] => {
+  const e = pick(EVERY.filter((x) => x.yes === yes && !taken?.has(`every:${x.topic}`)));
+  taken?.add(`every:${e.topic}`);
+  return keyed([
+    {
+      visual: null,
+      difficulty: yes ? "medium" : "hard",
+      step: yesNoStep(yes, e.q, yes ? "Yes." : "No."),
+      followUp: { kind: "number", prompt: e.follow, hint: "", explain: `${e.answer}.`, answer: e.answer },
+    },
+  ], `every:${e.q}`);
+};
+
+export const attributesTest: Unit["test"] = {
+  questions: distinctTest(
+    [
+      () => sidesQuestion(),
+      (s) => isQuadQuestion(s.yes(0)),
+      (s) => rectQuestion(s.yes(1)),
+      (s) => turnedSquareQuestion(s.yes(2)),
+      () => cornersQuestion(),
+      () => ringsQuestion(),
+      (s) => everyQuestion(s.yes(3), s.taken),
+      (s) => everyQuestion(s.yes(4), s.taken),
+      () => nameQuestion(),
+      () => sidesQuestion(true),
+    ],
+    5
+  ),
   passScore: 9,
 };

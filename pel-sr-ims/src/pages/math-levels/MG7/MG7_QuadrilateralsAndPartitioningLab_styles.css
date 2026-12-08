@@ -1,18 +1,19 @@
-/* Scoped under .qp-lab (the wrapper div in MG7_QuadrilateralsAndPartitioningLab.tsx)
-   instead of :root/html/body, since this file is imported into one page of a much
-   larger app, not a standalone site — same reasoning as every other multi-file
-   Lab's own styles.css. This lab reuses the SAME shared engine chrome those do
-   (shared/styles/lab-base.css), so this file only holds: this lab's own color
-   palette (light + dark), and anything genuinely unique to this lab's own content.
-   Import BOTH stylesheets, and add "lab-base" alongside "qp-lab" on the wrapper div. */
+/* Scoped under .qp-lab (the wrapper div in MG7_QuadrilateralsAndPartitioningLab.tsx) instead of
+   :root/html/body, since this file is imported into one page of a much larger app —
+   same reasoning as every other Lab stylesheet. Shared engine chrome comes from
+   shared/styles/lab-base.css; this file holds only this lab's palette (light + dark),
+   the gated Check-for-Understanding box (.align-drill etc., same as
+   MM1_NegativeNumbersLab_styles.css), select.answer for the CFU dropdowns, and the
+   module-test nav/card chrome. Copied from MM1_NegativeNumbersLab_styles.css with the
+   root class renamed. Import BOTH stylesheets, and add "lab-base" alongside "qp-lab". */
 
 .qp-lab {
-  --bg: #fbf6ef;
+  --bg: #f2f6fb;
   --card: #ffffff;
   --ink: #1b2540;
   --muted: #5d6782;
   --line: #c9d0e2;
-  --grid: #eee4d4;
+  --grid: #e6edf6;
   --qa: #2a6fbb;
   --qa-soft: #d9e9fb;
   --qa-text: #1f548a;
@@ -51,14 +52,11 @@
 }
 /* .align-drill/.align-stack-wrap/.intro-gate-title aren't in lab-base.css —
    they're the box chrome AlignDecimalsDrill (MG11) introduced for a mandatory
-   gated exercise, reused here (same convention as every other Lab's CFU). */
+   gated exercise, reused here for PositiveNegativePreCheck's same role. */
 .qp-lab .align-drill {
   padding: 16px 18px;
   border-radius: var(--radius-sm);
   background: var(--qb-soft);
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
 }
 .qp-lab .align-drill .intro-gate-title {
   margin: 0 0 8px;
@@ -66,17 +64,14 @@
 }
 .qp-lab .align-stack-wrap {
   margin-top: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
 }
 .qp-lab .feedback.good {
   color: var(--good);
 }
-/* lab-base.css's .answer styling is scoped to `input.answer` only — this
-   lab's Check-for-Understanding dropdowns are <select>s, which that selector
-   doesn't match, so they need their own rule (same pattern as
-   MM1_NegativeNumbersLab_styles.css's own select.answer rule). */
+/* lab-base.css's .answer styling is scoped to `input.answer` only — the
+   Coordinate Plane Check for Understanding's dropdowns are <select>s, which
+   that selector doesn't match, so they need their own rule (same pattern as
+   MG9_IntroToFractionsLab_styles.css's .itf-lab select.answer). */
 .qp-lab select.answer {
   padding: 9px 12px;
   font-size: 16px;
@@ -91,7 +86,8 @@
   outline: none;
   box-shadow: 0 0 0 3px var(--qa-soft);
 }
-/* Module test nav/card — same rules as every other Lab's own module test chrome. */
+/* Module test nav/card — same rules as MM1_RatioLab_styles.css's own module
+   test chrome, since the two labs share this feature's markup verbatim. */
 .qp-lab .module-test-nav {
   display: flex;
   flex-direction: column;
@@ -213,7 +209,8 @@
   padding: 0 0.12em;
 }
 .qp-lab .frac-n {
-  border-bottom: 1.5px solid currentColor;
+  /* Ink bar: the top number may be blue and the bottom orange (decision 3). */
+  border-bottom: 1.5px solid var(--ink);
 }
 
 /* Every fraction in this lab's text is stacked, the handwritten way (shared
@@ -272,4 +269,99 @@
 .qp-lab .frac .frac-n select.answer,
 .qp-lab .frac .frac-n .tap-select {
   margin: 0 0 3px;
+}
+
+
+/* ---- 2026-12-06 rebuild (mockup + decisions-2026-12-06.md) ----
+   Colors (decision 12): shapes one soft grey-blue (--qp-shape); sides and tick
+   marks orange (qb); corners, corner checker, side strip, square-corner marks
+   violet (qc). Unit 3: the counted part blue (qa), cuts orange, the whole violet. */
+.qp-lab {
+  --qp-shape: #dfe7f5;
+  --qp-part: #8fb0ee;
+  --seas-shape: #dfe7f5;
+}
+.qp-lab[data-theme="dark"] {
+  --qp-shape: #2a3850;
+  --qp-part: #3d64b8;
+  --seas-shape: #2a3850;
+}
+@media (prefers-color-scheme: dark) {
+  .qp-lab:not([data-theme="light"]) {
+    --qp-shape: #2a3850;
+    --qp-part: #3d64b8;
+    --seas-shape: #2a3850;
+  }
+}
+/* "Now you try" box (one per unit, decision 16). */
+.qp-lab .qp-try {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 2px dashed var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+}
+/* The dot grid (shared DotGridDraw) and the cut grid: big taps on an iPad. */
+.qp-lab .qp-dotgrid,
+.qp-lab .qp-cutgrid {
+  touch-action: manipulation;
+  max-width: 360px;
+  width: 100%;
+  height: auto;
+}
+/* The ring sort (Unit 1 Now you try). */
+.qp-lab .qp-rings {
+  touch-action: manipulation;
+  max-width: 460px;
+  width: 100%;
+  height: auto;
+}
+.qp-lab .qp-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.qp-lab .qp-tray button {
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--line);
+  background: var(--card);
+  cursor: pointer;
+}
+.qp-lab .qp-tray button[aria-pressed="true"] {
+  border-color: var(--qc);
+  box-shadow: 0 0 0 3px var(--qc-soft);
+}
+/* Home page unit pictures: the carousel art box is 150 tall. */
+.qp-lab .unit-carousel-art .qp-preview {
+  zoom: 0.6;
+}
+/* Fractions typed top first in two stacked boxes: the top box matches the
+   blue top number, the bottom box the orange bottom number. */
+.qp-lab input.answer.frac-entry-box.qa {
+  border-color: var(--qa);
+}
+.qp-lab input.answer.frac-entry-box.qb {
+  border-color: var(--qb);
+}
+/* Round 2 (C2-09): a Test picture sits in the middle of its dashed box, not at
+   the left (this lab only; lab-base.css is unchanged, so other labs' Tests do
+   not move). */
+.qp-lab .test-question .problem-visual {
+  justify-items: center;
+}
+/* Round 3 (C3-06): the Practice picture is centered in its box too (this lab only). */
+.qp-lab .problem-visual {
+  justify-items: center;
+}
+/* Round 2 (C2-07): the Test rings question shows the shape alone, large, with
+   its marks, beside the empty rings (it wraps under them on a narrow screen). */
+.qp-lab .qp-rings-test {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
 }

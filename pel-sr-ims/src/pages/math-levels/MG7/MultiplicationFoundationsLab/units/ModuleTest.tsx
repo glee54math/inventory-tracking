@@ -2,29 +2,12 @@ import { moduleStars } from "../../../shared/engine/moduleStars";
 import { nodeText } from "../../../shared/engine/noRepeat";
 import type { TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
-import {
-  equalGroupsTotalQuestion as u1EqualGroupsTotal,
-  identifyRowsQuestion,
-  matchPictureQuestion,
-  sameTotalSamePictureQuestion,
-  rotateArrayQuestion,
-} from "./WhatMultiplicationMeansTest";
-import {
-  commutativeTrueFalseQuestion,
-  associativeGroupingQuestion,
-  distributiveSplitQuestion,
-  distributiveAnySplitQuestion,
-  distinguishAllThreeQuestion,
-} from "./PropertiesOfMultiplicationTest";
-import {
-  equalGroupsTotalQuestion as u3EqualGroupsTotal,
-  arrayPickEquationQuestion,
-  measurementQuestion,
-  measurementPickEquationQuestion,
-  compareQuestion,
-} from "./MultiplicationWordProblemsTest";
-import { hardFactQuestion, squareFactQuestion, hardFactNearMissChoiceQuestion, whichFactQuestion, catchTheMistakeQuestion } from "./OneDigitFactsFluencyTest";
-import { skipAmountQuestion, ninesFactQuestion, mirrorCellQuestion, oddOddQuestion, predictPastEdgeQuestion } from "./PatternsInTheTableTest";
+import { groupsTotalQuestion, arrayTotalQuestion, equalOrNotQuestion, whichMeansQuestion, arrayMissingQuestion } from "./WhatMultiplicationMeansTest";
+import { groupsStoryQuestion, measureUnitQuestion, multStoryQuestion, addStoryQuestion, timesAsManyQuestion } from "./MultiplicationWordProblemsTest";
+import { turnTotalQuestion, sameTotalQuestion, breakPartsQuestion, checkCutQuestion, threeNumsHardQuestion } from "./PropertiesOfMultiplicationTest";
+import { doublesQuestion, plusRowsQuestion, ninesQuestion, squaresQuestion, nearMissQuestion } from "./OneDigitFactsFluencyTest";
+import { columnNextQuestion, evenOddQuestion, ruleCheckQuestion, twinsQuestion, ninesHardQuestion } from "./PatternsInTheTableTest";
+import { clashes, newSitting, record } from "../mfKit";
 import { byTenQuestion, easyFactQuestion, hardFactQuestion as tensHardFactQuestion, zeroFactSwapQuestion, reverseQuestion } from "./MultiplyingByMultiplesOfTenTest";
 
 // ---------- cumulative end-of-module test: Multiplication Foundations ----------
@@ -34,6 +17,9 @@ import { byTenQuestion, easyFactQuestion, hardFactQuestion as tensHardFactQuesti
 // are kept: for units 1 and 5 the picture/table IS the skill being tested.
 // Unit 6 (Multiplying by Tens) moved in from MG6 Place Value on 2026-12-05
 // (Q3): 25 → 30 questions, pass 23 → 28 (both are "5 stars", moduleStars.ts).
+// Units 1–5 rebuilt 2026-12-06 in the new order (3A); the generators below are
+// the new Test files'. The four Yes / No questions (equal groups, the cut check, the
+// near fact, the even / odd claim) each draw Yes or No on their own here.
 
 // Hand-maintained (calling every generator just to count would burn a
 // random draw) — keep in sync with the `questions` array below.
@@ -49,48 +35,54 @@ export const moduleTestStars = (score: number): number => moduleStars(score, MOD
  */
 function distinctWords(gens: (() => TestQuestion[])[]): (() => TestQuestion[])[] {
   let used = new Set<string>();
+  // Round 1 (C1-02): also no question that prints "a × b = T" for a product another question asks.
+  let sit = newSitting();
   const texts = (q: TestQuestion) => [nodeText(q.step.prompt), ...(q.followUp ? [nodeText(q.followUp.prompt)] : [])].filter(Boolean);
   return gens.map((g, i) => () => {
-    if (i === 0) used = new Set();
+    if (i === 0) {
+      used = new Set();
+      sit = newSitting();
+    }
     let qs = g();
-    for (let k = 0; k < 30 && qs.some((q) => texts(q).some((t) => used.has(t))); k++) qs = g();
+    for (let k = 0; k < 60 && (qs.some((q) => texts(q).some((t) => used.has(t))) || clashes(qs, sit)); k++) qs = g();
     qs.forEach((q) => texts(q).forEach((t) => used.add(t)));
+    record(qs, sit);
     return qs;
   });
 }
 
 export const moduleTest: NonNullable<Unit["test"]> = {
   questions: distinctWords([
-    // What Multiplication Means
-    u1EqualGroupsTotal,
-    identifyRowsQuestion,
-    matchPictureQuestion,
-    sameTotalSamePictureQuestion,
-    rotateArrayQuestion,
-    // Properties of Multiplication
-    commutativeTrueFalseQuestion,
-    associativeGroupingQuestion,
-    distributiveSplitQuestion,
-    distributiveAnySplitQuestion,
-    distinguishAllThreeQuestion,
-    // Multiplication Word Problems
-    u3EqualGroupsTotal,
-    arrayPickEquationQuestion,
-    measurementQuestion("hard"),
-    measurementPickEquationQuestion,
-    compareQuestion,
-    // One-Digit Facts
-    hardFactQuestion,
-    squareFactQuestion,
-    hardFactNearMissChoiceQuestion,
-    whichFactQuestion,
-    catchTheMistakeQuestion,
-    // Patterns in the Table
-    skipAmountQuestion,
-    ninesFactQuestion,
-    mirrorCellQuestion,
-    oddOddQuestion,
-    predictPastEdgeQuestion,
+    // What × Means
+    groupsTotalQuestion,
+    arrayTotalQuestion,
+    equalOrNotQuestion,
+    whichMeansQuestion,
+    arrayMissingQuestion,
+    // Word Problems
+    groupsStoryQuestion,
+    addStoryQuestion,
+    measureUnitQuestion,
+    multStoryQuestion,
+    timesAsManyQuestion,
+    // Turn It and Break It Apart
+    turnTotalQuestion,
+    sameTotalQuestion,
+    breakPartsQuestion,
+    checkCutQuestion,
+    threeNumsHardQuestion,
+    // Facts (strategy steps, decision 10B)
+    doublesQuestion,
+    plusRowsQuestion,
+    ninesQuestion,
+    squaresQuestion,
+    nearMissQuestion,
+    // Patterns
+    columnNextQuestion,
+    evenOddQuestion,
+    ruleCheckQuestion,
+    twinsQuestion,
+    ninesHardQuestion,
     // Multiplying by Tens (words only, no times-facts table)
     byTenQuestion,
     easyFactQuestion,

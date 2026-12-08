@@ -3,7 +3,7 @@ import { BLUE, GREEN, VIOLET } from "../../../shared/anim/placeColors";
 import { palette } from "../../../shared/lib/palette";
 import { Digits, pv } from "../../../shared/components/placeWords";
 import { hundredsW, isHardFact, tensW } from "../tensLogic";
-import type { Frame } from "./TensPics";
+import type { Frame } from "../../../shared/anim/StepCheck";
 
 /*
  * Unit 6 (moved from MG6 Place Value, 2026-12-05): multiplying by tens with groups of ten-sticks (approved mockup

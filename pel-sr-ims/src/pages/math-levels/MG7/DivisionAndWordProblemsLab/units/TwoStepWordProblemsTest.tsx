@@ -1,248 +1,160 @@
-import { randInt, pick } from "../../../shared/lib/math";
-import { choice, type TestQuestion } from "../../../shared/engine/types";
+import { pick } from "../../../shared/lib/math";
+import type { TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
+import { ADD_VERBS, NAMES, TAKE_VERBS, THINGS, drawAbout, drawDivFirst, drawMultFirst, letterFor, yesNoSlots } from "../dwLogic";
+import { distinctQ, tch, tn, twoLine, tyn, writeEq } from "../dwKit";
 
-// ---------- end-of-unit test: Two-Step Word Problems ----------
-// Self-contained (no import from TwoStepWordProblems.tsx), 10 questions,
-// passScore 9. Every multiple-choice question carries at least one
-// misconception-targeted distractor, commented where it's built.
+// ---------- end-of-unit test: Two-Step Word Problems (rebuilt 2026-12-06) ----------
+// 10 questions over every Practice bucket (multFirst, divFirst, anotherStep,
+// aboutRight). Words only, no Key Idea, no step-by-step help (8B: one
+// equation for the whole story; the follow-up finishes the problem). Yes / No
+// questions have a follow-up and count only when both parts are right; Yes
+// is right in 1 or 2 of the 3 (yesNoSlots). No question twice (distinctQ).
+// Imports no unit file.
 
-const NAMES = ["Maya", "Diego", "Priya", "Jamal", "Lena", "Omar", "Sofia", "Caleb"];
-const ITEMS = ["pencils", "stickers", "marbles", "ribbons", "seashells", "trading cards"];
+// Mr. Lee 2026-12-08 (rule page B2): no question prints the computation it
+// asks for; the two "one equation" questions have the student WRITE the
+// equation (numbers typed, signs tapped, as in Practice: the unit's skill,
+// 3.OA.8), then answer the story's question in a follow-up.
+// Round 1: safe letters named in the story first (E1-03, E1-13), active
+// stories (E1-04), varied verbs (C1-22), the estimate picked first
+// (drawAbout, C1-21), "the nearest ten" for rounding (E1-01).
+const story = () => {
+  const th = pick(THINGS);
+  const who = pick(NAMES);
+  return { th, who, he: who.he, she: who.he.toLowerCase(), x: letterFor(th) };
+};
+const verbOf = (op: "−" | "+") => (op === "−" ? pick(TAKE_VERBS) : pick(ADD_VERBS));
 
-interface MultSubScenario {
-  name: string;
-  item: string;
-  packs: number;
-  perPack: number;
-  step1: number;
-  giveAway: number;
-  final: number;
-}
-
-/** packs × perPack, then subtract giveAway. giveAway ≥ 2 so the
- *  "stopped after step 1" value can never equal the real final answer. */
-export function multSubScenario(maxFactor = 9): MultSubScenario {
-  const packs = randInt(2, maxFactor);
-  const perPack = randInt(2, maxFactor);
-  const step1 = packs * perPack;
-  const giveAway = randInt(2, Math.max(2, Math.floor(step1 / 2)));
-  return { name: pick(NAMES), item: pick(ITEMS), packs, perPack, step1, giveAway, final: step1 - giveAway };
-}
-
-export function multThenSubQuestion(difficulty: "easy" | "hard"): TestQuestion[] {
-  const s = multSubScenario(difficulty === "hard" ? 9 : 6);
+/** multFirst, easy: step 1 only, then the whole story. */
+export const groupsTotalQuestion = (): TestQuestion[] => {
+  const { G, S, T, c, L } = drawMultFirst("+");
+  const { th, who, he } = story();
+  const verb = verbOf("+");
   return [
     {
       visual: null,
-      difficulty,
-      step: {
-        kind: "number",
-        prompt: `${s.name} buys ${s.packs} packs of ${s.perPack} ${s.item}, then gives away ${s.giveAway}. How many ${s.item} does ${s.name} have left?`,
-        hint: "Multiply for the total first, then subtract.",
-        explain: `${s.packs} × ${s.perPack} = ${s.step1}, then ${s.step1} − ${s.giveAway} = ${s.final}.`,
-        answer: s.final,
-      },
+      difficulty: "easy",
+      step: tn(`${who.name} has ${G} ${th.boxes} of ${S} ${th.many}. How many ${th.many} are ${th.prep} the ${th.boxes}?`, T, `${G} × ${S} = ${T}.`),
+      followUp: tn(`Then ${he.toLowerCase()} ${verb} ${c} more. How many ${th.many} now?`, L, `${T} + ${c} = ${L}.`),
     },
   ];
-}
+};
 
-export function divThenAddQuestion(): TestQuestion[] {
-  const name = pick(NAMES);
-  const item = pick(ITEMS);
-  const groups = randInt(2, 6);
-  const perGroup = randInt(3, 9);
-  const total = groups * perGroup;
-  const more = randInt(2, 9);
+/** multFirst: write one equation for the whole story (rule B2), then find the letter. */
+export const equationQuestion = (): TestQuestion[] => {
+  const op = pick(["−", "+"] as const);
+  const { G, S, c, L } = drawMultFirst(op);
+  const { th, who, he, x } = story();
+  const verb = verbOf(op);
+  const eq = `${G} × ${S} ${op} ${c} = ${x}`;
+  const ask = op === "−" ? `How many ${th.many} are left?` : `How many ${th.many} does ${he.toLowerCase()} have now?`;
+  // Round 3 (E3-36): the story, then "Call it n. Write…" on its own line.
   return [
     {
       visual: null,
       difficulty: "medium",
-      step: {
-        kind: "number",
-        prompt: `${name} splits ${total} ${item} evenly into ${groups} boxes, then adds ${more} more ${item} to one box. How many ${item} are in that box now?`,
-        hint: "Divide to find one box's amount, then add.",
-        explain: `${total} ÷ ${groups} = ${perGroup}, then ${perGroup} + ${more} = ${perGroup + more}.`,
-        answer: perGroup + more,
-      },
+      step: writeEq(twoLine(`${who.name} has ${G} ${th.boxes} of ${S} ${th.many}. ${he} ${verb} ${c}${op === "+" ? " more" : ""}. ${ask}`, `Call it ${x}. Write one equation for the whole story.`), [G, S, c], ["×", op], x, { hint: "", explain: `${eq}.` }),
+      followUp: tn(`${ask} ${x} = ☐`, L, `${G * S} ${op} ${c} = ${L}. ${x} = ${L}.`),
     },
   ];
-}
+};
 
-export function divThenDivQuestion(): TestQuestion[] {
-  const name = pick(NAMES);
-  const item = pick(ITEMS);
-  let groups = 0;
-  let people = 0;
-  let perGroup = 0;
-  let total = 0;
-  do {
-    groups = randInt(2, 6);
-    people = randInt(2, 6);
-    perGroup = people * randInt(2, 6);
-    total = groups * perGroup;
-  } while (total > 100); // keep the starting dividend within 100
+/** multFirst, words: the letter. */
+export const letterQuestion = (): TestQuestion[] => {
+  const { G, S, c, L } = drawMultFirst("−");
+  const { x } = story();
+  return [{ visual: null, difficulty: "medium", step: tn(`${G} × ${S} − ${c} = ${x}. ${x} = ☐`, L, `${G * S} − ${c} = ${L}.`) }];
+};
+
+/** divFirst: share, then one box changes. */
+export const shareThenQuestion = (): TestQuestion[] => {
+  const op = pick(["−", "+"] as const);
+  const { N, G, S, c, L } = drawDivFirst(op);
+  const { th, who, she } = story();
+  const into = th.prep === "on" ? "onto" : "into";
+  const out = th.prep === "on" ? "off" : "out of";
   return [
     {
       visual: null,
       difficulty: "medium",
-      step: {
-        kind: "number",
-        prompt: `${name} splits ${total} ${item} evenly into ${groups} baskets. Then one basket's ${item} are shared evenly among ${people} friends. How many does each friend get?`,
-        hint: "First find one basket's amount, then split that.",
-        explain: `${total} ÷ ${groups} = ${perGroup}, then ${perGroup} ÷ ${people} = ${perGroup / people}.`,
-        answer: perGroup / people,
-      },
+      step: tn(`${who.name} shares ${N} ${th.many} equally ${into} ${G} ${th.boxes}. How many ${th.prep} each ${th.box}?`, S, `${N} ÷ ${G} = ${S}.`),
+      followUp: tn(op === "−" ? `Then ${she} takes ${c} ${out} 1 ${th.box}. How many are ${th.prep} that ${th.box} now?` : `Then ${she} puts ${c} more ${th.prep} 1 ${th.box}. How many are ${th.prep} that ${th.box} now?`, L, `${S} ${op} ${c} = ${L}.`),
     },
   ];
-}
+};
 
-export function firstStepMeaningQuestion(): TestQuestion[] {
-  const s = multSubScenario();
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: choice(
-        {
-          prompt: `${s.name} buys ${s.packs} packs of ${s.perPack} ${s.item}, then gives away ${s.giveAway}. Step 1 is ${s.packs} × ${s.perPack} = ${s.step1}. What does ${s.step1} represent?`,
-          hint: "Has anything been given away yet at step 1?",
-          explain: `${s.step1} is the total ${s.item} BEFORE giving any away — an in-between number, not the final answer.`,
-        },
-        `The total ${s.item} before giving any away`,
-        [
-          // Misconception: treating the step-1 result as the final answer.
-          `The number of ${s.item} ${s.name} has left at the end`,
-          // Misconception: mixing up which quantity the product counts.
-          `The number of ${s.item} given away`,
-        ]
-      ),
-    },
-  ];
-}
-
-export function finalAnswerChoiceQuestion(): TestQuestion[] {
-  const s = multSubScenario();
+/** divFirst, hard: share, then share again. Write one equation (rule B2), then find the letter. */
+export const shareTwiceQuestion = (): TestQuestion[] => {
+  const { N, G, S, c: F, L } = drawDivFirst("÷");
+  const { th, who, x } = story();
+  const into = th.prep === "on" ? "onto" : "into";
   return [
     {
       visual: null,
       difficulty: "hard",
-      step: choice(
-        {
-          prompt: `${s.name} buys ${s.packs} packs of ${s.perPack} ${s.item}, then gives away ${s.giveAway}. Which is the correct final answer?`,
-          hint: "Two operations: multiply, then subtract.",
-          explain: `${s.packs} × ${s.perPack} = ${s.step1}, then ${s.step1} − ${s.giveAway} = ${s.final}.`,
-        },
-        String(s.final),
-        [
-          // Misconception: stopped after step 1.
-          String(s.step1),
-          // Misconception: wrong operation in step 2 (added instead of subtracted).
-          String(s.step1 + s.giveAway),
-        ]
-      ),
+      step: writeEq(twoLine(`${who.name} shares ${N} ${th.many} equally ${into} ${G} ${th.boxes}. Then ${F} friends share 1 ${th.box} equally. How many does each friend get? Call it ${x}.`, "Write one equation for the whole story."), [N, G, F], ["÷", "÷"], x, { hint: "", explain: `${N} ÷ ${G} ÷ ${F} = ${x}.` }),
+      followUp: tn(`How many does each friend get? ${x} = ☐`, L, `${N} ÷ ${G} = ${S}. ${S} ÷ ${F} = ${L}.`),
     },
   ];
-}
+};
 
-export function equationWithLetterQuestion(): TestQuestion[] {
-  const s = multSubScenario();
-  const correct = `n = ${s.packs} × ${s.perPack} − ${s.giveAway}`;
+/** multFirst, hard: no help at all. */
+export const wholeStoryQuestion = (): TestQuestion[] => {
+  const { G, S, c, L } = drawMultFirst("−");
+  const { th, who, he } = story();
+  return [{ visual: null, difficulty: "hard", step: tn(`${who.name} has ${G} ${th.boxes} of ${S} ${th.many}. ${he} ${verbOf("−")} ${c}. How many ${th.many} are left?`, L, `${G} × ${S} − ${c} = ${L}.`) }];
+};
+
+/** aboutRight: the estimate. */
+export const estimateQuestion = (): TestQuestion[] => {
+  const d = drawAbout();
+  return [{ visual: null, difficulty: "medium", step: tn(`${d.T} − ${d.c}. Use the nearest tens. About how much is it?`, d.E, `${d.R1} − ${d.R2} = ${d.E}.`), followUp: tn(`Now the real answer: ${d.T} − ${d.c} = ☐`, d.L, `${d.T} − ${d.c} = ${d.L}.`) }];
+};
+
+const slot = yesNoSlots(3);
+
+const anotherStepQuestion = (i: number) => (): TestQuestion[] => {
+  const two = slot(i);
+  const op = pick(["−", "+"] as const);
+  const { G, S, T, c, L } = drawMultFirst(op);
+  const { th, who, he, x } = story();
+  const verb = verbOf(op);
+  const other = th.many === "pencils" ? "stickers" : "pencils";
+  // E1-14: short, the question last. C1-22: the same verbs in one-step stories.
+  const text = two ? `${he} ${verb} ${c}${op === "+" ? " more" : ""}.` : `${he} ${verb} ${c} ${other}.`;
+  const ask = `How many ${th.many} ${two && op === "−" ? "are left" : `does ${he.toLowerCase()} have${two ? " now" : ""}`}?`;
   return [
     {
       visual: null,
       difficulty: "medium",
-      step: choice(
-        {
-          prompt: `${s.name} buys ${s.packs} packs of ${s.perPack} ${s.item}, then gives away ${s.giveAway}. Let n be the number left. Which equation matches?`,
-          hint: "Multiply for the total, then subtract what's given away.",
-          explain: `${correct} — so n = ${s.final}.`,
-        },
-        correct,
-        [
-          // Misconception: wrong operation for "gives away".
-          `n = ${s.packs} × ${s.perPack} + ${s.giveAway}`,
-          // Misconception: combining the wrong pair of numbers first.
-          `n = ${s.packs} − ${s.perPack} × ${s.giveAway}`,
-        ]
-      ),
+      // Rule B2: step 1 is named in words, not printed as "G × S = T"; the follow-up asks in words.
+      step: tyn(twoLine(`${who.name} has ${G} ${th.boxes} of ${S} ${th.many}. ${text} ${ask}`, `Step 1: find the ${th.many} ${th.prep} the ${th.boxes}. Do you need another step?`), two, two ? `${text} ${op === "−" ? "Take them away." : "Add them."}` : `The ${other} are not ${th.many}.`),
+      followUp: two ? tn(`${ask} ☐`, L, `${G} × ${S} = ${T}. ${T} ${op} ${c} = ${L}.`) : tch(`Call it ${x}. Which equation tells the whole story?`, `${G} × ${S} = ${x}`, [`${G} × ${S} − ${c} = ${x}`, `${G} × ${S} + ${c} = ${x}`], `${G} × ${S} = ${x}.`),
     },
   ];
-}
+};
+/** anotherStep: Yes / No with a follow-up. */
+export const anotherStepYesNoQuestion = anotherStepQuestion(0);
+export const anotherStepYesNoQuestion2 = anotherStepQuestion(1);
 
-export function solveLetterEquationQuestion(): TestQuestion[] {
-  const s = multSubScenario();
+/** aboutRight: judge someone's answer, Yes / No with a follow-up (the estimate, never printed: C1-02). */
+export const aboutRightYesNoQuestion = (): TestQuestion[] => {
+  const yes = slot(2);
+  const { G, S, T, c, L, R1, R2, E } = drawAbout();
+  const { th, who, he } = story();
+  const claim = yes ? L : pick([T, T + c]);
   return [
     {
       visual: null,
       difficulty: "hard",
-      step: {
-        kind: "number",
-        prompt: `Solve for n: n = ${s.packs} × ${s.perPack} − ${s.giveAway}`,
-        hint: "Multiply first, then subtract.",
-        explain: `${s.packs} × ${s.perPack} = ${s.step1}, then ${s.step1} − ${s.giveAway} = ${s.final}, so n = ${s.final}.`,
-        answer: s.final,
-      },
+      step: tyn(`${who.name} has ${G} ${th.boxes} of ${S} ${th.many}. ${he} gives away ${c}. ${he} says ${claim} are left. Is that about right?`, yes, `${R1} − ${R2} = ${E}. About ${E} are left.`),
+      followUp: tn("About how many are left? Use the nearest tens.", E, `${R1} − ${R2} = ${E}.`),
     },
   ];
-}
+};
 
-/** Always shows the "stopped after step 1" trap answer, so the correct
- *  judgment is always "not reasonable" — the brute-force script confirms the
- *  shown value never equals the real answer. */
-export function reasonablenessTrapQuestion(): TestQuestion[] {
-  const s = multSubScenario();
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: choice(
-        {
-          prompt: `${s.name} buys ${s.packs} packs of ${s.perPack} ${s.item}, then gives away ${s.giveAway}. A classmate says ${s.name} has ${s.step1} left. Is that reasonable?`,
-          hint: "After giving some away, should the number be smaller than the total bought?",
-          explain: `No — ${s.step1} is the total BEFORE giving any away. After giving away ${s.giveAway}, ${s.name} has ${s.final}.`,
-        },
-        "No — it skips the second step, so it's too big",
-        [
-          // Misconception: a number that came from a real calculation must be right.
-          "Yes — it's what you get from multiplying the numbers",
-          "No — it's too small",
-        ]
-      ),
-    },
-  ];
-}
-
-export function oneOperationTrapQuestion(): TestQuestion[] {
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: choice(
-        {
-          prompt: "True or False: Once you've done one operation and gotten a number, a two-step word problem is solved.",
-          hint: "How many operations does a two-step problem need?",
-          explain: "False — a two-step problem needs two operations. The first result is usually just an in-between number.",
-        },
-        "False",
-        ["True"]
-      ),
-    },
-  ];
-}
-
-export const twoStepWordProblemsTest: Unit["test"] = {
-  questions: [
-    () => multThenSubQuestion("easy"),
-    divThenAddQuestion,
-    divThenDivQuestion,
-    firstStepMeaningQuestion,
-    equationWithLetterQuestion,
-    solveLetterEquationQuestion,
-    finalAnswerChoiceQuestion,
-    oneOperationTrapQuestion,
-    reasonablenessTrapQuestion,
-    () => multThenSubQuestion("hard"),
-  ],
+export const twoStepWordProblemsTest: NonNullable<Unit["test"]> = {
+  questions: distinctQ([anotherStepYesNoQuestion, groupsTotalQuestion, equationQuestion, letterQuestion, anotherStepYesNoQuestion2, shareThenQuestion, estimateQuestion, aboutRightYesNoQuestion, shareTwiceQuestion, wholeStoryQuestion]),
   passScore: 9,
 };

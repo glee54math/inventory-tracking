@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import "../shared/styles/lab-base.css";
 import { ExploreArea } from "../shared/engine/ExploreArea";
+import { TryPracticeButton } from "../shared/engine/TryPracticeButton";
+import { usePracticeNudge } from "../shared/engine/practiceNudge";
 import "./MG7_MultiplicationFoundationsLab_styles.css";
 import { units, type Unit } from "./MultiplicationFoundationsLab/units";
 import { moduleTest, moduleTestStars, MODULE_TEST_TOTAL } from "./MultiplicationFoundationsLab/units/ModuleTest";
@@ -16,6 +18,9 @@ import { MASTERY_GOAL, isMastered as sharedIsMastered, starCount as sharedStarCo
 import { useStudentContext } from "../../../components/student_portal/StudentContext";
 import { ReadAllButton, ReadAloud, SpeakButton, TtsProvider } from "../shared/tts/ReadAloud";
 import { PlayShowOnRight } from "../shared/components/KCheck";
+import { FactWarmup } from "../shared/components/FactWarmup";
+import { factPool, type WarmupRecord } from "../shared/engine/factWarmup";
+import { logModuleAttempt } from "../../../utils/moduleProgressService";
 
 /*
  * MG7 Multiplication Foundations. Shell brought up to the MG6 Place Value
@@ -24,20 +29,47 @@ import { PlayShowOnRight } from "../shared/components/KCheck";
  * in every lab MK1-MG11):
  *   - read-aloud (TtsProvider + ReadAloud / SpeakButton / ReadAllButton), with
  *     NO EarlyLearnerProvider, so typed boxes use the iPad number keyboard;
- *   - Watch first per student (ExploreArea `watchFirst`; only units with a
- *     moving Explore picture wait, today Unit 6);
+ *   - Watch first per student (ExploreArea `watchFirst`);
  *   - "Try one like it" after help, never the same problem (makeUnlike), kept
  *     per unit in sessionStorage;
  *   - a right KCheck answer replays its show-it a little faster (PlayShowOnRight;
- *     only Unit 6 uses KCheck).
+ *     every unit's Check uses KCheck; round 3, C3-01: no replay shows a later box's answer).
  * The Check stays open once passed (cfuJustPassed). The Key Idea is hidden on
  * the Test tab by lab-base.css.
+ *
+ * 2026-12-06: Units 1–5 rebuilt from the approved mockup in Mr. Lee's order
+ * (What × Means → Word Problems → Turn It and Break It Apart → Facts →
+ * Patterns → Tens); every unit now has a moving Watch, so Watch first applies
+ * to all six, and all of them use KCheck. The Fact Warm-up (shared
+ * FactWarmup) is offered at the top of Practice in Units 4, 5 and 6 once the
+ * Facts Check is passed: once per Practice visit, no stars, logged to the
+ * attempts log as mode "warmup" (never progress).
  */
 const MODULE_ID = "MG7_MultiplicationFoundationsLab";
 // Synthetic progress key for the cross-unit module test — not a real unit id,
 // but ProgressMap/recordTest are already generic over any string key (same
 // convention as every other lab's own module test).
 const MODULE_PROGRESS_KEY = "module";
+/** Units whose Practice offers the Fact Warm-up (Facts, Patterns, Tens). */
+const WARMUP_UNITS = ["oneDigitFactsFluency", "patternsInTheTable", "multiplyMultiplesOfTen"];
+
+/**
+ * The facts a student has met in the Facts unit (fact-warmup-spec.md): once its
+ * Check is passed, the 0s, 1s, 2s, 5s and 10s; then 4s and 8s (doubles solved),
+ * 3s, 6s and 7s (rows and more rows), 9s, and squares with their neighbors.
+ * null before the Facts Check is passed (no warm-up yet).
+ */
+function warmupPool(p?: UnitProgress): string[] | null {
+  if (!p?.introDone) return null;
+  const met = new Set([...(p.coveredBuckets ?? []), ...Object.keys(p.bucketCleanCounts ?? {})]);
+  const groups = [0, 1, 2, 5, 10];
+  if (met.has("doubles")) groups.push(4, 8);
+  if (met.has("plusRows")) groups.push(3, 6, 7);
+  if (met.has("nines")) groups.push(9);
+  const extra: [number, number][] = [];
+  if (met.has("squares")) for (let n = 3; n <= 9; n++) extra.push([n, n], [n, n + 1]);
+  return factPool(groups, extra);
+}
 
 
 // isMastered/starCount math itself lives in useModuleProgress.ts, shared
@@ -102,7 +134,7 @@ function Home({
       <section className="hero">
         <div className="hero-text">
           <h1>3 groups of 4 = 3 × 4 = 12</h1>
-          <ReadAloud as="p">Multiplication Foundations. Learn what × means: equal groups and arrays. Use the rules that make it easier. Find × in word problems. Learn every one-digit fact. Find the patterns in the table. Then multiply by tens.</ReadAloud>
+          <ReadAloud as="p">Multiplication Foundations. Learn what × means: equal groups and rows. Find equal groups in word problems. Turn it and break it apart to make it easier. Learn every one-digit fact. Find the patterns in the times table. Then multiply by tens.</ReadAloud>
           <button className="btn primary big" onClick={() => onPick(next === -1 ? 0 : next)}>
             {next <= 0 ? "Start with what multiplication means" : `Continue: ${units[next].title}`}
           </button>
@@ -167,7 +199,12 @@ function UnitView({
   onNextUnit,
   debt,
   onDebt,
+  warmPool,
+  onWarmup,
 }: {
+  /** The Fact Warm-up's facts (Units 4–6 once the Facts Check is passed), else null. */
+  warmPool: string[] | null;
+  onWarmup: (rec: WarmupRecord) => void;
   unit: Unit;
   progress?: UnitProgress;
   onSolved: (clean: boolean, bucket: string | undefined, counts: boolean) => StarOutcome | undefined;
@@ -241,7 +278,11 @@ function UnitView({
     if (item) onDebt({ type: item.type, bucket: item.bucket, mix: typeIdx === "mix", avoid: drawRef.current ? problemKey(drawRef.current.problem) : undefined });
   }, [onDebt, typeIdx]);
   const newProblem = () => (owesRetry ? retrySame() : setSeed((s) => s + 1));
+  // Fact Warm-up: offered once each time the student opens Practice (a prompt, not a lock).
+  const [warmOffer, setWarmOffer] = useState(false);
+  const [warmOpen, setWarmOpen] = useState(false);
   const openPractice = () => {
+    if (tab !== "practice" && warmPool) setWarmOffer(true);
     if (tab !== "practice" && usedTokenRef.current !== null && usedTokenRef.current === drawRef.current?.token) {
       usedTokenRef.current = null;
       newProblem();
@@ -258,6 +299,8 @@ function UnitView({
   const solvedSinceIntro = (progress?.solved ?? 0) - (progress?.introDoneAtSolved ?? 0);
   const introNeedsRefresh = !!unit.reintroEverySolved && !!progress?.introDone && solvedSinceIntro >= unit.reintroEverySolved;
   const introSatisfied = !unit.requiresIntro || (!!progress?.introDone && !introNeedsRefresh);
+  // The Practice button glows and buzzes once the Check is passed, until Practice is opened (Mr. Lee 2026-12-07).
+  const practiceNudge = usePracticeNudge(tab, introSatisfied && !!progress?.introDone);
 
   // Once the Check for Understanding is passed, keep it open (with its
   // feedback) until the student leaves the Explore tab, instead of letting
@@ -316,9 +359,7 @@ function UnitView({
           </PlayShowOnRight.Provider>
           <div className="panel-foot" data-readaloud-part>
             {introSatisfied ? (
-              <button className="btn primary" onClick={openPractice}>
-                Try practice problems
-              </button>
+              <TryPracticeButton onClick={openPractice} nudge={practiceNudge} />
             ) : (
               <ReadAloud as="p" className="muted small">Finish the Check above. Then you can practice.</ReadAloud>
             )}
@@ -329,6 +370,32 @@ function UnitView({
       {tab === "practice" && (
         <div className="panel" role="tabpanel">
           <ReadAllButton />
+          {warmPool && (
+            <div className="control-row" style={{ gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+              <button
+                type="button"
+                className="btn"
+                aria-expanded={warmOpen}
+                onClick={() => {
+                  setWarmOffer(false);
+                  setWarmOpen(true);
+                }}
+              >
+                ⚡ Fact Warm-up
+              </button>
+              {warmOffer && !warmOpen && (
+                <>
+                  <ReadAloud as="span" className="small">Warm up first? 10 timed facts.</ReadAloud>
+                  <button type="button" className="btn ghost" onClick={() => setWarmOffer(false)}>
+                    Not now
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+          {warmPool && warmOpen && (
+            <FactWarmup moduleId={MODULE_ID} student={watchStudent} pool={warmPool} onRecord={onWarmup} onClose={() => setWarmOpen(false)} />
+          )}
           <div className="practice-bar">
             <Segmented
               label="Problem type"
@@ -431,6 +498,17 @@ function MultiplicationFoundationsLab() {
   // "Try one like it" owed per unit (kept here and in sessionStorage, not in UnitView).
   const { debts, setDebt, clearDebts } = useRetryDebts(`${MODULE_ID}:${currentStudent?.id ?? "guest"}`);
   const onDebt = useCallback((d: RetryDebt | null) => unit && setDebt(unit.id, d), [unit, setDebt]);
+  const warmPool = useMemo(() => warmupPool(progress.oneDigitFactsFluency), [progress.oneDigitFactsFluency]);
+  // A warm-up goes to the attempts log only (mode "warmup"); it never touches progress or stars.
+  const onWarmup = useCallback(
+    (rec: WarmupRecord) => {
+      if (!unit || !currentStudent?.id || !currentStudent.location) return;
+      logModuleAttempt(currentStudent.location, currentStudent.id, MODULE_ID, { unitId: unit.id, mode: "warmup", warmup: rec }).catch(() => {
+        /* best-effort, like the other attempt logs */
+      });
+    },
+    [unit, currentStudent?.id, currentStudent?.location]
+  );
 
   return (
     <div className="mf-lab lab-base">
@@ -511,6 +589,8 @@ function MultiplicationFoundationsLab() {
                 onNextUnit={current !== null && current < units.length - 1 ? () => go(current + 1) : undefined}
                 debt={debts[unit.id] ?? null}
                 onDebt={onDebt}
+                warmPool={WARMUP_UNITS.includes(unit.id) ? warmPool : null}
+                onWarmup={onWarmup}
               />
             ) : (
               <Home onPick={go} progress={progress} onModuleTest={openModuleTest} />

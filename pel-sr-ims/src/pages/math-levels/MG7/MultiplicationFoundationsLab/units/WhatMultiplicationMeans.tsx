@@ -1,176 +1,205 @@
-import { useEffect, useState, type CSSProperties } from "react";
-import { EqualGroups } from "../diagrams";
-import { FactorRectangle } from "../../../shared/diagrams";
-import { pick, randInt } from "../../../shared/lib/math";
-import { choice, type Problem } from "../../../shared/engine/types";
-import { Segmented, Stepper } from "../../../shared/engine/controls";
+import { useMemo } from "react";
+import { StepCarousel } from "../../../shared/anim/StepFramePlayer";
+import type { PicPlan } from "../../../shared/anim/StepCheck";
+import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
+import { pick, randInt, shuffle } from "../../../shared/lib/math";
+import type { Problem, Step, VisualHelp } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
-import { whatMultiplicationMeansTest } from "./WhatMultiplicationMeansTest";
-
-type Mode = "groups" | "array";
-
-// Shared noun pairs for scenario text — group-noun first, item-noun second
-// (e.g. "4 baskets, with 6 apples in each"). Duplicated verbatim in the
-// paired *Test.tsx file rather than imported, per this app's convention
-// that a unit file and its Test file never import from each other (a
-// circular import threw a real "Level not found" bug once — see
-// MATH_TSX_STYLE_GUIDE.txt / VISUAL_COMPONENT_TODO.txt's MG1 entry).
-const NOUN_PAIRS: [string, string][] = [
-  ["boxes", "toys"],
-  ["bags", "marbles"],
-  ["shelves", "books"],
-  ["jars", "buttons"],
-  ["baskets", "apples"],
-  ["crates", "oranges"],
-];
-
-/** Two distinct 2-9 integers — several of this unit's pictures depend on the
- *  two factors being visually different sizes, or the "swap them" question
- *  would be trivially the same picture both ways. */
-function distinctFactors(): [number, number] {
-  const a = randInt(2, 9);
-  let b = randInt(2, 9);
-  while (b === a) b = randInt(2, 9);
-  return [a, b];
-}
+import { arrayScene, groupsScene, unequalScene } from "../diagrams/mfScenes";
+import { drawArray, drawEqual, skipList } from "../mfLogic";
+import { A, C, O, Rd } from "../mfWords";
+import { ExploreWith, checkPic, planVisual, YN, hold, num, pickStep, still, yesNo } from "../mfKit";
+import { drawBothWays, twoBagsPics, whatMultiplicationMeansTest } from "./WhatMultiplicationMeansTest";
 
 // ============================================================================
-// CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
+// Unit 1: What × Means (3.OA.1). Rebuilt 2026-12-06 from the approved mockup
+// (_planning/reviews/MG7_MultiplicationFoundationsLab/mockup/) with Mr. Lee's
+// answers: × from the start in Area's words (1A: skip count, then "We write
+// 3 × 4. We say 3 times 4."); groups (bags of dots) first, rows in a tab
+// (2A: "Each row is a group."); the first number is the groups (5A); dots (6A);
+// sizes as in Area (4A). U1 note: in "Not equal groups" a dot moves INTO the
+// 2nd bag's picture. Unit id kept (saved progress).
+// Round 1 fixes (2026-12-06): no picture prints the asked number (C1-06); the
+// reversed order N × G is a choice everywhere, plus a two-picture "Which
+// picture is G × N?" draw (C1-07); half the "Equal groups" draws are words
+// only, up to 10 bags (C1-01); neutral screen-reader labels (C1-05).
 // ============================================================================
 
-/**
- * 4 fixed (non-randomized) questions — every student sees the same ones.
- * Q1 + Q2 are the "commonly-conflated-concept" pair the plan calls out
- * (3×4 vs 4×3 look different even though the total is the same; rows vs.
- * columns in an array); Q3 is the true/false generalization trap; Q4 is
- * the vocabulary check (what each number in "groups of" language names).
- * Generalizes MK1/MK4's "embed two renderings directly in a prompt, use
- * positional labels as the choices" technique from mirrored text/images to
- * full EqualGroups diagrams.
- */
-function WhatMultiplicationMeansCheck({ onComplete }: { onComplete?: () => void }) {
-  const [swapped] = useState(() => Math.random() < 0.5);
-  const leftIsCorrect = !swapped; // "Picture A" (left) = 3 groups of 4 when not swapped
-  const [q1, setQ1] = useState<"A" | "B" | null>(null);
-  const q1Done = q1 !== null && q1 === (leftIsCorrect ? "A" : "B");
+// Watch numbers (never Check numbers): 3 bags of 4; bags 4, 2, 3 (one dot moves); 3 rows of 5.
+const exGroups = groupsScene(3, 4, { watch: true, sayTimes: true });
+const exUnequal = unequalScene([4, 2, 3], { move: [0, 1], capAsk: <>Three bags. Are they equal groups?</> });
+const exRows = arrayScene(3, 5, { intro: true, countRows: true });
 
-  const [q2, setQ2] = useState<number | null>(null);
-  const q2Done = q2 === 5;
+const LOOK = {
+  groups: { target: "u1-groups", label: "Explore: 3 bags of 4", say: "Look here. Equal groups. Skip count." },
+  write: { target: "u1-write", label: "Explore: 3 bags of 4", say: "Look here. The groups come first." },
+  unequal: { target: "u1-unequal", label: "Explore: Not equal groups", say: "Look here. Do the bags match?" },
+  rows: { target: "u1-rows", label: "Explore: Rows", say: "Look here. Each row is a group." },
+};
 
-  const [q3, setQ3] = useState<"true" | "false" | null>(null);
-  const q3Done = q3 === "false";
+// ============================================================================
+// CHECK FOR UNDERSTANDING: 5 bags of 2; 2 bags of 5 (Lee says 5 × 2); 4 rows of 3; bags 4, 4, 3.
+// ============================================================================
 
-  const Q4_RIGHT = "how many are in each group";
-  const [q4Options] = useState(() => {
-    const opts = [Q4_RIGHT, "how many groups there are", "the total number of items"];
-    for (let i = opts.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [opts[i], opts[j]] = [opts[j], opts[i]];
-    }
-    return opts;
-  });
-  const [q4, setQ4] = useState<string | null>(null);
-  const q4Done = q4 === Q4_RIGHT;
-
-  const allDone = q1Done && q2Done && q3Done && q4Done;
-  useEffect(() => {
-    if (allDone) onComplete?.();
-  }, [allDone, onComplete]);
-
-  const pickStyle = (selected: boolean, correct: boolean, checked: boolean): CSSProperties => ({
-    padding: "8px 14px",
-    borderRadius: "var(--radius-sm)",
-    border: `2px solid ${!checked || !selected ? "var(--line)" : correct ? "var(--good)" : "var(--bad)"}`,
-    background: !checked || !selected ? "var(--card)" : correct ? "var(--good-soft)" : "var(--bad-soft)",
-    fontWeight: 600,
-    cursor: correct && checked ? "default" : "pointer",
-  });
-
+function MeansCheck({ onComplete }: { onComplete?: () => void }) {
+  const q1 = useMemo(() => groupsScene(5, 2, { full: true }), []);
+  const q2 = useMemo(() => groupsScene(2, 5, { full: true }), []);
+  const q3 = useMemo(() => arrayScene(4, 3, { countRows: true }), []);
+  const q4 = useMemo(() => unequalScene([4, 4, 3]), []);
   return (
-    <div className="align-drill">
-      <p className="intro-gate-title">Quick check: let's make sure "3 × 4" and "4 × 3" are clear before you try practice problems.</p>
-
-      <div style={{ marginBottom: 18 }}>
-        <p>
-          <b>1.</b> Which picture shows <b>3 groups of 4</b>?
-        </p>
-        <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-            <EqualGroups groups={leftIsCorrect ? 3 : 4} size={leftIsCorrect ? 4 : 3} tone="a" hideCaption />
-            <button type="button" disabled={q1Done} style={pickStyle(q1 === "A", leftIsCorrect, q1 !== null)} onClick={() => setQ1("A")}>
-              Picture A
-            </button>
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-            <EqualGroups groups={leftIsCorrect ? 4 : 3} size={leftIsCorrect ? 3 : 4} tone="b" hideCaption />
-            <button type="button" disabled={q1Done} style={pickStyle(q1 === "B", !leftIsCorrect, q1 !== null)} onClick={() => setQ1("B")}>
-              Picture B
-            </button>
-          </div>
-        </div>
-        {q1 !== null && (
-          <p className={`feedback ${q1Done ? "good" : "bad"}`} role="alert">
-            {q1Done ? "Right — 3 groups of 4 means 3 separate groups, each holding 4." : "Not quite — count how many SEPARATE groups there are, then how many are in each one."}
-          </p>
-        )}
-      </div>
-
-      <div style={{ marginBottom: 18 }}>
-        <p>
-          <b>2.</b> A garden has 5 rows of plants, with 8 plants in each row. Which number is the number of rows?
-        </p>
-        <div style={{ display: "flex", gap: 10 }}>
-          {[5, 8].map((n) => (
-            <button key={n} type="button" disabled={q2Done} style={pickStyle(q2 === n, n === 5, q2 !== null)} onClick={() => setQ2(n)}>
-              {n}
-            </button>
-          ))}
-        </div>
-        {q2 !== null && (
-          <p className={`feedback ${q2Done ? "good" : "bad"}`} role="alert">
-            {q2Done ? 'Right — 5 rows, with 8 plants in each row.' : 'Not quite — "rows" is the first number named in "5 rows of 8."'}
-          </p>
-        )}
-      </div>
-
-      <div style={{ marginBottom: 18 }}>
-        <p>
-          <b>3.</b> True or False: since 3 × 4 and 4 × 3 both equal 12, they always draw the exact same picture.
-        </p>
-        <div style={{ display: "flex", gap: 10 }}>
-          {(["true", "false"] as const).map((v) => (
-            <button key={v} type="button" disabled={q3Done} style={pickStyle(q3 === v, v === "false", q3 !== null)} onClick={() => setQ3(v)}>
-              {v === "true" ? "True" : "False"}
-            </button>
-          ))}
-        </div>
-        {q3 !== null && (
-          <p className={`feedback ${q3Done ? "good" : "bad"}`} role="alert">
-            {q3Done
-              ? "False — same TOTAL, but 3 groups of 4 and 4 groups of 3 are different pictures (compare Question 1!)."
-              : "Think back to Question 1 — were Picture A and Picture B the same picture?"}
-          </p>
-        )}
-      </div>
-
-      <div>
-        <p>
-          <b>4.</b> In "3 groups of 4," what does the <b>4</b> tell you?
-        </p>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          {q4Options.map((opt) => (
-            <button key={opt} type="button" disabled={q4Done} style={pickStyle(q4 === opt, opt === Q4_RIGHT, q4 !== null)} onClick={() => setQ4(opt)}>
-              {opt}
-            </button>
-          ))}
-        </div>
-        {q4 !== null && (
-          <p className={`feedback ${q4Done ? "good" : "bad"}`} role="alert">
-            {q4Done ? "Right — the second number is the size of each group." : 'Not quite — look at which number is "groups" and which is "of."'}
-          </p>
-        )}
-      </div>
-    </div>
+    <CheckSequence
+      onComplete={onComplete}
+      items={[
+        (done) => (
+          <TypeCheck
+            n={1}
+            prompt="How many in each bag?"
+            answer={2}
+            tone="b"
+            picture={checkPic(q1.frames, { ask: q1.at.bags, from: q1.at.bags, to: q1.at.fill }, { label: "Bags of dots" })}
+            nudge="Count the dots in one bag."
+            why={{ 5: "5 is how many bags. Count the dots in one bag.", 10: "That is all the dots. Count one bag." }}
+            showText="Watch: each bag has 2 dots."
+            praise="Yes! 2 in each bag."
+            look={LOOK.groups}
+            then={[
+              {
+                prompt: "Skip count by 2s: 2, 4, 6, 8, ☐",
+                answer: 10,
+                tone: "c",
+                picture: checkPic(q1.frames, { ask: q1.at.fill, from: q1.at.skip, to: q1.at.skip }),
+                nudge: "Add 2 more to 8.",
+                why: { 9: "Skip count by 2s. 8 and 2 more.", 5: "Say the next number when you count by 2s." },
+                showText: "Watch: 2, 4, 6, 8, 10.",
+                praise: "Yes! 10 in all.",
+                look: LOOK.groups,
+              },
+              {
+                prompt: "We write ☐ × 2. How many groups?",
+                answer: 5,
+                tone: "a",
+                picture: checkPic(q1.frames, { ask: q1.at.skip, from: q1.at.write, to: q1.at.total }),
+                nudge: "The first number is the groups. Count the bags.",
+                why: { 2: "2 is how many in each bag. Count the bags.", 10: "10 is the total. How many groups?" },
+                showText: "Watch: 5 groups of 2. We write 5 × 2.",
+                praise: "Yes! 5 × 2 = 10.",
+                look: LOOK.write,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <PickCheck
+            n={2}
+            prompt="Lee says this picture is 5 × 2. Is he right?"
+            picture={checkPic(q2.frames, { ask: q2.at.fill, from: q2.at.one, to: q2.at.fill })("ask")}
+            // Round 3 (C3-01): the show-it (also the right-answer replay) stops at "5 in each bag";
+            // the skip count and "2 × 5" are the next boxes' answers.
+            showPicture={checkPic(q2.frames, { ask: q2.at.fill, from: q2.at.one, to: q2.at.fill })("show")}
+            options={YN}
+            answer="no"
+            why={{ yes: "The first number is the groups. How many bags?" }}
+            showText="Watch: 5 in each bag. The bags come first."
+            praise="Right! The bags come first."
+            look={LOOK.write}
+            then={[
+              {
+                prompt: "Skip count by 5s: 5, ☐",
+                answer: 10,
+                tone: "c",
+                picture: checkPic(q2.frames, { ask: q2.at.fill, from: q2.at.skip, to: q2.at.skip }),
+                nudge: "Add 5 more to 5.",
+                why: { 6: "Skip count by 5s, not 1s.", 7: "Skip count by 5s, not 2s." },
+                showText: "Watch: 5, 10.",
+                praise: "Yes! 10 in all.",
+                look: LOOK.groups,
+              },
+              {
+                prompt: "☐ × 5 = 10",
+                answer: 2,
+                tone: "a",
+                picture: checkPic(q2.frames, { ask: q2.at.skip, from: q2.at.write, to: q2.at.total }),
+                nudge: "The first number is the groups. Count the bags.",
+                why: { 5: "5 is how many in each bag. Count the bags.", 10: "10 is the total. How many groups?" },
+                showText: "Watch: 2 groups of 5. 2 × 5 = 10.",
+                praise: "Yes! 2 × 5 = 10.",
+                look: LOOK.write,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={3}
+            prompt="Each row is a group. How many rows?"
+            answer={4}
+            tone="a"
+            picture={checkPic(q3.frames, { ask: q3.at.ask, from: q3.at.count, to: q3.at.count }, { label: "An array of dots" })}
+            nudge="Count the rows. A row goes across."
+            why={{ 3: "3 is how many in each row. Count the rows.", 12: "That is all the dots. Count the rows." }}
+            showText="Watch: 1, 2, 3, 4 rows."
+            praise="Yes! 4 rows."
+            look={LOOK.rows}
+            then={[
+              // Round 3 (C3-01): the row size is asked before the skip count, which prints it.
+              {
+                prompt: "We write 4 × ☐. How many dots in each row?",
+                answer: 3,
+                tone: "b",
+                picture: checkPic(q3.frames, { ask: q3.at.count, hint: q3.at.group, from: q3.at.group, to: q3.at.group }),
+                nudge: "4 rows. Count the dots in one row.",
+                why: { 4: "4 is the rows. Count the dots in one row.", 12: "That is all the dots. Count one row." },
+                showText: "Watch: each row is a group of 3.",
+                praise: "Yes! 4 rows of 3. We write 4 × 3.",
+                look: LOOK.rows,
+              },
+              {
+                prompt: "Skip count by 3s: 3, 6, 9, ☐",
+                answer: 12,
+                tone: "c",
+                picture: checkPic(q3.frames, { ask: q3.at.group, from: q3.at.skip, to: q3.at.total }),
+                nudge: "Add 3 more to 9.",
+                why: { 10: "Skip count by 3s, not 1s.", 13: "9 and 3 more. Count on 3." },
+                showText: "Watch: 3, 6, 9, 12. 4 × 3 = 12.",
+                praise: "Yes! 4 × 3 = 12.",
+                look: LOOK.rows,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <PickCheck
+            n={4}
+            prompt="Are these equal groups?"
+            picture={checkPic(q4.frames, { ask: q4.at.ask, from: q4.at.ask, to: q4.at.labels })("ask")}
+            showPicture={checkPic(q4.frames, { ask: q4.at.ask, from: q4.at.ask, to: q4.at.labels })("show")}
+            options={YN}
+            answer="no"
+            why={{ yes: "Count each bag. Do they all match?" }}
+            showText="Watch: 4, 4 and 3. Not the same. Not equal groups."
+            praise="Right! 3 is not 4."
+            look={LOOK.unequal}
+            then={[
+              {
+                prompt: "Not equal groups, so add them: 4 + 4 + 3 = ☐",
+                answer: 11,
+                tone: "c",
+                picture: checkPic(q4.frames, { ask: q4.at.labels, from: q4.at.add, to: q4.at.add }),
+                nudge: "4 + 4 = 8. Then add 3.",
+                why: { 12: "That is 3 groups of 4. One bag has only 3.", 8: "Add the last bag too." },
+                showText: "Watch: 4 + 4 = 8. 8 + 3 = 11.",
+                praise: "Yes! 11 in all.",
+                look: LOOK.unequal,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+      ]}
+    />
   );
 }
 
@@ -178,239 +207,329 @@ function WhatMultiplicationMeansCheck({ onComplete }: { onComplete?: () => void 
 // EXPLORE
 // ============================================================================
 
-function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
-  const introActive = !!onIntroDone;
-  const [showCheck, setShowCheck] = useState(false);
-  const [mode, setMode] = useState<Mode>("groups");
-  const [groups, setGroups] = useState(3);
-  const [size, setSize] = useState(4);
-  const [rows, setRows] = useState(4);
-  const [cols, setCols] = useState(6);
-  const total = mode === "groups" ? groups * size : rows * cols;
-
+function Watch() {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      {!introActive && (
-        <button
-          type="button"
-          className="btn ghost"
-          style={{ width: "fit-content", ...(showCheck ? { background: "var(--good-soft)", borderColor: "var(--good)" } : undefined) }}
-          onClick={() => setShowCheck((v) => !v)}
-        >
-          Quick Check
-        </button>
-      )}
-      <Segmented label="Picture" value={mode} onChange={setMode} options={[{ id: "groups", label: "Equal Groups" }, { id: "array", label: "Array" }]} />
-      {mode === "groups" ? (
-        <>
-          <div className="control-row">
-            <Stepper label="Number of groups" value={groups} min={1} max={9} onChange={setGroups} tone="a" />
-            <Stepper label="Size of each group" value={size} min={1} max={9} onChange={setSize} tone="b" />
-          </div>
-          <EqualGroups groups={groups} size={size} tone="a" showTotal />
-          <p className="muted small">
-            {groups} groups of {size} = {groups} × {size} = {total}. The first factor ({groups}) is how many groups; the second ({size}) is how many are in EACH group.
-          </p>
-        </>
-      ) : (
-        <>
-          <div className="control-row">
-            <Stepper label="Rows" value={rows} min={1} max={9} onChange={setRows} tone="a" />
-            <Stepper label="Columns" value={cols} min={1} max={9} onChange={setCols} tone="b" />
-          </div>
-          <FactorRectangle rows={rows} cols={cols} />
-          <p className="muted small">
-            {rows} rows of {cols} columns = {rows} × {cols} = {total}. Try changing rows and columns to the same two numbers swapped — the picture turns 90°, but the total stays the same.
-          </p>
-        </>
-      )}
-      {/* Below the picture, so students explore first, then check. */}
-      {(introActive || showCheck) && <WhatMultiplicationMeansCheck onComplete={onIntroDone} />}
-    </div>
+    <StepCarousel
+      label="Watch"
+      layout="pair"
+      pairLabel="Equal groups and not equal groups"
+      examples={[
+        { id: "groups", label: "3 bags of 4", spot: LOOK.groups.target, lookFrom: exGroups.at.one, frames: exGroups.frames, moreSpots: [{ spot: LOOK.write.target, lookFrom: exGroups.at.write }] },
+        { id: "unequal", label: "Not equal groups", spot: LOOK.unequal.target, lookFrom: exUnequal.at.labels, frames: exUnequal.frames },
+        { id: "rows", label: "Rows: each row is a group", spot: LOOK.rows.target, lookFrom: exRows.at.group, frames: exRows.frames },
+      ]}
+    />
   );
 }
 
+function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
+  return <ExploreWith watch={<Watch />} check={(done) => <MeansCheck onComplete={done} />} onIntroDone={onIntroDone} />;
+}
+
 // ============================================================================
-// PROBLEM TYPE 1 — equal groups, unknown product
+// PRACTICE
 // ============================================================================
 
-function equalGroupsProblem(): Problem {
-  const [groups, size] = distinctFactors();
-  const total = groups * size;
+export const MEANS_BUCKETS = ["groupsTotal", "arrayTotal", "pickPicture", "equalOrNot", "fromEquation"] as const;
+type MeansBucket = (typeof MEANS_BUCKETS)[number];
+
+/** The three ways to write G groups of N, the reversed order among them (round 1, C1-07). */
+const orderPick = (prompt: string, G: number, N: number) => {
+  const right = `${G} × ${N}`;
+  const opts = shuffle([right, `${N} × ${G}`, `${G} + ${N}`]);
+  return pickStep(prompt, opts, opts.indexOf(right), {
+    hint: `The first number is the groups. ${N} × ${G} would be ${N} groups of ${G}.`,
+    showMe: `${G} groups of ${N}. We write ${G} × ${N}.`,
+    explain: `${G} groups of ${N} is ${G} × ${N}.`,
+  });
+};
+
+/** "Equal groups", words only (round 1, C1-01: the Test asks "G bags. N in each bag." with no picture, up to 10 bags). */
+function groupsWordsProblem(): Problem {
+  const [G, N] = drawEqual();
+  const T = G * N;
+  const { frames, at } = groupsScene(G, N, { full: true });
+  const steps: Step[] = [
+    num("How many dots in all?", T, { hint: `Skip count by ${N}s, ${G} times.`, showMe: `${skipList(N, G)}.`, explain: `${skipList(N, G)}. ${T} in all.`, diagnose: (v) => (v === G + N ? `You added ${G} + ${N}. Skip count by ${N}s, one bag at a time.` : null) }),
+    orderPick("Which one means these bags?", G, N),
+  ];
+  const plan: PicPlan[] = [
+    { ask: at.fill, from: at.skip, to: at.skip },
+    { ask: at.skip, from: at.write, to: at.write },
+  ];
+  hold(steps, frames, plan);
   return {
     title: "Equal groups",
-    bucket: "equalGroups",
-    story: `There are ${groups} groups, with ${size} items in each group.`,
-    visual: (done: number) => <EqualGroups groups={groups} size={size} tone="a" revealGroups={done >= 1 ? groups : 0} showTotal />,
-    steps: [
-      {
-        kind: "number",
-        prompt: "How many items are there in all?",
-        hint: `${groups} groups of ${size} — count every dot, or multiply.`,
-        explain: `${groups} × ${size} = ${total}.`,
-        answer: total,
-      },
-      choice(
-        {
-          prompt: `Which number in "${groups} × ${size}" tells you the SIZE of each group?`,
-          hint: `"${groups} groups OF ${size}" — which number comes right after "of"?`,
-          explain: `${size} is the size of each group; ${groups} is how many groups there are.`,
-        },
-        String(size),
-        [String(groups)]
-      ),
-    ],
-    wrapUp: `${groups} groups of ${size} = ${total}.`,
+    bucket: "groupsTotal",
+    story: (
+      <>
+        <A>{G}</A> bags. <O>{N}</O> in each bag.
+      </>
+    ),
+    steps,
+    visual: planVisual(frames, plan, { words: true, label: "Bags of dots" }),
+    wrapUp: (
+      <>
+        <A>{G}</A> × <O>{N}</O> = <C>{T}</C>.
+      </>
+    ),
   };
 }
 
-// ============================================================================
-// PROBLEM TYPE 2 — arrays / area, unknown product
-// ============================================================================
-
-function arrayProblem(): Problem {
-  const [rows, cols] = distinctFactors();
-  const total = rows * cols;
+function groupsTotalProblem(): Problem {
+  if (Math.random() < 0.5) return groupsWordsProblem();
+  const [G, N] = drawEqual({ bags: true });
+  const T = G * N;
+  const { frames, at } = groupsScene(G, N, { full: true });
+  const steps: Step[] = [
+    num("How many in each bag?", N, { tone: "b", hint: "Count the dots in one bag.", showMe: `Each bag has ${N}.`, explain: `${N} in each bag.`, diagnose: (v) => (v === G ? `${G} is how many bags. Count one bag.` : v === T ? "That is all the dots. Count one bag." : null) }),
+    num(`Skip count by ${N}s. How many in all?`, T, {
+      hint: `Count by ${N}s, one bag at a time.`,
+      showMe: `${skipList(N, G)}.`,
+      explain: `${skipList(N, G)}. ${T} in all.`,
+      diagnose: (v) => (v === G + N ? `You added ${G} + ${N}. Skip count by ${N}s, one bag at a time.` : null),
+    }),
+    num(`We write ☐ × ${N} = ${T}. How many groups?`, G, { tone: "a", hint: "The first number is the groups. Count the bags.", showMe: `${G} groups of ${N}. We write ${G} × ${N}.`, explain: `${G} × ${N} = ${T}.`, diagnose: (v) => (v === N ? `${N} is how many in each bag. Count the bags.` : null) }),
+  ];
+  // Round 1 (C1-06): step 1 is asked on bags with no numbers under them.
+  const plan: PicPlan[] = [
+    { ask: at.bags, from: at.bags, to: at.fill },
+    { ask: at.fill, from: at.skip, to: at.skip },
+    { ask: at.skip, from: at.write, to: at.total },
+  ];
+  hold(steps, frames, plan);
   return {
-    title: "Arrays",
-    bucket: "array",
-    story: `An array has ${rows} rows and ${cols} columns.`,
-    visual: () => <FactorRectangle rows={rows} cols={cols} />,
-    steps: [
-      {
-        kind: "number",
-        prompt: "How many items are in this array?",
-        hint: `${rows} rows, each with ${cols} — multiply.`,
-        explain: `${rows} × ${cols} = ${total}.`,
-        answer: total,
-      },
-      choice(
-        {
-          prompt: "Which number is the number of ROWS?",
-          hint: `Rows go across the array; this one has ${rows} of them.`,
-          explain: `${rows} is the number of rows; ${cols} is the number of columns.`,
-        },
-        String(rows),
-        [String(cols)]
-      ),
-    ],
-    wrapUp: `${rows} rows × ${cols} columns = ${total}.`,
+    title: "Equal groups",
+    bucket: "groupsTotal",
+    story: <>Bags of dots. The same number of dots in each bag.</>,
+    steps,
+    visual: planVisual(frames, plan, { label: "Bags of dots" }),
+    wrapUp: (
+      <>
+        <A>{G}</A> × <O>{N}</O> = <C>{T}</C>.
+      </>
+    ),
   };
 }
 
-// ============================================================================
-// PROBLEM TYPE 3 — reverse direction: given product + one factor, match the picture
-// ============================================================================
-
-function reverseProblem(): Problem {
-  const [groups, size] = distinctFactors();
-  const total = groups * size;
-  const swapped = Math.random() < 0.5;
-
+function arrayTotalProblem(): Problem {
+  const [R, Cn] = drawArray();
+  const T = R * Cn;
+  const { frames, at } = arrayScene(R, Cn, { countRows: true });
+  const steps: Step[] = [
+    num("Each row is a group. How many rows?", R, { tone: "a", hint: "A row goes across. Count the rows.", showMe: `${R} rows.`, explain: `${R} rows.`, diagnose: (v) => (v === Cn ? `${Cn} is how many in each row. Count the rows.` : null) }),
+    // Round 2 (C2-08): the prompt doesn't name the row size, so step 3 makes the student look at one row.
+    num("Skip count the rows. How many dots in all?", T, { tone: "c", hint: `Count by ${Cn}s, one row at a time.`, showMe: `${skipList(Cn, R)}.`, explain: `${skipList(Cn, R)}. ${T} in all.`, diagnose: (v) => (v === R + Cn ? `Skip count every row. Do not add ${R} + ${Cn}.` : null) }),
+    num(`${R} × ☐ = ${T}`, Cn, { tone: "b", hint: `${R} rows. How many in each row?`, showMe: `${R} rows of ${Cn}. ${R} × ${Cn} = ${T}.`, explain: `${R} × ${Cn} = ${T}.`, diagnose: (v) => (v === R ? `${R} is the rows. How many in each row?` : null) }),
+  ];
+  const plan: PicPlan[] = [
+    { ask: at.ask, from: at.count, to: at.count },
+    { ask: at.group, from: at.group, to: at.skip },
+    { ask: at.count, hint: at.group, from: at.write, to: at.total },
+  ];
+  hold(steps, frames, plan);
   return {
-    title: "Match the picture",
-    bucket: "reverse",
-    story: `${groups} plates have ${size} cookies on each plate.`,
-    visual: (done: number) => (done >= 1 ? <EqualGroups groups={groups} size={size} tone="a" showTotal /> : null),
-    steps: [
-      {
-        kind: "number",
-        prompt: "How many cookies are there in all?",
-        hint: `${groups} plates, ${size} cookies each.`,
-        explain: `${groups} × ${size} = ${total}.`,
-        answer: total,
-      },
-      {
-        kind: "choice",
-        prompt: (
-          <>
-            Which picture actually shows "{groups} plates of {size} cookies"?
-            <div style={{ display: "flex", gap: 20, marginTop: 10, flexWrap: "wrap" }}>
-              <EqualGroups groups={swapped ? size : groups} size={swapped ? groups : size} tone="b" hideCaption />
-              <EqualGroups groups={swapped ? groups : size} size={swapped ? size : groups} tone="c" hideCaption />
-            </div>
-          </>
-        ),
-        hint: `Count the SEPARATE groups in each picture — which one has exactly ${groups} groups?`,
-        explain: `The matching picture has ${groups} separate groups, each with ${size} — not ${size} groups of ${groups}, even though the total is the same.`,
-        choices: ["Left picture", "Right picture"],
-        correct: swapped ? 0 : 1,
-      },
-    ],
-    wrapUp: `${groups} plates of ${size} cookies = ${total} cookies total — and the matching picture is the one with exactly ${groups} separate groups.`,
+    title: "Rows",
+    bucket: "arrayTotal",
+    story: <>An array of dots. Each row is a group.</>,
+    steps,
+    visual: planVisual(frames, plan, { label: "An array of dots" }),
+    wrapUp: (
+      <>
+        <A>{R}</A> × <O>{Cn}</O> = <C>{T}</C>.
+      </>
+    ),
   };
 }
 
-// ============================================================================
-// PROBLEM TYPE 4 — translate: picture <-> equation, both directions
-// ============================================================================
-
-function translateProblem(): Problem {
-  const [groups, size] = distinctFactors();
-  const total = groups * size;
-  const [groupNoun, itemNoun] = pick(NOUN_PAIRS);
-
+/** "Which picture is G × N?" over G bags of N and N bags of G (round 1, C1-07), then the total. */
+function twoPicturesProblem(): Problem {
+  const [G, N] = drawBothWays();
+  const T = G * N;
+  const aFirst = Math.random() < 0.5;
+  const right = aFirst ? "Picture A" : "Picture B";
+  const steps: Step[] = [
+    pickStep(`Which picture is ${G} × ${N}?`, ["Picture A", "Picture B"], aFirst ? 0 : 1, {
+      hint: `The first number is the groups. Find ${G} bags.`,
+      showMe: `${G} × ${N} is ${G} groups of ${N}: ${right}.`,
+      explain: `${G} bags of ${N}: ${G} × ${N}.`,
+    }),
+    num(`${G} × ${N} = ☐`, T, { hint: `Skip count by ${N}s, one bag at a time.`, showMe: `${skipList(N, G)}.`, explain: `${G} × ${N} = ${T}.`, diagnose: (v) => (v === G + N ? `${G} × ${N} is not ${G} + ${N}. Skip count.` : null) }),
+  ];
+  const pics = twoBagsPics(G, N, aFirst, true);
+  // Round 3 (C3-05): a wrong tap (or the hint) rings the G-bags picture: "G bags. G × N."
+  const marked = twoBagsPics(G, N, aFirst, true, `${G} bags. ${G} × ${N}.`);
+  // Then the product is asked on that picture alone; Show me skip counts its bags.
+  const one = groupsScene(G, N, { full: true });
+  const plan: PicPlan[] = [
+    { ask: one.at.fill, from: one.at.fill, to: one.at.fill },
+    { ask: one.at.fill, from: one.at.skip, to: one.at.total },
+  ];
+  hold(steps, one.frames, plan);
+  steps[0].showMeHoldMs = undefined;
+  const product = planVisual(one.frames, plan, { label: "Bags of dots" });
   return {
-    title: "Picture to equation, and back",
-    bucket: "translate",
-    story: `${groups} ${groupNoun}, with ${size} ${itemNoun} in each.`,
-    visual: (done: number) => <EqualGroups groups={groups} size={size} tone="a" showTotal={done >= 2} />,
-    steps: [
-      choice(
-        {
-          prompt: `Which equation matches "${groups} ${groupNoun}, with ${size} ${itemNoun} in each"?`,
-          hint: `Say it out loud: "${groups} ${groupNoun} OF ${size} ${itemNoun}."`,
-          explain: `"${groups} ${groupNoun} of ${size} ${itemNoun}" is ${groups} × ${size}.`,
-        },
-        `${groups} × ${size}`,
-        [`${size} × ${groups}`, `${groups} + ${size}`]
-      ),
-      {
-        kind: "number",
-        prompt: `How many ${itemNoun} are there in all?`,
-        hint: `${groups} × ${size} = ?`,
-        explain: `${groups} × ${size} = ${total}.`,
-        answer: total,
-      },
-      choice(
-        {
-          prompt: `If someone wrote the equation "${size} × ${groups} = ${total}" instead, what would that picture show?`,
-          hint: 'Flip which number is the "groups" word.',
-          explain: `"${size} × ${groups}" would show ${size} ${groupNoun}, with ${groups} ${itemNoun} in each — a DIFFERENT arrangement with the same total.`,
-        },
-        `${size} ${groupNoun}, with ${groups} ${itemNoun} in each`,
-        [`${groups} ${groupNoun}, with ${size} ${itemNoun} in each`, `one group with ${total} ${itemNoun}`]
-      ),
-    ],
-    wrapUp: `${groups} ${groupNoun} of ${size} ${itemNoun} = ${groups} × ${size} = ${total}.`,
+    title: "Write it with ×",
+    bucket: "pickPicture",
+    story: <>Two pictures. Find the one that matches.</>,
+    steps,
+    visual: (done: number, help?: VisualHelp) => {
+      if (Math.min(help?.step ?? done, 1) > 0) return product(done, help);
+      return help && (help.wrong > 0 || help.hint || help.showMe) ? marked : pics;
+    },
+    wrapUp: (
+      <>
+        <A>{G}</A> groups of <O>{N}</O>: <A>{G}</A> × <O>{N}</O> = <C>{T}</C>.
+      </>
+    ),
   };
 }
 
-/** Static snapshot for the cover page's preview carousel. */
+function pickPictureProblem(): Problem {
+  if (Math.random() < 0.4) return twoPicturesProblem();
+  const [G, N] = drawEqual({ bags: true });
+  const T = G * N;
+  const { frames, at } = groupsScene(G, N, { full: true });
+  const steps: Step[] = [
+    orderPick("Which one means this picture?", G, N),
+    num(`${G} × ${N} = ☐`, T, { hint: `Skip count by ${N}s, one bag at a time.`, showMe: `${skipList(N, G)}.`, explain: `${G} × ${N} = ${T}.`, diagnose: (v) => (v === G + N ? `${G} × ${N} is not ${G} + ${N}. Skip count.` : null) }),
+  ];
+  // Round 1 (C1-06): the total is asked before the running totals show.
+  const plan: PicPlan[] = [
+    { ask: at.fill, from: at.write, to: at.write },
+    { ask: at.fill, from: at.skip, to: at.total },
+  ];
+  hold(steps, frames, plan);
+  return {
+    title: "Write it with ×",
+    bucket: "pickPicture",
+    story: <>Look at the bags.</>,
+    steps,
+    visual: planVisual(frames, plan, { label: "Bags of dots" }),
+    wrapUp: (
+      <>
+        <A>{G}</A> groups of <O>{N}</O>: <A>{G}</A> × <O>{N}</O> = <C>{T}</C>.
+      </>
+    ),
+  };
+}
+
+function equalOrNotProblem(): Problem {
+  const G = randInt(3, 4);
+  const N = pick([2, 3, 4, 5]);
+  const equal = Math.random() < 0.5;
+  const counts = Array.from({ length: G }, () => N);
+  if (!equal) {
+    const k = randInt(0, G - 1);
+    counts[k] = N === 2 ? 3 : N + (Math.random() < 0.5 ? -1 : 1);
+  }
+  const T = counts.reduce((a, b) => a + b, 0);
+  const { frames, at } = unequalScene(counts);
+  const steps: Step[] = [
+    yesNo("Are these equal groups?", equal, {
+      hint: "Count each bag. Do they all match?",
+      showMe: equal ? `Every bag has ${N}.` : `${counts.join(", ")}. Not the same.`,
+      explain: equal ? `Yes! Every bag has ${N}.` : "Right! The bags do not match.",
+    }),
+    equal
+      ? num(`Skip count by ${N}s. How many in all?`, T, { hint: `Count by ${N}s, one bag at a time.`, showMe: `${skipList(N, G)}.`, explain: `${G} × ${N} = ${T}.` })
+      : num(`Add them: ${counts.join(" + ")} = ☐`, T, { hint: "Add one bag at a time.", showMe: `${counts.join(" + ")} = ${T}.`, explain: `${counts.join(" + ")} = ${T}.`, diagnose: (v) => (v === G * N ? "One bag is different. Add each bag." : null) }),
+  ];
+  const plan: PicPlan[] = [
+    { ask: at.ask, from: at.ask, to: at.labels, playOnMiss: true },
+    { ask: at.labels, from: at.add, to: at.add },
+  ];
+  hold(steps, frames, plan);
+  return {
+    title: "Equal groups?",
+    bucket: "equalOrNot",
+    story: <>Look at the bags.</>,
+    steps,
+    visual: planVisual(frames, plan, { label: "Bags of dots" }),
+    wrapUp: equal ? (
+      <>
+        Equal groups: <A>{G}</A> × <O>{N}</O> = <C>{T}</C>.
+      </>
+    ) : (
+      <>
+        <Rd>Not equal groups</Rd>, so we add: <C>{T}</C>.
+      </>
+    ),
+  };
+}
+
+function fromEquationProblem(): Problem {
+  const [G, N] = drawEqual({ bags: true });
+  const T = G * N;
+  const { frames, at } = groupsScene(G, N);
+  // Round 1 (C1-07): which order, not a copy of the first number.
+  const meanOpts = shuffle([`${G} groups of ${N}`, `${N} groups of ${G}`]);
+  const steps: Step[] = [
+    pickStep(`What does ${G} × ${N} mean?`, meanOpts, meanOpts.indexOf(`${G} groups of ${N}`), { hint: "The first number is the groups.", showMe: `${G} × ${N} means ${G} groups of ${N}.`, explain: `${G} groups of ${N}.` }),
+    num(`${G} × ${N} = ☐`, T, { hint: `${G} groups of ${N}. Skip count by ${N}s.`, showMe: `${skipList(N, G)}.`, explain: `${G} × ${N} = ${T}.`, diagnose: (v) => (v === G + N ? `${G} × ${N} is not ${G} + ${N}. Skip count.` : null) }),
+  ];
+  const plan: PicPlan[] = [
+    { ask: at.bags, from: at.bags, to: at.fill },
+    { ask: at.fill, from: at.skip, to: at.total },
+  ];
+  hold(steps, frames, plan);
+  return {
+    title: "From × to groups",
+    bucket: "fromEquation",
+    story: (
+      <>
+        {G} × {N}
+      </>
+    ),
+    steps,
+    visual: planVisual(frames, plan, { words: true, label: "Bags of dots" }),
+    wrapUp: (
+      <>
+        <A>{G}</A> groups of <O>{N}</O>: <C>{T}</C>.
+      </>
+    ),
+  };
+}
+
+export function meansMake(target?: string): Problem {
+  const b = (target as MeansBucket) ?? pick(MEANS_BUCKETS);
+  if (b === "arrayTotal") return arrayTotalProblem();
+  if (b === "pickPicture") return pickPictureProblem();
+  if (b === "equalOrNot") return equalOrNotProblem();
+  if (b === "fromEquation") return fromEquationProblem();
+  return groupsTotalProblem();
+}
+
 function Preview() {
-  return <EqualGroups groups={3} size={4} tone="a" showTotal />;
+  return still(exGroups.frames, exGroups.at.total, "3 bags of 4 dots: 3 × 4 = 12");
 }
 
 export const whatMultiplicationMeans: Unit = {
   id: "whatMultiplicationMeans",
-  title: "What Multiplication Means",
-  goal: "Look at a picture of equal groups or an array and write the multiplication fact it shows, and explain what each number in \"3 × 4\" means.",
+  title: "What × Means",
+  goal: "See equal groups. Skip count them. Write them with ×.",
   standard: "3.OA.1",
   keyIdea: (
     <>
-      <p>"3 × 4" means 3 groups of 4 — 3 separate groups, each holding 4. "4 × 3" means 4 groups of 3: a DIFFERENT picture, even though both equal 12.</p>
-      <p>In an array, the first number is rows, the second is columns. Rotating an array swaps rows and columns but keeps the same total.</p>
+      <p>
+        <A>Equal groups</A> each have the same number of dots. Skip count to find the total.
+      </p>
+      <p>
+        The first number is the groups. <A>3</A> groups of <O>4</O>: we write <A>3</A> × <O>4</O>. We say 3 times 4.
+      </p>
+      <p>Each row of an array is a group.</p>
     </>
   ),
   Explore,
-  requiresIntro: true,
   preview: Preview,
+  requiresIntro: true,
   problems: [
-    { label: "Equal Groups", make: equalGroupsProblem },
-    { label: "Arrays", make: arrayProblem },
-    { label: "Match the Picture", make: reverseProblem },
-    { label: "Picture ↔ Equation", make: translateProblem },
+    { label: "Equal groups", make: () => groupsTotalProblem(), buckets: ["groupsTotal"] },
+    { label: "Rows", make: () => arrayTotalProblem(), buckets: ["arrayTotal"] },
+    { label: "Write it with ×", make: () => pickPictureProblem(), buckets: ["pickPicture"] },
+    { label: "Equal groups?", make: () => equalOrNotProblem(), buckets: ["equalOrNot"] },
+    { label: "From × to groups", make: () => fromEquationProblem(), buckets: ["fromEquation"] },
   ],
-  requiredBuckets: ["equalGroups", "array", "reverse", "translate"],
+  requiredBuckets: [...MEANS_BUCKETS],
   test: whatMultiplicationMeansTest,
 };

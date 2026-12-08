@@ -10,9 +10,9 @@ import { randInt } from "../../shared/lib/math";
  * import this too.
  */
 
-export const hundredsW = (n: number) => (n === 1 ? "1 hundred" : `${n} hundreds`);
-export const tensW = (n: number) => (n === 1 ? "1 ten" : `${n} tens`);
-export const onesW = (n: number) => (n === 1 ? "1 one" : `${n} ones`);
+// The place words are the shared ones (2026-12-06: this file's copies were the same words).
+import { hundredsW, onesW, tensW } from "../../shared/components/placeWords";
+export { hundredsW, onesW, tensW };
 
 /** "4 hundreds, 6 tens and 7 ones" with the 0 places left out ("6 tens and 7 ones"; 0 → "0"). */
 export function placesW(h: number, t: number, o: number): string {

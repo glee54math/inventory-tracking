@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time, Measurement &amp; Data: elapsed time, many ways, comparing ways</title>
+<style>
+  :root { --a:#3157D5; --b:#E39A1E; --c:#8A4FD8; --ink:#1B2540; --mute:#64748b; --line:#cbd5e1; --good:#16a34a; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; color:var(--ink); background:#eef1f7; }
+  header.top { background:#1e293b; color:#fff; padding:18px 28px; }
+  header.top h1 { margin:0 0 8px; font-size:22px; }
+  header.top p, header.top li { color:#cbd5e1; font-size:14px; max-width:1150px; line-height:1.45; }
+  header.top b { color:#fff; }
+  .here { background:#dcfce7; color:#14532d; border-radius:10px; padding:10px 14px; margin:10px 0 0; max-width:1150px; font-size:14px; line-height:1.45; }
+  header.top .here b { color:#14532d; }
+  .changed { background:#fef3c7; color:#713f12; border-radius:10px; padding:10px 14px; margin:10px 0 0; max-width:1150px; font-size:14px; line-height:1.45; }
+  header.top .changed b { color:#713f12; }
+  .changed ol { margin:6px 0 0; padding-left:20px; } header.top .changed li { color:#713f12; margin:3px 0; }
+  .why2 { display:grid; gap:6px; margin-top:6px; }
+  .why2 .btn { text-align:left; }
+  .settings { position:sticky; top:0; z-index:9; background:#fff; border-bottom:1px solid var(--line); padding:8px 28px; display:flex; gap:12px; align-items:center; font-size:14px; flex-wrap:wrap; }
+  .settings label { display:flex; gap:6px; align-items:center; }
+  .settings a { color:var(--a); text-decoration:none; font-size:13px; }
+  main { padding:16px 28px 120px; max-width:1320px; }
+  section.block { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin:0 0 22px; }
+  section.block > h2 { margin:0 0 4px; font-size:20px; }
+  h3.part { font-size:16px; margin:18px 0 6px; }
+  .sub { color:var(--mute); font-size:13.5px; margin:0 0 10px; line-height:1.5; }
+  .sub b { color:#334155; }
+  .grid2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+  .grid4 { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+  @media (max-width:1100px){ .grid4 { grid-template-columns:repeat(2,minmax(0,1fr)); } .grid3 { grid-template-columns:1fr; } }
+  @media (max-width:900px){ .grid2 { grid-template-columns:1fr; } }
+  @media (max-width:640px){ .grid4 { grid-template-columns:1fr; } }
+  .wa { color:#1f4fc4; font-weight:700; } .wb { color:#b45309; font-weight:700; } .wc { color:#6d28d9; font-weight:700; } .wg { color:#15803d; font-weight:700; }
+  .qbox { display:inline-block; min-width:26px; padding:0 5px; border:2px dashed #8A4FD8; border-radius:6px; text-align:center; color:#6d28d9; font-weight:800; }
+  .fr { display:inline-flex; flex-direction:column; vertical-align:middle; font-size:.78em; line-height:1.05; text-align:center; margin:0 2px; }
+  .fr > span:first-child { border-bottom:2px solid currentColor; padding:0 2px; }
+
+  /* strategy cards + players */
+  .card { border:2px solid #dbe1ec; border-radius:14px; padding:10px; background:#f8fafc; display:flex; flex-direction:column; min-width:0; }
+  .card h4 { margin:0 0 2px; font-size:16px; }
+  .card .when { font-size:13px; color:#475569; margin:0 0 6px; line-height:1.4; }
+  .card .like { font-size:12.5px; color:#0f766e; background:#f0fdfa; border:1px solid #99f6e4; border-radius:8px; padding:5px 8px; margin-top:6px; line-height:1.4; }
+  .card .like b { color:#115e59; }
+  .card.best { border-color:#16a34a; box-shadow:0 0 0 3px #dcfce7; background:#fff; }
+  .card .tag { display:inline-block; font-size:11.5px; font-weight:700; border-radius:999px; padding:1px 8px; margin-left:4px; vertical-align:2px; }
+  .tag.ok { background:#dcfce7; color:#166534; } .tag.meh { background:#fef3c7; color:#92400e; }
+  .player { border:2px solid #c7cde0; border-radius:12px; padding:8px; background:#fff; }
+  .player.flash { animation:flash 1.4s ease 2; }
+  @keyframes flash { 50% { box-shadow:0 0 0 6px rgba(138,79,216,.45); } }
+  .ptitle { font-weight:700; font-size:15px; margin:0 0 4px; }
+  .eqbar { min-height:32px; font-size:18px; font-weight:700; text-align:center; padding:3px 6px; margin:0 0 4px; background:#fff; border:1px solid #dbe1ec; border-radius:10px; }
+  .stage svg { display:block; width:100%; height:auto; font-family:"Segoe UI",system-ui,sans-serif; }
+  svg .el { transition: opacity .5s ease; }
+  svg .hid { opacity:0; }
+  svg path.arc { stroke-dasharray:100; stroke-dashoffset:0; transition: stroke-dashoffset .8s ease, opacity .3s; }
+  svg path.arc.hid { stroke-dashoffset:100; opacity:1; }
+  .controls { display:flex; gap:5px; align-items:center; margin:6px 0 4px; flex-wrap:wrap; }
+  .controls button { font:inherit; font-size:13px; font-weight:600; border:2px solid #c7cde0; background:#fff; border-radius:999px; padding:4px 10px; cursor:pointer; }
+  .controls button.primary { background:var(--a); color:#fff; border-color:var(--a); min-width:82px; }
+  .controls .count { font-size:12px; color:var(--mute); margin-left:auto; }
+  ol.steps { margin:0; padding:0; list-style:none; display:grid; gap:4px; }
+  ol.steps li { display:flex; gap:7px; align-items:flex-start; background:#fff; border:1px solid #dbe1ec; border-radius:9px; padding:5px 8px; font-size:14px; line-height:1.4; cursor:pointer; }
+  ol.steps li.future { opacity:.38; }
+  ol.steps li.cur { border:2px solid var(--c); background:#f5f3ff; opacity:1; }
+  ol.steps li .k { flex:none; width:20px; height:20px; border-radius:50%; background:#94a3b8; color:#fff; font-size:11.5px; font-weight:700; display:grid; place-items:center; margin-top:1px; }
+  ol.steps li.cur .k { background:var(--c); }
+  .tabs { display:flex; gap:6px; margin:4px 0 6px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:13px; font-weight:700; padding:4px 11px; border-radius:12px; border:2px solid var(--c); background:#fff; color:var(--c); cursor:pointer; }
+  .tabs button.on { background:var(--c); color:#fff; }
+
+  /* lab-look question screens */
+  .screen { border:2px solid #c7cde0; border-radius:14px; background:#f6f7fb; padding:10px 12px; }
+  .screen .slabel { font-size:12px; font-weight:700; color:#475569; text-transform:uppercase; letter-spacing:.04em; margin:0 0 6px; }
+  .qwrap { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:14px; align-items:start; }
+  @media (max-width:980px){ .qwrap { grid-template-columns:1fr; } }
+  .story { font-size:16px; margin:0 0 8px; line-height:1.45; }
+  .qdone { font-size:14px; color:#475569; margin:0 0 6px; display:grid; gap:3px; }
+  .qdone div::before { content:"✓ "; color:#16a34a; font-weight:800; }
+  .qnow { background:#fff; border:2px solid var(--a); border-radius:12px; padding:10px 12px; }
+  .qnow .q { font-size:17px; font-weight:600; margin:0 0 8px; line-height:1.45; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .ans { width:78px; height:44px; font-size:22px; font-weight:700; text-align:center; border:2px solid #94a3b8; border-radius:10px; background:#fff; font-family:inherit; }
+  .ans.sm { width:56px; }
+  .colon { font-size:26px; font-weight:800; }
+  .btn { font:inherit; font-size:15px; font-weight:700; min-height:42px; padding:6px 14px; border-radius:12px; border:2px solid var(--c); background:#fff; color:var(--c); cursor:pointer; }
+  .btn.primary { background:var(--c); color:#fff; }
+  .btn.ghost { border-color:#94a3b8; color:#475569; font-weight:600; }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .btn.wrong { border-color:#dc2626; color:#dc2626; background:#fef2f2; opacity:1; }
+  .btn.picked { background:#ede9fe; }
+  .fb { margin-top:8px; font-size:15px; padding:7px 10px; border-radius:8px; line-height:1.45; }
+  .fb:empty { display:none; }
+  .fb.ok { background:#f0fdf4; color:#166534; } .fb.bad { background:#fef2f2; color:#991b1b; } .fb.tip { background:#fffbeb; color:#92400e; }
+  .fb a { color:#6d28d9; font-weight:700; cursor:pointer; text-decoration:underline; }
+  .fb .btn { margin-left:6px; min-height:34px; padding:3px 12px; font-size:14px; }
+  .endnote { margin-top:8px; font-size:15px; background:#f0fdf4; border-radius:10px; padding:8px 10px; color:#166534; }
+  .mocknote { font-size:12.5px; color:#7c3aed; margin-top:6px; line-height:1.4; }
+  .compare { margin-top:8px; border:2px dashed #8A4FD8; border-radius:12px; padding:8px 10px; background:#faf5ff; font-size:15px; line-height:1.45; }
+  .compare .row { margin-top:6px; }
+
+  /* the minutes-first cue */
+  .flow { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr); gap:10px; margin:6px 0 4px; }
+  @media (max-width:900px){ .flow { grid-template-columns:1fr; } }
+  .flow .start { grid-column:1 / -1; text-align:center; font-size:17px; font-weight:700; background:#eef2ff; border:2px solid #a5b4fc; border-radius:12px; padding:8px; }
+  .flow .fbx { border:2px solid #dbe1ec; border-radius:12px; padding:8px 10px; background:#fff; font-size:14.5px; line-height:1.45; }
+  .flow .fbx b.h { display:block; font-size:15.5px; margin-bottom:2px; }
+  .flow .then { grid-column:1 / -1; font-size:14.5px; background:#fffbeb; border:2px solid #fcd34d; border-radius:12px; padding:8px 10px; line-height:1.45; }
+  .exrow { border:1px solid var(--line); border-radius:12px; padding:10px; margin:10px 0; background:#fcfcfe; }
+  .exrow h4 { margin:0 0 6px; font-size:15.5px; }
+  .tally { font-size:13.5px; color:#334155; margin-top:4px; line-height:1.4; }
+  .verdict { font-size:14px; margin-top:6px; padding:6px 10px; border-radius:8px; background:#f0fdf4; color:#14532d; line-height:1.45; }
+
+  /* unit maps */
+  .umap { border:2px solid #dbe1ec; border-radius:12px; padding:10px; background:#fff; }
+  .umap h4 { margin:0 0 6px; font-size:15.5px; }
+  .umap ol { margin:0 0 8px; padding-left:20px; font-size:14px; line-height:1.55; }
+  .umap li.new { color:#6d28d9; font-weight:700; }
+  .umap li.moved { color:#0f766e; font-weight:700; }
+  .umap .lab { font-size:12px; font-weight:700; color:#475569; margin:6px 0 2px; text-transform:uppercase; }
+  .umap .tests { font-size:13.5px; background:#f8fafc; border-radius:8px; padding:6px 8px; line-height:1.5; }
+  .plus { font-weight:800; } .plus.z { color:#15803d; } .plus.one { color:#b45309; } .plus.two { color:#b91c1c; }
+
+  table.ex { width:100%; border-collapse:collapse; font-size:13.5px; }
+  table.ex th, table.ex td { border-bottom:1px solid #e2e8f0; padding:5px 7px; text-align:left; vertical-align:top; }
+  table.ex th { background:#f8fafc; }
+  .bar { display:inline-block; height:10px; border-radius:3px; background:#8A4FD8; vertical-align:middle; margin-right:6px; }
+
+  /* decisions */
+  .decision { border:2px solid #c7d2fe; background:#f8faff; border-radius:12px; padding:10px 12px; margin:14px 0 0; }
+  .decision.answered { border-color:#16a34a; box-shadow:0 0 0 2px #dcfce7; }
+  .decision h3 { margin:0 0 4px; font-size:16.5px; }
+  .decision p { margin:2px 0 6px; font-size:13.5px; color:#334155; line-height:1.45; }
+  .decision p.where { color:#64748b; font-size:13px; }
+  .decision p.why { color:#14532d; font-size:13px; }
+  .opts { display:grid; gap:6px; margin:6px 0; }
+  .opt { position:relative; display:flex; gap:10px; align-items:flex-start; border:2px solid #dbe1ec; border-radius:10px; padding:7px 10px; background:#fff; cursor:pointer; font-size:14.5px; line-height:1.4; }
+  .opt input { position:absolute; opacity:0; pointer-events:none; }
+  .opt .pill { flex:none; font-weight:800; font-size:13px; border:2px solid var(--c); color:var(--c); border-radius:999px; padding:2px 10px; min-width:74px; text-align:center; }
+  .opt:has(input:checked) { border-color:var(--c); background:#f5f3ff; }
+  .opt:has(input:checked) .pill { background:var(--c); color:#fff; }
+  .opt .rec { color:#15803d; font-weight:700; }
+  .opt.chg .pill { border-color:#64748b; color:#475569; }
+  .opt.chg:has(input:checked) .pill { background:#475569; color:#fff; }
+  .decision textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:5px 8px; font:inherit; font-size:14px; margin-top:2px; min-height:38px; }
+  .decision .nlabel { font-size:13px; font-weight:700; color:#475569; margin-top:6px; }
+  #answers { position:fixed; bottom:0; left:0; right:0; background:#1e293b; color:#fff; padding:9px 28px; font-size:13.5px; display:flex; gap:12px; align-items:center; z-index:10; flex-wrap:wrap; }
+  #answers code { flex:1; min-width:240px; background:#0f172a; padding:6px 10px; border-radius:6px; white-space:pre-wrap; color:#e2e8f0; max-height:60px; overflow:auto; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Time, Measurement &amp; Data (MG7): elapsed time, many ways, and comparing ways</h1>
+  <p><b>What you said (2026-12-07):</b> you use several ways (get to the hour; add nice numbers like 10, 20, 30 or 1 hour; 23 + 20 + 8 or 23 + 30 − 2; jump past and come back, 60 − 9). "Which method is best? It depends." You want <b>comparing methods</b> to be a bigger idea, without overloading one unit and without piling on Tests. New rule (grades 3 up): word problems and multi-step problems don't print the computation ("45 + 50 = ☐"); it shows only after a miss or Show hint.</p>
+  <p><b>My proposal in one breath:</b> these are the adding ways students already know, with the hour (60) in place of ten: <b>get to a landmark</b> (make ten → make 60), <b>jump a nice amount</b> (+10, +30, +1 hour), <b>jump past and come back</b>, and <b>same hour → just the minutes</b>. One picture for all of them: the time line with clocks the lab already uses; each way is a different set of jumps on the same line. A short <b>"look at the minutes first"</b> cue helps pick. The elapsed-time unit splits in two ("Get to the Hour", then "More Than One Way"), with one more Unit Test and no new Module Test.</p>
+  <div class="changed"><b>Changed after your review (2026-12-07).</b> Your answers are kept (1A, 2A, 3A, 4A, 6A; 5 → A; your note on 7).
+    <ol>
+      <li><b>Ben is gone.</b> "Is Ben right?" was a Yes / No, and a Yes put the total in the question. Now it is a <b>"How long?"</b> trip of more than an hour: jump to the hour, jump the rest, then "How many minutes is the trip?" (words only, no printed sum). The "1 hour is 60 minutes, not 100" lesson lives in the named wrong answer (typing 135 for 6:15 → 7:50) and in the Key Idea. Section 5 shows it live.</li>
+      <li><b>Comparing ways: the student does BOTH ways, then says which one they liked.</b> First way (typed steps), then the other way (typed steps), each on its own time line, one moving at a time. Then "Which way did you like for this one?" (no wrong answer), then "Why?" with reasons that are <b>true for the way picked</b> (made from that way's numbers: it only adds, it jumps a whole hour, it takes away a small number, a nice first jump, no new ten …). "I like adding" is never offered for a way that takes away. The reply names the fact ("Yes! 1 hour, then take away 9. Only 2 easy jumps.") and may add the cue gently ("32 is a little less than 41, so jumping past worked well."). No star depends on the pick. Changed in 4a, 4b, 4c.</li>
+      <li><b>Mia's way</b> (same reason as Ben): Mia's claim is about her moves ("she added the back jump"), never a total, so "How many minutes is the trip?" always needs work, Yes or No. 4d.</li>
+      <li><b>Number mix (your note on 7):</b> five ways, each the quick one about 1 time in 5 (get to the hour, jump 1 hour first, jump past and come back, same hour tens then ones, same hour jump 30 and come back), with not-nice minutes (:23, :41, :37) most of the time. Section 7.</li>
+    </ol>
+  </div>
+  <div class="here"><b>You're here, so nothing is pre-picked.</b> Each section ends with a decision card. My pick is first, marked <b>(my pick)</b>. Tap an option; "Change" means none of them fits as is (say how in "Your note"). Everything saves itself to <code>answers.json</code>. Pictures: press <b>▶ Play</b> (about 1 second per step; only one picture moves at a time). The question screens work: type answers, try a wrong one to see the help.</div>
+</header>
+<div class="settings" data-nosave>
+  <label><input type="checkbox" id="voiceOn"> Voice (browser voice)</label>
+  <span style="color:#64748b">Jump to:</span>
+  <a href="#s1">1 The ways</a><a href="#s2">2 Units and Tests</a><a href="#s3">3 Which way?</a><a href="#s4">4 Comparing screens</a><a href="#s5">5 Ben, new rule</a><a href="#s6">6 Bigger idea</a><a href="#s7">7 Which numbers</a>
+</div>
+<main>
+
+<!-- ============================== 1 ============================== -->
+<section class="block" id="s1">
+  <h2>1 · The ways, all on one time line</h2>
+  <p class="sub">Same picture as the lab today (<code>diagrams/timeScenes.tsx</code> <code>lineFrames</code>): <span class="wa">known times</span> blue, <span class="wb">jumps</span> orange (a jump back curves under the line and says −), the <span class="wc">answer</span> violet. The equation sits above the picture, with the dashed <span class="qbox">?</span> until the end. Each card plays <b>before → jumps → after</b>. The green "like…" line names the lab where students already used the same move.</p>
+  <div class="grid2" id="ways"></div>
+  <div class="decision" data-id="1">
+    <h3>Decision 1 · Which ways students learn</h3>
+    <p>All four are your ways. The question is how many get their own Watch example and Practice.</p>
+    <p class="where"><b>Where:</b> Elapsed time → Explore (Watch), Practice, Check. Today only "get to the hour" is taught: <code>MG7/TimeMeasurementAndDataLab/units/ElapsedTimeAndIntervals.tsx:36-62</code> (Watch), <code>:373</code> (Practice kinds), Key Idea <code>:781-790</code>.</p>
+    <p class="where"><b>How often:</b> every elapsed-time problem (about 1 in 6 of all Practice in the lab).</p>
+    <div class="opts" data-opts="1"></div>
+  </div>
+</section>
+
+<!-- ============================== 2 ============================== -->
+<section class="block" id="s2">
+  <h2>2 · How the units are set up (and how many Tests)</h2>
+  <p class="sub">Today: 6 units, 6 Unit Tests (10 questions each), one Module Test (30 questions, 5 from each unit). Purple = new unit, teal = moved.</p>
+  <div class="grid3">
+    <div class="umap"><h4>A · Two time-line units in this lab <span class="tag ok">my pick</span></h4>
+      <div class="lab">Time, Measurement &amp; Data</div>
+      <ol><li>Telling Time to the Minute</li><li class="new">Get to the Hour (today's unit, made tighter): same hour, make 60, trips longer than an hour, start time, Is Ben right?</li><li class="new">More Than One Way: jump the hour first, jump past and come back, compare two ways, Pick a way, Mia's way</li><li>Volume and Mass</li><li>Word Problems with Mass and Volume</li><li>Scaled Graphs</li><li>Line Plots</li></ol>
+      <div class="tests">Unit Tests: 6 → 7 <span class="plus one">(+1 test, 10 questions)</span><br>Module Test: still 1, still 30 questions. The old 5 elapsed-time slots split 3 (Get to the Hour) + 2 (More Than One Way). <span class="plus z">+0</span></div>
+    </div>
+    <div class="umap"><h4>B · One unit, "Another way" added</h4>
+      <div class="lab">Time, Measurement &amp; Data</div>
+      <ol><li>Telling Time to the Minute</li><li>How Much Time Passed: today's unit + one more Watch tab ("Another way": jump past and come back) + one Practice kind "Pick a way" (ungraded pick, then solve)</li><li>Volume and Mass</li><li>Word Problems with Mass and Volume</li><li>Scaled Graphs</li><li>Line Plots</li></ol>
+      <div class="tests">Unit Tests: 6 <span class="plus z">(+0)</span><br>Module Test: 30 <span class="plus z">(+0)</span><br>Risk: the unit gets 5 Practice kinds and 5 Watch examples; comparing ways is only one kind among many.</div>
+    </div>
+    <div class="umap"><h4>C · A small separate Time lab</h4>
+      <div class="lab">Time (new lab)</div>
+      <ol><li class="moved">Telling Time to the Minute</li><li class="moved">Get to the Hour</li><li class="new">More Than One Way</li></ol>
+      <div class="lab">Measurement &amp; Data (what's left)</div>
+      <ol><li>Volume and Mass</li><li>Word Problems with Mass and Volume</li><li>Scaled Graphs</li><li>Line Plots</li></ol>
+      <div class="tests">Unit Tests: 6 → 7 <span class="plus one">(+1)</span><br>Module Tests: 1 → 2 <span class="plus two">(+1 Module Test, about 15 questions)</span><br>One more lab on the path for every student.</div>
+    </div>
+  </div>
+  <div class="decision" data-id="2">
+    <h3>Decision 2 · Units and Tests</h3>
+    <p>A keeps one big idea per unit: first the core way (grade 3: get to the hour), then choosing between ways. Students in "More Than One Way" already trust the time line, so the new unit only adds new jumps, not a new picture.</p>
+    <p class="where"><b>Where:</b> unit list <code>MG7/TimeMeasurementAndDataLab/units/index.ts:13</code>; Module Test slots <code>units/ModuleTest.tsx:35-39</code>; elapsed Unit Test <code>units/ElapsedTimeAndIntervalsTest.tsx:93-109</code>.</p>
+    <p class="where"><b>How often:</b> whole lab path (Home → Time, Measurement &amp; Data → unit list).</p>
+    <div class="opts" data-opts="2"></div>
+  </div>
+</section>
+
+<!-- ============================== 3 ============================== -->
+<section class="block" id="s3">
+  <h2>3 · "Which way?" Look at the minutes first</h2>
+  <p class="sub">A short cue students hear in the Watch and see in the Key Idea and hints. It does not say one way is "right". It points at the way with <b>fewer, nicer numbers</b> for these times. Below: your 4 examples. Green card = the way the cue picks; beside it, "get to the hour" for contrast, with the jumps counted and the numbers to add or take away.</p>
+  <div class="flow">
+    <div class="start">Look at the minutes first.</div>
+    <div class="fbx"><b class="h">Same hour?</b>9:23 → 9:51<br>Just the minutes: 23 to 51.<br>Jump 20, then 8. Or jump 30, come back 2.</div>
+    <div class="fbx"><b class="h">End minutes bigger?</b>8:05 → 9:55 (55 is more than 5)<br>Jump whole hours first. Then the rest.</div>
+    <div class="fbx"><b class="h">End minutes smaller?</b>7:41 → 8:32 (32 is less than 41)<br>Get to the hour. Or jump 1 hour past and come back, when the end is just a little less.</div>
+    <div class="then"><b>Then look at the numbers.</b> Nice numbers end in 0 or 5 (6:15, 7:50): any way is easy, pick your favorite. Not nice (:23, :41, :37): pick the way with the friendlier numbers.</div>
+  </div>
+  <div id="examples"></div>
+  <div class="decision" data-id="3">
+    <h3>Decision 3 · Teach the "look at the minutes first" cue</h3>
+    <p>Your words: get to the hour is fine for nice numbers, but not as easy for bigger differences and minutes not ending in 0 or 5.</p>
+    <p class="where"><b>Where:</b> More Than One Way → Watch (a step in each example), Key Idea, Practice hints after a miss ("Look at the minutes first. 32 is less than 41."). Hidden on Tests (Key Idea rule).</p>
+    <p class="where"><b>How often:</b> every More Than One Way problem; about 2 in 3 of its Practice draws have minutes that aren't nice (section 7).</p>
+    <div class="opts" data-opts="3"></div>
+  </div>
+</section>
+
+<!-- ============================== 4 ============================== -->
+<section class="block" id="s4">
+  <h2>4 · Comparing ways: what students see</h2>
+  <p class="sub">All mock screens from the proposed "More Than One Way" unit, in grade-3 words. Typed answers use the iPad keyboard (your MG7 choice).</p>
+
+  <h3 class="part">4a · Watch: two ways side by side, one picture moves at a time</h3>
+  <p class="sub">Same trip, 7:41 to 8:32. Left: get to the hour. Right: jump 1 hour past, come back. The last step of the right one is the "Compare ways" moment.</p>
+  <div class="grid2"><div id="w4a"></div><div id="w4b"></div></div>
+  <div class="compare" id="cmpWatch" data-nosave></div>
+  <p class="mocknote">Changed: the reasons come from the way you pick, so every reason is true for it (try both buttons: "Get to the hour" offers "It only adds"; "Jump past" offers "It takes away a small number (9)"). Ungraded: no star, no wrong answer.</p>
+
+  <h3 class="part">4b · Check for Understanding (question 1 of 4, one step at a time)</h3>
+  <div class="screen" data-nosave><p class="slabel">Check · question 1 of 4</p><div id="chk"></div></div>
+  <p class="sub" style="margin-top:8px"><b>All 4 Check questions</b> (changed: question 1 now does both ways, then "which did you like" and "why"; 13 of 18 steps typed = 72%, the 4 likes / whys are not counted, they have no wrong answer):</p>
+  <table class="ex">
+    <tr><th>#</th><th>Story</th><th>Steps (typed unless marked pick)</th><th>Look here goes to</th></tr>
+    <tr><td>1</td><td>Omar reads, 4:38 to 5:30 (above)</td><td><b>Way 1, jump past:</b> Jump 1 hour: time? <b>5:38</b> → back to 5:30? <b>8</b> → How many minutes? <b>52</b> · <b>Way 2, get to the hour:</b> 4:38 to 5:00? <b>22</b> → 5:00 to 5:30? <b>30</b> → How many minutes this way? <b>52</b> · <b>Which way did you like?</b> (no wrong answer) → <b>Why?</b> (only reasons true for that way)</td><td>Watch, right example (jump past), then left (get to the hour)</td></tr>
+    <tr><td>2</td><td>A game, 8:05 to 9:55</td><td>Jump 1 hour first: time? <b>9:05</b> → 9:05 to 9:55? <b>50</b> → How long is the game? <b>110</b> (named 150, 50)</td><td>Watch tab "Jump 1 hour first"</td></tr>
+    <tr><td>3</td><td>Lena paints, 9:23 to 9:51</td><td>pick: Do you need to get to 10:00? Yes / <b>No</b> ("Right! Both times are in the 9 hour.") → Jump 30 from 9:23: time? <b>9:53</b> → back to 9:51? <b>2</b> → How many minutes? <b>28</b> (named 72, 32)</td><td>Watch tab "Same hour"</td></tr>
+    <tr><td>4</td><td>Mia's way: 7:41 to 8:32. She jumped 1 hour to 8:41, came back to 8:32 and added the two jumps.</td><td>pick: Is Mia right? <b>No</b> ("Right! She came back, so take the back jump away.") → How many minutes did she come back? <b>9</b> → How many minutes is it? <b>51</b> (named 69, 60)</td><td>Watch pair, right example</td></tr>
+  </table>
+
+  <h3 class="part">4c · Practice: "Two ways" — pick a way to start, do it, do the other way, then which you liked and why</h3>
+  <div class="screen" data-nosave><p class="slabel">Practice · Two ways</p><div id="prac"></div></div>
+  <p class="mocknote">Changed: the student now does BOTH ways (3 typed steps each), on two time lines side by side; only the one being worked moves. "Pick a way to start", "Which way did you like?" and "Why?" have no wrong answer, no hint button and no star effect (like "Pick a way" in Add/Subtract Within 20, Unit 7). The "Why?" buttons are made from the picked way's numbers, so each one is true.</p>
+
+  <h3 class="part">4d · Practice: "Mia's way. Is she right?"</h3>
+  <div class="screen" data-nosave><p class="slabel">Practice · Mia's way</p><div id="mia"></div></div>
+  <p class="sub" style="margin-top:8px"><b>Mia's way kinds</b> (half Yes, half No; changed: her claim is about her moves, never a total, so the last step always needs work): No: she jumped past and came back, then <i>added</i> the back jump (1 hour past, or 30 past in one hour). Yes: she jumped past and <i>took away</i> the back jump, or she jumped forward twice and added. Every Yes / No has a typed follow-up (the jump that decides it), then "How many minutes is it?"; a right No says "Right!". The old "Which way has nicer numbers?" pick is gone: liking a way is now asked only after the student did both ways (4c).</p>
+
+  <h3 class="part">4e · What a Test question looks like (the answer is graded; any way is OK)</h3>
+  <div class="grid2">
+    <div class="screen"><p class="slabel">Unit Test · question 6 of 10</p>
+      <div class="qnow"><p class="q">Rosa plays from 3:48 to 4:35. How many minutes does she play?</p><div class="row"><input class="ans" disabled value=""> <span>minutes</span> <button class="btn primary" disabled>Check</button></div></div>
+      <p class="mocknote">No picture, no hint, no Key Idea. 47 is right whatever way the student used.</p>
+    </div>
+    <div class="screen" style="background:#fff"><p class="slabel">Ways that all get 47</p>
+      <div style="font-size:15px; line-height:1.7">Get to the hour: <span class="wb">12</span> + <span class="wb">35</span> = <span class="wc">47</span><br>Jump past, come back: <span class="wb">60</span> − <span class="wb">13</span> = <span class="wc">47</span><br>Nice jumps: 3:48 → 4:28 (+40) → 4:35 (+7): <span class="wb">40</span> + <span class="wb">7</span> = <span class="wc">47</span></div>
+      <p class="mocknote">Test kinds for More Than One Way (10 questions): 4 "how many minutes" with not-nice minutes, 2 with nice minutes, 2 Mia's way (Yes / No + a "how many minutes" follow-up; one Yes, one No), 1 longer than an hour, 1 end time (jump 1 hour, come back). Each quick way comes up about equally often.</p>
+    </div>
+  </div>
+  <div class="decision" data-id="4">
+    <h3>Decision 4 · Which comparing screens go in</h3>
+    <p class="where"><b>Where:</b> More Than One Way → Watch (4a), Check (4b), Practice (4c, 4d), Test (4e). Today none exist; the closest is "Is Ben right?" <code>units/ElapsedTimeAndIntervals.tsx:675-761</code>.</p>
+    <p class="where"><b>How often (A):</b> Pick a way about 30% of Practice in the new unit, Mia's way about 25%, the rest single-way kinds.</p>
+    <div class="opts" data-opts="4"></div>
+  </div>
+</section>
+
+<!-- ============================== 5 ============================== -->
+<section class="block" id="s5">
+  <h2>5 · "Is Ben right?" is now "How long?" (more than an hour)</h2>
+  <p class="sub"><b>Changed after your review:</b> "If the answer is Yes, the total is already in the question and the last question doesn't require adding the parts." So Ben is gone (Practice tab, Unit Test, Module Test; the Get to the Hour Check's "Ben says she read for 45 minutes" is now a plain "How many minutes did Lena read?" with 45 named as the end time). In its place: a trip of more than an hour, steps in words only. The "1 hour is 60 minutes, not 100" lesson is the named wrong answer (135 for 6:15 → 7:50) and the Key Idea. Saved stars carry over: the new kind keeps the old group name in the saved progress.</p>
+  <div class="grid2">
+    <div class="screen" style="background:#fff7f7"><p class="slabel">Before (Is Ben right?)</p>
+      <p class="story">A trip is from 6:15 to 7:50. Ben says the trip is 95 minutes long.</p>
+      <div class="qnow"><p class="q">Is Ben right?</p><div class="row"><button class="btn" disabled>Yes</button><button class="btn" disabled>No</button></div></div>
+      <p class="mocknote">A Yes printed the total (95), so the last step "How many minutes is the trip?" only copied it.</p>
+    </div>
+    <div class="screen" style="background:#f7fff9"><p class="slabel">Now, after one miss on the last step (typed 135)</p>
+      <div class="qdone"><div>45 minutes to 7:00.</div><div>50 minutes from 7:00 to 7:50.</div></div>
+      <div class="qnow"><p class="q">How many minutes is the trip?</p><div class="row"><input class="ans" value="135" disabled style="border-color:#dc2626"> <button class="btn primary" disabled>Check</button></div>
+        <div class="fb bad">1 hour is 60 minutes, not 100. Add the two jumps: <span class="wb">45</span> + <span class="wb">50</span>. <a>👉 Look here</a></div></div>
+    </div>
+  </div>
+  <h3 class="part">Try it (live)</h3>
+  <div class="screen" data-nosave><p class="slabel">Practice · More than an hour</p><div id="ben"></div>
+    <div class="row" style="margin-top:8px"><button class="btn ghost" id="benMiss">Show the miss state (jump to step 3 and type 135)</button><button class="btn ghost" id="benReset">Start over</button></div></div>
+  <div class="decision" data-id="5">
+    <h3>Decision 5 · When the hidden equation shows</h3>
+    <p>Your rule (grades 3 up): word problems and multi-step problems don't print the computation; it shows only after a miss or Show hint. The open choice is what the first miss shows.</p>
+    <p class="where"><b>Where:</b> every multi-step elapsed-time problem: "How long? (more than an hour)" last step (was "Is Ben right?" step 4), Check q2 step 3 "How many minutes long is soccer?" (<code>:186-205</code>, today nudge "Add the two jumps: 20 + 15."), the "How long?" and "When did it start?" Practice kinds; later every grade-3+ lab's multi-step stories.</p>
+    <p class="where"><b>How often:</b> about 1 in 2 elapsed-time Practice problems has a "put the jumps together" step.</p>
+    <div class="opts" data-opts="5"></div>
+  </div>
+</section>
+
+<!-- ============================== 6 ============================== -->
+<section class="block" id="s6">
+  <h2>6 · "Compare ways" as a bigger idea</h2>
+  <p class="sub">The same moment could come back in other labs: two ways on one picture → "Which was easier here? Why?" with a reason pick (fewer steps, nicer numbers, I like adding / taking away). Students learn that the best way depends on the numbers. Three tiny examples:</p>
+  <div class="grid4">
+    <div class="card"><h4>Add/Subtract Within 20 <span class="tag ok">already there</span></h4><p class="when">5 + 9</p><div style="font-size:15px;line-height:1.6">5 + <span class="wb">5</span> + 4 = 14<br>9 + <span class="wb">1</span> + 4 = 14</div><div class="like">Unit 7 has "Pick a way" already; it has no "which was easier?" yet. (K–1, grade 1–2 content)</div></div>
+    <div class="card"><h4>Within 1000 (grade 2–3)</h4><p class="when">398 + 145</p><div style="font-size:15px;line-height:1.6">Jump past: 400 + 145 − <span class="wb">2</span> = 543<br>Place by place: 300 + 100, 90 + 40, 8 + 5</div><div class="like">Same "jump past and come back" as 60 − 9.</div></div>
+    <div class="card"><h4>Multiplication (grade 3)</h4><p class="when">9 × 6</p><div style="font-size:15px;line-height:1.6">10 rows take away 1 row: 60 − 6 = 54<br>Break apart: 5 × 6 + 4 × 6 = 30 + 24</div><div class="like">Your 9 × 6 = (10 − 1) × 6 step from the Multiplication answers.</div></div>
+    <div class="card"><h4>Fractions (grade 4)</h4><p class="when">Which is more: <span class="fr"><span>3</span><span>5</span></span> or <span class="fr"><span>3</span><span>8</span></span>?</p><div style="font-size:15px;line-height:1.6">Same top number: fifths are bigger pieces.<br>Or make the same bottom number: <span class="fr"><span>24</span><span>40</span></span> and <span class="fr"><span>15</span><span>40</span></span>.</div><div class="like">Reaches past grade 5 too (ratios, equations in grades 6–8).</div></div>
+  </div>
+  <div class="decision" data-id="6">
+    <h3>Decision 6 · Time only now, or a rule for other labs</h3>
+    <p><b>Helps later:</b> Within 1000 jump past (MG5/MG6 retrofit), Multiplication 9 × 6 and break apart, grade 4 multi-digit ways and comparing fractions. <b>Grade range I propose:</b> grades 2–5 (adding, subtracting, multiplying, fractions). 6–8 could join later when an equation lab shows it.</p>
+    <p class="where"><b>Where it would be filed:</b> <code>.claude/reference/strands/add-subtract.md</code> and <code>multiply-divide.md</code> (new note "Compare ways"), and the builder's Explore rules. Today it is seen in 1 lab (MG2 Unit 7 has the pick, not the compare).</p>
+    <p class="where"><b>How often:</b> one "Compare ways" moment per Watch pair and about 1 in 3 Practice draws, only in units that teach two ways.</p>
+    <div class="opts" data-opts="6"></div>
+  </div>
+</section>
+
+<!-- ============================== 7 ============================== -->
+<section class="block" id="s7">
+  <h2>7 · Which numbers to draw</h2>
+  <p class="sub">So that "get to the hour" isn't always the easiest, the new unit draws minutes that aren't nice (:23, :41, :37, :48) most of the time. Today's draws: start minutes 25–55 any minute, length 15–55 (<code>units/common.tsx:58-66</code> <code>crossPair</code>), same hour 1 in 5 (<code>:70-77</code> <code>samePair</code>).</p>
+  <table class="ex">
+    <tr><th>Kind of times (Practice, More Than One Way)</th><th>Example</th><th>The cue picks</th><th>Share (A)</th></tr>
+    <tr><td>Same hour, the ones go up a little (1 to 5)</td><td>9:23 → 9:47</td><td>Tens, then ones (+20 +4)</td><td><span class="bar" style="width:60px"></span>20%</td></tr>
+    <tr><td>Same hour, close to the next ten (8 or 9 ones)</td><td>9:23 → 9:51</td><td>Jump 30, come back 2</td><td><span class="bar" style="width:60px"></span>20%</td></tr>
+    <tr><td>End minutes bigger, crosses an hour</td><td>8:05 → 9:55, 3:12 → 4:47</td><td>Jump 1 hour first</td><td><span class="bar" style="width:60px"></span>20%</td></tr>
+    <tr><td>End minutes a little smaller (2 to 12)</td><td>7:41 → 8:32, 4:38 → 5:30</td><td>Jump 1 hour past, come back</td><td><span class="bar" style="width:60px"></span>20%</td></tr>
+    <tr><td>Start close to the hour, end minutes much smaller</td><td>2:52 → 3:14</td><td>Get to the hour (8 + 14)</td><td><span class="bar" style="width:60px"></span>20%</td></tr>
+  </table>
+  <p class="sub" style="margin-top:6px"><b>Changed after your note</b> ("about 6 ways of similar difficulty; as long as they are relatively even in selection, it's fine"): each quick way is drawn 1 time in 5. Inside each group about 1 draw in 4 uses nice minutes (0 or 5) where the group allows it (the "jump 30, come back 2" group can't), the rest any minute (:23, :41, :37).</p>
+  <p class="sub" style="margin-top:6px">Get to the Hour (the core unit) under A: 70% nice minutes, 30% not nice (so make 60 is practiced with 23 + ☐ = 60 too). Tests follow the same mix.</p>
+  <div class="decision" data-id="7">
+    <h3>Decision 7 · Number mix</h3>
+    <p class="where"><b>Where:</b> the time-pair draws in <code>units/common.tsx:58-93</code> (<code>crossPair</code>, <code>samePair</code>, <code>benClaim</code>), used by Practice and the Unit and Module Tests.</p>
+    <p class="where"><b>How often:</b> every elapsed-time draw.</p>
+    <div class="opts" data-opts="7"></div>
+  </div>
+</section>
+</main>
+<div id="answers"><span>Your answers:</span><code id="ans">None picked yet.</code></div>
+
+<script>
+/* ============================== helpers ============================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const T = (h, m) => h * 60 + m;
+const tt = t => { const h = Math.floor(t / 60) % 12 || 12; return h + ":" + String(t % 60).padStart(2, "0"); };
+const A_ = s => `<span class="wa">${s}</span>`, B_ = s => `<span class="wb">${s}</span>`, C_ = s => `<span class="wc">${s}</span>`;
+const Q = `<span class="qbox">?</span>`;
+const COL = { a: "#3157D5", b: "#E39A1E", bT: "#b45309", c: "#8A4FD8", ink: "#1B2540", mute: "#64748b" };
+const voiceOn = () => $("#voiceOn").checked;
+function say(html) {
+  if (!voiceOn() || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const t = html.replace(/<[^>]+>/g, " ").replace(/−/g, " minus ").replace(/☐/g, " blank ").replace(/\s+/g, " ");
+  const u = new SpeechSynthesisUtterance(t); u.rate = 0.95; speechSynthesis.speak(u);
+}
+const wordsIn = html => html.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
+
+/* ============================== a clock ============================== */
+function clockSVG(cx, cy, r, t) {
+  const m = t % 60, h = (Math.floor(t / 60) % 12) + m / 60, rad = d => (d - 90) * Math.PI / 180;
+  let s = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="${COL.ink}" stroke-width="2"/>`;
+  for (let i = 0; i < 12; i++) { const a = rad(i * 30); s += `<line x1="${cx + Math.cos(a) * r * .78}" y1="${cy + Math.sin(a) * r * .78}" x2="${cx + Math.cos(a) * r * .93}" y2="${cy + Math.sin(a) * r * .93}" stroke="#64748b" stroke-width="${i % 3 ? 1 : 2}"/>`; }
+  const ha = rad(h * 30), ma = rad(m * 6);
+  s += `<line x1="${cx}" y1="${cy}" x2="${cx + Math.cos(ha) * r * .5}" y2="${cy + Math.sin(ha) * r * .5}" stroke="${COL.a}" stroke-width="3.5" stroke-linecap="round"/>`;
+  s += `<line x1="${cx}" y1="${cy}" x2="${cx + Math.cos(ma) * r * .8}" y2="${cy + Math.sin(ma) * r * .8}" stroke="${COL.b}" stroke-width="2.5" stroke-linecap="round"/>`;
+  s += `<circle cx="${cx}" cy="${cy}" r="2.5" fill="${COL.ink}"/>`;
+  return s;
+}
+
+/* ============================== the time line player ==============================
+   def = { title, start, end, jumps:[{from,to}], steps:[{cap, eq, n}] }  n = jumps shown */
+let ACTIVE = null, UID = 0;
+const PLAYERS = {};
+class TL {
+  constructor(host, def, o = {}) {
+    this.host = typeof host === "string" ? document.getElementById(host) : host;
+    this.o = o; this.id = "tl" + (++UID); this.timer = null; this.k = 0;
+    this.set(def);
+  }
+  set(def) {
+    this.stop(); this.def = def; this.k = 0;
+    const o = this.o, st = this.def.steps;
+    this.host.innerHTML = `<div class="player" id="${this.id}">
+      ${def.title ? `<div class="ptitle">${def.title}</div>` : ""}
+      <div class="eqbar"></div><div class="stage">${this.svg()}</div>
+      ${o.static || o.bare ? "" : `<div class="controls" data-nosave><button data-a="restart">⟲ Start over</button><button class="primary" data-a="play">▶ Play</button><button data-a="next">Next ›</button><span class="count"></span></div>
+      <ol class="steps">${st.map((s, i) => `<li data-k="${i}"><span class="k">${i + 1}</span><span>${s.cap}</span></li>`).join("")}</ol>`}
+    </div>`;
+    this.el = this.host.firstElementChild;
+    if (!o.static && !o.bare) {
+      this.el.querySelector('[data-a="restart"]').onclick = () => { this.stop(); this.go(0, true); };
+      this.el.querySelector('[data-a="play"]').onclick = () => this.timer ? this.stop() : this.play();
+      this.el.querySelector('[data-a="next"]').onclick = () => { this.stop(); this.go(Math.min(this.k + 1, st.length - 1), true); };
+      $$("ol.steps li", this.el).forEach(li => li.onclick = () => { this.stop(); this.go(+li.dataset.k, true); });
+    }
+    this.go(o.static ? st.length - 1 : (o.at ?? 0), false);
+  }
+  svg() {
+    const d = this.def, W = 480, X0 = 40, Y = 104;
+    const pts = [...new Set([d.start, d.end, ...d.jumps.flatMap(j => [j.from, j.to])])].sort((a, b) => a - b);
+    // open number line: proportional, but no two points closer than 60 px
+    let pos = pts.map(p => (p - pts[0]) / (pts[pts.length - 1] - pts[0]) * W);
+    for (let it = 0; it < 4; it++) {
+      const g = pos.slice(1).map((p, i) => Math.max(p - pos[i], 60));
+      const sum = g.reduce((a, b) => a + b, 0);
+      pos = [0]; g.forEach(x => pos.push(pos[pos.length - 1] + x * W / sum));
+    }
+    const X = t => X0 + pos[pts.indexOf(t)];
+    const uid = this.id;
+    let s = `<svg viewBox="0 0 560 262" role="img" aria-label="A time line from ${tt(d.start)} to ${tt(d.end)}">
+      <defs><marker id="${uid}h" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${COL.b}"/></marker></defs>
+      <line x1="${X0 - 22}" y1="${Y}" x2="${X0 + W + 22}" y2="${Y}" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>`;
+    // which jump first reaches each point
+    const firstAt = t => (t === d.start || t === d.end) ? 0 : d.jumps.findIndex(j => j.to === t) + 1;
+    pts.forEach(t => {
+      const n = firstAt(t), known = t === d.start || t === d.end;
+      s += `<g class="el" data-n="${n}"><line x1="${X(t)}" y1="${Y - 9}" x2="${X(t)}" y2="${Y + 9}" stroke="${COL.ink}" stroke-width="2.5"/>
+        <rect x="${X(t) - 25}" y="${Y + 52}" width="50" height="24" rx="7" fill="${known ? "#eef2ff" : "#f1f5f9"}" stroke="${known ? COL.a : "#94a3b8"}" stroke-width="1.5"/>
+        <text x="${X(t)}" y="${Y + 69}" text-anchor="middle" font-size="15" font-weight="700" fill="${known ? "#1f4fc4" : "#475569"}">${tt(t)}</text></g>`;
+    });
+    [d.start, d.end].forEach(t => { s += `<g>${clockSVG(X(t), Y + 117, 25, t)}</g>`; });
+    d.jumps.forEach((j, i) => {
+      const x1 = X(j.from), x2 = X(j.to), dx = Math.abs(x2 - x1), back = j.to < j.from, mid = (x1 + x2) / 2;
+      const p = back ? 20 : Math.min(70, 26 + dx * 0.18);
+      const cy = back ? Y + 2 * p : Y - 2 * p;
+      const ly = back ? Y + p + 20 : Y - p - 9;
+      const lab = j.lab || (back ? "− " : "+ ") + (j.word || Math.abs(j.to - j.from));
+      s += `<g class="el" data-n="${i + 1}" data-arc><path class="arc" pathLength="100" d="M${x1},${Y - (back ? -6 : 6)} Q${mid},${cy} ${x2},${Y - (back ? -6 : 6)}" fill="none" stroke="${COL.b}" stroke-width="3.5" marker-end="url(#${uid}h)"/>
+        <g><rect x="${mid - 34}" y="${ly - 15}" width="68" height="21" rx="6" fill="#fff7ed" stroke="${COL.b}" stroke-width="1"/><text x="${mid}" y="${ly + 1}" text-anchor="middle" font-size="15" font-weight="800" fill="${COL.bT}">${lab}</text></g></g>`;
+    });
+    return s + `</svg>`;
+  }
+  go(k, speak) {
+    const st = this.def.steps, n = st[k].n;
+    const prevN = this.k <= k ? st[this.k].n : -1;
+    this.k = k;
+    $$("g.el", this.el).forEach(g => {
+      const show = +g.dataset.n <= n;
+      if (g.hasAttribute("data-arc")) {
+        const path = g.querySelector("path"), lab = g.querySelector("g");
+        if (show && +g.dataset.n > prevN) { path.classList.add("hid"); lab.style.opacity = 0; requestAnimationFrame(() => requestAnimationFrame(() => { path.classList.remove("hid"); setTimeout(() => lab.style.opacity = 1, 500); })); }
+        else { path.classList.toggle("hid", !show); lab.style.opacity = show ? 1 : 0; }
+        path.style.opacity = show ? 1 : 0;
+      } else g.classList.toggle("hid", !show);
+    });
+    this.el.querySelector(".eqbar").innerHTML = st[k].eq;
+    if (!this.o.static && !this.o.bare) {
+      $$("ol.steps li", this.el).forEach((li, i) => { li.classList.toggle("cur", i === k); li.classList.toggle("future", i > k); });
+      this.el.querySelector(".count").textContent = `step ${k + 1} of ${st.length}`;
+    }
+    if (speak) say(st[k].cap);
+  }
+  play() {
+    if (ACTIVE && ACTIVE !== this) ACTIVE.stop();
+    ACTIVE = this;
+    const st = this.def.steps;
+    if (this.k >= st.length - 1) this.go(0, true); else this.go(this.k, true);
+    const btn = this.el.querySelector('[data-a="play"]'); if (btn) btn.textContent = "⏸ Pause";
+    const wait = () => voiceOn() ? Math.max(1100, wordsIn(st[this.k].cap) * 360) : 1100;
+    const tick = () => {
+      if (this.k >= st.length - 1) { this.stop(); return; }
+      this.go(this.k + 1, true);
+      this.timer = setTimeout(tick, wait());
+    };
+    this.timer = setTimeout(tick, wait());
+  }
+  stop() {
+    clearTimeout(this.timer); this.timer = null;
+    if (ACTIVE === this) ACTIVE = null;
+    const btn = this.el && this.el.querySelector('[data-a="play"]'); if (btn) btn.textContent = "▶ Play";
+  }
+  /* play on a question picture from the current step to step k */
+  playTo(k) {
+    if (ACTIVE && ACTIVE !== this) ACTIVE.stop();
+    clearTimeout(this.timer);
+    const stepOn = () => { if (this.k < k) { this.go(this.k + 1, false); this.timer = setTimeout(stepOn, 900); } else { if (this.k > k) this.go(k, false); this.timer = null; } };
+    if (this.k > k) this.go(Math.max(0, k - 1), false);
+    stepOn();
+  }
+  look(k, sayText) {
+    this.stop(); this.el.scrollIntoView({ behavior: "smooth", block: "center" });
+    this.el.classList.remove("flash"); void this.el.offsetWidth; this.el.classList.add("flash");
+    this.go(Math.max(0, k - 1), false); setTimeout(() => this.playTo(k), 700);
+    if (sayText) say(sayText);
+  }
+}
+
+/* ============================== the ways (section 1) ============================== */
+const eqStart = (s, e) => `${A_(tt(s))} to ${A_(tt(e))} = ${Q} minutes`;
+const WAYS = {
+  hour: { title: "Get to the hour (make 60)", start: T(6, 15), end: T(7, 50), jumps: [{ from: T(6, 15), to: T(7, 0) }, { from: T(7, 0), to: T(7, 50) }],
+    steps: [
+      { n: 0, cap: `Start at ${A_("6:15")}. Stop at ${A_("7:50")}. How many minutes?`, eq: eqStart(T(6, 15), T(7, 50)) },
+      { n: 1, cap: `Get to the hour. 15 + ${B_("45")} = 60. So 6:15 to 7:00 is ${B_("45 minutes")}.`, eq: `${B_("45")} + … = ${Q} minutes` },
+      { n: 2, cap: `Then the rest. 7:00 to 7:50 is ${B_("50 minutes")}.`, eq: `${B_("45")} + ${B_("50")} = ${Q} minutes` },
+      { n: 2, cap: `Add the jumps. 45 + 50 = ${C_("95 minutes")}.`, eq: `${B_("45")} + ${B_("50")} = ${C_("95")} minutes` },
+    ] },
+  nice: { title: "Jump a nice amount (1 hour, 30, 10)", start: T(8, 5), end: T(9, 55), jumps: [{ from: T(8, 5), to: T(9, 5), word: "1 hour" }, { from: T(9, 5), to: T(9, 55) }],
+    steps: [
+      { n: 0, cap: `Start at ${A_("8:05")}. Stop at ${A_("9:55")}. 55 is more than 5.`, eq: eqStart(T(8, 5), T(9, 55)) },
+      { n: 1, cap: `Jump 1 hour first. 8:05 to 9:05 is ${B_("60 minutes")}.`, eq: `${B_("60")} + … = ${Q} minutes` },
+      { n: 2, cap: `Then 9:05 to 9:55. 5 + ${B_("50")} = 55. That is ${B_("50 minutes")}.`, eq: `${B_("60")} + ${B_("50")} = ${Q} minutes` },
+      { n: 2, cap: `Add the jumps. 60 + 50 = ${C_("110 minutes")}.`, eq: `${B_("60")} + ${B_("50")} = ${C_("110")} minutes` },
+    ] },
+  same1: { title: "Same hour: just the minutes", start: T(9, 23), end: T(9, 51), jumps: [{ from: T(9, 23), to: T(9, 43) }, { from: T(9, 43), to: T(9, 51) }],
+    steps: [
+      { n: 0, cap: `${A_("9:23")} to ${A_("9:51")}. Same hour! Just look at the minutes: 23 to 51.`, eq: eqStart(T(9, 23), T(9, 51)) },
+      { n: 1, cap: `Jump ${B_("20")}. 23 + 20 = 43.`, eq: `${B_("20")} + … = ${Q} minutes` },
+      { n: 2, cap: `Jump ${B_("8")}. 43 + 8 = 51.`, eq: `${B_("20")} + ${B_("8")} = ${Q} minutes` },
+      { n: 2, cap: `20 + 8 = ${C_("28 minutes")}.`, eq: `${B_("20")} + ${B_("8")} = ${C_("28")} minutes` },
+    ] },
+  same2: { title: "Same hour: jump 30, come back 2", start: T(9, 23), end: T(9, 51), jumps: [{ from: T(9, 23), to: T(9, 53) }, { from: T(9, 53), to: T(9, 51) }],
+    steps: [
+      { n: 0, cap: `${A_("9:23")} to ${A_("9:51")}. Same hour! Just look at the minutes: 23 to 51.`, eq: eqStart(T(9, 23), T(9, 51)) },
+      { n: 1, cap: `Jump a nice ${B_("30")}. 23 + 30 = 53. That is past 51.`, eq: `${B_("30")} … = ${Q} minutes` },
+      { n: 2, cap: `Come back ${B_("2")}. 53 − 2 = 51.`, eq: `${B_("30")} − ${B_("2")} = ${Q} minutes` },
+      { n: 2, cap: `30 − 2 = ${C_("28 minutes")}.`, eq: `${B_("30")} − ${B_("2")} = ${C_("28")} minutes` },
+    ] },
+  past: { title: "Jump past and come back", start: T(7, 41), end: T(8, 32), jumps: [{ from: T(7, 41), to: T(8, 41), word: "1 hour" }, { from: T(8, 41), to: T(8, 32) }],
+    steps: [
+      { n: 0, cap: `Start at ${A_("7:41")}. Stop at ${A_("8:32")}. 32 is less than 41.`, eq: eqStart(T(7, 41), T(8, 32)) },
+      { n: 1, cap: `Jump 1 hour: 7:41 to 8:41 is ${B_("60 minutes")}.`, eq: `${B_("60")} … = ${Q} minutes` },
+      { n: 2, cap: `8:41 is past 8:32. Come back ${B_("9 minutes")}. 41 − 32 = 9.`, eq: `${B_("60")} − ${B_("9")} = ${Q} minutes` },
+      { n: 2, cap: `60 − 9 = ${C_("51 minutes")}.`, eq: `${B_("60")} − ${B_("9")} = ${C_("51")} minutes` },
+    ] },
+  pastHour: { title: "Get to the hour", start: T(7, 41), end: T(8, 32), jumps: [{ from: T(7, 41), to: T(8, 0) }, { from: T(8, 0), to: T(8, 32) }],
+    steps: [
+      { n: 0, cap: `Start at ${A_("7:41")}. Stop at ${A_("8:32")}.`, eq: eqStart(T(7, 41), T(8, 32)) },
+      { n: 1, cap: `Get to the hour. 41 + ${B_("19")} = 60. 7:41 to 8:00 is ${B_("19 minutes")}.`, eq: `${B_("19")} + … = ${Q} minutes` },
+      { n: 2, cap: `Then the rest. 8:00 to 8:32 is ${B_("32 minutes")}.`, eq: `${B_("19")} + ${B_("32")} = ${Q} minutes` },
+      { n: 2, cap: `19 + 32 = ${C_("51 minutes")}.`, eq: `${B_("19")} + ${B_("32")} = ${C_("51")} minutes` },
+    ] },
+};
+const LIKE = {
+  hour: `<b>Like make ten</b> (Add/Subtract Within 20, Making Ten: 8 + 5 = 8 + 2 + 3), with 60 in place of 10. Same as this lab's Unit 1: 52 + ☐ = 60.`,
+  nice: `<b>Like adding 10 or 100 first</b> (Extending Addition, "Add or Subtract 10 or 100": 245 + 100 = 345). An hour is the big, easy jump.`,
+  same: `<b>Like adding tens, then ones</b> (Adding Two-Digit Numbers: 23 + 20 + 8). The 30 − 2 way is jump past and come back, small.`,
+  past: `<b>Like 9 × 6 = 10 rows take away 1 row</b> (Multiplication Foundations): use a nice number, then fix it. Later: 398 + 145 = 400 + 145 − 2.`,
+};
+(function buildWays() {
+  const host = $("#ways");
+  const cards = [
+    ["hour", "Grade 3 core. Best with nice minutes (end in 0 or 5) and when the end minutes are small.", LIKE.hour],
+    ["nice", "When the end minutes are bigger than the start minutes. Jump whole hours, then the rest.", LIKE.nice],
+    ["same", "When both times are in the same hour. No hour to get to.", LIKE.same],
+    ["past", "When the end minutes are a little less than the start minutes.", LIKE.past],
+  ];
+  host.innerHTML = cards.map(([k, when, like]) => `<div class="card"><h4>${k === "same" ? WAYS.same1.title : WAYS[k].title}</h4><p class="when">${when}</p>
+    ${k === "same" ? `<div class="tabs" data-nosave><button class="on" data-v="same1">+20, +8</button><button data-v="same2">+30, −2</button></div>` : ""}
+    <div id="way-${k}"></div><div class="like">${like}</div></div>`).join("");
+  PLAYERS.hour = new TL("way-hour", { ...WAYS.hour, title: "" });
+  PLAYERS.nice = new TL("way-nice", { ...WAYS.nice, title: "" });
+  PLAYERS.same = new TL("way-same", { ...WAYS.same1, title: "" });
+  PLAYERS.past = new TL("way-past", { ...WAYS.past, title: "" });
+  $$(".tabs button", host).forEach(b => b.onclick = () => {
+    $$(".tabs button", host).forEach(x => x.classList.toggle("on", x === b));
+    PLAYERS.same.set({ ...WAYS[b.dataset.v], title: "" });
+  });
+})();
+
+/* ============================== examples (section 3) ============================== */
+(function buildExamples() {
+  const mk = (title, s, e, jumps, eq) => ({ title, start: s, end: e, jumps, steps: [{ n: jumps.length, cap: "", eq }] });
+  const EX = [
+    { h: "6:15 → 7:50 · end minutes bigger (50 > 15), and nice numbers",
+      best: mk("Jump the hour, then the rest", T(6, 15), T(7, 50), [{ from: T(6, 15), to: T(7, 15), word: "1 hour" }, { from: T(7, 15), to: T(7, 50) }], `${B_("60")} + ${B_("35")} = ${C_("95")}`),
+      bTally: "2 jumps · 60 + 35", hTally: "2 jumps · 45 + 50", both: true,
+      hour: mk("Get to the hour", T(6, 15), T(7, 50), [{ from: T(6, 15), to: T(7, 0) }, { from: T(7, 0), to: T(7, 50) }], `${B_("45")} + ${B_("50")} = ${C_("95")}`),
+      verdict: "Both are easy here: nice numbers. Pick your favorite. (Your example: get to the hour is fine for nice numbers.)" },
+    { h: "8:05 → 9:55 · end minutes bigger (55 > 5)",
+      best: mk("Jump the hour, then the rest", T(8, 5), T(9, 55), [{ from: T(8, 5), to: T(9, 5), word: "1 hour" }, { from: T(9, 5), to: T(9, 55) }], `${B_("60")} + ${B_("50")} = ${C_("110")}`),
+      bTally: "2 jumps · 60 + 50 (no regrouping)", hTally: "2 jumps · 55 + 55 (regroup)",
+      hour: mk("Get to the hour", T(8, 5), T(9, 55), [{ from: T(8, 5), to: T(9, 0) }, { from: T(9, 0), to: T(9, 55) }], `${B_("55")} + ${B_("55")} = ${C_("110")}`),
+      verdict: "Jump the hour: 60 + 50 is easier to add than 55 + 55." },
+    { h: "9:23 → 9:51 · same hour, minutes not nice",
+      best: mk("Just the minutes", T(9, 23), T(9, 51), [{ from: T(9, 23), to: T(9, 53) }, { from: T(9, 53), to: T(9, 51) }], `${B_("30")} − ${B_("2")} = ${C_("28")}`),
+      bTally: "2 jumps · 30 − 2 (or 20 + 8)", hTally: "2 jumps · 37 − 9, both not nice",
+      hour: mk("Get to the hour", T(9, 23), T(9, 51), [{ from: T(9, 23), to: T(10, 0) }, { from: T(10, 0), to: T(9, 51) }], `${B_("37")} − ${B_("9")} = ${C_("28")}`),
+      verdict: "Same hour: no hour to get to. 10:00 is past 9:51, so get to the hour makes two hard numbers." },
+    { h: "7:41 → 8:32 · end minutes a little smaller (32 < 41)",
+      best: mk("Jump 1 hour past, come back", T(7, 41), T(8, 32), [{ from: T(7, 41), to: T(8, 41), word: "1 hour" }, { from: T(8, 41), to: T(8, 32) }], `${B_("60")} − ${B_("9")} = ${C_("51")}`),
+      bTally: "2 jumps · 60 − 9", hTally: "2 jumps · 19 + 32 (41 + 19 = 60 first)",
+      hour: mk("Get to the hour", T(7, 41), T(8, 32), [{ from: T(7, 41), to: T(8, 0) }, { from: T(8, 0), to: T(8, 32) }], `${B_("19")} + ${B_("32")} = ${C_("51")}`),
+      verdict: "60 − 9 has nicer numbers. A student who likes adding can still do 19 + 32: both are right." },
+  ];
+  $("#examples").innerHTML = EX.map((x, i) => `<div class="exrow"><h4>${i + 1}. ${x.h}</h4><div class="grid2">
+    <div class="card best"><h4>${x.best.title} <span class="tag ok">${x.both ? "easy" : "the cue picks this"}</span></h4><div id="exb${i}"></div><div class="tally">${x.bTally}</div></div>
+    <div class="card"><h4>${x.hour.title} <span class="tag ${x.both ? "ok" : "meh"}">${x.both ? "easy too" : "works, harder numbers"}</span></h4><div id="exh${i}"></div><div class="tally">${x.hTally}</div></div>
+    </div><div class="verdict">${x.verdict}</div></div>`).join("");
+  EX.forEach((x, i) => { new TL("exb" + i, { ...x.best, title: "" }, { static: true }); new TL("exh" + i, { ...x.hour, title: "" }, { static: true }); });
+})();
+
+/* ============================== Watch pair (section 4a) ============================== */
+PLAYERS.w4a = new TL("w4a", { ...WAYS.pastHour, title: "Way 1 · Get to the hour" });
+PLAYERS.w4b = new TL("w4b", { ...WAYS.past, title: "Way 2 · Jump past and come back", steps: [...WAYS.past.steps, { n: 2, cap: `Compare ways. Way 1: 19 + 32. Way 2: 60 − 9. Both get ${C_("51 minutes")}. Which was easier here?`, eq: `${B_("19")} + ${B_("32")} = ${C_("51")} &nbsp;·&nbsp; ${B_("60")} − ${B_("9")} = ${C_("51")}` }] });
+/* ---- Changed after review: reasons are made from the picked way, so each one is true ----
+   way = { id, a, b, op, s, e, H }  (a = first jump, b = second jump, op "+" or "−") */
+const WAYNAME = { hour: "Get to the hour", hourFirst: "Jump 1 hour first", past: "Jump past, come back", tensOnes: "Tens, then ones", nicePast: "Jump 30, come back" };
+function wayOf(id, s, e) {
+  const d = e - s, H = Math.ceil(s / 60) * 60 === s ? s + 60 : Math.ceil(s / 60) * 60;
+  if (id === "hour") return { id, s, e, H, a: H - s, b: e - H, op: "+" };
+  if (id === "hourFirst") return { id, s, e, a: 60, b: e - s - 60, op: "+" };
+  if (id === "past") return { id, s, e, a: 60, b: s + 60 - e, op: "−" };
+  if (id === "tensOnes") return { id, s, e, a: Math.floor(d / 10) * 10, b: d % 10, op: "+" };
+  return { id, s, e, a: Math.ceil(d / 10) * 10, b: Math.ceil(d / 10) * 10 - d, op: "−" };
+}
+function reasonsFor(w) {
+  const r = [];
+  if (w.op === "+") r.push(["adds", "It only adds.", `Yes! ${w.a} + ${w.b}. This way only adds.`]);
+  if (w.op === "−" && w.b <= 12) r.push(["small", `It takes away a small number (${w.b}).`, w.a === 60 ? `Yes! 1 hour, then take away ${w.b}. Only 2 easy jumps.` : `Yes! Jump ${w.a}, then take away ${w.b}. Only 2 easy jumps.`]);
+  if (w.a === 60) r.push(["hour", "It jumps a whole hour.", `Yes! In 1 hour the minutes stay the same: ${tt(w.s)} to ${tt(w.s + 60)}.`]);
+  else if (w.a % 10 === 0) r.push(["nice", `It starts with a nice jump (${w.a}).`, `Yes! ${w.a} is a nice jump.`]);
+  if (w.op === "+" && (w.a % 10) + (w.b % 10) < 10) r.push(["noten", "No new ten when you add.", `Yes! ${w.a} + ${w.b} makes no new ten.`]);
+  if (w.id === "hour" && w.a <= 15) r.push(["first", `The first jump is small (${w.a}).`, `Yes! Only ${w.a} minutes to ${tt(w.H)}.`]);
+  if (w.id === "tensOnes" || w.id === "nicePast") r.push(["same", "No hour to get to.", "Yes! Both times are in the same hour."]);
+  r.push(["like", "I just like this way.", "That's OK! Both ways are right."]);
+  return r;
+}
+/* the "look at the minutes first" cue, said gently after the reason */
+function cueLine(picked, best, s, e) {
+  const sm = s % 60, em = e % 60;
+  const fact = { past: `${em} is a little less than ${sm}`, hourFirst: `${em} is more than ${sm}`, hour: `${sm} is close to the hour`, tensOnes: `The ones went up just a little`, nicePast: `${e - s} is close to ${Math.ceil((e - s) / 10) * 10}` }[best];
+  const verb = { past: "jumping past", hourFirst: "jumping 1 hour first", hour: "getting to the hour", tensOnes: "tens then ones", nicePast: "jumping past and coming back" }[best];
+  return picked === best ? `${fact}, so ${verb} worked well.` : `${fact}, so ${verb} is quick here too.`;
+}
+/* Which way did you like? → Why? (true reasons only) → reply. Ungraded. */
+function preferSteps(ids, s, e, best) {
+  return { kind: "free", q: "Which way did you like for this one?", opts: ids.map(id => [id, WAYNAME[id]]),
+    reply: v => `You liked: ${WAYNAME[v]}.`,
+    then: v => [{ kind: "free", q: `Why do you like "${WAYNAME[v]}" here?`, opts: reasonsFor(wayOf(v, s, e)).map(([k, l]) => [k, l]), wide: true,
+      reply: k => `${reasonsFor(wayOf(v, s, e)).find(x => x[0] === k)[2]} ${cueLine(v, best, s, e)}`, then: () => [] }] };
+}
+(function compareBox() {
+  const box = $("#cmpWatch"), s = T(7, 41), e = T(8, 32);
+  const draw = (picked) => {
+    let h = `<b>Compare ways.</b> Both ways get <span class="wc">51 minutes</span>. Which way do you like for this one?<div class="row">${["hour", "past"].map(id => `<button class="btn ${picked === id ? "picked" : ""}" data-r="${id}">${WAYNAME[id]}: ${id === "hour" ? "19 + 32" : "60 − 9"}</button>`).join("")}</div>`;
+    if (picked) h += `<div style="margin-top:6px">Why? <span style="color:#64748b;font-size:13px">(every button is true for "${WAYNAME[picked]}")</span></div><div class="why2">${reasonsFor(wayOf(picked, s, e)).map(([k, l]) => `<button class="btn ghost" data-k="${k}">${l}</button>`).join("")}</div>`;
+    h += `<div class="fb ok" data-fb></div>`;
+    box.innerHTML = h;
+    $$("button[data-r]", box).forEach(b => b.onclick = () => draw(b.dataset.r));
+    $$("button[data-k]", box).forEach(b => b.onclick = () => { $$("button[data-k]", box).forEach(x => x.classList.toggle("picked", x === b)); const fb = box.querySelector("[data-fb]"); fb.innerHTML = `${reasonsFor(wayOf(picked, s, e)).find(x => x[0] === b.dataset.k)[2]} ${cueLine(picked, "past", s, e)}`; say(fb.innerHTML); });
+  };
+  draw(null);
+})();
+
+/* ============================== a question sequence ==============================
+   step: { q, kind:"num"|"time"|"pick"|"free", ans, opts:[[v,label]], why:{v:msg}, hint, show, praise, done, pic, at, showAt, look:{pl,k,say} }
+   cfg:  { story, pics:[TL...], steps, end, hintBtn, unit } */
+function QSeq(host, cfg) {
+  host = document.getElementById(host);
+  let steps, i, miss, owes, done, clean;
+  host.innerHTML = `<div class="qwrap"><div class="qpics"></div><div class="qtext"></div></div>`;
+  const picsEl = host.querySelector(".qpics"), text = host.querySelector(".qtext");
+  const pics = (cfg.pics || []).map((def, n) => { const d = document.createElement("div"); d.style.marginBottom = "8px"; picsEl.appendChild(d); return new TL(d, def, { at: 0, bare: true }); });
+  function reset() { steps = cfg.steps.slice(); i = 0; miss = 0; owes = false; clean = true; done = []; pics.forEach(p => { p.stop(); p.go(0, false); }); render(); }
+  const pic = () => pics[steps[i] && steps[i].pic || 0];
+  function showPics() { if (!steps[i]) return; pics.forEach((p, n) => p.host.style.display = (n === (steps[i].pic || 0) || (steps[i].both && n < 2)) ? "" : "none"); if (steps[i].at != null && !pic().timer && pic().k !== steps[i].at) pic().go(steps[i].at, false); }
+  function render() {
+    const s = steps[i];
+    let h = `<p class="story">${cfg.story}</p><div class="qdone">${done.map(d => `<div>${d}</div>`).join("")}</div>`;
+    if (!s) {
+      h += `<div class="endnote">${cfg.end}${cfg.star ? (clean ? " ⭐ Star!" : " (No star this time: a hint or a miss. That's OK.)") : ""}${owes ? `<div class="row" style="margin-top:6px"><button class="btn primary">Try one like it ›</button><span style="font-size:13px;color:#475569">(you tapped Show hint, so one more like it is owed; a different problem)</span></div>` : ""}</div>`;
+      text.innerHTML = h; return;
+    }
+    h += `<div class="qnow"><p class="q">${s.q}</p><div class="row">`;
+    if (s.kind === "num") h += `<input class="ans" inputmode="numeric" aria-label="answer"> ${s.unit ? `<span>${s.unit}</span>` : ""}<button class="btn primary" data-go>Check</button>`;
+    if (s.kind === "time") h += `<input class="ans sm" data-h inputmode="numeric" aria-label="hour"><span class="colon">:</span><input class="ans sm" data-m inputmode="numeric" aria-label="minutes"><button class="btn primary" data-go>Check</button>`;
+    if (s.kind === "pick" || s.kind === "free") h += s.opts.map(([v, l]) => `<button class="btn" data-v="${v}">${l}</button>`).join("");
+    if (cfg.hintBtn && (s.kind === "num" || s.kind === "time") && s.hint) h += `<button class="btn ghost" data-hint>💡 Show hint</button>`;
+    h += `</div><div class="fb"></div></div>`;
+    text.innerHTML = h; showPics();
+    const fb = text.querySelector(".fb");
+    const go = text.querySelector("[data-go]"); if (go) go.onclick = check;
+    $$("input", text).forEach(inp => inp.onkeydown = e => { if (e.key === "Enter") check(); });
+    const hb = text.querySelector("[data-hint]"); if (hb) hb.onclick = () => { owes = true; clean = false; fb.className = "fb tip"; fb.innerHTML = `💡 ${s.hint}`; say(s.hint); };
+    $$("[data-v]", text).forEach(b => b.onclick = () => s.kind === "free" ? free(s, b.dataset.v) : pickIt(s, b));
+  }
+  function value(s) { if (s.kind === "time") return `${+text.querySelector("[data-h]").value}:${String(+text.querySelector("[data-m]").value).padStart(2, "0")}`; return String(+text.querySelector(".ans").value); }
+  function check() {
+    const s = steps[i], v = value(s), fb = text.querySelector(".fb");
+    if (v === String(s.ans)) return right(s);
+    miss++; clean = false;
+    const why = (s.why && s.why[v]) || "Not yet.";
+    fb.className = "fb bad";
+    if (miss === 1) {
+      fb.innerHTML = `${why} ${s.hint || ""} ${s.look ? `<a data-look>👉 Look here</a>` : ""}`;
+      const a = fb.querySelector("[data-look]"); if (a) a.onclick = () => s.look.pl().look(s.look.k, s.look.say);
+      say(`${why} ${s.hint || ""}`);
+    } else {
+      fb.innerHTML = `${why} <button class="btn" data-show>▶ Show me</button>`;
+      fb.querySelector("[data-show]").onclick = () => {
+        pic().playTo(s.showAt ?? s.at ?? 0);
+        fb.className = "fb tip"; fb.innerHTML = `Here's how: ${s.show} Now type it.`; say(s.show);
+      };
+    }
+  }
+  function right(s) {
+    if (s.showAt != null) pic().playTo(s.showAt);
+    done.push(s.praise || "Yes!"); say(s.praise || "Yes!");
+    i++; miss = 0; setTimeout(render, s.showAt != null ? 250 : 0);
+  }
+  function pickIt(s, b) {
+    if (b.dataset.v === String(s.ans)) return right(s);
+    clean = false; b.classList.add("wrong"); b.disabled = true; b.textContent = "✗ " + b.textContent;
+    const fb = text.querySelector(".fb"); fb.className = "fb bad"; fb.innerHTML = s.why || "Not this one. Watch, then pick again.";
+    if (s.showAt != null) pic().playTo(s.showAt);
+    say(s.why || "");
+  }
+  function free(s, v) {
+    done.push(s.reply ? s.reply(v) : "OK!");
+    const more = s.then ? s.then(v) : [];
+    steps.splice(i + 1, 0, ...more); i++; miss = 0; render();
+  }
+  reset();
+  return { reset, toStep(n) { while (i < n) { done.push(steps[i].praise || "Yes!"); if (steps[i].showAt != null) pic().go(steps[i].showAt, false); i++; } render(); },
+    type(v) { const inp = text.querySelector(".ans"); if (inp) { inp.value = v; check(); } } };
+}
+
+/* ============================== 4b Check ============================== */
+const chkPast = { title: "", start: T(4, 38), end: T(5, 30), jumps: [{ from: T(4, 38), to: T(5, 38), word: "1 hour" }, { from: T(5, 38), to: T(5, 30) }],
+  steps: [
+    { n: 0, cap: "Start at 4:38. Stop at 5:30.", eq: eqStart(T(4, 38), T(5, 30)) },
+    { n: 1, cap: "Jump 1 hour: 4:38 to 5:38.", eq: `${B_("60")} … = ${Q} minutes` },
+    { n: 2, cap: "Come back 8: 5:38 to 5:30.", eq: `${B_("60")} − ${B_("8")} = ${Q} minutes` },
+    { n: 2, cap: "60 − 8 = 52 minutes.", eq: `${B_("60")} − ${B_("8")} = ${C_("52")} minutes` },
+  ] };
+const chkHour = { title: "", start: T(4, 38), end: T(5, 30), jumps: [{ from: T(4, 38), to: T(5, 0) }, { from: T(5, 0), to: T(5, 30) }],
+  steps: [
+    { n: 0, cap: "Way 2: get to the hour.", eq: eqStart(T(4, 38), T(5, 30)) },
+    { n: 1, cap: "4:38 to 5:00 is 22 minutes.", eq: `${B_("22")} + … = ${Q} minutes` },
+    { n: 2, cap: "5:00 to 5:30 is 30 minutes.", eq: `${B_("22")} + ${B_("30")} = ${Q} minutes` },
+    { n: 2, cap: "22 + 30 = 52 minutes.", eq: `${B_("22")} + ${B_("30")} = ${C_("52")} minutes` },
+  ] };
+QSeq("chk", {
+  story: `Omar reads from ${A_("4:38")} to ${A_("5:30")}. Do it two ways. Way 1: jump 1 hour past, then come back.`,
+  pics: [chkPast, chkHour],
+  steps: [
+    { kind: "time", q: `Jump 1 hour from ${A_("4:38")}. What time is it?`, ans: "5:38", at: 0, showAt: 1, hint: "1 hour later, the minutes stay 38.", show: "4:38 and 1 hour is 5:38.",
+      why: { "5:30": "5:30 is the end time. Jump 1 hour from 4:38.", "6:38": "That is 2 hours. Jump 1 hour.", "4:98": "An hour is 60 minutes, not 100." },
+      praise: `Yes! 1 hour later it is ${A_("5:38")}.`, look: { pl: () => PLAYERS.w4b, k: 1, say: "Look here. Jump 1 hour." } },
+    { kind: "num", q: `5:38 is past 5:30. How many ${B_("minutes")} back to 5:30?`, ans: 8, at: 1, showAt: 2, hint: "From 38 back to 30.", show: "38 − 30 = 8. Come back 8 minutes.",
+      why: { 68: "Come back from 38 to 30.", 30: "30 is the end minutes. How far back from 38?" }, praise: `Yes! Back ${B_("8 minutes")}.`, look: { pl: () => PLAYERS.w4b, k: 2, say: "Look here. Come back to the end time." } },
+    { kind: "num", q: `How many ${C_("minutes")} does Omar read?`, ans: 52, at: 2, showAt: 3, unit: "minutes", hint: "1 hour, back 8 minutes: 60 − 8 = the blank.", show: "60 − 8 = 52 minutes.",
+      why: { 68: "He came back 8 minutes. Take away the 8.", 60: "That is the 1 hour jump. Now take away the 8.", 92: "1 hour is 60 minutes, not 100.", 8: "That is the back jump." },
+      praise: `Yes! ${C_("52 minutes")}.`, look: { pl: () => PLAYERS.w4b, k: 3, say: "Look here. Take away the back jump." } },
+    { kind: "num", q: `Way 2: get to the hour. How many ${B_("minutes")} from 4:38 to 5:00?`, ans: 22, pic: 1, both: true, at: 0, showAt: 1, hint: "38 + the blank = 60.", show: "38 + 22 = 60. 22 minutes.",
+      why: { 62: "From 38 to 60, not 100.", 38: "38 is where Omar starts. 38 + the blank = 60." }, praise: `Yes! ${B_("22 minutes")} to 5:00.`, look: { pl: () => PLAYERS.w4a, k: 1, say: "Look here. Get to the hour." } },
+    { kind: "num", q: `Now jump from 5:00 to ${A_("5:30")}. How many ${B_("minutes")}?`, ans: 30, pic: 1, both: true, at: 1, showAt: 2, hint: "5:00 to 5:30 is the minutes past 5.", show: "30 minutes.",
+      why: { 22: "22 is the first jump. Now 5:00 to 5:30." }, praise: `Yes! ${B_("30 minutes")}.`, look: { pl: () => PLAYERS.w4a, k: 2, say: "Look here. Jump the rest." } },
+    { kind: "num", q: `How many ${C_("minutes")} is it this way?`, ans: 52, pic: 1, both: true, at: 2, showAt: 3, unit: "minutes", hint: `Add the two jumps: ${B_("22")} + ${B_("30")}.`, show: "22 + 30 = 52 minutes.",
+      why: { 92: "1 hour is 60 minutes, not 100.", 30: "That is one jump. Add both." }, praise: `Yes! ${C_("52 minutes")}. Same answer both ways!` },
+    preferSteps(["past", "hour"], T(4, 38), T(5, 30), "past"),
+  ],
+  end: "Check question 1 done. Both ways got 52 minutes.",
+});
+
+/* ============================== 4c Practice: Pick a way ============================== */
+const kaiPast = { title: "", start: T(2, 47), end: T(3, 40), jumps: [{ from: T(2, 47), to: T(3, 47), word: "1 hour" }, { from: T(3, 47), to: T(3, 40) }],
+  steps: [{ n: 0, cap: "", eq: eqStart(T(2, 47), T(3, 40)) }, { n: 1, cap: "", eq: `${B_("60")} … = ${Q}` }, { n: 2, cap: "", eq: `${B_("60")} − ${B_("7")} = ${Q}` }, { n: 2, cap: "", eq: `${B_("60")} − ${B_("7")} = ${C_("53")} minutes` }] };
+const kaiHour = { title: "", start: T(2, 47), end: T(3, 40), jumps: [{ from: T(2, 47), to: T(3, 0) }, { from: T(3, 0), to: T(3, 40) }],
+  steps: [{ n: 0, cap: "", eq: eqStart(T(2, 47), T(3, 40)) }, { n: 1, cap: "", eq: `${B_("13")} + … = ${Q}` }, { n: 2, cap: "", eq: `${B_("13")} + ${B_("40")} = ${Q}` }, { n: 2, cap: "", eq: `${B_("13")} + ${B_("40")} = ${C_("53")} minutes` }] };
+const kaiSteps = {
+  hour: (second) => [
+    { kind: "num", q: `${second ? "Now get to the hour. " : ""}How many ${B_("minutes")} from 2:47 to 3:00?`, ans: 13, pic: 0, both: second, at: 0, showAt: 1, hint: "47 + the blank = 60.", show: "47 + 13 = 60. 13 minutes.", why: { 53: "From 47 to 60, not to 100.", 47: "47 is where Kai starts." }, praise: `Yes! ${B_("13 minutes")} to 3:00.` },
+    { kind: "num", q: `Now 3:00 to ${A_("3:40")}. How many ${B_("minutes")}?`, ans: 40, pic: 0, both: second, at: 1, showAt: 2, hint: "3:00 to 3:40 is the minutes past 3.", show: "40 minutes.", why: { 100: "Jump from 3:00, not from 2:00." }, praise: `Yes! ${B_("40 minutes")}.` },
+    { kind: "num", q: second ? `How many ${C_("minutes")} is it this way?` : `How many ${C_("minutes")} does Kai swim?`, ans: 53, pic: 0, both: second, at: 2, showAt: 3, unit: "minutes", hint: "Add the two jumps: 13 + 40.", show: "13 + 40 = 53.", why: { 93: "1 hour is 60 minutes, not 100.", 40: "That is one jump. Add both." }, praise: second ? `Yes! ${C_("53 minutes")}. Same answer both ways!` : `Yes! ${C_("53 minutes")}.` },
+  ],
+  past: (second) => [
+    { kind: "time", q: `${second ? "Now jump past. " : ""}Jump 1 hour from ${A_("2:47")}. What time is it?`, ans: "3:47", pic: 1, both: second, at: 0, showAt: 1, hint: "1 hour later, the minutes stay 47.", show: "2:47 and 1 hour is 3:47.", why: { "3:40": "That is the end time. Jump 1 hour from 2:47." }, praise: `Yes! ${A_("3:47")}.` },
+    { kind: "num", q: `3:47 is past 3:40. How many ${B_("minutes")} back?`, ans: 7, pic: 1, both: second, at: 1, showAt: 2, hint: "From 47 back to 40.", show: "47 − 40 = 7.", why: { 87: "Come back from 47 to 40." }, praise: `Yes! Back ${B_("7")}.` },
+    { kind: "num", q: second ? `How many ${C_("minutes")} is it this way?` : `How many ${C_("minutes")} does Kai swim?`, ans: 53, pic: 1, both: second, at: 2, showAt: 3, unit: "minutes", hint: "1 hour, back 7: 60 − 7.", show: "60 − 7 = 53.", why: { 67: "Kai came back 7. Take away the 7.", 93: "1 hour is 60 minutes, not 100." }, praise: second ? `Yes! ${C_("53 minutes")}. Same answer both ways!` : `Yes! ${C_("53 minutes")}.` },
+  ],
+};
+QSeq("prac", {
+  story: `Kai swims from ${A_("2:47")} to ${A_("3:40")}. How many minutes does Kai swim? Do it two ways.`,
+  pics: [kaiHour, kaiPast], hintBtn: true,
+  steps: [
+    { kind: "free", q: "Pick a way to start.", opts: [["hour", "Get to the hour"], ["past", "Jump 1 hour past, come back"]], pic: 0, both: true,
+      reply: v => `You started with: ${WAYNAME[v]}.`,
+      then: v => [...kaiSteps[v](false), ...kaiSteps[v === "hour" ? "past" : "hour"](true), preferSteps(["hour", "past"], T(2, 47), T(3, 40), "past")] },
+  ],
+  end: "Kai swims 53 minutes. Both ways get 53.", star: true,
+});
+
+/* ============================== 4d Mia's way ============================== */
+QSeq("mia", {
+  story: `A trip is from ${A_("7:41")} to ${A_("8:32")}. Mia jumped 1 hour to 8:41. Then she came back to 8:32. She added her two jumps.`,
+  pics: [{ ...WAYS.past, title: "" }], hintBtn: true,
+  steps: [
+    { kind: "pick", q: "Is Mia right?", opts: [["yes", "Yes"], ["no", "No"]], ans: "no", at: 2, showAt: 2, why: "Watch: Mia came back. Coming back takes away.", praise: "Right! She came back, so she must take the back jump away." },
+    { kind: "num", q: `How many ${B_("minutes")} did Mia come back?`, ans: 9, at: 1, showAt: 2, hint: "From 41 back to 32.", show: "41 − 32 = 9. She came back 9 minutes.",
+      why: { 32: "32 is the end minutes. How far back from 41?", 73: "Come back from 41 to 32." }, praise: `Yes! Back ${B_("9 minutes")}.`, look: { pl: () => PLAYERS.past, k: 2, say: "Look here. Come back to the end time." } },
+    { kind: "num", q: `How many ${C_("minutes")} is the trip?`, ans: 51, at: 2, showAt: 3, unit: "minutes", hint: "She came back, so take away: 60 − 9.", show: "60 − 9 = 51 minutes.",
+      why: { 69: "That adds the back jump. Take it away: 60 − 9.", 60: "That is the 1 hour jump. Now take away the 9.", 91: "1 hour is 60 minutes, not 100." }, praise: `Yes! ${C_("51 minutes")}.`, look: { pl: () => PLAYERS.past, k: 3, say: "Look here. Take away the back jump." } },
+  ],
+  end: "60 − 9 = 51 minutes. Mia is wrong. Coming back takes away.",
+});
+
+/* ============================== 5 Ben ============================== */
+const benLine = { ...WAYS.hour, title: "" };
+const ben = QSeq("ben", {
+  story: `A trip is from ${A_("6:15")} to ${A_("7:50")}. How long is the trip?`,
+  pics: [benLine], hintBtn: true,
+  steps: [
+    { kind: "num", q: `Jump from ${A_("6:15")} to 7:00. How many ${B_("minutes")}?`, ans: 45, at: 0, showAt: 1, hint: "An hour is 60 minutes. 15 + the blank = 60.", show: "15 + 45 = 60. 45 minutes.", why: { 15: "15 is where you start. 15 + the blank = 60.", 85: "From 15 to 60, not to 100." }, praise: `${B_("45 minutes")} to 7:00.`, look: { pl: () => PLAYERS.hour, k: 1, say: "Look here. Get to the hour." } },
+    { kind: "num", q: `Now jump from 7:00 to ${A_("7:50")}. How many ${B_("minutes")}?`, ans: 50, at: 1, showAt: 2, hint: "7:00 to 7:50 is the minutes past 7.", show: "50 minutes.", why: { 110: "Jump from 7:00, not from 6:00.", 45: "45 is the first jump." }, praise: `${B_("50 minutes")} from 7:00 to 7:50.`, look: { pl: () => PLAYERS.hour, k: 2, say: "Look here. Jump the rest." } },
+    { kind: "num", q: `How many ${C_("minutes")} is the trip?`, ans: 95, at: 2, showAt: 3, unit: "minutes", hint: `Add the two jumps: ${B_("45")} + ${B_("50")}.`, show: "45 + 50 = 95 minutes.",
+      why: { 135: "1 hour is 60 minutes, not 100. Add the two jumps.", 100: "1 hour is 60 minutes, not 100. Add the two jumps.", 45: "That is one jump. Add both.", 50: "That is one jump. Add both." }, praise: `${B_("45")} + ${B_("50")} = ${C_("95 minutes")}.`, look: { pl: () => PLAYERS.hour, k: 3, say: "Look here. Add the jumps." } },
+  ],
+  end: `${B_("45")} + ${B_("50")} = ${C_("95 minutes")}. More than 1 hour: 1 hour is 60 minutes.`,
+});
+$("#benMiss").onclick = () => { ben.reset(); ben.toStep(2); ben.type("135"); };
+$("#benReset").onclick = () => ben.reset();
+
+/* ============================== decisions ============================== */
+const OPTS = {
+  1: [["A", "All four ways: get to the hour, jump a nice amount (1 hour, 30, 10), same hour → just the minutes, jump past and come back. Each gets a Watch example and Practice."],
+      ["B", "Three ways: drop jump past and come back as a taught way; it shows up only as \"Mia's way\" to check."],
+      ["C", "Two ways: get to the hour and jump whole hours. Same hour stays a plain count-on."]],
+  2: [["A", "Two units in this lab: Get to the Hour (core), then More Than One Way. +1 Unit Test, Module Test stays 30."],
+      ["B", "One unit with an \"Another way\" Watch tab and a Pick a way Practice kind. No new Tests."],
+      ["C", "A small separate Time lab (3 units). +1 Unit Test and +1 Module Test."]],
+  3: [["A", "Teach the cue: a Watch step in each example (\"Look at the minutes first\"), the Key Idea, and Practice hints after a miss. Never graded."],
+      ["B", "No cue. Show the ways and let students find their favorite; compare only after solving."],
+      ["C", "Cue only in hints after a miss (not in the Watch or Key Idea)."]],
+  4: [["A", "All of it: Watch pair with Compare ways, Check with a second-way step, Practice Pick a way (ungraded) + Compare ways, Mia's way, and Tests that grade the answer, any way OK."],
+      ["B", "Watch pair + Mia's way only. Practice always uses the cue's way (no Pick a way)."],
+      ["C", "Pick a way only. No Mia's way and no Compare ways moment."]],
+  5: [["A", "Hidden in the question. 1st miss, or Show hint: the hint shows the computation (\"Add the two jumps: 45 + 50 = the blank\"). 2nd miss: Show me plays it."],
+      ["B", "1st miss: words only (\"Add the two jumps.\") + Look here. The computation shows on the 2nd miss with Show me, or on Show hint."],
+      ["C", "Check keeps the printed computation the first time a student sees the kind; Practice and Tests hide it."]],
+  6: [["A", "Time only now. Write a strand note \"seen in 1 lab\" (Time, grades 3–5); make it a rule when a 2nd lab uses it. Proposed range then: grades 2–5."],
+      ["B", "Make it a strand rule now for grades 2–5 (add/subtract, multiply, fractions); retrofit labs as they are reviewed."],
+      ["C", "Make it a strand rule now for grades 3–8."]],
+  7: [["A", "The mix in the table: not-nice minutes in about 2 of 3 More Than One Way draws; Get to the Hour 70% nice, 30% not nice."],
+      ["B", "Get to the Hour uses nice minutes only (0 or 5); not-nice minutes only in More Than One Way."],
+      ["C", "Any minute 0–59 at random everywhere (today's way)."]],
+};
+const WHY = {
+  1: "All four are the adding ways students already have (make ten, jump 10/100, tens then ones, use a nice number and fix it), with 60 in place of 10, so nothing is brand new.",
+  2: "Keeps each unit to one idea, adds only one 10-question Test, and keeps one Module Test, as you asked.",
+  3: "It answers \"it depends\" with a reason students can check (which minutes are bigger, are they nice) instead of a favorite.",
+  4: "Choosing needs a moment to look back at both ways; Mia's way makes a student read a way that isn't theirs; Tests stay simple.",
+  5: "The first miss already says what to do with the jumps, so a student who got the jumps right can finish without a second miss.",
+  6: "Your \"what is a rule\" test: it helps later concepts, but it is seen in only 1 lab so far. Waiting one lab costs nothing and shows the real grade range.",
+  7: "If most numbers are nice, get to the hour is always easiest and comparing ways has nothing to show.",
+};
+$$("[data-opts]").forEach(box => {
+  const id = box.dataset.opts;
+  box.innerHTML = OPTS[id].map(([v, t], k) => `<label class="opt"><input type="radio" name="dec${id}" value="${v}"><span class="pill">${v}${k === 0 ? " (my pick)" : ""}</span><span>${t}</span></label>`).join("")
+    + `<label class="opt chg"><input type="radio" name="dec${id}" value="Change"><span class="pill">Change</span><span>None of these as is. I'll say how in my note.</span></label>`;
+  box.insertAdjacentHTML("afterend", `<p class="why"><b>Why my pick:</b> ${WHY[id]}</p><div class="nlabel">Your note</div><textarea placeholder="Optional"></textarea>`);
+});
+function upd() {
+  const parts = [], notes = [];
+  let n = 0;
+  $$(".decision").forEach(d => { const v = (d.querySelector("input:checked") || {}).value, t = d.querySelector("textarea").value.trim(); d.classList.toggle("answered", !!v); if (v) { n++; parts.push(d.dataset.id + v); } if (t) notes.push(d.dataset.id); });
+  $("#ans").textContent = n || notes.length ? `Answered ${n} of 7: ${parts.join(", ") || "none"}${notes.length ? `. Notes on ${notes.join(", ")}` : ""}.` : "None picked yet.";
+}
+document.addEventListener("change", e => { if (!e.target.closest("[data-nosave]")) upd(); });
+document.addEventListener("input", e => { if (!e.target.closest("[data-nosave]")) upd(); });
+const want = new URLSearchParams(location.search);
+if (want.get("voice") === "1") $("#voiceOn").checked = true;
+</script>
+<script src="/_kit/answers.js"></script>
+<script>
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: "MG7 Time: elapsed time ways and comparing ways",
+  collect: () => { const o = {}; document.querySelectorAll(".decision").forEach(d => { const v = (d.querySelector("input:checked") || {}).value || null; o["decision " + d.dataset.id] = { title: d.querySelector("h3").textContent.replace(/^Decision \d+ · /, ""), choice: v, recommended: "A", matchesRecommendation: v === "A", note: d.querySelector("textarea").value.trim() }; }); return o; },
+  apply: a => { document.querySelectorAll(".decision").forEach(d => { const v = a["decision " + d.dataset.id]; if (!v) return; const r = v.choice && d.querySelector(`input[value="${v.choice}"]`); if (r) r.checked = true; d.querySelector("textarea").value = v.note || ""; }); upd(); },
+  summary: () => document.getElementById("ans").textContent,
+});
+</script>
+</body>
+</html>

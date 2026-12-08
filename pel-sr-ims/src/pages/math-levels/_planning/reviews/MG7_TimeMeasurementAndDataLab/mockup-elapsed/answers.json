@@ -1,0 +1,57 @@
+{
+  "mockup": "MG7 Time: elapsed time ways and comparing ways",
+  "page": "/MG7_TimeMeasurementAndDataLab/mockup-elapsed/",
+  "answers": {
+    "decision 1": {
+      "title": "Which ways students learn",
+      "choice": "A",
+      "recommended": "A",
+      "matchesRecommendation": true,
+      "note": ""
+    },
+    "decision 2": {
+      "title": "Units and Tests",
+      "choice": "A",
+      "recommended": "A",
+      "matchesRecommendation": true,
+      "note": ""
+    },
+    "decision 3": {
+      "title": "Teach the \"look at the minutes first\" cue",
+      "choice": "A",
+      "recommended": "A",
+      "matchesRecommendation": true,
+      "note": ""
+    },
+    "decision 4": {
+      "title": "Which comparing screens go in",
+      "choice": "A",
+      "recommended": "A",
+      "matchesRecommendation": true,
+      "note": ""
+    },
+    "decision 5": {
+      "title": "When the hidden equation shows",
+      "choice": null,
+      "recommended": "A",
+      "matchesRecommendation": false,
+      "note": ""
+    },
+    "decision 6": {
+      "title": "Time only now, or a rule for other labs",
+      "choice": "A",
+      "recommended": "A",
+      "matchesRecommendation": true,
+      "note": "Let's add it to future lab builder/reviewer/mockup. I realized that there should be a mockup skill, but we will need to discuss that in more detail too at a different time."
+    },
+    "decision 7": {
+      "title": "Number mix",
+      "choice": null,
+      "recommended": "A",
+      "matchesRecommendation": false,
+      "note": "While there's 6 methods and they are all of relatively similar difficulty, as long as they are relatively even in selection, then it's fine."
+    }
+  },
+  "summary": "Answered 5 of 7: 1A, 2A, 3A, 4A, 6A. Notes on 6, 7.",
+  "savedAt": "2026-12-08T00:57:23.583Z"
+}

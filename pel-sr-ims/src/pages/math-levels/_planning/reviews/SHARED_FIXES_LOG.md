@@ -5,6 +5,69 @@ Fixes made once in shared code, so every lab already has them. They are **not ru
 again should look at the file listed, since something has bypassed or broken the shared fix.
 Newest first.
 
+## 2026-12-07 (MG7 Time Stage 6 wrap-up, filed by the lead)
+| Fix | Where it lives | From |
+|---|---|---|
+| The round read-aloud icon no longer sits over the first word of a hint line or the Show me "Here's how" title ("💡 49 + ☐…" showed as "🔊 + ☐…"). A lab rule like `.lab-base .hint { padding: … }` was beating the read-aloud block's left padding; a `.lab-base` copy of the rule now outranks it whatever order the CSS loads in. All read-aloud labs. | `shared/tts/tts.css` (`.lab-base [data-readaloud].tts-block`) | MG7 Time round 4 "Noticed" (`r4_u1_practice_until_miss1.png`); lead's fix |
+| Not done (open, for a later shared pass): the engine's `questionKey` still keys Test questions by their text, so the same trip under another name is a "new" question. MG7 Time keys by the printed times in its own `units/testKit.ts` (`distinctTest`), which also checks that no time or "N minutes" answer, step or follow-up, is printed in another question. | `shared/engine/noRepeat.ts` (unchanged); `MG7/TimeMeasurementAndDataLab/units/testKit.ts` | MG7 Time C6-08, C7-02, C8-05 |
+| Not done (open, on the 2026-12-07 rule page, card C1): a `StepCarousel` whose step list is as tall as its longest example. MG7 Time holds its Watch at the tallest height in the lab (`minHeight`), which leaves up to ~420 px blank under short tabs at 820 px. | `shared/anim/StepFramePlayer.tsx` (unchanged); `MG7/TimeMeasurementAndDataLab/units/MoreThanOneWay.tsx:216, :717` | MG7 Time C8-01, round-8-fixes "Noticed" |
+
+## 2026-12-07 (MG7 Time round 6 fixes; additive options, no lab changes unless it opts in)
+| Fix | Where it lives | From |
+|---|---|---|
+| A Practice step can stay hidden after it is answered: `hideDoneUntil: n` shows its done line as a "✓" only (no answer chip, no explain) until the problem reaches step n. Used for "do it two ways" problems, so way 1's total isn't on screen while way 2's total is asked. Steps without it are unchanged. | `shared/engine/types.ts` (`BaseStep.hideDoneUntil`), `shared/engine/StepProblem.tsx` (done line) | MG7 Time L6-01 (lead's call); `MG7_TimeMeasurementAndDataLab/round-6-fixes.md` |
+| The same for a Check's follow-up column: `TypeStep.hideDoneUntil: n` keeps an answered step's card to its prompt and a "✓" (no chip, no praise) until follow-up step n is reached. | `shared/components/KCheck.tsx` (`TypeStep.hideDoneUntil`, `useFollowUps`) | MG7 Time L6-01 |
+| `StepCarousel` can report when an example reaches its last step (`onExampleEnd(id)`: played to the end, or stepped there by Next / a bar), e.g. to open a box under a Watch pair only after both sides have played. Carousels without it are unchanged. | `shared/anim/StepFramePlayer.tsx` (`StepCarousel` prop) | MG7 Time L6-02 (lead's call) |
+
+## 2026-12-07 (Mr. Lee's request, made with the MG7 Time round 4 fixes)
+| Fix | Where it lives | From |
+|---|---|---|
+| The Explore "Try practice problems" button glows (the try-me glow) and gives a short buzz every 4 s once the Check is passed, until Practice is opened in that visit to the unit (by the button or the tab); a later visit to an already-passed unit glows again until Practice is opened. Reduced motion: a still glow, no buzz. All 38 lab shells that have the button (MK1–MK4, MG1–MG10, MG11 Mult/Div Fractions, MM1 ×3). Not on MG11 Geometry or MG11 Powers of Ten (no such button). | `shared/engine/TryPracticeButton.tsx`, `shared/engine/practiceNudge.ts` (`usePracticeNudge`), `shared/styles/lab-base.css` (`.try-practice.practice-nudge`, `labPracticeBuzz`); one line + the button in each shell's `UnitView` | Mr. Lee 2026-12-07; `MG7_TimeMeasurementAndDataLab/round-4-fixes.md`, screenshots `AllLabs_PracticeGlow_2026-12-07/` |
+
+## 2026-12-06 (MG7 Stage 6 wrap-up, filed by the lead; shared pieces the four MG7 builds added)
+| Fix | Where it lives | From |
+|---|---|---|
+| A Check / Practice picture plan can name a `hint` frame: the picture shown after a miss or a tapped hint, so a step whose ask frame hides everything still has something to work from. Optional; other labs unchanged. | `shared/anim/StepCheck.tsx` (`PicPlan.hint`) | MG7 Multiplication build; Division C1-01 |
+| Fact Warm-up: a timed 10-fact drill at the top of Practice ("3, 2, 1, Go!", visible timer, no stars), × or ÷ (`op`), with Mr. Lee's Fact Warm-up Report on the All Levels page. Not a fix but shared: a second lab only passes `op` and a pool. | `shared/components/FactWarmup.tsx`, `shared/engine/factWarmup.ts` (`FACT_KNOWN_MS = 3000`), `pages/admin-fact-warmups/` | MG7 Multiplication decision 10 (Mr. Lee); Division ÷ |
+| Not done, for the lead (no code change): a Show me that starts ON its action frame shows the action already done. All four MG7 labs fixed it in their own files (plans start one frame earlier); `StepFramePlayer.tsx` is unchanged. Also unchanged: `StepFramePlayer.tsx` prints a caption's text raw, so a caption typed "1/4" would show a slash (no lab does today); `CfuPointers.tsx` prints a Look-here `label` raw. Both are on the 2026-12-06 rule page as open items. | `shared/anim/StepFramePlayer.tsx`, `shared/components/CfuPointers.tsx` | Division C3-37, Quadrilaterals C2-05 |
+
+## 2026-12-06 (MG7 Multiplication Foundations round 3; made while Mr. Lee was away)
+| Fix | Where it lives | From |
+|---|---|---|
+| Two-part Test questions, part 1: it can't be sent on empty (Next is grayed out until every part-1 box has something in it; Return on an empty box does nothing and shows "Type an answer first." / "Pick an answer first."). A part-1 choice is final only on Next: a tap selects it (purple, `aria-pressed`), and the student can change it before pressing Next. Once the follow-up shows, part 1 stays locked (round 2). One-part questions are unchanged (a choice still submits on tap). Affects every Test with `followUp` (MG6 Area, Fractions, Round/Add/Subtract; MG7 labs). | `shared/engine/UnitTest.tsx` (`partFilled`, `emptyAt`); `StepProblem.tsx` `StepInput` new optional `pickOnly`; `shared/styles/lab-base.css` `.choice.picked` | MG7 Multiplication C3-03 (lead's call) |
+| The wrong-choice line under a wrong pick (grades 2 up; early learners keep their own line) is now "Not that one. Look again." (was "Not that one. Reread each choice and test it against the picture.": an idiom, and odd with two buttons). | `shared/engine/StepProblem.tsx` `check()` | MG7 Multiplication E3-49 (lead's call) |
+| Checked, not a bug (no code change): "a value typed in the first ~0.5 s after moving to a two-part Test question is cleared". Real-browser check (Edge, temporary harness) of every Unit Test and the Module Test in MG7 Division, MG7 Multiplication and MG6 Area: typing (or picking) at 0 ms after Next, on part 1 and right after the follow-up shows, kept every value after 1 s (90+ samples); each new question renders once and does not change in the next 1.2 s. The report came from a harness race: a one-part choice submits on tap, so the script's next "Next" check landed on the following (empty) two-part question, whose Next is grey by design. | `shared/engine/UnitTest.tsx` (unchanged) | MG7 Division round 3 "Noticed" note |
+
+## 2026-12-06 (MG7 Multiplication Foundations round 2; made while Mr. Lee was away)
+| Fix | Where it lives | From |
+|---|---|---|
+| Two-part Test questions: once the follow-up has been shown, part 1 is locked (shown answered, read-only). The in-question "← Back" is gone; "← Previous question" reopens an earlier two-part question on its follow-up. Part 2 stays editable until the Test is submitted. A follow-up can print part 1's answer ("7 × 4 = ☐" → "Is 28 even or odd?"), so going back let students copy it. Questions without a follow-up are unchanged. Affects every Test with `followUp` (MG6 Area, Fractions, Round/Add/Subtract; MG7 labs). | `shared/engine/UnitTest.tsx` (`seenF`) | MG7 Multiplication C2-01 (lead's call) |
+
+## 2026-12-06 (MG7 Time, Measurement & Data round 1; MG7_COORDINATION.md)
+| Fix | Where it lives | From |
+|---|---|---|
+| A stacked mixed number is spoken with "and": "2 and 3 fourths" (the voice said "2 3 fourths", which can be heard as 23 fourths or 2 × 3/4). The read-aloud text (`data-tts-say`) now matches the screen-reader label. All labs with mixed numbers (checked: MG6 Fractions "1 1/2", MG9 Fraction Line Plots "3 3/4 inches", MG10 Adding Fractions "2 3/8 + 1 1/4": all say "and"). | `shared/components/MathText.tsx` (`StackedNumber`) | MG7 Time E1-06 |
+
+## 2026-12-06 (MG7 Time, Measurement & Data build; MG7_COORDINATION.md)
+| Fix | Where it lives | From |
+|---|---|---|
+| MG5 Measurement's clock (hour and minute hands, 5s labels, `clockT`, `fivePos`, `Digital`) moved to shared, unchanged, plus a new `minutePos` (where a minute mark sits). MG5's `mmd.tsx` re-exports it, so MG5 code is unchanged. Before/after screenshots of MG5 Measurement's time unit: 0 px (`MG7_TimeMeasurementAndDataLab/screenshots/clock-move/before`, `after`). | `shared/anim/ClockNode.tsx` (was the clock part of `MG5/MeasurementMoneyAndDataLab/diagrams/mmd.tsx`) | MG7 Time decision 17 |
+| A time can be typed in two boxes, hour : minutes (answer written "h:mm"), in a Check (`TypeCheck time`) or a typed step. Optional; other labs unchanged. | `shared/components/KCheck.tsx` (`time` prop, TimeBox) | MG7 Time decision 14 |
+| A bar-graph tap board can count its side labels by 2, 5 or 10 (`TapBoardSpec.scale`). Optional; other labs unchanged. | `shared/components/KCheck.tsx` (`TapBoardSpec.scale`) | MG7 Time decision 9 |
+
+## 2026-12-06 (MG7 Quadrilaterals & Partitioning build; MG7_COORDINATION.md)
+| Fix | Where it lives | From |
+|---|---|---|
+| MG6 Fractions' fraction picture kit (colors, `Fr`, bars, circles, number lines, hops) and its tools (Shade, Make marks, Cut again, tap marks, tool slots) moved to shared, unchanged; MG6 Fractions imports them from there (old files deleted). MG7 Time can use them. Import from the files, not `shared/anim/index.ts`. Before/after screenshots of all 5 MG6 Fractions units: 0 px. | `shared/anim/FractionKit.tsx` (was `MG6/FractionsFoundationsLab/diagrams/ff.tsx`), `shared/anim/FractionTools.tsx` (was `.../diagrams/tools.tsx`) | MG7 shared extraction |
+| MG5 Shapes' tap-the-dots drawing grid (refuses 3 dots in a line, crossing sides and a dot on a side, and names the dot) moved to shared; new optional props only: grid size, shape fill, class name, a quiet Test mode (no red marks, no reasons), an overlay over the finished shape, every change of the dots. MG5 Shapes looks the same (0 px). | `shared/anim/DotGridDraw.tsx` (was `MG5/ShapesAndEqualSharesLab/diagrams/DotGridDraw.tsx`) | MG7 Quadrilaterals decision 6 |
+| New shape marks for the step player: square-corner marks, same-length tick marks, a corner checker card laid in each corner (✓ / ✗), a side strip laid along each side (✓ / ✗); GeoScene `corners` / `ticks` / `checker` / `strip`. Additive (MG5 Shapes re-shot: 0 px). | `shared/anim/GeoNodes.tsx` | MG7 Quadrilaterals decision 2 |
+
+## 2026-12-06 (MG7 shared pieces moved before the builds; see MG7_SHARED_EXTRACTION_2026-12-06.md)
+| Fix | Where it lives | From |
+|---|---|---|
+| MG5 Even/Odd's dot and array pictures (pairs, count by 2s, equal addends, arrays with skip count, turn it, build it, rows of 5) moved to shared, unchanged; MG5 imports them from there. MG7 Multiplication (and later Division) use the same pictures. Import from the file, not `shared/anim/index.ts`. | `shared/anim/DotFrames.tsx` (was `MG5/EvenOddAndArraysLab/diagrams/Frames.tsx`) | MG7 Multiplication decisions 6 A, 12 A |
+| Step-player Check / Practice pictures with the faster replay after a right answer, the two-button wrong-tap play and words-first pictures moved to shared, unchanged; MG6 Round, Add, and Subtract and MG7 Multiplication Unit 6 (which had an exact copy, removed) import it. | `shared/anim/StepCheck.tsx` (was `MG6/PlaceValueAndFluencyTo1000Lab/diagrams/pics.tsx` and `MG7/MultiplicationFoundationsLab/diagrams/TensPics.tsx`) | MG7 shared extraction |
+
 ## 2026-12-05 (MG6 reviews: Fractions Foundations, Place Value & Fluency, Area & Perimeter; made while Mr. Lee was away)
 | Fix | Where it lives | From |
 |---|---|---|
@@ -36,3 +99,9 @@ Newest first.
 | Try-me glow rules match the button's current label (Stop → Pause). | `shared/engine/tryMe.ts` | U72 |
 | A right-answer replay plays to its last frame before the next question opens (20 s cap). | `shared/components/KCheck.tsx` (`useReplayEnd`) | SH11 |
 | The English check script doesn't flag "is expanded form" as passive. | `scripts/english-check.cjs` | PV10 |
+
+## 2026-12-08 — Mr. Lee's answers to AllLabs_RuleProposals_2026-12-07 + two bugs he found
+- **Skip, then miss (B4 "A" + "Lock until it plays", K–5):** the Check is no longer greyed at the start. A miss before the Watch's first example played greys it ("Watch this part first. Then try again."), lights and plays that question's Look here step, then reopens (voice quiet 1.2 s, min 2.5 s; 6 s with sound off; max 25 s). Once per question part. Counted in localStorage `mathlab.skipMiss.<key>` (no teacher page yet). `shared/anim/watchFirst.tsx` (lockForMiss, useWatchMissLock), `shared/components/CfuPointers.tsx` (record → lock + goThere; the spot stays lit until right). Not built yet: "answer the picture" questions in the first example.
+- **Right-answer replay:** right typed answers go straight on; right taps replay at the quick pace with a "Go on ▶" button (`KCheck.tsx` useCompleteWhenSettled → {waiting, skip}, ReplayNext).
+- **Double Enter (bug):** Practice/Test `submit` ignores a 2nd submit within 400 ms, a resend of the same wrong answer, and blank boxes (CheckResult.blank; "Fill in …" without a miss). `shared/engine/StepProblem.tsx`.
+- **"3:3" accepted as 3:03 (bug):** Check time boxes send the minutes as typed (reason "Minutes always have 2 digits."); RatioStep `twoDigitB` for Practice/Test time steps (MG3, MG5, MG7 Time).

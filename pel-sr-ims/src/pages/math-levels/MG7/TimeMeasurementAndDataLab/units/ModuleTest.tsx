@@ -1,65 +1,74 @@
 import { moduleStars } from "../../../shared/engine/moduleStars";
 import type { Unit } from "../../../shared/units/types";
-import { fiveMarkReadQuestion, offMarkReadQuestion, nearHourReadQuestion, matchHandsQuestion } from "./TellingTimeToTheMinuteTest";
-import { endTimeNoRolloverQuestion, endTimeCrossHourQuestion, elapsedCrossHourQuestion, elapsedNoRolloverQuestion, startUnknownQuestion } from "./ElapsedTimeAndIntervalsTest";
-import { readContainerQuestion, readScaleQuestion, chooseUnitQuestion, compareMeasurementsQuestion } from "./MeasuringVolumeAndMassTest";
-import { addSubtractQuestion, multiplyQuestion, divideQuestion, pickOperationQuestion, mismatchedUnitsQuestion } from "./WordProblemsWithMassAndVolumeTest";
-import { readGridlineQuestion, readBetweenQuestion, compareOneStepQuestion, compareTwoStepQuestion, readPictureHalfQuestion } from "./ScaledGraphsTest";
-import { measureQuestion, placeQuarterQuestion, frequencyQuestion, comparisonQuestion, quarterFrequencyQuestion } from "./LinePlotsWithFractionalDataTest";
+import { nearHourQuestion, readQuestion, setQuestion, untilQuestion } from "./TellingTimeToTheMinuteTest";
+import { endTimeQuestion, howLongQuestion, longTripQuestion, startTimeQuestion } from "./ElapsedTimeAndIntervalsTest";
+import { anyWayQuestion, miaQuestion } from "./MoreThanOneWayTest";
+import { anyBest } from "./waysLogic";
+import { bucketQuestion, gramQuestion, kgQuestion, moreThanQuestion, unitQuestion } from "./MeasuringVolumeAndMassTest";
+import { addQuestion, compareQuestion as weighCompareQuestion, groupsQuestion, sameUnitsQuestion, shareQuestion } from "./WordProblemsWithMassAndVolumeTest";
+import { barQuestion, compareQuestion, drawQuestion, lenaQuestion, pictureQuestion, twoStepQuestion } from "./ScaledGraphsTest";
+import { countQuestion, halfQuestion, makePlotQuestion, measureQuestion, moreQuestion } from "./LinePlotsWithFractionalDataTest";
+import { distinctTest } from "./testKit";
 
-// ---------- cumulative end-of-module test: Time, Measurement & Data ----------
-// 30 questions, 5 drawn from each of the 6 units' own *Test.tsx generators
-// (same reuse pattern as MG3's / MM1's ModuleTest.tsx). Each generator is an
-// independent random draw, so a retake never replays the same 30. Diagrams
-// stay visible — a clock, a scale, a graph, or a line plot IS the question
-// at this grade, not scaffolding.
+// ---------- Module Test: Time, Measurement & Data ----------
+// 2026-12-07: 7 units. Unit 2's 5 slots split 3 (Get to the Hour) + 2 (More
+// Than One Way, mockup-elapsed 2A); still 30 questions, 6 Yes / No.
+// Rebuilt 2026-12-06: 30 questions, 5 from each unit's own Test bank (each a
+// fresh draw, no repeats in a sitting). 6 Yes / No questions (one per unit),
+// 3 Yes and 3 No in slots drawn again each sitting, each with a follow-up
+// (both parts must be right). Star bands by percent (shared moduleStars):
+// 28 of 30 is 5 stars and passes. Round 1 (2026-12-06): Unit 4 Compare
+// (C1-04), Unit 5 two-step and "fewer" (C1-03), Unit 6 chosen plot counts
+// (C1-07); twin draws pick their range each sitting.
 
-// Hand-maintained (calling every generator to count would burn a random
-// draw from each). Keep in sync with `questions` below.
 export const MODULE_TEST_TOTAL = 30;
 
 /** 0–5 stars. The rule for every lab is in shared/engine/moduleStars.ts. */
 export const moduleTestStars = (score: number): number => moduleStars(score, MODULE_TEST_TOTAL);
 
 export const moduleTest: NonNullable<Unit["test"]> = {
-  questions: [
-    // Telling and Writing Time to the Minute
-    () => fiveMarkReadQuestion("medium"),
-    () => offMarkReadQuestion("medium"),
-    () => offMarkReadQuestion("hard"),
-    () => nearHourReadQuestion("hard"),
-    () => matchHandsQuestion("hard"),
-    // Elapsed Time and Time-Interval Word Problems
-    () => endTimeNoRolloverQuestion("medium"),
-    () => endTimeCrossHourQuestion("hard"),
-    () => elapsedNoRolloverQuestion("medium"),
-    () => elapsedCrossHourQuestion("hard"),
-    () => startUnknownQuestion("hard"),
-    // Measuring and Estimating Liquid Volume and Mass
-    () => readContainerQuestion("medium"),
-    () => readScaleQuestion("medium"),
-    () => readScaleQuestion("hard"),
-    () => chooseUnitQuestion("medium"),
-    () => compareMeasurementsQuestion("hard"),
-    // One-Step Word Problems with Masses and Volumes
-    () => addSubtractQuestion(false, "medium"),
-    () => multiplyQuestion(false),
-    () => divideQuestion(true),
-    () => pickOperationQuestion(),
-    () => mismatchedUnitsQuestion(),
-    // Scaled Picture Graphs and Bar Graphs
-    () => readGridlineQuestion("medium"),
-    () => readBetweenQuestion("hard"),
-    () => compareOneStepQuestion("medium"),
-    () => compareTwoStepQuestion("hard"),
-    () => readPictureHalfQuestion("hard"),
-    // Line Plots with Fractional Measurement Data
-    () => measureQuestion("medium"),
-    () => placeQuarterQuestion("hard"),
-    () => frequencyQuestion("medium"),
-    () => comparisonQuestion("hard"),
-    () => quarterFrequencyQuestion("hard"),
-  ],
-  // Passes at 5 stars.
+  questions: distinctTest(
+    [
+      // Unit 1: Telling Time to the Minute
+      () => readQuestion("early"),
+      () => readQuestion("late"),
+      () => setQuestion(false),
+      (s) => nearHourQuestion(s.yes(0)),
+      () => untilQuestion(),
+      // Unit 2: Get to the Hour (3 slots since 2026-12-07; "Is Ben right?" is gone)
+      () => endTimeQuestion(true),
+      () => (Math.random() < 0.5 ? howLongQuestion(false) : longTripQuestion()),
+      () => startTimeQuestion(true),
+      // Unit 3: More Than One Way (2 slots; the Yes / No slot is Mia's way). Any way is right.
+      () => anyWayQuestion(anyBest(), Math.random() < 0.25),
+      (s) => miaQuestion(s.yes(1)),
+      // Unit 4: Liquid Volume and Mass
+      () => bucketQuestion(Math.random() < 0.5),
+      () => kgQuestion(Math.random() < 0.5),
+      () => gramQuestion(),
+      () => unitQuestion(),
+      (s) => moreThanQuestion(s.yes(2)),
+      // Unit 5: Word Problems with Mass and Volume
+      () => addQuestion(),
+      () => weighCompareQuestion(),
+      () => groupsQuestion(Math.random() < 0.5),
+      () => shareQuestion(Math.random() < 0.5),
+      (s) => sameUnitsQuestion(s.yes(3)),
+      // Unit 6: Scaled Graphs
+      () => pictureQuestion(),
+      () => barQuestion(),
+      () => (Math.random() < 0.5 ? twoStepQuestion() : compareQuestion(true, true)),
+      () => drawQuestion(),
+      (s) => lenaQuestion(s.yes(4)),
+      // Unit 7: Line Plots
+      () => measureQuestion(),
+      () => makePlotQuestion(),
+      () => countQuestion(Math.random() < 0.5),
+      () => moreQuestion(),
+      (s) => halfQuestion(s.yes(5)),
+    ],
+    6
+  ),
+  // Passes at 5 stars (28 of 30).
   passScore: 28,
 };

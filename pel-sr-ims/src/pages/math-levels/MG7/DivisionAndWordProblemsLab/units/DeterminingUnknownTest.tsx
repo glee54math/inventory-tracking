@@ -1,120 +1,94 @@
-import { randInt } from "../../../shared/lib/math";
-import { choice, type TestQuestion } from "../../../shared/engine/types";
+import { pick } from "../../../shared/lib/math";
+import type { TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
+import { groupScene } from "../diagrams/dwScenes";
+import { NAMES, THINGS, drawFactSmall, yesNoSlots } from "../dwLogic";
+import { distinctQ, still, tch, tn, tyn } from "../dwKit";
 
-// ---------- end-of-unit test: Determining the Unknown ----------
-// Self-contained (no import from DeterminingUnknown.tsx), 10 questions, passScore 9.
+// ---------- end-of-unit test: Find the Missing Number (rebuilt 2026-12-06) ----------
+// 10 questions over every Practice bucket (missingFactor, missingDivisor,
+// missingTotal, equalsFirst). Plain words, no Key Idea. Yes / No questions
+// have a follow-up and count only when both parts are right; Yes is right in
+// 1 of the 2 (yesNoSlots). No question twice (distinctQ). Imports no unit file.
 
-export function unknownProductQuestion(difficulty: "easy" | "medium"): TestQuestion[] {
-  const a = randInt(2, 9);
-  const b = randInt(2, 9);
-  const c = a * b;
-  return [{ visual: null, difficulty, step: { kind: "number", prompt: `${a} × ${b} = ?`, hint: "Multiply the two factors.", explain: `${a} × ${b} = ${c}.`, answer: c } }];
-}
+/** missingDivisor, easy: the filled groups picture. */
+export const groupsPicQuestion = (): TestQuestion[] => {
+  const [N, S, G] = drawFactSmall();
+  const f = groupScene(N, S);
+  return [{ visual: still(f.frames, f.at.fill, `${N} dots in groups of ${S}`), difficulty: "easy", step: tn(`${N} ÷ ☐ = ${S}. What goes in the blank?`, G, `${N} ÷ ${G} = ${S}.`) }];
+};
 
-export function unknownFactorQuestion(position: "first" | "second", difficulty: "easy" | "medium" | "hard"): TestQuestion[] {
-  const a = randInt(2, 9);
-  const b = randInt(2, 9);
-  const c = a * b;
-  return [
-    {
-      visual: null,
-      difficulty,
-      step:
-        position === "second"
-          ? { kind: "number", prompt: `${a} × ? = ${c}`, hint: `Think: ${c} ÷ ${a}.`, explain: `${a} × ${b} = ${c}, so the missing factor is ${b}.`, answer: b }
-          : { kind: "number", prompt: `? × ${b} = ${c}`, hint: `Think: ${c} ÷ ${b}.`, explain: `${a} × ${b} = ${c}, so the missing factor is ${a}.`, answer: a },
-    },
-  ];
-}
+/** missingFactor: the box first. */
+export const boxFirstQuestion = (): TestQuestion[] => {
+  const [N, C, R] = drawFactSmall();
+  return [{ visual: null, difficulty: "easy", step: tn(`☐ × ${C} = ${N}`, R, `${R} × ${C} = ${N}.`) }];
+};
 
-export function unknownDivisorQuestion(difficulty: "medium" | "hard"): TestQuestion[] {
-  const b = randInt(2, 9);
-  const q = randInt(2, 9);
-  const dividend = b * q;
-  return [{ visual: null, difficulty, step: { kind: "number", prompt: `${dividend} ÷ ? = ${q}`, hint: `Think: ${dividend} ÷ ${q}.`, explain: `${dividend} ÷ ${b} = ${q}, so the missing divisor is ${b}.`, answer: b } }];
-}
+/** missingFactor: the box second. */
+export const boxSecondQuestion = (): TestQuestion[] => {
+  const [N, C, R] = drawFactSmall();
+  return [{ visual: null, difficulty: "medium", step: tn(`${C} × ☐ = ${N}`, R, `${C} groups of ${R}: ${C} × ${R} = ${N}.`) }];
+};
 
-export function unknownDividendQuestion(difficulty: "medium" | "hard"): TestQuestion[] {
-  const b = randInt(2, 9);
-  const q = randInt(2, 9);
-  const dividend = b * q;
-  return [{ visual: null, difficulty, step: { kind: "number", prompt: `? ÷ ${b} = ${q}`, hint: `Think: ${b} × ${q}.`, explain: `${dividend} ÷ ${b} = ${q}, so the missing dividend is ${dividend}.`, answer: dividend } }];
-}
+/** missingFactor step 2: which one asks the same thing. */
+export const sameThingQuestion = (): TestQuestion[] => {
+  const [N, C] = drawFactSmall();
+  // Wrong: × the two numbers, take away.
+  return [{ visual: null, difficulty: "medium", step: tch(`Which one asks the same thing as ☐ × ${C} = ${N}?`, `${N} ÷ ${C} = ☐`, [`${N} × ${C} = ☐`, `${N} − ${C} = ☐`], `${N} ÷ ${C} = ☐. It asks: how many ${C}s make ${N}?`) }];
+};
 
-export function nonStandardProductLeftQuestion(): TestQuestion[] {
-  const a = randInt(2, 9);
-  const b = randInt(2, 9);
-  const c = a * b;
-  return [{ visual: null, difficulty: "hard", step: { kind: "number", prompt: `? = ${a} × ${b}`, hint: "Multiply, even though the blank comes first.", explain: `${a} × ${b} = ${c}, so the missing number is ${c}.`, answer: c } }];
-}
+/** missingDivisor, words. */
+export const divisorQuestion = (): TestQuestion[] => {
+  const [N, S, G] = drawFactSmall();
+  return [{ visual: null, difficulty: "medium", step: tn(`${N} ÷ ☐ = ${S}`, G, `${N} ÷ ${G} = ${S}.`), followUp: tch(`${N} ÷ ${G} = ${S}. Which fact checks it?`, `${G} × ${S} = ${N}`, [`${N} × ${S} = ${G}`, `${G} + ${S} = ${N}`].filter((w) => w !== `${G} + ${S} = ${N}` || G + S !== N), `${G} × ${S} = ${N}.`) }];
+};
 
-export function nonStandardFactorLeftQuestion(): TestQuestion[] {
-  const a = randInt(2, 9);
-  const b = randInt(2, 9);
-  const c = a * b;
-  return [{ visual: null, difficulty: "hard", step: { kind: "number", prompt: `${c} = ${a} × ?`, hint: `Think: ${c} ÷ ${a}, even though the product is written first.`, explain: `${a} × ${b} = ${c}, so the missing factor is ${b}.`, answer: b } }];
-}
+/**
+ * missingTotal, then one more in each group. Round 2 (C2-26, lead's call): the
+ * old "Check it: N ÷ S = ☐" copied G from part 1; the follow-up's answer is now
+ * never on screen (the same "the total is missing: multiply" idea). Round 3
+ * (E3-37, lead's call A): its lead-in is "Now this one:" (part 1 shows no groups).
+ */
+export const totalQuestion = (): TestQuestion[] => {
+  const [N, S, G] = drawFactSmall();
+  return [{ visual: null, difficulty: "medium", step: tn(`☐ ÷ ${G} = ${S}`, N, `${G} × ${S} = ${N}.`), followUp: tn(`Now this one: ☐ ÷ ${G} = ${S + 1}.`, G * (S + 1), `${G} × ${S + 1} = ${G * (S + 1)}.`) }];
+};
 
-export function nonStandardQuotientLeftQuestion(): TestQuestion[] {
-  const a = randInt(2, 9);
-  const b = randInt(2, 9);
-  const c = a * b;
-  return [{ visual: null, difficulty: "hard", step: { kind: "number", prompt: `${b} = ${c} ÷ ?`, hint: `Think: ${c} ÷ ${b}, even though it's written with the quotient first.`, explain: `${c} ÷ ${a} = ${b}, so the missing divisor is ${a}.`, answer: a } }];
-}
+/** missingTotal, hard: a story. Round 1 (E1-04): active voice, a person shares. */
+export const totalStoryQuestion = (): TestQuestion[] => {
+  const [N, S, G] = drawFactSmall();
+  const th = pick(THINGS);
+  const who = pick(NAMES);
+  return [{ visual: null, difficulty: "hard", step: tn(`${who.name} shares some ${th.many} equally ${th.prep === "on" ? "onto" : "into"} ${G} ${th.boxes}. Each ${th.box} gets ${S}. How many ${th.many} does ${who.he.toLowerCase()} share?`, N, `${G} × ${S} = ${N}.`) }];
+};
 
-export function answerAfterEqualsTrapQuestion(): TestQuestion[] {
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: choice(
-        {
-          prompt: 'True or False: The answer to an equation always comes right after the equals sign, like in "3 × 4 = ?".',
-          hint: 'Try solving "12 = 3 × ?" — does it still work?',
-          explain: 'False — an equation like "12 = 3 × ?" has the unknown on the LEFT side of the equals sign, and the missing number is still 4.',
-        },
-        "False",
-        ["True"]
-      ),
-    },
-  ];
-}
+/** equalsFirst, hard: the total first, the box second. */
+export const equalsFirstQuestion = (): TestQuestion[] => {
+  const [N, S, G] = drawFactSmall();
+  return [{ visual: null, difficulty: "hard", step: tn(`${N} = ${G} × ☐`, S, `${N} = ${G} × ${S}.`) }];
+};
 
-export function identifyUnknownPositionQuestion(): TestQuestion[] {
-  const a = randInt(2, 9);
-  let b = randInt(2, 9);
-  while (b === a) b = randInt(2, 9); // keep distractor "b" from colliding with the correct answer "a"
-  const c = a * b;
+const slot = yesNoSlots(2);
+const boxMeansQuestion = (i: number) => (): TestQuestion[] => {
+  const yes = slot(i);
+  const [N, S, G] = drawFactSmall();
+  const boxEach = Math.random() < 0.5;
+  const askEach = yes === boxEach;
+  const eq = boxEach ? `${N} = ${G} × ☐` : `${N} = ☐ × ${S}`;
   return [
     {
       visual: null,
       difficulty: "medium",
-      step: choice(
-        {
-          prompt: `What is the missing number in "? × ${b} = ${c}"?`,
-          hint: `Think: ${c} ÷ ${b}.`,
-          explain: `${a} × ${b} = ${c}, so the missing number is ${a}.`,
-        },
-        String(a),
-        [String(c * b), String(b)]
-      ),
+      step: tyn(`${eq}. Is ☐ ${askEach ? "the number in each group" : "the number of groups"}?`, yes, `☐ is ${boxEach ? "the number in each group" : "the number of groups"}.`),
+      followUp: tn(`${eq}. What goes in the blank?`, boxEach ? S : G, `${N} = ${G} × ${S}.`),
     },
   ];
-}
+};
+/** equalsFirst: what the box counts, Yes / No with a follow-up; Yes right in one of the two. */
+export const boxMeansYesNoQuestion = boxMeansQuestion(0);
+export const boxMeansYesNoQuestion2 = boxMeansQuestion(1);
 
-export const determiningUnknownTest: Unit["test"] = {
-  questions: [
-    () => unknownProductQuestion("easy"),
-    () => unknownFactorQuestion("second", "easy"),
-    () => unknownFactorQuestion("first", "medium"),
-    () => unknownDivisorQuestion("medium"),
-    () => unknownDividendQuestion("medium"),
-    nonStandardProductLeftQuestion,
-    nonStandardFactorLeftQuestion,
-    nonStandardQuotientLeftQuestion,
-    answerAfterEqualsTrapQuestion,
-    identifyUnknownPositionQuestion,
-  ],
+export const determiningUnknownTest: NonNullable<Unit["test"]> = {
+  questions: distinctQ([groupsPicQuestion, boxFirstQuestion, boxMeansYesNoQuestion, sameThingQuestion, totalQuestion, boxSecondQuestion, boxMeansYesNoQuestion2, divisorQuestion, equalsFirstQuestion, totalStoryQuestion]),
   passScore: 9,
 };

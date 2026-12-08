@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MG7 rule ideas and my calls, sorted (2026-12-06)</title>
+<style>
+  :root { --ink:#1e293b; --mute:#64748b; --line:#cbd5e1; --bad:#dc2626; --badbg:#fef2f2; --ok:#16a34a; --okbg:#f0fdf4;
+          --h:#15803d; --t:#1d5fb8; --o:#b8410f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; color:var(--ink); background:#eef1f7; }
+  header.top { background:#1e293b; color:#fff; padding:18px 28px; }
+  header.top h1 { margin:0 0 6px; font-size:22px; }
+  header.top p { margin:4px 0; color:#cbd5e1; font-size:14px; max-width:1100px; }
+  nav.toc { display:flex; flex-wrap:wrap; gap:5px; padding:10px 28px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  nav.toc a { font-size:12.5px; text-decoration:none; color:var(--ink); border:1px solid var(--line); border-radius:999px; padding:2px 9px; background:#f8fafc; }
+  nav.toc a.add { background:#dcfce7; border-color:#86efac; } nav.toc a.skip { background:#fee2e2; border-color:#fca5a5; } nav.toc a.change { background:#fef9c3; border-color:#fde047; }
+  nav.toc .grp { font-size:12px; color:var(--mute); align-self:center; margin:0 3px 0 10px; font-weight:600; }
+  main { padding:18px 28px 90px; max-width:1260px; }
+  .intro { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 20px; margin-bottom:18px; font-size:14.5px; line-height:1.5; }
+  .intro h2 { margin:0 0 8px; font-size:18px; }
+  .intro ol, .intro ul { margin:6px 0; padding-left:22px; }
+  .intro li { margin:3px 0; }
+  table.sum { border-collapse:collapse; width:100%; font-size:13.5px; margin-top:6px; }
+  table.sum th, table.sum td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+  table.sum th { background:#f1f5f9; }
+  .merge { background:#fff; border:1px solid #c4b5fd; border-left:6px solid #7c3aed; border-radius:12px; padding:10px 16px; margin:0 0 12px; font-size:14px; line-height:1.5; }
+  .merge h3 { margin:0 0 4px; font-size:16px; }
+  .merge .ids a { display:inline-block; margin:2px 4px 2px 0; font-size:12.5px; border:1px solid var(--line); border-radius:999px; padding:1px 8px; text-decoration:none; color:var(--ink); background:#f8fafc; }
+  .merge .decide { border-top:1px dashed var(--line); margin-top:8px; padding:8px 0 0; }
+  .lab-h { margin:30px 0 12px; font-size:21px; border-bottom:3px solid #334155; padding-bottom:4px; }
+  .lab-h small { font-size:13px; color:var(--mute); font-weight:400; }
+  .sub-h { margin:18px 0 10px; font-size:16px; color:#334155; }
+  .rule, .merge, .lab-h { scroll-margin-top:110px; }
+  .rule { background:#fff; border:1px solid var(--line); border-radius:14px; margin:0 0 20px; overflow:hidden; }
+  .rule > .head { display:flex; gap:14px; padding:12px 18px; border-bottom:1px solid var(--line); background:#f8fafc; }
+  .num { flex:none; min-width:44px; height:34px; border-radius:17px; padding:0 8px; background:#334155; color:#fff; display:grid; place-items:center; font-weight:700; font-size:14px; }
+  .head h2 { margin:0 0 4px; font-size:16.5px; line-height:1.35; }
+  .tags { font-size:12.5px; color:var(--mute); }
+  .tags b { color:var(--ink); font-weight:600; }
+  .pill { display:inline-block; font-size:11.5px; font-weight:700; border-radius:999px; padding:1px 8px; margin-right:6px; }
+  .pill.b { background:#dbeafe; color:#1e3a8a; } .pill.e { background:#fce7f3; color:#9d174d; } .pill.q { background:#fef3c7; color:#92400e; }
+  .meta { display:grid; grid-template-columns:150px 1fr; gap:4px 12px; padding:10px 18px; font-size:13.5px; border-bottom:1px dashed var(--line); }
+  .meta dt { color:var(--mute); font-weight:600; } .meta dd { margin:0; }
+  code { background:#f1f5f9; padding:0 4px; border-radius:4px; font-size:12.5px; }
+  .scope { background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:1px 6px; }
+  .overlap { background:#f5f3ff; border:1px solid #ddd6fe; border-radius:6px; padding:1px 6px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:14px 18px; }
+  @media (max-width:900px){ .pair { grid-template-columns:1fr; } .meta { grid-template-columns:1fr; } }
+  .pane > .lab { font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; margin:0 0 6px; }
+  .pane.before > .lab { color:var(--bad); } .pane.after > .lab { color:var(--ok); }
+  .pane > .note { font-size:13px; margin:8px 2px 0; line-height:1.45; }
+  .pane.before > .note { color:#991b1b; } .pane.after > .note { color:#166534; }
+  .pane img { width:100%; border:2px solid var(--line); border-radius:10px; display:block; cursor:zoom-in; background:#fff; }
+  .before img { border-color:#fca5a5; } .after img { border-color:#86efac; }
+  .rebuilt { font-size:11.5px; color:var(--mute); font-style:italic; margin:0 0 4px; }
+  .screen { border-radius:12px; padding:12px; border:2px solid var(--line); background:#faf6ee; }
+  .before .screen { border-color:#fca5a5; } .after .screen { border-color:#86efac; }
+  .ttl { font-size:12px; color:var(--mute); font-weight:600; margin:2px 2px; }
+  .story { font-size:15px; margin:2px 2px 8px; }
+  .card { background:#fff; border:2px solid #2f6fd0; border-radius:10px; padding:8px 12px; margin-bottom:8px; }
+  .card.done { border-color:#86efac; background:#f0fdf4; }
+  .q { display:flex; gap:10px; align-items:flex-start; font-size:14.5px; font-weight:500; }
+  .q .n { flex:none; width:22px; height:22px; border-radius:50%; background:#2f6fd0; color:#fff; font-size:12px; display:grid; place-items:center; font-weight:700; margin-top:1px; }
+  .card.done .q .n { background:#16a34a; }
+  .choices { margin:6px 0 0 32px; display:flex; gap:6px; flex-wrap:wrap; }
+  .ch { border:2px solid #e2d7bf; border-radius:9px; padding:5px 12px; font-size:14px; background:#fff; }
+  .ch.flag { outline:3px solid #f59e0b; outline-offset:2px; }
+  .typed { margin:6px 0 0 32px; display:inline-block; min-width:56px; border:2px solid #cbd5e1; border-radius:8px; padding:3px 10px; font-size:15px; font-weight:600; background:#fff; }
+  .typed.ok { border-color:var(--ok); background:var(--okbg); } .typed.bad { border-color:var(--bad); background:var(--badbg); }
+  .fb { margin:6px 0 0 32px; font-size:13.5px; padding:5px 9px; border-radius:8px; }
+  .fb.ok { background:var(--okbg); color:#166534; } .fb.bad { background:var(--badbg); color:#991b1b; } .fb.hint { background:#eff6ff; color:#1e3a8a; } .fb.say { background:#f5f3ff; color:#4c1d95; }
+  .pic { border:2px dashed #e2d7bf; border-radius:10px; padding:8px 10px; margin-bottom:8px; background:#fff; font-size:13.5px; }
+  .hl { background:#fef08a; border-radius:3px; padding:0 2px; }
+  .x { color:var(--bad); font-weight:700; } .y { color:var(--ok); font-weight:700; }
+  .h { color:var(--h); font-weight:700; } .t { color:var(--t); font-weight:700; } .o { color:var(--o); font-weight:700; }
+  .tl { width:100%; border-collapse:collapse; font-size:13px; background:#fff; border-radius:8px; }
+  .tl td { border-bottom:1px solid #eee; padding:4px 6px; vertical-align:top; }
+  .tl td:first-child { width:70px; color:var(--mute); font-weight:600; white-space:nowrap; }
+  .tl tr.badrow td { background:#fef2f2; } .tl tr.okrow td { background:#f0fdf4; }
+  .steplist { background:#fff; border-radius:8px; padding:4px; }
+  .steplist div { border:1px solid #e2e8f0; border-radius:7px; padding:4px 8px; margin:3px 0; font-size:13.5px; }
+  .steplist div.cur { border:2px solid #7c3aed; background:#f5f3ff; }
+  .steplist div i { font-style:normal; color:#94a3b8; font-weight:700; margin-right:6px; }
+  .bars { display:grid; gap:5px; font-size:12.5px; margin-top:6px; }
+  .bar { display:grid; grid-template-columns:150px 1fr 40px; gap:8px; align-items:center; }
+  .bar .track { background:#e2e8f0; border-radius:4px; height:12px; overflow:hidden; }
+  .bar .fill { height:100%; display:block; background:#2f6fd0; } .bar .fill.r { background:var(--bad); }
+  .shots { padding:0 18px 14px; display:flex; flex-wrap:wrap; gap:14px; }
+  .shots figure { margin:0; max-width:380px; }
+  .shots img { width:100%; border:1px solid var(--line); border-radius:8px; display:block; cursor:zoom-in; background:#fff; }
+  .shots figcaption, .pane figcaption { font-size:12px; color:var(--mute); margin-top:4px; }
+  .why { padding:9px 18px; font-size:14px; background:#fffbeb; border-top:1px solid #fde68a; }
+  .decide { display:flex; gap:10px; align-items:center; padding:10px 18px; border-top:1px solid var(--line); font-size:14px; flex-wrap:wrap; }
+  .decide label { border:1px solid var(--line); border-radius:999px; padding:4px 12px; cursor:pointer; background:#fff; }
+  .decide input[type=radio] { margin-right:5px; }
+  .decide input[type=text] { flex:1; min-width:240px; border:1px solid var(--line); border-radius:8px; padding:5px 8px; font:inherit; }
+  .placeholder { background:#fff; border:2px dashed #94a3b8; border-radius:14px; padding:22px; color:var(--mute); font-size:15px; text-align:center; }
+  #answers { position:fixed; bottom:0; left:0; right:0; background:#1e293b; color:#fff; padding:9px 28px; font-size:13px; display:flex; gap:12px; align-items:center; z-index:6; }
+  #answers code { flex:1; background:#0f172a; padding:5px 10px; border-radius:6px; white-space:pre-wrap; color:#e2e8f0; max-height:64px; overflow:auto; }
+  #answers button { background:#22c55e; color:#06240f; border:0; border-radius:8px; padding:6px 14px; font-weight:700; cursor:pointer; }
+  dialog { border:0; padding:0; background:transparent; } dialog img { max-width:94vw; max-height:92vh; border-radius:8px; }
+  dialog::backdrop { background:rgba(15,23,42,.85); }
+  .helps { padding:10px 18px; font-size:14px; background:#ecfdf5; border-bottom:1px solid #a7f3d0; display:grid; gap:4px; }
+  .sub-h.strand { font-size:17px; color:#065f46; border-left:5px solid #10b981; padding-left:8px; }
+  .secnote { font-size:13.5px; color:#475569; margin:-4px 0 12px; line-height:1.45; }
+  .group { background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin:0 0 16px; scroll-margin-top:110px; }
+  .group h3 { margin:0 0 6px; font-size:16px; } .group h3 small { font-weight:400; color:var(--mute); font-size:12.5px; }
+  details.row { border-top:1px solid #e2e8f0; } details.row > summary { display:flex; gap:10px; align-items:flex-start; padding:7px 2px; cursor:pointer; font-size:14px; list-style:none; }
+  details.row > summary::-webkit-details-marker { display:none; }
+  details.row > summary:hover { background:#f8fafc; } details.row[open] > summary { background:#f1f5f9; }
+  .num.sm { min-width:42px; height:24px; font-size:12px; border-radius:12px; }
+  .rt { flex:1; line-height:1.4; } .from { flex:none; max-width:330px; font-size:12px; color:var(--mute); text-align:right; }
+  details.row .rule { margin:8px 0 12px; }
+  table.calls td { font-size:13px; } table.calls label { font-size:12.5px; white-space:nowrap; }
+  .pill.applied { background:#16a34a; color:#fff; }
+  .applied-note { padding:9px 18px; font-size:13.5px; background:#f0fdf4; border-bottom:1px solid #86efac; color:#14532d; line-height:1.45; }
+  .applied-note code { background:#dcfce7; }
+  .applied-note details { margin-top:4px; } .applied-note summary { cursor:pointer; font-weight:600; }
+  .applied-note ul { margin:4px 0; padding-left:20px; font-size:12.5px; }
+  .rule.is-applied { border-color:#86efac; } .rule.is-applied > .head { background:#f0fdf4; }
+  nav.toc a.applied::after { content:" ✓"; color:#16a34a; font-weight:700; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>MG7 reviews, sorted: 3 rule cards, 6 groups of my calls to confirm, 9 open items</h1>
+  <p>From the four grade-3 labs built and reviewed today while you were away: <b>MG7 Multiplication Foundations</b>, <b>MG7 Division &amp; Word Problems</b>, <b>MG7 Quadrilaterals &amp; Equal Parts</b> (renamed from "Quadrilaterals &amp; Partitioning") and <b>MG7 Time, Measurement &amp; Data</b>. You answered the Multiplication and Division mockups; you did <b>not</b> see the Quadrilaterals or Time mockups, so those are my calls and are in section B.</p>
+  <p style="color:#bbf7d0"><b>Applied 2026-12-07:</b> your answers to A1, R1, R2, B1, B2, B3 and B5 are in the rule files (green <b>Applied</b> tag on those cards). B4, B6 and the C cards are still open.</p>
+  <p><b style="color:#fca5a5">Before</b> = what students saw when the review found it (a real screenshot, or rebuilt from the report's exact words). <b style="color:#86efac">Now</b> = the lab today. Click a picture to enlarge. Pictures are copies in <code>img/</code>; the labs' own screenshot folders are kept too.</p>
+</header>
+<nav class="toc" id="toc"></nav>
+<main id="main">
+  <section class="intro">
+    <h2>What's on this page</h2>
+    <table class="sum">
+      <tr><th>Section</th><th>What it means</th><th>Count</th><th>What you do</th></tr>
+      <tr><td><a href="#sec-a"><b>A. Rules to decide</b></a></td><td>One question about one of your own rules, and two rules whose reach into a later concept isn't obvious (the later concept is on each card). Each is already in its lab.</td><td id="n-a"></td><td>Pick on each card.</td></tr>
+      <tr><td><a href="#sec-b"><b>B. My calls to confirm</b></a></td><td>The Quadrilaterals (16) and Time (17) mockup decisions you didn't see, and every "Lead's call (Mr. Lee away)" from the 12 merged fix lists, grouped by lab. One card per group.</td><td id="n-b"></td><td>OK the group, or tick the rows to change and say how.</td></tr>
+      <tr><td><a href="#sec-c"><b>C. Open items</b></a></td><td>Things still open: a choice for the Quadrilaterals follow-ups, the MG7 lab order, the Fact Warm-up "known" line, trade-offs in shared code, and what only a real iPad can show.</td><td id="n-c"></td><td>Pick on each card.</td></tr>
+      <tr><td><a href="#sec-d"><b>D. Applied and noted</b></a></td><td>Reviewer-checklist lines, strand notes, small wording rules and shared-code fixes. Not shown one by one.</td><td id="n-d"></td><td>Nothing, or name one to undo.</td></tr>
+    </table>
+    <p style="margin:10px 0 0">Card letters: <b>MU</b> = Multiplication Foundations · <b>DV</b> = Division &amp; Word Problems · <b>QU</b> = Quadrilaterals &amp; Equal Parts · <b>TI</b> = Time, Measurement &amp; Data · <b>ALL</b> = more than one lab or shared code. Your choices save themselves to <code>answers.json</code>.</p>
+    <p style="margin:6px 0 0;color:#475569;font-size:13.5px">Still needed for all four labs: a pass in the live app and on a real iPad (voice, the iPad keyboard, touch on the dot grid, clock buttons and tap boards, the Test lock). Review folders: <code>_planning/reviews/MG7_*/</code>.</p>
+  </section>
+  <div id="labs"></div>
+</main>
+<div id="answers"><span>Your answers:</span><code id="ans">Nothing picked yet.</code><button id="copy">Copy</button></div>
+<dialog id="zoom"><img id="zoomImg" alt=""></dialog>
+
+<script>
+const HL = s => `<span class="hl">${s}</span>`;
+function screen(o) {
+  let s = `<p class="rebuilt">${o.cap || "rebuilt from the review report's words"}</p><div class="screen">`;
+  if (o.pic) s += `<div class="pic">${o.pic}</div>`;
+  if (o.title) s += `<div class="ttl">${o.title}</div>`;
+  if (o.story) s += `<div class="story">${o.story}</div>`;
+  (o.steps || []).forEach(st => {
+    s += `<div class="card ${st.done ? "done" : ""}"><div class="q"><span class="n">${st.done ? "✓" : st.n}</span><span>${st.q}</span></div>`;
+    if (st.ch) s += `<div class="choices">${st.ch.map((c, i) => `<span class="ch ${(st.flag || []).includes(i) ? "flag" : ""}">${c}</span>`).join("")}</div>`;
+    if (st.typed !== undefined) s += `<div class="typed ${st.bad ? "bad" : st.done ? "ok" : ""}">${st.typed}</div>`;
+    (st.fb || []).forEach(f => s += `<div class="fb ${f[0]}">${f[0] === "hint" ? "💡 " : f[0] === "say" ? "🔊 " : ""}${f[1]}</div>`);
+    s += "</div>";
+  });
+  if (o.extra) s += o.extra;
+  return s + "</div>";
+}
+const img = (f, cap) => `<figure style="margin:0"><img src="img/${f}" alt="${cap}" loading="lazy"><figcaption>${cap}</figcaption></figure>`;
+const two = (a, b) => `<div style="display:grid;gap:8px">${a}${b}</div>`;
+const LABS = {
+  MU:{ name:"MG7 Multiplication Foundations", dir:"MG7_MultiplicationFoundationsLab/" },
+  DV:{ name:"MG7 Division & Word Problems", dir:"MG7_DivisionAndWordProblemsLab/" },
+  QU:{ name:"MG7 Quadrilaterals & Equal Parts", dir:"MG7_QuadrilateralsAndPartitioningLab/" },
+  TI:{ name:"MG7 Time, Measurement & Data", dir:"MG7_TimeMeasurementAndDataLab/" },
+  ALL:{ name:"several MG7 labs / shared code", dir:"" },
+};
+const U = "src/pages/math-levels/";
+
+/* ======================= A. Rules to decide ======================= */
+const A = [
+{ id:"A1", kind:"ask", lab:"ALL", rule:"\"the blank\" or \"the box\"? All four MG7 labs now say \"What goes in the blank?\" Your 2026-11-18 note allows \"the box\".",
+  scope:"All grades (house style)", src:"MU round-1-english.md G-1; DV round-1-english.md E1-09 (15 lines); TI round-1-merged.md",
+  where:"Division &amp; Word Problems → Unit 4 Find the Missing Number → Practice → \"5 × ☐ = 40. What goes in the blank?\" (any MG7 lab with a ☐)",
+  code:"<code>.claude/reference/english-for-math/math-language-traps.md:128–129</code> (your 2026-11-18 approval of \"the box\") vs <code>checklist.md:79–80</code> (\"the blank\", filed 2026-12-05 from the MG6 reviews)",
+  often:"Every ☐ question that names the blank: 15 lines in Division alone at round 1.",
+  before: screen({ title:"Division Unit 4 Practice (build)", steps:[{ n:1, q:"5 × ☐ = 40. What goes in the <b>box</b>?", fb:[["say","Voice: \"5 times blank equals 40. What goes in the box?\""]] }] }),
+  bnote:"The voice says \"blank\" for ☐, then the sentence says \"box\": two names for one thing.",
+  after: img("div-r1-u4-blank.png","Now (Division round 1): \"5 × ☐ = 40. What goes in the blank?\""),
+  anote:"The two files disagree. The MG6 and MG7 reviews followed the newer checklist line.",
+  why:"It changes one of your own rules, so you decide. If \"the blank\" stays, I'll replace the 11-18 note in math-language-traps.md §8.",
+  opts:[["blank","\"the blank\" everywhere (update §8)"],["box","Keep \"the box\" allowed"],["change","Other"]] },
+
+{ id:"R1", kind:"show", lab:"DV", rule:"The first number is the groups, on the whole × ÷ strand: a × ☐ = N is \"a groups, how many in each\" (share), ☐ × b = N is \"how many groups of b\".",
+  scope:"Grades 3–5 (MG7 → MG8 → MG9)", src:"round-1-merged.md C1-13 (lead's call); Multiplication mockup (your \"first number is the groups\")",
+  helps:"MG8 \"times as many\" (3 times as many as 5 = 3 groups of 5) and grade 4–5 a whole number times a fraction (3 × 1/4 = 3 groups of 1/4). If a lab draws 6 × ☐ = 30 as \"rows of 6\", these later ideas get the order backwards.",
+  goes:"<code>.claude/reference/strands/multiply-divide.md</code> (added, marked \"waiting for Mr. Lee\")",
+  where:"Division → Unit 4 Find the Missing Number → Practice → \"How many groups? Times\" (5 × ☐ = 35) → miss twice → Show me",
+  code:"<code>MG7/DivisionAndWordProblemsLab/units/DeterminingUnknown.tsx:309</code>, <code>units/UnknownFactor.tsx:370</code> (hint \"6 groups. Share 30 into 6 groups.\")",
+  often:"Every \"box second\" draw in Units 2 and 4 (about half of those groups).",
+  before: two(screen({ title:"Unit 4 \"How many groups?\" (build, from the report)", steps:[{ n:1, q:"6 × ☐ = 30", fb:[["hint","Picture: rows of 6. \"Make rows of 6. How many rows?\""]] }] }), img("div-r0-u4-practice.png","Build: Unit 4 Practice (Key Idea \"A × fact is groups × in each\" above).")),
+  bnote:"The picture counted rows of 6 (6 in each), the opposite of the rule Multiplication teaches.",
+  after: img("div-r3-u4-groups-showme.png","Now: 5 × ☐ = 35 is 35 shared into 5 groups, one round at a time."),
+  anote:"Box first (☐ × 7 = 35) still fills groups of 7. Multiplication uses the same order.",
+  why:"It decides how every later lab draws ×, including fractions times whole numbers.",
+  opts:[["add","Add (grades 3–5)"],["skip","Skip"],["change","Change"]] },
+
+{ id:"R2", kind:"show", lab:"DV", rule:"Letters for an unknown never sound like a word: use n, k, p, w, s, h (never a, I, b, c, o, r, t, u, y), and the story names it first: \"Call it n.\"",
+  scope:"Proposed grades 3–5 (ask: also 6+?)", src:"round-1-merged.md E1-03 (lead's call); round-1-english.md",
+  helps:"MG8 multi-step stories with a letter (4.OA.3) and MG10 expressions. In grade 6+ algebra, x, y, a and b are the usual letters, so the scope matters: keep the safe set only through grade 5, or always?",
+  goes:"<code>english-for-math/grade-3.md</code> (where letters start; a line points here) and <code>math-language-traps.md</code> §2 if you Add",
+  where:"Division → Unit 5 Two-Step Word Problems → Explore → Check Q1 (\"…How many marbles does he have now? Call it n.\")",
+  code:"<code>MG7/DivisionAndWordProblemsLab/dwLogic.ts:290</code> (<code>letterFor</code>: stickers s, pencils p, cookies / crayons k, apples / marbles n)",
+  often:"Every Unit 5 story, Test and Module Test letter.",
+  before: two(screen({ title:"Unit 5 story (build, report's words)", story:"Kim has <b>a</b> apples… 3 × 4 − 2 = <b>c</b>", steps:[{ n:1, q:"<b>c</b> = ☐", fb:[["say","Voice: \"…a apples\" / \"c\" heard as \"see\"."]] }] }), img("div-r0-u5-check.png","Build: Unit 5 Explore (letter s, and \"Round each number\").")),
+  bnote:"\"a\" reads as the word a; \"c\" sounds like \"see\". Some stories used a letter before naming it.",
+  after: img("div-r3-u5-check-q1.png","Now: \"How many marbles does he have now? Call it n.\""),
+  anote:"Every story names its letter right before it is used.",
+  why:"Letters for unknowns start here and run through algebra; the safe set may clash with later conventions.",
+  opts:[["add35","Add for grades 3–5"],["addall","Add for all grades"],["skip","Skip"],["change","Change"]] },
+];
+
+/* ======================= B. My calls to confirm ======================= */
+const B = [
+{ id:"B1", lab:"QU", title:"Quadrilaterals mockup: my 16 calls (you didn't see this mockup)",
+  src:"decisions-2026-12-06.md; mockup/index.html",
+  where:"Quadrilaterals &amp; Equal Parts → each unit's Explore / Practice / Test",
+  code:"<code>MG7/QuadrilateralsAndPartitioningLab/</code> (each row's Undo place is in decisions-2026-12-06.md)",
+  often:"The whole lab.",
+  rows:[
+   ["1","Say \"square corner\"; name \"right angle\" once, on the last step of Watch \"Check the corners\"."],
+   ["2","Students check with a corner checker and a side strip laid on the shape; marks (violet corners, orange ticks) come with help."],
+   ["3","Families shown as nested rings (Quadrilaterals ring; Rectangles and Rhombuses overlap; squares in the overlap)."],
+   ["4","\"Is every square a rhombus?\" Yes / No, then a follow-up about the fact that decides it; Test Yes 40–60%."],
+   ["5","Unit 1 sort on an iPad: tap a shape, then tap its ring; a wrong ring says why and the shape goes back."],
+   ["6","Unit 2 drawing: tap 4 dots on MG5's dot grid (now shared); \"Check my shape\" lays the checker and strip."],
+   ["7","No word \"parallel\" (grade 4); keep the trap \"It looks like a rectangle. Check the corners.\""],
+   ["8","Say \"area\" with one reminder (\"Area is how many squares cover it.\"); MG6 Area &amp; Perimeter added to this lab's needs."],
+   ["9","Work back from a fraction by laying copies of the part and skip counting the squares (quick)."],
+   ["10","Practice cut tool: tap grid lines; any parts with the same number of squares are right, even different shapes."],
+   ["11","Unit titles: \"What Makes a Quadrilateral\", \"Draw One That Is None of the 3 Kinds\", \"Equal Areas and Unit Fractions\"."],
+   ["12","Colors: shapes grey-blue; sides orange; corners and tools violet; Unit 3 counted part blue, cuts orange, whole violet; Tests plain."],
+   ["13","A right Check answer still plays its show-it, a little faster."],
+   ["14","iPad keyboard, no number pad (your MG7 answer); fractions in two stacked boxes, top first."],
+   ["15","Watch: a pair + 2 tabs (Unit 1), + 1 tab (Unit 2), + 2 tabs (Unit 3)."],
+   ["16","One \"Now you try\" per unit: sort into rings; draw one that is none of the 3 kinds; cut a rectangle into equal parts."],
+   ["+","Unit 2 and 3 Tests each have one drawing / cutting question (quiet Test mode, graded on Done)."]],
+  before: img("quad-mockup-decisions.png","The mockup's decision cards (not answered)."),
+  after: img("quad-r3-rhombus-count-hint.png","Now: Unit 1, the corner checker on a rhombus (count hint)."),
+  why:"These follow the mockup's recommendation and the patterns you set in the Multiplication and Division mockups (skip count first, strategy first, quick skip counts)." },
+
+{ id:"B2", lab:"TI", title:"Time mockup: my 17 calls (you didn't see this mockup)",
+  src:"decisions-2026-12-06.md; mockup/index.html",
+  where:"Time, Measurement &amp; Data → each unit",
+  code:"<code>MG7/TimeMeasurementAndDataLab/</code> (Undo places in decisions-2026-12-06.md)",
+  often:"The whole lab.",
+  rows:[
+   ["1","Sharing before the Division lab: \"4 × ☐ = 20\"; pour 1 liter in each jug and count by 4s; no ÷ sign, no word \"divide\"."],
+   ["2","Fourths on a ruler: MG6 Fractions Foundations added to this lab's needs; its words (equal parts, count the fourths)."],
+   ["3","Whole units only (no half liters); skip count the labels, then count on the marks."],
+   ["4","Elapsed time on a time line with small clocks: jump to the hour, then the rest; one typed step per jump."],
+   ["5","Minutes: count by 5s to the last number passed, then on by 1s; no \"multiply by 5\"."],
+   ["6","Telling Time and Elapsed Time stay 2 units."],
+   ["7","Bar graph side numbered by value (0, 5, 10…); trap = counting squares (\"Lena counted 5 squares\")."],
+   ["8","Keys and scales of 2, 5 and 10; half pictures only when each picture is 2 or 10; bars between labels only halfway."],
+   ["9","Students draw graphs by tapping (shared tap board, new <code>scale</code>); whole pictures only."],
+   ["10","Line plots: count the fourths after the whole number; the middle mark is \"2 fourths, the same as 1 half\"; Test plots whole numbers only."],
+   ["11","X's on line plots, as in MG5."],
+   ["12","\"fourth inch\" everywhere, with one line \"We also say a quarter inch.\""],
+   ["13","\"Can we add them?\" (same units) Yes / No in about a quarter of stories, Yes about half; Test has it with a follow-up."],
+   ["14","iPad keyboard; times in two boxes (hour : minutes); lengths in a whole box + stacked fraction."],
+   ["15","A right Check answer still plays its show-it, a little faster."],
+   ["16","Watch: a pair + 1–2 tabs per unit (3, 4, 3, 4, 4, 3 examples)."],
+   ["17","MG5's clock (blue hour hand, orange minute hand), now shared."],
+   ["+","Skip counts by 2s, 5s, 10s play faster; take-away bars use the red slash; jump from the known number."]],
+  before: img("time-mockup-decisions.png","The mockup's decision cards (not answered)."),
+  after: img("time-r2-timeline.png","Now: Unit 2, the time line with small clocks (round 2)."),
+  why:"Same pattern as Quadrilaterals: the mockup's recommendation, shaped by your Multiplication and Division answers." },
+
+{ id:"B3", lab:"MU", title:"Multiplication: my calls during the 3 review rounds",
+  src:"round-1/2/3-merged.md (\"Lead's call (Mr. Lee away)\")",
+  where:"Multiplication Foundations → Units 1–5 (each row names its unit)",
+  code:"<code>MG7/MultiplicationFoundationsLab/units/</code>; shared <code>shared/engine/UnitTest.tsx</code>, <code>StepProblem.tsx:236</code>",
+  often:"Each row: one problem type or Check question; rows marked ALL touch every lab's Tests.",
+  rows:[
+   ["C1-10","Unit 2 \"Add or multiply?\": no keyword decides it (\"more\" and \"each\" on both sides); each Test slot is Add about half the time. \"times as many\" stays (your 8B)."],
+   ["E1-01","Unit 5 pairs line: \"3 groups. 5 in each. Both are odd. One dot is left alone. Odd × odd is odd.\""],
+   ["C1-21","Unit 4: in a third of draws, an ungraded \"Which fact will you start from?\" (any valid start is OK); not in the Test."],
+   ["E1-13","Removed \"half as many\" (your 8B covers only \"times as many\"); \"Most answers have a twin.\""],
+   ["C1-26","Fact Warm-up end card lists misses and facts that took 3 s or more (not always \"the 2 slowest\"); praise if none."],
+   ["E1-20","Warm-up start card: \"10 facts. A clock will time you. Go fast, and get them right.\""],
+   ["C2-01","ALL: Test part 1 locks once the follow-up shows; Unit 5 even/odd asks \"Is the answer even or odd?\" before \"a × b = ☐\"."],
+   ["C2-09","Two bag pictures at 820 wide: verified with a screenshot; not cut off, no change."],
+   ["C3-01","Check right-answer replays stay on (your rule) but stop before the next box's answer; some Check orders changed (Unit 4 Q4: strategy, then Mia's claim)."],
+   ["C3-03","ALL: Next is grey until part 1 has an answer; a part-1 choice is selected, final only on Next."],
+   ["C3-04","Unit 5 Test: one even and one odd slot (was \"even\" 75%)."],
+   ["E2-30","\"cookies on the plates\" (one template was still \"in\")."],
+   ["E3-49","ALL: wrong-pick line \"Not that one. Look again.\" (was \"Reread each choice and test it against the picture.\")."],
+   ["L3-01","Every picture plan starts on the frame before its action, so Show me shows the move."]],
+  before: img("mult-r1-three-pick.png","Round 1: Unit 3 \"Which two numbers first?\" (pick any pair)."),
+  after: img("mult-r3-select-before-next.png","Now: a Test part-1 choice is selected (purple) and can change until Next."),
+  why:"These were choices between options the checkers gave; each is easy to undo (the merged files list where)." },
+
+{ id:"B4", lab:"DV", title:"Division: my calls during the 3 review rounds",
+  src:"round-1/2/3-merged.md",
+  where:"Division &amp; Word Problems → Units 1–5",
+  code:"<code>MG7/DivisionAndWordProblemsLab/</code> (<code>dwLogic.ts</code>, <code>units/*.tsx</code>, <code>dwKit.tsx</code>)",
+  often:"Each row: one problem type, Check or Test slot.",
+  rows:[
+   ["C1-07","\"Which one tells the story?\": every wrong choice is a TRUE equation with the same numbers that tells a different story."],
+   ["C1-13","First number is the groups everywhere (card R1)."],
+   ["C1-16","Strategy first on every Division Facts Test slot; bare facts only in the ÷ Fact Warm-up (your 10B)."],
+   ["C1-18","After 20 solves the Division Facts Check redraws with fresh numbers (same 4 kinds)."],
+   ["C1-23","No two-step story starts with + or − (it needs parentheses; your 7A \"no parentheses\")."],
+   ["E1-01","\"round\" stays a dealing turn; rounding says \"find the nearest ten\"."],
+   ["E1-03","Letters n, k, p, w, s, h, named first (card R2)."],
+   ["E1-15","Kept your title \"Division and Missing Factors\"; \"factor\" is taught once in the Unit 2 Watch."],
+   ["C2-24","The passed Check stays open (it read saved progress twice and redrew itself)."],
+   ["C2-32","\"Is it about right?\": nearest tens and the estimate first, then the claim, then how it was made."],
+   ["E2-26","Never draw a total ending in 5 for \"find the nearest ten\" (no middle numbers)."],
+   ["C2-26 / E3-37","Unit 4 Test follow-up: \"Now this one: ☐ ÷ 4 = 6.\" (its answer is never on screen)."],
+   ["E2-28 / E3-36","In a story prompt, the step goes on its own line: \"Step 1: …\"."],
+   ["C3-37","Every Show me starts one frame before its action (lab files only)."],
+   ["C3-39","10-rows Test slot draws 9 or 10 rows as Practice does."],
+   ["C3-40","Tab \"Think in tens\" (was \"Start from 10 rows\", which held the answer)."]],
+  before: img("div-r0-u5-check.png","Build: \"Round each number to the nearest ten\", letter s."),
+  after: img("div-r3-u5-check-q1.png","Now: \"Find the nearest ten\", \"Call it n.\", \"Step 1:\" on its own line."),
+  why:"Each was a fork the checkers flagged for you; I picked to keep moving." },
+
+{ id:"B5", lab:"QU", title:"Quadrilaterals: my calls during the 3 review rounds (and the lab's new name)",
+  src:"round-1/2/3-merged.md",
+  where:"Quadrilaterals &amp; Equal Parts → Units 1–3; the lab list",
+  code:"<code>MG7/QuadrilateralsAndPartitioningLab/</code>; <code>utils/levelSubsections.ts:162</code> (title)",
+  often:"Each row: one problem type or Test slot.",
+  rows:[
+   ["E1-30","Lab shown as \"Quadrilaterals &amp; Equal Parts\" (\"partitioning\" isn't a taught word). Ids and saved progress unchanged."],
+   ["E1-19","Unit 2 title \"Draw One That Is None of the 3 Kinds\"."],
+   ["C1-03","A Yes/No show-it ends on a \"decide\" frame (checker laid up to the first misfit), never the follow-up's count."],
+   ["C1-08","No \"best name\": \"What is it?\" with \"a square\", \"a rectangle only\", \"a rhombus only\", \"none of the 3 kinds\"."],
+   ["E1-05","\"square corner\" defined once: \"It looks like the corner of a page.\""],
+   ["E1-26","\"unit fraction\" taught once at the end of Watch \"Cut into 4 equal parts\"."],
+   ["C1-09","The Test rings question shows the rings; ring choices name the rings."],
+   ["C2-03","\"Every one?\" follow-ups ask a positive count of the deciding fact (no \"must have 0\"). Cost: the answer is 4 in 87% (open item C1)."],
+   ["C2-05","Caption fractions stacked in this lab; the shared player not changed."],
+   ["C3-01","A rhombus Show me whited out the page; fixed, and a script now plays every Show me on every draw (0 bad of 645,600)."],
+   ["E3-45","A part of 1 square is never the blue part (avoids \"1 blue squares\")."],
+   ["E3-44","Two \"Every one?\" items about the same fact never come together."]],
+  before: img("quad-b0-u1-test.png","Build: Unit 1 Test."),
+  after: img("quad-r1-test-name.png","Now: \"What is it?\" with the 4 \"only\" choices."),
+  why:"The rename shows in your lab list; the rest are inside the lab." },
+
+{ id:"B6", lab:"TI", title:"Time: my calls during the 3 review rounds",
+  src:"round-1/2/3-merged.md",
+  where:"Time, Measurement &amp; Data → Units 1–6",
+  code:"<code>MG7/TimeMeasurementAndDataLab/</code>; shared <code>shared/components/MathText.tsx</code> (mixed numbers)",
+  often:"Each row: one problem type, Check or Test slot.",
+  rows:[
+   ["C1-03","Graphs add \"how many fewer\" and two-step questions (Practice, Check Q4, Test)."],
+   ["C1-04","Unit 4 gets a 4th story kind, \"Compare\" (how much heavier / how many more liters); no keyword decides any kind."],
+   ["E1-04","Graph icons have spoken names written beside them (🍎 apple); never ⭐ as a graph picture."],
+   ["E1-06","ALL: the voice says mixed numbers \"2 and 3 fourths\" (was \"2 3 fourths\")."],
+   ["C1-21","Students draw whole pictures only and read half pictures (a \"half tap\" is a later idea, open item C8)."],
+   ["E1-11","Plain unit titles (\"How Much Time Passed\", \"How Heavy? How Much Does It Hold?\"); elapsed time, mass, liquid volume each taught once."],
+   ["C2-25","Unit 4 Practice title is \"A story\" for every kind (the title used to name the kind)."],
+   ["C2-26","\"Which unit?\" dial hides its unit word until the pick."],
+   ["C2-27","Every kind story in the Test ends with its own question."],
+   ["E2-31","Bar captions: \"3 whole squares and half a square\", never \"3.5 squares\"."],
+   ["C1-14 / E2-34 / E2-37","Second tries: Check Q2 data changed; \"Which one tells the liquid volume?\"; \"…than … inches long?\"."],
+   ["E2-40","Realistic amounts (no 52-liter pool, no 26 kg cat)."],
+   ["C2-39","Drawn bucket, jug and bottle (emoji 🪣 🫙 🧴 show as boxes on older iPads)."],
+   ["C3-43 / C3-44","10 Show me plans start at the ask frame; two stills now play before → action → after."],
+   ["C3-45","Clock tool past the time: \"Too far. Tap − 5 to go back by 5s.\""],
+   ["E3-43 / EOL","No \"about 1 kilogram\" tag before it is asked; the middle-mark Show me says only the decision."]],
+  before: img("time-b0-u4-practice.png","Build: Unit 4 Practice."),
+  after: img("time-r3-u4-compare.png","Now: a Compare story (round 3)."),
+  why:"Same as the others: forks the checkers flagged, decided to keep the build moving." },
+];
+
+/* ======================= C. Open items ======================= */
+const C = [
+{ id:"C1", lab:"QU", rule:"\"Every one?\" follow-ups: the answer is 4 in 87% of draws. Keep it, or change what the follow-up asks?",
+  scope:"MG7 Quadrilaterals; grades 2–5 shape categories", src:"round-3-merged.md C3-02 (options); round-2-merged.md lead's call",
+  where:"Quadrilaterals → Unit 1 What Makes a Quadrilateral → Practice → \"Every one?\" (or Mixed); Unit 1 Test Q7 / Q8; Module Test Q3",
+  code:"<code>MG7/QuadrilateralsAndPartitioningLab/units/AttributesOfQuadrilaterals.tsx:655</code> (<code>EVERY</code>), <code>AttributesOfQuadrilateralsTest.tsx</code> <code>everyQuestion</code>",
+  often:"Practice 87% of follow-ups are 4; Test slots 87–88%. A guesser (tap Yes or No, type 4) gets a clean solve about 19% of the time (about 4% if spread).",
+  before: img("quad-r1-every-ask.png","Round 1: \"Every one?\" in Practice."),
+  after: img("quad-r3-every-showme.png","Now (kept, option C): \"Is every rhombus a quadrilateral?\" Show me counts the sides."),
+  anote:"Every deciding fact in 3.G.1 is a 4 (4 sides, 4 square corners, 4 same-length sides), so a count tied to it is almost always 4.",
+  why:"Option A teaches \"a square is inside 3 rings\", which is a new idea (a Watch step, a picture, a Look here). Option B adds pictures to the Test.",
+  opts:[["A","A: Yes items ask \"How many rings is it inside?\" (my pick, a small follow-up pass)"],["B","B: No items count the pictured counterexample"],["C","C: keep as is"],["change","Other"]] },
+
+{ id:"C2", lab:"ALL", rule:"MG7 lab order: I added three needs. OK?",
+  scope:"MG7 lab order", src:"MG7_COORDINATION.md \"Lead edits\"",
+  where:"Student lab picker (\"This lab is easier after …\"); your Lab order map on All Levels",
+  code:"<code>src/utils/levelSubsections.ts:486–489</code> (LAB_NEEDS)",
+  often:"Only a nudge; no lab is locked.",
+  before: screen({ title:"Added 2026-12-06", steps:[
+    { n:1, q:"Quadrilaterals &amp; Equal Parts now needs <b>MG6 Area &amp; Perimeter</b> (it says \"area\"; decision 8)." },
+    { n:2, q:"Time, Measurement &amp; Data now needs <b>MG6 Fractions Foundations</b> (fourths on a ruler; decision 2)." },
+    { n:3, q:"Multiplication Foundations now needs <b>MG5 Measurement, Money &amp; Data</b> (Unit 2 stories use feet and inches)." }] }),
+  after: two(img("quad-b0-u3-explore.png","Quadrilaterals Unit 3 Explore (area, fourths)."), img("time-b0-u6-explore.png","Time Unit 6 Explore (ruler in fourths).")),
+  why:"A needs line changes the suggested next lab for every student.",
+  opts:[["ok","OK, keep all three"],["change","Change (say which)"]] },
+
+{ id:"C3", lab:"MU", rule:"Fact Warm-up: a fact counts as \"Known\" when it was right on the first try the last 2 times, each under 3 seconds. Is 3 seconds right?",
+  scope:"Fact Warm-up Report (Mr. Lee only)", src:"fact-warmup-spec.md; round-1-merged.md C1-26",
+  where:"All Levels page → Fact Warm-up Report → a student → fact grid; the student's warm-up end card (\"facts to work on\")",
+  code:"<code>shared/engine/factWarmup.ts:16</code> (<code>FACT_KNOWN_MS = 3000</code>)",
+  often:"Every warm-up (× and ÷).",
+  before: img("mult-warmup-end.png","Warm-up end card (build)."),
+  after: img("mult-report-student.png","Report: one student's fact grid (sample data)."),
+  why:"One number sets the green/yellow line on your report and which facts a student is told to work on.",
+  opts:[["keep","Keep 3 seconds"],["change","Change it (say the seconds)"]] },
+
+{ id:"C4", lab:"ALL", rule:"Two-part Tests: part 1 can't be changed after Next. That stops copying, but a mis-tap can't be taken back.",
+  scope:"All labs with Test follow-ups (MG6, MG7)", src:"MU round-2-merged.md C2-01, round-3-merged.md C3-03; QU round-2-merged.md note",
+  where:"Any MG7 Unit Test with a Yes/No or two-part question, e.g. Multiplication → Unit 5 Patterns → Test",
+  code:"<code>shared/engine/UnitTest.tsx:76</code> (<code>partFilled</code>), <code>:117</code> (<code>seenF</code>)",
+  often:"Every two-part Test question in MG6 and MG7.",
+  before: img("mult-r2-part1-locked.png","Round 2: \"Previous question\" shows part 1 locked."),
+  after: two(img("mult-r3-empty-return.png","Now: Return on an empty part 1 says \"Type an answer first.\""), img("mult-r3-select-before-next.png","Now: a part-1 choice is selected and can change until Next.")),
+  anote:"Before the lock, \"← Back\" let a student read \"Is 28 even or odd?\" and copy 28 into part 1 (2.00 times per Unit 5 sitting).",
+  why:"A shared engine change in every lab's Tests; the trade-off is yours.",
+  opts:[["keep","Keep the lock as is"],["confirm","Add an \"Are you sure?\" before Next"],["change","Other"]] },
+
+{ id:"C5", lab:"ALL", rule:"Show me at \"Slow\" speed is long: a 4-step Show me takes about 40 seconds; right-answer replays 8–16 seconds.",
+  scope:"Shared step player, all labs", src:"QU round-3-fixes.md \"Noticed\"; TI round-3-fixes.md \"Noticed\"",
+  where:"Quadrilaterals → Unit 2 → Practice → \"None of the 3 kinds?\" with a rhombus → No → 0 → two wrong picks → Show me",
+  code:"<code>shared/anim/StepFramePlayer.tsx:38</code> (<code>HOLD_MS</code> slow 2500 ms) and the spoken step length",
+  often:"Every Show me and replay when the speed is Slow (the default).",
+  before: img("quad-r3-showme-80ms.png","Show me at 0.08 s: step 1."),
+  after: img("quad-r3-showme-16s.png","The same Show me at 16 s: step 3 of 4."),
+  why:"Pace is shared by every lab; a change here changes all of them.",
+  opts:[["keep","Keep"],["fast","Show me and replays use a quicker pace than Explore"],["change","Other"]] },
+
+{ id:"C6", lab:"ALL", rule:"Show me that starts on its action frame: fix it once in the shared step player, or keep the per-lab fix?",
+  scope:"All labs on the step player", src:"DV round-3-merged.md C3-37; MU L3-01; TI C3-43; QU C3-05",
+  where:"Division → Unit 3 Division Facts → Practice → \"Think in tens\" → miss twice → Show me",
+  code:"<code>shared/anim/StepFramePlayer.tsx</code> (draws a plan's first frame finished); per-lab fixes in <code>DivisionAndWordProblemsLab/dwKit.tsx</code> (<code>lead</code>) and each MG7 lab's plans",
+  often:"Found in all four MG7 labs (Multiplication: 94 of 145 plans started on the action). Older MG5/MG6 labs were not checked.",
+  before: img("div-r3-thinktens-50ms.png","Now, 50 ms after Show me opens: the before picture."),
+  after: img("div-r3-thinktens-action.png","A moment later: the action plays."),
+  anote:"Today each lab starts its plans one frame earlier. A shared change would fix older labs too but needs its own check of every lab.",
+  why:"Engineering choice with reach into every lab; your rule (before → action → after) is already kept in MG7.",
+  opts:[["shared","Do it in the shared player (check every lab)"],["perlab","Keep it per lab (builder rule + checker line)"],["change","Other"]] },
+
+{ id:"C7", lab:"ALL", rule:"A safety net around each lab: if a picture breaks, show \"Something went wrong. Tap to go back.\" instead of a white page.",
+  scope:"All labs (shared)", src:"QU round-3-merged.md (shared proposal)",
+  where:"Happened in Quadrilaterals → Unit 2 → Practice → a rhombus Show me (round 3; fixed)",
+  code:"No error boundary in the app today; it would wrap each lab shell",
+  often:"Rare, but when it happens the whole student portal goes white.",
+  before: screen({ title:"Round 3 (before the fix)", steps:[{ n:"!", q:"Tap Show me on a rhombus → the whole page goes white." }] }),
+  after: screen({ cap:"proposed", title:"With the safety net", steps:[{ n:"!", q:"\"Something went wrong. Tap to go back.\" The rest of the portal keeps working." }] }),
+  why:"Turns a future crash into a small problem for one question.",
+  opts:[["add","Add it"],["skip","Skip"],["change","Change"]] },
+
+{ id:"C8", lab:"TI", rule:"Let students draw half pictures on picture graphs (a \"half tap\" on the shared tap board)?",
+  scope:"MG7 Time Unit 5; any lab with the tap board", src:"TI round-1-merged.md C1-21 (option B taken)",
+  where:"Time → Unit 5 Picture Graphs and Bar Graphs → Practice → \"Draw a graph\"",
+  code:"<code>shared/components/KCheck.tsx</code> (<code>TapBoardSpec</code>; would get <code>half</code>); noted in <code>VISUAL_COMPONENT_TODO.txt</code>",
+  often:"Only draws where a row ends in half a picture (now never drawn, only read).",
+  before: img("time-r1-u5-draw.png","Round 1: drawing a graph (whole pictures)."),
+  after: screen({ cap:"proposed", title:"Half tap", steps:[{ n:1, q:"Tap a picture again to make it half." }] }),
+  why:"3.MD.3 includes half pictures; today students only read them.",
+  opts:[["later","Build it later"],["skip","Skip"],["change","Change"]] },
+
+{ id:"C9", lab:"ALL", rule:"Only a real iPad can confirm these. Nothing to pick; tell me if you want any checked first.",
+  scope:"All four MG7 labs", src:"each lab's round-3-fixes.md",
+  where:"Each MG7 lab on an iPad, with sound on",
+  code:"—",
+  often:"—",
+  before: screen({ cap:"what headless checks can't show", title:"Live iPad list", steps:[
+    { n:1, q:"Voice: times (\"11:08\"), \"2 and 3 fourths\", letters (\"Call it n.\"), × and ÷ words." },
+    { n:2, q:"The iPad number keyboard on typed boxes (no number pad in MG7); two-box times and stacked fractions." },
+    { n:3, q:"Touch: dot grid (4 dots), cut tool, rings sort, clock buttons, tap-board graphs and line plots." },
+    { n:4, q:"Test lock feel: select-then-Next, grey Next, \"Type an answer first.\"" },
+    { n:5, q:"Fact Warm-up: countdown voice (only with auto-read on), timer, quitting mid-way." },
+    { n:6, q:"Replay and Show me pace on Slow; how a real student uses Explore and the Checks." }] }),
+  after: img("mult-r3-u4-q4-done.png","Now: Multiplication Unit 4 Check Q4 done (headless)."),
+  why:"Headless Edge can't play iOS Safari speech or real touch.",
+  opts:[["ok","Noted"],["change","Check one first (say which)"]] },
+];
+
+/* ======================= D. Applied and noted ======================= */
+const D = [
+ ["Curriculum checker: 16 new checklist lines","Replays and explains never show a later answer (all 4 labs); Show me opens before its action and every Show me is rendered by the brute force; titles, captions and pictures never print what a step asks; totals asked without the running count; every ask picture has something to work from; Yes/No help is about the Yes/No; follow-ups are not copies; no answer printed in another Test question; more spread paths (estimates, line plots, clock 0, pattern constants, category facts); two items one fact; keywords on both sides; words-first drops answered steps; tools say which way to go; number lines fit every mark; corners that point in; saved progress read once.",".claude/agents/math-lab-curriculum-design-checker.md (\"Review checklist, MG7\")"],
+ ["English checklist: 13 new lines","Why lines stop before the answer; captions at 1 and halfway; story pools carry their preposition; a word keeps the meaning a needed lab taught (pair); \"3 is the number of plates\", no \"too\" after a number; signs as words; \"Step 1:\" on its own line; lead-ins name only what is on screen; \"Type the missing digit.\"; emoji with names, never ⭐, no new emoji; one spoken piece for a split time or mixed number; \"best\"; \"is not at 5 yet\".",".claude/reference/english-for-math/checklist.md (\"Also check … MG7\")"],
+ ["Strand notes (add and note)","New file multiply-divide.md: first number is the groups (R1, added 2026-12-07), strategy first + bare facts only in the Fact Warm-up, a start fact needs its own way in, sharing before Division is a missing factor, no keyword decides the operation. place-value.md: estimating never draws a middle number (or uses MG6's words). geometry.md: check attributes with a tool. measurement.md: time line, read a scale like a clock, \"Which unit?\" trap.",".claude/reference/strands/"],
+ ["Made these, tell me if wrong (wording, grade 3 up)","Not yet: \"half as many / twice as many\" (4th); \"square corner\" first, \"right angle\" once; \"2 and 3 fourths\" said with \"and\" (term \"mixed number\" waits for 4th; matches \"2 and 3 tenths\" later); \"fourth inch\" + one \"quarter inch\" line; \"round\" vs \"find the nearest ten\"; \"times table\" and \"factor\" taught once.",".claude/reference/english-for-math/grade-3.md"],
+ ["Builder (made these, tell me if wrong)","Your before → action → after rule now says it holds at the help rung: Show me, show-its and replays start at the ask frame.",".claude/agents/math-lab-builder.md (rule 3 under Models)"],
+ ["Shared-code fixes (logged, not rules)","Two-part Test lock + grey Next + select-then-Next; \"Not that one. Look again.\"; mixed numbers \"and\"; shared pictures moved (DotFrames, StepCheck + hint frame, FractionKit/Tools, DotGridDraw, ClockNode, GeoNodes marks); KCheck time boxes and tap-board scale; Fact Warm-up + Report.","_planning/reviews/SHARED_FIXES_LOG.md"],
+ ["Not rules (kept in the review files)","Spreads that can't pass by design (\"10 rows take away 1\" always 9); one-lab wording fixes; the X notes in Division rounds 2–3.","each lab's round-N-merged.md"],
+];
+
+
+/* ======================= Applied 2026-12-07 ======================= */
+const BOX_LINES = [
+  "MG8 Multiplicative Comparison: <code>units/cfu.tsx:144</code>, <code>:191</code>; <code>ComparisonEquations.tsx:56</code>, <code>:77</code>; <code>InterpretingRemainders.tsx:34</code>, <code>:46</code>; <code>MultistepWordProblems.tsx:41</code>; <code>MultVsAddComparison.tsx:38</code>, <code>:48</code> (\"Fix the red box.\")",
+  "MG8 Angles &amp; Protractor: <code>AngleAddition.tsx:78</code>, <code>MeasuringWithAProtractor.tsx:85</code>, <code>WhatIsAnAngle.tsx:117</code> (\"check each red box\")",
+  "MG8 Factors, Multiples &amp; Patterns: <code>FactorPairs.tsx:150</code> (\"red boxes need another look\")",
+  "MG8 One-Digit Division: <code>Divide.tsx:86</code>; MG11 Mult/Div Fractions: <code>DecimalOperations.tsx:867</code>, <code>:1298</code> (\"one box at a time\")",
+  "MG9 Fractions: <code>FractionOperationsLab/units/DecomposingFractions.tsx:85</code> (\"the first box\"); <code>IntroToFractionsLab/units/EquivalentFractions.tsx:87</code>, <code>:109</code>, <code>:129</code>; <code>SimplifyingFractions.tsx:133</code> (\"For the box\")",
+  "MG9 Measurement: <code>ConvertingUnits.tsx:294</code>, <code>ConvertingUnitsTest.tsx:175</code>, <code>MoneyWordProblems.tsx:160</code> (\"Each box\", \"the first box\")",
+  "MG10 Whole Number &amp; Decimal: <code>lib/steps.ts:143</code>, <code>:144</code>, <code>:159</code> (\"each box\")",
+  "MG11: <code>MG11_PowersOfTen_questions.tsx:96</code> (\"What goes in the box?\")",
+];
+const APPLIED = {
+  A1: `<b>Applied 2026-12-07 (your note: blank is better from grade 3, it shows a sentence is completed by filling in the blank).</b> Grades 3 and up say "the blank"; K–2 may still say "the box" (your 11-18 note stays for K–2). Updated: <code>math-language-traps.md</code> §8, <code>checklist.md</code>, <code>grade-2.md</code>–<code>grade-6-8.md</code>, <code>math-lab-builder.md</code>. MG6 and MG7 already say "the blank". No lab code changed.
+    <details><summary>Older labs that still say "box" for an answer blank: 28 lines in MG8–MG11 (not changed)</summary><ul>${BOX_LINES.map(l => `<li>${l}</li>`).join("")}</ul></details>`,
+  R1: `<b>Applied 2026-12-07: a rule for grades 3–5.</b> <code>.claude/reference/strands/multiply-divide.md</code> (no longer "waiting") and a line in <code>math-lab-builder.md</code> under the strand notes.`,
+  R2: `<b>Applied 2026-12-07: a rule for grades 3–5.</b> <code>math-lab-builder.md</code> (voice section), <code>math-language-traps.md</code> §2, <code>checklist.md</code> (MG7 list), <code>grade-3.md</code>, <code>grade-4.md</code>, <code>grade-5.md</code>; <code>grade-6-8.md</code> notes that grade 6 and up may use x, y, a, b.`,
+  B1: `<b>Applied 2026-12-07: confirmed.</b> Top line added to <code>MG7_QuadrilateralsAndPartitioningLab/decisions-2026-12-06.md</code>; noted in its <code>summary.md</code> and <code>LAB_STATUS.md</code>.`,
+  B2: `<b>Applied 2026-12-07: confirmed.</b> Top line added to <code>MG7_TimeMeasurementAndDataLab/decisions-2026-12-06.md</code>; noted in its <code>summary.md</code> and <code>LAB_STATUS.md</code>.`,
+  B3: `<b>Applied 2026-12-07: confirmed.</b> Noted in <code>MG7_MultiplicationFoundationsLab/summary.md</code> and <code>LAB_STATUS.md</code>.`,
+  B5: `<b>Applied 2026-12-07: confirmed, with the name "Quadrilaterals &amp; Equal Parts".</b> Noted in <code>MG7_QuadrilateralsAndPartitioningLab/summary.md</code> and <code>LAB_STATUS.md</code>.`,
+};
+const appliedPill = id => APPLIED[id] ? `<span class="pill applied">Applied 2026-12-07</span>` : "";
+const appliedNote = id => APPLIED[id] ? `<div class="applied-note">${APPLIED[id]}</div>` : "";
+
+/* ======================= render ======================= */
+const main = document.getElementById("labs"), toc = document.getElementById("toc");
+const add = h => main.insertAdjacentHTML("beforeend", h);
+const chip = (href, t) => toc.insertAdjacentHTML("beforeend", `<a href="#${href}" id="toc-${href}">${t}</a>`);
+const grp = t => toc.insertAdjacentHTML("beforeend", `<span class="grp">${t}</span>`);
+const decideHtml = (key, opts, ph) => `<div class="decide" data-id="${key}"><b>Your call:</b>
+  ${opts.map(([v, t]) => `<label><input type="radio" name="d_${key}" value="${v}">${t}</label>`).join("")}
+  <input type="text" placeholder="${ph || "Note (optional): change it how? a different grade scope?"}"></div>`;
+function srcHtml(c) { const L = LABS[c.lab]; return L.dir ? `<code>${L.dir}</code> ${c.src}` : c.src; }
+function cardHtml(c, pillTxt, pillCls) {
+  const L = LABS[c.lab];
+  return `<section class="rule${APPLIED[c.id] ? " is-applied" : ""}" id="${c.id}">
+    <div class="head"><div class="num">${c.id}</div><div><h2>${c.rule}</h2>
+      <div class="tags">${appliedPill(c.id)}<span class="pill ${pillCls}">${pillTxt}</span><b>From:</b> ${L.name} · <b>Scope:</b> <span class="scope">${c.scope}</span>${c.goes ? ` · <b>Goes in:</b> ${c.goes}` : ""}</div></div></div>
+    ${appliedNote(c.id)}
+    ${c.helps ? `<div class="helps"><div><b>Later concept it helps:</b> ${c.helps}</div></div>` : ""}
+    <dl class="meta"><dt>Where in the app</dt><dd>${c.where}</dd><dt>Code (file:line)</dt><dd>${c.code}</dd><dt>How often</dt><dd>${c.often}</dd><dt>Found in</dt><dd>${srcHtml(c)}</dd></dl>
+    <div class="pair">
+      <div class="pane before"><p class="lab">✗ Before (what students saw)</p>${c.before}<p class="note">${c.bnote || ""}</p></div>
+      <div class="pane after"><p class="lab">✓ Now</p>${c.after}<p class="note">${c.anote || ""}</p></div>
+    </div>
+    <div class="why"><b>Why it's here:</b> ${c.why}</div>
+    ${decideHtml(c.id, c.opts)}
+  </section>`;
+}
+function groupHtml(c) {
+  const L = LABS[c.lab];
+  return `<section class="rule${APPLIED[c.id] ? " is-applied" : ""}" id="${c.id}">
+    <div class="head"><div class="num">${c.id}</div><div><h2>${c.title}</h2>
+      <div class="tags">${appliedPill(c.id)}<span class="pill q">Claude's calls</span><b>From:</b> ${L.name} · <b>${c.rows.length} rows</b></div></div></div>
+    ${appliedNote(c.id)}
+    <dl class="meta"><dt>Where in the app</dt><dd>${c.where}</dd><dt>Code</dt><dd>${c.code}</dd><dt>How often</dt><dd>${c.often}</dd><dt>Found in</dt><dd>${srcHtml(c)}</dd></dl>
+    <div style="padding:8px 18px"><table class="sum calls">
+      <tr><th style="width:110px">#</th><th>My call</th><th style="width:90px">Change?</th></tr>
+      ${c.rows.map(([n, t]) => `<tr><td><b>${n}</b></td><td>${t}</td><td><label><input type="checkbox" class="flag" data-card="${c.id}" value="${n}"> change</label></td></tr>`).join("")}
+    </table></div>
+    <div class="pair">
+      <div class="pane before"><p class="lab">✗ Before</p>${c.before}</div>
+      <div class="pane after"><p class="lab">✓ Now</p>${c.after}</div>
+    </div>
+    <div class="why"><b>Why it's here:</b> ${c.why}</div>
+    ${decideHtml(c.id, [["ok","OK, keep them all"],["change","Change the ticked rows (say how)"]], "Which rows, and how? (tick them above)")}
+  </section>`;
+}
+add(`<h2 class="lab-h" id="sec-a">A. Rules to decide <small>${A.length} cards</small></h2>
+  <p class="secnote">A1 changes one of your own notes. R1 and R2 are already in their labs; Add makes them rules for later labs, filed where the card says.</p>`);
+grp("A. Rules");
+A.forEach(c => { chip(c.id, c.id); add(cardHtml(c, c.kind === "ask" ? "Question" : "Rule with a later reach", c.kind === "ask" ? "q" : "b")); });
+add(`<h2 class="lab-h" id="sec-b">B. My calls to confirm <small>${B.length} groups · OK or tick rows to change</small></h2>
+  <p class="secnote">Every row is already in the lab and easy to undo. Each lab's merged files list exactly where.</p>`);
+grp("B. My calls");
+B.forEach(c => { chip(c.id, c.id); add(groupHtml(c)); });
+add(`<h2 class="lab-h" id="sec-c">C. Open items <small>${C.length} cards</small></h2>`);
+grp("C. Open");
+C.forEach(c => { chip(c.id, c.id); add(cardHtml(c, "Open item", "e")); });
+add(`<h2 class="lab-h" id="sec-d">D. Applied and noted <small>${D.length} groups · nothing to do</small></h2>
+  <p class="secnote">Sorted the way you asked on 2026-12-05: checks go to the checker files, shared-code fixes to the log, small wording rules are made and listed here.</p>`);
+grp("D. Noted"); chip("sec-d", "Applied");
+add(`<div class="group">${D.map(([t, what, where]) => `<details class="row"><summary><span class="rt"><b>${t}</b></span><span class="from"><code>${where}</code></span></summary><p class="secnote" style="margin:6px 0 10px 12px">${what}</p></details>`).join("")}
+  ${decideHtml("D", [["ok","OK"],["undo","Undo some (name them)"]], "Which to undo?")}</div>`);
+Object.keys(APPLIED).forEach(id => { const t = document.getElementById("toc-" + id); if (t) t.classList.add("applied"); });
+document.getElementById("n-a").textContent = A.length;
+document.getElementById("n-b").textContent = B.length + " groups (" + B.reduce((n, c) => n + c.rows.length, 0) + " calls)";
+document.getElementById("n-c").textContent = C.length;
+document.getElementById("n-d").textContent = D.length + " groups";
+
+function flagsFor(id) { return [...document.querySelectorAll(`input.flag[data-card="${id}"]:checked`)].map(x => x.value); }
+function update() {
+  const parts = [];
+  document.querySelectorAll(".decide").forEach(d => {
+    const id = d.dataset.id, inp = d.querySelector("input[type=radio]:checked"), note = d.querySelector("input[type=text]").value.trim(), fl = flagsFor(id);
+    const t = document.getElementById("toc-" + id); if (t) t.className = (APPLIED[id] ? "applied " : "") + (inp ? (["skip","undo","C"].includes(inp.value) ? "skip" : inp.value === "change" ? "change" : "add") : (fl.length ? "change" : ""));
+    if (inp || note || fl.length) parts.push(`${id}: ${inp ? inp.parentElement.textContent.trim() : "(no pick)"}${fl.length ? " [rows " + fl.join(", ") + "]" : ""}${note ? " — " + note : ""}`);
+  });
+  document.getElementById("ans").textContent = parts.length ? parts.join(". ") + "." : "Nothing picked yet.";
+}
+document.addEventListener("input", update); document.addEventListener("change", update);
+document.getElementById("copy").onclick = () => navigator.clipboard.writeText(document.getElementById("ans").textContent);
+const dlg = document.getElementById("zoom");
+document.addEventListener("click", e => { if (e.target.matches(".pane img, .shots img")) { document.getElementById("zoomImg").src = e.target.src; dlg.showModal(); } });
+dlg.addEventListener("click", () => dlg.close());
+</script>
+<script src="/_kit/answers.js"></script>
+<script>
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: "All labs: rule proposals 2026-12-06 (MG7 Multiplication, Division, Quadrilaterals, Time)",
+  collect: () => { const o = {}; document.querySelectorAll(".decide").forEach(d => { const id = d.dataset.id; const sec = d.closest(".rule, .group"); const inp = d.querySelector("input[type=radio]:checked"); o[id] = { rule: sec && sec.querySelector("h2") ? sec.querySelector("h2").textContent : id, choice: inp ? inp.value : null, choiceText: inp ? inp.parentElement.textContent.trim() : null, rows: flagsFor(id), note: d.querySelector("input[type=text]").value.trim() }; }); return o; },
+  apply: a => { document.querySelectorAll(".decide").forEach(d => { const v = a[d.dataset.id]; if (!v) return; const r = v.choice && d.querySelector(`input[value="${v.choice}"]`); if (r) r.checked = true; d.querySelector("input[type=text]").value = v.note || ""; (v.rows || []).forEach(n => { const cb = document.querySelector(`input.flag[data-card="${d.dataset.id}"][value="${n}"]`); if (cb) cb.checked = true; }); }); update(); },
+  summary: () => document.getElementById("ans").textContent,
+});
+</script>
+</body>
+</html>

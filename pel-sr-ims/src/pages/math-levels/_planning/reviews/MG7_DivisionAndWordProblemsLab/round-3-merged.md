@@ -1,0 +1,41 @@
+# MG7 Division & Word Problems: round 3 (final) merged fix list
+
+- **Lab:** MG7 Division & Word Problems (`MG7/MG7_DivisionAndWordProblemsLab.tsx`, `MG7/DivisionAndWordProblemsLab/`)
+- **Round:** 3 (final; there is no round 4) · **Date:** 2026-12-06 · **Merged by:** Stage 4 run for the lead (Mr. Lee away)
+- **Inputs:** `round-3-curriculum.md` (0 Blocker, 1 Major, 2 Minor, 4 Polish), `round-3-english.md` (0 Blocker, 0 Major, 3 Minor, 3 Polish, plus 4 "out of my lane" notes, here X10–X13), `round-2-merged.md`, `round-2-fixes.md`, the approved plan (`mockup/index.html` + `mockup/answers.json`).
+- **Rule of the merge:** the curriculum checker decides what the student must be shown or asked; the English checker decides the words.
+- **Mr. Lee is away: no Ask user items.** The lead's calls are marked "Lead's call (Mr. Lee away)".
+- **Fix last round, Not fixed again:** C2-27. It would normally become Ask user. The curriculum checker shows why the round-2 change could not work (the shared player draws its first frame finished) and folds it into C3-37, a different change; the lead decided it (below), so it stays Fix.
+- **Counts after merging:** 13 findings + 4 notes → 14 items: Major 1, Minor 5, Polish 4, Note 4. **Fix 10, Skip 4** (X10–X13).
+
+Line numbers are the reviewers' (files as of round 3, before these fixes).
+
+| ID(s) | Sev. | Where | Problem | Decision | Agreed change |
+|---|---|---|---|---|---|
+| C3-37 (+ C2-27) | Major | every `PicPlan` / `checkPic` in `units/*.tsx`; U3 `partPlan` (`FactFluency.tsx:43–52`) | The step player draws a Show me's first frame already finished. This lab starts most Show me's ON the action frame, so the action is never seen (one-frame ones are stills; the "10 rows take away 1" red slash is never seen being drawn). Breaks "models animate before → action → after" at the help rung. | Fix · **Lead's call (Mr. Lee away):** lab files only, the shared player is not changed. | Start every Show me, Check show-it and Yes/No wrong-tap replay at the frame before its action (normally the step's ask frame). The "Got it" hold follows (`hold`). Where the frame before is another step's answer, give the step its own before frame. Verify in a browser with motion ON (not reduced motion), one sample from every unit: a shot about 50 ms after Show me opens shows the before picture, a later shot shows the action. |
+| C3-39 | Minor | `units/FactFluencyTest.tsx:21–33, 53–59` (U3 Test Q6, Module Q12) | In half the sittings the 10-rows slot asks "The other way: N ÷ 9" (answer printed in part 1) and never asks for the 9. | Fix · **Lead's call (Mr. Lee away):** option A. | Draw R = 9 and R = 10 facts as Practice does. R = 9: part 1 "10 × C = ☐", follow-up "So N ÷ C = ☐" (answer 9). R = 10: "N ÷ C. Think: ☐ × C = N." (answer 10), follow-up "The other way: N ÷ 10 = ☐". Brute-force: no follow-up answer on screen. |
+| C3-40 + E3-35 | Polish / Minor | `units/FactFluency.tsx` TITLES (`fromTen`), the Watch label; `dwLogic.ts:176` | "Start from 10 rows" holds the answer of the R = 10 draws (~1 in 3), and the Watch names the same strategy "10 rows take away 1". | Fix · **Lead's call (Mr. Lee away):** option A. | Tab title and bucket label "Think in tens" (id `fromTen` kept). The Watch label becomes "27 ÷ 3: think in tens". The Look here line "10 rows take away 1 row." stays (it describes the 27 ÷ 3 picture). Update `vocabulary.md`. |
+| C3-38 | Minor | `diagrams/dwScenes.tsx:1300` (`estimateScene`) | An "added" claim (T + c) falls off the number line or its label is cut (1 in 4 "Is it about right?" draws). | Fix | Size the line to every mark: `max = ceil((max(T, R1, claim) + 6) / 10) * 10`; a label near the right edge anchors to its end. Brute-force the largest mark against the line's end. |
+| E3-36 | Minor | `units/TwoStepWordProblemsTest.tsx:54` (`equationQuestion`, U5 Test + Module); `units/TwoStepWordProblems.tsx` Check Q3, Q4 | Story and step run together (the E2-28 pattern) in three more prompts. | Fix · **Lead's call (Mr. Lee away):** the step on its own line, as round 2's E2-28. | `twoLine(story, step)`, every word kept: line 2 "Call it n. Which equation tells the whole story?" (Test), "Call it k. Which equation tells the whole story?" (Check Q3), "Step 1: 6 × 9 = ☐" (Check Q4). |
+| E3-37 | Minor | `units/DeterminingUnknownTest.tsx:50` (`totalQuestion`, U4 Test Q5, Module) | "One more in each group: ☐ ÷ 4 = 6" names groups that are not on screen; a fragment that asks nothing. | Fix · **Lead's call (Mr. Lee away):** option A. | "Now this one: ☐ ÷ 4 = 6." (answer unchanged, never on screen). Update the `vocabulary.md` row. |
+| C3-41 | Polish | `units/UnknownFactor.tsx:315` | "Is it right?" step 3 Show me, when the claim is one row too many, ends at R rows (20), not the claim's rows (24). | Fix | End that Show me with a dashed extra row and its running total (claim = R + 1 only). |
+| C3-43 | Polish | `units/DeterminingUnknown.tsx:311` (X7) | Divide form of "How many groups? Times": step 1's explain "5 × 9 = 45." is the × fact the next pick asks for. | Fix | Divide form only: step 1 explain "45 ÷ 9 = 5." |
+| E3-39 | Polish | `dwLogic.ts:185` (U3 "Start from 5 rows", R = 6) | Hint "40, then one more 8." says the answer (1). | Fix | Hint "Start at 40. Count on by 8s to 48." The Show me stays. |
+| E3-38 + E3-40 a–g + C3-42 | Polish | see `round-3-english.md` §E3-38, §E3-40; `round-3-curriculum.md` §C3-42 | Small wording and the vocabulary file. | Fix | As written there: E3-38 "Which one did Kim do?"; a "That is step 1. Now 3 friends share the 6."; b "He had 54 before he gave any away. 50 − 20 = 30. About 30 are left."; c "Use the nearest tens: 50 − 20."; d right claim "7 × 5 = 35. So 35 ÷ 5 = 7."; e "Which one shares onto 5?" (the story's word, `intoW`); f + C3-42 `vocabulary.md` header "MG6 Place Value & Fluency (tens, round to the nearest ten; this lab says 'find the nearest ten')" and "Missing Factors" in the Findings bullet; g Key Idea "3 boxes of 4 cookies. Sam eats 2. Call it k. 3 × 4 − 2 = k." |
+| X10 | Note | U5 "Is it about right?" (English checker §5) | "Close" and "far" can be only a few apart (a far claim 12 from the estimate). | Skip | Out-of-lane note with no agreed change; the words are true. For Stage 6 / Mr. Lee. |
+| X11 | Note | U1 "How many in each row?" with 2 rows | The Show me deals 10 rounds (long). | Skip | Correct, only long; with C3-37 it now starts one frame earlier. For Stage 6. |
+| X12 | Note | U2 "Is it right?" step 3 | Its answer is part 1's total when the claim is right (49%). | Skip | Already in `round-2-fixes.md` "Noticed, not fixed"; it is the check of a right claim (the total is the point). |
+| X13 | Note | X7 / X8 (round 2) | Unchanged. | Skip | X7 is fixed as C3-43; X8 stays by design. |
+
+## Proposed rule and guideline changes (for Stage 6, not fixes)
+
+From the curriculum checker (`round-3-curriculum.md` §7):
+1. (C3-37; all labs on the step player; source MG7 Division round 3.) A Show me and a Check show-it start at the frame BEFORE their action (usually the step's ask frame); check one Show me per Problem type with reduced motion OFF (a shot about 50 ms after it opens shows the before picture). Note for the lead: MG7 Multiplication starts only 51 of 145 plans at the ask frame (not checked).
+2. (C3-39 + C2-30; grades 3–5, ÷ facts.) When a fix spreads a Test slot's answers, the slot still asks for the step its strategy produces; spread it with more fact kinds of the same strategy, not a follow-up whose answer is printed in part 1.
+3. (C3-38; all labs with a number line.) A number line is sized to every value it may mark (claims, wrong answers, show-it points); brute-force the largest mark against the line's end.
+
+From the English checker (`round-3-english.md` §6):
+4. (E3-37; grades 2–5; `checklist.md` §3 "Text vs. picture".) A Test follow-up's lead-in names only what part 1 put on screen; after a bare equation write "Now this one:".
+5. (E3-36; grades 2–5; `checklist.md` §5.) When a fix splits a story from its step, search every prompt with the same shape, not only the items listed.
+6. (E3-39; all grades; `checklist.md` "Hints at the smallest values".) "40, then one more 8" for "How many more 8s?" says the answer; write "Start at 40. Count on by 8s to 48."
+7. Round 2's three proposals and round 1's open gaps still wait for Stage 6.

@@ -7,7 +7,8 @@ import { lookHereSpot, useLookHereRequest } from "../../../shared/lib/lookHere";
 import { pointing, type NumberStep, type Problem, type Step } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 import { pv } from "../../../shared/components/placeWords";
-import { checkPic, idStarts, planVisual, showMs, type PicPlan } from "../diagrams/TensPics";
+import { idStarts, showMs, type PicPlan } from "../../../shared/anim/StepCheck";
+import { checkPic, leadIn, planVisual } from "../mfKit";
 import { FactsTable, missFrames, multFrames } from "../diagrams/TensGroups";
 import { drawMult, drawReverse, hundredsW, placesW, tensW, type MultKind } from "../tensLogic";
 import { multiplyMultiplesOfTenTest } from "./MultiplyingByMultiplesOfTenTest";
@@ -288,7 +289,8 @@ type GroupBucket = (typeof GROUP_BUCKETS)[number];
 
 const hold = (steps: Step[], frames: Parameters<typeof showMs>[0], plan: PicPlan[]) =>
   steps.forEach((st, i) => {
-    if (plan[i]) st.showMeHoldMs = showMs(plan[i].frames ?? frames, plan[i].from, plan[i].to);
+    const p = plan[i] && leadIn(plan[i]);
+    if (p) st.showMeHoldMs = showMs(p.frames ?? frames, p.from, p.to);
   });
 
 /** "How many tens in all?" */

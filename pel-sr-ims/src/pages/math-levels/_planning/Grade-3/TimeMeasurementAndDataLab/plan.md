@@ -6,6 +6,13 @@
 **Relationship to existing labs:** No existing coverage. MG6 (bar-model word problems, vertical addition/subtraction) and MG7 (N×1-digit multiplication) are this grade's only currently-built labs and neither touches time, liquid volume/mass, scaled graphs, or line plots.
 **Audience framing:** Built for a student seeing this content for the first time, regardless of the standard's posted grade level. Favor concrete, real-looking manipulatives over abstract diagrams: an actual draggable analog clock face (not just a digital readout) for Units 1-2, real-looking graduated containers/scales for Unit 3-4, and a genuine scaled picture-graph key (icons, not just bars) for Unit 5. Every Explore section needs an explicit check for understanding before Practice — this age group should not be assumed to transfer a concrete manipulative skill (reading a clock, reading a scale) to the abstract problem form without that gate.
 
+> **As built (2026-12-07, MG7; Mr. Lee's elapsed-time mockup 1A–4A):** 7 units. Unit 2 below is
+> now two units: **2 Get to the Hour** (end time, how long, start time, more than an hour; make 60:
+> "52 + ☐ = 60") and **3 More Than One Way** (Compare ways: solve both ways, then pick a way and a
+> true reason; "look at the minutes first" cue; Tests accept any way). Units 3–6 below are built as
+> Units 4–7. No printed computation in word / multi-step problems (grade 3+). Details:
+> `_planning/reviews/MG7_TimeMeasurementAndDataLab/summary.md`.
+
 ## Units
 
 ### Unit 1: Telling and Writing Time to the Nearest Minute

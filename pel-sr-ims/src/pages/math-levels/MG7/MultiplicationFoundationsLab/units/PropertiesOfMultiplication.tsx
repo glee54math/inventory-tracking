@@ -1,134 +1,275 @@
-import { useEffect, useState, type CSSProperties } from "react";
-import { FactorRectangle } from "../../../shared/diagrams";
-import { randInt } from "../../../shared/lib/math";
-import { choice, type Problem } from "../../../shared/engine/types";
-import { Segmented, Stepper } from "../../../shared/engine/controls";
+import { useMemo, type ReactNode } from "react";
+import { StepCarousel } from "../../../shared/anim/StepFramePlayer";
+import { ShowMe, Still, showMs, type PicPlan } from "../../../shared/anim/StepCheck";
+import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
+import { pick, shuffle } from "../../../shared/lib/math";
+import type { CustomStep, Problem, Step, VisualHelp } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
-import { propertiesOfMultiplicationTest } from "./PropertiesOfMultiplicationTest";
-
-type PropertyMode = "commutative" | "associative" | "distributive";
+import { breakScene, threeScene, turnScene } from "../diagrams/mfScenes";
+import { allRows, drawBreak, drawThree, drawTurn, easyCuts, skipList, tenPair } from "../mfLogic";
+import { A, C, G, O, Pk } from "../mfWords";
+import { ExploreWith, checkPic, planVisual, NAMES, YN, hold, num, pickStep, still, yesNo } from "../mfKit";
+import { cutClaim, propertiesOfMultiplicationTest, sameTotalChoices } from "./PropertiesOfMultiplicationTest";
 
 // ============================================================================
-// CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
+// Unit 3: Turn It and Break It Apart (3.OA.5). Rebuilt 2026-12-06 from the
+// approved mockup with Mr. Lee's answers: third (3A); the title "Turn It and
+// Break It Apart", no property names and no parentheses (7A); after "Turn it"
+// the other order is right too ("That works. It is the same total.", 5A).
+// The break-apart picture is MG6 Area's cut, as dots: green and pink parts,
+// each keeps all the rows. Three numbers (Mr. Lee's U2 note): pick the pair
+// that keeps × easy (3 × 2 × 5 = 3 × 10 or 6 × 5) and watch the sizes.
+// Unit id kept (saved progress).
+// Round 1 fixes (2026-12-06): no copy-only steps (C1-13: The same total is a
+// pick, Turn it ends at the skip count, Check Q1 has no "So 5 × 7 = ☐");
+// three numbers: the student picks which two first (C1-14); a wrong cut loses
+// a green or a pink row, shown in the picture (C1-16); "two numbers", not
+// "pair" (E1-05); about half the turn / cut draws are words only (C1-01).
 // ============================================================================
 
-/**
- * 4 fixed (non-randomized) questions. Q1 is the "only works for the one
- * split shown" misconception, named directly in the plan; Q2 distinguishes
- * commutative from associative (also named in the plan); Q3 confirms
- * commutative reasoning directly; Q4 is the true/false generalization to an
- * unseen pair.
- */
-function PropertiesCheck({ onComplete }: { onComplete?: () => void }) {
-  const [q1, setQ1] = useState<"true" | "false" | null>(null);
-  const q1Done = q1 === "true";
+// Watch numbers (never Check numbers): turn 4 rows of 8; break 3 rows of 8 after 5; 3 trays of 2 rows of 5.
+const exTurn = turnScene(4, 8, { hard: true });
+const exBreak = breakScene(3, 8, 5, { hard: true });
+const exThree = threeScene(3, { watch: true });
 
-  const PROPS = ["Commutative", "Associative", "Distributive"] as const;
-  const [q2, setQ2] = useState<string | null>(null);
-  const q2Done = q2 === "Associative";
+const LOOK = {
+  turn: { target: "u3-turn", label: "Explore: Turn it", say: "Look here. Turn it. Every dot stays." },
+  same: { target: "u3-same", label: "Explore: Turn it", say: "Look here. The same total." },
+  cut: { target: "u3-cut", label: "Explore: Break it apart", say: "Look here. Cut after 5." },
+  parts: { target: "u3-parts", label: "Explore: Break it apart", say: "Look here. Each part keeps all the rows." },
+  three: { target: "u3-three", label: "Explore: Three numbers", say: "Look here. Pick two easy numbers." },
+};
 
-  const [q3, setQ3] = useState<"true" | "false" | null>(null);
-  const q3Done = q3 === "true";
+// ============================================================================
+// CHECK FOR UNDERSTANDING: turn 5 rows of 7; Leo cuts 4 rows of 7 after 4; 7 rows of 6 cut after 5; 4 trays.
+// ============================================================================
 
-  const [q4, setQ4] = useState<"true" | "false" | null>(null);
-  const q4Done = q4 === "true";
-
-  const allDone = q1Done && q2Done && q3Done && q4Done;
-  useEffect(() => {
-    if (allDone) onComplete?.();
-  }, [allDone, onComplete]);
-
-  const pickStyle = (selected: boolean, correct: boolean, checked: boolean): CSSProperties => ({
-    padding: "8px 14px",
-    borderRadius: "var(--radius-sm)",
-    border: `2px solid ${!checked || !selected ? "var(--line)" : correct ? "var(--good)" : "var(--bad)"}`,
-    background: !checked || !selected ? "var(--card)" : correct ? "var(--good-soft)" : "var(--bad-soft)",
-    fontWeight: 600,
-    cursor: correct && checked ? "default" : "pointer",
-  });
-
+function TurnBreakCheck({ onComplete }: { onComplete?: () => void }) {
+  const q1 = useMemo(() => turnScene(5, 7, { hard: true }), []);
+  const q2 = useMemo(() => breakScene(4, 7, 4, { named: true }), []);
+  const q3 = useMemo(() => breakScene(7, 6, 5), []);
+  const q4 = useMemo(() => threeScene(4, { watch: true }), []);
+  // Round 3 (C3-01): 4 × 2 first is typed before the Yes/No, on its own picture (rows, then rows of 5).
+  const q4b = useMemo(() => threeScene(4, { otherFirst: true }), []);
   return (
-    <div className="align-drill">
-      <p className="intro-gate-title">Quick check: these tricks always work, not just for the one example shown.</p>
-
-      <div style={{ marginBottom: 18 }}>
-        <p>
-          <b>1.</b> You can split 6 × 7 into 6 × 5 + 6 × 2 to make it easier. True or False: you could ALSO split it into 6 × 4 + 6 × 3 instead, and still get the right answer?
-        </p>
-        <div style={{ display: "flex", gap: 10 }}>
-          {(["true", "false"] as const).map((v) => (
-            <button key={v} type="button" disabled={q1Done} style={pickStyle(q1 === v, v === "true", q1 !== null)} onClick={() => setQ1(v)}>
-              {v === "true" ? "True" : "False"}
-            </button>
-          ))}
-        </div>
-        {q1 !== null && (
-          <p className={`feedback ${q1Done ? "good" : "bad"}`} role="alert">
-            {q1Done
-              ? "True — 6 × 4 + 6 × 3 = 24 + 18 = 42, same as 6 × 7. ANY split of the 7 works, not just one."
-              : "Check it: 6 × 4 + 6 × 3 = 24 + 18. Does that equal 6 × 7 = 42?"}
-          </p>
-        )}
-      </div>
-
-      <div style={{ marginBottom: 18 }}>
-        <p>
-          <b>2.</b> "3 × (4 × 5) = (3 × 4) × 5" — regrouping three factors without changing the order — is an example of which property?
-        </p>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          {PROPS.map((p) => (
-            <button key={p} type="button" disabled={q2Done} style={pickStyle(q2 === p, p === "Associative", q2 !== null)} onClick={() => setQ2(p)}>
-              {p}
-            </button>
-          ))}
-        </div>
-        {q2 !== null && (
-          <p className={`feedback ${q2Done ? "good" : "bad"}`} role="alert">
-            {q2Done
-              ? "Right — regrouping (not reordering) three factors is the associative property."
-              : "Commutative reorders two factors; associative regroups three; distributive splits one factor apart. Which one is this?"}
-          </p>
-        )}
-      </div>
-
-      <div style={{ marginBottom: 18 }}>
-        <p>
-          <b>3.</b> True or False: 4 × 9 and 9 × 4 give the same product, just with the factors in a different order.
-        </p>
-        <div style={{ display: "flex", gap: 10 }}>
-          {(["true", "false"] as const).map((v) => (
-            <button key={v} type="button" disabled={q3Done} style={pickStyle(q3 === v, v === "true", q3 !== null)} onClick={() => setQ3(v)}>
-              {v === "true" ? "True" : "False"}
-            </button>
-          ))}
-        </div>
-        {q3 !== null && (
-          <p className={`feedback ${q3Done ? "good" : "bad"}`} role="alert">
-            {q3Done ? "True — 4 × 9 = 36 and 9 × 4 = 36. Swapping the order of the factors never changes the product." : "Try computing both: 4 × 9 and 9 × 4."}
-          </p>
-        )}
-      </div>
-
-      <div>
-        <p>
-          <b>4.</b> True or False: since 6 × 7 can be split into 6 × 5 + 6 × 2, a completely different pair like 8 × 9 can ALSO be split apart the same way (for example, 8 × 9 = 8 × 4 + 8 × 5).
-        </p>
-        <div style={{ display: "flex", gap: 10 }}>
-          {(["true", "false"] as const).map((v) => (
-            <button key={v} type="button" disabled={q4Done} style={pickStyle(q4 === v, v === "true", q4 !== null)} onClick={() => setQ4(v)}>
-              {v === "true" ? "True" : "False"}
-            </button>
-          ))}
-        </div>
-        {q4 !== null && (
-          <p className={`feedback ${q4Done ? "good" : "bad"}`} role="alert">
-            {q4Done
-              ? "True — the distributive property works for ANY multiplication, not just 6 × 7. Check: 8 × 4 + 8 × 5 = 32 + 40 = 72 = 8 × 9."
-              : "Try it: 8 × 4 + 8 × 5 = 32 + 40. Does that equal 8 × 9 = 72?"}
-          </p>
-        )}
-      </div>
-    </div>
+    <CheckSequence
+      onComplete={onComplete}
+      items={[
+        (done) => (
+          <TypeCheck
+            n={1}
+            prompt="5 rows of 7. Turn it. Now it is 7 rows of ☐."
+            answer={5}
+            tone="b"
+            picture={checkPic(q1.frames, { ask: q1.at.ask, from: q1.at.turn, to: q1.at.now }, { label: "An array of dots" })}
+            nudge="Look at the turned picture. Count the dots in one row."
+            why={{ 7: "7 is the rows now. How many in each row?", 35: "That is all the dots. How many in each row?" }}
+            showText="Watch: turn it. Now it is 7 rows of 5."
+            praise="Yes! 7 rows of 5."
+            look={LOOK.turn}
+            then={[
+              {
+                prompt: "Does turning it change the total?",
+                options: YN,
+                answer: "no",
+                picture: checkPic(q1.frames, { ask: q1.at.now, from: q1.at.same, to: q1.at.same }),
+                nudge: "Every dot is still there.",
+                why: { yes: "No dot came or went. Look again." },
+                showText: "Watch: the same dots. The same total.",
+                praise: "Right! Every dot is still there.",
+                look: LOOK.same,
+              },
+              {
+                prompt: "Skip count by 5s. 7 × 5 = ☐",
+                answer: 35,
+                tone: "c",
+                picture: checkPic(q1.frames, { ask: q1.at.same, from: q1.at.skip, to: q1.at.skip }),
+                nudge: "Skip count by 5s, 7 times.",
+                why: { 12: "That is 7 + 5. Skip count by 5s, 7 times.", 30: "That is 6 fives. Count one more 5." },
+                showText: "Watch: 5, 10, 15, 20, 25, 30, 35. 5 × 7 = 7 × 5 = 35.",
+                praise: "Yes! 35.",
+                look: LOOK.turn,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <PickCheck
+            n={2}
+            prompt="Leo cuts 4 rows of 7 after 4. Does that work?"
+            picture={(m) => checkPic(q2.frames, { ask: q2.at.ask, from: q2.at.ask, to: q2.at.keep })(m)}
+            showPicture={checkPic(q2.frames, { ask: q2.at.ask, from: q2.at.ask, to: q2.at.keep })("show")}
+            options={YN}
+            answer="yes"
+            why={{ no: "Any cut works. Both parts keep all 4 rows." }}
+            showText="Watch: a green part and a pink part. Both keep all 4 rows."
+            praise="Yes! Any cut works. Both parts keep all 4 rows."
+            look={LOOK.parts}
+            then={[
+              {
+                prompt: (
+                  <>
+                    <G>Green</G>: 4 rows of 4 = ☐
+                  </>
+                ),
+                answer: 16,
+                tone: "c",
+                picture: checkPic(q2.frames, { ask: q2.at.keep, from: q2.at.green, to: q2.at.green }),
+                nudge: "Skip count by 4s, 4 times.",
+                why: { 8: "That is 4 + 4. Count 4 rows of 4.", 12: "That is 3 rows. Count all 4 rows." },
+                showText: "Watch: 4, 8, 12, 16.",
+                praise: "Yes! 16.",
+                look: LOOK.parts,
+              },
+              {
+                prompt: (
+                  <>
+                    <Pk>Pink</Pk>: 4 rows of 3 = ☐
+                  </>
+                ),
+                answer: 12,
+                tone: "c",
+                picture: checkPic(q2.frames, { ask: q2.at.green, from: q2.at.pink, to: q2.at.pink }),
+                nudge: "Skip count by 3s, 4 times.",
+                why: { 7: "That is 4 + 3. Count 4 rows of 3.", 9: "That is 3 rows. Count all 4 rows." },
+                showText: "Watch: 3, 6, 9, 12.",
+                praise: "Yes! 12.",
+                look: LOOK.parts,
+              },
+              {
+                prompt: (
+                  <>
+                    <G>16</G> + <Pk>12</Pk> = ☐
+                  </>
+                ),
+                answer: 28,
+                tone: "c",
+                picture: checkPic(q2.frames, { ask: q2.at.pink, from: q2.at.whole, to: q2.at.whole }),
+                nudge: "Add the two parts.",
+                why: { 18: "Add the tens too: 10 + 10.", 26: "16 + 12. Add the ones: 6 + 2 = 8." },
+                showText: "Watch: 16 + 12 = 28. So 4 × 7 = 28.",
+                praise: "Yes! 4 × 7 = 28.",
+                look: LOOK.parts,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={3}
+            prompt={
+              <>
+                7 rows of 6. Cut after 5. <G>Green</G>: 7 rows of 5 = ☐
+              </>
+            }
+            answer={35}
+            tone="c"
+            picture={checkPic(q3.frames, { ask: q3.at.cut, from: q3.at.keep, to: q3.at.green }, { label: "An array of dots, cut in two parts" })}
+            nudge="Skip count by 5s, 7 times."
+            why={{ 12: "That is 7 + 5. Count 7 rows of 5.", 30: "That is 6 rows. Count all 7 rows." }}
+            showText="Watch: 5, 10, 15, 20, 25, 30, 35."
+            praise="Yes! 35."
+            look={LOOK.cut}
+            then={[
+              {
+                prompt: (
+                  <>
+                    <Pk>Pink</Pk>: 7 rows of 1 = ☐
+                  </>
+                ),
+                answer: 7,
+                tone: "c",
+                picture: checkPic(q3.frames, { ask: q3.at.green, from: q3.at.pink, to: q3.at.pink }),
+                nudge: "Each row has 1 pink dot. Count the rows.",
+                why: { 1: "Each row has 1. Count the rows.", 8: "That is 7 + 1. 7 rows of 1." },
+                showText: "Watch: 7 rows of 1 is 7.",
+                praise: "Yes! 7.",
+                look: LOOK.parts,
+              },
+              {
+                prompt: (
+                  <>
+                    <G>35</G> + <Pk>7</Pk> = ☐
+                  </>
+                ),
+                answer: 42,
+                tone: "c",
+                picture: checkPic(q3.frames, { ask: q3.at.pink, from: q3.at.whole, to: q3.at.whole }),
+                nudge: "35 + 5 = 40. Then 2 more.",
+                why: { 41: "35 + 7. Count on 7 from 35.", 32: "Add the 7. Do not take away." },
+                showText: "Watch: 35 + 7 = 42. So 7 × 6 = 42.",
+                praise: "Yes! 7 × 6 = 42.",
+                look: LOOK.parts,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={4}
+            prompt="4 trays. Each tray has 2 rows of 5. 2 × 5 = ☐"
+            answer={10}
+            tone="b"
+            picture={checkPic(q4.frames, { ask: q4.at.ask, from: q4.at.pair, to: q4.at.pair }, { label: "Trays of dots" })}
+            nudge="2 rows of 5 in each tray."
+            why={{ 7: "That is 2 + 5. 2 rows of 5.", 40: "That is all the trays. One tray first." }}
+            showText="Watch: 2 × 5 = 10 in each tray."
+            praise="Yes! 10 in each tray."
+            look={LOOK.three}
+            then={[
+              {
+                prompt: "4 × 10 = ☐",
+                answer: 40,
+                tone: "c",
+                picture: checkPic(q4.frames, { ask: q4.at.pair, from: q4.at.skip, to: q4.at.ten }),
+                nudge: "Skip count by 10s, 4 times.",
+                why: { 14: "That is 4 + 10. Skip count by 10s.", 410: "4 tens. Count by 10s, 4 times." },
+                showText: "Watch: 10, 20, 30, 40.",
+                praise: "Yes! 40.",
+                look: LOOK.three,
+              },
+              {
+                prompt: "Now do 4 × 2 first. 4 × 2 = ☐ rows",
+                answer: 8,
+                tone: "a",
+                picture: checkPic(q4b.frames, { ask: q4b.at.ask, from: q4b.at.pair, to: q4b.at.pair }),
+                nudge: "4 trays. 2 rows in each tray.",
+                why: { 6: "That is 4 + 2. 4 groups of 2.", 10: "That is 2 × 5. Find 4 × 2." },
+                showText: "Watch: 4 × 2 = 8 rows.",
+                praise: "Yes! 8 rows.",
+                look: LOOK.three,
+              },
+              {
+                prompt: "8 rows of 5 = ☐",
+                answer: 40,
+                tone: "c",
+                picture: checkPic(q4b.frames, { ask: q4b.at.pair, from: q4b.at.other, to: q4b.at.other }),
+                nudge: "Skip count by 5s, 8 times.",
+                why: { 13: "That is 8 + 5. Skip count by 5s.", 35: "That is 7 rows. Count all 8." },
+                showText: "Watch: 5, 10, 15, 20, 25, 30, 35, 40.",
+                praise: "Yes! 40.",
+                look: LOOK.three,
+              },
+              {
+                prompt: "Is that the same total as 4 × 10?",
+                options: YN,
+                answer: "yes",
+                picture: checkPic(q4.frames, { ask: q4.at.ten, from: q4.at.other, to: q4.at.same }),
+                nudge: "You can multiply any two numbers first. The total is the same.",
+                why: { no: "Every dot is still there. 4 × 10 = 40 too." },
+                showText: "Watch: 4 × 10 = 40. 8 rows of 5 is 40 too.",
+                praise: "Yes! The same total either way.",
+                look: LOOK.three,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+      ]}
+    />
   );
 }
 
@@ -136,298 +277,444 @@ function PropertiesCheck({ onComplete }: { onComplete?: () => void }) {
 // EXPLORE
 // ============================================================================
 
-function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
-  const introActive = !!onIntroDone;
-  const [showCheck, setShowCheck] = useState(false);
-  const [mode, setMode] = useState<PropertyMode>("commutative");
-
-  const [rows, setRows] = useState(4);
-  const [cols, setCols] = useState(6);
-
-  const [fa, setFa] = useState(2);
-  const [fb, setFb] = useState(3);
-  const [fc, setFc] = useState(4);
-
-  const [da, setDa] = useState(6);
-  const [db, setDb] = useState(8);
-  const [split, setSplit] = useState(5);
-  const splitClamped = Math.min(Math.max(1, split), db - 1);
-
+function Watch() {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      {!introActive && (
-        <button
-          type="button"
-          className="btn ghost"
-          style={{ width: "fit-content", ...(showCheck ? { background: "var(--good-soft)", borderColor: "var(--good)" } : undefined) }}
-          onClick={() => setShowCheck((v) => !v)}
-        >
-          Quick Check
+    <StepCarousel
+      label="Watch"
+      layout="pair"
+      pairLabel="Turn it and break it apart"
+      examples={[
+        { id: "turn", label: "Turn it: 4 rows of 8", spot: LOOK.turn.target, lookFrom: exTurn.at.turn, frames: exTurn.frames, moreSpots: [{ spot: LOOK.same.target, lookFrom: exTurn.at.same }] },
+        { id: "break", label: "Break it apart: 3 rows of 8", spot: LOOK.cut.target, lookFrom: exBreak.at.cut, frames: exBreak.frames, moreSpots: [{ spot: LOOK.parts.target, lookFrom: exBreak.at.keep }] },
+        { id: "three", label: "Three numbers: 3 × 2 × 5", spot: LOOK.three.target, lookFrom: exThree.at.pair, frames: exThree.frames },
+      ]}
+    />
+  );
+}
+
+function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
+  return <ExploreWith watch={<Watch />} check={(done) => <TurnBreakCheck onComplete={done} />} onIntroDone={onIntroDone} />;
+}
+
+// ============================================================================
+// PRACTICE
+// ============================================================================
+
+export const TURN_BUCKETS = ["turnIt", "chooseCut", "checkCut", "threeNums", "sameTotal"] as const;
+type TurnBucket = (typeof TURN_BUCKETS)[number];
+
+function turnItProblem(): Problem {
+  const [R, Cn] = drawTurn();
+  const T = R * Cn;
+  const { frames, at } = turnScene(R, Cn, { hard: true });
+  // Round 1 (C1-13): ends at the skip count (the old "So R × C = ☐" repeated it).
+  const steps: Step[] = [
+    num(`Turn it. Now it is ${Cn} rows of ☐.`, R, { tone: "b", hint: "Turn it. Count the dots in one new row.", showMe: `Turn it: ${Cn} rows of ${R}.`, explain: `${Cn} rows of ${R}.`, diagnose: (v) => (v === Cn ? `${Cn} is the rows now. How many in each row?` : null) }),
+    num(`Skip count by ${R}s. ${Cn} × ${R} = ☐`, T, { hint: `Count ${Cn} groups of ${R}.`, showMe: `${skipList(R, Cn)}.`, explain: `${Cn} × ${R} = ${R} × ${Cn} = ${T}. The same total.`, diagnose: (v) => (v === R + Cn ? `That adds. Skip count ${Cn} groups of ${R}.` : null) }),
+  ];
+  const plan: PicPlan[] = [
+    { ask: at.ask, from: at.turn, to: at.now },
+    { ask: at.now, from: at.skip, to: at.same },
+  ];
+  hold(steps, frames, plan);
+  return {
+    title: "Turn it",
+    bucket: "turnIt",
+    story: (
+      <>
+        <A>{R}</A> rows of <O>{Cn}</O>. Skip counting by {Cn}s is hard. Turn it.
+      </>
+    ),
+    steps,
+    visual: planVisual(frames, plan, { words: Math.random() < 0.5, label: "An array of dots" }),
+    wrapUp: (
+      <>
+        {R} × {Cn} = {Cn} × {R} = <C>{T}</C>.
+      </>
+    ),
+  };
+}
+
+/** Green, pink and whole steps for R rows of C cut after `cut`. */
+function partSteps(R: number, Cn: number, cut: number): Step[] {
+  const g = R * cut;
+  const p = R * (Cn - cut);
+  return [
+    num(<><G>Green</G>: {R} rows of {cut} = ☐</>, g, { hint: `The green part keeps ${allRows(R)}. Skip count by ${cut}s.`, showMe: `${skipList(cut, R)}.`, explain: `${R} rows of ${cut} = ${g}.`, diagnose: (v) => (v === R + cut ? `That adds. ${R} rows of ${cut}.` : null) }),
+    num(<><Pk>Pink</Pk>: {R} rows of {Cn - cut} = ☐</>, p, { hint: `The pink part keeps ${allRows(R)}. Skip count by ${Cn - cut}s.`, showMe: `${skipList(Cn - cut, R)}.`, explain: `${R} rows of ${Cn - cut} = ${p}.`, diagnose: (v) => (v === R + Cn - cut ? `That adds. ${R} rows of ${Cn - cut}.` : null) }),
+    num(<><G>{g}</G> + <Pk>{p}</Pk> = ☐</>, g + p, { hint: "Add the two parts.", showMe: `${g} + ${p} = ${g + p}.`, explain: `${R} × ${Cn} = ${g} + ${p} = ${g + p}.`, diagnose: (v) => (v === g ? "That is only the green part. Add the pink." : v === p ? "That is only the pink part. Add the green." : null) }),
+  ];
+}
+
+/** The cut buttons (chooseCut): every way to break C into two parts of 5 or less. */
+function CutButtons({ Cn, onPick }: { Cn: number; onPick: (cut: number) => void }) {
+  return (
+    <div className="control-row" style={{ flexWrap: "wrap", gap: 10 }}>
+      {easyCuts(Cn).map(([a, b]) => (
+        <button key={a} type="button" className="btn" onClick={() => onPick(a)}>
+          {a} and {b}
         </button>
-      )}
-      <Segmented
-        label="Property"
-        value={mode}
-        onChange={setMode}
-        options={[
-          { id: "commutative", label: "Order (Commutative)" },
-          { id: "associative", label: "Grouping (Associative)" },
-          { id: "distributive", label: "Breaking Apart (Distributive)" },
-        ]}
-      />
-
-      {mode === "commutative" && (
-        <>
-          <div className="control-row">
-            <Stepper label="Rows" value={rows} min={2} max={9} onChange={setRows} tone="a" />
-            <Stepper label="Columns" value={cols} min={2} max={9} onChange={setCols} tone="b" />
-          </div>
-          <div style={{ display: "flex", gap: 24, flexWrap: "wrap", alignItems: "flex-start" }}>
-            <FactorRectangle rows={rows} cols={cols} label={`${rows} × ${cols}`} />
-            <FactorRectangle rows={cols} cols={rows} label={`${cols} × ${rows}`} />
-          </div>
-          <p className="muted small">
-            {rows} × {cols} = {rows * cols}, and {cols} × {rows} = {cols * rows}. Same total, two rectangles that are just rotated 90° from each other — swapping the order of the factors never changes the product.
-          </p>
-        </>
-      )}
-
-      {mode === "associative" && (
-        <>
-          <div className="control-row">
-            <Stepper label="First" value={fa} min={2} max={6} onChange={setFa} tone="a" />
-            <Stepper label="Second" value={fb} min={2} max={6} onChange={setFb} tone="b" />
-            <Stepper label="Third" value={fc} min={2} max={6} onChange={setFc} tone="c" />
-          </div>
-          <p>
-            Group the first two: ({fa} × {fb}) × {fc} = {fa * fb} × {fc} = {fa * fb * fc}.
-          </p>
-          <p>
-            Group the last two instead: {fa} × ({fb} × {fc}) = {fa} × {fb * fc} = {fa * (fb * fc)}.
-          </p>
-          <p className="muted small">Either way you group three factors, you get the same final product — only which TWO you multiply first changes, not the order of the factors themselves.</p>
-        </>
-      )}
-
-      {mode === "distributive" && (
-        <>
-          <div className="control-row">
-            <Stepper label="Rows" value={da} min={2} max={9} onChange={setDa} tone="a" />
-            <Stepper label="Columns" value={db} min={3} max={9} onChange={setDb} tone="b" />
-            <Stepper label="Split columns at" value={splitClamped} min={1} max={db - 1} onChange={setSplit} tone="c" />
-          </div>
-          <FactorRectangle rows={da} cols={db} splitCols={[splitClamped, db - splitClamped]} />
-          <p className="muted small">
-            {da} × {db} = {da} × {splitClamped} + {da} × {db - splitClamped} = {da * splitClamped} + {da * (db - splitClamped)} = {da * db}. Try dragging the split to a different spot — it still works, because ANY split of {db} adds back up to {db}.
-          </p>
-        </>
-      )}
-      {/* Below the picture, so students explore first, then check. */}
-      {(introActive || showCheck) && <PropertiesCheck onComplete={onIntroDone} />}
+      ))}
     </div>
   );
 }
 
-// ============================================================================
-// PROBLEM TYPE 1 — commutative property
-// ============================================================================
-
-function commutativeProblem(): Problem {
-  const rows = randInt(2, 9);
-  let cols = randInt(2, 9);
-  while (cols === rows) cols = randInt(2, 9);
-  const total = rows * cols;
-
-  return {
-    title: "Same total, rotated array",
-    bucket: "commutative",
-    story: `An array has ${rows} rows and ${cols} columns.`,
-    visual: (done: number) => (
-      <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
-        <FactorRectangle rows={rows} cols={cols} label={`${rows} × ${cols}`} />
-        {done >= 1 && <FactorRectangle rows={cols} cols={rows} label={`${cols} × ${rows}`} />}
-      </div>
+function chooseCutProblem(): Problem {
+  const [R, Cn] = drawBreak();
+  const T = R * Cn;
+  const f5 = breakScene(R, Cn, 5, { hard: true });
+  const fr = new Map<number, ReturnType<typeof breakScene>>([[5, f5]]);
+  const fOf = (c: number) => {
+    if (!fr.has(c)) fr.set(c, breakScene(R, Cn, c, { hard: true }));
+    return fr.get(c)!;
+  };
+  let cut = 0;
+  const cur = () => cut || 5;
+  const pickCut: CustomStep = {
+    kind: "custom",
+    prompt: <>Break the {Cn} apart. Pick two parts you can skip count.</>,
+    hint: "5 is easy to skip count. Try 5 and the rest.",
+    showMe: `${Cn} is 5 and ${Cn - 5}. Cut after 5.`,
+    showMeHoldMs: showMs(f5.frames, f5.at.ask, f5.at.cut),
+    get explain() {
+      return cut && cut !== 5 ? `That works. Next time, try 5 and ${Cn - 5}.` : `5 and ${Cn - 5}. Fives are easy to skip count.`;
+    },
+    get resultText() {
+      return `${cur()} and ${Cn - cur()}`;
+    },
+    render: (onDone) => (
+      <CutButtons
+        Cn={Cn}
+        onPick={(c) => {
+          cut = c;
+          onDone([String(c)]);
+        }}
+      />
     ),
-    steps: [
-      {
-        kind: "number",
-        prompt: `What is ${rows} × ${cols}?`,
-        hint: "Multiply rows by columns.",
-        explain: `${rows} × ${cols} = ${total}.`,
-        answer: total,
-      },
-      {
-        kind: "number",
-        prompt: `Now rotate it: what is ${cols} × ${rows}?`,
-        hint: "Swapping the order of the factors doesn't change the product.",
-        explain: `${cols} × ${rows} = ${total} too.`,
-        answer: total,
-      },
-      choice(
-        {
-          prompt: "True or False: swapping the order of the two factors changes the product.",
-          hint: "You just computed both orders above.",
-          explain: `False — ${rows} × ${cols} and ${cols} × ${rows} both equal ${total}.`,
-        },
-        "False — the product stays the same either way",
-        ["True — swapping the order changes the product"]
-      ),
-    ],
-    wrapUp: `${rows} × ${cols} = ${cols} × ${rows} = ${total} — the commutative property.`,
   };
-}
-
-// ============================================================================
-// PROBLEM TYPE 2 — associative property
-// ============================================================================
-
-function associativeProblem(): Problem {
-  const a = randInt(2, 6);
-  const b = randInt(2, 6);
-  const c = randInt(2, 6);
-  const bc = b * c;
-  const total = a * bc;
-
+  const stepsOf = new Map<number, Step[]>();
+  const steps = () => {
+    const c = cur();
+    if (!stepsOf.has(c)) {
+      const f = fOf(c);
+      const s = [pickCut, ...partSteps(R, Cn, c)];
+      hold(s.slice(1), f.frames, [
+        { ask: f.at.keep, from: f.at.keep, to: f.at.green },
+        { ask: f.at.green, from: f.at.pink, to: f.at.pink },
+        { ask: f.at.pink, from: f.at.whole, to: f.at.whole },
+      ]);
+      stepsOf.set(c, s);
+    }
+    return stepsOf.get(c)!;
+  };
+  const visOf = new Map<number, (done: number, help?: VisualHelp) => ReactNode>();
+  // Round 1 (C1-01): about half the draws are words only, like the Test; help brings the picture.
+  const words = Math.random() < 0.5;
+  let helped = false;
   return {
-    title: "Grouping three factors",
-    bucket: "associative",
-    story: `Find ${a} × ${b} × ${c} by grouping the last two factors first.`,
-    visual: () => null,
-    steps: [
-      {
-        kind: "number",
-        prompt: `First, what is ${b} × ${c}?`,
-        hint: "Multiply the second and third factors together first.",
-        explain: `${b} × ${c} = ${bc}.`,
-        answer: bc,
-      },
-      {
-        kind: "number",
-        prompt: `Now multiply: ${a} × (${b} × ${c}) = ${a} × ${bc} = ?`,
-        hint: `${a} × ${bc} = ?`,
-        explain: `${a} × ${bc} = ${total}.`,
-        answer: total,
-      },
-      choice(
-        {
-          prompt: `If you had instead grouped it as (${a} × ${b}) × ${c}, would the final answer change?`,
-          hint: "Regrouping which two factors you multiply first never changes the final product.",
-          explain: `No — (${a} × ${b}) × ${c} = ${a * b} × ${c} = ${total} too, the same final answer.`,
-        },
-        "No — regrouping the factors doesn't change the product",
-        ["Yes — you'd get a different final answer"]
-      ),
-    ],
-    wrapUp: `${a} × ${b} × ${c} = ${total}, no matter which two factors you group first.`,
+    title: "Choose the parts",
+    bucket: "chooseCut",
+    story: (
+      <>
+        <A>{R}</A> rows of <O>{Cn}</O>. Break it apart.
+      </>
+    ),
+    get steps() {
+      return steps();
+    },
+    visual: (done: number, help?: VisualHelp) => {
+      const c = cut || (done >= 1 ? 5 : 0);
+      if (help && (help.wrong > 0 || help.hint || help.showMe)) helped = true;
+      if (!c) {
+        if (help?.showMe && help.step === 0) return <ShowMe key="s0" frames={f5.frames} from={f5.at.ask} to={f5.at.cut} />;
+        if (words && !helped) return null;
+        return <Still frames={f5.frames} k={f5.at.ask} label="An array of dots" />;
+      }
+      if (!visOf.has(c)) {
+        const f = fOf(c);
+        const plan: PicPlan[] = [
+          { ask: f.at.cut, from: f.at.cut, to: f.at.cut },
+          { ask: f.at.keep, from: f.at.keep, to: f.at.green },
+          { ask: f.at.green, from: f.at.pink, to: f.at.pink },
+          { ask: f.at.pink, from: f.at.whole, to: f.at.whole },
+        ];
+        visOf.set(c, planVisual(f.frames, plan, { words: words && !helped, label: "An array of dots, cut in two parts" }));
+      }
+      return visOf.get(c)!(done, help);
+    },
+    get wrapUp() {
+      const c = cur();
+      return (
+        <>
+          <G>{R * c}</G> + <Pk>{R * (Cn - c)}</Pk> = <C>{T}</C>. So {R} × {Cn} = <C>{T}</C>.
+        </>
+      );
+    },
   };
 }
 
-// ============================================================================
-// PROBLEM TYPE 3 — distributive property
-// ============================================================================
-
-function distributiveProblem(): Problem {
-  const a = randInt(3, 9);
-  const b = randInt(6, 9);
-  const part1 = randInt(1, b - 1);
-  const part2 = b - part1;
-  const total = a * b;
-
+function checkCutProblem(): Problem {
+  const [R, Cn] = drawBreak();
+  const cut = pick(easyCuts(Cn))[0];
+  const ok = Math.random() < 0.5;
+  const who = pick(NAMES);
+  // A wrong break-apart loses a green row or a pink row (round 1, C1-16). Round 2 (C2-05):
+  // the asked picture is the plain cut; the left-out row greys only on a miss (at.short), "keep" colors it back.
+  const { claim, short } = cutClaim(R, Cn, cut, ok);
+  const T = R * Cn;
+  const { frames, at } = breakScene(R, Cn, cut, { named: true, short });
+  const lost = short === "green" ? (R - 1) * cut + R * (Cn - cut) : short === "pink" ? R * cut + (R - 1) * (Cn - cut) : -1;
+  const steps: Step[] = [
+    yesNo(
+      <>
+        {who} breaks {R} rows of {Cn} into {claim}. Does that work?
+      </>,
+      ok,
+      { hint: `Both parts must keep ${allRows(R)}.`, showMe: `Both parts keep ${allRows(R)}.`, explain: ok ? `Yes! Both parts keep ${allRows(R)}.` : `Right! The ${short} part needs ${allRows(R)}.` }
+    ),
+    num(`What is ${R} × ${Cn}?`, T, { hint: `Green: ${R} rows of ${cut}. Pink: ${R} rows of ${Cn - cut}. Add them.`, showMe: `${R * cut} + ${R * (Cn - cut)} = ${T}.`, explain: `${R} × ${Cn} = ${T}.`, diagnose: (v) => (v === lost ? `The ${short} part needs ${allRows(R)}.` : null) }),
+  ];
+  const plan: PicPlan[] = [
+    { ask: at.ask, from: at.short, to: at.keep, playOnMiss: true },
+    { ask: at.keep, from: at.green, to: at.whole },
+  ];
+  hold(steps, frames, plan);
   return {
-    title: "Break it apart",
-    bucket: "distributive",
-    story: `Find ${a} × ${b} by splitting ${b} into ${part1} + ${part2}.`,
-    visual: () => <FactorRectangle rows={a} cols={b} splitCols={[part1, part2]} />,
-    steps: [
-      {
-        kind: "number",
-        prompt: `What is ${a} × ${part1}?`,
-        hint: "Multiply the first part.",
-        explain: `${a} × ${part1} = ${a * part1}.`,
-        answer: a * part1,
-      },
-      {
-        kind: "number",
-        prompt: `What is ${a} × ${part2}?`,
-        hint: "Multiply the second part.",
-        explain: `${a} × ${part2} = ${a * part2}.`,
-        answer: a * part2,
-      },
-      {
-        kind: "number",
-        prompt: `Add the two parts together: what is ${a} × ${b}?`,
-        hint: `${a * part1} + ${a * part2} = ?`,
-        explain: `${a * part1} + ${a * part2} = ${total}.`,
-        answer: total,
-      },
-    ],
-    wrapUp: `${a} × ${b} = ${a} × ${part1} + ${a} × ${part2} = ${total}.`,
+    title: "Does it work?",
+    bucket: "checkCut",
+    story: (
+      <>
+        <A>{R}</A> rows of <O>{Cn}</O>.
+      </>
+    ),
+    steps,
+    visual: planVisual(frames, plan, { words: Math.random() < 0.5, label: "An array of dots, cut in two parts" }),
+    wrapUp: (
+      <>
+        <G>{R * cut}</G> + <Pk>{R * (Cn - cut)}</Pk> = <C>{T}</C>.
+      </>
+    ),
   };
 }
 
-// ============================================================================
-// PROBLEM TYPE 4 — true/false generalization to a new, unseen pair
-// ============================================================================
+/** Which two numbers first (threeNums): one button for each two of the three. */
+function PairButtons({ n3, onPick }: { n3: [number, number, number]; onPick: (i: number, j: number) => void }) {
+  const pairs: [number, number][] = [
+    [0, 1],
+    [0, 2],
+    [1, 2],
+  ];
+  return (
+    <div className="control-row" style={{ flexWrap: "wrap", gap: 10 }}>
+      {pairs.map(([i, j]) => (
+        <button key={`${i}${j}`} type="button" className="btn" onClick={() => onPick(i, j)}>
+          {n3[i]} × {n3[j]}
+        </button>
+      ))}
+    </div>
+  );
+}
 
-function trueFalseGeneralizationProblem(): Problem {
-  const a = randInt(3, 9);
-  const b = randInt(6, 9);
-  const part1 = randInt(1, b - 1);
-  const part2 = b - part1;
-  const total = a * b;
+type ThreePath = "ten" | "rows" | "fives";
 
-  return {
-    title: "Does the trick always work?",
-    bucket: "trueFalseGeneralization",
-    story: `You already saw that 6 × 7 = 6 × 5 + 6 × 2. Does the same idea work for ${a} × ${b}, split as ${a} × ${part1} + ${a} × ${part2}?`,
-    visual: () => <FactorRectangle rows={a} cols={b} splitCols={[part1, part2]} />,
-    steps: [
-      choice(
-        {
-          prompt: `True or False: ${a} × ${part1} + ${a} × ${part2} equals ${a} × ${b}?`,
-          hint: `${part1} + ${part2} = ${b}, so splitting ${b} into those two parts doesn't change the total.`,
-          explain: "True — you can split either factor into ANY two parts that add back up, and multiplying each part separately then adding still gives the same total.",
-        },
-        "True — any valid split of the factor works, not just one specific split",
-        ["False — this only works for the exact split 6 × 5 + 6 × 2 you saw before"]
+/** Round 1 (C1-14): the student picks which two numbers first; any two work, 2 × 5 is easiest. */
+function threeNumsProblem(): Problem {
+  const n3 = drawThree();
+  const [ti, tj] = tenPair(n3);
+  const a = n3[3 - ti - tj];
+  const T = a * 10;
+  const sentence = n3.join(" × ");
+  const scenes: Record<ThreePath, ReturnType<typeof threeScene>> = {
+    ten: threeScene(a),
+    rows: threeScene(a, { otherFirst: true }),
+    fives: threeScene(a, { fivesFirst: true }),
+  };
+  let path: ThreePath | null = null;
+  const cur = (): ThreePath => path ?? "ten";
+  const pathOf = (i: number, j: number): ThreePath => {
+    const prod = n3[i] * n3[j];
+    return prod === 10 ? "ten" : n3[i] === 5 || n3[j] === 5 ? "fives" : "rows";
+  };
+  const pickPair: CustomStep = {
+    kind: "custom",
+    prompt: <>Which two numbers first?</>,
+    hint: "Find 2 × 5 first. It makes a ten.",
+    showMe: `2 × 5 = 10. Then ${a} × 10.`,
+    showMeHoldMs: showMs(scenes.ten.frames, scenes.ten.at.ask, scenes.ten.at.pair),
+    get explain() {
+      return path && path !== "ten" ? "That works. Next time, try 2 × 5 first. It makes 10." : "2 × 5 = 10. Tens are easy.";
+    },
+    get resultText() {
+      return path === "rows" ? `${a} × 2` : path === "fives" ? `${a} × 5` : "2 × 5";
+    },
+    render: (onDone) => (
+      <PairButtons
+        n3={n3}
+        onPick={(i, j) => {
+          path = pathOf(i, j);
+          onDone([`${n3[i]} × ${n3[j]}`]);
+        }}
+      />
+    ),
+  };
+  const pathSteps = (p: ThreePath): Step[] => {
+    if (p === "rows")
+      return [
+        num(`${a} × 2 = ☐ rows`, 2 * a, { tone: "b", hint: `${a} trays. 2 rows in each tray.`, showMe: `${a} × 2 = ${2 * a} rows.`, explain: `${a} × 2 = ${2 * a} rows.`, diagnose: (v) => (v === a + 2 ? "That adds. Double it." : null) }),
+        // Round 3 (C3-08): past 10 rows, start from 10 rows of 5 (the unit's break-apart idea).
+        num(`${2 * a} rows of 5 = ☐`, T, {
+          hint: 2 * a > 10 ? `10 rows of 5 is 50. Then ${2 * a - 10} more rows of 5.` : `Skip count by 5s, ${2 * a} times.`,
+          showMe: 2 * a > 10 ? `10 rows of 5 is 50. ${2 * a - 10} more rows of 5 is ${5 * (2 * a - 10)}. 50 + ${5 * (2 * a - 10)} = ${T}.` : `${skipList(5, 2 * a)}.`, explain: `${sentence} = ${2 * a} × 5 = ${T}.`, diagnose: (v) => (v === 2 * a + 5 ? "That adds. Skip count by 5s." : null) }),
+      ];
+    if (p === "fives")
+      return [
+        num(`${a} × 5 = ☐`, 5 * a, { tone: "b", hint: `Skip count by 5s, ${a} times.`, showMe: `${skipList(5, a)}.`, explain: `${a} × 5 = ${5 * a}.`, diagnose: (v) => (v === a + 5 ? "That adds. Skip count by 5s." : null) }),
+        num(`Times 2: double it. ${5 * a} + ${5 * a} = ☐`, T, { hint: `Double ${5 * a}.`, showMe: `${5 * a} + ${5 * a} = ${T}.`, explain: `${sentence} = ${T}.`, diagnose: (v) => (v === 5 * a + 2 ? "Times 2 doubles it." : null) }),
+      ];
+    return [
+      num("2 × 5 = ☐", 10, { tone: "b", hint: "2 rows of 5 in each tray.", showMe: "2 × 5 = 10.", explain: "2 × 5 = 10.", diagnose: (v) => (v === 7 ? "That adds. 2 rows of 5." : null) }),
+      num(`${a} × 10 = ☐`, T, { hint: "Skip count by 10s.", showMe: `${skipList(10, a)}.`, explain: `${sentence} = ${a} × 10 = ${T}.`, diagnose: (v) => (v === a + 10 ? "That adds. Skip count by 10s." : null) }),
+    ];
+  };
+  const planOf = (p: ThreePath): PicPlan[] => {
+    const at = scenes[p].at;
+    return [
+      { ask: at.ask, from: at.pair, to: at.pair },
+      { ask: at.pair, from: at.skip, to: at.ten },
+    ];
+  };
+  // Round 2 (C2-07): about a third of the draws name the pair, as the Test does ("Do a × 2 first."),
+  // so every student practices the rows path.
+  // Round 3 (C3-08): not for a = 2 ("2 × 2 × 5"); 5/12 of the other draws keeps it near a third.
+  if (a !== 2 && Math.random() < 5 / 12) {
+    const st = pathSteps("rows");
+    const plan = planOf("rows");
+    hold(st, scenes.rows.frames, plan);
+    return {
+      title: "Three numbers",
+      bucket: "threeNums",
+      story: (
+        <>
+          {sentence}. Do {a} × 2 first.
+        </>
       ),
-      {
-        kind: "number",
-        prompt: `Prove it: what is ${a} × ${part1} + ${a} × ${part2}?`,
-        hint: `${a} × ${part1} = ?, and ${a} × ${part2} = ?`,
-        explain: `${a} × ${part1} = ${a * part1}, and ${a} × ${part2} = ${a * part2}. ${a * part1} + ${a * part2} = ${total}, which matches ${a} × ${b}.`,
-        answer: total,
-      },
-    ],
-    wrapUp: `${a} × ${b} = ${a} × ${part1} + ${a} × ${part2} = ${total} — the distributive property works for any split, not just one.`,
+      steps: st,
+      visual: planVisual(scenes.rows.frames, plan, { words: true, label: "Trays of dots" }),
+      wrapUp: (
+        <>
+          {sentence} = <C>{T}</C>.
+        </>
+      ),
+    };
+  }
+  const stepsOf = new Map<ThreePath, Step[]>();
+  const steps = () => {
+    const p = cur();
+    if (!stepsOf.has(p)) {
+      const st = pathSteps(p);
+      hold(st, scenes[p].frames, planOf(p));
+      stepsOf.set(p, [pickPair, ...st]);
+    }
+    return stepsOf.get(p)!;
+  };
+  const visOf = new Map<ThreePath, (done: number, help?: VisualHelp) => ReactNode>();
+  return {
+    title: "Three numbers",
+    bucket: "threeNums",
+    story: <>{sentence}. Multiply two numbers first.</>,
+    get steps() {
+      return steps();
+    },
+    visual: (done: number, help?: VisualHelp) => {
+      if (!path) {
+        if (help?.showMe && help.step === 0) return <ShowMe key="s0" frames={scenes.ten.frames} from={scenes.ten.at.ask} to={scenes.ten.at.pair} />;
+        return null;
+      }
+      const p = path;
+      if (!visOf.has(p)) {
+        const at = scenes[p].at;
+        visOf.set(p, planVisual(scenes[p].frames, [{ ask: at.ask, from: at.ask, to: at.ask }, ...planOf(p)], { words: true, label: "Trays of dots" }));
+      }
+      return visOf.get(p)!(done, help);
+    },
+    get wrapUp() {
+      return (
+        <>
+          {sentence} = <C>{T}</C>.
+        </>
+      );
+    },
   };
 }
 
-/** Static snapshot for the cover page's preview carousel. */
+/** Round 1 (C1-13): pick the same total, then find it (nothing to copy). */
+function sameTotalProblem(): Problem {
+  const [R, Cn] = drawTurn();
+  const T = R * Cn;
+  const { frames, at } = turnScene(R, Cn);
+  const c = sameTotalChoices(R, Cn);
+  const choices = shuffle([c.right, ...c.wrong]);
+  const steps: Step[] = [
+    pickStep(`Which is the same total as ${R} × ${Cn}?`, choices, choices.indexOf(c.right), { hint: "Turn it. The same numbers, the other order.", showMe: `Turn ${R} rows of ${Cn}: ${Cn} rows of ${R}.`, explain: `${Cn} × ${R}. Turning it keeps the total.` }),
+    num(`${Cn} × ${R} = ☐`, T, { hint: `Skip count by ${R}s, ${Cn} times.`, showMe: `${skipList(R, Cn)}.`, explain: `${Cn} × ${R} = ${R} × ${Cn} = ${T}.`, diagnose: (v) => (v === R + Cn ? `That adds. Skip count by ${R}s.` : null) }),
+  ];
+  const plan: PicPlan[] = [
+    { ask: at.ask, from: at.turn, to: at.now, playOnMiss: true },
+    { ask: at.now, from: at.same, to: at.same },
+  ];
+  hold(steps, frames, plan);
+  return {
+    title: "The same total",
+    bucket: "sameTotal",
+    story: <>Turn it. Find the same total.</>,
+    steps,
+    visual: planVisual(frames, plan, { words: true, label: "An array of dots" }),
+    wrapUp: (
+      <>
+        {R} × {Cn} = {Cn} × {R} = <C>{T}</C>.
+      </>
+    ),
+  };
+}
+
+export function turnMake(target?: string): Problem {
+  const b = (target as TurnBucket) ?? pick(TURN_BUCKETS);
+  if (b === "chooseCut") return chooseCutProblem();
+  if (b === "checkCut") return checkCutProblem();
+  if (b === "threeNums") return threeNumsProblem();
+  if (b === "sameTotal") return sameTotalProblem();
+  return turnItProblem();
+}
+
 function Preview() {
-  return <FactorRectangle rows={6} cols={9} splitCols={[5, 4]} />;
+  return still(exBreak.frames, exBreak.at.whole, "3 rows of 8, cut into a green part and a pink part");
 }
 
 export const propertiesOfMultiplication: Unit = {
   id: "propertiesOfMultiplication",
-  title: "Properties of Multiplication",
-  goal: "Use the order of factors, the grouping of factors, and breaking a factor apart to make multiplication easier, and explain why these tricks always work.",
+  title: "Turn It and Break It Apart",
+  goal: "Turn an array or break it apart to make × easier.",
   standard: "3.OA.5",
   keyIdea: (
     <>
-      <p>Order doesn't matter: a × b = b × a (commutative). Grouping doesn't matter: (a × b) × c = a × (b × c) (associative).</p>
-      <p>You can break one factor apart into two pieces, multiply each piece, then add — and still get the same total (distributive). This works for ANY valid split, not just one.</p>
+      <p>Turn it: 4 rows of 8 is 8 rows of 4. Every dot stays. The same total.</p>
+      <p>
+        Break it apart: any cut works. Each part keeps all the rows. A cut after 5 is easy. Add the <G>green part</G> and the <Pk>pink part</Pk>.
+      </p>
+      <p>Three numbers: multiply two easy ones first.</p>
     </>
   ),
   Explore,
-  requiresIntro: true,
   preview: Preview,
+  requiresIntro: true,
   problems: [
-    { label: "Order (Commutative)", make: commutativeProblem },
-    { label: "Grouping (Associative)", make: associativeProblem },
-    { label: "Break Apart (Distributive)", make: distributiveProblem },
-    { label: "Does it Always Work?", make: trueFalseGeneralizationProblem },
+    { label: "Turn it", make: () => turnItProblem(), buckets: ["turnIt"] },
+    { label: "Choose the parts", make: () => chooseCutProblem(), buckets: ["chooseCut"] },
+    { label: "Does it work?", make: () => checkCutProblem(), buckets: ["checkCut"] },
+    { label: "Three numbers", make: () => threeNumsProblem(), buckets: ["threeNums"] },
+    { label: "The same total", make: () => sameTotalProblem(), buckets: ["sameTotal"] },
   ],
-  requiredBuckets: ["commutative", "associative", "distributive", "trueFalseGeneralization"],
+  requiredBuckets: [...TURN_BUCKETS],
   test: propertiesOfMultiplicationTest,
 };
+

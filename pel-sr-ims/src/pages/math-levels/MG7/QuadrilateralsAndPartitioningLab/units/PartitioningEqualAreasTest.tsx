@@ -1,253 +1,267 @@
-import {
-  GridPartition,
-  NONCONGRUENT_TEMPLATES,
-  oneStripShaded,
-  regionCounts,
-  rotateGrid90,
-  stripRegions,
-  templateToCellRegion,
-  templateToSkewedCellRegion,
-} from "../diagrams/AreaPartition";
-import { pick, randInt } from "../../../shared/lib/math";
-import { choice, type TestQuestion } from "../../../shared/engine/types";
+import { pick } from "../../../shared/lib/math";
+import type { RatioStep, TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
+import { still } from "../../../shared/anim/GeoCheck";
+import { equalMap, offByOneStair, partSizes, relabel, stairMap, stripsMap, widthsMap, wholeSize, type PartMap } from "../diagrams/qp";
+import { plainPartsFrames } from "../diagrams/scenes3";
+import { CutGrid, cutsOk, parseCuts } from "../diagrams/tools";
+import { distinctTest, keyed, yesNoStep } from "./testKit";
 
-// ---------- end-of-unit test: Partitioning into Equal Areas and Unit Fractions ----------
-// 10 single-question generators across the 4 Practice buckets (obvious-strip,
-// equal-noncongruent, judge-partition, reverse-direction) plus the plan's
-// core count-vs-area misconception as its own trap question. Self-contained
-// (never imports from PartitioningEqualAreas.tsx — circular-import rule);
-// diagram helpers come from ../diagrams, which imports no unit file.
+// ---------- Unit 3 Test: Equal Areas and Unit Fractions (3.G.2) ----------
+// Round 1: no bare "this whole" (E1-20); look-alike No on the same sizes as
+// the Yes (C1-06, C1-07); paired slots on different sizes (C1-11c).
+// Rebuilt 2026-12-06 (decisions 8, 9, 10; "Other calls" in
+// decisions-2026-12-06.md): fractions typed top first in two stacked boxes;
+// every Yes / No has a follow-up; Yes / No slots half and half each sitting;
+// one cutting question graded on Done (the cut tool in a plain Test mode: no
+// counts, no reasons); one work-back question with no picture (Practice has
+// the same no-picture draws); no × or ÷. Self-contained (never imports the
+// unit file). Plain words.
 
-const STRIP_BS = [2, 3, 4, 6, 8];
-const REVERSE_BS = [3, 4, 5, 6, 8];
+const typedFrac = (n: number, d: number, prompt: string): RatioStep => ({ kind: "ratio", prompt, hint: "", explain: `${n}/${d}.`, answer: [n, d], stacked: true, tones: "none" });
 
-const gridWidth = (rows: number, cols: number, cap = 36) => cols * Math.min(cap, 220 / Math.max(rows, cols));
+const mapKey = (m: PartMap, blue?: number) => `${m.map((r) => r.join("")).join("|")}:${blue ?? ""}`;
 
-function strip() {
-  const b = pick(STRIP_BS);
-  const orientation = pick(["v", "h"] as const);
-  const rows = orientation === "v" ? 2 : b;
-  const cols = orientation === "v" ? b : 2;
-  return { b, visual: <GridPartition rows={rows} cols={cols} cellRegion={stripRegions(rows, cols, b, orientation)} width={gridWidth(rows, cols)} /> };
-}
-
-function template(skewed: boolean) {
-  const t = pick(NONCONGRUENT_TEMPLATES);
-  let g = { rows: t.rows, cols: t.cols, cellRegion: skewed ? templateToSkewedCellRegion(t) : templateToCellRegion(t) };
-  const turns = randInt(0, 3);
-  for (let i = 0; i < turns; i++) g = rotateGrid90(g.rows, g.cols, g.cellRegion);
-  const [blue, orange] = regionCounts(g.cellRegion);
-  return { blue, orange, visual: <GridPartition rows={g.rows} cols={g.cols} cellRegion={g.cellRegion} width={gridWidth(g.rows, g.cols)} /> };
-}
-
-/** Q1 — obvious strips: count the equal parts. */
-export const stripCountQuestion = (difficulty: "easy" | "medium"): TestQuestion[] => {
-  const s = strip();
-  return [
-    {
-      visual: s.visual,
-      difficulty,
-      step: { kind: "number", prompt: "How many equal parts is this rectangle cut into?", hint: "Count the strips.", explain: `${s.b} equal parts.`, answer: s.b },
-    },
-  ];
-};
-
-/** Q2 — obvious strips: name one part as a unit fraction. */
-export const stripFractionQuestion = (difficulty: "easy" | "medium"): TestQuestion[] => {
-  const s = strip();
-  return [
-    {
-      visual: s.visual,
-      difficulty,
-      step: {
-        kind: "number",
-        prompt: "The parts are equal. What fraction of the whole is ONE part? (Type the top and bottom numbers.)",
-        hint: "1 on top, the number of equal parts on the bottom.",
-        explain: `Each part is 1/${s.b} of the whole.`,
-        answer: 1 / s.b,
-        fracBoxes: "fraction", frac: true,
-        fracAnswer: [1, s.b],
-        fracRequired: true,
-      },
-    },
-  ];
-};
-
-/** Q3 — equal area, different shape: are they equal? */
-export const nonCongruentEqualQuestion = (difficulty: "medium" | "hard"): TestQuestion[] => {
-  const t = template(false);
-  return [
-    {
-      visual: t.visual,
-      difficulty,
-      step: choice(
-        {
-          prompt: "The blue and orange parts are different shapes. Are they equal in area?",
-          hint: "Count the unit squares in each part.",
-          explain: `Yes — each covers ${t.blue} unit squares.`,
-        },
-        "Yes — they cover the same number of unit squares.",
-        // Misconception: equal area requires the same (congruent) shape.
-        ["No — they're different shapes, so they can't be equal.", "No — the longer part is bigger."]
-      ),
-    },
-  ];
-};
-
-/** Q4 — equal area, different shape: name each part. */
-export const nonCongruentFractionQuestion = (difficulty: "medium" | "hard"): TestQuestion[] => {
-  const t = template(false);
-  return [
-    {
-      visual: t.visual,
-      difficulty,
-      step: choice(
-        {
-          prompt: "This rectangle is cut into a blue part and an orange part of EQUAL area. What fraction of the whole is the blue part?",
-          hint: "2 equal-area parts make the whole.",
-          explain: "1/2 — two equal-area parts are halves, whatever their shapes.",
-        },
-        "1/2",
-        // Misconception: fraction read off the cell count, or "can't name it" because shapes differ.
-        [`1/${t.blue}`, "It can't be named, because the shapes are different"]
-      ),
-    },
-  ];
-};
-
-/** Q5 — judge: a deceptive UNequal split. */
-export const judgeUnequalQuestion = (difficulty: "hard"): TestQuestion[] => {
-  const t = template(true);
-  return [
-    {
-      visual: t.visual,
-      difficulty,
-      step: choice(
-        {
-          prompt: "Someone says this rectangle is cut into halves. Are they right?",
-          hint: "Count the unit squares in each part. Looking close isn't the same as equal.",
-          explain: `No — blue covers ${t.blue} squares and orange covers ${t.orange}, so they aren't halves.`,
-        },
-        "No — the parts cover different amounts.",
-        // Misconception: 2 pieces = halves regardless of area.
-        ["Yes — there are 2 pieces, so they're halves.", "Yes — they look about the same size."]
-      ),
-    },
-  ];
-};
-
-/** Q6 — judge: count one part of a deceptive split. */
-export const judgeCountQuestion = (difficulty: "medium" | "hard"): TestQuestion[] => {
-  const t = template(Math.random() < 0.5);
-  return [
-    {
-      visual: t.visual,
-      difficulty,
-      step: { kind: "number", prompt: "How many unit squares does the BLUE part cover?", hint: "Count every square inside the blue part.", explain: `${t.blue} unit squares.`, answer: t.blue },
-    },
-  ];
-};
-
-/** Q7 — reverse: only one part drawn; how many equal parts? */
-export const reverseCountQuestion = (difficulty: "medium" | "hard"): TestQuestion[] => {
-  const b = pick(REVERSE_BS);
-  const thick = pick([2, 3]);
-  const orientation = pick(["v", "h"] as const);
-  const rows = orientation === "v" ? thick : b;
-  const cols = orientation === "v" ? b : thick;
-  return [
-    {
-      visual: <GridPartition rows={rows} cols={cols} cellRegion={oneStripShaded(rows, cols, b, orientation)} width={gridWidth(rows, cols)} />,
-      difficulty,
-      step: {
-        kind: "number",
-        prompt: "The shaded part is one of several EQUAL parts. How many equal parts make up the whole?",
-        hint: "Count all the unit squares, then see how many groups the size of the shaded part fit.",
-        explain: `${rows * cols} squares ÷ ${thick} per part = ${b} equal parts.`,
-        answer: b,
-      },
-    },
-  ];
-};
-
-/** Q8 — reverse: stated unit fraction, find the size of each part. */
-export const reverseStatedQuestion = (difficulty: "medium" | "hard"): TestQuestion[] => {
-  const b = pick([3, 4, 6]);
-  const per = pick([2, 3, 4]);
-  const total = b * per;
-  return [
-    {
-      visual: null,
-      difficulty,
-      step: {
-        kind: "number",
-        prompt: `A rectangle is made of ${total} unit squares. It's cut into equal parts, and one part is 1/${b} of the whole. How many unit squares does each part cover?`,
-        hint: `1/${b} means ${b} equal parts share the ${total} squares.`,
-        explain: `${total} ÷ ${b} = ${per} unit squares per part.`,
-        answer: per,
-      },
-    },
-  ];
-};
-
-/** Q9 — the core misconception, as a true/false trap. */
-export const countTrapQuestion = (difficulty: "hard"): TestQuestion[] => {
-  const n = pick([3, 5, 6]);
-  return [
-    {
-      visual: null,
-      difficulty,
-      step: choice(
-        {
-          prompt: `True or False: if you cut a shape into ${n} pieces, each piece is always 1/${n} of the whole.`,
-          hint: "Does the number of pieces alone decide it?",
-          explain: `False — each piece is 1/${n} only when all ${n} pieces have equal area.`,
-        },
-        "False",
-        ["True"]
-      ),
-    },
-  ];
-};
-
-/** Q10 — 4 visibly unequal pieces: are they fourths? */
-export const unequalFourthsQuestion = (difficulty: "medium" | "hard"): TestQuestion[] => {
-  const big = randInt(1, 3); // which column group gets 3 columns
-  const widths = [1, 1, 1, 1];
-  widths[big] = 3;
-  const cols = widths.reduce((a, w) => a + w, 0);
-  const row: number[] = widths.flatMap((w, region) => Array.from({ length: w }, () => region));
-  return [
-    {
-      visual: <GridPartition rows={2} cols={cols} cellRegion={[...row, ...row]} width={gridWidth(2, cols, 30)} />,
-      difficulty,
-      step: choice(
-        {
-          prompt: "This rectangle is cut into 4 pieces. Is each piece 1/4 of the whole?",
-          hint: "Compare the unit squares in each piece.",
-          explain: "No — one piece covers 6 squares and the others cover 2, so they aren't fourths.",
-        },
-        "No — the pieces don't have equal area.",
-        // Misconception: 4 pieces = fourths.
-        ["Yes — there are 4 pieces, so each is 1/4.", "Yes — every piece is a rectangle."]
-      ),
-    },
-  ];
-};
-
-export const partitioningEqualAreasTest: Unit["test"] = {
-  questions: [
-    () => stripCountQuestion("easy"),
-    () => stripFractionQuestion("easy"),
-    () => nonCongruentEqualQuestion("medium"),
-    () => nonCongruentFractionQuestion("medium"),
-    () => judgeUnequalQuestion("hard"),
-    () => judgeCountQuestion("medium"),
-    () => reverseCountQuestion("hard"),
-    () => reverseStatedQuestion("medium"),
-    () => countTrapQuestion("hard"),
-    () => unequalFourthsQuestion("medium"),
+const ODD: PartMap[] = [
+  [
+    [0, -1, -1],
+    [0, 1, -1],
+    [0, 1, 1],
   ],
+  [
+    [0, 0, -1, -1],
+    [1, 1, -1, -1],
+    [2, 2, 3, 3],
+  ],
+  [
+    [0, -1],
+    [0, -1],
+    [1, 1],
+  ],
+  // Round 1 (C1-10c): an L in 3 parts.
+  [
+    [0, -1, -1, -1],
+    [0, -1, -1, -1],
+    [1, 1, 2, 2],
+  ],
+  // Round 2 (C2-08): more wholes in 3, 4 and 6 parts, so 1/2 is not half of this slot.
+  [
+    [0, -1],
+    [0, -1],
+    [1, 1],
+    [2, 2],
+  ],
+  [
+    [0, -1, -1],
+    [0, -1, -1],
+    [1, 2, 3],
+    [1, 2, 3],
+  ],
+  [
+    [0, 0, -1, -1],
+    [1, 1, -1, -1],
+    [2, 2, 3, 3],
+    [4, 4, 5, 5],
+  ],
+];
+
+/**
+ * Round 1 (C1-11c): two slots of the same kind never share sizes or a
+ * blue count for the same number of parts. `tall`
+ * undefined: any size; false: 1 or 2 rows; true: 3 or 4 rows.
+ */
+type Tall = boolean | undefined;
+const fits = (rows: number, tall: Tall) => tall === undefined || (tall ? rows >= 3 : rows <= 2);
+
+// The two same-area slots never share a size or a blue count: 2 × 3 and 2 × 4 (3, 4; one off: 2, 3, 4, 5) vs 4 × 4 and 4 × 6 (8, 12; one off: 7, 9, 11, 13).
+const STAIRS: [number, number][] = [
+  [2, 4],
+  [2, 3],
+  [4, 4],
+  [4, 6],
+];
+function equalOne(tall?: Tall): PartMap {
+  if (Math.random() < 0.25) {
+    const m = stairMap(...pick(STAIRS.filter(([r]) => fits(r, tall))));
+    if (m) return relabel(m);
+  }
+  const [rows, cols, n] = pick(
+    (
+      [
+        [2, 4, 4],
+        [2, 6, 3],
+        [1, 6, 3],
+        [3, 4, 4],
+        [2, 3, 3],
+        [2, 8, 4],
+        [3, 6, 6],
+        [2, 6, 6],
+        [2, 4, 2],
+        [3, 6, 3],
+        [4, 4, 2],
+        [4, 6, 3],
+      ] as [number, number, number][]
+    ).filter(([r]) => fits(r, tall))
+  );
+  return relabel(equalMap(rows, cols, n));
+}
+function unevenOne(tall?: Tall): PartMap {
+  const [rows, widths] = pick(
+    (
+      [
+        [2, [1, 1, 2]],
+        [2, [1, 1, 1, 3]],
+        [1, [2, 2, 4]],
+        [2, [1, 2]],
+        [2, [1, 1, 1, 2]],
+        [3, [1, 2]],
+        [3, [1, 1, 2]],
+        [3, [1, 3]],
+        [3, [2, 1, 1]],
+        [3, [1, 1, 3]],
+      ] as [number, number[]][]
+    ).filter(([r]) => fits(r, tall))
+  );
+  return relabel(widthsMap(rows, widths));
+}
+/** What a whole is called (round 1, E1-20: never a bare "this whole"). */
+const shapeWord = (m: PartMap) => (m.flat().some((v) => v < 0) ? "shape" : m.length === m[0].length ? "square" : "rectangle");
+const pic = (m: PartMap, blue: number | undefined, label: string) => {
+  const f = plainPartsFrames(m, blue);
+  return still(f.frames, f.at.ask, label);
+};
+
+/** How many equal parts. */
+export const countPartsQuestion = (): TestQuestion[] => {
+  const m = equalOne();
+  const n = partSizes(m).length;
+  return keyed([{ visual: pic(m, undefined, "A whole of squares in equal parts"), difficulty: "easy", step: { kind: "number", prompt: `How many equal parts does this ${shapeWord(m)} have?`, hint: "", explain: `${n} equal parts.`, answer: n } }], `count:${mapKey(m)}`);
+};
+
+/** The blue part's fraction of the area (equal parts; a whole that may not be a rectangle). */
+export const writeFracQuestion = (odd = false): TestQuestion[] => {
+  const m = odd ? relabel(pick(ODD)) : equalOne();
+  const n = partSizes(m).length;
+  const blue = Math.floor(Math.random() * n);
+  // Round 1 (C1-11c): the two slots ask about different wholes, and say so.
+  const prompt = odd ? "This shape is not a rectangle. What fraction of its area is the blue part?" : "What fraction of the area is the blue part?";
+  return keyed([{ visual: pic(m, blue, "A whole of squares in equal parts, 1 blue"), difficulty: odd ? "medium" : "easy", step: typedFrac(1, n, prompt) }], `frac:${mapKey(m, blue)}`);
+};
+
+/** Is the blue part 1 / n? (follow-up: how many blue squares). */
+export const judgeQuestion = (yes: boolean, tall?: Tall): TestQuestion[] => {
+  const m = yes ? equalOne(tall) : unevenOne(tall);
+  const sizes = partSizes(m);
+  const n = sizes.length;
+  // Round 1 (C1-10c): any part can be blue, except (for a No) a fair-share one.
+  const total = wholeSize(m);
+  const blue = pick(sizes.map((z, k) => (yes || z * n !== total ? k : -1)).filter((k) => k >= 0));
+  const word = shapeWord(m);
+  return keyed(
+    [
+      {
+        visual: pic(m, blue, "A whole of squares in parts, 1 blue"),
+        difficulty: yes ? "medium" : "hard",
+        step: yesNoStep(yes, `This ${word} has ${n} parts. Is the blue part 1/${n} of the ${word}?`, yes ? "Yes. The parts are equal." : "No. The parts do not have the same area."),
+        followUp: { kind: "number", prompt: "How many squares are in the blue part?", hint: "", explain: `${sizes[blue]} squares.`, answer: sizes[blue] },
+      },
+    ],
+    `judge:${mapKey(m, blue)}`
+  );
+};
+
+/**
+ * Two parts, different shapes: the same area? (follow-up: how many squares in
+ * the blue part). Round 1: the No is a stair one square off on the same sizes
+ * as the Yes (C1-06), both parts in one piece (C1-07); the two slots use
+ * different sizes (C1-11c).
+ */
+export const sameAreaQuestion = (yes: boolean, tall?: Tall): TestQuestion[] => {
+  const size = pick(STAIRS.filter(([r]) => fits(r, tall)));
+  let m: PartMap | null = yes ? stairMap(...size) : offByOneStair(...size);
+  if (!m) m = stairMap(2, 4)!;
+  const sizes = partSizes(m);
+  const same = sizes[0] === sizes[1];
+  return keyed(
+    [
+      {
+        visual: pic(m, 0, "A whole cut into 2 parts, 1 blue"),
+        difficulty: "medium",
+        step: yesNoStep(same, "Do the 2 parts have the same area?", same ? "Yes." : "No."),
+        followUp: { kind: "number", prompt: "How many squares are in the blue part?", hint: "", explain: `${sizes[0]} squares.`, answer: sizes[0] },
+      },
+    ],
+    `same:${mapKey(m)}`
+  );
+};
+
+/** Cut a rectangle into n equal parts (graded on Done). */
+export const cutQuestion = (): TestQuestion[] => {
+  const [rows, cols, n] = pick([
+    [2, 4, 4],
+    [3, 4, 3],
+    [2, 6, 3],
+    [3, 4, 4],
+    [4, 4, 2],
+    [2, 6, 2],
+  ] as [number, number, number][]);
+  return keyed(
+    [
+      {
+        visual: null,
+        difficulty: "hard",
+        step: {
+          kind: "custom",
+          prompt: `Cut this rectangle into ${n} parts with the same area. Tap the lines. Then tap Done.`,
+          hint: "",
+          explain: `${n} parts with ${(rows * cols) / n} squares each.`,
+          resultText: `${n} equal parts`,
+          grade: (inputs) => cutsOk(rows, cols, n, parseCuts(inputs[0])).ok,
+          inputText: (inputs) => (cutsOk(rows, cols, n, parseCuts(inputs[0])).ok ? `${n} equal parts` : "parts that are not equal"),
+          render: (onDone, _w, _e, prev) => <CutGrid rows={rows} cols={cols} target={n} quiet start={prev?.[0]} label="Done" onCheck={(_ok, _why, text) => onDone([text])} />,
+        },
+      },
+    ],
+    `cut:${rows}x${cols}/${n}`
+  );
+};
+
+/** Work back: the blue part is 1 / n; how many squares in the whole (picture of the part only). */
+export const backQuestion = (): TestQuestion[] => {
+  const p = pick([2, 3, 4]);
+  const n = pick([2, 3, 4]);
+  const m = stripsMap(p, n, n).map((r) => r.map((v) => (v === 0 ? 0 : -1)));
+  return keyed(
+    [{ visual: pic(m, 0, "A blue part of squares"), difficulty: "medium", step: { kind: "number", prompt: `This blue part is 1/${n} of a rectangle. How many squares are in the whole rectangle?`, hint: "", explain: `${n * p} squares.`, answer: n * p } }],
+    `back:${p}/${n}`
+  );
+};
+
+/** Work back with no picture. */
+export const backWordsQuestion = (): TestQuestion[] => {
+  const p = pick([2, 3, 4, 5]);
+  const n = pick([2, 3]);
+  return keyed(
+    [{ visual: null, difficulty: "hard", step: { kind: "number", prompt: `A part has ${p} squares. It is 1/${n} of a shape. How many squares are in the whole shape?`, hint: "", explain: `${n * p} squares.`, answer: n * p } }],
+    `backWords:${p}/${n}`
+  );
+};
+
+export const partitioningTest: Unit["test"] = {
+  questions: distinctTest(
+    [
+      () => countPartsQuestion(),
+      () => writeFracQuestion(),
+      (s) => judgeQuestion(s.yes(0), false),
+      (s) => sameAreaQuestion(s.yes(1), false),
+      () => cutQuestion(),
+      () => backQuestion(),
+      () => backWordsQuestion(),
+      () => writeFracQuestion(true),
+      (s) => judgeQuestion(s.yes(2), true),
+      (s) => sameAreaQuestion(s.yes(3), true),
+    ],
+    4
+  ),
   passScore: 9,
 };

@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multiplication Foundations: Watch and Check mockup</title>
+<style>
+  :root { --a:#3157D5; --b:#E39A1E; --c:#8A4FD8; --ink:#1B2540; --mute:#64748b; --line:#cbd5e1; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; color:var(--ink); background:#eef1f7; }
+  header.top { background:#1e293b; color:#fff; padding:18px 28px; }
+  header.top h1 { margin:0 0 8px; font-size:22px; }
+  header.top p, header.top li { color:#cbd5e1; font-size:14px; max-width:1150px; line-height:1.45; }
+  header.top b { color:#fff; }
+  .here { background:#dcfce7; color:#14532d; border-radius:10px; padding:10px 14px; margin:10px 0 0; max-width:1150px; font-size:14px; line-height:1.45; }
+  header.top .here b { color:#14532d; }
+  .settings { position:sticky; top:0; z-index:9; background:#fff; border-bottom:1px solid var(--line); padding:8px 28px; display:flex; gap:12px; align-items:center; font-size:14px; flex-wrap:wrap; }
+  .settings label { display:flex; gap:6px; align-items:center; }
+  .settings a { color:var(--a); text-decoration:none; font-size:13px; }
+  main { padding:16px 28px 110px; max-width:1320px; }
+  section.block { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin:0 0 22px; }
+  section.block > h2 { margin:0 0 4px; font-size:20px; }
+  h3.part { font-size:16px; margin:16px 0 6px; }
+  .sub { color:var(--mute); font-size:13.5px; margin:0 0 10px; line-height:1.45; }
+  .pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+  .single { max-width:640px; }
+  @media (max-width:980px){ .pair { grid-template-columns:1fr; } }
+  .wa { color:#1f4fc4; font-weight:700; } .wb { color:#b45309; font-weight:700; } .wc { color:#6d28d9; font-weight:700; }
+  .wg { color:#15803d; font-weight:700; } .wr { color:#be185d; font-weight:700; } .wx { color:#dc2626; font-weight:700; }
+  .qbox { display:inline-block; min-width:26px; padding:0 5px; border:2px dashed #8A4FD8; border-radius:6px; text-align:center; color:#6d28d9; font-weight:800; }
+  .tabs { display:flex; gap:6px; margin:6px 0 10px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:14px; font-weight:700; padding:6px 14px; border-radius:12px; border:2px solid var(--c); background:#fff; color:var(--c); cursor:pointer; }
+  .tabs button.on { background:var(--c); color:#fff; }
+  .pane { display:none; } .pane.on { display:block; }
+  .player { border:2px solid #c7cde0; border-radius:14px; padding:10px; background:#f6f7fb; }
+  .player.flash { animation:flash 1.6s ease 2; }
+  .player.watchme { outline:4px solid #8A4FD8; outline-offset:3px; }
+  @keyframes flash { 50% { box-shadow:0 0 0 6px rgba(138,79,216,.45); } }
+  .ptitle { font-weight:700; font-size:16px; margin:0 0 6px; }
+  .eqbar { min-height:34px; font-size:20px; font-weight:700; text-align:center; padding:3px 6px; margin:0 0 6px; background:#fff; border:1px solid #dbe1ec; border-radius:10px; }
+  .stagebox { background:#fff; border:2px dashed #c7cde0; border-radius:12px; }
+  .stagebox svg { display:block; width:100%; height:auto; font-family:"Segoe UI",system-ui,sans-serif; }
+  svg .el { transition: opacity .6s ease, transform 1s ease, fill .5s ease, stroke .4s ease, stroke-dashoffset .9s ease, stroke-width .3s; }
+  svg.fast .el { transition-duration:.01s !important; }
+  @media (prefers-reduced-motion: reduce) { svg .el { transition:none !important; } }
+  .controls { display:flex; gap:5px; align-items:center; margin:8px 0 6px; flex-wrap:wrap; }
+  .controls button { font:inherit; font-size:13.5px; font-weight:600; border:2px solid #c7cde0; background:#fff; border-radius:999px; padding:5px 11px; cursor:pointer; }
+  .controls button.primary { background:var(--a); color:#fff; border-color:var(--a); min-width:92px; }
+  .controls button:disabled { opacity:.4; cursor:default; }
+  .controls .count { font-size:12.5px; color:var(--mute); }
+  .pace { display:inline-flex; border:2px solid #c7cde0; border-radius:999px; overflow:hidden; margin-left:auto; }
+  .pace span { font-size:12px; color:var(--mute); padding:5px 6px 5px 10px; background:#fff; }
+  .pace button { border:0 !important; border-radius:0 !important; padding:5px 9px !important; font-size:12.5px !important; }
+  .pace button.on { background:#ede9fe !important; color:#5b21b6; }
+  .dots { display:flex; gap:3px; margin:0 0 8px; }
+  .dots i { flex:1; height:7px; border-radius:4px; background:#dfe4ee; cursor:pointer; }
+  .dots i.on { background:#93b4ea; } .dots i.cur { background:var(--a); }
+  ol.steps { margin:0; padding:0; list-style:none; display:grid; gap:5px; }
+  ol.steps li { display:flex; gap:8px; align-items:flex-start; background:#fff; border:1px solid #dbe1ec; border-radius:9px; padding:6px 9px; font-size:15px; line-height:1.4; cursor:pointer; }
+  ol.steps li.new { animation:rise .8s ease; }
+  ol.steps li.future { display:none; }
+  ol.steps li.cur { border:2px solid var(--c); background:#f5f3ff; }
+  ol.steps li .k { flex:none; width:22px; height:22px; border-radius:50%; background:#94a3b8; color:#fff; font-size:12px; font-weight:700; display:grid; place-items:center; margin-top:1px; }
+  ol.steps li.cur .k { background:var(--c); }
+  ol.steps li .work { display:block; font-size:14px; margin-top:2px; padding:1px 8px; border-left:3px solid #c4b5fd; background:#faf8ff; width:fit-content; border-radius:4px; }
+  ol.steps li .spk { margin-left:auto; flex:none; border:1px solid #c4b5fd; border-radius:50%; width:26px; height:26px; display:grid; place-items:center; font-size:13px; background:#fff; }
+  @keyframes rise { from { opacity:0; transform:translateY(6px); } }
+  .cfu { display:grid; grid-template-columns:minmax(0,330px) minmax(0,1fr); gap:18px; align-items:start; position:relative; min-height:200px; }
+  @media (max-width:820px){ .cfu { grid-template-columns:1fr; } }
+  .cfu .cap { min-height:24px; font-size:15px; margin-top:6px; }
+  .gate { position:absolute; inset:0; background:rgba(241,245,249,.94); border-radius:12px; display:flex; flex-direction:column; gap:8px; align-items:center; justify-content:center; font-size:16px; font-weight:700; color:#475569; z-index:2; text-align:center; padding:10px; }
+  .gate button { font:inherit; font-size:14px; font-weight:600; border:2px solid #c4b5fd; background:#fff; border-radius:10px; padding:5px 12px; cursor:pointer; color:#5b21b6; }
+  .gate button.minor { border:1px solid var(--line); color:#475569; font-size:12.5px; }
+  .qdone { font-size:14.5px; color:#475569; margin:0 0 6px; }
+  .qdone b { color:#166534; }
+  .qnow { background:#fff; border:2px solid var(--a); border-radius:12px; padding:10px 12px; }
+  .qnow .q { font-size:17px; font-weight:600; margin:0 0 8px; line-height:1.4; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .ans { width:96px; height:44px; font-size:22px; font-weight:700; text-align:center; border:2px solid #94a3b8; border-radius:10px; background:#fff; }
+  .btn { font:inherit; font-size:15px; font-weight:700; min-height:42px; padding:6px 16px; border-radius:12px; border:2px solid var(--c); background:#fff; color:var(--c); cursor:pointer; }
+  .btn.primary { background:var(--c); color:#fff; }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .btn.wrong { border-color:#dc2626; color:#dc2626; background:#fef2f2; opacity:1; }
+  .fb { margin-top:8px; font-size:15px; padding:7px 10px; border-radius:8px; }
+  .fb.ok { background:#f0fdf4; color:#166534; } .fb.bad { background:#fef2f2; color:#991b1b; }
+  .fb a { color:#6d28d9; font-weight:700; cursor:pointer; text-decoration:underline; }
+  .fb .btn { margin-left:6px; min-height:34px; padding:3px 12px; font-size:14px; }
+  .note { font-size:12.5px; color:#7c3aed; margin-top:6px; }
+  table.ex { width:100%; border-collapse:collapse; font-size:13.5px; }
+  table.ex th, table.ex td { border-bottom:1px solid #e2e8f0; padding:5px 7px; text-align:left; vertical-align:top; }
+  table.ex th { background:#f8fafc; }
+  .decision { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:0 0 12px; }
+  .decision.answered { border-color:#16a34a; box-shadow:0 0 0 2px #dcfce7; }
+  .decision h3 { margin:0 0 4px; font-size:16px; }
+  .decision p { margin:2px 0 6px; font-size:13.5px; color:#334155; line-height:1.45; }
+  .decision p.where { color:#475569; font-size:13px; }
+  .decision p.why { color:#92400e; font-size:13px; }
+  .decision label { display:block; font-size:14.5px; margin:5px 0; cursor:pointer; line-height:1.4; }
+  .decision label .rec { font-weight:700; color:#15803d; }
+  .decision textarea, .unote textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:5px 8px; font:inherit; font-size:14px; margin-top:4px; min-height:34px; }
+  .unote { margin-top:10px; font-size:13.5px; color:#475569; }
+  #answers { position:fixed; bottom:0; left:0; right:0; background:#1e293b; color:#fff; padding:9px 28px; font-size:13.5px; display:flex; gap:12px; align-items:center; z-index:10; }
+  #answers code { flex:1; background:#0f172a; padding:6px 10px; border-radius:6px; white-space:pre-wrap; color:#e2e8f0; max-height:60px; overflow:auto; }
+  ul.owed { font-size:13.5px; color:#334155; margin:6px 0 0; padding-left:18px; }
+  ul.owed li { margin:2px 0; }
+  .path { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; }
+  @media (max-width:980px){ .path { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .path div { border:2px solid #c7cde0; border-radius:12px; padding:8px 10px; font-size:13.5px; background:#f8fafc; line-height:1.4; }
+  .path div b.n { display:block; font-size:12px; color:var(--mute); }
+  .path div.u6 { border-color:#16a34a; background:#f0fdf4; }
+  details.also { margin-top:6px; } details.also summary { cursor:pointer; font-weight:700; font-size:14.5px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Multiplication Foundations (MG7): Watch and Check mockup (before the build)</h1>
+  <p>Nothing in the lab has changed yet. Units 1–5 are the old build (no moving pictures, all Check questions on screen at once, True/False, × named before any counting). Unit 6 (Multiplying by Tens) is already rebuilt and stays as it is. Each of Units 1–5 gets:</p>
+  <ul>
+    <li>a <b>Watch</b> on the same step-by-step player as MG5 and MG6: every step stays listed under the picture; Start over, Back, Play / Pause, Next, a pace switch; tap a step to jump to it. <b>Two examples side by side; only one moves at a time.</b> Extra tabs only for a different idea.</li>
+    <li><b>Skip count first, then ×</b> (your rule-page answer): "Skip count by 4s: 4, 8, 12. 3 groups of 4. We write 3 × 4." The same words as Area &amp; Perimeter.</li>
+    <li>a <b>sample Check</b>: one question at a time, typed answers (iPad keyboard), the next step on the right. 1st wrong try: a hint and <b>Look here</b> (jumps to the Watch step and plays it). 2nd wrong try: <b>Show me</b> on the Check picture. Yes / No: a wrong tap is marked ✗ and the show-it plays; same question. <b>Every Yes / No has a follow-up.</b> A right No starts "Right!".</li>
+  </ul>
+  <div class="here"><b>You're here, so nothing is pre-picked.</b> The 12 decision cards at the bottom each list the options with my recommendation first, marked <b>(Recommended)</b>. Pick one and add a note if you like; it saves itself to <code>answers.json</code>. Read <b>decisions 1–4 first</b>: they change the sizes and words in almost every Practice and Test problem.</div>
+</header>
+<div class="settings" data-nosave>
+  <label><input type="checkbox" id="voiceOn" checked> Voice (browser voice)</label>
+  <span style="color:#64748b">Jump to:</span>
+  <a href="#u1">1 What × Means</a><a href="#u2">2 Turn It, Break It Apart</a><a href="#u3">3 Word Problems</a><a href="#u4">4 Facts</a><a href="#u5">5 Patterns</a><a href="#u6">6 Tens (done)</a><a href="#qs">All 20 Check questions</a><a href="#dec">Decisions</a>
+</div>
+<main>
+
+<section class="block" id="u1">
+  <h2>Unit 1 · What Multiplication Means (3.OA.1)</h2>
+  <p class="sub"><b>Today:</b> an Equal Groups / Array switch with steppers; the first line already says "3 groups of 4 = 3 × 4 = 12. The first factor (3) is how many groups" (<code>WhatMultiplicationMeans.tsx:212</code>); dots sit in rows of 3; the Check is 4 taps on screen at once with a True/False. <b>New:</b> bags fill with dots; count one bag once, then <b>skip count</b> the bags; then "We write 3 × 4. We say 3 times 4." Right side: 4 groups of 3, the same total but a different picture. Tabs: rows of an array ("each row is a group"), and groups that are not equal. Number of groups <span class="wa">blue</span>, how many in each <span class="wb">orange</span>, the total <span class="wc">violet</span>.</p>
+  <div class="tabs" data-unit="u1"></div>
+  <div class="pane" data-tab="3 × 4 · 4 × 3"><div class="pair"><div id="u1a"></div><div id="u1b"></div></div></div>
+  <div class="pane" data-tab="Rows of: an array"><div class="single"><div id="u1c"></div></div></div>
+  <div class="pane" data-tab="Not equal groups"><div class="single"><div id="u1d"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 2 of 4: a Yes / No, then its follow-ups)</h3>
+  <div id="cfu1" data-nosave></div>
+  <ul class="owed"><li><b>Practice / Test owed:</b> facts up to 9 × 9 with "count every dot, or multiply" (<code>:249</code>); the array story prints the rows before asking "Which number is the number of ROWS?" (<code>:277, :289</code>); "which number is the size" is always the 2nd number (<code>:255</code>); Test Q6 True/False is always False (<code>WhatMultiplicationMeansTest.tsx:132</code>); Test Q5 and Q10 are the same question.</li></ul>
+  <div class="unote">Your notes on Unit 1 (optional)<textarea data-note="u1"></textarea></div>
+</section>
+
+<section class="block" id="u2">
+  <h2>Unit 2 · Turn It and Break It Apart (3.OA.5) <span style="font-weight:400;font-size:14px;color:#64748b">(today "Properties of Multiplication"; title: decision 7; order: decision 3)</span></h2>
+  <p class="sub"><b>Today:</b> a switch "Order (Commutative) / Grouping (Associative) / Breaking Apart (Distributive)", parentheses, steppers over still rectangles; the Check is 3 True/False (all True) and "which property?" (grade 3: names are not asked). <b>New:</b> <b>Turn it</b>: 5 rows of 6 is hard to skip count, so turn it into 6 rows of 5. <b>Break it apart</b> (right; the same cut as Area): cut after 5, both parts keep all the rows, count <span class="wg">green</span> by 5s and <span class="wr">pink</span> by 3s, add. Tab: three numbers, "multiply two first, pick the easy pair" (no parentheses).</p>
+  <div class="tabs" data-unit="u2"></div>
+  <div class="pane" data-tab="Turn it · Break it apart"><div class="pair"><div id="u2a"></div><div id="u2b"></div></div></div>
+  <div class="pane" data-tab="Three numbers"><div class="single"><div id="u2c"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 2 of 4: Leo cuts in a new place)</h3>
+  <div id="cfu2" data-nosave></div>
+  <ul class="owed"><li><b>Practice / Test owed:</b> every type asks bare facts to 9 × 9 before the Facts unit (<code>PropertiesOfMultiplication.tsx:254</code>); fixed answers (always False <code>:268</code>, always No <code>:313</code>, always True <code>:387</code>; Test Q2, Q6, Q7, Q8); the story names the split ("by splitting 8 into 3 + 5", <code>:339</code>), so the student never chooses it (your AP1 rule: the student picks, any cut is right, "Next time, try after 5"); Test Q3 and Q10 ask for property names.</li></ul>
+  <div class="unote">Your notes on Unit 2 (optional)<textarea data-note="u2"></textarea></div>
+</section>
+
+<section class="block" id="u3">
+  <h2>Unit 3 · Multiplication Word Problems (3.OA.3)</h2>
+  <p class="sub"><b>Today:</b> a paragraph of 4 story kinds and "look for the groups word … then multiply" (keyword hunting); every story is ×, so the "Which equation?" pick is always × (<code>MultiplicationWordProblems.tsx:212–219</code>); a "times as many" group (4th grade). <b>New:</b> the picture builds one sentence at a time. Right side: the <b>same numbers</b> in a story that adds, so the student really decides. Tabs: ribbons laid end to end on a ruler (measurement), and a story where the size comes first ("Each box holds 6 eggs. Sam has 3 boxes.").</p>
+  <div class="tabs" data-unit="u3"></div>
+  <div class="pane" data-tab="Equal groups · Add or multiply?"><div class="pair"><div id="u3a"></div><div id="u3b"></div></div></div>
+  <div class="pane" data-tab="Ribbons: measure"><div class="single"><div id="u3c"></div></div></div>
+  <div class="pane" data-tab="The size comes first"><div class="single"><div id="u3d"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 3 of 4: the answer is No)</h3>
+  <div id="cfu3" data-nosave></div>
+  <ul class="owed"><li><b>Practice / Test owed:</b> a story kind where adding is right (decision 8); measurement drawn as dots (<code>:288</code>, decision 9); facts to 9 × 9 (<code>:202</code>); "How many feet of material are needed to make 7 of them?" (passive, long).</li></ul>
+  <div class="unote">Your notes on Unit 3 (optional)<textarea data-note="u3"></textarea></div>
+</section>
+
+<section class="block" id="u4">
+  <h2>Unit 4 · One-Digit Multiplication Facts (3.OA.7)</h2>
+  <p class="sub"><b>Today:</b> a fact-family switch with the answer printed big and one strategy sentence; "Just add a zero" for × 10 (<code>OneDigitFactsFluency.tsx:18</code>); Practice always walks the strategy, but the Test asks bare facts. <b>New:</b> every strategy is shown on one array of dots: <b>one more row</b> from a 5s fact (6 × 7 = 35 + 7); right side <b>ten take away one</b> (10 rows of 6 is 6 tens, 60; the extra row gets a red slash; 54). Tabs: double it (4 × 7 = 14 + 14) and a square and its neighbor (7 × 8 = 49 + 7).</p>
+  <div class="tabs" data-unit="u4"></div>
+  <div class="pane" data-tab="One more row · Ten take away one"><div class="pair"><div id="u4a"></div><div id="u4b"></div></div></div>
+  <div class="pane" data-tab="Double it"><div class="single"><div id="u4c"></div></div></div>
+  <div class="pane" data-tab="A square and its neighbor"><div class="single"><div id="u4d"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 2 of 4)</h3>
+  <div id="cfu4" data-nosave></div>
+  <ul class="owed"><li><b>Practice / Test owed:</b> Practice must ask the bare fact too (decision 10); the "hard facts" first step is itself a hard fact (7 × 7 for 7 × 8, <code>:331</code>); "Which is bigger?" is always the 2nd fact (<code>:403</code>); Test Q10 "A friend says…" is always No and its right choice prints the answer (<code>OneDigitFactsFluencyTest.tsx:206</code>). Keep the re-check every 20 solves (<code>:439</code>).</li></ul>
+  <div class="unote">Your notes on Unit 4 (optional)<textarea data-note="u4"></textarea></div>
+</section>
+
+<section class="block" id="u5">
+  <h2>Unit 5 · Patterns in the Multiplication Table (3.OA.9)</h2>
+  <p class="sub"><b>Today:</b> a pattern switch over a full table with <b>every product printed</b>, so "What is 9 × 6?" sits under a table showing 54 (<code>PatternsInTheTable.tsx:293</code>, Test <code>:60</code>) and the even/odd Practice shades cells by the answer (<code>:239</code>). <b>New:</b> cells start as "?" and fill by adding one more group. Right side: <b>why even?</b> with the pairs from Even/Odd (MG5): groups of 4 pair up; groups of 5 each leave one. Tabs: twins across the line (turn it), and the 9s (add 10, take away 1).</p>
+  <div class="tabs" data-unit="u5"></div>
+  <div class="pane" data-tab="Down the 4s · Why even?"><div class="pair"><div id="u5a"></div><div id="u5b"></div></div></div>
+  <div class="pane" data-tab="Twins across the line"><div class="single"><div id="u5c"></div></div></div>
+  <div class="pane" data-tab="The 9s"><div class="single"><div id="u5d"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 2 of 4: the answer is No)</h3>
+  <div id="cfu5" data-nosave></div>
+  <ul class="owed"><li><b>Practice / Test owed:</b> hide every product the question asks; fixed answers (Test Q1 always Even, Q9 always Yes; "Will the pattern continue?" always Yes; 9s digit sum always 9); "past the edge" uses 11–19 (2-digit × 1-digit is not taught here; I'll keep to the table and the 10s).</li></ul>
+  <div class="unote">Your notes on Unit 5 (optional)<textarea data-note="u5"></textarea></div>
+</section>
+
+<section class="block" id="u6">
+  <h2>Unit 6 · Multiplying by Tens (3.NBT.3): done, not redesigned</h2>
+  <p class="sub">Rebuilt on the step player on 2026-12-05 (moved here from MG6). Its Watch says: "6 × 70 means 6 groups of 70. 70 is 7 tens. Use the times fact: 6 × 7 = 42. So 6 × 70 = 42 tens. 10 tens make 1 hundred. 42 tens = 420." Units 1–5 must make every piece of that sentence solid:</p>
+  <div class="path">
+    <div><b class="n">Unit 1</b>"<span class="wa">6</span> groups of <span class="wb">7</span>. We write <span class="wa">6</span> × <span class="wb">7</span>." Groups first (decision 2), skip count, then ×.</div>
+    <div><b class="n">Unit 3 (word problems)</b>Bags, boxes, rows and ribbons are all "groups of". Adding stories with the same numbers keep the choice real.</div>
+    <div><b class="n">Unit 2 (turn it, break it apart)</b>Turn it: 7 × 6 = 6 × 7. Break it apart after 5. These find the hard facts.</div>
+    <div><b class="n">Unit 4 (facts)</b><b>6 × 7 = 42</b> from memory. "10 groups of 6 is 6 tens" (decision 11) is the same idea as "42 tens".</div>
+    <div><b class="n">Unit 5 (patterns)</b>The 10s column: 10, 20, 30 … every answer is a number of tens.</div>
+    <div class="u6"><b class="n">Unit 6 (built)</b>6 × 70 = <b>42 tens</b> = 420. Missing number: share the tens into the groups (sets up Division).</div>
+  </div>
+  <p class="sub" style="margin-top:8px">The arrows show the recommended order (decision 3). Unit 6 keeps its place colors (tens <span class="wa">blue</span>, hundreds <span class="wg">green</span>); in Units 1–5 blue means "how many groups". The two never share a picture.</p>
+</section>
+
+<section class="block" id="qs">
+  <h2>All 20 Check questions (proposed)</h2>
+  <p class="sub">One question at a time; follow-up steps appear on the right of the picture. Every question has a typed step (20 of 20; the rule is 40%). No dropdowns, no True/False. Every Yes / No is followed by a typed question about the fact that decides it. Yes / No answers per unit: U1 No, No; U2 Yes, Yes; U3 No; U4 No; U5 No, Yes (mixed within each unit where there are two).</p>
+  <table class="ex">
+    <tr><th>Unit</th><th>#</th><th>Picture</th><th>Steps (typed unless marked pick)</th><th>Look here goes to</th><th>Idea / trap it checks</th></tr>
+    <tr><td>1</td><td>1</td><td>5 bags of 2</td><td>How many in each bag? <b>2</b> → Skip count by 2s: 2, 4, 6, 8, ☐ <b>10</b> → We write ☐ × 2 = 10 <b>5</b></td><td>3 × 4, steps 3–5</td><td>count one group, skip count, name ×</td></tr>
+    <tr><td>1</td><td>2</td><td>2 bags of 5</td><td>pick: Lee says this is 5 × 2. Is he right? Yes / <b>No</b> → Skip count by 5s: 5, ☐ <b>10</b> → We write ☐ × 5 = 10 <b>2</b> (named 5)</td><td>3 × 4, step 5</td><td>the first number is the groups</td></tr>
+    <tr><td>1</td><td>3</td><td>array, 4 rows of 3</td><td>How many rows? <b>4</b> → Skip count by 3s: ☐ <b>12</b> → We write ☐ × ☐ <b>4 × 3</b> (two boxes)</td><td>Rows of, steps 2–4</td><td>each row is a group</td></tr>
+    <tr><td>1</td><td>4</td><td>bags of 4, 4, 3</td><td>pick: Are these equal groups? Yes / <b>No</b> → How many in all? 4, 8, ☐ <b>11</b></td><td>Not equal groups, step 2</td><td>× needs equal groups</td></tr>
+    <tr><td>2</td><td>1</td><td>5 rows of 7, turning</td><td>Turn it: 7 rows of ☐ <b>5</b> → Skip count by 5s, 7 times: ☐ <b>35</b> → pick: Is 5 × 7 = 35 too? <b>Yes</b> / No → follow-up: 5 × 7 has how many rows of 7? <b>5</b></td><td>Turn it, steps 2–4</td><td>turning keeps the total</td></tr>
+    <tr><td>2</td><td>2</td><td>4 rows of 7, Leo's cut after 4</td><td>pick: Does Leo's cut still work? <b>Yes</b> / No → <span class="wg">Green</span> 4 rows of 4 <b>16</b> → <span class="wr">Pink</span> 4 rows of 3 <b>12</b> → 16 + 12 = <b>28</b></td><td>Break it apart, steps 3–6</td><td>any cut works (AP1)</td></tr>
+    <tr><td>2</td><td>3</td><td>7 rows of 6, cut after 5 (the student's cut in Practice)</td><td><span class="wg">Green</span> 7 rows of 5 <b>35</b> (named 30) → <span class="wr">Pink</span> 7 rows of 1 <b>7</b> → 7 × 6 = <b>42</b></td><td>Break it apart, steps 4–6</td><td>both parts keep all the rows</td></tr>
+    <tr><td>2</td><td>4</td><td>4 trays of 2 rows of 5</td><td>pick the easy pair: <b>2 × 5</b> / 4 × 2 → 2 × 5 = <b>10</b> → 4 trays of 10: <b>40</b></td><td>Three numbers, steps 2–3</td><td>multiply two first, any pair</td></tr>
+    <tr><td>3</td><td>1</td><td>"Each box holds 6 eggs. Sam has 3 boxes."</td><td>How many boxes? <b>3</b> → pick: <b>3 × 6</b> / 3 + 6 / 6 − 3 → Skip count by 6s: <b>18</b></td><td>The size comes first, steps 2–4</td><td>the groups word can come second</td></tr>
+    <tr><td>3</td><td>2</td><td>"A garden has 4 rows. 5 plants are in each row."</td><td>pick: <b>4 × 5</b> / 4 + 5 → <b>20</b> plants (named 9)</td><td>Equal groups, steps 3–4</td><td>× not +</td></tr>
+    <tr><td>3</td><td>3</td><td>"Kim has 3 pencils. Then she gets 6 more."</td><td>pick: Are these equal groups? Yes / <b>No</b> → pick: <b>3 + 6</b> / 3 × 6 / 6 − 3 → 3 + 6 = <b>9</b> (named 18)</td><td>Add or multiply?, step 3</td><td>+ not × (same numbers)</td></tr>
+    <tr><td>3</td><td>4</td><td>"Each ribbon is 4 feet long. Ana has 3 ribbons."</td><td>Skip count on the ruler: 4, 8, ☐ <b>12</b> → pick: <b>12 feet</b> / 12 ribbons</td><td>Ribbons, steps 2–4</td><td>measurement is equal groups too</td></tr>
+    <tr><td>4</td><td>1</td><td>4 rows of 8</td><td>2 rows of 8 = <b>16</b> → Double it: 4 × 8 = <b>32</b> (named 24)</td><td>Double it, steps 1–3</td><td>4s = double the 2s</td></tr>
+    <tr><td>4</td><td>2</td><td>10 rows of 6</td><td>10 × 6 = <b>60</b> → 9 × 6 = <b>54</b> (named 59: "Take away a whole row of 6.")</td><td>Ten take away one, steps 2–4</td><td>9s from 10s</td></tr>
+    <tr><td>4</td><td>3</td><td>6 rows of 8</td><td>5 × 8 = <b>40</b> → One more row: 6 × 8 = <b>48</b> (named 46, 42)</td><td>One more row, steps 2–4</td><td>6s from 5s</td></tr>
+    <tr><td>4</td><td>4</td><td>words only, then a picture after a miss</td><td>pick: Mia says 6 × 7 = 48. Is she right? Yes / <b>No</b> → 6 × 7 = <b>42</b> → 48 is 6 × ☐ <b>8</b></td><td>One more row, step 4</td><td>near facts get mixed up</td></tr>
+    <tr><td>5</td><td>1</td><td>the 4s column, cells "?"</td><td>4, 8, 12, ☐ <b>16</b> → Each step adds ☐ <b>4</b> → 4 × 7 = <b>28</b></td><td>Down the 4s, steps 2–3</td><td>one more group each step</td></tr>
+    <tr><td>5</td><td>2</td><td>2 groups of 3 (pairs)</td><td>pick: Lee says every answer in the 3s column is odd. Is he right? Yes / <b>No</b> → 3 × 2 = <b>6</b></td><td>Why even?, steps 3–4</td><td>odd numbers can make an even answer</td></tr>
+    <tr><td>5</td><td>3</td><td>table with 3 × 8 lit</td><td>pick: Is 8 × 3 the same as 3 × 8, turned? <b>Yes</b> / No → 8 × 3 = <b>24</b></td><td>Twins, steps 2–4</td><td>the table mirrors itself</td></tr>
+    <tr><td>5</td><td>4</td><td>the 9s column</td><td>9 × 4 = 36. Add 10, take away 1: ☐ <b>45</b> → 4 + 5 = <b>9</b></td><td>The 9s, steps 2–3</td><td>why the 9s pattern works</td></tr>
+  </table>
+  <p class="sub" style="margin-top:8px">Watch numbers vs Check answers (checked): U1 Watch 12, 15, 9 vs Check 2, 10, 5, 4, 12*, 11; U2 Watch 30, 48, 30 vs 5, 35, 16, 12, 28, 35, 7, 42, 10, 40; U3 Watch 20, 9, 12, 18 vs 3, 18*, 20*, 9*, 12*; U4 Watch 42, 54, 28, 56 vs 16, 32, 60, 54*, 40, 48, 42*, 8; U5 Watch 40, 12, 15, 10, 45 vs 16, 4, 28, 6, 24, 45*, 9. * = also a Watch number; the Look here for that step goes to a step that does not show it (the builder checks each one).</p>
+</section>
+
+<section class="block" id="dec">
+  <h2>Decisions (nothing pre-picked)</h2>
+  <p class="sub">My recommendation is the first option on each card. Pick one, or write a note; it saves to answers.json by itself. Answered cards get a green outline.</p>
+  <div id="decisions"></div>
+  <details class="also"><summary>I'll also do these without asking (from your saved rules). Tell me in a note if any is wrong.</summary>
+    <ul class="owed">
+      <li>One Check question at a time, follow-ups on the right; no True/False, no dropdowns; every Check question has a typed step.</li>
+      <li>Every Yes / No (Checks, Practice, Tests) gets a follow-up about the fact that decides it; Tests use the shared follow-up part; a right No starts "Right!"; Yes / No and pick Test answers are right 40–60%; Tests never repeat a question.</li>
+      <li>Look here on the 1st miss, Show me on the 2nd; Try one like it (the shell already has it); Watch first (the shell has it; Units 1–5 get a moving first example, so it starts working); a right Check answer replays its show-it a little faster (as in MG6).</li>
+      <li>Colored words in Explore, Check and Practice (never Tests): how many groups / rows <span class="wa">blue</span>, how many in each <span class="wb">orange</span>, the total <span class="wc">violet</span>, break-apart parts <span class="wg">green</span> / <span class="wr">pink</span>, a taken row <span class="wx">red slash</span>. Same as Area and Even/Odd. Unit 6 keeps its place colors.</li>
+      <li>6 or more dots: rows of 5 inside a bag; arrays get a wider gap after the 5th row or column.</li>
+      <li>One "Now you try" per unit: fill the bags (U1), tap where to cut (U2), build the story picture (U3), pick a fact to start from (U4), fill a column (U5).</li>
+      <li>No property names anywhere and no parentheses (grade-3 file); "times" never means occasions in a story ("3 times a week").</li>
+      <li>Patterns: the table hides every product a question asks; questions stay inside the table and the 10s.</li>
+      <li>No-picture Test questions get no-picture Practice draws (picture after a miss). The Facts unit keeps its re-check every 20 solves.</li>
+      <li>iPad keyboard (no on-screen number pad), read-aloud on, Key Ideas state the method, never an answer, and are hidden on Tests.</li>
+    </ul>
+  </details>
+</section>
+</main>
+<div id="answers"><span>Your answers:</span><code id="ans">None yet.</code></div>
+
+<script>
+/* =============================== words and colors =============================== */
+const INK = "#1B2540", COL = { a:"#3157D5", aL:"#c9d6fa", b:"#E39A1E", bL:"#fbdfb3", c:"#8A4FD8", cL:"#e6dafb", g:"#2f9e5a", gL:"#c6ebd5", r:"#db2777", rL:"#fbd0e3", x:"#dc2626", n:"#f1f5f9", ln:"#94a3b8" };
+const TX = { a:"#1f4fc4", b:"#b45309", c:"#6d28d9", g:"#15803d", r:"#be185d", x:"#dc2626" };
+const A_ = s => `<span class="wa">${s}</span>`, O_ = s => `<span class="wb">${s}</span>`, V_ = s => `<span class="wc">${s}</span>`, G_ = s => `<span class="wg">${s}</span>`, R_ = s => `<span class="wr">${s}</span>`, X_ = s => `<span class="wx">${s}</span>`;
+const Q = `<span class="qbox">?</span>`;
+const plain = h => h.replace(/<[^>]+>/g, "").replace(/☐/g, " blank ").replace(/−/g, " minus ").replace(/×/g, " times ").replace(/\b(\d)s\b/g, (m, d) => ["zeros", "ones", "twos", "threes", "fours", "fives", "sixes", "sevens", "eights", "nines"][d]).replace(/\s+/g, " ").trim();
+const T = (x, y = 0) => `translate(${x}px, ${y}px)`;
+const upto = (step, k) => Array.from({ length: k }, (_, i) => step * (i + 1));
+
+/* =============================== scene builder =============================== */
+class Sc {
+  constructor(W, H) { Object.assign(this, { W, H, defs: [], cur: {}, steps: [], fr: [], eq: "" }); }
+  add(id, tag, attrs = {}, st = {}, parent = null) { this.defs.push({ id, tag, attrs, parent }); this.cur[id] = Object.assign({ op: 0 }, st); return id; }
+  set(id, st) { Object.assign(this.cur[id], st); return this; }
+  each(ids, st) { ids.forEach((id, k) => this.set(id, typeof st === "function" ? st(id, k) : st)); return this; }
+  E(h) { this.eq = h; return this; }
+  f(text, say) { const prev = this.fr.length ? this.fr[this.fr.length - 1].text : ""; const t = text == null ? prev : text; this.fr.push({ P: JSON.parse(JSON.stringify(this.cur)), text: t, eq: this.eq, say: say === undefined ? (text == null ? "" : plain(t)) : say }); return this; }
+  end(work) { const last = this.fr[this.fr.length - 1]; this.steps.push({ frames: this.fr, text: last.text, work, say: plain(last.text) }); this.fr = []; return this.steps.length - 1; }
+}
+function tx(sc, id, x, y, s, col, size = 18, st = {}, anchor = "middle") { return sc.add(id, "text", { x, y, txt: s, "text-anchor": anchor, "font-size": size, "font-weight": 800 }, Object.assign({ op: 0, fill: col }, st)); }
+function dot(sc, id, cx, cy, st = {}, r = 7, parent = null) { return sc.add(id, "circle", { cx, cy, r }, Object.assign({ op: 0, fill: COL.aL, stroke: COL.a, sw: 1.5, tf: T(0, -24) }, st), parent); }
+function bag(sc, id, x, y, w, h, st = {}) { return sc.add(id, "rect", { x, y, width: w, height: h, rx: 14 }, Object.assign({ op: 1, fill: "#fff", stroke: COL.a, sw: 2.5 }, st)); }
+function line(sc, id, x1, y1, x2, y2, st = {}, draw) { return sc.add(id, "line", Object.assign({ x1, y1, x2, y2, "stroke-linecap": "round" }, draw ? { draw: 1 } : {}), Object.assign({ op: 1, stroke: INK, sw: 4 }, draw ? { dash: 1 } : {}, st)); }
+function rbox(sc, id, x, y, w, h, st = {}) { return sc.add(id, "rect", { x, y, width: w, height: h, rx: 8, fill: "none" }, Object.assign({ op: 0, stroke: COL.c, sw: 3 }, st)); }
+/* n dots centered in a bag, rows of 5 */
+function slots(x, y, w, h, n, sp = 18) { const rows = Math.ceil(n / 5) || 1, cols = Math.min(5, n); const x0 = x + w / 2 - (cols - 1) * sp / 2, y0 = y + h / 2 - (rows - 1) * sp / 2; return Array.from({ length: n }, (_, i) => [x0 + (i % 5) * sp, y0 + Math.floor(i / 5) * sp]); }
+function bagDots(sc, pre, x, y, w, h, n, sp = 18, st = {}) { slots(x, y, w, h, n, sp).forEach(([cx, cy], i) => dot(sc, `${pre}${i}`, cx, cy, st, Math.min(7, sp * 0.4))); return Array.from({ length: n }, (_, i) => `${pre}${i}`); }
+/* an array of dots; a wider gap after the 5th row / column */
+function grid(sc, pre, x0, y0, R, C, sp, st = {}, gap = 8, parent = null) {
+  const pos = (r, c) => [x0 + c * sp + (c >= 5 ? gap : 0), y0 + r * sp + (r >= 5 ? gap : 0)];
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const [x, y] = pos(r, c); dot(sc, `${pre}${r}_${c}`, x, y, st, sp * 0.3, parent); }
+  return pos;
+}
+const rowIds = (pre, r, c0, c1) => { const ids = []; for (let c = c0; c < c1; c++) ids.push(`${pre}${r}_${c}`); return ids; };
+const cellIds = (pre, r0, r1, c0, c1) => { const ids = []; for (let r = r0; r < r1; r++) ids.push(...rowIds(pre, r, c0, c1)); return ids; };
+const ON = { op: 1, tf: T(0) };
+
+/* =============================== voice and pace =============================== */
+let PACE = "slow";
+const BEAT = { slow: 1150, normal: 850, fast: 600 }, HOLD = { slow: 2500, normal: 1500, fast: 1000 }, RATE = { slow: 0.78, normal: 0.95, fast: 1.1 };
+const voiceOn = () => document.getElementById("voiceOn").checked;
+let speechTok = 0;
+function speak(text, done) {
+  const my = ++speechTok;
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  const est = Math.max(700, text.split(/\s+/).filter(Boolean).length * 430 / RATE[PACE]);
+  let fired = false; const fin = () => { if (fired || my !== speechTok) return; fired = true; done && done(); };
+  if (!text) { setTimeout(fin, 0); return; }
+  if (!voiceOn() || !window.speechSynthesis) { setTimeout(fin, est); return; }
+  const u = new SpeechSynthesisUtterance(text); u.rate = RATE[PACE];
+  u.onend = fin; u.onerror = fin;
+  speechSynthesis.speak(u);
+  setTimeout(fin, est * 1.8 + 1500);
+}
+function hush() { speechTok++; if (window.speechSynthesis) speechSynthesis.cancel(); }
+
+/* =============================== the step player =============================== */
+const PLAYERS = {};
+class Player {
+  constructor(id, title, sc, opt = {}) {
+    const el = document.getElementById(id);
+    Object.assign(this, { id, sc, i: 0, fi: 0, playing: false, tok: 0, fresh: true, opt, seen: false });
+    PLAYERS[id] = this;
+    el.innerHTML = `<div class="player">${title ? `<div class="ptitle">${title}</div>` : ""}${opt.bare ? "" : `<div class="eqbar"></div>`}<div class="stagebox"></div>
+      ${opt.bare ? `<div class="cap"></div>` : `<div class="controls">
+        <button data-a="start">⏮ Start over</button><button data-a="back">◀ Back</button>
+        <button data-a="play" class="primary">▶ Play</button><button data-a="next">Next ▶</button>
+        <span class="count"></span>
+        <span class="pace"><span>Pace</span><button data-p="slow">Slow</button><button data-p="normal">Normal</button><button data-p="fast">Fast</button></span></div>
+      <div class="dots"></div><ol class="steps"></ol>`}</div>`;
+    this.root = el.querySelector(".player"); this.eqEl = el.querySelector(".eqbar");
+    const svg = this.svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", `0 0 ${sc.W} ${sc.H}`); svg.style.maxHeight = (opt.maxH || 300) + "px";
+    el.querySelector(".stagebox").appendChild(svg);
+    this.nodes = {};
+    for (const d of sc.defs) {
+      const n = document.createElementNS("http://www.w3.org/2000/svg", d.tag); n.classList.add("el");
+      for (const [k, v] of Object.entries(d.attrs)) {
+        if (k === "txt") n.textContent = v; else if (k === "origin") { n.style.transformOrigin = v; n.style.transformBox = "view-box"; }
+        else if (k === "draw") { n.setAttribute("pathLength", "1"); n.style.strokeDasharray = "1 1"; } else n.setAttribute(k, v);
+      }
+      (d.parent ? this.nodes[d.parent] : svg).appendChild(n); this.nodes[d.id] = n;
+    }
+    if (opt.bare) { this.cap = el.querySelector(".cap"); this.apply(sc.steps[0].frames[0].P, true); return; }
+    this.btn = el.querySelector("[data-a=play]"); this.cnt = el.querySelector(".count"); this.dots = el.querySelector(".dots"); this.list = el.querySelector("ol.steps");
+    sc.steps.forEach((st, k) => {
+      const li = document.createElement("li"); li.className = "future";
+      li.innerHTML = `<span class="k">${k + 1}</span><span class="tx"></span><span class="spk" title="Read this step">🔊</span>`;
+      li.onclick = e => { if (e.target.classList.contains("spk")) { pauseAll(); speak(st.say); return; } this.jump(k, true); };
+      this.list.appendChild(li);
+      const d = document.createElement("i"); d.title = "Step " + (k + 1); d.onclick = () => this.jump(k, true); this.dots.appendChild(d);
+    });
+    el.querySelector(".controls").onclick = e => {
+      const a = e.target.dataset.a, p = e.target.dataset.p;
+      if (p) { PACE = p; syncPace(); return; }
+      if (a === "play") this.playing ? this.pause() : this.play();
+      if (a === "start") { this.jump(0, true); this.fresh = true; }
+      if (a === "back") this.jump(Math.max(0, this.i - 1), true);
+      if (a === "next" && this.i < sc.steps.length - 1) { pauseAll(); this.playStep(this.i + 1, false); }
+    };
+    this.show(0, 0, true);
+  }
+  apply(Pp, instant) {
+    this.svg.classList.toggle("fast", !!instant);
+    for (const [id, n] of Object.entries(this.nodes)) {
+      const p = Pp[id]; if (!p) continue;
+      n.style.opacity = p.op;
+      if (p.tf !== undefined) n.style.transform = p.tf || "none";
+      if (p.fill !== undefined) n.style.fill = p.fill;
+      if (p.stroke !== undefined) n.style.stroke = p.stroke;
+      if (p.sw !== undefined) n.style.strokeWidth = p.sw;
+      if (p.dash !== undefined) n.style.strokeDashoffset = p.dash;
+      if (p.txt !== undefined && n.textContent !== p.txt) n.textContent = p.txt;
+    }
+    if (instant) void this.svg.getBoundingClientRect();
+  }
+  markSeen() { if (!this.seen) { this.seen = true; this.opt.onSeen && this.opt.onSeen(); } }
+  show(k, j, instant) {
+    const st = this.sc.steps[k], F = st.frames[j];
+    this.i = k; this.fi = j; this.apply(F.P, instant);
+    if (this.opt.bare) { this.cap.innerHTML = F.text || ""; return; }
+    this.eqEl.innerHTML = F.eq || "&nbsp;";
+    [...this.list.children].forEach((li, n) => {
+      const was = li.classList.contains("future");
+      li.className = n < k ? "" : n === k ? "cur" : "future";
+      if (was && n <= k && !instant) li.classList.add("new");
+      const s = this.sc.steps[n], txt = n === k ? F.text : s.text;
+      const full = n < k || (n === k && j === st.frames.length - 1);
+      li.querySelector(".tx").innerHTML = txt + (s.work && full ? `<span class="work">${s.work}</span>` : "");
+    });
+    [...this.dots.children].forEach((d, n) => d.className = n < k ? "on" : n === k ? "cur" : "");
+    this.cnt.textContent = `Step ${k + 1} of ${this.sc.steps.length}`;
+    this.root.querySelector("[data-a=back]").disabled = k === 0;
+    this.root.querySelector("[data-a=next]").disabled = k === this.sc.steps.length - 1;
+    if (k === this.sc.steps.length - 1 && j === st.frames.length - 1) this.markSeen(); /* reaching the last step counts as watched */
+  }
+  jump(k, read) { pauseAll(); this.fresh = false; this.show(k, this.sc.steps[k].frames.length - 1, true); if (read) speak(this.sc.steps[k].say); }
+  playStep(k, cont, from = 0, onDone) {
+    const tok = ++this.tok, fr = this.sc.steps[k].frames;
+    if (from === 0 && k > 0 && this.i !== k - 1) this.show(k - 1, this.sc.steps[k - 1].frames.length - 1, true);
+    if (from === 0 && k === 0) this.apply(fr[0].P, true);
+    this.fresh = false;
+    let j = from;
+    const next = () => {
+      if (tok !== this.tok) return;
+      this.show(k, j, false);
+      const t0 = Date.now(), F = fr[j];
+      const go = () => setTimeout(() => {
+        if (tok !== this.tok) return;
+        j++;
+        if (j < fr.length) return next();
+        if (onDone) return onDone();
+        if (cont && this.playing && k < this.sc.steps.length - 1) { this.timer = setTimeout(() => { if (tok === this.tok) this.playStep(k + 1, true); }, HOLD[PACE]); return; }
+        this.playing = false; this.upd();
+      }, Math.max(0, BEAT[PACE] - (Date.now() - t0)));
+      if (F.say) speak(F.say, go); else go();
+    };
+    next();
+  }
+  play() {
+    pauseAll(this); this.playing = true; this.upd();
+    const last = this.sc.steps.length - 1, frs = this.sc.steps[this.i].frames.length;
+    if (this.fresh) this.playStep(this.i, true);
+    else if (this.fi < frs - 1) this.playStep(this.i, true, this.fi + 1);
+    else if (this.i >= last) { this.show(0, 0, true); this.playStep(0, true); }
+    else this.playStep(this.i + 1, true);
+  }
+  pause() { this.playing = false; this.tok++; clearTimeout(this.timer); hush(); this.upd(); }
+  upd() { if (this.btn) this.btn.textContent = this.playing ? "⏸ Pause" : (this.i >= this.sc.steps.length - 1 && this.fi === this.sc.steps[this.i].frames.length - 1 ? "▶ Play again" : "▶ Play"); }
+  flash() { this.root.classList.remove("flash"); void this.root.offsetWidth; this.root.classList.add("flash"); }
+  playSeq(list, done) { pauseAll(); const go = n => { if (n >= list.length) return done && done(); this.playStep(list[n], false, 0, () => go(n + 1)); }; go(0); }
+}
+function pauseAll(except) { Object.values(PLAYERS).forEach(p => { if (p !== except) { p.playing = false; p.tok++; clearTimeout(p.timer); p.upd(); } }); hush(); }
+function syncPace() { document.querySelectorAll(".pace button").forEach(b => b.classList.toggle("on", b.dataset.p === PACE)); }
+function tabs(unit) {
+  const bar = document.querySelector(`.tabs[data-unit=${unit}]`), sec = document.getElementById(unit), panes = [...sec.querySelectorAll(".pane")];
+  panes.forEach((p, k) => { const b = document.createElement("button"); b.textContent = p.dataset.tab; b.onclick = () => openTab(unit, k); bar.appendChild(b); });
+  openTab(unit, 0, true);
+}
+function openTab(unit, k, quiet) {
+  const sec = document.getElementById(unit);
+  if (!quiet) pauseAll();
+  sec.querySelectorAll(".pane").forEach((p, n) => p.classList.toggle("on", n === k));
+  sec.querySelectorAll(`.tabs[data-unit=${unit}] button`).forEach((b, n) => b.classList.toggle("on", n === k));
+}
+function lookHere(pid, k) {
+  const p = PLAYERS[pid], pane = document.getElementById(pid).closest(".pane"), sec = pane.closest("section");
+  openTab(sec.id, [...sec.querySelectorAll(".pane")].indexOf(pane));
+  p.root.scrollIntoView({ behavior: "smooth", block: "center" });
+  setTimeout(() => { p.flash(); p.playStep(k, false); }, 600);
+}
+
+/* =============================== Unit 1 =============================== */
+function groupsScene(G, N, o) {
+  const W = 400, H = o.H || 200, w = o.w, h = o.h, gapX = (W - G * w) / (G + 1), y = o.y || 62;
+  const sc = new Sc(W, H), bx = i => gapX + i * (w + gapX);
+  for (let i = 0; i < G; i++) { bag(sc, "bag" + i, bx(i), y, w, h, { op: o.bagsFirst ? 0 : 1 }); bagDots(sc, `g${i}_`, bx(i), y, w, h, N, o.sp || 17); tx(sc, "in" + i, bx(i) + w / 2, y + h + 22, String(N), TX.b, 17); tx(sc, "run" + i, bx(i) + w / 2, y - 12, String(N * (i + 1)), TX.c, 20); }
+  return { sc, bx, fillBag: i => sc.each(Array.from({ length: N }, (_, k) => `g${i}_${k}`), ON), ids: i => Array.from({ length: N }, (_, k) => `g${i}_${k}`) };
+}
+function skipFrames(sc, G, N, wordCap) {
+  for (let i = 0; i < G; i++) {
+    sc.set("bag" + i, { stroke: COL.c, sw: 4 }).set("run" + i, { op: 1 });
+    if (i) sc.set("bag" + (i - 1), { stroke: COL.a, sw: 2.5 });
+    sc.f(`Skip count by ${O_(N + "s")}: ${upto(N, i + 1).join(", ")}.`, i ? `${N * (i + 1)}.` : `Skip count by ${plain(N + "s")}. ${N}.`);
+  }
+  sc.set("bag" + (G - 1), { stroke: COL.a, sw: 2.5 });
+}
+function u1a() {
+  const G = 3, N = 4, { sc, fillBag, ids } = groupsScene(G, N, { w: 100, h: 66 });
+  sc.E(`${Q} × ${Q} = ${Q}`);
+  sc.f(`Here are ${A_("3 bags")}.`); sc.end();
+  ids(0).forEach((id, k) => { sc.set(id, ON); sc.f(`Put ${O_("4")} in the first bag: ${upto(1, k + 1).join(", ")}.`, k ? `${k + 1}.` : "Put 4 in the first bag. 1."); });
+  sc.set("in0", { op: 1 }); sc.f(null, ""); sc.end();
+  fillBag(1); fillBag(2); sc.set("in1", { op: 1 }).set("in2", { op: 1 }); sc.f(`Every bag gets ${O_("4")}. They are ${A_("equal groups")}.`); sc.end();
+  skipFrames(sc, G, N); sc.f(null, ""); sc.end(`4, 8, ${V_("12")}`);
+  sc.E(`${A_("3")} groups of ${O_("4")} = ${A_("3")} × ${O_("4")}`); sc.f(`${A_("3")} groups of ${O_("4")}. We write ${A_("3")} × ${O_("4")}. We say "3 times 4".`, "3 groups of 4. We write 3 times 4. We say 3 times 4."); sc.end();
+  sc.E(`${A_("3")} × ${O_("4")} = ${V_("12")}`); sc.f(`${A_("3")} × ${O_("4")} = ${V_("12")}. There are ${V_("12")} in all.`); sc.end(`${A_("3")} × ${O_("4")} = ${V_("12")}`);
+  return sc;
+}
+function u1b() {
+  const G = 4, N = 3, { sc, fillBag } = groupsScene(G, N, { w: 76, h: 60, bagsFirst: true });
+  sc.E(`${Q} × ${Q} = ${Q}`);
+  sc.f("Now we swap the numbers."); sc.end();
+  for (let i = 0; i < G; i++) sc.set("bag" + i, { op: 1 }); sc.f(`Here are ${A_("4 bags")}.`); sc.end();
+  for (let i = 0; i < G; i++) { fillBag(i); sc.set("in" + i, { op: 1 }); sc.f(`Put ${O_("3")} in each bag.`, i ? "" : `Put 3 in each bag.`); } sc.end();
+  skipFrames(sc, G, N); sc.f(null, ""); sc.end(`3, 6, 9, ${V_("12")}`);
+  sc.E(`${A_("4")} × ${O_("3")} = ${V_("12")}`); sc.f(`${A_("4")} groups of ${O_("3")}. We write ${A_("4")} × ${O_("3")}.`); sc.end(`${A_("4")} × ${O_("3")} = ${V_("12")}`);
+  sc.f(`The same total, ${V_("12")}. But a different picture: ${A_("4")} groups, not ${A_("3")}.`); sc.end();
+  return sc;
+}
+function u1c() {
+  const sc = new Sc(400, 175), R = 3, C = 5, sp = 34, x0 = 130, y0 = 50;
+  grid(sc, "d", x0, y0, R, C, sp);
+  for (let r = 0; r < R; r++) { sc.add("ring" + r, "rect", { x: x0 - 16, y: y0 + r * sp - 15, width: (C - 1) * sp + 32, height: 30, rx: 14, fill: "none" }, { op: 0, stroke: COL.a, sw: 2.5 }); tx(sc, "run" + r, x0 + (C - 1) * sp + 40, y0 + r * sp + 7, String(5 * (r + 1)), TX.c, 20, {}, "start"); tx(sc, "rn" + r, x0 - 30, y0 + r * sp + 6, `row ${r + 1}`, TX.a, 14, {}, "end"); }
+  tx(sc, "top", x0 + 2 * sp, y0 - 26, "5 in each row", TX.b, 15);
+  sc.E(`${Q} × ${Q} = ${Q}`);
+  for (let r = 0; r < R; r++) { sc.each(rowIds("d", r, 0, C), ON).set("rn" + r, { op: 1 }); sc.f(`Dots in rows make an ${A_("array")}. Row ${r + 1}.`, `Row ${r + 1}.`); } sc.end();
+  sc.set("ring0", { op: 1 }).set("top", { op: 1 }); sc.f(`Each ${A_("row")} is a group of ${O_("5")}.`); sc.end();
+  sc.set("ring0", { op: 0 });
+  for (let r = 0; r < R; r++) { sc.set("ring" + r, { op: 1, stroke: COL.c }).set("run" + r, { op: 1 }); if (r) sc.set("ring" + (r - 1), { op: 0 }); sc.f(`Skip count by ${O_("5s")}: ${upto(5, r + 1).join(", ")}.`, r ? `${5 * (r + 1)}.` : "Skip count by fives. 5."); }
+  sc.set("ring2", { op: 0 }); sc.f(null, ""); sc.end(`5, 10, ${V_("15")}`);
+  sc.E(`${A_("3")} rows of ${O_("5")} = ${A_("3")} × ${O_("5")}`); sc.f(`${A_("3")} rows of ${O_("5")}. We write ${A_("3")} × ${O_("5")}.`); sc.end();
+  sc.E(`${A_("3")} × ${O_("5")} = ${V_("15")}`); sc.f(`${A_("3")} × ${O_("5")} = ${V_("15")}.`); sc.end();
+  return sc;
+}
+function u1d() {
+  const sc = new Sc(400, 190), w = 100, h = 66, y = 60, gx = (400 - 3 * w) / 4, bx = i => gx + i * (w + gx);
+  const start = [4, 2, 3];
+  for (let i = 0; i < 3; i++) { bag(sc, "bag" + i, bx(i), y, w, h); slots(bx(i), y, w, h, start[i], 17).forEach(([cx, cy], k) => dot(sc, `g${i}_${k}`, cx, cy, ON)); tx(sc, "in" + i, bx(i) + w / 2, y + h + 22, String(start[i]), TX.b, 17); tx(sc, "run" + i, bx(i) + w / 2, y - 12, String(3 * (i + 1)), TX.c, 20); }
+  sc.E("&nbsp;");
+  sc.f("Are these equal groups?"); sc.end();
+  for (let i = 0; i < 3; i++) sc.set("in" + i, { op: 1 }); sc.each(["bag0", "bag1", "bag2"], { stroke: COL.x }); sc.f(`${O_("4")}, ${O_("2")} and ${O_("3")}. Not the same. Not equal groups.`); sc.end();
+  /* one dot moves from bag 0 to bag 1; every dot slides to its new slot */
+  const s0 = slots(bx(0), y, w, h, 4, 17), s0n = slots(bx(0), y, w, h, 3, 17), s1 = slots(bx(1), y, w, h, 2, 17), s1n = slots(bx(1), y, w, h, 3, 17);
+  for (let k = 0; k < 3; k++) sc.set(`g0_${k}`, { tf: T(s0n[k][0] - s0[k][0], s0n[k][1] - s0[k][1]) });
+  for (let k = 0; k < 2; k++) sc.set(`g1_${k}`, { tf: T(s1n[k][0] - s1[k][0], s1n[k][1] - s1[k][1]) });
+  sc.set("g0_3", { tf: T(s1n[2][0] - s0[3][0], s1n[2][1] - s0[3][1]), fill: COL.cL, stroke: COL.c });
+  sc.set("in0", { txt: "3" }).set("in1", { txt: "3" }); sc.each(["bag0", "bag1", "bag2"], { stroke: COL.a });
+  sc.f(`Move ${V_("1 dot")}. Now every bag has ${O_("3")}.`); sc.end();
+  for (let i = 0; i < 3; i++) { sc.set("run" + i, { op: 1 }); sc.f(`Skip count by ${O_("3s")}: ${upto(3, i + 1).join(", ")}.`, i ? `${3 * (i + 1)}.` : "Skip count by threes. 3."); } sc.end(`3, 6, ${V_("9")}`);
+  sc.E(`${A_("3")} × ${O_("3")} = ${V_("9")}`); sc.f(`Now they are equal groups. ${A_("3")} groups of ${O_("3")}. ${A_("3")} × ${O_("3")} = ${V_("9")}.`); sc.end();
+  return sc;
+}
+
+/* =============================== Unit 2 =============================== */
+function u2a() {
+  const sc = new Sc(400, 215), sp = 24, cx = 200, cy = 120;
+  sc.add("arr", "g", { origin: `${cx}px ${cy}px` }, { op: 1, tf: "rotate(0deg)" });
+  grid(sc, "d", 136, 72, 5, 6, sp, ON, 8, "arr");
+  tx(sc, "topA", cx, 52, "6 in each row", TX.b, 15, { op: 1 }); tx(sc, "leftA", 120, cy + 5, "5 rows", TX.a, 15, { op: 1 }, "end");
+  const newY = [56, 80, 104, 128, 152, 184];
+  tx(sc, "topB", cx, 34, "5 in each row", TX.b, 15); tx(sc, "leftB", 138, cy + 5, "6 rows", TX.a, 15, {}, "end");
+  newY.forEach((y, k) => tx(sc, "run" + k, 268, y + 6, String(5 * (k + 1)), TX.c, 18, {}, "start"));
+  sc.E(`${A_("5")} × ${O_("6")} = ${Q}`);
+  sc.f(`${A_("5")} rows of ${O_("6")}. Skip counting by 6s is hard.`); sc.end();
+  sc.set("topA", { op: 0 }).set("leftA", { op: 0 }).set("arr", { tf: "rotate(90deg)" }); sc.f("Turn it."); sc.end();
+  sc.set("topB", { op: 1 }).set("leftB", { op: 1 }); sc.f(`Now it is ${A_("6")} rows of ${O_("5")}. Every dot is still here.`); sc.end();
+  sc.E(`${A_("6")} × ${O_("5")} = ${Q}`);
+  newY.forEach((y, k) => { sc.set("run" + k, { op: 1 }); sc.f(`Skip count by ${O_("5s")}: ${upto(5, k + 1).join(", ")}.`, k ? `${5 * (k + 1)}.` : "Skip count by fives. 5."); }); sc.end(`5, 10, 15, 20, 25, ${V_("30")}`);
+  sc.E(`${A_("5")} × ${O_("6")} = ${A_("6")} × ${O_("5")} = ${V_("30")}`); sc.f(`5 × 6 = 6 × 5 = ${V_("30")}. Turning it does not change the total.`); sc.end();
+  return sc;
+}
+function u2b() {
+  const sc = new Sc(400, 225), sp = 22, x0 = 80, y0 = 52, R = 6, C = 8;
+  const pos = grid(sc, "d", x0, y0, R, C, sp, ON);
+  const xEnd = pos(0, 7)[0], yEnd = pos(5, 0)[1], cutX = (pos(0, 4)[0] + pos(0, 5)[0]) / 2;
+  line(sc, "cut", cutX, y0 - 14, cutX, yEnd + 14, { sw: 4 }, true);
+  tx(sc, "top8", (x0 + xEnd) / 2, y0 - 22, "8 in each row", TX.b, 15, { op: 1 });
+  tx(sc, "topG", (x0 + pos(0, 4)[0]) / 2, y0 - 22, "5", TX.g, 18); tx(sc, "topP", (pos(0, 5)[0] + xEnd) / 2, y0 - 22, "3", TX.r, 18);
+  tx(sc, "l6", x0 - 18, (y0 + yEnd) / 2 + 6, "6 rows", TX.a, 15, { op: 1 }, "end"); tx(sc, "r6", xEnd + 18, (y0 + yEnd) / 2 + 6, "6 rows", TX.a, 15, {}, "start");
+  rbox(sc, "rg", x0 - 11, y0 - 11, pos(0, 4)[0] - x0 + 22, yEnd - y0 + 22, { stroke: COL.a }); rbox(sc, "rp", pos(0, 5)[0] - 11, y0 - 11, xEnd - pos(0, 5)[0] + 22, yEnd - y0 + 22, { stroke: COL.a });
+  tx(sc, "gt", (x0 + pos(0, 4)[0]) / 2, yEnd + 34, "", TX.g, 20); tx(sc, "pt", (pos(0, 5)[0] + xEnd) / 2, yEnd + 34, "", TX.r, 20);
+  sc.E(`${A_("6")} × ${O_("8")} = ${Q}`);
+  sc.f(`${A_("6")} rows of ${O_("8")}. Skip counting by 8s is hard.`); sc.end();
+  sc.set("cut", { dash: 0 }).set("top8", { op: 0 }).set("topG", { op: 1 }).set("topP", { op: 1 }).each(cellIds("d", 0, R, 0, 5), { fill: COL.gL, stroke: COL.g }).each(cellIds("d", 0, R, 5, C), { fill: COL.rL, stroke: COL.r });
+  sc.f(`Break the 8 apart: ${G_("5")} and ${R_("3")}. Cut after 5.`); sc.end();
+  sc.set("rg", { op: 1 }).set("rp", { op: 1 }).set("r6", { op: 1 }); sc.f(`Both parts keep all ${A_("6")} rows.`); sc.end();
+  sc.set("rg", { op: 0 }).set("rp", { op: 0 });
+  sc.E(`${A_("6")} × ${O_("8")} = ${G_("6 × 5")} + ${R_("6 × 3")}`);
+  for (let r = 0; r < R; r++) { sc.each(rowIds("d", r, 0, 5), { fill: COL.g }).set("gt", { op: 1, txt: String(5 * (r + 1)) }); sc.f(`${G_("Green")}: skip count by 5s: ${upto(5, r + 1).join(", ")}.`, r ? `${5 * (r + 1)}.` : "Green. Skip count by fives. 5."); } sc.end(G_("30"));
+  for (let r = 0; r < R; r++) { sc.each(rowIds("d", r, 5, C), { fill: COL.r }).set("pt", { op: 1, txt: String(3 * (r + 1)) }); sc.f(`${R_("Pink")}: skip count by 3s: ${upto(3, r + 1).join(", ")}.`, r ? `${3 * (r + 1)}.` : "Pink. Skip count by threes. 3."); } sc.end(R_("18"));
+  sc.E(`${A_("6")} × ${O_("8")} = ${G_("30")} + ${R_("18")} = ${V_("48")}`); sc.f(`Add the parts: ${G_("30")} + ${R_("18")} = ${V_("48")}. So 6 × 8 = ${V_("48")}.`); sc.end();
+  return sc;
+}
+function u2c() {
+  const sc = new Sc(410, 190), w = 112, h = 62, y = 66, gx = (410 - 3 * w) / 4, bx = i => gx + i * (w + gx);
+  for (let i = 0; i < 3; i++) { bag(sc, "bag" + i, bx(i), y, w, h); bagDots(sc, `t${i}_`, bx(i), y, w, h, 10, 18, ON); tx(sc, "ten" + i, bx(i) + w / 2, y + h + 22, "10", TX.b, 17); tx(sc, "run" + i, bx(i) + w / 2, y - 12, String(10 * (i + 1)), TX.c, 20); tx(sc, "rows" + i, bx(i) + w / 2, y + h + 22, `rows ${2 * i + 1}, ${2 * i + 2}`, TX.a, 13); }
+  sc.E(`3 × 2 × 5 = ${Q}`);
+  sc.f(`${A_("3")} trays. Each tray has 2 rows of 5.`); sc.end();
+  sc.each(["ten0", "ten1", "ten2"], { op: 1 }); sc.E(`3 × ${O_("10")} = ${Q}`); sc.f(`Multiply two first. Pick an easy pair: 2 × 5 = ${O_("10")} in each tray.`); sc.end();
+  for (let i = 0; i < 3; i++) { sc.set("run" + i, { op: 1 }).set("bag" + i, { stroke: COL.c, sw: 4 }); if (i) sc.set("bag" + (i - 1), { stroke: COL.a, sw: 2.5 }); sc.f(`Skip count by 10s: ${upto(10, i + 1).join(", ")}.`, i ? `${10 * (i + 1)}.` : "Skip count by tens. 10."); }
+  sc.set("bag2", { stroke: COL.a, sw: 2.5 }).E(`3 × ${O_("10")} = ${V_("30")}`); sc.f(null, ""); sc.end(`3 × 10 = ${V_("30")}`);
+  sc.each(["ten0", "ten1", "ten2", "run0", "run1", "run2"], { op: 0 }).each(["rows0", "rows1", "rows2"], { op: 1 }); sc.E(`${A_("6")} × 5 = ${V_("30")}`); sc.f(`The other pair: 3 × 2 = ${A_("6")} rows. ${A_("6")} rows of 5 is ${V_("30")} too.`); sc.end();
+  sc.E(`3 × 2 × 5 = ${V_("30")}`); sc.f(`The same total either way. Pick the pair that is easy.`); sc.end();
+  return sc;
+}
+
+/* =============================== Unit 3 =============================== */
+function u3a() {
+  const G = 4, N = 5, { sc, fillBag } = groupsScene(G, N, { w: 86, h: 58, sp: 15, bagsFirst: true });
+  sc.E("Ana's apples: " + Q);
+  for (let i = 0; i < G; i++) sc.set("bag" + i, { op: 1 }); sc.f(`Ana has ${A_("4 bags")}.`); sc.end();
+  for (let i = 0; i < G; i++) { fillBag(i); sc.set("in" + i, { op: 1 }); } sc.f(`Each bag has ${O_("5 apples")}.`); sc.end();
+  sc.f(`Are the groups equal? Yes. ${A_("4")} groups of ${O_("5")}.`); sc.end();
+  skipFrames(sc, G, N); sc.f(null, ""); sc.end(`5, 10, 15, ${V_("20")}`);
+  sc.E(`${A_("4")} × ${O_("5")} = ${V_("20")}`); sc.f(`${A_("4")} × ${O_("5")} = ${V_("20")}. Ana has ${V_("20")} apples.`); sc.end();
+  return sc;
+}
+function u3b() {
+  const sc = new Sc(400, 190), y = 60;
+  bag(sc, "A", 40, y, 130, 70); bag(sc, "B", 230, y, 130, 70, { op: 0, stroke: COL.b });
+  const sA = slots(40, y, 130, 70, 9, 22), sB = slots(230, y, 130, 70, 5, 22);
+  for (let k = 0; k < 4; k++) dot(sc, "a" + k, sA[k][0], sA[k][1], ON);
+  for (let k = 0; k < 5; k++) dot(sc, "b" + k, sB[k][0], sB[k][1], { fill: COL.bL, stroke: COL.b });
+  tx(sc, "la", 105, y + 94, "Ana: 4", TX.a, 16, { op: 1 }); tx(sc, "lb", 295, y + 94, "Ben gives: 5", TX.b, 16);
+  sc.E(`${Q}`);
+  sc.f(`Ana has ${A_("4 apples")}.`); sc.end();
+  sc.set("B", { op: 1 }).set("lb", { op: 1 }).each(["b0", "b1", "b2", "b3", "b4"], ON); sc.f(`Ben gives her ${O_("5 more")}.`); sc.end();
+  sc.set("A", { stroke: COL.x }).set("B", { stroke: COL.x }); sc.f(`Are these equal groups? No. A group of ${A_("4")} and a group of ${O_("5")}.`); sc.end();
+  sc.set("A", { stroke: COL.a }).set("B", { stroke: COL.b }).E(`${A_("4")} + ${O_("5")} = ${Q}`);
+  for (let k = 0; k < 5; k++) { sc.set("b" + k, { tf: T(sA[4 + k][0] - sB[k][0], sA[4 + k][1] - sB[k][1]) }); sc.f(`We add. Count on from 4: ${upto(1, k + 1).map(n => n + 4).join(", ")}.`, k ? `${5 + k}.` : "We add. Count on from 4. 5."); }
+  sc.set("B", { op: 0 }).set("lb", { op: 0 }).set("la", { txt: "Ana: 9", fill: TX.c }); sc.f(null, ""); sc.end(`${A_("4")} + ${O_("5")} = ${V_("9")}`);
+  sc.E(`${A_("4")} + ${O_("5")} = ${V_("9")}`); sc.f(`Ana has ${V_("9")} apples. The same numbers, but we add, not ×.`); sc.end();
+  return sc;
+}
+function u3c() {
+  const sc = new Sc(410, 170), x0 = 30, u = 29, yR = 120;
+  line(sc, "ruler", x0, yR, x0 + 12 * u, yR, { sw: 3 });
+  for (let f = 0; f <= 12; f++) { line(sc, "tk" + f, x0 + f * u, yR, x0 + f * u, yR + (f % 3 ? 8 : 14), { sw: 2 }); if (f % 3 === 0) tx(sc, "tn" + f, x0 + f * u, yR + 32, String(f), INK, 15, { op: 1 }); }
+  tx(sc, "feet", x0 + 12 * u + 18, yR + 32, "feet", INK, 13, { op: 1 }, "start");
+  for (let i = 0; i < 4; i++) { sc.add("rib" + i, "rect", { x: x0 + 3 * i * u, y: yR - 26, width: 3 * u, height: 16, rx: 5 }, { op: 0, fill: i % 2 ? "#f6c37a" : COL.bL, stroke: COL.b, sw: 2, tf: T(0, -40) }); tx(sc, "run" + i, x0 + 3 * (i + 1) * u, yR - 36, String(3 * (i + 1)), TX.c, 18); tx(sc, "rl" + i, x0 + 3 * i * u + 1.5 * u, yR - 13, "3 ft", TX.b, 11); }
+  sc.E(`${Q} feet`);
+  sc.set("rib0", { op: 1, tf: T(0, -60) }).set("rl0", { op: 0 }); sc.f(`Each ribbon is ${O_("3 feet")} long. Sam has ${A_("4 ribbons")}.`); sc.end();
+  for (let i = 0; i < 4; i++) { sc.set("rib" + i, ON).set("rl" + i, { op: 1 }).set("run" + i, { op: 1 }); sc.f(`Lay them end to end. Skip count by ${O_("3s")}: ${upto(3, i + 1).join(", ")}.`, i ? `${3 * (i + 1)}.` : "Lay them end to end. Skip count by threes. 3."); } sc.end(`3, 6, 9, ${V_("12")}`);
+  sc.E(`${A_("4")} × ${O_("3")} = ${V_("12")} feet`); sc.f(`${A_("4")} ribbons of ${O_("3 feet")}. ${A_("4")} × ${O_("3")} = ${V_("12")}. Sam has ${V_("12")} feet of ribbon.`); sc.end();
+  return sc;
+}
+function u3d() {
+  const G = 3, N = 6, { sc, fillBag } = groupsScene(G, N, { w: 112, h: 66, bagsFirst: true });
+  sc.E(Q + " eggs");
+  sc.set("bag0", { op: 1 }); fillBag(0); sc.set("in0", { op: 1 }); sc.f(`Each box holds ${O_("6 eggs")}.`); sc.end();
+  sc.set("bag1", { op: 1 }).set("bag2", { op: 1 }); fillBag(1); fillBag(2); sc.set("in1", { op: 1 }).set("in2", { op: 1 }); sc.f(`Sam has ${A_("3 boxes")}.`); sc.end();
+  sc.f(`The boxes are the groups: ${A_("3")} groups of ${O_("6")}. The story said the 6 first.`); sc.end();
+  skipFrames(sc, G, N); sc.f(null, ""); sc.end(`6, 12, ${V_("18")}`);
+  sc.E(`${A_("3")} × ${O_("6")} = ${V_("18")}`); sc.f(`${A_("3")} × ${O_("6")} = ${V_("18")}. Sam has ${V_("18")} eggs.`); sc.end();
+  return sc;
+}
+
+/* =============================== Unit 4 =============================== */
+function u4a() {
+  const sc = new Sc(400, 200), sp = 22, x0 = 70, y0 = 30, R = 6, C = 7;
+  const pos = grid(sc, "d", x0, y0, R, C, sp, ON);
+  const xEnd = pos(0, 6)[0];
+  rbox(sc, "rg", x0 - 11, y0 - 11, xEnd - x0 + 22, pos(4, 0)[1] - y0 + 22, { stroke: COL.g });
+  rbox(sc, "rp", x0 - 11, pos(5, 0)[1] - 11, xEnd - x0 + 22, 22, { stroke: COL.r });
+  tx(sc, "lg", xEnd + 22, (y0 + pos(4, 0)[1]) / 2 + 6, "5 × 7 = 35", TX.g, 17, {}, "start");
+  tx(sc, "lp", xEnd + 22, pos(5, 0)[1] + 6, "+ 7", TX.r, 17, {}, "start");
+  tx(sc, "lt", xEnd + 22, pos(5, 0)[1] + 34, "", TX.c, 18, {}, "start");
+  sc.E(`${A_("6")} × ${O_("7")} = ${Q}`);
+  sc.f(`${A_("6")} rows of ${O_("7")}. Start from a fact you know.`); sc.end();
+  sc.each(cellIds("d", 0, 5, 0, C), { fill: COL.gL, stroke: COL.g }).set("rg", { op: 1 }).set("lg", { op: 1 }); sc.f(`The top ${G_("5 rows")}: ${G_("5 × 7 = 35")}. That is a 5s fact.`); sc.end();
+  sc.each(rowIds("d", 5, 0, C), { fill: COL.rL, stroke: COL.r }).set("rp", { op: 1 }).set("lp", { op: 1 }); sc.f(`${R_("One more row")}: ${R_("7")} more.`); sc.end();
+  sc.set("lt", { op: 1, txt: "= 42" }).E(`${A_("6")} × ${O_("7")} = ${G_("35")} + ${R_("7")} = ${V_("42")}`); sc.f(`${G_("35")} + ${R_("7")} = ${V_("42")}. So 6 × 7 = ${V_("42")}.`); sc.end();
+  return sc;
+}
+function u4b() {
+  const sc = new Sc(400, 225), sp = 17, x0 = 130, y0 = 18, R = 10, C = 6;
+  const pos = grid(sc, "d", x0, y0, R, C, sp, ON, 7);
+  for (let k = 0; k < 6; k++) dot(sc, `d9_${k}`, pos(9, k)[0], pos(9, k)[1], { op: 0, fill: COL.cL, stroke: COL.c, tf: T(0) }, sp * 0.3);
+  const xEnd = pos(0, 5)[0], yEnd = pos(9, 0)[1];
+  for (let c = 0; c < C; c++) { rbox(sc, "col" + c, pos(0, c)[0] - 8, y0 - 8, 16, yEnd - y0 + 16, { stroke: COL.c, sw: 2.5 }); tx(sc, "cn" + c, pos(0, c)[0], yEnd + 26, String(10 * (c + 1)), TX.c, 15); }
+  line(sc, "slash", x0 - 14, yEnd + 6, xEnd + 14, yEnd - 6, { stroke: COL.x, sw: 4 }, true);
+  tx(sc, "l9", x0 - 16, (y0 + pos(8, 0)[1]) / 2 + 5, "9 rows", TX.a, 15, { op: 1 }, "end");
+  tx(sc, "l10", x0 - 16, yEnd + 5, "+1 row", TX.c, 13, {}, "end");
+  tx(sc, "res", xEnd + 26, (y0 + yEnd) / 2, "", TX.c, 20, {}, "start");
+  sc.E(`${A_("9")} × ${O_("6")} = ${Q}`);
+  sc.f(`${A_("9")} rows of ${O_("6")}. 10 rows would be easier.`); sc.end();
+  sc.each(rowIds("d", 9, 0, C), { op: 1 }).set("l10", { op: 1 }); sc.f(`Add ${V_("one more row")}: now 10 rows of ${O_("6")}.`); sc.end();
+  for (let c = 0; c < C; c++) { sc.set("col" + c, { op: 1 }).set("cn" + c, { op: 1 }); if (c) sc.set("cn" + (c - 1), { op: 0 }); sc.f(`Each column is a ten. ${upto(10, c + 1).join(", ")}.`, c ? `${10 * (c + 1)}.` : "Each column is a ten. 10."); }
+  sc.E(`10 × ${O_("6")} = ${V_("60")}`); sc.f(null, ""); sc.end(`10 rows of 6 = 6 tens = ${V_("60")}`);
+  for (let c = 0; c < C; c++) sc.set("col" + c, { op: 0 }); sc.set("slash", { dash: 0 }).each(rowIds("d", 9, 0, C), { fill: "#fecaca", stroke: COL.x });
+  sc.E(`60 − ${X_("6")} = ${Q}`); sc.f(`We need 9 rows. Take away ${X_("1 row of 6")}.`); sc.end();
+  sc.set("res", { op: 1, txt: "54" }).E(`${A_("9")} × ${O_("6")} = 60 − ${X_("6")} = ${V_("54")}`); sc.f(`60 − 6 = ${V_("54")}. So 9 × 6 = ${V_("54")}.`); sc.end();
+  return sc;
+}
+function u4c() {
+  const sc = new Sc(400, 175), sp = 26, x0 = 90, y0 = 40, R = 4, C = 7;
+  const pos = grid(sc, "d", x0, y0, R, C, sp, ON);
+  for (let r = 2; r < 4; r++) sc.each(rowIds("d", r, 0, C), { op: 0, tf: T(0, -2 * sp), fill: COL.cL, stroke: COL.c });
+  const xEnd = pos(0, 6)[0];
+  tx(sc, "t1", xEnd + 24, y0 + sp / 2 + 6, "14", TX.b, 18, {}, "start"); tx(sc, "t2", xEnd + 24, y0 + 2.5 * sp + 6, "14", TX.c, 18, {}, "start"); tx(sc, "tt", xEnd + 24, y0 + 4 * sp + 6, "", TX.c, 18, {}, "start");
+  sc.E(`${A_("4")} × ${O_("7")} = ${Q}`);
+  sc.f(`${A_("4")} rows of ${O_("7")}. 4 is 2 and 2.`); sc.each(cellIds("d", 2, 4, 0, C), { op: 0 }); sc.end();
+  sc.set("t1", { op: 1 }); sc.f(`2 rows of 7: ${O_("14")}. That is a 2s fact.`); sc.end();
+  sc.each(cellIds("d", 2, 4, 0, C), ON).set("t2", { op: 1 }); sc.f(`Double it: 2 more rows of 7, ${V_("14")} more.`); sc.end();
+  sc.set("tt", { op: 1, txt: "= 28" }).E(`${A_("4")} × ${O_("7")} = 14 + 14 = ${V_("28")}`); sc.f(`14 + 14 = ${V_("28")}. So 4 × 7 = ${V_("28")}.`); sc.end();
+  return sc;
+}
+function u4d() {
+  const sc = new Sc(400, 200), sp = 20, x0 = 100, y0 = 28, R = 7, C = 8;
+  const pos = grid(sc, "d", x0, y0, R, C, sp, ON, 6);
+  for (let r = 0; r < R; r++) sc.set(`d${r}_7`, { op: 0, tf: T(0), fill: COL.rL, stroke: COL.r });
+  rbox(sc, "sq", x0 - 10, y0 - 10, pos(0, 6)[0] - x0 + 20, pos(6, 0)[1] - y0 + 20, { stroke: COL.c });
+  tx(sc, "l49", x0 - 18, (y0 + pos(6, 0)[1]) / 2 + 6, "49", TX.c, 18, {}, "end"); tx(sc, "l7", pos(0, 7)[0] + 22, (y0 + pos(6, 0)[1]) / 2 + 6, "+ 7", TX.r, 18, {}, "start");
+  tx(sc, "res", pos(0, 7)[0] + 22, pos(6, 0)[1] + 6, "", TX.c, 18, {}, "start");
+  sc.E(`${A_("7")} × ${O_("8")} = ${Q}`);
+  sc.f(`${A_("7")} × ${O_("8")}: 7 rows of 8. Start from 7 × 7.`); sc.end();
+  sc.set("sq", { op: 1 }).set("l49", { op: 1 }); sc.f(`7 rows of 7 is a square: ${V_("49")}.`); sc.end();
+  for (let r = 0; r < R; r++) { sc.set(`d${r}_7`, { op: 1 }); sc.f(`Put ${R_("one more")} in each row: ${R_(String(r + 1))}.`, String(r + 1) + "."); }
+  sc.set("l7", { op: 1 }); sc.f(null, ""); sc.end(`${R_("7")} more`);
+  sc.set("res", { op: 1, txt: "= 56" }).E(`${A_("7")} × ${O_("8")} = 49 + ${R_("7")} = ${V_("56")}`); sc.f(`49 + ${R_("7")} = ${V_("56")}. So 7 × 8 = ${V_("56")}.`); sc.end();
+  return sc;
+}
+
+/* =============================== Unit 5 =============================== */
+function columnScene(k, n, o = {}) {
+  const sc = new Sc(400, o.H || 268), cw = 64, ch = 21, x = 170, y0 = 40;
+  sc.add("hdr", "rect", { x, y: y0 - ch, width: cw, height: ch }, { op: 1, fill: COL.bL, stroke: COL.ln, sw: 1 });
+  tx(sc, "hdt", x + cw / 2, y0 - 5, `${k}s`, TX.b, 15, { op: 1 });
+  for (let i = 0; i < n; i++) {
+    sc.add("c" + i, "rect", { x, y: y0 + i * ch, width: cw, height: ch }, { op: 1, fill: "#fff", stroke: COL.ln, sw: 1 });
+    tx(sc, "rn" + i, x - 10, y0 + i * ch + 15, `${i + 1} ×`, TX.a, 13, { op: 1 }, "end");
+    tx(sc, "q" + i, x + cw / 2, y0 + i * ch + 15, "?", TX.c, 14, { op: 1 });
+    tx(sc, "v" + i, x + cw / 2, y0 + i * ch + 15, String(k * (i + 1)), INK, 15);
+    if (i) tx(sc, "p" + i, x + cw + 10, y0 + i * ch + 4, `+${k}`, TX.b, 12, {}, "start");
+  }
+  return { sc, x, y0, cw, ch };
+}
+function u5a() {
+  const n = 10, k = 4, { sc, x, y0, cw, ch } = columnScene(k, n);
+  for (let i = 0; i < n; i++) sc.add("ev" + i, "rect", { x: x + 2, y: y0 + i * ch + 2, width: cw - 4, height: ch - 4, rx: 4 }, { op: 0, fill: "none", stroke: COL.g, sw: 2.5 });
+  sc.E(`The ${O_("4s")} column`);
+  sc.f(`The ${O_("4s")} column. Each answer is some groups of ${O_("4")}.`); sc.end();
+  for (let i = 0; i < n; i++) { sc.set("q" + i, { op: 0 }).set("v" + i, { op: 1 }); if (i) sc.set("p" + i, { op: 1 }); sc.f(`Add ${O_("4")} each time: ${upto(k, i + 1).join(", ")}.`, i ? `${k * (i + 1)}.` : "Add 4 each time. 4."); }
+  sc.f(null, ""); sc.end();
+  sc.f(`Each step down is ${A_("one more group")} of ${O_("4")}.`); sc.end();
+  for (let i = 0; i < n; i++) sc.set("ev" + i, { op: 1 }); sc.f(`Every answer is ${G_("even")}. Groups of 4 always pair up.`); sc.end();
+  return sc;
+}
+function pairsBag(sc, pre, x, y, w, h, n, withLeft) {
+  /* dots in 2 rows (pairs stand one above the other), like Even/Odd partners */
+  const pairs = Math.floor(n / 2), sp = 18, cols = Math.ceil(n / 2), x0 = x + w / 2 - (cols - 1) * sp / 2, yA = y + h / 2 - 9, yB = y + h / 2 + 9;
+  for (let i = 0; i < n; i++) { const col = Math.floor(i / 2), top = i % 2 === 0; dot(sc, `${pre}${i}`, x0 + col * sp, top ? yA : yB, ON, 6.5); }
+  for (let p = 0; p < pairs; p++) line(sc, `${pre}pl${p}`, x0 + p * sp, yA + 6, x0 + p * sp, yB - 6, { op: 0, stroke: COL.g, sw: 3 });
+  if (n % 2) sc.add(`${pre}left`, "circle", { cx: x0 + pairs * sp, cy: yA, r: 11, fill: "none" }, { op: 0, stroke: COL.x, sw: 2.5 });
+  return [x0 + pairs * sp, yA];
+}
+function arc(sc, id, a, b) { return sc.add(id, "path", { d: `M ${a[0]} ${a[1] - 9} Q ${(a[0] + b[0]) / 2} ${a[1] - 52} ${b[0]} ${b[1] - 9}`, fill: "none", "stroke-dasharray": "5 4" }, { op: 0, stroke: COL.g, sw: 3 }); }
+function u5b() {
+  const sc = new Sc(400, 250), w = 96, h = 56, gx = (400 - 3 * w) / 4, bx = i => gx + i * (w + gx), yT = 34, yB = 150;
+  const left = [];
+  for (let i = 0; i < 3; i++) { bag(sc, "t" + i, bx(i), yT, w, h); pairsBag(sc, `a${i}_`, bx(i), yT, w, h, 4); }
+  for (let i = 0; i < 3; i++) { bag(sc, "b" + i, bx(i), yB, w, h, { op: 0 }); left.push(pairsBag(sc, `b${i}_`, bx(i), yB, w, h, 5)); }
+  for (let i = 0; i < 3; i++) for (let k = 0; k < 5; k++) sc.set(`b${i}_${k}`, { op: 0 });
+  arc(sc, "lk", left[0], left[1]);
+  tx(sc, "ta", 200, yT + h + 26, "3 × 4 = 12: even", TX.g, 16); tx(sc, "tb", 200, yB + h + 26, "3 × 5 = 15: odd", TX.x, 16);
+  sc.E(`${A_("3")} × ${O_("4")}: even or odd?`);
+  sc.f(`${A_("3")} groups of ${O_("4")}. Can every dot find a partner?`); sc.end();
+  for (let i = 0; i < 3; i++) sc.each([`a${i}_pl0`, `a${i}_pl1`], { op: 1 }); sc.set("ta", { op: 1 }); sc.f(`Each group of ${O_("4")} makes 2 pairs. Nothing is left. ${G_("Even")}.`); sc.end();
+  sc.E(`${A_("3")} × ${O_("5")}: even or odd?`);
+  for (let i = 0; i < 3; i++) { sc.set("b" + i, { op: 1 }); for (let k = 0; k < 5; k++) sc.set(`b${i}_${k}`, ON); sc.each([`b${i}_pl0`, `b${i}_pl1`], { op: 1 }).set(`b${i}_left`, { op: 1 }); }
+  sc.f(`Now ${A_("3")} groups of ${O_("5")}. Each group has ${X_("1 left over")}.`); sc.end();
+  sc.set("lk", { op: 1 }).set("b0_left", { op: 0 }).set("b1_left", { op: 0 }); sc.f(`Two left-overs make a pair. ${X_("One")} is still alone.`); sc.end();
+  sc.set("tb", { op: 1 }); sc.f(`So 3 × 5 = 15 is ${X_("odd")}.`); sc.end();
+  return sc;
+}
+function u5c() {
+  const sc = new Sc(400, 240), n = 5, cs = 34, x0 = 120, y0 = 28;
+  for (let c = 1; c <= n; c++) { sc.add("hc" + c, "rect", { x: x0 + c * cs, y: y0, width: cs, height: cs }, { op: 1, fill: COL.bL, stroke: COL.ln, sw: 1 }); tx(sc, "htc" + c, x0 + c * cs + cs / 2, y0 + 23, String(c), TX.b, 15, { op: 1 }); }
+  for (let r = 1; r <= n; r++) { sc.add("hr" + r, "rect", { x: x0, y: y0 + r * cs, width: cs, height: cs }, { op: 1, fill: COL.aL, stroke: COL.ln, sw: 1 }); tx(sc, "htr" + r, x0 + cs / 2, y0 + r * cs + 23, String(r), TX.a, 15, { op: 1 }); }
+  for (let r = 1; r <= n; r++) for (let c = 1; c <= n; c++) { sc.add(`cl${r}_${c}`, "rect", { x: x0 + c * cs, y: y0 + r * cs, width: cs, height: cs }, { op: 1, fill: "#fff", stroke: COL.ln, sw: 1 }); tx(sc, `ct${r}_${c}`, x0 + c * cs + cs / 2, y0 + r * cs + 23, String(r * c), "#64748b", 14, { op: 1 }); }
+  line(sc, "diag", x0 + cs, y0 + cs, x0 + (n + 1) * cs, y0 + (n + 1) * cs, { stroke: "#c4b5fd", sw: 3 }, true);
+  sc.E("Twins across the line");
+  sc.f("Rows are the first number. Columns are the second."); sc.end();
+  sc.set("cl2_5", { fill: COL.cL, stroke: COL.c, sw: 3 }).set("ct2_5", { fill: TX.c }); sc.E(`${A_("2")} × ${O_("5")} = ${V_("10")}`); sc.f(`${A_("2")} × ${O_("5")} = ${V_("10")}. 2 rows of 5.`); sc.end();
+  sc.set("cl5_2", { fill: COL.cL, stroke: COL.c, sw: 3 }).set("ct5_2", { fill: TX.c }); sc.E(`${A_("5")} × ${O_("2")} = ${V_("10")}`); sc.f(`${A_("5")} × ${O_("2")} = ${V_("10")}. Turn 2 rows of 5. You get 5 rows of 2.`); sc.end();
+  sc.set("diag", { dash: 0 }); sc.E(`2 × 5 = 5 × 2`); sc.f("They are twins across the line."); sc.end();
+  sc.f("Every answer has a twin. So you learn about half as many facts."); sc.end();
+  return sc;
+}
+function u5d() {
+  const sc = new Sc(400, 220), cw = 64, ch = 28, x = 150, y0 = 34, n = 6;
+  sc.add("hdr", "rect", { x, y: y0 - 24, width: cw, height: 24 }, { op: 1, fill: COL.bL, stroke: COL.ln, sw: 1 }); tx(sc, "hdt", x + cw / 2, y0 - 6, "9s", TX.b, 15, { op: 1 });
+  for (let i = 0; i < n; i++) {
+    sc.add("c" + i, "rect", { x, y: y0 + i * ch, width: cw, height: ch }, { op: 1, fill: "#fff", stroke: COL.ln, sw: 1 });
+    tx(sc, "tn" + i, x + cw / 2 - 2, y0 + i * ch + 20, i ? "" : "", TX.a, 18, { op: i ? 0 : 1 }, "end");
+    tx(sc, "on" + i, x + cw / 2 - 2, y0 + i * ch + 20, "9", TX.b, 18, { op: i ? 0 : 1 }, "start");
+    if (i) tx(sc, "pm" + i, x + cw + 12, y0 + i * ch + 19, "", TX.c, 14, {}, "start");
+  }
+  sc.E(`${O_("9s")}: add 10, take away 1`);
+  sc.f(`The ${O_("9s")} start at 9. Adding 9 is hard. Add 10, take away 1.`); sc.end();
+  for (let i = 1; i < n; i++) {
+    const prevOnes = String(10 - i);
+    sc.set("tn" + i, { op: 1, txt: String(i) }).set("on" + i, { op: 1, txt: prevOnes }).set("pm" + i, { op: 1, txt: "+10" });
+    sc.f(`Add 10: ${i}${prevOnes}.`, `Add 10. ${i}${prevOnes}.`);
+    sc.set("on" + i, { txt: String(9 - i) }).set("pm" + i, { txt: "+10 −1" });
+    sc.f(`Take away 1: ${9 * (i + 1)}.`, `Take away 1. ${9 * (i + 1)}.`);
+  }
+  sc.f(`Each time: add 10, take away 1.`, ""); sc.end("9, 18, 27, 36, 45, 54");
+  sc.f(`So the ${A_("tens")} go up 1. The ${O_("ones")} go down 1.`); sc.end();
+  sc.f(`And the digits add to 9: 1 + 8, 2 + 7, 3 + 6.`); sc.end();
+  return sc;
+}
+
+/* =============================== build the Watch players =============================== */
+function gateDone(unit) { const g = document.querySelector(`#cfu${unit[1]} .gate`); if (g) g.remove(); const p = PLAYERS[unit + "a"]; if (p) p.root.classList.remove("watchme"); }
+const W = [
+  ["u1a", "3 groups of 4", u1a, "u1"], ["u1b", "4 groups of 3", u1b], ["u1c", "Rows of: an array", u1c], ["u1d", "Not equal groups", u1d],
+  ["u2a", "Turn it: 5 × 6", u2a, "u2"], ["u2b", "Break it apart: 6 × 8", u2b], ["u2c", "Three numbers: 3 × 2 × 5", u2c],
+  ["u3a", "A story with equal groups", u3a, "u3"], ["u3b", "Add or multiply?", u3b], ["u3c", "Ribbons: measure", u3c], ["u3d", "The size comes first", u3d],
+  ["u4a", "One more row: 6 × 7", u4a, "u4"], ["u4b", "Ten take away one: 9 × 6", u4b], ["u4c", "Double it: 4 × 7", u4c], ["u4d", "A square and its neighbor: 7 × 8", u4d],
+  ["u5a", "Down the 4s column", u5a, "u5"], ["u5b", "Why even? Pairs", u5b], ["u5c", "Twins across the line", u5c], ["u5d", "The 9s", u5d],
+];
+W.forEach(([id, title, fn, gate]) => new Player(id, title, fn(), gate ? { onSeen: () => gateDone(gate) } : {}));
+["u1", "u2", "u3", "u4", "u5"].forEach(tabs);
+syncPace();
+
+/* =============================== Check pictures =============================== */
+function cfu1Pic() { // 2 bags of 5
+  const sc = new Sc(300, 160), w = 110, h = 56, y = 44, bx = [25, 165];
+  for (let i = 0; i < 2; i++) { bag(sc, "bag" + i, bx[i], y, w, h); bagDots(sc, `g${i}_`, bx[i], y, w, h, 5, 18, ON); tx(sc, "num" + i, bx[i] + w / 2, y + h + 22, `bag ${i + 1}`, TX.a, 14); tx(sc, "run" + i, bx[i] + w / 2, y - 10, String(5 * (i + 1)), TX.c, 19); }
+  sc.f(""); sc.end();
+  sc.each(["num0", "num1"], { op: 1 }); sc.f(`Count the bags: ${A_("2")}. ${O_("5")} in each bag. That is 2 × 5.`); sc.end();
+  sc.set("run0", { op: 1 }); sc.f(`Skip count by ${O_("5s")}: 5.`, "Skip count by fives. 5."); sc.set("run1", { op: 1 }); sc.f(`Skip count by ${O_("5s")}: 5, 10.`, "10."); sc.end();
+  sc.each(["bag0", "bag1"], { stroke: COL.c, sw: 4 }).each(["num0", "num1"], { op: 1 }); sc.f(`${A_("2")} groups of ${O_("5")}. We write ${A_("2")} × ${O_("5")}.`); sc.end();
+  return sc;
+}
+function cfu2Pic() { // 4 rows of 7, Leo's cut after 4
+  const sc = new Sc(300, 175), sp = 26, x0 = 50, y0 = 40, R = 4, C = 7;
+  const pos = grid(sc, "d", x0, y0, R, C, sp, ON);
+  sc.each(cellIds("d", 0, R, 0, 4), { fill: COL.gL, stroke: COL.g }).each(cellIds("d", 0, R, 4, C), { fill: COL.rL, stroke: COL.r });
+  const cutX = (pos(0, 3)[0] + pos(0, 4)[0]) / 2, yEnd = pos(3, 0)[1], xEnd = pos(0, 6)[0];
+  line(sc, "cut", cutX, y0 - 14, cutX, yEnd + 14, { sw: 4 });
+  tx(sc, "tg", (x0 + pos(0, 3)[0]) / 2, y0 - 20, "4", TX.g, 17, { op: 1 }); tx(sc, "tp", (pos(0, 4)[0] + xEnd) / 2, y0 - 20, "3", TX.r, 17, { op: 1 });
+  tx(sc, "l4", x0 - 16, (y0 + yEnd) / 2 + 6, "4", TX.a, 17, { op: 1 }, "end");
+  rbox(sc, "rg", x0 - 11, y0 - 11, pos(0, 3)[0] - x0 + 22, yEnd - y0 + 22, { stroke: COL.a }); rbox(sc, "rp", pos(0, 4)[0] - 11, y0 - 11, xEnd - pos(0, 4)[0] + 22, yEnd - y0 + 22, { stroke: COL.a });
+  tx(sc, "gt", (x0 + pos(0, 3)[0]) / 2, yEnd + 32, "", TX.g, 19); tx(sc, "pt", (pos(0, 4)[0] + xEnd) / 2, yEnd + 32, "", TX.r, 19);
+  sc.f(""); sc.end();
+  sc.set("rg", { op: 1 }).set("rp", { op: 1 }); sc.f(`Both parts keep all ${A_("4")} rows. Every dot is still here.`); sc.end();
+  sc.set("rg", { op: 0 }).set("rp", { op: 0 }); for (let r = 0; r < R; r++) { sc.set("gt", { op: 1, txt: String(4 * (r + 1)) }).each(rowIds("d", r, 0, 4), { fill: COL.g }); sc.f(`${G_("Green")}: skip count by 4s: ${upto(4, r + 1).join(", ")}.`, r ? `${4 * (r + 1)}.` : "Green. Skip count by fours. 4."); } sc.end();
+  for (let r = 0; r < R; r++) { sc.set("pt", { op: 1, txt: String(3 * (r + 1)) }).each(rowIds("d", r, 4, C), { fill: COL.r }); sc.f(`${R_("Pink")}: skip count by 3s: ${upto(3, r + 1).join(", ")}.`, r ? `${3 * (r + 1)}.` : "Pink. Skip count by threes. 3."); } sc.end();
+  sc.f(`Add the parts: ${G_("16")} + ${R_("12")} = ${V_("28")}.`); sc.end();
+  return sc;
+}
+function cfu3Pic() { // Kim: 3 pencils, then 6 more
+  const sc = new Sc(300, 160), y = 40;
+  bag(sc, "A", 20, y, 120, 70); bag(sc, "B", 160, y, 120, 70, { stroke: COL.b });
+  const sA = slots(20, y, 120, 70, 9, 21), sB = slots(160, y, 120, 70, 6, 21);
+  for (let k = 0; k < 3; k++) dot(sc, "a" + k, sA[k][0], sA[k][1], ON);
+  for (let k = 0; k < 6; k++) dot(sc, "b" + k, sB[k][0], sB[k][1], Object.assign({}, ON, { fill: COL.bL, stroke: COL.b }));
+  tx(sc, "la", 80, y + 94, "Kim: 3", TX.a, 15, { op: 1 }); tx(sc, "lb", 220, y + 94, "gets 6 more", TX.b, 15, { op: 1 });
+  sc.f(""); sc.end();
+  sc.set("A", { stroke: COL.x }).set("B", { stroke: COL.x }); sc.f(`A group of ${A_("3")} and a group of ${O_("6")}. Not the same size.`); sc.end();
+  sc.set("A", { stroke: COL.a }).set("B", { stroke: COL.b }); sc.f(`The ${O_("6")} join the ${A_("3")}. That is adding.`); sc.end();
+  for (let k = 0; k < 6; k++) { sc.set("b" + k, { tf: T(sA[3 + k][0] - sB[k][0], sA[3 + k][1] - sB[k][1]) }); sc.f(`Count on from 3: ${upto(1, k + 1).map(n => n + 3).join(", ")}.`, k ? `${4 + k}.` : "Count on from 3. 4."); }
+  sc.set("B", { op: 0 }).set("lb", { op: 0 }); sc.f(null, ""); sc.end();
+  return sc;
+}
+function cfu4Pic() { // 10 rows of 6, then take away 1 row
+  const sc = new Sc(300, 225), sp = 17, x0 = 80, y0 = 18, R = 10, C = 6;
+  const pos = grid(sc, "d", x0, y0, R, C, sp, ON, 7);
+  const xEnd = pos(0, 5)[0], yEnd = pos(9, 0)[1];
+  for (let c = 0; c < C; c++) { rbox(sc, "col" + c, pos(0, c)[0] - 8, y0 - 8, 16, yEnd - y0 + 16, { stroke: COL.c, sw: 2.5 }); tx(sc, "cn" + c, pos(0, c)[0], yEnd + 26, String(10 * (c + 1)), TX.c, 12); }
+  line(sc, "slash", x0 - 14, yEnd + 6, xEnd + 14, yEnd - 6, { stroke: COL.x, sw: 4 }, true);
+  sc.f(""); sc.end();
+  for (let c = 0; c < C; c++) { sc.set("col" + c, { op: 1 }).set("cn" + c, { op: 1 }); if (c) sc.set("cn" + (c - 1), { op: 0 }); sc.f(`Each column is a ten: ${upto(10, c + 1).join(", ")}.`, c ? `${10 * (c + 1)}.` : "Each column is a ten. 10."); } sc.end();
+  for (let c = 0; c < C; c++) sc.set("col" + c, { op: 0 }); sc.set("slash", { dash: 0 }).each(rowIds("d", 9, 0, C), { fill: "#fecaca", stroke: COL.x }); sc.f(`9 rows: take away ${X_("1 whole row of 6")}.`); sc.end();
+  return sc;
+}
+function cfu5Pic() { // 2 groups of 3, pairs
+  const sc = new Sc(300, 150), w = 100, h = 56, y = 40, bx = [35, 165];
+  const left = bx.map((x, i) => { bag(sc, "bag" + i, x, y, w, h); return pairsBag(sc, `p${i}_`, x, y, w, h, 3); });
+  arc(sc, "lk", left[0], left[1]);
+  tx(sc, "r0", bx[0] + w / 2, y - 10, "3", TX.c, 18); tx(sc, "r1", bx[1] + w / 2, y - 10, "6", TX.c, 18);
+  sc.f(""); sc.end();
+  sc.each(["p0_pl0", "p1_pl0", "p0_left", "p1_left"], { op: 1 }); sc.f(`Each group of ${O_("3")} has ${X_("1 left over")}.`); sc.end();
+  sc.set("lk", { op: 1 }).set("p0_left", { op: 0 }).set("p1_left", { op: 0 }); sc.f(`The two left-overs make a pair. Nothing is alone. ${G_("Even")}.`); sc.end();
+  sc.set("r0", { op: 1 }); sc.f(`Skip count by ${O_("3s")}: 3.`, "Skip count by threes. 3."); sc.set("r1", { op: 1 }); sc.f(`Skip count by ${O_("3s")}: 3, 6.`, "6."); sc.end();
+  return sc;
+}
+
+/* =============================== the Check =============================== */
+// step: { q, ans, choices?, show:[pic steps], hint, look:[player, step], ok, named:{answer: line} }
+function buildCheck(hostId, unit, Qs) {
+  const host = document.getElementById(hostId);
+  host.innerHTML = `<div class="cfu"><div class="gate"><span>Watch first.</span><button data-showpic>👀 Show me the picture</button><button class="minor" data-open>Open it anyway (mockup only)</button></div><div class="picCol"></div><div class="qCol"></div></div>`;
+  host.querySelector("[data-open]").onclick = () => gateDone(unit);
+  host.querySelector("[data-showpic]").onclick = () => { const p = PLAYERS[unit + "a"]; openTab(unit, 0); p.root.classList.add("watchme"); p.root.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => { if (!p.playing) p.play(); }, 600); };
+  const picCol = host.querySelector(".picCol"), qCol = host.querySelector(".qCol");
+  let qi = 0, si = 0, miss = 0, val = "", pic = null, doneLines = [], tried = [], watched = false, busy = false;
+  function newPic() { picCol.innerHTML = `<div id="${hostId}-pic${qi}"></div>`; pic = new Player(`${hostId}-pic${qi}`, "", Qs[qi].pic(), { bare: true, maxH: 250 }); delete PLAYERS[pic.id]; }
+  function reset() { miss = 0; val = ""; tried = []; watched = false; busy = false; }
+  function render(fb) {
+    if (qi >= Qs.length) { qCol.innerHTML = doneLines.join("") + `<div class="fb ok">Check passed. It stays on screen until the student leaves Explore.</div><button class="btn" style="margin-top:8px">Try the Check again</button>`; qCol.querySelector("button").onclick = () => { qi = 0; si = 0; reset(); doneLines = []; newPic(); render(); }; return; }
+    const Qq = Qs[qi], S = Qq.steps[si];
+    qCol.innerHTML = doneLines.join("") + `<div class="qnow"><p class="q">${S.q}</p>${S.choices
+      ? `<div class="row">${S.choices.map(c => `<button class="btn ${tried.includes(c) ? "wrong" : ""}" data-c="${c}" ${tried.includes(c) || busy ? "disabled" : ""}>${tried.includes(c) ? "✗ " : ""}${c}</button>`).join("")}</div>`
+      : `<div class="row"><input class="ans" inputmode="numeric" value="${val}" ${busy ? "disabled" : ""}><button class="btn primary" data-k="1" ${val && !busy ? "" : "disabled"}>Check</button></div>`}
+      <div class="fbx">${fb || ""}</div>${Qq.steps.length > 1 ? `<div class="note">Step ${si + 1} of ${Qq.steps.length}. Each next step appears here, to the right of the picture.</div>` : ""}</div>`;
+    const inp = qCol.querySelector(".ans");
+    if (inp) { inp.oninput = () => { val = inp.value.replace(/\D/g, "").slice(0, 3); inp.value = val; qCol.querySelector("[data-k]").disabled = !val; }; inp.onkeydown = e => { if (e.key === "Enter" && val) answer(val); }; }
+    const k = qCol.querySelector("[data-k]"); if (k) k.onclick = () => answer(val);
+    qCol.querySelectorAll("[data-c]").forEach(b => b.onclick = () => answer(b.dataset.c));
+    const lk = qCol.querySelector("[data-look]"); if (lk) lk.onclick = () => lookHere(S.look[0], S.look[1]);
+    const sm = qCol.querySelector("[data-show]"); if (sm) sm.onclick = () => { sm.disabled = true; watched = true; pic.playSeq(S.show, () => { render(`<div class="fb bad">Now you answer.</div>`); speak("Now you answer."); }); };
+  }
+  function next() {
+    const Qq = Qs[qi]; si++; reset();
+    if (si >= Qq.steps.length) { si = 0; qi++; if (qi < Qs.length) { doneLines = [`<p class="qdone">✓ Question ${Qq.n} done.</p>`]; newPic(); } }
+    render(); if (qi < Qs.length) speak(plain(Qs[qi].steps[si].q));
+  }
+  function answer(v) {
+    pauseAll();
+    const Qq = Qs[qi], S = Qq.steps[si];
+    if (v === S.ans) {
+      doneLines.push(`<p class="qdone">✓ ${S.q} <b>${v}</b></p>`);
+      busy = true; render(`<div class="fb ok">${S.ok}${watched ? "" : " <i>(the show-it plays once, a little faster)</i>"}</div>`); speak(plain(S.ok));
+      if (watched) { setTimeout(next, 1500); return; }
+      const keep = PACE; PACE = "fast"; pic.playSeq(S.show, () => { PACE = keep; setTimeout(next, 700); });
+      return;
+    }
+    const look = `<a data-look>👉 Look here</a>`;
+    if (S.choices && S.choices.length === 2) {
+      tried.push(v); busy = true; watched = true;
+      render(`<div class="fb bad">✗ Not this one. Watch.</div>`); speak("Not this one. Watch.");
+      pic.playSeq(S.show, () => { busy = false; render(`<div class="fb bad">${S.hint} Tap again.</div>`); speak(plain(S.hint) + " Tap again."); });
+      return;
+    }
+    if (S.choices) tried.push(v);
+    miss++; val = "";
+    const named = S.named && S.named[v];
+    render(miss === 1 ? `<div class="fb bad">${named || S.hint} ${look}</div>` : `<div class="fb bad">${named ? named + " " : ""}Let's watch it on this picture. <button class="btn" data-show>▶ Show me</button> ${look}</div>`);
+    speak(plain(miss === 1 ? (named || S.hint) : (named ? named + " " : "") + "Let's watch it on this picture."));
+  }
+  newPic(); render();
+}
+buildCheck("cfu1", "u1", [{ n: 2, pic: cfu1Pic, steps: [
+  { q: "Lee says this picture is 5 × 2. Is he right?", choices: ["Yes", "No"], ans: "No", show: [1], hint: "Count the bags first.", look: ["u1a", 4], ok: "Right! The first number tells how many groups." },
+  { q: `Skip count by ${O_("5s")}: 5, ☐`, ans: "10", show: [2], hint: `Add ${O_("5")} for the next bag.`, look: ["u1a", 3], ok: `Yes! ${V_("10")} in all.`, named: { "6": "That counts by 1. Add 5 for the next bag." } },
+  { q: `We write ☐ × ${O_("5")} = 10.`, ans: "2", show: [3], hint: `The first number is how many ${A_("bags")}.`, look: ["u1a", 4], ok: `Yes! ${A_("2")} groups of ${O_("5")}: ${A_("2")} × ${O_("5")} = 10.`, named: { "5": `5 is how many are in each bag. How many ${A_("bags")}?` } },
+] }]);
+buildCheck("cfu2", "u2", [{ n: 2, pic: cfu2Pic, steps: [
+  { q: "Leo cut 4 × 7 after 4, not after 5. Does his cut still work?", choices: ["Yes", "No"], ans: "Yes", show: [1], hint: "Both parts keep all the rows.", look: ["u2b", 2], ok: "Yes! Any cut works. Every dot is still here." },
+  { q: `${G_("Green")}: 4 rows of 4 = ☐`, ans: "16", show: [2], hint: "Skip count by 4s, one row at a time.", look: ["u2b", 3], ok: `Yes! ${G_("16")}.`, named: { "4": "4 is one row. Green has 4 rows." } },
+  { q: `${R_("Pink")}: 4 rows of 3 = ☐`, ans: "12", show: [3], hint: "Skip count by 3s: 3, 6, …", look: ["u2b", 4], ok: `Yes! ${R_("12")}.`, named: { "3": "3 is one row. Pink has 4 rows." } },
+  { q: `So 4 × 7 = ${G_("16")} + ${R_("12")} = ☐`, ans: "28", show: [4], hint: "Add the two parts.", look: ["u2b", 5], ok: `Yes! 4 × 7 = ${V_("28")}. That works. Next time, try a cut after 5.` },
+] }]);
+buildCheck("cfu3", "u3", [{ n: 3, pic: cfu3Pic, steps: [
+  { q: "Kim has 3 pencils. Then she gets 6 more. Are these equal groups?", choices: ["Yes", "No"], ans: "No", show: [1], hint: "Look at the size of each group.", look: ["u3b", 2], ok: "Right! The groups are not the same size." },
+  { q: "Which matches the story?", choices: ["3 × 6", "3 + 6", "6 − 3"], ans: "3 + 6", show: [2], hint: "The 6 join the 3.", look: ["u3b", 3], ok: `Yes! We add: ${A_("3")} + ${O_("6")}.` },
+  { q: `${A_("3")} + ${O_("6")} = ☐`, ans: "9", show: [3], hint: "Count on from 3.", look: ["u3b", 3], ok: `Yes! Kim has ${V_("9")} pencils.`, named: { "18": "18 is 3 × 6. These are not equal groups. Add." } },
+] }]);
+buildCheck("cfu4", "u4", [{ n: 2, pic: cfu4Pic, steps: [
+  { q: `10 rows of ${O_("6")}: 10 × 6 = ☐`, ans: "60", show: [1], hint: "Each column is a ten. Count the tens.", look: ["u4b", 2], ok: `Yes! 6 tens is ${V_("60")}.`, named: { "16": "16 adds 10 and 6. Count the tens: 6 tens." } },
+  { q: `9 × 6 is one row less. 9 × 6 = ☐`, ans: "54", show: [2], hint: `Take away 1 row of ${O_("6")} from 60.`, look: ["u4b", 4], ok: `Yes! 60 − 6 = ${V_("54")}.`, named: { "59": "Take away a whole row of 6, not 1.", "60": "60 is 10 rows. Take away 1 row." } },
+] }]);
+buildCheck("cfu5", "u5", [{ n: 2, pic: cfu5Pic, steps: [
+  { q: "Lee says every answer in the 3s column is odd. Is he right?", choices: ["Yes", "No"], ans: "No", show: [1, 2], hint: "Look at 2 groups of 3. Do the left-overs pair up?", look: ["u5b", 4], ok: "Right! Some answers in the 3s are even." },
+  { q: `Find an even one. 3 × 2 = ☐`, ans: "6", show: [3], hint: `Skip count by ${O_("3s")}, 2 times.`, look: ["u5a", 1], ok: `Yes! ${V_("6")} is even. The two left-overs made a pair.`, named: { "5": "5 is 3 + 2. Skip count by 3s." } },
+] }]);
+
+/* =============================== decisions =============================== */
+const D = [
+  { id: "1", t: "Where × starts: must Area & Perimeter come first?",
+    p: "Area & Perimeter (MG6) now teaches \"Skip count the rows by 7s: 7, 14, 21. 3 rows of 7. We write 3 × 7.\" But this lab's list of labs it needs has only Even/Odd &amp; Arrays (MG5) and Round, Add, and Subtract within 1,000 (MG6). Even/Odd avoided ×, \"times\" and \"groups of\" on purpose. So a student can start here without ever seeing ×.",
+    where: "All Levels → MG7 → Multiplication Foundations → Unit 1 → Explore, first screen. Code: <code>src/utils/levelSubsections.ts:486</code> (what this lab needs); today's first line names × before any counting: <code>WhatMultiplicationMeans.tsx:212</code>.",
+    often: "Every student, on the first screen of Unit 1.",
+    opts: ["Teach × here from the start with Area's exact words: skip count, then \"We write 3 × 4. We say 3 times 4.\" A student who did Area hears the same sentence; one who didn't still learns it. The lab order stays as it is.",
+      "Add Area &amp; Perimeter to what this lab needs (it must come first), and make Unit 1 shorter: name × in the first example.",
+      "Both: add Area to the lab order and still teach × from the start."],
+    why: "Your Q2 answer: skip counting first, then ×. A keeps every lab self-teaching without forcing a new lab order." },
+  { id: "2", t: "Which picture names × first: groups or rows?",
+    p: "3.OA.1 reads 5 × 7 as \"5 groups of 7\". Area and Even/Odd used rows (\"3 rows of 7\"). Unit 6 (built) says \"6 groups of 7 tens\", and Division will say \"share into groups\".",
+    where: "Unit 1 → Explore → Watch, left example (today an Equal Groups / Array switch, <code>WhatMultiplicationMeans.tsx:203</code>).",
+    often: "Unit 1's Watch and Check; the words then carry into every unit.",
+    opts: ["Groups first: bags of dots, \"3 groups of 4. We write 3 × 4.\" Then rows in a tab: \"Each row is a group.\" (as in this mockup)",
+      "Rows first (an array, continuing Area and Even/Odd), then groups."],
+    why: "Unit 6 and Division both speak in groups; rows stay familiar as \"each row is a group\"." },
+  { id: "3", t: "Unit order",
+    p: "Today: 1 What × Means, 2 Properties, 3 Word Problems, 4 Facts, 5 Patterns, 6 Tens. Turning and breaking apart are how students find the hard facts, so they help most right before Facts. Word problems only need equal groups and skip counting.",
+    where: "Home → \"Your path\" and the side rail; <code>units/index.ts:11</code>. Unit ids stay, so stars are kept either way.",
+    often: "The whole lab path.",
+    opts: ["1 What × Means → 2 Word Problems → 3 Turn It and Break It Apart → 4 Facts → 5 Patterns → 6 Tens.",
+      "Keep the plan's order (Properties 2nd, Word Problems 3rd)."],
+    why: "Each unit then uses only what came before: stories with skip-count sizes, then the tools, then the facts that use them." },
+  { id: "4", t: "How big can the numbers be before the Facts unit?",
+    p: "Units 1–3 draw any fact up to 9 × 9 today (\"What is 7 × 8?\" in Properties Practice; \"8 rows of 9 seats\" in Word Problems), before Unit 4 shows how to find them. Area uses a \"fair to skip count\" rule.",
+    where: "Unit 1 → Practice, any type (<code>WhatMultiplicationMeans.tsx:30</code>); Unit 2 → Practice (<code>PropertiesOfMultiplication.tsx:236, 330</code>); Unit 3 → Practice (<code>MultiplicationWordProblems.tsx:202, 238</code>) and their Tests.",
+    often: "Every Practice and Test problem in Units 1–3 (today any pair from 2–9 can be drawn).",
+    opts: ["Area's sizes: groups of 2, 3, 4, 5 or 10 (up to 10 groups); groups of 6–9 only up to 3 groups. Bigger facts only by breaking apart (5 and the rest) until the Facts unit.",
+      "Any fact to 9 × 9 from Unit 1; skip counting shows only as help after a miss.",
+      "Area's sizes, but allow 4 or 5 groups of 6–9."],
+    why: "Your Q2 answer (\"learn through skip counting\") only works if the skip count is short; it matches what Area already does." },
+  { id: "5", t: "Does the order of the two numbers matter?",
+    p: "The plan's trap: 3 × 4 and 4 × 3 have the same total but different pictures. Today Practice marks 4 × 3 wrong for \"3 boxes with 4 in each\". Many classrooms accept either order.",
+    where: "Unit 1 → Practice \"Picture ↔ Equation\" (<code>WhatMultiplicationMeans.tsx:365</code>); Unit 1 Check Q3; Unit 3 \"Which equation finds the total?\" (<code>MultiplicationWordProblems.tsx:218</code>).",
+    often: "About 1 in 4 Unit 1 Practice problems; every Unit 3 story.",
+    opts: ["Yes: the first number is how many groups (or rows), as in Unit 1's \"Lee says 5 × 2\" Check. After \"Turn it\", a total written in the other order is right, with \"That works. It is the same total.\"",
+      "Accept either order everywhere; ask which number is the groups only in words (\"How many bags?\")."],
+    why: "Unit 6 and Division need \"6 groups of 70\", not \"70 groups of 6\"; A still teaches that the totals match." },
+  { id: "6", t: "What the pictures look like",
+    p: "Today groups are dots in rows of 3 (<code>EqualGroups.tsx:39</code>), and arrays are a stretched grid that prints \"rows × columns\" under it (shared <code>FactorRectangle</code>).",
+    where: "Every Watch, Check and Practice picture in Units 1–5.",
+    often: "Every picture.",
+    opts: ["Dots: bags of dots (rows of 5 inside), arrays of dots like Even/Odd; break apart cuts between dot columns (as in this mockup).",
+      "Pictures of the story's things (apples, eggs) for groups; square grids like Area for arrays and break apart."],
+    why: "One plain model across the lab; dots also pair up for the even/odd unit. Square grids belong to Area." },
+  { id: "7", t: "Name of the \"Properties of Multiplication\" unit",
+    p: "Grade 3 doesn't ask for property names. Today the switch and the Tests use \"Commutative / Associative / Distributive\".",
+    where: "Unit 2 title (<code>PropertiesOfMultiplication.tsx:413</code>), its Explore switch (<code>:173–175</code>), Test Q3 and Q10 (<code>PropertiesOfMultiplicationTest.tsx:54, 204</code>).",
+    often: "The unit title, rail and Home card; 2 of 10 Test questions; 1 Module Test question.",
+    opts: ["\"Turn It and Break It Apart\" (no property names anywhere).", "\"Ways to Make × Easier\".", "Keep \"Properties of Multiplication\" as the title, with no names asked."],
+    why: "The title says the two actions the student does." },
+  { id: "8", t: "\"Times as many\" stories",
+    p: "Unit 3 has a \"times as many\" group (\"Jo has 4 times as many as Maya\"). That's 4th grade (4.OA.1); MG8 Multiplicative Comparison teaches it. Also every Unit 3 story is ×, so \"Which equation?\" is always ×.",
+    where: "Unit 3 → Practice → Compare (<code>MultiplicationWordProblems.tsx:315–352</code>), Check Q4 (<code>:130</code>), Test Q10 (<code>MultiplicationWordProblemsTest.tsx:169</code>).",
+    often: "1 of 4 Practice groups; 1 of 10 Test questions; 1 of 30 Module Test questions.",
+    opts: ["Drop it here. Add \"Add or multiply?\" stories that use the same two numbers (as in this mockup), so the student really decides.",
+      "Keep \"times as many\" as an informal group.",
+      "Drop it and add nothing."],
+    why: "Grade-3 file: \"times as many\" is 4th grade. The builder rule says the student must decide the operation." },
+  { id: "9", t: "Measurement picture (\"Each ribbon is 3 feet long\")",
+    p: "Today measurement stories show dots in groups (<code>MultiplicationWordProblems.tsx:288</code>).",
+    where: "Unit 3 → Practice → Measurement; Test Q8–Q9; the \"Ribbons\" tab in this mockup.",
+    often: "1 of 4 Practice groups; 2 of 10 Test questions.",
+    opts: ["Ribbons end to end on a ruler; skip count the jumps 3, 6, 9, 12 feet.", "Dots in groups (today)."],
+    why: "Lengths should look like lengths; jumps on a ruler set up × and ÷ on a number line and fractions on a number line." },
+  { id: "10", t: "How facts are practiced",
+    p: "Today Practice always walks the strategy (\"First, double 6…\"), but the Test asks only the bare fact. Rule: the Test never helps, so Practice must ask the bare fact too.",
+    where: "Unit 4 → Practice, all 5 types (<code>OneDigitFactsFluency.tsx:299–342</code>) vs Test (<code>OneDigitFactsFluencyTest.tsx:42, 73</code>).",
+    often: "Every Unit 4 Practice problem; 10 of 10 Test questions are bare facts.",
+    opts: ["The bare fact first (\"8 × 6 = ☐\", no picture). A miss opens the strategy on the array (one more row, ten take away one, double); Show me plays it. Groups: 2s, 5s, 10s · 3s, 4s, 8s (double) · 6s, 7s (from 5s) · 9s (from 10s) · squares and neighbors.",
+      "Strategy steps every time (today).",
+      "The first option, plus a short quick-facts round at the end of Practice (10 facts, no stars)."],
+    why: "3.OA.7 asks for facts from memory; the strategy is the help, not the routine." },
+  { id: "11", t: "Words for × 10 and × 9",
+    p: "Today: \"Just add a zero to the other number\" and \"Half of multiplying by 10\". Unit 6 says \"42 tens = 420\".",
+    where: "Unit 4 → Explore \"0, 1, 2, 5, 10\" (<code>OneDigitFactsFluency.tsx:13–19</code>), Check Q4 (<code>:123</code>), Test Q8 (<code>OneDigitFactsFluencyTest.tsx:151</code>).",
+    often: "Every × 10 hint and the 9s strategy.",
+    opts: ["\"10 groups of 6 is 6 tens: 60.\" 9 × 6 is 10 rows take away 1 row (red slash). Never \"add a zero\".",
+      "Keep \"add a zero\" for × 10."],
+    why: "Same idea as Unit 6's \"42 tens\". \"Add a zero\" fails later (3 tens × 10; decimals like 0.3 × 10)." },
+  { id: "12", t: "Why an answer is even or odd",
+    p: "Today: \"Every row and column with an EVEN factor is shaded…\" and a pick-the-reason list.",
+    where: "Unit 5 → Explore \"Even / Odd\" (<code>PatternsInTheTable.tsx:186–195</code>), Check Q1, Practice \"Even / Odd\" (<code>:224</code>), Test Q1, Q8, Q9.",
+    often: "1 of 5 Practice groups; 3 of 10 Test questions.",
+    opts: ["The pairs picture from Even/Odd: a group of 4 is 2 pairs, so any number of 4s pairs up; groups of 5 each leave 1, and the left-overs pair up or not (as in this mockup).",
+      "A rule in words: \"If one number is even, the answer is even.\""],
+    why: "Students already know \"can everyone find a partner?\" from Even/Odd; the picture explains why, which 3.OA.9 asks for." },
+];
+document.getElementById("decisions").innerHTML = D.map(d => `<div class="decision" data-id="${d.id}"><h3>${d.id}. ${d.t}</h3>${d.p ? `<p>${d.p}</p>` : ""}<p class="where"><b>Where:</b> ${d.where}</p><p class="where"><b>How often:</b> ${d.often}</p>
+  ${d.opts.map((o, k) => `<label><input type="radio" name="dec${d.id}" value="${"ABC"[k]}"> <b>${"ABC"[k]}:</b> ${k === 0 ? `<span class="rec">(Recommended)</span> ` : ""}${o}</label>`).join("")}
+  <p class="why"><b>Why I recommend A:</b> ${d.why}</p>
+  <textarea placeholder="Note (optional)"></textarea></div>`).join("");
+function upd() {
+  const parts = []; let n = 0;
+  document.querySelectorAll(".decision").forEach(d => { const v = (d.querySelector("input:checked") || {}).value, t = d.querySelector("textarea").value.trim(); d.classList.toggle("answered", !!v); if (v) n++; if (v || t) parts.push(`${d.dataset.id}${v || "?"}${t ? " (note)" : ""}`); });
+  document.querySelectorAll("[data-note]").forEach(t => { if (t.value.trim()) parts.push(`${t.dataset.note} note`); });
+  document.getElementById("ans").textContent = `${n} of ${D.length} answered` + (parts.length ? ": " + parts.join(", ") : ".");
+}
+document.addEventListener("input", e => { if (!e.target.closest("[data-nosave]")) upd(); });
+document.addEventListener("change", e => { if (!e.target.closest("[data-nosave]")) upd(); });
+document.getElementById("voiceOn").onchange = () => { if (!voiceOn()) hush(); };
+upd();
+/* review aids: ?step=end shows the last step of every Watch; ?open=1 opens the Checks; ?only=u3 shows one unit; ?tab=0,1,0,0,0 picks tabs; ?voice=0 */
+const want = new URLSearchParams(location.search);
+if (want.get("voice") === "0") document.getElementById("voiceOn").checked = false;
+if (want.get("step")) Object.values(PLAYERS).forEach(p => { if (p.list) p.jump(want.get("step") === "end" ? p.sc.steps.length - 1 : Math.min(+want.get("step"), p.sc.steps.length - 1), false); });
+if (want.get("open")) ["u1", "u2", "u3", "u4", "u5"].forEach(gateDone);
+if (want.get("tab")) want.get("tab").split(",").forEach((t, i) => openTab(["u1", "u2", "u3", "u4", "u5"][i], +t, true));
+if (want.get("only")) { const keep = want.get("only").split(","); document.querySelectorAll("main > section").forEach(s => { if (!keep.includes(s.id)) s.style.display = "none"; }); }
+</script>
+<script src="/_kit/answers.js"></script>
+<script>
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: "MG7 Multiplication Foundations: Watch and Check mockup (Mr. Lee present; nothing pre-picked)",
+  collect: () => { const o = {}; document.querySelectorAll(".decision").forEach(d => { const inp = d.querySelector("input:checked"), v = inp ? inp.value : null; o["decision " + d.dataset.id] = { title: d.querySelector("h3").textContent.replace(/^\d+\.\s*/, ""), choice: v, choiceText: inp ? inp.parentElement.textContent.replace(/\s+/g, " ").trim() : null, recommended: "A", note: d.querySelector("textarea").value.trim() }; }); document.querySelectorAll("[data-note]").forEach(t => { o["notes " + t.dataset.note] = t.value.trim(); }); return o; },
+  apply: a => { document.querySelectorAll(".decision").forEach(d => { const v = a["decision " + d.dataset.id]; if (!v) return; const r = v.choice && d.querySelector(`input[value="${v.choice}"]`); if (r) r.checked = true; d.querySelector("textarea").value = v.note || ""; }); document.querySelectorAll("[data-note]").forEach(t => { t.value = a["notes " + t.dataset.note] || ""; }); upd(); },
+  summary: () => document.getElementById("ans").textContent,
+});
+</script>
+</body>
+</html>

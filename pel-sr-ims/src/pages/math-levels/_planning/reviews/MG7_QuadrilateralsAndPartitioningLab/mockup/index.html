@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quadrilaterals &amp; Partitioning: Watch and Check mockup</title>
+<style>
+  :root { --a:#3157D5; --b:#E39A1E; --c:#8A4FD8; --ink:#1B2540; --mute:#64748b; --line:#cbd5e1; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; color:var(--ink); background:#eef1f7; }
+  header.top { background:#1e293b; color:#fff; padding:18px 28px; }
+  header.top h1 { margin:0 0 8px; font-size:22px; }
+  header.top p, header.top li { color:#cbd5e1; font-size:14px; max-width:1150px; line-height:1.45; }
+  header.top b { color:#fff; }
+  .away { background:#fef3c7; color:#78350f; border-radius:10px; padding:8px 12px; font-size:14px; margin:8px 0 0; max-width:1150px; }
+  header.top p.away, header.top .away b { color:#78350f; }
+  .settings { position:sticky; top:0; z-index:9; background:#fff; border-bottom:1px solid var(--line); padding:8px 28px; display:flex; gap:14px; align-items:center; font-size:14px; flex-wrap:wrap; }
+  .settings label { display:flex; gap:6px; align-items:center; }
+  .settings a { color:var(--a); text-decoration:none; font-size:13px; }
+  main { padding:16px 28px 110px; max-width:1320px; }
+  section.block { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin:0 0 22px; }
+  section.block > h2 { margin:0 0 4px; font-size:20px; }
+  h3.part { font-size:16px; margin:16px 0 6px; }
+  .sub { color:var(--mute); font-size:13.5px; margin:0 0 10px; line-height:1.45; }
+  .pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+  .single { max-width:640px; }
+  @media (max-width:980px){ .pair { grid-template-columns:1fr; } }
+  .wa { color:#1f4fc4; font-weight:700; } .wb { color:#b45309; font-weight:700; } .wc { color:#6d28d9; font-weight:700; }
+  .wr { color:#dc2626; font-weight:700; }
+  /* stacked fractions in HTML text */
+  .fr { display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle; line-height:1.02; font-weight:700; margin:0 3px; font-size:.86em; }
+  .fr > span { padding:0 3px; }
+  .fr > span:first-child { border-bottom:2px solid var(--ink); }
+  .tabs { display:flex; gap:6px; margin:6px 0 10px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:14px; font-weight:700; padding:6px 14px; border-radius:12px; border:2px solid var(--c); background:#fff; color:var(--c); cursor:pointer; }
+  .tabs button.on { background:var(--c); color:#fff; }
+  .pane { display:none; } .pane.on { display:block; }
+  .player { border:2px solid #c7cde0; border-radius:14px; padding:10px; background:#f6f7fb; }
+  .player.flash { animation:flash 1.6s ease 2; }
+  @keyframes flash { 50% { box-shadow:0 0 0 6px rgba(138,79,216,.45); } }
+  .ptitle { font-weight:700; font-size:16px; margin:0 0 6px; }
+  .stagebox { background:#fff; border:2px dashed #c7cde0; border-radius:12px; }
+  .stagebox svg { display:block; width:100%; height:auto; font-family:"Segoe UI",system-ui,sans-serif; }
+  svg .el { transition: opacity .6s ease, transform 1s ease, fill .5s ease, stroke .4s ease, stroke-dashoffset .9s ease, stroke-width .3s; }
+  svg.fast .el { transition-duration:.01s !important; }
+  @media (prefers-reduced-motion: reduce) { svg .el { transition:none !important; } }
+  .controls { display:flex; gap:5px; align-items:center; margin:8px 0 6px; flex-wrap:wrap; }
+  .controls button { font:inherit; font-size:13.5px; font-weight:600; border:2px solid #c7cde0; background:#fff; border-radius:999px; padding:5px 11px; cursor:pointer; }
+  .controls button.primary { background:var(--a); color:#fff; border-color:var(--a); min-width:92px; }
+  .controls button:disabled { opacity:.4; cursor:default; }
+  .controls .count { font-size:12.5px; color:var(--mute); }
+  .pace { display:inline-flex; border:2px solid #c7cde0; border-radius:999px; overflow:hidden; margin-left:auto; }
+  .pace span { font-size:12px; color:var(--mute); padding:5px 6px 5px 10px; background:#fff; }
+  .pace button { border:0 !important; border-radius:0 !important; padding:5px 9px !important; font-size:12.5px !important; }
+  .pace button.on { background:#ede9fe !important; color:#5b21b6; }
+  .dots { display:flex; gap:3px; margin:0 0 8px; }
+  .dots i { flex:1; height:7px; border-radius:4px; background:#dfe4ee; cursor:pointer; }
+  .dots i.on { background:#93b4ea; } .dots i.cur { background:var(--a); }
+  ol.steps { margin:0; padding:0; list-style:none; display:grid; gap:5px; }
+  ol.steps li { display:flex; gap:8px; align-items:flex-start; background:#fff; border:1px solid #dbe1ec; border-radius:9px; padding:6px 9px; font-size:15px; line-height:1.5; cursor:pointer; }
+  ol.steps li.new { animation:rise .8s ease; }
+  ol.steps li.future { display:none; }
+  ol.steps li.cur { border:2px solid var(--c); background:#f5f3ff; }
+  ol.steps li .k { flex:none; width:22px; height:22px; border-radius:50%; background:#94a3b8; color:#fff; font-size:12px; font-weight:700; display:grid; place-items:center; margin-top:3px; }
+  ol.steps li.cur .k { background:var(--c); }
+  ol.steps li .work { display:block; font-size:14px; margin-top:2px; padding:1px 8px; border-left:3px solid #c4b5fd; background:#faf8ff; width:fit-content; border-radius:4px; }
+  ol.steps li .spk { margin-left:auto; flex:none; border:1px solid #c4b5fd; border-radius:50%; width:26px; height:26px; display:grid; place-items:center; font-size:13px; background:#fff; }
+  @keyframes rise { from { opacity:0; transform:translateY(6px); } }
+  /* check */
+  .cfu { display:grid; grid-template-columns:minmax(0,360px) minmax(0,1fr); gap:18px; align-items:start; position:relative; }
+  @media (max-width:820px){ .cfu { grid-template-columns:1fr; } }
+  .cfu .cap { min-height:24px; font-size:15px; margin-top:6px; line-height:1.5; }
+  .gate { position:absolute; inset:0; background:rgba(241,245,249,.92); border-radius:12px; display:flex; flex-direction:column; gap:8px; align-items:center; justify-content:center; font-size:16px; font-weight:700; color:#475569; z-index:2; }
+  .gate button { font:inherit; font-size:13px; font-weight:600; border:1px solid var(--line); background:#fff; border-radius:8px; padding:4px 10px; cursor:pointer; }
+  .qdone { font-size:14.5px; color:#475569; margin:0 0 6px; line-height:1.6; }
+  .qdone b { color:#166534; }
+  .qnow { background:#fff; border:2px solid var(--a); border-radius:12px; padding:10px 12px; }
+  .qnow .q { font-size:17px; font-weight:600; margin:0 0 8px; line-height:1.6; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .ans { width:84px; height:44px; font-size:22px; font-weight:700; text-align:center; border:2px solid #94a3b8; border-radius:10px; background:#fff; }
+  .fbox { display:inline-flex; flex-direction:column; align-items:center; gap:4px; }
+  .fbox .ans { width:64px; height:40px; cursor:pointer; }
+  .fbox .ans.act { border-color:var(--c); box-shadow:0 0 0 3px rgba(138,79,216,.25); }
+  .fbox .ans.top { border-color:#3157D5; color:#1f4fc4; } .fbox .ans.bot { border-color:#E39A1E; color:#b45309; }
+  .fbox .barline { width:76px; height:3px; background:var(--ink); border-radius:2px; }
+  .btn { font:inherit; font-size:15px; font-weight:700; min-height:42px; padding:6px 16px; border-radius:12px; border:2px solid var(--c); background:#fff; color:var(--c); cursor:pointer; }
+  .btn.primary { background:var(--c); color:#fff; }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .btn.wrong { border-color:#dc2626; color:#dc2626; background:#fef2f2; opacity:1; }
+  .btn.wrong::after { content:" ✗"; }
+  .pad { display:grid; grid-template-columns:repeat(3,52px); gap:5px; margin-top:8px; }
+  .pad button { height:46px; font-size:21px; font-weight:700; border-radius:10px; border:2px solid #c4b5fd; background:#fff; cursor:pointer; }
+  .fb { margin-top:8px; font-size:15px; padding:7px 10px; border-radius:8px; line-height:1.6; }
+  .fb.ok { background:#f0fdf4; color:#166534; } .fb.bad { background:#fef2f2; color:#991b1b; }
+  .fb a { color:#6d28d9; font-weight:700; cursor:pointer; text-decoration:underline; }
+  .fb .btn { margin-left:6px; min-height:34px; padding:3px 12px; font-size:14px; }
+  .note { font-size:12.5px; color:#7c3aed; margin-top:6px; }
+  table.ex { width:100%; border-collapse:collapse; font-size:13.5px; }
+  table.ex th, table.ex td { border-bottom:1px solid #e2e8f0; padding:5px 7px; text-align:left; vertical-align:top; line-height:1.55; }
+  table.ex th { background:#f8fafc; }
+  .decision { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:0 0 10px; }
+  .decision h3 { margin:0 0 4px; font-size:16px; }
+  .decision .tag { display:inline-block; font-size:12px; font-weight:700; color:#92400e; background:#fef3c7; border-radius:6px; padding:1px 7px; margin-left:6px; vertical-align:middle; }
+  .decision p { margin:2px 0 6px; font-size:13.5px; color:#334155; line-height:1.5; }
+  .decision p.where { color:#64748b; font-size:13px; }
+  .decision label { display:block; font-size:14.5px; margin:4px 0; cursor:pointer; line-height:1.5; }
+  .decision textarea, .unote textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:5px 8px; font:inherit; font-size:14px; margin-top:4px; min-height:34px; }
+  .unote { margin-top:10px; font-size:13.5px; color:#475569; }
+  #answers { position:fixed; bottom:0; left:0; right:0; background:#1e293b; color:#fff; padding:9px 28px; font-size:13.5px; display:flex; gap:12px; align-items:center; z-index:10; }
+  #answers code { flex:1; background:#0f172a; padding:6px 10px; border-radius:6px; white-space:pre-wrap; color:#e2e8f0; max-height:60px; overflow:auto; }
+  .try { border:2px solid #c7cde0; border-radius:14px; padding:12px; background:#f6f7fb; display:grid; grid-template-columns:minmax(0,360px) minmax(0,1fr); gap:16px; }
+  @media (max-width:820px){ .try { grid-template-columns:1fr; } }
+  .step-btn { font:inherit; font-weight:700; width:36px; height:36px; border-radius:10px; border:2px solid #c7cde0; background:#fff; cursor:pointer; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:13.5px; margin:4px 0 8px; }
+  .legend span::before { content:""; display:inline-block; width:14px; height:14px; border-radius:3px; margin-right:5px; vertical-align:-2px; background:var(--sw); }
+  .rec { display:inline-block; font-size:12px; font-weight:700; color:#065f46; background:#d1fae5; border-radius:6px; padding:0 6px; margin-left:4px; }
+  .decision .tag.rec2 { color:#065f46; background:#d1fae5; }
+  .decision.picked { border-color:#86efac; background:#f7fef9; }
+  .present { background:#dcfce7; color:#14532d; border-radius:10px; padding:8px 12px; font-size:14px; margin:8px 0 0; max-width:1150px; }
+  header.top p.present, header.top .present b { color:#14532d; }
+  .find { margin:0; padding-left:20px; font-size:14px; line-height:1.55; color:#334155; }
+  .find li { margin:0 0 4px; }
+  .find code, .decision code, .sub code { font-size:12.5px; background:#f1f5f9; border-radius:4px; padding:0 4px; }
+  .dotgrid circle.d { cursor:pointer; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Quadrilaterals &amp; Partitioning (MG7): Watch and Check mockup, before the build</h1>
+  <p>Nothing in the lab has changed yet. This page shows what each of the 3 units' <b>Watch</b> and <b>Check for Understanding</b> would look like on the same step-by-step player as Shapes &amp; Equal Shares, Area &amp; Perimeter and Fractions Foundations. It builds on Shapes &amp; Equal Shares Unit 1 (count the sides, count the angles, "an angle that points in", tick marks for same length) and on Fractions Foundations (equal parts, stacked fractions, top and bottom numbers).</p>
+  <ul>
+    <li><b>Every step stays listed</b> under the picture with its words. Start over, Back, Play / Pause, Next, pace. Two examples side by side; <b>only one moves at a time</b>. Extra tabs only for a different idea.</li>
+    <li><b>Check:</b> one question at a time, most steps typed on a number pad. 1st miss: a hint and <b>Look here</b>. 2nd miss: <b>Show me</b>. Every Yes / No has a follow-up. A Yes / No wrong tap keeps the same question (✗) and plays the show-it. A right No gets "Right!".</li>
+    <li><b>Every fraction is stacked.</b> The voice says "1 fourth", never "1 over 4".</li>
+  </ul>
+  <p class="present"><b>You are here, so every card at the bottom is an open choice.</b> My pick is marked <span class="rec">Recommended</span> and listed first; nothing is selected yet. Your picks and notes save to answers.json by themselves. A card you leave blank means "go with the recommendation".</p>
+</header>
+<div class="settings" data-nosave>
+  <label><input type="checkbox" id="voiceOn" checked> Voice (browser voice)</label>
+  <span style="color:#64748b">Jump to:</span>
+  <a href="#found">What I found</a><a href="#colors">Colors</a><a href="#u1">1 What Makes a Quadrilateral</a><a href="#u2">2 Draw One That Is None of These</a><a href="#u3">3 Equal Areas</a><a href="#qs">All 12 Check questions</a><a href="#dec">Decisions</a>
+</div>
+<main>
+
+<section class="block" id="found">
+  <h2>What I found in the lab today (the short list)</h2>
+  <p class="sub">Full list with file:line: <code>look-2026-12-05.md</code> in this review folder. Where to see it in the app: All Levels → MG7 → Quadrilaterals &amp; Partitioning.</p>
+  <ul class="find">
+    <li><b>The pictures can't show what the questions ask.</b> Shapes are plain filled polygons, randomly turned, in random colors. Nothing marks a square corner or a same-length side, so "rectangle or rhombus?" is a guess by eye. A square turned to look like a diamond looks exactly like a rhombus. (Unit 1 → Explore / Practice; <code>diagrams/QuadTile.tsx:159</code>.)</li>
+    <li><b>No picture of the families.</b> "A square is a rectangle and a rhombus" is only told in sentences (<code>AttributesOfQuadrilaterals.tsx:102, 182</code>).</li>
+    <li><b>Answers that never change.</b> Unit 1 Practice "Sort the shapes": the story says "4 of them are quadrilaterals" and then asks how many are quadrilaterals (always 4; <code>:362, :378</code>). Every Unit 1 Practice pick is always the same answer. 22 of 30 unit Test slots always have the same answer.</li>
+    <li><b>Words and signs not taught yet:</b> right angle, parallel (a 4th-grade word), attribute, category, area and unit squares (Area &amp; Perimeter isn't on this lab's "needs" list), percents ("Piece 1: 25%"), degrees ("turned 45 degrees"), × and ÷ (Multiplication isn't on the list), "True or False", CAPS, dropdowns.</li>
+    <li><b>The student never cuts a shape.</b> 3.G.2 says "partition". Practice and Tests only judge shapes that are already cut. Explore's slider is never exactly equal ("about equal").</li>
+    <li><b>Unit 1's sort is drag-and-drop</b> that isn't made for touch (no tap path, not read aloud). <b>Unit 2's corner-dragging tool</b> shows a green checklist while you drag, so you can wiggle until it's green without checking anything.</li>
+    <li><b>Shell:</b> no read-aloud, no Watch first, no Try one like it; all 4 Check questions on screen at once, no Look here, no follow-ups, nothing typed.</li>
+  </ul>
+</section>
+
+<section class="block" id="colors">
+  <h2>Colors used in this lab (decision 12)</h2>
+  <div class="legend">
+    <span style="--sw:#E39A1E"><b class="wb">Orange</b>: sides (counted, tick marks) and, in Unit 3, the cuts and the bottom number</span>
+    <span style="--sw:#8A4FD8"><b class="wc">Violet</b>: corners, the corner checker and side strip, square-corner marks, the whole, "look at this" rings</span>
+    <span style="--sw:#5b82e8"><b class="wa">Blue</b>: in Unit 3, the part we count and the top number</span>
+  </div>
+  <p class="sub">The same as Shapes &amp; Equal Shares (sides orange, angles violet) and Fractions Foundations (counted parts and top number blue, cuts and bottom number orange). Shapes themselves are one soft grey-blue, not random colors. Tests stay plain.</p>
+</section>
+
+<section class="block" id="u1">
+  <h2>Unit 1 · What Makes a Quadrilateral (3.G.1)</h2>
+  <p class="sub"><b>Today:</b> a shape switch, a "Turn" stepper in degrees, six color dots, a still shape, and a drag-to-bins sort; text says "right angles" and "attribute". <b>New:</b> count the sides to name a quadrilateral (an angle that points in still counts); a <b>corner checker</b> (a paper square corner) lays on each corner to find a rectangle; a <b>side strip</b> lays on each side to find a rhombus; then the <b>family rings</b>: a square goes where the Rectangles ring and the Rhombuses ring overlap.</p>
+  <div class="tabs" data-unit="u1"></div>
+  <div class="pane" data-tab="Count the sides · Check the corners"><div class="pair"><div id="u1a"></div><div id="u1b"></div></div></div>
+  <div class="pane" data-tab="Same-length sides"><div class="single"><div id="u1c"></div></div></div>
+  <div class="pane" data-tab="A square is both"><div class="single" style="max-width:760px"><div id="u1d"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 2 of 4: the turned square)</h3>
+  <div id="cfu1" data-nosave></div>
+  <div class="unote">Your notes on Unit 1 (optional)<textarea data-note="u1"></textarea></div>
+</section>
+
+<section class="block" id="u2">
+  <h2>Unit 2 · Draw One That Is None of These (3.G.1)</h2>
+  <p class="sub"><b>Today:</b> drag 4 corners on a grid with no dots or lines, and a live checklist with "parallel". <b>New:</b> start from a square on a dot grid and move one angle dot; the corner checker and side strip show it is no longer a rectangle or a rhombus. Right side: Maya avoids the 3 kinds but draws 5 sides (not a quadrilateral). Tab: turning a rectangle doesn't change its corners.</p>
+  <div class="tabs" data-unit="u2"></div>
+  <div class="pane" data-tab="Change a square · Still 4 sides"><div class="pair"><div id="u2a"></div><div id="u2b"></div></div></div>
+  <div class="pane" data-tab="Turned is still a rectangle"><div class="single"><div id="u2c"></div></div></div>
+  <h3 class="part">Now you try: tap 4 dots (prototype for decisions 6 and 16)</h3>
+  <div class="try" id="try2" data-nosave></div>
+  <h3 class="part">Sample Check for Understanding (question 2 of 4: Leo's turned rectangle)</h3>
+  <div id="cfu2" data-nosave></div>
+  <div class="unote">Your notes on Unit 2 (optional)<textarea data-note="u2"></textarea></div>
+</section>
+
+<section class="block" id="u3">
+  <h2>Unit 3 · Equal Areas and Unit Fractions (3.G.2)</h2>
+  <p class="sub"><b>Today:</b> a "Pieces" stepper with slider cuts that read out percents, and a same/different switch whose default picture and counts are the Check's answer. <b>New:</b> cut, then <b>count the squares in each part</b>; same count = same area = equal parts, named with a stacked unit fraction. Right side: two parts with different shapes, 8 and 8. Tabs: 3 parts that are not thirds; work back from <span class="fr"><span class="wa">1</span><span class="wb">4</span></span> by laying copies (no × or ÷).</p>
+  <div class="tabs" data-unit="u3"></div>
+  <div class="pane" data-tab="Cut into 4 equal parts · Same area, new shape"><div class="pair"><div id="u3a"></div><div id="u3b"></div></div></div>
+  <div class="pane" data-tab="Not thirds"><div class="single"><div id="u3c"></div></div></div>
+  <div class="pane" data-tab="Work back from 1 fourth"><div class="single"><div id="u3d"></div></div></div>
+  <h3 class="part">Now you try: cut it yourself (prototype for decisions 10 and 16)</h3>
+  <div class="try" id="try3" data-nosave></div>
+  <h3 class="part">Sample Check for Understanding (question 2 of 4: 4 parts that are not fourths)</h3>
+  <div id="cfu3" data-nosave></div>
+  <div class="unote">Your notes on Unit 3 (optional)<textarea data-note="u3"></textarea></div>
+</section>
+
+<section class="block" id="qs">
+  <h2>All 12 Check questions (proposed)</h2>
+  <p class="sub">One question at a time; follow-up steps appear to the right of the picture. Every question has a typed step (12 of 12; the rule is 40%). No dropdowns and no "True or False". Every Yes / No is followed by a question about the fact that decides it. Watch numbers are kept off the Check pictures where they can be (Watch: dart, tilted rectangle, slanted rhombus, 3-by-3 square moved to 1 square corner, Maya's 5 sides, 2 rows of 4 in fourths, 8 and 8, 2-2-4, 1 fourth of 8).</p>
+  <div id="qtable"></div>
+</section>
+
+<section class="block" id="dec">
+  <h2>Decisions (pick one per card; it saves itself)</h2>
+  <p class="sub">Each card says where it happens and how often. The first option is my recommendation. Leave a card blank to go with it.</p>
+  <div id="decisions"></div>
+</section>
+</main>
+<div id="answers"><span>Your answers:</span><code id="ans">Nothing picked yet (blank = go with the recommendation).</code></div>
+
+<script>
+window.onerror = (m, src, l) => { const d = document.createElement("div"); d.style.cssText = "position:fixed;top:0;left:0;right:0;background:#dc2626;color:#fff;padding:8px;z-index:99"; d.textContent = "Script error: " + m + " line " + l; document.body.appendChild(d); };
+/* =============================== words, colors, stacked fractions =============================== */
+const INK = "#1B2540", COL = { a:"#3157D5", aF:"#5b82e8", aL:"#c9d6fa", b:"#E39A1E", bL:"#fbdfb3", bT:"#b45309", aT:"#1f4fc4", c:"#8A4FD8", cL:"#e6dafb", cT:"#6d28d9", r:"#dc2626", n:"#eef2f7" };
+const A_ = s => `<span class="wa">${s}</span>`, O_ = s => `<span class="wb">${s}</span>`, V_ = s => `<span class="wc">${s}</span>`, R_ = s => `<span class="wr">${s}</span>`;
+const NAME = { 1:["whole","wholes"], 2:["half","halves"], 3:["third","thirds"], 4:["fourth","fourths"], 6:["sixth","sixths"], 8:["eighth","eighths"] };
+const fw = (n, d) => d === 1 ? `${n} over 1` : `${n} ${NAME[d][n === 1 ? 0 : 1]}`;          // spoken words
+// stacked fraction for text: blue top, orange bottom (plain = no color, for Tests)
+const F = (n, d, plainC) => `<span class="fr" data-s="${fw(n, d)}"><span${plainC ? "" : ' class="wa"'}>${n}</span><span${plainC ? "" : ' class="wb"'}>${d}</span></span>`;
+const plain = h => h.replace(/<span class="fr" data-s="([^"]+)">.*?<\/span><\/span>/g, " $1 ")
+  .replace(/<[^>]+>/g, "").replace(/&lt;/g, " is less than ").replace(/&gt;/g, " is greater than ").replace(/☐/g, " blank ").replace(/&amp;/g, "and").replace(/\s+/g, " ").trim();
+const nums = (k, sep = ", ") => Array.from({ length: k }, (_, i) => i + 1).join(sep);
+const T = (x, y = 0) => `translate(${x}px, ${y}px)`;
+
+/* =============================== scene builder =============================== */
+class Sc {
+  constructor(W, H) { Object.assign(this, { W, H, defs: [], cur: {}, steps: [], fr: [], mark: {} }); }
+  add(id, tag, attrs = {}, st = {}, parent = null) { this.defs.push({ id, tag, attrs, parent }); this.cur[id] = Object.assign({ op: 0 }, st); return id; }
+  set(id, st) { Object.assign(this.cur[id], st); return this; }
+  each(ids, st) { ids.forEach((id, k) => this.set(id, typeof st === "function" ? st(id, k) : st)); return this; }
+  f(text, say) { const prev = this.fr.length ? this.fr[this.fr.length - 1].text : ""; const t = text == null ? prev : text; this.fr.push({ P: JSON.parse(JSON.stringify(this.cur)), text: t, say: say === undefined ? (text == null ? "" : plain(t)) : say }); return this; }
+  end(work, name) { const last = this.fr[this.fr.length - 1]; this.steps.push({ frames: this.fr, text: last.text, work, say: plain(last.text) }); this.fr = []; const k = this.steps.length - 1; if (name) this.mark[name] = k; return k; }
+}
+/* ---- picture pieces ---- */
+// a bar cut into d equal parts: whole fill, parts (fill blue when counted), orange cut lines (draw), outline, part numbers
+function bar(sc, pre, x, y, w, h, d, o = {}) {
+  const pw = w / d, P = o.parent || null, op = o.op ?? 1;
+  sc.add(pre + "W", "rect", { x, y, width: w, height: h }, { op, fill: "#fff", stroke: "none", sw: 0 }, P);
+  for (let i = 0; i < d; i++) sc.add(pre + "p" + i, "rect", { x: x + i * pw, y, width: pw, height: h }, { op, fill: (o.blue || []).includes(i) ? COL.aF : "rgba(255,255,255,0)", stroke: "none", sw: 0 }, P);
+  for (let i = 1; i < d; i++) sc.add(pre + "c" + i, "line", { x1: x + i * pw, y1: y, x2: x + i * pw, y2: y + h, draw: 1 }, { op, stroke: COL.b, sw: 3.5, dash: o.cut === false ? 1 : 0 }, P);
+  sc.add(pre + "O", "rect", { x, y, width: w, height: h, fill: "none" }, { op, stroke: INK, sw: 3 }, P);
+  for (let i = 0; i < d; i++) {
+    sc.add(pre + "n" + i, "text", { x: x + (i + .5) * pw, y: y + h + 20, txt: String(i + 1), "text-anchor": "middle", "font-size": 15, "font-weight": 800 }, { op: 0, fill: COL.bT }, P);
+    sc.add(pre + "b" + i, "text", { x: x + (i + .5) * pw, y: y + h / 2 + 7, txt: String(i + 1), "text-anchor": "middle", "font-size": 18, "font-weight": 800 }, { op: 0, fill: "#fff" }, P);
+  }
+  return { pw, part: i => pre + "p" + i };
+}
+// stacked fraction in SVG: blue top, orange bottom (n may start as "?")
+function frs(sc, id, x, y, n, d, o = {}) {
+  const fs = o.fs || 26;
+  sc.add(id, "g", o.origin ? { origin: o.origin } : {}, { op: o.op ?? 0, tf: o.tf });
+  sc.add(id + "n", "text", { x, y: y - 7, txt: String(n), "text-anchor": "middle", "font-size": fs, "font-weight": 800 }, { op: 1, fill: o.nc || COL.aT, txt: String(n) }, id);
+  sc.add(id + "l", "line", { x1: x - fs * .62, y1: y, x2: x + fs * .62, y2: y }, { op: 1, stroke: INK, sw: 2.5 }, id);
+  sc.add(id + "d", "text", { x, y: y + fs - 1, txt: String(d), "text-anchor": "middle", "font-size": fs, "font-weight": 800 }, { op: 1, fill: o.dc || COL.bT, txt: String(d) }, id);
+  return id;
+}
+const txt = (sc, id, x, y, s, o = {}) => sc.add(id, "text", { x, y, txt: s, "text-anchor": o.anchor || "middle", "font-size": o.fs || 18, "font-weight": 800 }, { op: o.op ?? 0, fill: o.fill || INK, txt: s }, o.parent || null);
+// a number line: base, whole marks with labels, part marks (orange), returns X(k) for k parts from 0
+function nline(sc, pre, x0, x1, y, d, wholes, o = {}) {
+  const unit = (x1 - x0) / wholes, step = unit / d, P = o.parent || null, op = o.op ?? 1;
+  sc.add(pre + "L", "line", { x1: x0 - 8, y1: y, x2: x1 + 8, y2: y, "stroke-linecap": "round" }, { op, stroke: INK, sw: 3 }, P);
+  for (let k = 0; k <= d * wholes; k++) {
+    const X = x0 + k * step, whole = k % d === 0;
+    if (whole) { sc.add(pre + "w" + k, "line", { x1: X, y1: y - 13, x2: X, y2: y + 13 }, { op, stroke: INK, sw: 3 }, P); txt(sc, pre + "wl" + k, X, y + 34, String(k / d), { op, fs: 19, parent: P }); }
+    else sc.add(pre + "t" + k, "line", { x1: X, y1: y - 9, x2: X, y2: y + 9, draw: 1 }, { op, stroke: COL.b, sw: 3, dash: o.marks === false ? 1 : 0 }, P);
+  }
+  return k => x0 + k * step;
+}
+function arcs(sc, pre, X, from, to, y, P = null) { const ids = []; for (let k = from; k < to; k++) { const a = X(k), b = X(k + 1); sc.add(pre + k, "path", { d: `M ${a} ${y - 3} Q ${(a + b) / 2} ${y - 34} ${b} ${y - 3}`, draw: 1, fill: "none" }, { op: 1, stroke: COL.a, sw: 3, dash: 1 }, P); txt(sc, pre + "k" + k, (a + b) / 2, y - 26, String(k + 1), { fs: 14, fill: COL.aT, parent: P }); ids.push(k); } return ids; }
+function dot(sc, id, x, y, P = null) { sc.add(id, "circle", { cx: x, cy: y, r: 8 }, { op: 0, fill: COL.a, stroke: "#fff", sw: 2, tf: T(0) }, P); return id; }
+
+/* =============================== voice and pace =============================== */
+let PACE = "slow";
+const BEAT = { slow: 1150, normal: 850, fast: 600 }, HOLD = { slow: 2500, normal: 1500, fast: 1000 }, RATE = { slow: 0.78, normal: 0.95, fast: 1.1 };
+const voiceOn = () => document.getElementById("voiceOn").checked;
+let speechTok = 0, quick = false;
+function speak(text, done) {
+  const my = ++speechTok;
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  const rate = RATE[PACE] * (quick ? 1.25 : 1);
+  const est = Math.max(700, text.split(/\s+/).filter(Boolean).length * 430 / rate);
+  let fired = false; const fin = () => { if (fired || my !== speechTok) return; fired = true; done && done(); };
+  if (!text) { setTimeout(fin, 0); return; }
+  if (!voiceOn() || !window.speechSynthesis) { setTimeout(fin, est); return; }
+  const u = new SpeechSynthesisUtterance(text); u.rate = rate;
+  u.onend = fin; u.onerror = fin;
+  speechSynthesis.speak(u);
+  setTimeout(fin, est * 1.8 + 1500);
+}
+function hush() { speechTok++; if (window.speechSynthesis) speechSynthesis.cancel(); }
+
+/* =============================== the step player =============================== */
+const PLAYERS = {};
+class Player {
+  constructor(id, title, sc, opt = {}) {
+    const el = document.getElementById(id);
+    Object.assign(this, { id, sc, i: 0, fi: 0, playing: false, tok: 0, fresh: true, opt, seen: false });
+    PLAYERS[id] = this;
+    el.innerHTML = `<div class="player">${title ? `<div class="ptitle">${title}</div>` : ""}<div class="stagebox"></div>
+      ${opt.bare ? `<div class="cap"></div>` : `<div class="controls">
+        <button data-a="start">⏮ Start over</button><button data-a="back">◀ Back</button>
+        <button data-a="play" class="primary">▶ Play</button><button data-a="next">Next ▶</button>
+        <span class="count"></span>
+        <span class="pace"><span>Pace</span><button data-p="slow">Slow</button><button data-p="normal">Normal</button><button data-p="fast">Fast</button></span></div>
+      <div class="dots"></div><ol class="steps"></ol>`}</div>`;
+    this.root = el.querySelector(".player");
+    const svg = this.svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", `0 0 ${sc.W} ${sc.H}`); svg.style.maxHeight = (opt.maxH || 330) + "px";
+    el.querySelector(".stagebox").appendChild(svg);
+    this.nodes = {};
+    for (const d of sc.defs) {
+      const n = document.createElementNS("http://www.w3.org/2000/svg", d.tag); n.classList.add("el");
+      for (const [k, v] of Object.entries(d.attrs)) {
+        if (k === "txt") n.textContent = v; else if (k === "origin") { n.style.transformOrigin = v; n.style.transformBox = "view-box"; }
+        else if (k === "draw") { n.setAttribute("pathLength", "1"); n.style.strokeDasharray = "1 1"; } else n.setAttribute(k, v);
+      }
+      (d.parent ? this.nodes[d.parent] : svg).appendChild(n); this.nodes[d.id] = n;
+    }
+    if (opt.bare) { this.cap = el.querySelector(".cap"); this.apply(sc.steps[0].frames[0].P, true); return; }
+    this.btn = el.querySelector("[data-a=play]"); this.cnt = el.querySelector(".count"); this.dots = el.querySelector(".dots"); this.list = el.querySelector("ol.steps");
+    sc.steps.forEach((st, k) => {
+      const li = document.createElement("li"); li.className = "future";
+      li.innerHTML = `<span class="k">${k + 1}</span><span class="tx"></span><span class="spk" title="Read this step">🔊</span>`;
+      li.onclick = e => { if (e.target.classList.contains("spk")) { pauseAll(); speak(st.say); return; } this.jump(k, true); };
+      this.list.appendChild(li);
+      const d = document.createElement("i"); d.title = "Step " + (k + 1); d.onclick = () => this.jump(k, true); this.dots.appendChild(d);
+    });
+    el.querySelector(".controls").onclick = e => {
+      const a = e.target.dataset.a, p = e.target.dataset.p;
+      if (p) { PACE = p; syncPace(); return; }
+      if (a === "play") this.playing ? this.pause() : this.play();
+      if (a === "start") { this.jump(0, true); this.fresh = true; }
+      if (a === "back") this.jump(Math.max(0, this.i - 1), true);
+      if (a === "next" && this.i < sc.steps.length - 1) { pauseAll(); this.playStep(this.i + 1, false); }
+    };
+    this.show(0, 0, true);
+  }
+  apply(Pp, instant) {
+    this.svg.classList.toggle("fast", !!instant);
+    for (const [id, n] of Object.entries(this.nodes)) {
+      const p = Pp[id]; if (!p) continue;
+      n.style.opacity = p.op;
+      if (p.tf !== undefined) n.style.transform = p.tf || "none";
+      if (p.fill !== undefined) n.style.fill = p.fill;
+      if (p.stroke !== undefined) n.style.stroke = p.stroke;
+      if (p.sw !== undefined) n.style.strokeWidth = p.sw;
+      if (p.dash !== undefined) n.style.strokeDashoffset = p.dash;
+      if (p.txt !== undefined && n.textContent !== p.txt) n.textContent = p.txt;
+    }
+    if (instant) void this.svg.getBoundingClientRect();
+  }
+  show(k, j, instant) {
+    const st = this.sc.steps[k], F_ = st.frames[j];
+    this.i = k; this.fi = j; this.apply(F_.P, instant);
+    if (this.opt.bare) { this.cap.innerHTML = F_.text || ""; return; }
+    [...this.list.children].forEach((li, n) => {
+      const was = li.classList.contains("future");
+      li.className = n < k ? "" : n === k ? "cur" : "future";
+      if (was && n <= k && !instant) li.classList.add("new");
+      const s = this.sc.steps[n], t = n === k ? F_.text : s.text;
+      const full = n < k || (n === k && j === st.frames.length - 1);
+      li.querySelector(".tx").innerHTML = t + (s.work && full ? `<span class="work">${s.work}</span>` : "");
+    });
+    [...this.dots.children].forEach((d, n) => d.className = n < k ? "on" : n === k ? "cur" : "");
+    this.cnt.textContent = `Step ${k + 1} of ${this.sc.steps.length}`;
+    this.root.querySelector("[data-a=back]").disabled = k === 0;
+    this.root.querySelector("[data-a=next]").disabled = k === this.sc.steps.length - 1;
+  }
+  jump(k, read) { pauseAll(); this.fresh = false; this.show(k, this.sc.steps[k].frames.length - 1, true); if (read) speak(this.sc.steps[k].say); }
+  playStep(k, cont, from = 0, onDone) {
+    const tok = ++this.tok, fr = this.sc.steps[k].frames;
+    if (from === 0 && k > 0 && this.i !== k - 1) this.show(k - 1, this.sc.steps[k - 1].frames.length - 1, true);
+    if (from === 0 && k === 0) this.apply(fr[0].P, true);
+    this.fresh = false;
+    let j = from;
+    const next = () => {
+      if (tok !== this.tok) return;
+      this.show(k, j, false);
+      const t0 = Date.now(), F_ = fr[j], beat = BEAT[PACE] * (quick ? .7 : 1);
+      const go = () => setTimeout(() => {
+        if (tok !== this.tok) return;
+        j++;
+        if (j < fr.length) return next();
+        if (onDone) return onDone();
+        if (cont && this.playing && k < this.sc.steps.length - 1) { this.timer = setTimeout(() => { if (tok === this.tok) this.playStep(k + 1, true); }, HOLD[PACE]); return; }
+        if (k === this.sc.steps.length - 1) { this.seen = true; this.opt.onSeen && this.opt.onSeen(); }
+        this.playing = false; this.upd();
+      }, Math.max(0, beat - (Date.now() - t0)));
+      if (F_.say) speak(F_.say, go); else go();
+    };
+    next();
+  }
+  play() {
+    pauseAll(this); this.playing = true; this.upd();
+    const last = this.sc.steps.length - 1, frs_ = this.sc.steps[this.i].frames.length;
+    if (this.fresh) this.playStep(this.i, true);
+    else if (this.fi < frs_ - 1) this.playStep(this.i, true, this.fi + 1);
+    else if (this.i >= last) { this.show(0, 0, true); this.playStep(0, true); }
+    else this.playStep(this.i + 1, true);
+  }
+  pause() { this.playing = false; this.tok++; clearTimeout(this.timer); hush(); this.upd(); }
+  upd() { if (this.btn) this.btn.textContent = this.playing ? "⏸ Pause" : (this.i >= this.sc.steps.length - 1 && this.fi === this.sc.steps[this.i].frames.length - 1 ? "▶ Play again" : "▶ Play"); }
+  flash() { this.root.classList.remove("flash"); void this.root.offsetWidth; this.root.classList.add("flash"); }
+  playSeq(list, done) { pauseAll(); const go = n => { if (n >= list.length) return done && done(); this.playStep(list[n], false, 0, () => go(n + 1)); }; go(0); }
+}
+function pauseAll(except) { Object.values(PLAYERS).forEach(p => { if (p !== except) { p.playing = false; p.tok++; clearTimeout(p.timer); p.upd(); } }); hush(); }
+function syncPace() { document.querySelectorAll(".pace button").forEach(b => b.classList.toggle("on", b.dataset.p === PACE)); }
+function tabs(unit) {
+  const bar_ = document.querySelector(`.tabs[data-unit=${unit}]`), sec = document.getElementById(unit), panes = [...sec.querySelectorAll(".pane")];
+  panes.forEach((p, k) => { const b = document.createElement("button"); b.textContent = p.dataset.tab; b.onclick = () => openTab(unit, k); bar_.appendChild(b); });
+  openTab(unit, 0, true);
+}
+function openTab(unit, k, quiet) {
+  const sec = document.getElementById(unit);
+  if (!quiet) pauseAll();
+  sec.querySelectorAll(".pane").forEach((p, n) => p.classList.toggle("on", n === k));
+  sec.querySelectorAll(`.tabs[data-unit=${unit}] button`).forEach((b, n) => b.classList.toggle("on", n === k));
+}
+function lookHere(pid, k) {
+  const p = PLAYERS[pid], pane = document.getElementById(pid).closest(".pane"), sec = pane.closest("section");
+  if (typeof k === "string") k = p.sc.mark[k];
+  openTab(sec.id, [...sec.querySelectorAll(".pane")].indexOf(pane));
+  p.root.scrollIntoView({ behavior: "smooth", block: "center" });
+  setTimeout(() => { p.flash(); p.playStep(k, false); }, 600);
+}
+
+/* =============================== geometry helpers (this lab) =============================== */
+const SHF = "#dfe7f5", GOOD = "#15803d";
+const add2 = (a, b) => [a[0] + b[0], a[1] + b[1]], sub2 = (a, b) => [a[0] - b[0], a[1] - b[1]], mul2 = (a, k) => [a[0] * k, a[1] * k];
+const len2 = a => Math.hypot(a[0], a[1]), unit2 = a => mul2(a, 1 / len2(a)), dot2 = (a, b) => a[0] * b[0] + a[1] * b[1];
+const P = pts => pts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+const cen = pts => mul2(pts.reduce(add2, [0, 0]), 1 / pts.length);
+function rotPts(pts, c, deg) { const r = deg * Math.PI / 180, co = Math.cos(r), si = Math.sin(r); return pts.map(p => { const d = sub2(p, c); return [c[0] + d[0] * co - d[1] * si, c[1] + d[0] * si + d[1] * co]; }); }
+const pt = p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+function shape(sc, id, pts, o = {}) { return sc.add(id, "polygon", { points: P(pts), "stroke-linejoin": "round" }, { op: o.op ?? 1, fill: o.fill || SHF, stroke: o.stroke || INK, sw: o.sw || 3 }, o.parent || null); }
+// orange side lines that draw, numbered just outside the shape
+function sideLines(sc, pre, pts, o = {}) {
+  const c = o.c || cen(pts), P_ = o.parent || null;
+  pts.forEach((p, i) => {
+    const q = pts[(i + 1) % pts.length];
+    sc.add(pre + "s" + i, "line", { x1: p[0], y1: p[1], x2: q[0], y2: q[1], draw: 1, "stroke-linecap": "round" }, { op: 1, stroke: COL.b, sw: 6, dash: 1 }, P_);
+    const m = mul2(add2(p, q), .5), d = unit2(sub2(m, c)), off = o.off || 17;
+    txt(sc, pre + "n" + i, m[0] + d[0] * off, m[1] + d[1] * off + 6, o.labels ? o.labels[i] : String(i + 1), { fs: o.fs || 16, fill: COL.bT, parent: P_ });
+  });
+}
+// violet square-corner mark at corner i
+function cmark(sc, id, pts, i, o = {}) {
+  const n = pts.length, v = pts[i], a = unit2(sub2(pts[(i + n - 1) % n], v)), b = unit2(sub2(pts[(i + 1) % n], v)), s = o.s || 13;
+  const p1 = add2(v, mul2(a, s)), p2 = add2(p1, mul2(b, s)), p3 = add2(v, mul2(b, s));
+  return sc.add(id, "path", { d: `M ${pt(p1)} L ${pt(p2)} L ${pt(p3)}`, fill: "none" }, { op: o.op ?? 0, stroke: COL.c, sw: 2.5 }, o.parent || null);
+}
+// the corner checker: a see-through violet square card laid along one side of corner i, with a tick or a cross
+function checker(sc, id, pts, i, ok, o = {}) {
+  const n = pts.length, v = pts[i], a = unit2(sub2(pts[(i + 1) % n], v)), b = unit2(sub2(pts[(i + n - 1) % n], v));
+  let pp = [-a[1], a[0]]; if (dot2(pp, b) < 0) pp = mul2(pp, -1);
+  const L = o.L || 30, q = [v, add2(v, mul2(a, L)), add2(add2(v, mul2(a, L)), mul2(pp, L)), add2(v, mul2(pp, L))];
+  sc.add(id, "polygon", { points: P(q) }, { op: 0, fill: "rgba(138,79,216,.33)", stroke: COL.c, sw: 2 }, o.parent || null);
+  const m = add2(v, mul2(add2(a, pp), L * .5));
+  txt(sc, id + "k", m[0], m[1] + 6, ok ? "✓" : "✗", { fs: 18, fill: ok ? GOOD : COL.r, parent: o.parent || null });
+  return id;
+}
+// orange tick mark across the middle of side i (same mark = same length)
+function tick(sc, id, pts, i, o = {}) {
+  const n = pts.length, p = pts[i], q = pts[(i + 1) % n], m = mul2(add2(p, q), .5), d = unit2(sub2(q, p)), pp = [-d[1], d[0]], h = 8;
+  return sc.add(id, "line", { x1: m[0] - pp[0] * h, y1: m[1] - pp[1] * h, x2: m[0] + pp[0] * h, y2: m[1] + pp[1] * h }, { op: o.op ?? 0, stroke: COL.b, sw: 3.5 }, o.parent || null);
+}
+// the side strip: a violet strip of length L laid from corner i along side i
+function strip(sc, id, pts, i, L, o = {}) {
+  const n = pts.length, p = pts[i], q = pts[(i + 1) % n], d = unit2(sub2(q, p)), e = add2(p, mul2(d, L));
+  return sc.add(id, "line", { x1: p[0], y1: p[1], x2: e[0], y2: e[1], "stroke-linecap": "butt" }, { op: 0, stroke: "rgba(138,79,216,.62)", sw: 12 }, o.parent || null);
+}
+// a dot grid
+function dotGrid(sc, pre, x0, y0, cols, rows, gap, P_ = null) {
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) sc.add(`${pre}${i}_${j}`, "circle", { cx: x0 + i * gap, cy: y0 + j * gap, r: 3.2 }, { op: 1, fill: "#94a3b8" }, P_);
+  return (i, j) => [x0 + i * gap, y0 + j * gap];
+}
+// a rows x cols grid of unit squares: faint cell lines, an outline, a violet "1 whole" ring
+function gridRect(sc, pre, x, y, rows, cols, cell, o = {}) {
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) sc.add(`${pre}q${r}_${c}`, "rect", { x: x + c * cell, y: y + r * cell, width: cell, height: cell }, { op: 1, fill: "#fff", stroke: "#cbd5e1", sw: 1.2 });
+  sc.add(pre + "W", "rect", { x: x - 5, y: y - 5, width: cols * cell + 10, height: rows * cell + 10, rx: 6, fill: "none" }, { op: 0, stroke: COL.c, sw: 3.5 });
+  const cellAt = (r, c) => [x + c * cell, y + r * cell];
+  return cellAt;
+}
+const ok_ = s => `<span style="color:${GOOD};font-weight:700">${s}</span>`;
+
+/* =============================== Unit 1 =============================== */
+function u1a() {   // count the sides; an angle that points in; turn it
+  const sc = new Sc(360, 260), c = [165, 130];
+  sc.add("G", "g", { origin: `${c[0]}px ${c[1]}px` }, { op: 1, tf: "rotate(0deg)" });
+  const pts = [[70, 55], [262, 98], [96, 212], [140, 126]];
+  shape(sc, "sh", pts, { parent: "G" });
+  sideLines(sc, "", pts, { parent: "G", c: [150, 110] });
+  sc.add("ring", "circle", { cx: 140, cy: 126, r: 21, fill: "none" }, { op: 0, stroke: COL.c, sw: 3.5 }, "G");
+  txt(sc, "name", 290, 230, "quadrilateral", { fs: 19, fill: COL.cT });
+  sc.f("Here is a shape. Count its sides."); sc.end();
+  for (let i = 0; i < 4; i++) { sc.set("s" + i, { dash: 0 }).set("n" + i, { op: 1 }); sc.f(`Count the sides: ${O_(nums(i + 1))}.`, i ? `${i + 1}.` : "Count the sides. 1."); }
+  sc.end(O_("4 sides"), "count");
+  sc.set("name", { op: 1 }); sc.f(`${O_("4 sides")}. It is a ${V_("quadrilateral")}.`); sc.end(undefined, "name");
+  sc.set("ring", { op: 1 }); sc.f(`This angle points in. It still has ${O_("4 sides")}.`); sc.end(undefined, "in");
+  sc.set("ring", { op: 0 }).set("name", { op: 0 }); for (let i = 0; i < 4; i++) sc.set("n" + i, { op: 0 });
+  sc.set("G", { tf: "rotate(70deg)" }); sc.f(`Turn it. It still has ${O_("4 sides")}.`); sc.end(undefined, "turn");
+  sc.set("name", { op: 1 }); sc.f(`Any shape with ${O_("4 sides")} is a ${V_("quadrilateral")}.`); sc.end();
+  return sc;
+}
+function u1b() {   // the corner checker on a long, tilted rectangle
+  const sc = new Sc(360, 260), c = [190, 145];
+  const pts = rotPts([[90, 105], [290, 105], [290, 185], [90, 185]], c, -15);
+  shape(sc, "sh", pts);
+  for (let i = 0; i < 4; i++) { checker(sc, "k" + i, pts, i, true); cmark(sc, "m" + i, pts, i); }
+  sc.add("demo", "polygon", { points: P([[18, 18], [54, 18], [54, 54], [18, 54]]) }, { op: 0, fill: "rgba(138,79,216,.33)", stroke: COL.c, sw: 2 });
+  sc.add("demoM", "path", { d: "M 18,36 L 36,36 L 36,54", fill: "none" }, { op: 0, stroke: COL.c, sw: 2.5 });
+  txt(sc, "demoL", 64, 41, "corner checker", { fs: 13, fill: COL.cT, anchor: "start" });
+  txt(sc, "name", 190, 248, "rectangle", { fs: 19, fill: COL.cT });
+  sc.f("This shape is long. It is turned a little."); sc.end();
+  sc.set("demo", { op: 1 }).set("demoM", { op: 1 }).set("demoL", { op: 1 }); sc.f(`A ${V_("corner checker")} has a square corner.`); sc.end(undefined, "tool");
+  for (let i = 0; i < 4; i++) {
+    if (i) sc.set("k" + (i - 1), { op: 0 }).set("k" + (i - 1) + "k", { op: 0 }).set("m" + (i - 1), { op: 1 });
+    sc.set("k" + i, { op: 1 }).set("k" + i + "k", { op: 1 });
+    sc.f(`Lay it on each corner: ${V_(nums(i + 1))}. It fits.`, i ? `${i + 1}. It fits.` : "Lay it on each corner. 1. It fits.");
+  }
+  sc.end(V_("4 square corners"), "check");
+  sc.set("k3", { op: 0 }).set("k3k", { op: 0 }).set("m3", { op: 1 }).set("name", { op: 1 });
+  sc.f(`${V_("4 square corners")}. It is a ${V_("rectangle")}.`); sc.end(undefined, "rect");
+  sc.f(`A square corner is also called a ${V_("right angle")}.`); sc.end();
+  return sc;
+}
+function u1c() {   // the side strip on a slanted rhombus
+  const sc = new Sc(360, 250);
+  const pts = [[70, 185], [170, 185], [230, 105], [130, 105]];
+  shape(sc, "sh", pts);
+  for (let i = 0; i < 4; i++) { strip(sc, "st" + i, pts, i, 100); tick(sc, "t" + i, pts, i); }
+  txt(sc, "stL", 120, 212, "side strip", { fs: 13, fill: COL.cT });
+  checker(sc, "k0", pts, 0, false);
+  txt(sc, "name", 290, 60, "rhombus", { fs: 19, fill: COL.bT });
+  txt(sc, "notR", 290, 232, "not a rectangle", { fs: 15, fill: COL.r });
+  sc.f("This shape is slanted."); sc.end();
+  sc.set("st0", { op: 1 }).set("stL", { op: 1 }); sc.f(`This ${V_("side strip")} is as long as side 1.`); sc.end(undefined, "strip");
+  for (let i = 0; i < 4; i++) {
+    if (i) sc.set("st" + (i - 1), { op: 0 }).set("stL", { op: 0 });
+    sc.set("st" + i, { op: 1 }).set("t" + i, { op: 1 });
+    sc.f(`Lay it on each side: ${O_(nums(i + 1))}. It fits.`, i ? `${i + 1}. It fits.` : "Lay it on each side. 1. It fits.");
+  }
+  sc.end(O_("4 sides the same length"), "sides");
+  sc.set("st3", { op: 0 }).set("name", { op: 1 }); sc.f(`${O_("4 sides the same length")}. It is a ${O_("rhombus")}.`); sc.end(undefined, "rhombus");
+  sc.set("k0", { op: 1 }).set("k0k", { op: 1 }); sc.f(`Check a corner with the ${V_("corner checker")}. It does not fit.`); sc.end(undefined, "corner");
+  sc.set("notR", { op: 1 }); sc.f(`Its corners are not square. It is not a ${V_("rectangle")}.`); sc.end();
+  return sc;
+}
+function u1d() {   // the family rings: a square goes in both
+  const sc = new Sc(520, 370);
+  sc.add("big", "rect", { x: 10, y: 62, width: 500, height: 296, rx: 26, fill: "#f8fafc" }, { op: 0, stroke: INK, sw: 3 });
+  txt(sc, "bigL", 260, 86, "Quadrilaterals: 4 sides", { fs: 16, fill: INK });
+  sc.add("R", "ellipse", { cx: 200, cy: 228, rx: 125, ry: 108, fill: "rgba(138,79,216,.06)" }, { op: 0, stroke: COL.c, sw: 3.5 });
+  sc.add("H", "ellipse", { cx: 320, cy: 228, rx: 125, ry: 108, fill: "rgba(227,154,30,.06)" }, { op: 0, stroke: COL.b, sw: 3.5 });
+  txt(sc, "RL", 140, 178, "Rectangles", { fs: 15, fill: COL.cT }); txt(sc, "RL2", 140, 194, "4 square corners", { fs: 12, fill: COL.cT });
+  txt(sc, "HL", 378, 178, "Rhombuses", { fs: 15, fill: COL.bT }); txt(sc, "HL2", 378, 194, "4 same sides", { fs: 12, fill: COL.bT });
+  txt(sc, "tray", 30, 34, "New shape:", { fs: 13, fill: COL.cT, anchor: "start" });
+  const item = (id, pts, final, marks) => {
+    const cc = cen(pts), dx = 140 - cc[0], dy = 34 - cc[1];
+    sc.add(id, "g", {}, { op: 0, tf: T(dx, dy) });
+    shape(sc, id + "s", pts, { parent: id, sw: 2.5 });
+    if (marks) { for (let i = 0; i < 4; i++) { cmark(sc, id + "m" + i, pts, i, { parent: id, s: 7, op: 0 }); tick(sc, id + "t" + i, pts, i, { parent: id, op: 0 }); } }
+    return id;
+  };
+  item("A", [[446, 298], [500, 310], [490, 330], [456, 344]]);
+  item("B", rotPts([[104, 218], [160, 218], [160, 244], [104, 244]], [132, 231], -12));
+  item("C", [[352, 246], [398, 246], [420, 214], [374, 214]]);
+  item("D", [[240, 208], [280, 208], [280, 248], [240, 248]], null, true);
+  const into = (id, text, say) => { sc.set(id, { op: 1 }); sc.f(text, say); sc.set(id, { tf: T(0, 0) }); sc.f(null, ""); };
+  sc.set("big", { op: 1 }).set("bigL", { op: 1 }); sc.f(`The big ring holds every ${V_("quadrilateral")}: ${O_("4 sides")}.`); sc.end();
+  sc.set("R", { op: 1 }).set("RL", { op: 1 }).set("RL2", { op: 1 }); sc.f(`${V_("Rectangles")} go in this ring: ${V_("4 square corners")}.`); sc.end(undefined, "R");
+  sc.set("H", { op: 1 }).set("HL", { op: 1 }).set("HL2", { op: 1 }); sc.f(`${O_("Rhombuses")} go in this ring: ${O_("4 sides the same length")}.`); sc.end(undefined, "H");
+  sc.set("tray", { op: 1 });
+  into("A", "This one has no square corners. Its sides are not the same length."); sc.f("It goes in the big ring only."); sc.end();
+  into("B", `A long ${V_("rectangle")} goes in the ${V_("Rectangles")} ring.`); sc.end();
+  into("C", `A slanted ${O_("rhombus")} goes in the ${O_("Rhombuses")} ring.`); sc.end();
+  sc.set("D", { op: 1 }); for (let i = 0; i < 4; i++) sc.set("Dm" + i, { op: 1 }).set("Dt" + i, { op: 1 });
+  sc.f(`A square has ${V_("4 square corners")} and ${O_("4 same-length sides")}.`); sc.end(undefined, "sq");
+  sc.set("D", { tf: T(0, 0) }); sc.f(`It goes where the rings overlap. A square is a ${V_("rectangle")} and a ${O_("rhombus")}.`); sc.end(undefined, "both");
+  sc.set("tray", { op: 0 }).set("big", { sw: 6 }); sc.f(`They are all ${V_("quadrilaterals")}.`); sc.end();
+  return sc;
+}
+
+/* =============================== Unit 2 =============================== */
+function u2a() {   // change a square on a dot grid
+  const sc = new Sc(330, 240);
+  const g = dotGrid(sc, "d", 34, 30, 8, 6, 34);
+  const sq = [g(1, 1), g(4, 1), g(4, 4), g(1, 4)], nw = [g(1, 1), g(4, 1), g(5, 3), g(1, 4)];
+  shape(sc, "sq", sq); shape(sc, "nw", nw, { op: 0 });
+  sideLines(sc, "a", sq, { labels: ["3", "3", "3", "3"] });
+  for (let i = 0; i < 4; i++) cmark(sc, "m" + i, sq, i);
+  for (let i = 0; i < 4; i++) checker(sc, "k" + i, nw, i, i === 0, { L: 26 });
+  strip(sc, "st", nw, 1, 102);
+  for (const [k, p] of [["vA", sq[0]], ["vB", sq[1]], ["vD", sq[3]]]) sc.add(k, "circle", { cx: p[0], cy: p[1], r: 6 }, { op: 1, fill: COL.c });
+  sc.add("vC", "circle", { cx: sq[2][0], cy: sq[2][1], r: 7 }, { op: 1, fill: COL.c, stroke: "#fff", sw: 2, tf: T(0, 0) });
+  sc.f("Here is a square on dots."); sc.end();
+  for (let i = 0; i < 4; i++) sc.set("an" + i, { op: 1 }); sc.f(`Count the spaces on each side: ${O_("3, 3, 3, 3")}.`); sc.end(O_("4 sides the same length"));
+  for (let i = 0; i < 4; i++) sc.set("m" + i, { op: 1 }); sc.f(`It has ${V_("4 square corners")} too. It is a rectangle and a rhombus.`); sc.end();
+  for (let i = 0; i < 4; i++) sc.set("m" + i, { op: 0 }).set("an" + i, { op: 0 });
+  sc.set("vC", { tf: T(34, -34) }).set("sq", { op: 0 }).set("nw", { op: 1 }); sc.f(`Move one angle dot.`); sc.end(undefined, "move");
+  const res = ["fits", "no", "no", "no"];
+  for (let i = 0; i < 4; i++) {
+    if (i) sc.set("k" + (i - 1), { op: 0 }).set("k" + (i - 1) + "k", { op: 0 });
+    sc.set("k" + i, { op: 1 }).set("k" + i + "k", { op: 1 });
+    sc.f(`Check each corner: ${res.slice(0, i + 1).map((r, k) => `${k + 1} ${r === "fits" ? ok_("fits") : R_("no")}`).join(", ")}.`, i ? `${i + 1}. No.` : "Check each corner. 1 fits.");
+  }
+  sc.set("k3", { op: 0 }).set("k3k", { op: 0 }); sc.f(`Only 1 corner is square. It is not a ${V_("rectangle")}.`); sc.end(undefined, "corners");
+  sc.set("st", { op: 1 }); sc.f(`Lay side 1 on side 2. It does not fit. It is not a ${O_("rhombus")}.`); sc.end(undefined, "sides");
+  sc.set("st", { op: 0 }); sc.f(`It has ${O_("4 sides")}. It is a quadrilateral, but none of the 3 kinds.`); sc.end();
+  return sc;
+}
+function u2b() {   // Maya's 5 sides: not a quadrilateral
+  const sc = new Sc(330, 240);
+  const g = dotGrid(sc, "d", 34, 34, 8, 6, 34);
+  const pent = [g(1, 2), g(3, 0), g(6, 1), g(5, 4), g(2, 4)], quad = [g(1, 2), g(3, 0), g(5, 4), g(2, 4)];
+  shape(sc, "pe", pent); shape(sc, "qu", quad, { op: 0 });
+  sideLines(sc, "p", pent); sideLines(sc, "q", quad);
+  sc.add("gone", "circle", { cx: g(6, 1)[0], cy: g(6, 1)[1], r: 13, fill: "none" }, { op: 0, stroke: COL.r, sw: 3 });
+  txt(sc, "no", 236, 228, "not a quadrilateral", { fs: 15, fill: COL.r });
+  txt(sc, "yes", 236, 228, "a quadrilateral", { fs: 15, fill: COL.cT });
+  sc.f("Maya wants a shape that is none of the 3 kinds. She draws this."); sc.end();
+  for (let i = 0; i < 5; i++) { sc.set("ps" + i, { dash: 0 }).set("pn" + i, { op: 1 }); sc.f(`Count the sides: ${O_(nums(i + 1))}.`, i ? `${i + 1}.` : "Count the sides. 1."); }
+  sc.end(O_("5 sides"), "count");
+  sc.set("no", { op: 1 }); sc.f(`${O_("5 sides")}. It is not a quadrilateral.`); sc.end(undefined, "not");
+  sc.set("gone", { op: 1 }); sc.f("Take one angle dot away."); sc.set("gone", { op: 0 }).set("pe", { op: 0 }).set("qu", { op: 1 }).set("no", { op: 0 });
+  for (let i = 0; i < 5; i++) sc.set("ps" + i, { dash: 1, op: 0 }).set("pn" + i, { op: 0 }); sc.f(null, ""); sc.end();
+  for (let i = 0; i < 4; i++) { sc.set("qs" + i, { dash: 0 }).set("qn" + i, { op: 1 }); sc.f(`Count again: ${O_(nums(i + 1))}.`, i ? `${i + 1}.` : "Count again. 1."); }
+  sc.set("yes", { op: 1 }); sc.f(`${O_("4 sides")}. Now it is a quadrilateral, and none of the 3 kinds.`); sc.end(undefined, "four");
+  return sc;
+}
+function u2c() {   // turned is still a rectangle
+  const sc = new Sc(340, 250), c = [170, 128];
+  sc.add("G", "g", { origin: `${c[0]}px ${c[1]}px` }, { op: 1, tf: "rotate(0deg)" });
+  const pts = [[95, 98], [245, 98], [245, 158], [95, 158]];
+  shape(sc, "sh", pts, { parent: "G" });
+  for (let i = 0; i < 4; i++) { cmark(sc, "m" + i, pts, i, { parent: "G", op: 1 }); checker(sc, "k" + i, pts, i, true, { parent: "G", L: 26 }); }
+  txt(sc, "name", 170, 238, "still a rectangle", { fs: 17, fill: COL.cT });
+  sc.f(`A ${V_("rectangle")} has ${V_("4 square corners")}.`); sc.end();
+  for (let i = 0; i < 4; i++) sc.set("m" + i, { op: 0 }); sc.set("G", { tf: "rotate(32deg)" }); sc.f("Leo turns it. Now it looks different."); sc.end(undefined, "turn");
+  for (let i = 0; i < 4; i++) {
+    if (i) sc.set("k" + (i - 1), { op: 0 }).set("k" + (i - 1) + "k", { op: 0 }).set("m" + (i - 1), { op: 1 });
+    sc.set("k" + i, { op: 1 }).set("k" + i + "k", { op: 1 });
+    sc.f(`Lay the ${V_("corner checker")} on each corner: ${V_(nums(i + 1))}. It fits.`, i ? `${i + 1}. It fits.` : "Lay the corner checker on each corner. 1. It fits.");
+  }
+  sc.end(undefined, "fit");
+  sc.set("k3", { op: 0 }).set("k3k", { op: 0 }).set("m3", { op: 1 }).set("name", { op: 1 });
+  sc.f(`Turning does not change the corners. It is still a ${V_("rectangle")}.`); sc.end();
+  return sc;
+}
+
+/* =============================== Unit 3 =============================== */
+// grid with parts: parts = array of [r,c] lists; cut lines = [[x1,y1,x2,y2]...] in grid units
+function partsPic(sc, x, y, rows, cols, cell, cuts) {
+  gridRect(sc, "", x, y, rows, cols, cell);
+  cuts.forEach((cu, k) => sc.add("c" + k, "path", { d: cu.map((p, j) => `${j ? "L" : "M"} ${x + p[0] * cell},${y + p[1] * cell}`).join(" "), draw: 1, fill: "none", "stroke-linecap": "round" }, { op: 1, stroke: COL.b, sw: 4, dash: 1 }));
+  sc.add("O", "rect", { x, y, width: cols * cell, height: rows * cell, fill: "none" }, { op: 1, stroke: INK, sw: 3 });
+}
+function u3a() {   // cut into 4 equal parts, count the squares, 1 fourth
+  const sc = new Sc(340, 225), x = 34, y = 62, cell = 50;
+  partsPic(sc, x, y, 2, 4, cell, [[[1, 0], [1, 2]], [[2, 0], [2, 2]], [[3, 0], [3, 2]]]);
+  for (let r = 0; r < 2; r++) sc.add("b" + r, "rect", { x: x + 1.5, y: y + r * cell + 1.5, width: cell - 3, height: cell - 3 }, { op: 0, fill: COL.aF });
+  txt(sc, "wl", x + 100, y - 16, "1 whole", { fs: 15, fill: COL.cT });
+  for (let k = 0; k < 4; k++) txt(sc, "cnt" + k, x + (k + .5) * cell, y + 2 * cell + 26, "2", { fs: 18, fill: INK });
+  frs(sc, "fr", 290, 112, 1, 4, { fs: 30 });
+  sc.set("W", { op: 1 }).set("wl", { op: 1 }); sc.f(`Here is ${V_("1 whole")} rectangle.`); sc.end();
+  sc.set("W", { op: 0 }).set("wl", { op: 0 }); for (let k = 0; k < 3; k++) sc.set("c" + k, { dash: 0 }); sc.f(`Cut it into 4 parts.`); sc.end(undefined, "cut");
+  for (let k = 0; k < 4; k++) { sc.set("cnt" + k, { op: 1 }); sc.f(`Count the squares in each part: ${Array(k + 1).fill("2").join(", ")}.`, k ? "2." : "Count the squares in each part. 2."); }
+  sc.end(undefined, "count");
+  sc.f("Each part has 2 squares. The parts have the same area."); sc.end("equal parts = same area", "same");
+  sc.set("b0", { op: 1 }).set("b1", { op: 1 }).set("fr", { op: 1 }); sc.f(`${A_("1 part")} of ${O_("4 equal parts")} is ${F(1, 4)} of the area.`, "1 part of 4 equal parts is 1 fourth of the area."); sc.end(`${F(1, 4)} = ${A_("1 fourth")}`, "one");
+  return sc;
+}
+function u3b() {   // same area, new shape: 8 and 8
+  const sc = new Sc(340, 225), x = 34, y = 30, cell = 38;
+  const blue = [[0, 0], [0, 1], [0, 2], [0, 3], [1, 0], [1, 1], [2, 0], [3, 0]];
+  const white = []; for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (!blue.some(b => b[0] === r && b[1] === c)) white.push([r, c]);
+  partsPic(sc, x, y, 4, 4, cell, [[[4, 1], [2, 1], [2, 2], [1, 2], [1, 4]]]);
+  blue.forEach(([r, c], k) => { sc.add("bf" + k, "rect", { x: x + c * cell + 1.5, y: y + r * cell + 1.5, width: cell - 3, height: cell - 3 }, { op: 0, fill: COL.aF }); txt(sc, "bn" + k, x + (c + .5) * cell, y + (r + .5) * cell + 6, String(k + 1), { fs: 16, fill: "#fff" }); });
+  white.forEach(([r, c], k) => txt(sc, "wn" + k, x + (c + .5) * cell, y + (r + .5) * cell + 6, String(k + 1), { fs: 16, fill: INK }));
+  sc.add("Ob", "rect", { x, y, width: 4 * cell, height: 4 * cell, fill: "none" }, { op: 1, stroke: INK, sw: 3 });
+  frs(sc, "fr", 270, 102, 1, 2, { fs: 30 });
+  sc.set("W", { op: 1 }); sc.f(`Here is ${V_("1 whole")} square.`); sc.end();
+  sc.set("W", { op: 0 }).set("c0", { dash: 0 }); blue.forEach((_, k) => sc.set("bf" + k, { op: 1 })); sc.f("Cut it into 2 parts. The parts have different shapes."); sc.end(undefined, "cut");
+  for (let k = 0; k < 8; k += 2) { sc.set("bn" + k, { op: 1 }).set("bn" + (k + 1), { op: 1 }); sc.f(`Count the ${A_("blue")} squares: ${A_(nums(k + 2))}.`, k ? `${k + 1}, ${k + 2}.` : "Count the blue squares. 1, 2."); }
+  sc.end(A_("8 blue"), "blue");
+  for (let k = 0; k < 8; k += 2) { sc.set("wn" + k, { op: 1 }).set("wn" + (k + 1), { op: 1 }); sc.f(`Count the white squares: ${nums(k + 2)}.`, k ? `${k + 1}, ${k + 2}.` : "Count the white squares. 1, 2."); }
+  sc.end("8 white", "white");
+  sc.f(`${A_("8")} and 8. Same area. Different shapes.`); sc.end(undefined, "same");
+  sc.set("fr", { op: 1 }); sc.f(`${O_("2 equal parts")}. Each part is ${F(1, 2)} of the area.`, "2 equal parts. Each part is 1 half of the area."); sc.end();
+  return sc;
+}
+function u3c() {   // 3 parts, not thirds
+  const sc = new Sc(340, 225), x = 34, y = 50, cell = 52;
+  partsPic(sc, x, y, 2, 4, cell, [[[1, 0], [1, 2]], [[2, 0], [2, 2]]]);
+  const cx = [x + .5 * cell, x + 1.5 * cell, x + 3 * cell], cv = ["2", "2", "4"];
+  for (let k = 0; k < 3; k++) txt(sc, "cnt" + k, cx[k], y + 2 * cell + 26, cv[k], { fs: 18, fill: k === 2 ? COL.r : INK });
+  sc.add("ring", "rect", { x: x + 2 * cell - 4, y: y - 4, width: 2 * cell + 8, height: 2 * cell + 8, rx: 6, fill: "none" }, { op: 0, stroke: COL.r, sw: 3.5 });
+  txt(sc, "no", 300, 112, "not", { fs: 17, fill: COL.r }); txt(sc, "no2", 300, 132, "thirds", { fs: 17, fill: COL.r });
+  sc.set("W", { op: 1 }); sc.f(`Here is ${V_("1 whole")} rectangle.`); sc.end();
+  sc.set("W", { op: 0 }).set("c0", { dash: 0 }).set("c1", { dash: 0 }); sc.f("Cut it into 3 parts."); sc.end();
+  for (let k = 0; k < 3; k++) { sc.set("cnt" + k, { op: 1 }); sc.f(`Count the squares in each part: ${cv.slice(0, k + 1).join(", ")}.`, k ? cv[k] + "." : "Count the squares in each part. 2."); }
+  sc.end(undefined, "count");
+  sc.set("ring", { op: 1 }); sc.f("4 is not 2. The parts do not have the same area."); sc.end(undefined, "diff");
+  sc.set("no", { op: 1 }).set("no2", { op: 1 }); sc.f("3 parts, but they are not thirds."); sc.end();
+  return sc;
+}
+function u3d() {   // work back from 1 fourth: lay copies, count 2, 4, 6, 8
+  const sc = new Sc(340, 225), x = 34, y = 72, cell = 46;
+  sc.add("whole", "rect", { x, y, width: 4 * cell, height: 2 * cell, fill: "none", "stroke-dasharray": "7 5" }, { op: 0, stroke: COL.c, sw: 3 });
+  const part = (id, c, fill, P_) => { for (let r = 0; r < 2; r++) sc.add(id + r, "rect", { x: x + c * cell, y: y + r * cell, width: cell, height: cell }, { op: 1, fill, stroke: "#94a3b8", sw: 1.2 }, P_); sc.add(id + "o", "rect", { x: x + c * cell, y, width: cell, height: 2 * cell, fill: "none" }, { op: 1, stroke: INK, sw: 2.5 }, P_); };
+  part("p", 0, COL.aF, null);
+  for (let k = 1; k < 4; k++) { sc.add("g" + k, "g", {}, { op: 0, tf: T(-k * cell, 0) }); part("q" + k, k, "#fff", "g" + k); }
+  const totals = ["2", "4", "6", "8"];
+  for (let k = 0; k < 4; k++) txt(sc, "t" + k, x + (k + .5) * cell, y - 12, totals[k], { fs: 17, fill: k === 3 ? COL.cT : INK });
+  frs(sc, "fr", 290, 106, 1, 4, { fs: 30 });
+  sc.set("fr", { op: 1 }); sc.f(`This ${A_("blue part")} is ${F(1, 4)} of a rectangle.`, "This blue part is 1 fourth of a rectangle."); sc.end();
+  sc.f(`The bottom number is ${O_("4")}: ${O_("4 equal parts")} make the whole.`); sc.end(undefined, "four");
+  sc.set("t0", { op: 1 }); sc.f(`The ${A_("blue part")} has 2 squares. Lay copies next to it: 2.`, "The blue part has 2 squares. Lay copies next to it. 2.");
+  for (let k = 1; k < 4; k++) { sc.set("g" + k, { op: 1, tf: T(0, 0) }).set("t" + k, { op: 1 }); sc.f(`The ${A_("blue part")} has 2 squares. Lay copies next to it: ${totals.slice(0, k + 1).join(", ")}.`, totals[k] + "."); }
+  sc.end(undefined, "lay");
+  sc.set("whole", { op: 1 }); sc.f(`${O_("4 parts")}. The ${V_("whole")} has 8 squares.`); sc.end();
+  return sc;
+}
+
+/* =============================== build the Watch players =============================== */
+function gateDone(unit) { const g = document.querySelector(`#cfu${unit[1]} .gate`); if (g) g.remove(); }
+new Player("u1a", "Count the sides", u1a(), { onSeen: () => gateDone("u1") });
+new Player("u1b", "Check the corners", u1b());
+new Player("u1c", "Same-length sides", u1c());
+new Player("u1d", "A square is both", u1d(), { maxH: 380 });
+new Player("u2a", "Change a square", u2a(), { onSeen: () => gateDone("u2") });
+new Player("u2b", "Still 4 sides", u2b());
+new Player("u2c", "Turned is still a rectangle", u2c());
+new Player("u3a", "Cut into 4 equal parts", u3a(), { onSeen: () => gateDone("u3") });
+new Player("u3b", "Same area, new shape", u3b());
+new Player("u3c", "Not thirds", u3c());
+new Player("u3d", "Work back from 1 fourth", u3d());
+["u1", "u2", "u3"].forEach(tabs);
+syncPace();
+
+/* =============================== Check pictures =============================== */
+function cfu1Pic() {   // a square turned like a diamond, marks shown; mini rings
+  const sc = new Sc(450, 240), c = [110, 120];
+  const pts = rotPts([[60, 70], [160, 70], [160, 170], [60, 170]], c, 45);
+  shape(sc, "sh", pts);
+  for (let i = 0; i < 4; i++) { cmark(sc, "m" + i, pts, i, { op: 1, s: 11 }); tick(sc, "t" + i, pts, i, { op: 1 }); checker(sc, "k" + i, pts, i, true, { L: 26 }); }
+  sc.add("R", "ellipse", { cx: 305, cy: 130, rx: 72, ry: 62, fill: "none" }, { op: 1, stroke: COL.c, sw: 2.5 });
+  sc.add("H", "ellipse", { cx: 365, cy: 130, rx: 72, ry: 62, fill: "none" }, { op: 1, stroke: COL.b, sw: 2.5 });
+  txt(sc, "RL", 278, 58, "Rectangles", { fs: 12, fill: COL.cT }); txt(sc, "HL", 395, 58, "Rhombuses", { fs: 12, fill: COL.bT });
+  sc.add("mini", "g", {}, { op: 0, tf: T(-230, 0) });
+  shape(sc, "ms", rotPts([[322, 116], [348, 116], [348, 142], [322, 142]], [335, 129], 45), { parent: "mini", sw: 2 });
+  sc.f(""); sc.end();
+  for (let i = 0; i < 4; i++) {
+    if (i) sc.set("k" + (i - 1), { op: 0 }).set("k" + (i - 1) + "k", { op: 0 });
+    sc.set("k" + i, { op: 1 }).set("k" + i + "k", { op: 1 });
+    sc.f(`Corner ${V_(nums(i + 1))}: it fits.`, i ? `${i + 1}. It fits.` : "1. It fits.");
+  }
+  sc.set("k3", { op: 0 }).set("k3k", { op: 0 }); sc.f(`${V_("4 square corners")}. It is a rectangle.`); sc.end();
+  sc.set("mini", { op: 1 }); sc.f(`${V_("Square corners")} and ${O_("same-length sides")}.`); sc.set("mini", { tf: T(0, 0) }); sc.f(`It goes in both rings: the middle.`); sc.end();
+  return sc;
+}
+function cfu2Pic() {   // Leo's turned rectangle, no marks
+  const sc = new Sc(330, 230), c = [165, 130];
+  sc.add("G", "g", { origin: `${c[0]}px ${c[1]}px` }, { op: 1, tf: "rotate(-28deg)" });
+  const pts = [[100, 102], [230, 102], [230, 158], [100, 158]];
+  shape(sc, "sh", pts, { parent: "G" });
+  for (let i = 0; i < 4; i++) { checker(sc, "k" + i, pts, i, true, { parent: "G", L: 24 }); cmark(sc, "m" + i, pts, i, { parent: "G", s: 11 }); }
+  sc.add("bub", "rect", { x: 8, y: 6, width: 226, height: 30, rx: 12, fill: "#fff" }, { op: 1, stroke: "#94a3b8", sw: 1.5 });
+  txt(sc, "bubT", 121, 26, "Leo: \"It is none of the 3 kinds.\"", { op: 1, fs: 13 });
+  txt(sc, "still", 165, 222, "still a rectangle", { fs: 16, fill: COL.cT });
+  sc.f(""); sc.end();
+  for (let i = 0; i < 4; i++) {
+    if (i) sc.set("k" + (i - 1), { op: 0 }).set("k" + (i - 1) + "k", { op: 0 }).set("m" + (i - 1), { op: 1 });
+    sc.set("k" + i, { op: 1 }).set("k" + i + "k", { op: 1 });
+    sc.f(`Corner ${V_(nums(i + 1))}: it fits.`, i ? `${i + 1}. It fits.` : "1. It fits.");
+  }
+  sc.set("k3", { op: 0 }).set("k3k", { op: 0 }).set("m3", { op: 1 }); sc.f(`${V_("4 square corners")}.`); sc.end();
+  sc.set("still", { op: 1 }); sc.f("Turning does not change the corners."); sc.end();
+  return sc;
+}
+function cfu3Pic() {   // 2 rows of 6 cut 2, 2, 2, 6
+  const sc = new Sc(310, 170), x = 22, y = 30, cell = 44;
+  partsPic(sc, x, y, 2, 6, cell, [[[1, 0], [1, 2]], [[2, 0], [2, 2]], [[3, 0], [3, 2]]]);
+  for (let k = 0; k < 3; k++) sc.set("c" + k, { dash: 0 });
+  for (let r = 0; r < 2; r++) sc.add("b" + r, "rect", { x: x + 1.5, y: y + r * cell + 1.5, width: cell - 3, height: cell - 3 }, { op: 1, fill: COL.aF });
+  const cx = [x + .5 * cell, x + 1.5 * cell, x + 2.5 * cell, x + 4.5 * cell], cv = ["2", "2", "2", "6"];
+  for (let k = 0; k < 4; k++) txt(sc, "cnt" + k, cx[k], y + 2 * cell + 26, cv[k], { fs: 18, fill: k === 0 ? COL.aT : INK });
+  sc.f(""); sc.end();
+  for (let k = 0; k < 4; k++) { sc.set("cnt" + k, { op: 1 }); sc.f(`Count the squares in each part: ${cv.slice(0, k + 1).join(", ")}.`, k ? cv[k] + "." : "Count the squares in each part. 2."); }
+  sc.f("2 and 6 are not the same. Not fourths."); sc.end();
+  return sc;
+}
+
+/* =============================== the Check =============================== */
+// step: { q, ans | frac:"n/d", choices:[{v,h}]|strings, show:[picture steps], after, hint, why:{answer: reason}, look:[player, mark], ok }
+let REPLAY_ON_RIGHT = true;
+function buildCheck(hostId, unit, questions) {
+  const host = document.getElementById(hostId);
+  host.innerHTML = `<div class="cfu"><div class="gate">Watch first: play the left example once.<button>Open it anyway (mockup only)</button></div><div class="picCol"></div><div class="qCol"></div></div>`;
+  host.querySelector(".gate button").onclick = () => gateDone(unit);
+  const picCol = host.querySelector(".picCol"), qCol = host.querySelector(".qCol");
+  let qi = 0, si = 0, miss = 0, val = "", top = "", bot = "", act = 0, tried = [], watched = false, pic = null, doneLines = [];
+  function newPic() { picCol.innerHTML = `<div id="${hostId}-pic${qi}"></div>`; pic = new Player(`${hostId}-pic${qi}`, "", questions[qi].pic(), { bare: true, maxH: 250 }); delete PLAYERS[pic.id]; PLAYERS["cfu-" + hostId] = pic; }
+  const ch = c => typeof c === "string" ? { v: c, h: c } : c;
+  function render(fb) {
+    const Q = questions[qi];
+    if (qi >= questions.length) { qCol.innerHTML = doneLines.join("") + `<div class="fb ok">Check passed. It stays on screen until you leave Explore.</div><button class="btn" style="margin-top:8px">Try the Check again</button>`; qCol.querySelector("button").onclick = () => { qi = 0; si = 0; miss = 0; tried = []; watched = false; doneLines = []; newPic(); render(); }; return; }
+    const S = Q.steps[si];
+    const pad = `<div class="pad">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0"].map(k => `<button data-p="${k}">${k}</button>`).join("")}</div>`;
+    let input;
+    if (S.choices) input = `<div class="row">${S.choices.map(ch).map(c => `<button class="btn${tried.includes(c.v) ? " wrong" : ""}" data-c="${c.v}" ${tried.includes(c.v) ? "disabled" : ""}>${c.h}</button>`).join("")}</div>`;
+    else if (S.frac) input = `<div class="row"><span class="fbox"><input class="ans top${act === 0 ? " act" : ""}" data-box="0" readonly value="${top}"><span class="barline"></span><input class="ans bot${act === 1 ? " act" : ""}" data-box="1" readonly value="${bot}"></span><button class="btn primary" data-k="1" ${top && bot ? "" : "disabled"}>Check</button></div><div class="note">Tap a box, then type. Top first.</div>${pad}`;
+    else input = `<div class="row"><input class="ans" readonly value="${val}"><button class="btn primary" data-k="1" ${val ? "" : "disabled"}>Check</button></div>${pad}`;
+    qCol.innerHTML = doneLines.join("") + `<div class="qnow"><p class="q">${S.q}</p>${input}<div class="fbx">${fb || ""}</div>${Q.steps.length > 1 ? `<div class="note">Step ${si + 1} of ${Q.steps.length} of question ${Q.n}. Each next step comes here, to the right of the picture.</div>` : ""}</div>`;
+    qCol.querySelectorAll("[data-p]").forEach(b => b.onclick = () => {
+      const k = b.dataset.p, ed = s => k === "⌫" ? s.slice(0, -1) : (s + k).slice(0, 2);
+      if (S.frac) { if (act === 0) { top = ed(top); if (top.length === 1 && k !== "⌫" && !bot) act = 1; } else bot = ed(bot); } else val = ed(val);
+      render(fb);
+    });
+    qCol.querySelectorAll("[data-box]").forEach(b => b.onclick = () => { act = +b.dataset.box; render(fb); });
+    const k = qCol.querySelector("[data-k]"); if (k) k.onclick = () => answer(S.frac ? `${top}/${bot}` : val);
+    qCol.querySelectorAll("[data-c]").forEach(b => b.onclick = () => answer(b.dataset.c));
+    const lk = qCol.querySelector("[data-look]"); if (lk) lk.onclick = () => lookHere(S.look[0], S.look[1]);
+    const sm = qCol.querySelector("[data-show]"); if (sm) sm.onclick = () => { sm.disabled = true; watched = true; pic.playSeq(S.show, () => { render(`<div class="fb bad">Now you answer.</div>`); speak("Now you answer."); }); };
+  }
+  function advance(Q) {
+    si++; miss = 0; tried = []; watched = false;
+    if (si >= Q.steps.length) { si = 0; qi++; if (qi < questions.length) { doneLines = [`<p class="qdone">✓ Question ${Q.n} done.</p>`]; newPic(); } }
+    render(); if (qi < questions.length) speak(plain(questions[qi].steps[si].q));
+  }
+  function answer(v) {
+    pauseAll();
+    const Q = questions[qi], S = Q.steps[si], two = S.choices && S.choices.length === 2;
+    const ok = v === S.ans || (S.accept && S.accept(v));
+    if (ok) {
+      const shown = S.choices ? ch(S.choices.find(c => ch(c).v === v)).h : S.frac ? F(...v.split("/").map(Number)) : `<b>${v}</b>`;
+      doneLines.push(`<p class="qdone">✓ ${S.q} ${shown}</p>`);
+      val = ""; top = ""; bot = ""; act = 0;
+      qCol.querySelector(".fbx").innerHTML = `<div class="fb ok">${S.ok}</div>`;
+      qCol.querySelectorAll("button").forEach(b => b.disabled = true);
+      speak(plain(S.ok), () => {
+        if (REPLAY_ON_RIGHT && !watched && S.show) { quick = true; pic.playSeq(S.show, () => { quick = false; setTimeout(() => advance(Q), 500); }); }
+        else { pic.show(S.after, pic.sc.steps[S.after].frames.length - 1, false); setTimeout(() => advance(Q), 900); }
+      });
+      return;
+    }
+    const look = `<a data-look>👉 Look here</a>`;
+    if (S.choices) tried.push(v);
+    if (two) {   // a two-button question keeps the question: mark ✗, say the show line, play the show-it
+      watched = true;
+      render(`<div class="fb bad">${S.showLine} ${look}</div>`); speak(plain(S.showLine));
+      qCol.querySelectorAll("[data-c]").forEach(b => b.disabled = true);
+      pic.playSeq(S.show, () => render(`<div class="fb bad">${S.showLine} Now tap again. ${look}</div>`));
+      return;
+    }
+    miss++; val = ""; top = ""; bot = ""; act = 0;
+    const why = S.why && S.why[v];
+    render(miss === 1 ? `<div class="fb bad">${why || S.hint} ${look}</div>` : `<div class="fb bad">${why ? why + " " : ""}Let's watch it on this picture. <button class="btn" data-show>▶ Show me</button> ${look}</div>`);
+    speak(plain(miss === 1 ? (why || S.hint) : (why ? why + " " : "") + "Let's watch it on this picture."));
+  }
+  newPic(); render();
+}
+
+/* =============================== the three sample Checks =============================== */
+buildCheck("cfu1", "u1", [{ n: 2, pic: cfu1Pic, steps: [
+  { q: `Is this shape a ${V_("rectangle")}?`, choices: ["Yes", "No"], ans: "Yes", show: [1], after: 1, showLine: `Watch: lay the ${V_("corner checker")} on each corner.`, look: ["u1b", "check"], ok: `Yes! All 4 corners are square. It is a ${V_("rectangle")}.` },
+  { q: `How many ${V_("square corners")} does it have?`, ans: "4", show: [1], after: 1, hint: `Find the ${V_("square-corner marks")}. Count them.`, why: { "0": "It looks turned. Check each corner.", "2": "Check all 4 corners.", "1": "Check all 4 corners." }, look: ["u1b", "check"], ok: `Yes! ${V_("4 square corners")}.` },
+  { q: "Where does it go in the rings?", choices: [{ v: "R", h: `${V_("Rectangles")} only` }, { v: "H", h: `${O_("Rhombuses")} only` }, { v: "B", h: "Both: the middle" }], ans: "B", show: [2], after: 2, hint: `It has ${V_("square corners")}. Count the ${O_("same marks")} on its sides too.`, why: { "R": `Look at the ${O_("marks on its sides")} too.`, "H": `Look at the ${V_("corner marks")} too.` }, look: ["u1d", "both"], ok: `Yes! A square is a ${V_("rectangle")} and a ${O_("rhombus")}.` },
+] }]);
+buildCheck("cfu2", "u2", [{ n: 2, pic: cfu2Pic, steps: [
+  { q: "Leo says his shape is none of the 3 kinds. Is Leo right?", choices: ["Yes", "No"], ans: "No", show: [1, 2], after: 2, showLine: `Watch: lay the ${V_("corner checker")} on each corner.`, look: ["u2c", "fit"], ok: `Right! It is still a ${V_("rectangle")}.` },
+  { q: `How many ${V_("square corners")} does Leo's shape have?`, ans: "4", show: [1], after: 2, hint: `Lay the ${V_("corner checker")} on each corner. Count the ones that fit.`, why: { "0": `It is turned. Lay the ${V_("corner checker")} on each corner.`, "2": "Check all 4 corners." }, look: ["u2c", "fit"], ok: `Yes! ${V_("4 square corners")}. Turning does not change them.` },
+] }]);
+buildCheck("cfu3", "u3", [{ n: 2, pic: cfu3Pic, steps: [
+  { q: `Is the ${A_("blue part")} ${F(1, 4)} of the rectangle?`, choices: ["Yes", "No"], ans: "No", show: [1], after: 1, showLine: "Watch: count the squares in each part.", look: ["u3a", "count"], ok: "Right! The parts do not have the same area." },
+  { q: `How many squares are in the ${A_("blue part")}?`, ans: "2", show: [1], after: 1, hint: `Count the squares inside the ${A_("blue part")}.`, why: { "1": "Count both rows." }, look: ["u3a", "count"], ok: `Yes! ${A_("2")} squares.` },
+  { q: "How many squares are in the biggest part?", ans: "6", show: [1], after: 1, hint: "Count the squares in the part on the right.", why: { "2": "That is a small part. Count the biggest part.", "3": "Count both rows." }, look: ["u3c", "count"], ok: "Yes! 6 squares. 2 and 6 are not the same, so these are not fourths." },
+] }]);
+
+/* =============================== Unit 2: Now you try (tap 4 dots) =============================== */
+(function () {
+  const host = document.getElementById("try2"), C = 7, R = 5, GAP = 44, X0 = 26, Y0 = 24, W = X0 * 2 + (C - 1) * GAP, H = Y0 * 2 + (R - 1) * GAP;
+  let taps = [], fb = "", marks = [];
+  const at = i => [X0 + (i % C) * GAP, Y0 + Math.floor(i / C) * GAP], gi = i => [i % C, Math.floor(i / C)];
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  function why(p) {   // grid points in tap order; returns a reason or null
+    for (let i = 0; i < 4; i++) { const a = p[(i + 3) % 4], v = p[i], b = p[(i + 1) % 4]; if (cr(a, v, b) === 0) return `Dot ${i + 1} is in a line with its neighbors. It is not an angle. Tap Start over.`; }
+    const x = (p1, p2, p3, p4) => { const d1 = cr(p3, p4, p1), d2 = cr(p3, p4, p2), d3 = cr(p1, p2, p3), d4 = cr(p1, p2, p4); return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0)); };
+    if (x(p[0], p[1], p[2], p[3]) || x(p[1], p[2], p[3], p[0])) return "The sides cross. Tap Start over.";
+    return null;
+  }
+  function draw() {
+    const pts = taps.map(at);
+    let s = `<svg class="dotgrid" viewBox="0 0 ${W} ${H}" style="width:100%;max-width:340px;background:#fff;border:2px dashed #c7cde0;border-radius:12px">`;
+    if (taps.length === 4) s += `<polygon points="${P(pts)}" fill="${SHF}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
+    else if (taps.length > 1) s += `<polyline points="${P(pts)}" fill="none" stroke="${INK}" stroke-width="3"/>`;
+    marks.forEach(m => { s += m; });
+    for (let i = 0; i < C * R; i++) { const [x, y] = at(i), k = taps.indexOf(i); s += `<circle class="d" data-i="${i}" cx="${x}" cy="${y}" r="${k >= 0 ? 9 : 5}" fill="${k >= 0 ? COL.c : "#94a3b8"}"/>`; if (k >= 0) s += `<text x="${x + 11}" y="${y - 8}" font-size="13" font-weight="800" fill="${COL.cT}" pointer-events="none">${k + 1}</text>`; }
+    s += "</svg>";
+    host.innerHTML = `<div>${s}</div><div>
+      <p style="margin:0 0 8px;font-size:16px">Draw a quadrilateral that is not a ${V_("rectangle")}, not a ${O_("rhombus")} and not a square. Tap 4 dots.</p>
+      <div class="row"><button class="btn" id="t2u" ${taps.length ? "" : "disabled"}>Undo</button><button class="btn" id="t2s">Start over</button><button class="btn primary" id="t2c" ${taps.length === 4 ? "" : "disabled"}>Check my shape</button><span style="font-size:14px;color:#475569">${taps.length} dots</span></div>${fb}
+      <p class="note">The build would use Shapes &amp; Equal Shares' dot grid (it refuses crossing sides and names the dot). "Check my shape" lays the corner checker on each corner and the side strip on each side, then says what it found. No live green checklist while drawing.</p></div>`;
+    host.querySelectorAll("circle.d").forEach(c => c.onclick = () => {
+      const i = +c.dataset.i; if (taps.length >= 4 || taps.includes(i)) return;
+      taps.push(i); fb = ""; marks = [];
+      if (taps.length === 4) { const w = why(taps.map(gi)); if (w) fb = `<div class="fb bad">${w}</div>`; }
+      draw();
+    });
+    host.querySelector("#t2u").onclick = () => { taps.pop(); fb = ""; marks = []; draw(); };
+    host.querySelector("#t2s").onclick = () => { taps = []; fb = ""; marks = []; draw(); };
+    host.querySelector("#t2c").onclick = () => {
+      const p = taps.map(gi), w = why(p);
+      if (w) { fb = `<div class="fb bad">${w}</div>`; draw(); return; }
+      const sq = p.map((v, i) => { const b = p[(i + 1) % 4]; return (b[0] - v[0]) ** 2 + (b[1] - v[1]) ** 2; });
+      const right = p.map((v, i) => { const a = p[(i + 3) % 4], b = p[(i + 1) % 4]; return (a[0] - v[0]) * (b[0] - v[0]) + (a[1] - v[1]) * (b[1] - v[1]) === 0; });
+      const nR = right.filter(Boolean).length, same = sq.every(s => s === sq[0]);
+      const px = taps.map(at); marks = [];
+      px.forEach((v, i) => { const a = unit2(sub2(px[(i + 3) % 4], v)), b = unit2(sub2(px[(i + 1) % 4], v)); const m = add2(v, mul2(add2(a, b), 14)); marks.push(`<text x="${m[0]}" y="${m[1] + 6}" text-anchor="middle" font-size="16" font-weight="800" fill="${right[i] ? GOOD : COL.r}">${right[i] ? "✓" : "✗"}</text>`); });
+      fb = nR === 4 && same ? `<div class="fb bad">All 4 corners are square and all 4 sides are the same length. It is a square. Move a dot.</div>`
+        : nR === 4 ? `<div class="fb bad">The ${V_("corner checker")} fits all 4 corners. It is a ${V_("rectangle")}. Move a dot.</div>`
+        : same ? `<div class="fb bad">The ${V_("side strip")} fits all 4 sides. It is a ${O_("rhombus")}. Move a dot.</div>`
+        : `<div class="fb ok">Yes! ${O_("4 sides")}. ${V_(nR + " square corner" + (nR === 1 ? "" : "s"))}, not 4. The sides are not all the same length. It is none of the 3 kinds.</div>`;
+      speak(plain(fb)); draw();
+    };
+  }
+  draw();
+})();
+
+/* =============================== Unit 3: Now you try (cut along the grid lines) =============================== */
+(function () {
+  const host = document.getElementById("try3"), RW = 3, CL = 4, CELL = 56, X0 = 16, Y0 = 16, W = X0 * 2 + CL * CELL, H = Y0 * 2 + RW * CELL;
+  const FILLS = ["#c9d6fa", "#fbdfb3", "#bbf7d0", "#fbcfe8", "#e9d5ff", "#fde68a", "#a5f3fc", "#fecaca", "#ddd6fe", "#d9f99d", "#fed7aa", "#e2e8f0"];
+  let cut = new Set(), fb = "";
+  // segment keys: "h r c" = line under row r (between r and r+1) at column c; "v r c" = line right of column c at row r
+  function parts() {
+    const id = Array(RW * CL).fill(-1); let n = 0; const sizes = [];
+    for (let s = 0; s < RW * CL; s++) {
+      if (id[s] >= 0) continue; const st = [s]; id[s] = n; let sz = 0;
+      while (st.length) { const k = st.pop(), r = Math.floor(k / CL), c = k % CL; sz++;
+        const nb = [[r, c + 1, `v ${r} ${c}`], [r, c - 1, `v ${r} ${c - 1}`], [r + 1, c, `h ${r} ${c}`], [r - 1, c, `h ${r - 1} ${c}`]];
+        for (const [rr, cc, key] of nb) if (rr >= 0 && rr < RW && cc >= 0 && cc < CL && !cut.has(key) && id[rr * CL + cc] < 0) { id[rr * CL + cc] = n; st.push(rr * CL + cc); } }
+      sizes.push(sz); n++;
+    }
+    return { id, sizes };
+  }
+  function draw() {
+    const { id, sizes } = parts();
+    let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:330px;background:#fff;border:2px dashed #c7cde0;border-radius:12px">`;
+    for (let k = 0; k < RW * CL; k++) { const r = Math.floor(k / CL), c = k % CL; s += `<rect x="${X0 + c * CELL}" y="${Y0 + r * CELL}" width="${CELL}" height="${CELL}" fill="${FILLS[id[k] % FILLS.length]}" stroke="#94a3b8" stroke-width="1"/>`; }
+    const seg = (key, x1, y1, x2, y2) => { const on = cut.has(key); s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${on ? COL.b : "transparent"}" stroke-width="5" stroke-linecap="round"/><line data-k="${key}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(0,0,0,0)" stroke-width="20" style="cursor:pointer"/>`; };
+    for (let r = 0; r < RW - 1; r++) for (let c = 0; c < CL; c++) seg(`h ${r} ${c}`, X0 + c * CELL, Y0 + (r + 1) * CELL, X0 + (c + 1) * CELL, Y0 + (r + 1) * CELL);
+    for (let r = 0; r < RW; r++) for (let c = 0; c < CL - 1; c++) seg(`v ${r} ${c}`, X0 + (c + 1) * CELL, Y0 + r * CELL, X0 + (c + 1) * CELL, Y0 + (r + 1) * CELL);
+    s += `<rect x="${X0}" y="${Y0}" width="${CL * CELL}" height="${RW * CELL}" fill="none" stroke="${INK}" stroke-width="3"/></svg>`;
+    host.innerHTML = `<div>${s}</div><div>
+      <p style="margin:0 0 8px;font-size:16px">Cut this rectangle into ${O_("4 equal parts")}. Tap the grid lines to cut.</p>
+      <div class="row"><button class="btn" id="t3s">Start over</button><button class="btn primary" id="t3c" ${cut.size ? "" : "disabled"}>Check my parts</button><span style="font-size:14px;color:#475569">${sizes.length} part${sizes.length === 1 ? "" : "s"}</span></div>${fb}
+      <p class="note">Any 4 parts with 3 squares each are right: strips, L shapes, different shapes. A wrong try says what to fix (the number of parts, or which part has more squares), never the cut. The parts take their own colors here so you can see them; the build would keep the counted part blue.</p></div>`;
+    host.querySelectorAll("[data-k]").forEach(l => l.onclick = () => { const k = l.dataset.k; cut.has(k) ? cut.delete(k) : cut.add(k); fb = ""; draw(); });
+    host.querySelector("#t3s").onclick = () => { cut = new Set(); fb = ""; draw(); };
+    host.querySelector("#t3c").onclick = () => {
+      const { sizes: z } = parts();
+      fb = z.length !== 4 ? `<div class="fb bad">You have ${z.length} part${z.length === 1 ? "" : "s"}. Make ${O_("4 parts")}.</div>`
+        : z.every(v => v === 3) ? `<div class="fb ok">Yes! 4 parts, 3 squares each. Same area. Each part is ${F(1, 4)} of the area.</div>`
+        : `<div class="fb bad">Count the squares in each part: ${z.join(", ")}. Equal parts have the same number.</div>`;
+      speak(plain(fb)); draw();
+    };
+  }
+  draw();
+})();
+
+/* =============================== all 12 questions =============================== */
+const QT = [
+  ["1", "1", "a lopsided 4-sided shape with an angle that points in", "How many sides? <b>4</b>", "Is it a quadrilateral? <b>Yes</b> / No (first)", "Count the sides: count, points in", "4 sides, even if it looks odd"],
+  ["1", "2", "a square turned like a diamond, marks shown", "How many square corners? <b>4</b>", "Is it a rectangle? <b>Yes</b> / No; rings: Rectangles only / Rhombuses only / <b>Both</b>", "Check the corners; A square is both", "turned shapes keep their family; a square is in both (in the mockup)"],
+  ["1", "3", "a slanted rhombus, marks shown", "How many square corners? <b>0</b>", "Is it a rectangle? Yes / <b>No</b>; name it: <b>rhombus</b> / rectangle / square", "Same-length sides: corner step", "rhombus is not always a rectangle"],
+  ["1", "4", "none, then a slanted rhombus", "A square has ☐ sides the same length: <b>4</b>; square corners on this rhombus: <b>0</b>", "Is every square a rhombus? <b>Yes</b> / No; Is every rhombus a rectangle? Yes / <b>No</b>", "A square is both", "the plan's \"every\" pair in one sitting"],
+  ["2", "1", "Maya's 5-sided shape on dots", "How many sides? <b>5</b>", "Is it a quadrilateral? Yes / <b>No</b>", "Still 4 sides: count", "avoiding the 3 kinds still needs 4 sides"],
+  ["2", "2", "Leo's turned rectangle, no marks", "How many square corners? <b>4</b>", "Leo says none of the 3 kinds. Is Leo right? Yes / <b>No</b>", "Turned is still a rectangle", "turning doesn't change corners (in the mockup)"],
+  ["2", "3", "Ana's slanted shape with 4 same tick marks", "How many sides are the same length? <b>4</b>", "Is it none of the 3 kinds? Yes / <b>No</b>; name it: <b>rhombus</b>", "Same-length sides", "slanting the corners isn't enough"],
+  ["2", "4", "an empty dot grid", "Tap 4 dots (a shape that is none of the 3 kinds) → How many square corners does yours have? <b>its own count, 0–2</b>", "—", "Change a square", "draw one, then check it"],
+  ["3", "1", "2 rows of 6 cut into 3 equal parts", `How many equal parts? <b>3</b> → write one part: <b>${F(1, 3)}</b>`, "—", "Cut into 4 equal parts", "unit fraction from equal parts"],
+  ["3", "2", "2 rows of 6 cut 2, 2, 2, 6 (first part blue)", "Squares in the blue part <b>2</b>; in the biggest part <b>6</b>", `Is the blue part ${F(1, 4)}? Yes / <b>No</b>`, "Cut into 4: count; Not thirds", "4 pieces are not always fourths (in the mockup)"],
+  ["3", "3", "4 × 4 with a stair cut (not the Watch's stair)", `Squares in each part <b>8</b> → write the fraction <b>${F(1, 2)}</b>`, "Are the parts the same area? <b>Yes</b> / No", "Same area, new shape", "equal area, different shapes"],
+  ["3", "4", `a blue part of 3 squares, "${F(1, 3)} of a rectangle"`, "How many squares are in the whole? <b>9</b> (lay copies: 3, 6, 9)", "—", "Work back from 1 fourth", "from a unit fraction back to the whole"],
+];
+document.getElementById("qtable").innerHTML = `<table class="ex"><tr><th>Unit</th><th>#</th><th>Picture</th><th>Typed steps</th><th>Pick step</th><th>Look here goes to</th><th>Idea it checks</th></tr>${QT.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</table>`;
+
+/* =============================== decisions (open; recommendation first) =============================== */
+const DEC = [
+  { id: "1", title: "\"Square corner\" or \"right angle\"",
+    p: "The lab says \"right angle\" everywhere. The grade-3 word list doesn't have it (it comes with angles in 4th grade). Shapes &amp; Equal Shares taught \"A corner is called an angle.\" Helps later: Lines, Angles &amp; Shape Classification (MG8) names right angles.",
+    where: "Every unit: Watch, Check, Practice, Tests. Today 14 lines in Unit 1 (e.g. <code>AttributesOfQuadrilaterals.tsx:425, 454, 462</code>) and 6 in Unit 2.",
+    opts: ["A: Say \"square corner\". Name the other word once: \"A square corner is also called a right angle.\" (last step of Check the corners).", "B: \"Square corner\" only; \"right angle\" waits for MG8.", "C: \"Right angle\" everywhere, taught once with the corner checker."] },
+  { id: "2", title: "How students see square corners and same-length sides",
+    p: "Today the pictures have no marks and no grid, so the student guesses by eye (a turned square looks like a rhombus).",
+    where: "Unit 1 and 2: every shape picture (Watch, Check, Practice, Tests). About 30 of the 40 Practice draws and 16 of 20 Test questions show a shape.",
+    opts: ["A: The Watch lays a corner checker (a paper square corner) and a side strip on the shape; after that, pictures show the marks (a small square in each square corner, the same tick mark on same-length sides). Practice help plays the checker. Tests show the marks.", "B: Shapes on a dot grid only: students count dot spaces and check corners on the grid (hard for slanted sides).", "C: Marks always, no checker or strip in the Watch."] },
+  { id: "3", title: "The picture of the families",
+    p: "3.G.1: shapes in different families can share attributes, and that makes a bigger family. Today it is only told in text.",
+    where: "Unit 1 Watch tab \"A square is both\", Check Q2 and Q4, Practice \"Where does it go?\", Tests.",
+    opts: ["A: Nested rings: a big Quadrilaterals ring holds a Rectangles ring and a Rhombuses ring that overlap; squares go in the overlap (as in the mockup).", "B: A family tree: quadrilateral → rectangle and rhombus → square.", "C: A table of checks only (4 sides? 4 square corners? 4 same sides?)."] },
+  { id: "4", title: "\"True or False\" rule questions",
+    p: "16 places say \"True or False: every rhombus is a rectangle.\" The MG6 labs replaced True/False with Yes / No plus a follow-up. The plan wants both \"every\" statements in one sitting.",
+    where: "Unit 1 Check Q2/Q4 (<code>:83, 91, 162, 171</code>), Practice \"Rectangle hierarchy\" and \"True or false pair\", Tests U1 Q6–Q8 and Q10, U2 Q10, U3 Q9.",
+    opts: ["A: \"Is every square a rhombus?\" Yes / No, then a follow-up about the fact that decides it (\"A square has ☐ sides the same length.\"). Test answers Yes 40–60%.", "B: Keep True / False, reworded for grade 3, with a follow-up."] },
+  { id: "5", title: "Unit 1's sort on an iPad",
+    p: "Today: drag-and-drop made for a mouse (no tap path, not read aloud).",
+    where: "Unit 1 → Explore, the shape bins (<code>AttributesOfQuadrilaterals.tsx:228-291</code>); the plan asks for moving shapes into bins.",
+    opts: ["A: Tap a shape, then tap the ring it goes in (the family rings from decision 3). It slides there; a wrong ring says why (\"Check its corners.\").", "B: Drag with touch support, plus tap as a backup.", "C: No sort; pick from buttons."] },
+  { id: "6", title: "Unit 2's drawing tool",
+    p: "Today: drag 4 corners on a grid with no dots, and a green checklist that updates while you drag, so a student can wiggle until it's green. Shapes &amp; Equal Shares already has a tap-the-dots grid that refuses crossing sides and names the dot.",
+    where: "Unit 2 → Explore and Practice \"Build an irregular one\", \"Parallel, not a rectangle\" (<code>diagrams/QuadBuilder.tsx:161</code>). Try the prototype above.",
+    opts: ["A: Tap 4 dots on the dot grid (Shapes &amp; Equal Shares' tool, moved to shared code); \"Check my shape\" lays the corner checker and side strip and says what it found. No live checklist.", "B: Keep drag-the-corners with the live checklist.", "C: Tap dots, and keep the live checklist."] },
+  { id: "7", title: "\"Parallel\" and the trapezoid group",
+    p: "\"Parallel\" is a 4th-grade word. The plan's group is a shape with one pair of sides going the same way, to catch \"it has straight-across sides, so it's a rectangle\".",
+    where: "Unit 2 Practice \"Parallel, not a rectangle\" (<code>DrawingNonExamples.tsx:291-323</code>), Explore text (:240), Test Q8; 1 of 4 Practice groups.",
+    opts: ["A: Keep the shape and the trap, without the word: \"This one looks like a rectangle. Check the corners.\" Draws that look almost like a rectangle.", "B: Teach \"parallel\" once with a picture and keep the word.", "C: Drop the group (3 Practice groups in Unit 2)."] },
+  { id: "8", title: "The word \"area\" in Unit 3",
+    p: "3.G.2 says \"equal areas\". This lab's \"needs\" list is Shapes &amp; Equal Shares and Fractions Foundations, not Area &amp; Perimeter, so \"area\" and \"square units\" aren't taught before.",
+    where: "Unit 3: every Watch, Check, Practice and Test item. The \"needs\" list is in <code>src/utils/levelSubsections.ts:488</code>.",
+    opts: ["A: Add Area &amp; Perimeter to this lab's \"needs\" list; Unit 3 says \"area\" with one reminder: \"Area is how many squares cover it.\"", "B: Don't change the list; Unit 3's first Watch teaches \"area\" itself (one step).", "C: Avoid \"area\": say \"the same number of squares\"."] },
+  { id: "9", title: "Working back from a fraction without × and ÷",
+    p: "Today the \"Work backward\" group explains with × and ÷ (\"12 squares ÷ 3 = 4\"). Multiplication isn't on this lab's \"needs\" list.",
+    where: "Unit 3 Practice \"Work backward\" (<code>PartitioningEqualAreas.tsx:402, 420</code>), Test Q7–Q8 (<code>PartitioningEqualAreasTest.tsx:167, 187</code>); 1 of 4 Practice groups.",
+    opts: ["A: Lay copies of the part until the whole is full and skip count the squares (2, 4, 6, 8), as in the Watch tab.", "B: Use × and ÷, and add Multiplication Foundations to the \"needs\" list."] },
+  { id: "10", title: "Unit 3: the student cuts in Practice",
+    p: "3.G.2 says \"partition\". Today Practice and Tests only judge shapes that are already cut. Your approved rule (the student chooses the split): any fair split is right.",
+    where: "Unit 3 → Practice (new group \"Cut it\"), Now you try, Check Q4. Try the prototype above.",
+    opts: ["A: Tap grid-line pieces to cut (any path along the lines); parts fill in and any parts with the same number of squares are right, different shapes too.", "B: Only straight cuts all the way across (strips).", "C: No cut tool; keep judging only."] },
+  { id: "11", title: "Unit titles",
+    p: "Today: \"Attributes That Define Quadrilaterals\", \"Drawing Quadrilaterals Outside the Named Kinds\", \"Partitioning into Equal Areas and Unit Fractions\" (\"attribute\" and \"partitioning\" are not taught).",
+    where: "Home path, unit headers, the side rail. Unit ids stay the same, so saved stars stay.",
+    opts: ["A: \"What Makes a Quadrilateral\", \"Draw One That Is None of These\", \"Equal Areas and Unit Fractions\".", "B: Keep today's titles."] },
+  { id: "12", title: "Colors",
+    p: "Today each shape gets a random color (red, blue, green…) that means nothing.",
+    where: "Every picture and colored line (Tests plain).",
+    opts: ["A: Shapes one soft grey-blue; sides and tick marks orange; corners, the corner checker and square-corner marks violet (as Shapes &amp; Equal Shares); Unit 3 counted part and top number blue, cuts and bottom number orange, the whole violet (as Fractions Foundations).", "B: Keep random shape colors; color only the words."] },
+  { id: "13", title: "A right Check answer still plays its show-it",
+    p: "You said yes for Shapes &amp; Equal Shares and the MG6 labs (a little faster).",
+    where: "All 12 Check questions.",
+    opts: ["A: Yes, a little faster.", "B: No, only after a miss."] },
+  { id: "14", title: "Typing: number pad or iPad keyboard",
+    p: "Read-aloud is required in this lab either way. The MG6 labs kept the on-screen number pad (fraction boxes need it).",
+    where: "Every typed box: Checks, Practice, Tests (fraction boxes in Unit 3).",
+    opts: ["A: On-screen number pad, normal-size buttons (like the MG6 labs).", "B: The iPad keyboard."] },
+  { id: "15", title: "How many Watch examples",
+    p: "Each tab is a Check trap or a Practice group that must be taught first.",
+    where: "Unit 1: pair + \"Same-length sides\" + \"A square is both\"; Unit 2: pair + \"Turned is still a rectangle\"; Unit 3: pair + \"Not thirds\" + \"Work back from 1 fourth\".",
+    opts: ["A: Pair + 2 tabs, pair + 1 tab, pair + 2 tabs (as in the mockup).", "B: The pair only in each unit; the rest goes in the Key Idea and hints."] },
+  { id: "16", title: "\"Now you try\" in Explore",
+    p: "Rule: when the math is an action (sort, draw, cut), the student does it once in Explore.",
+    where: "Once per unit, after the Watch, before the Check.",
+    opts: ["A: One per unit: 1 sort shapes into the rings; 2 tap 4 dots to draw one that is none of the 3 kinds; 3 cut a rectangle into 4 equal parts.", "B: Units 2 and 3 only.", "C: None."] },
+];
+document.getElementById("decisions").innerHTML = DEC.map(d => `<div class="decision" data-id="${d.id}" data-rec="${d.opts[0][0]}"><h3>${d.id}. ${d.title}<span class="tag rec2">My recommendation: ${d.opts[0][0]}</span></h3>${d.p ? `<p>${d.p}</p>` : ""}<p class="where"><b>Where and how often:</b> ${d.where}</p>
+  ${d.opts.map((o, k) => `<label><input type="radio" name="dec${d.id}" value="${o[0]}"> ${o}${k === 0 ? ' <span class="rec">Recommended</span>' : ""}</label>`).join("")}
+  <textarea placeholder="Note (optional)"></textarea></div>`).join("");
+const decTitle = d => d.querySelector("h3").firstChild.textContent.replace(/^\d+\.\s*/, "");
+function upd() {
+  const parts = [];
+  document.querySelectorAll(".decision").forEach(d => { const v = (d.querySelector("input:checked") || {}).value, n = d.querySelector("textarea").value.trim(); d.classList.toggle("picked", !!v); if (v || n) parts.push(`${d.dataset.id}${v || "?"}${n ? ` (${n})` : ""}`); });
+  document.querySelectorAll("[data-note]").forEach(t => { if (t.value.trim()) parts.push(`${t.dataset.note} note`); });
+  document.getElementById("ans").textContent = parts.length ? "Picked: " + parts.join(", ") + ". Blank cards = recommendation." : "Nothing picked yet (blank = go with the recommendation).";
+}
+document.addEventListener("input", e => { if (!e.target.closest("[data-nosave]")) upd(); });
+document.addEventListener("change", e => { if (!e.target.closest("[data-nosave]")) upd(); });
+document.getElementById("voiceOn").onchange = () => { if (!voiceOn()) hush(); };
+/* review aids: ?step=end shows the last step of every Watch; ?open=1 opens the Checks; ?tab=0,1,2; ?only=u1,dec */
+const want = new URLSearchParams(location.search);
+if (want.get("step")) Object.values(PLAYERS).forEach(p => { if (p.list) p.jump(want.get("step") === "end" ? p.sc.steps.length - 1 : Math.min(+want.get("step"), p.sc.steps.length - 1), false); });
+if (want.get("open")) ["u1", "u2", "u3"].forEach(gateDone);
+if (want.get("tab")) want.get("tab").split(",").forEach((t, i) => openTab(["u1", "u2", "u3"][i], +t, true));
+if (want.get("only")) { const keep = want.get("only").split(","); document.querySelector("header.top").style.display = "none"; document.querySelectorAll("section.block").forEach(s => { if (!keep.includes(s.id)) s.style.display = "none"; }); }
+hush();
+</script>
+<script src="/_kit/answers.js"></script>
+<script>
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: "MG7 Quadrilaterals & Partitioning: Watch and Check mockup",
+  collect: () => { const o = {}; document.querySelectorAll(".decision").forEach(d => { const c = (d.querySelector("input:checked") || {}).value || null; o["decision " + d.dataset.id + ": " + decTitle(d)] = { choice: c, recommended: d.dataset.rec, picked: !!c, note: d.querySelector("textarea").value.trim() }; }); document.querySelectorAll("[data-note]").forEach(t => { o["notes " + t.dataset.note] = t.value.trim(); }); return o; },
+  apply: a => { document.querySelectorAll(".decision").forEach(d => { const v = a["decision " + d.dataset.id + ": " + decTitle(d)]; if (!v) return; const r = v.choice && d.querySelector(`input[value="${v.choice}"]`); if (r) r.checked = true; d.querySelector("textarea").value = v.note || ""; }); document.querySelectorAll("[data-note]").forEach(t => { t.value = a["notes " + t.dataset.note] || ""; }); upd(); },
+  summary: () => document.getElementById("ans").textContent,
+});
+</script>
+</body>
+</html>

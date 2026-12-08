@@ -1,445 +1,598 @@
-import { useEffect, useState } from "react";
-import { Clock, clockLabel, type ClockTime } from "../diagrams";
-import { randInt } from "../../../shared/lib/math";
-import { choice, customStep, type Problem } from "../../../shared/engine/types";
-import { Stepper } from "../../../shared/engine/controls";
+import { useMemo, useState } from "react";
+import { StepCarousel } from "../../../shared/anim/StepFramePlayer";
+import { CheckSequence, TypeCheck } from "../../../shared/components/KCheck";
+import { checkPic, planVisual, showMs, idStarts } from "../../../shared/anim/StepCheck";
+import { pick } from "../../../shared/lib/math";
+import { customStep, type Problem } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
+import { A, B, C, TimeSay, list, timeText, upto, hr12, plural } from "../diagrams/kit";
+import { readFrames, setFrames } from "../diagrams/timeScenes";
+import { SetClockCheck, SetClockInput } from "../diagrams/SetClock";
+import { InSlot, ToolSlot, makeSlot } from "../../../shared/anim/FractionTools";
+import { YES_NO, num, rnd, still, timeStep, yn } from "./common";
 import { tellingTimeToTheMinuteTest } from "./TellingTimeToTheMinuteTest";
-import { MathText } from "../../../shared/components/MathText";
-
-const fieldOk = (ok: boolean, checked: boolean) => (checked ? { borderColor: ok ? "var(--good)" : "var(--bad)" } : {});
-
-function randomHour(): number {
-  return randInt(1, 12);
-}
-function nextHourOf(hour: number): number {
-  return hour === 12 ? 1 : hour + 1;
-}
-/** A minute that's a non-zero multiple of 5 — the "minute hand resting
- *  exactly on a 5-minute mark" bucket. */
-function randomFiveMark(): number {
-  return randInt(1, 11) * 5;
-}
-/** A minute that is NOT a multiple of 5 — requires counting by ones from
- *  the nearest 5-minute mark. */
-function randomOffMark(): number {
-  let m = randInt(1, 59);
-  while (m % 5 === 0) m = randInt(1, 59);
-  return m;
-}
-/** Minutes 56-59: the hour hand has crept visibly close to the NEXT
- *  number, the exact setup for the required near-the-hour misconception. */
-function randomNearHourMinute(): number {
-  return randInt(56, 59);
-}
 
 // ============================================================================
-// SET-THE-HANDS WIDGET — a CustomStep: the student picks the hour with a
-// Stepper and drags the SAME draggable Clock used in Explore to set the
-// minute, until both match `target`. Only calling onDone once "Check hands"
-// is clicked AND it's actually right, so a lucky mid-drag pass-through
-// can't silently complete the step (same convention as MG3's clock widget).
+// Unit 1 · Telling Time to the Minute (3.MD.1), rebuilt 2026-12-06 from the
+// mockup and decisions-2026-12-06.md (Mr. Lee away; Claude's calls).
+// Count by 5s to the last number the minute hand has passed (or "the 6 is
+// 30"), then count on by 1s (decision 5). The hour hand near the next number
+// is still this hour. Blue = hour hand, orange = minute hand, violet = answer.
 // ============================================================================
 
-function SetClockHandsStep({ target, onDone }: { target: ClockTime; onDone: () => void }) {
-  const [time, setTime] = useState<ClockTime>({ hour: nextHourOf(target.hour), minute: (target.minute + 30) % 60 });
-  const [checked, setChecked] = useState(false);
-  const ok = time.hour === target.hour && time.minute === target.minute;
+const LOOK = {
+  fives: { target: "u1-fives", label: "Watch: 4:23, count by 5s", say: "Look here. Count by 5s to the last number the minute hand passed." },
+  ones: { target: "u1-ones", label: "Watch: 4:23, count on by 1s", say: "Look here. Then count on by 1s on the small marks." },
+  six: { target: "u1-six", label: "Watch: 2:58, the 6 is 30", say: "Look here. The 6 is 30. Count on from there." },
+  hour: { target: "u1-hour", label: "Watch: 2:58, the hour hand", say: "Look here. The hour hand is near 3, but not there yet." },
+  // An hour hand BETWEEN two numbers is modeled by the LEFT example, 4:23 (Mr. Lee 2026-12-07: Look here goes to the matching example).
+  hourBetween: { target: "u1-hour-between", label: "Watch: 4:23, the hour hand", say: "Look here. The hour hand is between 4 and 5. The hour is 4." },
+  until: { target: "u1-until", label: "Watch: 2:58, 58 + 2 = 60", say: "Look here. An hour is 60 minutes. 58 plus what makes 60?" },
+  set: { target: "u1-set", label: "Watch: Set the hands", say: "Look here. Turn the minute hand. Count by 5s, then 1s." },
+};
 
+function Watch() {
+  const ex = useMemo(() => ({ a: readFrames(4, 23), b: readFrames(2, 58, { six: true, until: true, after: 2 }), c: setFrames(9, 14) }), []);
   return (
-    <MathText>
-      <div className="clock-set-stage">
-        <Stepper label="Hour" value={time.hour} min={1} max={12} onChange={(h) => setTime((t) => ({ ...t, hour: h }))} tone="a" />
-        <Clock time={time} onChange={(t) => setTime(t)} tone="a" />
-        <div className="control-row">
-          <button
-            className="btn primary"
-            type="button"
-            onClick={() => {
-              setChecked(true);
-              if (ok) onDone();
-            }}
-          >
-            Check hands
-          </button>
-        </div>
-        {checked && !ok && (
-          <p className="feedback bad" role="alert">
-            Not yet — set the hour, then drag the long minute hand until the clock shows {clockLabel(target)}.
-          </p>
-        )}
-      </div>
-    </MathText>
+    <StepCarousel
+      label="Watch"
+      layout="pair"
+      pairLabel="4:23 and 2:58"
+      examples={[
+        { id: "a", label: "4:23", frames: ex.a.frames, spot: LOOK.fives.target, lookFrom: ex.a.at.fives, moreSpots: [{ spot: LOOK.ones.target, lookFrom: ex.a.at.ones }, { spot: LOOK.hourBetween.target, lookFrom: ex.a.at.hour }] },
+        { id: "b", label: "2:58", frames: ex.b.frames, spot: LOOK.six.target, lookFrom: ex.b.at.fives, moreSpots: [{ spot: LOOK.hour.target, lookFrom: ex.b.at.hour }, { spot: LOOK.until.target, lookFrom: ex.b.at.make60 }] },
+        { id: "c", label: "Set the hands", frames: ex.c.frames, spot: LOOK.set.target, lookFrom: ex.c.at.fives },
+      ]}
+    />
   );
 }
 
 // ============================================================================
-// CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
+// CHECK: 4 questions, one at a time. 8 of 10 answers typed.
 // ============================================================================
 
-/** Vocabulary: a number the minute hand points to means 5x that many minutes. */
-function MinuteNumberMeaningQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === "35";
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
+const clockRing = idStarts("clk", "f", "d");
 
+function ClockCheck({ onComplete }: { onComplete?: () => void }) {
+  const q1 = useMemo(() => readFrames(4, 35), []);
+  const q2 = useMemo(() => readFrames(9, 37), []);
+  const q3 = useMemo(() => readFrames(7, 56, { six: true, until: true }), []);
+  const q4 = useMemo(() => setFrames(11, 8), []);
   return (
-    <MathText>
-      <div className="align-stack-wrap">
-        <p>
-          <b>1.</b> The long minute hand is pointing exactly at the number 7 on the clock face.
-        </p>
-        <Clock time={{ hour: 2, minute: 35 }} tone="a" />
-        <div className="control-row" style={{ alignItems: "center" }}>
-          <label>
-            How many minutes does that mean?{" "}
-            <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldOk(ok, checked)}>
-              <option value="" disabled>
-                choose
-              </option>
-              <option value="7">7 minutes — that's the number it points to</option>
-              <option value="35">35 minutes — each number is really 5 minutes, so multiply by 5</option>
-            </select>
-          </label>
-          <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-            Check Answer
-          </button>
-        </div>
-        {checked && (
-          <p className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-            {ok
-              ? "Correct — every number on the clock face stands for 5 minutes on the minute hand's trip around, so pointing at 7 means 7 × 5 = 35 minutes."
-              : "Not quite — the minute hand's numbers are each worth 5 minutes, not 1. Pointing at 7 means 7 × 5 = 35 minutes."}
-          </p>
-        )}
-      </div>
-    </MathText>
+    <CheckSequence
+      onComplete={onComplete}
+      items={[
+        (done) => (
+          <TypeCheck
+            n={1}
+            prompt={
+              <>
+                How many <B>minutes</B> past the hour?
+              </>
+            }
+            answer={35}
+            tone="b"
+            picture={checkPic(q1.frames, { ask: q1.at.ask, from: q1.at.ask, to: q1.at.minutes, ring: clockRing }, { label: "A clock" })}
+            nudge="Count by 5s to the minute hand: 5, 10, 15 …"
+            why={{ 7: "7 is the number the minute hand is on. Count by 5s to it.", 4: "4 is the hour. The long hand shows the minutes." }}
+            showText="Count by 5s: 5, 10, 15, 20, 25, 30, 35. 35 minutes."
+            praise={
+              <>
+                Yes! <B>35 minutes</B>.
+              </>
+            }
+            look={LOOK.fives}
+            then={[
+              {
+                prompt: "What time is it? Hour first, then minutes.",
+                answer: "4:35",
+                time: true,
+                picture: checkPic(q1.frames, { ask: q1.at.minutes, from: q1.at.minutes, to: q1.at.time, ring: clockRing }, { label: "A clock" }),
+                nudge: "The short hour hand is between 4 and 5. The hour is 4.",
+                why: { "5:35": "The hour hand is not at 5 yet. The hour is 4.", "35:04": "The hour goes first." },
+                showText: "The hour hand is between 4 and 5. The hour is 4. It is 4:35.",
+                praise: (
+                  <>
+                    Yes! It is <TimeSay h={4} m={35} />.
+                  </>
+                ),
+                look: LOOK.hourBetween,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={2}
+            prompt={
+              <>
+                Count by 5s to the last number the <B>minute hand</B> passed. How many minutes is that?
+              </>
+            }
+            answer={35}
+            tone="b"
+            picture={checkPic(q2.frames, { ask: q2.at.ask, from: q2.at.ask, to: q2.at.fives, ring: clockRing }, { label: "A clock" })}
+            nudge="The minute hand is past the 7. Count by 5s to the 7."
+            why={{ 7: "7 is the number on the clock. Count by 5s to it: how many minutes?", 40: "40 is the 8. The minute hand is not at the 8 yet." }}
+            showText="Count by 5s: 5, 10, 15, 20, 25, 30, 35. Stop at 35."
+            praise={
+              <>
+                Yes! The 7 is <B>35</B>.
+              </>
+            }
+            look={LOOK.fives}
+            then={[
+              {
+                prompt: (
+                  <>
+                    Count on by 1s. How many <B>minutes</B>?
+                  </>
+                ),
+                answer: 37,
+                tone: "b",
+                picture: checkPic(q2.frames, { ask: q2.at.fives, from: q2.at.fives, to: q2.at.ones, ring: clockRing }, { label: "A clock" }),
+                nudge: "Start at 35. Count the small marks: 36, 37 …",
+                why: { 40: "40 is the 8. The minute hand is not at the 8 yet.", 35: "Count on the small marks past the 7.", 38: "Start at 35 and count each small mark once." },
+                showText: "35, then 36, 37. 37 minutes.",
+                praise: (
+                  <>
+                    Yes! <B>37 minutes</B>.
+                  </>
+                ),
+                look: LOOK.ones,
+              },
+              {
+                prompt: "What time is it? Hour first, then minutes.",
+                answer: "9:37",
+                time: true,
+                picture: checkPic(q2.frames, { ask: q2.at.ones, from: q2.at.minutes, to: q2.at.time, ring: clockRing }, { label: "A clock" }),
+                nudge: "The short hour hand is between 9 and 10. The hour is 9.",
+                why: { "10:37": "The hour hand is not at 10 yet. The hour is 9.", "37:09": "The hour goes first." },
+                showText: "The hour hand is between 9 and 10. It is 9:37.",
+                praise: (
+                  <>
+                    Yes! It is <TimeSay h={9} m={37} />.
+                  </>
+                ),
+                look: LOOK.hourBetween,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={3}
+            prompt={
+              <>
+                How many <B>minutes</B> past the hour?
+              </>
+            }
+            answer={56}
+            tone="b"
+            picture={checkPic(q3.frames, { ask: q3.at.ask, from: q3.at.ask, to: q3.at.ones, ring: clockRing }, { label: "A clock" })}
+            nudge="The 6 is 30. Count on by 5s to the 11, then by 1s."
+            why={{ 11: "11 is the number the minute hand is past. Count by 5s to it.", 55: "55 is the 11. Count on by 1s on the small marks.", 60: "The minute hand is not on the 12 yet." }}
+            showText="The 6 is 30. 35, 40, 45, 50, 55. Then 56. 56 minutes."
+            praise={
+              <>
+                Yes! <B>56 minutes</B>.
+              </>
+            }
+            look={LOOK.six}
+            then={[
+              {
+                prompt: (
+                  <>
+                    The <A>hour hand</A> is near 8. Is it 8 o'clock yet?
+                  </>
+                ),
+                answer: "no",
+                options: YES_NO,
+                picture: checkPic(q3.frames, { ask: q3.at.minutes, from: q3.at.minutes, to: q3.at.hour, ring: idStarts("clk") }, { label: "A clock" }),
+                nudge: "Is the minute hand on the 12?",
+                why: { yes: "The minute hand is not on the 12 yet. It is not 8 o'clock." },
+                showText: "The hour hand is near 8, but not there yet. It is still 7.",
+                praise: "Right! Not yet. The hour is still 7.",
+                look: LOOK.hour,
+              },
+              {
+                prompt: (
+                  <>
+                    How many <C>more minutes</C> until 8:00? An hour is 60 minutes.
+                  </>
+                ),
+                answer: 4,
+                tone: "c",
+                // "56 + ☐ = 60" is not printed: it shows under the clock after a miss (Mr. Lee 2026-12-08, B1).
+                picture: checkPic(q3.frames, { ask: q3.at.hour, hint: q3.at.make60, from: q3.at.make60, to: q3.at.until, ring: clockRing }, { label: "A clock" }),
+                nudge: "An hour is 60 minutes. 56 + ☐ = 60.",
+                why: { 56: "56 is the minutes now. 56 + ☐ = 60.", 60: "60 is the whole hour. 56 + ☐ = 60.", 5: "56 + 5 = 61. That is past 60.", 3: "56 + 3 = 59. Not 60 yet." },
+                showText: "56 + 4 = 60. 4 more minutes.",
+                praise: (
+                  <>
+                    Yes! <C>4 more minutes</C>.
+                  </>
+                ),
+                look: LOOK.until,
+              },
+              {
+                prompt: "What time is it now? Hour first, then minutes.",
+                answer: "7:56",
+                time: true,
+                picture: checkPic(q3.frames, { ask: q3.at.until, from: q3.at.until, to: q3.at.time, ring: clockRing }, { label: "A clock" }),
+                nudge: "It is not 8 yet. The hour is 7.",
+                why: { "8:56": "The hour hand is not at 8 yet. The hour is still 7.", "8:04": "It is 4 minutes BEFORE 8, not after. The hour is 7." },
+                showText: "The hour is still 7. It is 7:56.",
+                praise: (
+                  <>
+                    Yes! It is <TimeSay h={7} m={56} />.
+                  </>
+                ),
+                look: LOOK.hour,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <SetClockCheck
+            n={4}
+            h={11}
+            m={8}
+            frames={q4.frames}
+            from={q4.at.ask}
+            to={q4.at.hour}
+            look={LOOK.set}
+            showText="Start at 11:00. Tap + 5 once: 5. Then tap + 1: 6, 7, 8."
+            praise={
+              <>
+                Yes! <TimeSay h={11} m={8} />. The hour hand is just past 11.
+              </>
+            }
+            onComplete={done}
+          />
+        ),
+      ]}
+    />
   );
 }
-
-/** Commonly-conflated concept: counting by ones from the nearest 5-mark,
- *  in the correct DIRECTION (forward from the mark just passed). */
-function CountByOnesQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === "23";
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-
-  return (
-    <MathText>
-      <div className="align-stack-wrap">
-        <p>
-          <b>2.</b> The minute hand has just passed the "4" (20 minutes) and is sitting 3 small ticks further around, not yet reaching the "5" (25
-          minutes).
-        </p>
-        <Clock time={{ hour: 6, minute: 23 }} tone="b" />
-        <div className="control-row" style={{ alignItems: "center" }}>
-          <label>
-            What minute is it?{" "}
-            <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldOk(ok, checked)}>
-              <option value="" disabled>
-                choose
-              </option>
-              <option value="23">23 — 20, then count up 3 more ones: 21, 22, 23</option>
-              <option value="25">25 — round up to the next 5-minute mark</option>
-            </select>
-          </label>
-          <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-            Check Answer
-          </button>
-        </div>
-        {checked && (
-          <p className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-            {ok
-              ? "Correct — start at the 5-minute mark the hand already passed (20), then count each small tick one at a time: 21, 22, 23."
-              : "Not quite — the minute hand hasn't reached 25 yet. Start at the mark it already passed (20) and count up by ones: 21, 22, 23."}
-          </p>
-        )}
-      </div>
-    </MathText>
-  );
-}
-
-/** REQUIRED: the near-the-hour hour-hand misconception, explicit. */
-function NearHourQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [whichHour, setWhichHour] = useState("");
-  const [whyPicked, setWhyPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const allFilled = [whichHour, whyPicked].every((v) => String(v).trim() !== "");
-  const hourOk = whichHour === "2";
-  const whyOk = whyPicked === "notYet";
-  const ok = hourOk && whyOk;
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-
-  return (
-    <MathText>
-      <div className="align-stack-wrap">
-        <p>
-          <b>3.</b> Look closely — the hour hand is sitting almost on top of the 3, but not quite.
-        </p>
-        <Clock time={{ hour: 2, minute: 58 }} tone="c" />
-        <div className="control-row" style={{ alignItems: "center" }}>
-          <label>
-            What HOUR does this time belong to?{" "}
-            <select className="answer" value={whichHour} onChange={(e) => setWhichHour(e.target.value)} style={fieldOk(hourOk, checked)}>
-              <option value="" disabled>
-                choose
-              </option>
-              <option value="2">2 (it's 2:58)</option>
-              <option value="3">3 (the hour hand looks like it's on the 3)</option>
-            </select>
-          </label>
-          <label>
-            How do you know?{" "}
-            <select className="answer" value={whyPicked} onChange={(e) => setWhyPicked(e.target.value)} style={fieldOk(whyOk, checked)}>
-              <option value="" disabled>
-                choose
-              </option>
-              <option value="notYet">The minute hand hasn't reached 12 yet, so the hour hasn't changed to 3</option>
-              <option value="closer">Whichever number the hour hand looks closest to is the hour</option>
-            </select>
-          </label>
-          <button className="btn primary" type="button" disabled={!allFilled} onClick={() => setChecked(true)}>
-            Check Answer
-          </button>
-        </div>
-        {checked && allFilled && (
-          <p className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-            {ok
-              ? "Correct — the hour only changes once the minute hand completes its full trip around to 12. At 2:58 the minute hand still has 2 minutes left, so it's still the 2 o'clock hour."
-              : "Not quite — the hour hand creeps toward the next number all through the hour, but the hour itself doesn't change until the minute hand reaches 12. This is 2:58, not 3:58."}
-          </p>
-        )}
-      </div>
-    </MathText>
-  );
-}
-
-/** Generalization / true-false trap restating the same misconception. */
-function ClosestNumberTrapQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === "false";
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-
-  return (
-    <MathText>
-      <div className="align-stack-wrap">
-        <p>
-          <b>4.</b> True or false: whenever the hour hand looks closer to the next number than to its own number, you should read it as that next,
-          later hour.
-        </p>
-        <div className="control-row" style={{ alignItems: "center" }}>
-          <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldOk(ok, checked)}>
-            <option value="" disabled>
-              choose
-            </option>
-            <option value="true">True</option>
-            <option value="false">False</option>
-          </select>
-          <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-            Check Answer
-          </button>
-        </div>
-        {checked && (
-          <p className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-            {ok
-              ? "Correct — the hour hand's exact position doesn't decide the hour. The hour only changes once the minute hand finishes its trip around to 12, no matter how close the hour hand looks to the next number."
-              : "Not quite — remember 2:58. The hour hand looked almost on the 3, but the hour was still 2 because the minute hand hadn't reached 12 yet."}
-          </p>
-        )}
-      </div>
-    </MathText>
-  );
-}
-
-function TimeCheckForUnderstanding({ onComplete }: { onComplete?: () => void }) {
-  const [done, setDone] = useState({ numberMeaning: false, countByOnes: false, nearHour: false, trap: false });
-  const allDone = Object.values(done).every(Boolean);
-  useEffect(() => {
-    if (allDone) onComplete?.();
-  }, [allDone, onComplete]);
-  const mark = (key: keyof typeof done) => () => setDone((d) => (d[key] ? d : { ...d, [key]: true }));
-
-  return (
-    <MathText>
-      <div className="align-drill">
-        <p className="intro-gate-title">Check for understanding: let's make sure reading minutes exactly makes sense before you try practice problems.</p>
-        <MinuteNumberMeaningQuestion onComplete={mark("numberMeaning")} />
-        <CountByOnesQuestion onComplete={mark("countByOnes")} />
-        <NearHourQuestion onComplete={mark("nearHour")} />
-        <ClosestNumberTrapQuestion onComplete={mark("trap")} />
-      </div>
-    </MathText>
-  );
-}
-
-// ============================================================================
-// EXPLORE
-// ============================================================================
 
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
-  const [time, setTime] = useState<ClockTime>({ hour: 12, minute: 0 });
-
   return (
-    <MathText>
-      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <Watch />
+      {!introActive && (
         <div className="control-row">
-          <Stepper label="Hour" value={time.hour} min={1} max={12} onChange={(h) => setTime((t) => ({ ...t, hour: h }))} tone="a" />
-          {!introActive && (
-            <button
-              type="button"
-              className="btn ghost"
-              style={{ width: "fit-content", ...(showCheck ? { background: "var(--good-soft)", borderColor: "var(--good)" } : undefined) }}
-              onClick={() => setShowCheck((v) => !v)}
-            >
-              Check for Understanding
-            </button>
-          )}
+          <button type="button" className="btn ghost" style={showCheck ? { background: "var(--good-soft)", borderColor: "var(--good)" } : undefined} onClick={() => setShowCheck((v) => !v)}>
+            Check for Understanding
+          </button>
         </div>
-
-        <p className="muted small">Drag the long minute hand all the way around. Watch each small tick change the minute by exactly 1.</p>
-        <Clock time={time} onChange={(t) => setTime(t)} tone="a" />
-        <p className="feedback good" style={{ minHeight: 24 }}>
-          This clock shows <b>{clockLabel(time)}</b>
-          {time.minute >= 56 || time.minute <= 4
-            ? " — watch how the short hour hand sits almost on top of a number near the top or bottom of the hour, but the hour itself only changes right as the minute hand crosses 12."
-            : " — notice the short hour hand creeps a little further around as the minute hand moves."}
-        </p>
-        {/* Below the picture, so students explore first, then check. */}
-        {(introActive || showCheck) && <TimeCheckForUnderstanding onComplete={onIntroDone} />}
-      </div>
-    </MathText>
+      )}
+      {(introActive || showCheck) && <ClockCheck onComplete={onIntroDone} />}
+    </div>
   );
 }
 
 // ============================================================================
-// PROBLEM TYPES
+// PRACTICE
 // ============================================================================
 
-type Bucket = "fiveMark" | "offMark" | "nearHour" | "twoWayTranslation";
-const BUCKETS: Bucket[] = ["fiveMark", "offMark", "nearHour", "twoWayTranslation"];
+export const CLOCK_BUCKETS = ["on-five", "off-five", "near-hour", "set-hands"] as const;
+type Bucket = (typeof CLOCK_BUCKETS)[number];
 
-function readClockProblem(bucket: "fiveMark" | "offMark" | "nearHour"): Problem {
-  const hour = randomHour();
-  const minute = bucket === "fiveMark" ? randomFiveMark() : bucket === "offMark" ? randomOffMark() : randomNearHourMinute();
-  const t: ClockTime = { hour, minute };
-  const steps: Problem["steps"] = [
-    {
-      kind: "ratio",
-      prompt: "What time does this clock show?",
-      hint:
-        bucket === "fiveMark"
-          ? "The minute hand is on a number — multiply that number by 5."
-          : bucket === "offMark"
-          ? "Find the 5-minute mark the minute hand already passed, then count up by ones."
-          : "Read the HOUR hand carefully — has the minute hand reached 12 yet?",
-      explain: `This clock shows ${clockLabel(t)}.`,
-      answer: [hour, minute],
-      labels: ["hour", "minutes"],
-      frame: ["", " : ", ""],
-      tones: "none",
-    },
-  ];
-  if (bucket === "fiveMark") {
-    const num = minute / 5;
-    steps.push(
-      {
-        kind: "number",
-        prompt: `The minute hand points at the number ${num}. How many minutes is that?`,
-        hint: "Multiply the number by 5.",
-        explain: `${num} × 5 = ${minute} minutes.`,
-        answer: minute,
-      }
-    );
-  } else if (bucket === "offMark") {
-    const nearestMark = Math.floor(minute / 5) * 5;
-    steps.push(
-      choice(
-        { prompt: "Which 5-minute mark had the minute hand already passed, before you counted up by ones?", hint: "Round DOWN to the mark it passed, not up to the one it's approaching.", explain: `It had already passed ${nearestMark} minutes.` },
-        String(nearestMark),
-        [String(nearestMark + 5)]
-      )
-    );
-  } else {
-    const nextHour = nextHourOf(hour);
-    steps.push(
-      choice(
-        { prompt: `Even though the hour hand looks closer to ${nextHour}, is this still the ${hour} o'clock hour or already the ${nextHour} o'clock hour?`, hint: "The hour only changes once the minute hand reaches 12.", explain: `Still the ${hour} o'clock hour — the minute hand hasn't reached 12 yet.` },
-        `Still the ${hour} o'clock hour`,
-        [`Already the ${nextHour} o'clock hour`]
-      )
-    );
-  }
+/** A minute that is not a multiple of 5 (a, b inclusive). */
+const offFive = (a: number, b: number) => {
+  let m = rnd(a, b);
+  while (m % 5 === 0) m = rnd(a, b);
+  return m;
+};
+
+function minutesStep(m: number, f: ReturnType<typeof readFrames>, six = false) {
+  const k = Math.floor(m / 5);
+  return num(m, {
+    prompt: (
+      <>
+        How many <B>minutes</B> past the hour?
+      </>
+    ),
+    hint: k === 0 ? "The minute hand is just past the 12. Count the small marks." : six && k >= 6 ? "The 6 is 30. Count on by 5s, then by 1s." : m % 5 ? "Count by 5s to the last number the minute hand passed. Then count on by 1s." : "Count by 5s to the minute hand.",
+    showMe: k === 0 ? `Count the small marks: ${list(upto(1, m))}.` : m % 5 ? `${list(upto(5, k))}. Then ${list(upto(1, m - 5 * k, 5 * k))}.` : `Count by 5s: ${list(upto(5, k))}.`,
+    showMeHoldMs: showMs(f.frames, f.at.ask, f.at.minutes),
+    explain: `${m} ${plural(m, "minute", "minutes")}.`,
+    tone: "b",
+    diagnose: (v) => (v === k && k > 0 ? `${k} is the number the minute hand is ${m % 5 ? "past" : "on"}. Count by 5s.` : v === 5 * (k + 1) && m % 5 ? `${v} is the next number. The minute hand is not there yet.` : null),
+  });
+}
+
+/** Read a time on a 5 (Unit 1 warm-up; the minute hand on a number). */
+function onFiveProblem(): Problem {
+  const h = rnd(1, 12);
+  const m = 5 * rnd(1, 11);
+  const f = readFrames(h, m, { six: m >= 35 });
   return {
     title: "Read the clock",
-    bucket,
-    story: "Read the analog clock below.",
-    visual: () => <Clock time={t} tone={bucket === "nearHour" ? "c" : bucket === "offMark" ? "b" : "a"} />,
-    steps,
-    wrapUp: `This clock shows ${clockLabel(t)}.`,
+    bucket: "on-five",
+    story: <>What time does the clock show?</>,
+    visual: planVisual(f.frames, [
+      { ask: f.at.ask, from: f.at.ask, to: f.at.minutes, ring: clockRing },
+      { ask: f.at.minutes, from: f.at.minutes, to: f.at.time, ring: clockRing },
+    ], { label: "A clock" }),
+    steps: [
+      minutesStep(m, f, m >= 35),
+      timeStep(h, m, { prompt: "What time is it? Hour first, then minutes.", hint: m >= 40 ? `The hour hand is near ${hr12(h + 1)}, but not there yet.` : "Which number did the short hour hand pass last?", showMe: `The hour is ${h}. It is ${timeText(h, m)}.`, showMeHoldMs: showMs(f.frames, f.at.minutes, f.at.time) }),
+    ],
+    wrapUp: (
+      <>
+        It is <TimeSay h={h} m={m} />.
+      </>
+    ),
   };
 }
 
-function matchClockProblem(): Problem {
-  const hour = randomHour();
-  const minute = randInt(1, 59);
-  const t: ClockTime = { hour, minute };
+/** Read a time to the minute: stop number, minutes, time. 3 in 10 are words first (as on the Test). */
+function offFiveProblem(): Problem {
+  const h = rnd(1, 12);
+  const m = offFive(6, 44);
+  const k = Math.floor(m / 5);
+  const words = Math.random() < 0.3;
+  const f = readFrames(h, m);
+  return {
+    title: "Read to the minute",
+    bucket: "off-five",
+    story: words ? (
+      <>
+        The minute hand is {m - 5 * k} small {m - 5 * k === 1 ? "mark" : "marks"} past the {k}. The hour hand is {m <= 15 ? `just past ${h}` : `between ${h} and ${hr12(h + 1)}`}.
+      </>
+    ) : (
+      <>What time does the clock show?</>
+    ),
+    visual: planVisual(
+      f.frames,
+      [
+        { ask: f.at.ask, from: f.at.ask, to: f.at.fives, ring: clockRing },
+        { ask: f.at.fives, from: f.at.fives, to: f.at.minutes, ring: clockRing },
+        { ask: f.at.minutes, from: f.at.minutes, to: f.at.time, ring: clockRing },
+      ],
+      { words, label: "A clock" }
+    ),
+    steps: [
+      num(5 * k, {
+        prompt: (
+          <>
+            Count by 5s to the {k}. How many minutes is that?
+          </>
+        ),
+        hint: `Say the 5s: 5, 10, 15 … Stop at the ${k}.`,
+        showMe: `Count by 5s: ${list(upto(5, k))}.`,
+        showMeHoldMs: showMs(f.frames, f.at.ask, f.at.fives),
+        explain: `The ${k} is ${5 * k}.`,
+        tone: "b",
+        diagnose: (v) => (v === k ? `${k} is the number on the clock. Count by 5s to it: how many minutes?` : v === 5 * (k + 1) ? "That is the next number. Stop at the last one the hand passed." : null),
+      }),
+      num(m, {
+        prompt: (
+          <>
+            Count on by 1s. How many <B>minutes</B>?
+          </>
+        ),
+        hint: `Start at ${5 * k}. Count the small marks.`,
+        showMe: `${5 * k}, then ${list(upto(1, m - 5 * k, 5 * k))}.`,
+        showMeHoldMs: showMs(f.frames, f.at.fives, f.at.minutes),
+        explain: `${m} ${plural(m, "minute", "minutes")}.`,
+        tone: "b",
+        diagnose: (v) => (v === 5 * (k + 1) ? "That is the next number. Count the small marks past the last one." : v === m + 1 ? "Start at the last number. Count each small mark once." : null),
+      }),
+      timeStep(h, m, { prompt: "What time is it? Hour first, then minutes.", hint: "Which number did the short hour hand pass last?", showMe: `The hour is ${h}. It is ${timeText(h, m)}.`, showMeHoldMs: showMs(f.frames, f.at.minutes, f.at.time) }),
+    ],
+    wrapUp: (
+      <>
+        It is <TimeSay h={h} m={m} />.
+      </>
+    ),
+  };
+}
+
+/**
+ * Near the hour: "Is it N o'clock yet?" (Yes half the time: just past N; No:
+ * just before N), then how many minutes until N:00 (No only), then the time.
+ * On Yes the minutes after N:00 are step 1's answer again, so that step is left
+ * out (round 2, C2-30).
+ */
+function nearHourProblem(): Problem {
+  const yes = Math.random() < 0.5;
+  const N = rnd(1, 12);
+  const h = yes ? N : hr12(N - 1);
+  const m = yes ? rnd(1, 9) : rnd(46, 59);
+  const f = readFrames(h, m, { six: !yes, until: !yes });
+  const gap = yes ? m : 60 - m;
+  return {
+    title: "Near the hour",
+    bucket: "near-hour",
+    story: (
+      <>
+        The <A>hour hand</A> is near {N}.
+      </>
+    ),
+    visual: planVisual(
+      f.frames,
+      [
+        { ask: f.at.ask, from: f.at.ask, to: f.at.minutes, ring: clockRing },
+        { ask: f.at.minutes, from: f.at.minutes, to: f.at.hour, ring: idStarts("clk"), playOnMiss: true },
+        // No side: make 60 (m + ☐ = 60, the jump to the 12) while the box still shows "☐:mm", then the time
+        // (round 3, C3-40; make 60 is the main way, Mr. Lee 2026-12-07).
+        ...(yes ? [] : [{ ask: f.at.hour, hint: f.at.make60, from: f.at.make60, to: f.at.until, ring: clockRing }]),
+        { ask: yes ? f.at.hour : f.at.until, from: yes ? f.at.hour : f.at.until, to: f.at.time, ring: clockRing },
+      ],
+      { label: "A clock" }
+    ),
+    steps: [
+      minutesStep(m, f, !yes),
+      {
+        ...yn(
+          yes,
+          <>
+            Is it past {N} o'clock?
+          </>,
+          yes ? `Yes. The minute hand went past the 12. It is past ${N} o'clock.` : `Right! Not yet. The minute hand is not at the 12 yet. The hour is still ${h}.`,
+          "Is the minute hand past the 12?"
+        ),
+        showMe: yes ? `The minute hand is just past the 12. It is past ${N}.` : `The hour hand is near ${N}, but not there yet.`,
+        showMeHoldMs: showMs(f.frames, f.at.minutes, f.at.hour),
+      },
+      ...(yes
+        ? []
+        : [
+            num(gap, {
+              prompt: (
+                <>
+                  How many <C>more minutes</C> until {N}:00? An hour is 60 minutes.
+                </>
+              ),
+              hint: `${m} + ☐ = 60. What do you add to ${m} to make 60?`,
+              showMe: `${m} + ${gap} = 60.`,
+              showMeHoldMs: showMs(f.frames, f.at.make60, f.at.until),
+              explain: `${m} + ${gap} = 60. ${gap} more ${plural(gap, "minute", "minutes")} until ${N}:00.`,
+              tone: "c",
+              diagnose: (v) =>
+                v === m ? `${m} is the minutes now. ${m} + ☐ = 60.` : v === 60 ? `60 is the whole hour. ${m} + ☐ = 60.` : v > gap && v < 60 ? `${m} + ${v} = ${m + v}. That is past 60.` : v < gap && v > 0 ? `${m} + ${v} = ${m + v}. Not 60 yet.` : null,
+            }),
+          ]),
+      timeStep(h, m, {
+        prompt: "What time is it? Hour first, then minutes.",
+        hint: yes ? `It is past ${N} o'clock. The hour is ${N}.` : `It is not ${N} yet. The hour is ${h}.`,
+        showMe: `It is ${timeText(h, m)}.`,
+        showMeHoldMs: showMs(f.frames, yes ? f.at.hour : f.at.until, f.at.time),
+      }),
+    ],
+    wrapUp: (
+      <>
+        It is <TimeSay h={h} m={m} />.
+      </>
+    ),
+  };
+}
+
+/** Set the hands to a time (start at 12:00), then say where the minute hand is. */
+function setHandsProblem(): Problem {
+  const h = rnd(1, 12);
+  // Always past the 1 or later: "just past which number?" is never the 12 (C1-01; a clock has no 0).
+  const m = pick([offFive(6, 29), offFive(31, 57)]);
+  const k = Math.floor(m / 5);
+  const f = setFrames(h, m);
+  // The clock to turn sits in the picture box while step 1 is open (shared slot, as MG6 Fractions does).
+  const slot = makeSlot();
+  const pics = planVisual(
+    f.frames,
+    [
+      { ask: f.at.ask, from: f.at.ask, to: f.at.hour },
+      { ask: f.at.hour, from: f.at.ask, to: f.at.fives },
+    ],
+    { words: true, label: "A clock" }
+  );
   return {
     title: "Set the hands",
-    bucket: "twoWayTranslation",
-    story: `The digital time is ${clockLabel(t)}. Set the analog clock's hour and minute hands to match.`,
-    visual: () => (
-      <div className="digital-display" aria-label={`Digital time ${clockLabel(t)}`}>
-        {clockLabel(t)}
-      </div>
+    bucket: "set-hands",
+    story: (
+      <>
+        Show <b>{timeText(h, m)}</b> on the clock.
+      </>
     ),
+    visual: (done, help) =>
+      done === 0 ? (
+        <>
+          {pics(done, help)}
+          <ToolSlot key="tap" slot={slot} />
+        </>
+      ) : (
+        pics(done, help)
+      ),
     steps: [
       customStep(
         {
-          prompt: `Set the hour, then drag the minute hand until the clock shows ${clockLabel(t)}.`,
-          hint: "Use the Hour stepper for the hour, then drag the long minute hand to the exact minute.",
-          explain: `The hour is set to ${hour}, and the minute hand goes to ${minute}.`,
+          prompt: (
+            <>
+              Tap the buttons to show {timeText(h, m)}. Then tap Check.
+            </>
+          ),
+          // The clock starts at 12:00, so at 12 there is no hour to tap (round 2, E2-39).
+          hint: h === 12 ? `The hour hand is on 12 already. Tap + 5 to count by 5s to ${5 * k}. Then tap + 1.` : `Tap + 1 hour to get to ${h}. Then tap + 5 to count by 5s to ${5 * k}. Then tap + 1.`,
+          showMe: `Go to ${h}:00. Count by 5s to ${5 * k}. Then on by 1s to ${m}.`,
+          showMeHoldMs: showMs(f.frames, f.at.ask, f.at.hour),
+          explain: `The clock shows ${timeText(h, m)}.`,
         },
-        (onDone) => <SetClockHandsStep target={t} onDone={onDone} />,
-        clockLabel(t)
+        (onDone, onWrong) => (
+          <InSlot slot={slot}>
+            <SetClockInput h={h} m={m} onDone={onDone} onWrong={onWrong} />
+          </InSlot>
+        ),
+        timeText(h, m)
       ),
+      num(k, {
+        prompt: (
+          <>
+            Which number is the <B>minute hand</B> just past?
+          </>
+        ),
+        hint: `Count by 5s: which number is ${5 * k}?`,
+        showMe: `${list(upto(5, k))}. ${5 * k} is the ${k}.`,
+        showMeHoldMs: showMs(f.frames, f.at.ask, f.at.fives),
+        explain: `The ${k} is ${5 * k}. ${m} is just past it.`,
+        tone: "b",
+        diagnose: (v) => (v === 5 * k ? `${5 * k} minutes is the number ${k} on the clock.` : v === k + 1 ? "That is the next number. The hand is not there yet." : null),
+      }),
     ],
-    wrapUp: `${clockLabel(t)} — hour hand set to ${hour}, minute hand to ${minute}.`,
+    wrapUp: (
+      <>
+        <TimeSay h={h} m={m} />: the minute hand is just past the {k}.
+      </>
+    ),
   };
 }
 
-function timeProblem(targetBucket?: string): Problem {
-  const bucket = (targetBucket as Bucket | undefined) ?? BUCKETS[randInt(0, BUCKETS.length - 1)];
-  if (bucket === "twoWayTranslation") return matchClockProblem();
-  return readClockProblem(bucket);
+export function clockProblem(b?: string): Problem {
+  const bucket = (b as Bucket) ?? pick([...CLOCK_BUCKETS]);
+  if (bucket === "on-five") return onFiveProblem();
+  if (bucket === "near-hour") return nearHourProblem();
+  if (bucket === "set-hands") return setHandsProblem();
+  return offFiveProblem();
+}
+
+function Preview() {
+  const f = useMemo(() => readFrames(4, 23), []);
+  return <div className="tmd-preview">{still(f.frames, f.at.time, "A clock that shows 4:23")}</div>;
 }
 
 export const tellingTimeToTheMinute: Unit = {
   id: "tellingTimeToTheMinute",
-  title: "Telling and Writing Time to the Minute",
-  goal: "Read a clock's hour and minute hands together to tell and write the exact time, down to the minute.",
+  title: "Telling Time to the Minute",
+  goal: "Read a clock to the minute. Set the hands to a time.",
   standard: "3.MD.1",
   keyIdea: (
     <>
-      <p>Every number on the minute hand's path is worth 5 minutes — multiply by 5, then count up by ones from there for the exact minute.</p>
-      <p>The hour only changes once the minute hand finishes its full trip around to 12 — not whenever the hour hand merely LOOKS closer to the next number.</p>
+      <p>
+        Count by 5s to the last number the <B>minute hand</B> passed. Then count on by 1s on the small marks.
+      </p>
+      <p>
+        The <A>hour hand</A> tells the hour. It may be near the next number. It is still this hour until the minute hand gets to 12.
+      </p>
+      <p>
+        An hour is 60 minutes. To find the minutes until the next hour, make 60: minutes now + ☐ = 60.
+      </p>
     </>
   ),
   Explore,
+  preview: Preview,
   requiresIntro: true,
-  problems: [{ label: "Read & Set the Clock", make: timeProblem, buckets: BUCKETS }],
-  requiredBuckets: BUCKETS,
+  problems: [
+    { label: "Read the clock", make: () => onFiveProblem(), buckets: ["on-five"] },
+    { label: "Read to the minute", make: () => offFiveProblem(), buckets: ["off-five"] },
+    { label: "Near the hour", make: () => nearHourProblem(), buckets: ["near-hour"] },
+    { label: "Set the hands", make: () => setHandsProblem(), buckets: ["set-hands"] },
+  ],
+  requiredBuckets: [...CLOCK_BUCKETS],
   test: tellingTimeToTheMinuteTest,
 };

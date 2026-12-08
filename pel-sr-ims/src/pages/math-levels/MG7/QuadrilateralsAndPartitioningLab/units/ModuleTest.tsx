@@ -1,42 +1,46 @@
 import { moduleStars } from "../../../shared/engine/moduleStars";
 import type { Unit } from "../../../shared/units/types";
-import { sortOddOneOutQuestion, skewedRhombusQuestion, rhombusIsRectangleQuestion, squareIsRhombusQuestion, nonExclusiveQuestion } from "./AttributesOfQuadrilateralsTest";
-import { galleryPickQuestion, lostBaselineQuestion, rotatedRectangleQuestion, trapezoidQuestion, accidentalRhombusQuestion } from "./DrawingNonExamplesTest";
-import { stripFractionQuestion, nonCongruentEqualQuestion, judgeUnequalQuestion, reverseCountQuestion, unequalFourthsQuestion } from "./PartitioningEqualAreasTest";
+import { cornersQuestion, everyQuestion, isQuadQuestion, ringsQuestion, turnedSquareQuestion } from "./AttributesOfQuadrilateralsTest";
+import { drawQuestion, galleryQuestion, leoQuestion, lookAlikeQuestion, nameGridQuestion } from "./DrawingNonExamplesTest";
+import { backQuestion, cutQuestion, judgeQuestion, sameAreaQuestion, writeFracQuestion } from "./PartitioningEqualAreasTest";
+import { distinctTest } from "./testKit";
 
-// ---------- cumulative end-of-module test: Quadrilaterals And Partitioning ----------
-// 15 questions, 5 drawn from each of the 3 units' own *Test.tsx banks (fresh
-// random parameters every attempt) — same reuse pattern as MG4
-// ShapesAndFractionsIntroLab's / MM1 NegativeNumbersLab's ModuleTest.tsx.
-// Stars and passing follow shared/engine/moduleStars.ts. Diagrams are kept: the shape IS the subject here.
+// ---------- Module Test: Quadrilaterals & Equal Parts ----------
+// Rebuilt 2026-12-06: 15 questions, 5 from each unit's own Test bank (each a
+// fresh draw), no repeats in a sitting. No True / False, no dropdowns. 7 Yes /
+// No questions, each with its follow-up: 3 or 4 Yes (round 2, C2-08: the
+// odd slot is Yes or No by chance), in slots drawn again each sitting. One drawing and one cutting question (graded on Done).
+// Stars and passing follow shared/engine/moduleStars.ts.
 
-const N_UNITS = 3;
-export const MODULE_TEST_TOTAL = N_UNITS * 5;
+export const MODULE_TEST_TOTAL = 15;
 
 /** 0–5 stars. The rule for every lab is in shared/engine/moduleStars.ts. */
 export const moduleTestStars = (score: number): number => moduleStars(score, MODULE_TEST_TOTAL);
 
 export const moduleTest: NonNullable<Unit["test"]> = {
-  questions: [
-    // Attributes That Define Quadrilaterals
-    () => sortOddOneOutQuestion("hard"),
-    () => skewedRhombusQuestion("medium"),
-    () => rhombusIsRectangleQuestion("hard"),
-    () => squareIsRhombusQuestion("hard"),
-    () => nonExclusiveQuestion("hard"),
-    // Drawing Quadrilaterals Outside the Named Kinds
-    () => galleryPickQuestion("hard"),
-    () => lostBaselineQuestion(Math.random() < 0.5 ? "pentagon" : "open", "medium"),
-    () => rotatedRectangleQuestion("hard"),
-    () => trapezoidQuestion("medium"),
-    () => accidentalRhombusQuestion("hard"),
-    // Partitioning into Equal Areas and Unit Fractions
-    () => stripFractionQuestion("medium"),
-    () => nonCongruentEqualQuestion("hard"),
-    () => judgeUnequalQuestion("hard"),
-    () => reverseCountQuestion("hard"),
-    () => unequalFourthsQuestion("medium"),
-  ],
+  questions: distinctTest(
+    [
+      // Unit 1: What Makes a Quadrilateral
+      (s) => isQuadQuestion(s.yes(0)),
+      (s) => turnedSquareQuestion(s.yes(1)),
+      (s) => everyQuestion(s.yes(2)),
+      () => cornersQuestion(),
+      () => ringsQuestion(),
+      // Unit 2: Draw One That Is None of the 3 Kinds
+      (s) => leoQuestion(s.yes(3), Math.random() < 0.5 ? "turned" : "rhombus"),
+      (s) => lookAlikeQuestion(s.yes(4)),
+      () => drawQuestion(),
+      () => galleryQuestion(),
+      () => nameGridQuestion(Math.random() < 0.5),
+      // Unit 3: Equal Areas and Unit Fractions
+      (s) => judgeQuestion(s.yes(5)),
+      () => writeFracQuestion(),
+      () => cutQuestion(),
+      () => backQuestion(),
+      (s) => sameAreaQuestion(s.yes(6)),
+    ],
+    7
+  ),
   // Passes at 5 stars.
   passScore: 14,
 };

@@ -1,522 +1,809 @@
-import { useEffect, useState } from "react";
-import { ScaledBarChart, ScaledPictureGraph, type BarCategory, type PictureCategory } from "../diagrams";
-import { randInt, pick, shuffle } from "../../../shared/lib/math";
-import { choice, type Problem } from "../../../shared/engine/types";
-import { Segmented, Stepper } from "../../../shared/engine/controls";
+import { useMemo, useState, type ReactNode } from "react";
+import { StepCarousel } from "../../../shared/anim/StepFramePlayer";
+import { BuildCheck, CheckSequence, PickCheck, TapBuildInput, TypeCheck, type TapBoardSpec } from "../../../shared/components/KCheck";
+import { checkPic, planVisual, showMs, idStarts, Show, Still } from "../../../shared/anim/StepCheck";
+import { pick, shuffle } from "../../../shared/lib/math";
+import { customStep, type Problem } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
+import { B, C, Col, list, upto, plural } from "../diagrams/kit";
+import { barGraphFrames, halfEndFrames, pictureGraphFrames, IcoWord, ROW_COLORS, type Ico, type Row } from "../diagrams/graphScenes";
+import { YES_NO, num, still, yn } from "./common";
+import { InSlot, ToolSlot, makeSlot } from "../../../shared/anim/FractionTools";
+import { TOPICS, barRows, drawSpec, lenaClaim, pictureRows, rowTotal, topic, twoStepRows } from "./graphData";
 import { scaledGraphsTest } from "./ScaledGraphsTest";
-import { MathText } from "../../../shared/components/MathText";
 
-const fieldOk = (ok: boolean, checked: boolean) => (checked ? { borderColor: ok ? "var(--good)" : "var(--bad)" } : {});
-const TONES = ["a", "b", "c"] as const;
+// ============================================================================
+// Unit 5 · Picture Graphs and Bar Graphs (scaled graphs, 3.MD.3), rebuilt 2026-12-06
+// (Claude's calls, Mr. Lee away). Read the key (or the side numbers) first:
+// each picture or square stands for 2, 5 or 10 (decisions 7, 8). Skip count
+// along the row. Students draw graphs on the shared tap board (decision 9),
+// with the new `scale` so the numbers under the bars count by 2s, 5s or 10s.
+// Each row keeps its own color; the counts are violet.
+// ============================================================================
 
-interface Theme {
-  title: string;
-  cats: { label: string; glyph: string }[];
-}
-const THEMES: Theme[] = [
-  { title: "Favorite fruit", cats: [{ label: "Apples", glyph: "🍎" }, { label: "Bananas", glyph: "🍌" }, { label: "Grapes", glyph: "🍇" }] },
-  { title: "Pets owned", cats: [{ label: "Cats", glyph: "🐱" }, { label: "Dogs", glyph: "🐶" }, { label: "Fish", glyph: "🐟" }] },
-  { title: "Books read", cats: [{ label: "Ana", glyph: "📕" }, { label: "Ben", glyph: "📗" }, { label: "Cy", glyph: "📘" }] },
-  { title: "Balls in the gym", cats: [{ label: "Soccer", glyph: "⚽" }, { label: "Basket", glyph: "🏀" }, { label: "Tennis", glyph: "🎾" }] },
+const LOOK = {
+  key: { target: "u5-key", label: "Watch: Picture graph, the key", say: "Look here. Read the key first. Each apple stands for 5." },
+  count: { target: "u5-count", label: "Watch: Picture graph, count by 5s", say: "Look here. Count by 5s along the row." },
+  bar: { target: "u5-bar", label: "Watch: Bar graph, each square is 5", say: "Look here. Each square is 5, not 1." },
+  more: { target: "u5-more", label: "Watch: How many more?", say: "Look here. Read both bars. The extra part is how many more." },
+  halfBar: { target: "u5-halfbar", label: "Watch: How many more? A bar that stops halfway.", say: "Look here. The bar stops halfway between 30 and 40." },
+  two: { target: "u5-two", label: "Watch: Two steps", say: "Look here. Put two bars together first. Then compare." },
+  half: { target: "u5-half", label: "Watch: Half a picture", say: "Look here. Half a picture is half of 10." },
+};
+
+const APPLE: Ico = TOPICS[0].ico;
+const MEDAL: Ico = TOPICS[2].ico;
+
+const FRUIT: Row[] = [
+  { name: "Apples", n: 4 },
+  { name: "Pears", n: 2 },
+  { name: "Grapes", n: 5 },
+];
+const BARS: Row[] = [
+  { name: "Plums", n: 10 },
+  { name: "Pears", n: 15 },
+  { name: "Grapes", n: 25 },
+];
+const PETS: Row[] = [
+  { name: "Cats", n: 10 },
+  { name: "Dogs", n: 20 },
+  { name: "Fish", n: 35 },
+];
+const SNACKS: Row[] = [
+  { name: "Popcorn", n: 15 },
+  { name: "Grapes", n: 10 },
+  { name: "Yogurt", n: 30 },
+];
+const SPORT: Row[] = [
+  { name: "Soccer", n: 3.5 },
+  { name: "Tennis", n: 2 },
 ];
 
-/** Scale + minor-gridline spacing + value ceiling, chosen together so a
- *  bar's height is always exactly countable from the lines actually drawn
- *  (see ScaledBarChart's doc comment). */
-interface ScaleSpec {
-  scale: number;
-  minorStep: number;
-  maxValue: number;
+function Watch() {
+  const ex = useMemo(
+    () => ({
+      a: pictureGraphFrames(FRUIT, APPLE, 5, "Fruit votes", 0),
+      b: barGraphFrames(BARS, 5, "Fruit votes", 1, { squares: true }),
+      c: barGraphFrames(PETS, 10, "Pet votes", 2, { cmp: 1 }),
+      e: barGraphFrames(SNACKS, 5, "Snack votes", 0, { cmp: 1, two: 2 }),
+      d: pictureGraphFrames(SPORT, MEDAL, 10, "Sport votes", 0),
+    }),
+    []
+  );
+  return (
+    <StepCarousel
+      label="Watch"
+      layout="pair"
+      pairLabel="Picture graph and Bar graph"
+      examples={[
+        { id: "a", label: "Picture graph", frames: ex.a.frames, spot: LOOK.key.target, lookFrom: ex.a.at.key, moreSpots: [{ spot: LOOK.count.target, lookFrom: ex.a.at.count }] },
+        { id: "b", label: "Bar graph", frames: ex.b.frames, spot: LOOK.bar.target, lookFrom: ex.b.at.axis },
+        { id: "c", label: "How many more?", frames: ex.c.frames, spot: LOOK.more.target, lookFrom: ex.c.at.cmp, moreSpots: [{ spot: LOOK.halfBar.target, lookFrom: ex.c.at.read }] },
+        { id: "e", label: "Two steps", frames: ex.e.frames, spot: LOOK.two.target, lookFrom: ex.e.at.sum },
+        { id: "d", label: "Half a picture", frames: ex.d.frames, spot: LOOK.half.target, lookFrom: ex.d.at.count },
+      ]}
+    />
+  );
 }
-const SCALE_SPECS: ScaleSpec[] = [
-  { scale: 2, minorStep: 1, maxValue: 20 },
-  { scale: 5, minorStep: 1, maxValue: 30 },
-  { scale: 10, minorStep: 5, maxValue: 70 },
+
+// ============================================================================
+// CHECK: 4 questions. 8 of 11 answers typed (and one graph drawn).
+// ============================================================================
+
+const ringGraph = idStarts("n", "bar", "ax", "key", "p");
+
+const Q1_ROWS: Row[] = [
+  { name: "Apples", n: 6 },
+  { name: "Grapes", n: 3 },
+  { name: "Pears", n: 4 },
 ];
-const axisMaxFor = (values: number[], scale: number) => (Math.floor(Math.max(...values) / scale) + 1) * scale;
-/** A value sitting exactly on a labeled gridline (a multiple of the scale), at least 1 line up. */
-const onGridValue = (s: ScaleSpec) => randInt(1, Math.floor(s.maxValue / s.scale)) * s.scale;
-/** A value landing BETWEEN two labeled gridlines but on a drawn minor line. */
-function betweenValue(s: ScaleSpec): number {
-  let v = randInt(1, s.maxValue / s.minorStep) * s.minorStep;
-  while (v % s.scale === 0) v = randInt(1, s.maxValue / s.minorStep) * s.minorStep;
-  return v;
-}
-const barCats = (theme: Theme, values: number[]): BarCategory[] => theme.cats.map((c, i) => ({ label: c.label, value: values[i], tone: TONES[i] }));
-
-// ============================================================================
-// CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
-// ============================================================================
-
-const CFU_CATS: BarCategory[] = [
-  { label: "Apples", value: 15, tone: "a" },
-  { label: "Bananas", value: 25, tone: "b" },
-  { label: "Grapes", value: 10, tone: "c" },
+const Q2_ROWS: Row[] = [
+  { name: "Dogs", n: 25 },
+  { name: "Cats", n: 40 },
+  { name: "Fish", n: 10 },
+];
+const Q4_ROWS: Row[] = [
+  { name: "Dogs", n: 15 },
+  { name: "Cats", n: 20 },
+  { name: "Fish", n: 45 },
 ];
 
-/** Vocabulary: what a picture-graph key means. */
-function KeyMeaningQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === "five";
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
+function GraphCheck({ onComplete }: { onComplete?: () => void }) {
+  const q1 = useMemo(() => pictureGraphFrames(Q1_ROWS, APPLE, 5, "Fruit votes", 0), []);
+  const q1b = useMemo(() => pictureGraphFrames(Q1_ROWS, APPLE, 5, "Fruit votes", 1), []);
+  const q2 = useMemo(() => barGraphFrames(Q2_ROWS, 5, "Pet votes", 0, { squares: true }), []);
+  const q2c = useMemo(() => barGraphFrames(Q2_ROWS, 5, "Pet votes", 0, { cmp: 1 }), []);
+  const q3h = useMemo(() => pictureGraphFrames([{ name: "Hockey", n: 3.5 }], MEDAL, 10, "Sport votes", 0), []);
+  // Part 2 is asked over 3 whole medals and a "?" spot, not the finished row (round 3, C3-41).
+  const q3e = useMemo(() => halfEndFrames("Hockey", 3, 35, MEDAL, 10, "Sport votes"), []);
+  const q4 = useMemo(() => barGraphFrames(Q4_ROWS, 10, "Pet votes", 0, { cmp: 1, two: 2 }), []);
+  const soccer: TapBoardSpec = { kind: "bars", labels: [<Col key="s" c={ROW_COLORS[0]}>Soccer</Col>], names: ["Soccer"], answer: [3], icons: ["🏅"], max: 6 };
   return (
-    <MathText>
-      <div className="align-stack-wrap">
-        <p>
-          <b>1.</b> This picture graph's key says "each icon = 5."
-        </p>
-        <ScaledPictureGraph keyValue={5} categories={[{ label: "Cats", glyph: "🐱", value: 15 }, { label: "Dogs", glyph: "🐶", value: 10 }]} />
-        <div className="control-row" style={{ alignItems: "center" }}>
-          <label>
-            What does ONE 🐱 stand for?{" "}
-            <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldOk(ok, checked)}>
-              <option value="" disabled>
-                choose
-              </option>
-              <option value="one">1 cat</option>
-              <option value="five">5 cats</option>
-            </select>
-          </label>
-          <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-            Check Answer
-          </button>
-        </div>
-        {checked && (
-          <p className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-            {ok
-              ? "Correct — the key tells you every icon stands for 5 real cats. So 3 cat icons means 3 × 5 = 15 cats."
-              : "Not quite — on a SCALED graph one icon isn't one item. The key says each icon = 5, so one 🐱 stands for 5 cats, and 3 icons means 15."}
-          </p>
-        )}
-      </div>
-    </MathText>
+    <CheckSequence
+      onComplete={onComplete}
+      items={[
+        (done) => (
+          <TypeCheck
+            n={1}
+            prompt={
+              <>
+                How many votes for <Col c={ROW_COLORS[0]}>Apples</Col>?
+              </>
+            }
+            answer={30}
+            tone="c"
+            picture={checkPic(q1.frames, { ask: q1.at.ask, from: q1.at.ask, to: q1.at.total, ring: ringGraph }, { label: "A picture graph of fruit votes" })}
+            nudge="Read the key. Each apple is 5. Count by 5s."
+            why={{ 6: "Each apple is 5 votes, not 1. Count by 5s.", 11: "Count by 5s: one number for each apple." }}
+            showText="Each apple is 5. 5, 10, 15, 20, 25, 30. 30 votes."
+            praise={
+              <>
+                Yes! <C>30</C> votes.
+              </>
+            }
+            look={LOOK.key}
+            then={[
+              {
+                prompt: (
+                  <>
+                    How many votes for <Col c={ROW_COLORS[1]}>Grapes</Col>?
+                  </>
+                ),
+                answer: 15,
+                tone: "c",
+                picture: checkPic(q1b.frames, { ask: q1b.at.key, from: q1b.at.key, to: q1b.at.total, ring: ringGraph }, { label: "A picture graph of fruit votes" }),
+                nudge: "Count by 5s along the Grapes row.",
+                why: { 3: "Each apple is 5. Count by 5s.", 8: "Count by 5s: one number for each apple." },
+                showText: "5, 10, 15. 15 votes.",
+                praise: (
+                  <>
+                    Yes! <C>15</C>.
+                  </>
+                ),
+                look: LOOK.count,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <PickCheck
+            n={2}
+            prompt={
+              <>
+                Lena counted 5 squares for <Col c={ROW_COLORS[0]}>Dogs</Col>. She says Dogs got 5 votes. Is she right?
+              </>
+            }
+            picture={<Still frames={q2.frames} k={q2.at.ask} label="A bar graph of pet votes" />}
+            showPicture={<Show frames={q2.frames} from={q2.at.ask} to={q2.at.value} />}
+            options={YES_NO}
+            answer="no"
+            why={{ yes: "Each square is 5, not 1. Count by 5s." }}
+            showText="Each square is 5. 5 squares: 5, 10, 15, 20, 25."
+            praise="Right! Each square is 5, not 1."
+            look={LOOK.bar}
+            then={[
+              {
+                prompt: (
+                  <>
+                    How many votes for <Col c={ROW_COLORS[0]}>Dogs</Col>?
+                  </>
+                ),
+                answer: 25,
+                tone: "c",
+                picture: checkPic(q2.frames, { ask: q2.at.axis, from: q2.at.axis, to: q2.at.value, ring: ringGraph }, { label: "A bar graph of pet votes" }),
+                nudge: "Count by 5s to the end of the bar.",
+                why: { 5: "That counts squares. Each square is 5.", 30: "The bar ends at 25. Count again." },
+                showText: "5, 10, 15, 20, 25. 25 votes.",
+                praise: (
+                  <>
+                    Yes! <C>25</C>.
+                  </>
+                ),
+                look: LOOK.bar,
+              },
+              {
+                prompt: (
+                  <>
+                    How many more votes for <Col c={ROW_COLORS[1]}>Cats</Col> than <Col c={ROW_COLORS[0]}>Dogs</Col>?
+                  </>
+                ),
+                answer: 15,
+                tone: "c",
+                picture: checkPic(q2c.frames, { ask: q2c.at.value, from: q2c.at.value, to: q2c.at.more, ring: ringGraph }, { label: "A bar graph of pet votes" }),
+                nudge: "Read Cats. Line it up with Dogs. How much longer is it?",
+                why: { 65: "Look at the 2 bars. The longer one goes past the shorter one. That extra part is how many more.", 3: "Each square is 5. Count by 5s.", 40: "40 is Cats. Take away Dogs: 40 − 25." },
+                showText: "Cats 40. Dogs 25. 40 − 25 = 15.",
+                praise: (
+                  <>
+                    Yes! 40 − 25 = <C>15</C> more.
+                  </>
+                ),
+                look: LOOK.more,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <BuildCheck
+            n={3}
+            prompt={
+              <>
+                Each medal <span aria-hidden>🏅</span> = <B>10</B> votes. <Col c={ROW_COLORS[0]}>Soccer</Col> got 30 votes. Tap medals to make the row.
+              </>
+            }
+            spec={soccer}
+            nudge="Count by 10s as you tap: 10, 20, 30."
+            why={(v) => (v[0] === 30 ? "Each medal is 10. 30 is 3 medals." : null)}
+            showText="10, 20, 30: 3 medals."
+            praise={
+              <>
+                Yes! 3 medals: 10, 20, <C>30</C>.
+              </>
+            }
+            look={LOOK.key}
+            then={[
+              {
+                prompt: "Hockey got 35 votes. Does its row end with a whole medal or half a medal?",
+                answer: "half",
+                options: [
+                  { id: "whole", label: "A whole medal 🏅" },
+                  { id: "half", label: "Half a medal 🏅" },
+                ],
+                picture: checkPic(q3e.frames, { ask: q3e.at.ask, from: q3e.at.ask, to: q3e.at.half, ring: ringGraph }, { label: "A picture graph row" }),
+                nudge: "10, 20, 30. 35 is 5 more. Is 5 a whole 10?",
+                why: { whole: "35 is 3 tens and 5 more. 5 is half of 10." },
+                showText: "10, 20, 30. 35 is past 30, but not up to 40. Half a medal.",
+                praise: "Yes! Half a medal.",
+                look: LOOK.half,
+              },
+              {
+                prompt: (
+                  <>
+                    How many votes is half a medal?
+                  </>
+                ),
+                answer: 5,
+                tone: "c",
+                // Asked over the row with its half medal and no count labels; the show-it counts to "+5" (C3-41).
+                picture: checkPic(q3h.frames, { ask: q3h.at.key, from: q3h.at.key, to: q3h.at.count, ring: ringGraph }, { label: "A picture graph row" }),
+                nudge: "Half of 10.",
+                why: { 10: "That is a whole medal. Half of 10?" },
+                showText: "Half of 10 is 5.",
+                praise: (
+                  <>
+                    Yes! Half a medal is <C>5</C>.
+                  </>
+                ),
+                look: LOOK.half,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={4}
+            prompt={
+              <>
+                How many votes for <Col c={ROW_COLORS[0]}>Dogs</Col> and <Col c={ROW_COLORS[1]}>Cats</Col> together?
+              </>
+            }
+            answer={35}
+            tone="c"
+            picture={checkPic(q4.frames, { ask: q4.at.ask, from: q4.at.ask, to: q4.at.sum, ring: ringGraph }, { label: "A bar graph of pet votes" })}
+            nudge="Read Dogs. Read Cats. Put them together."
+            why={{ 3: "Each square is 10. Count by 10s.", 20: "20 is Cats. Add Dogs too.", 15: "15 is Dogs. Add Cats too." }}
+            showText="Dogs 15. Cats 20. 15 + 20 = 35."
+            praise={
+              <>
+                Yes! 15 + 20 = <C>35</C>.
+              </>
+            }
+            look={LOOK.two}
+            then={[
+              {
+                prompt: (
+                  <>
+                    The <Col c={ROW_COLORS[2]}>Fish</Col> bar stops halfway between two numbers. How many votes for Fish?
+                  </>
+                ),
+                answer: 45,
+                tone: "c",
+                picture: checkPic(q4.frames, { ask: q4.at.sum, from: q4.at.sum, to: q4.at.two, ring: ringGraph }, { label: "A bar graph of pet votes" }),
+                nudge: "Count by 10s to 40. Halfway to 50 is 5 more.",
+                why: { 40: "The bar goes past 40. Halfway to 50.", 50: "The bar stops before 50. Halfway.", 5: "Each square is 10. Count by 10s." },
+                showText: "10, 20, 30, 40. Halfway to 50 is 45.",
+                praise: (
+                  <>
+                    Yes! <C>45</C>.
+                  </>
+                ),
+                look: LOOK.halfBar,
+              },
+              {
+                prompt: (
+                  <>
+                    How many more votes for <Col c={ROW_COLORS[2]}>Fish</Col> than for Dogs and Cats together?
+                  </>
+                ),
+                answer: 10,
+                tone: "c",
+                picture: checkPic(q4.frames, { ask: q4.at.two, from: q4.at.two, to: q4.at.more, ring: ringGraph }, { label: "A bar graph of pet votes" }),
+                nudge: "Fish is 45. Dogs and Cats together are 35. 45 − 35.",
+                why: { 80: "Look at 45 and 35. The extra part is how many more. 45 − 35.", 30: "Use Dogs and Cats together: 35.", 25: "Use Dogs and Cats together: 35." },
+                showText: "45 − 35 = 10. 10 more votes.",
+                praise: (
+                  <>
+                    Yes! 45 − 35 = <C>10</C> more.
+                  </>
+                ),
+                look: LOOK.two,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+      ]}
+    />
   );
 }
-
-/** REQUIRED: reading a gridline position as the literal count. */
-function GridlineCountQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === "15";
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-  return (
-    <MathText>
-      <div className="align-stack-wrap">
-        <p>
-          <b>2.</b> The Apples bar reaches labeled line 3. Lena says, "So 3 people picked apples."
-        </p>
-        <ScaledBarChart categories={CFU_CATS} scale={5} axisMax={30} keyMode />
-        <div className="control-row" style={{ alignItems: "center" }}>
-          <label>
-            How many people really picked apples?{" "}
-            <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldOk(ok, checked)}>
-              <option value="" disabled>
-                choose
-              </option>
-              <option value="3">3 — the bar reaches line 3</option>
-              <option value="15">15 — line 3, and each line is worth 5, so 3 × 5</option>
-              <option value="8">8 — 3 + 5</option>
-            </select>
-          </label>
-          <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-            Check Answer
-          </button>
-        </div>
-        {checked && (
-          <p className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-            {ok
-              ? "Correct — Lena read the LINE NUMBER as the count. The key says each line is worth 5, so line 3 means 3 × 5 = 15 people."
-              : "Not quite — \"3\" is only which line the bar reaches. The key says each line is worth 5, so you multiply: 3 × 5 = 15 people picked apples."}
-          </p>
-        )}
-      </div>
-    </MathText>
-  );
-}
-
-/** Commonly-conflated: what half an icon is worth. */
-function HalfIconQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === "10";
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-  return (
-    <MathText>
-      <div className="align-stack-wrap">
-        <p>
-          <b>3.</b> Here each icon = 4 books. Ben's row has 2 whole icons and a HALF icon.
-        </p>
-        <ScaledPictureGraph keyValue={4} categories={[{ label: "Ana", glyph: "📕", value: 12 }, { label: "Ben", glyph: "📗", value: 10 }]} />
-        <div className="control-row" style={{ alignItems: "center" }}>
-          <label>
-            How many books did Ben read?{" "}
-            <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldOk(ok, checked)}>
-              <option value="" disabled>
-                choose
-              </option>
-              <option value="9">9 — 2 icons is 8, and a half icon is just 1 more</option>
-              <option value="10">10 — 2 icons is 8, and half an icon is half of 4, which is 2</option>
-              <option value="3">3 — 2 icons plus 1 half icon</option>
-            </select>
-          </label>
-          <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-            Check Answer
-          </button>
-        </div>
-        {checked && (
-          <p className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-            {ok
-              ? "Correct — in this lab, half an icon always means half the key's value. Half of 4 is 2, so Ben read 8 + 2 = 10 books."
-              : "Not quite — half an icon is worth HALF of what a whole icon is worth. A whole icon is 4, so half is 2: 4 + 4 + 2 = 10 books."}
-          </p>
-        )}
-      </div>
-    </MathText>
-  );
-}
-
-/** Generalization / true-false trap. */
-function GridlineTrapQuestion({ onComplete }: { onComplete?: () => void }) {
-  const [picked, setPicked] = useState("");
-  const [checked, setChecked] = useState(false);
-  const ok = picked === "false";
-  useEffect(() => {
-    if (checked && ok) onComplete?.();
-  }, [checked, ok, onComplete]);
-  return (
-    <MathText>
-      <div className="align-stack-wrap">
-        <p>
-          <b>4.</b> True or false: on any bar graph, counting how many lines tall a bar is always tells you how many items it shows — you never need to
-          look at the key.
-        </p>
-        <div className="control-row" style={{ alignItems: "center" }}>
-          <select className="answer" value={picked} onChange={(e) => setPicked(e.target.value)} style={fieldOk(ok, checked)}>
-            <option value="" disabled>
-              choose
-            </option>
-            <option value="true">True</option>
-            <option value="false">False</option>
-          </select>
-          <button className="btn primary" type="button" onClick={() => setChecked(true)}>
-            Check Answer
-          </button>
-        </div>
-        {checked && (
-          <p className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-            {ok
-              ? "Correct — that only works when each line is worth exactly 1. On a scaled graph you always check the key and multiply, like Lena's apples (line 3 × 5 = 15)."
-              : "Not quite — remember Lena's apples: the bar was 3 lines tall but showed 15, because each line was worth 5. Always check the key first."}
-          </p>
-        )}
-      </div>
-    </MathText>
-  );
-}
-
-function GraphsCheckForUnderstanding({ onComplete }: { onComplete?: () => void }) {
-  const [done, setDone] = useState({ key: false, gridline: false, half: false, trap: false });
-  const allDone = Object.values(done).every(Boolean);
-  useEffect(() => {
-    if (allDone) onComplete?.();
-  }, [allDone, onComplete]);
-  const mark = (key: keyof typeof done) => () => setDone((d) => (d[key] ? d : { ...d, [key]: true }));
-  return (
-    <MathText>
-      <div className="align-drill">
-        <p className="intro-gate-title">Check for understanding: let's make sure reading a scaled graph makes sense before you try practice problems.</p>
-        <KeyMeaningQuestion onComplete={mark("key")} />
-        <GridlineCountQuestion onComplete={mark("gridline")} />
-        <HalfIconQuestion onComplete={mark("half")} />
-        <GridlineTrapQuestion onComplete={mark("trap")} />
-      </div>
-    </MathText>
-  );
-}
-
-// ============================================================================
-// EXPLORE
-// ============================================================================
 
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
-  const [key, setKey] = useState<"2" | "4" | "10">("4");
-  const k = Number(key);
-  const [counts, setCounts] = useState<number[]>([3, 5, 2]); // in HALF-icon units, so every value is a multiple of key/2
-  const theme = THEMES[0];
-  const values = counts.map((c) => (c * k) / 2);
-  const pictureCats: PictureCategory[] = theme.cats.map((c, i) => ({ label: c.label, glyph: c.glyph, value: values[i], tone: TONES[i] }));
-  const axisMax = Math.max(k * 6, axisMaxFor(values, k));
-
   return (
-    <MathText>
-      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <Watch />
+      {!introActive && (
         <div className="control-row">
-          <Segmented
-            label="Key: each icon / line is worth"
-            value={key}
-            onChange={setKey}
-            options={[{ id: "2", label: "2" }, { id: "4", label: "4" }, { id: "10", label: "10" }]}
-          />
-          {!introActive && (
-            <button
-              type="button"
-              className="btn ghost"
-              style={showCheck ? { background: "var(--good-soft)", borderColor: "var(--good)" } : undefined}
-              onClick={() => setShowCheck((v) => !v)}
-            >
-              Check for Understanding
-            </button>
-          )}
+          <button type="button" className="btn ghost" style={showCheck ? { background: "var(--good-soft)", borderColor: "var(--good)" } : undefined} onClick={() => setShowCheck((v) => !v)}>
+            Check for Understanding
+          </button>
         </div>
-
-        <div className="control-row">
-          {theme.cats.map((c, i) => (
-            <Stepper
-              key={c.label}
-              label={`${c.label} (${values[i]})`}
-              value={counts[i] / 2}
-              min={0}
-              max={6}
-              step={0.5}
-              onChange={(v) => setCounts((arr) => arr.map((x, j) => (j === i ? Math.round(v * 2) : x)))}
-              tone={TONES[i]}
-            />
-          ))}
-        </div>
-        <p className="muted small">Each stepper counts ICONS (half an icon at a time). Watch both graphs show the same numbers two different ways.</p>
-        <div className="control-row" style={{ alignItems: "flex-start" }}>
-          <ScaledPictureGraph keyValue={k} categories={pictureCats} />
-          <ScaledBarChart categories={barCats(theme, values)} scale={k} axisMax={axisMax} keyMode minorStep={k === 10 ? 5 : 1} />
-        </div>
-        <p className="feedback good" style={{ minHeight: 24 }}>
-          {theme.cats.map((c, i) => `${c.label}: ${counts[i] / 2} icons × ${k} = ${values[i]}`).join(" · ")}
-        </p>
-        {/* Below the picture, so students explore first, then check. */}
-        {(introActive || showCheck) && <GraphsCheckForUnderstanding onComplete={onIntroDone} />}
-      </div>
-    </MathText>
+      )}
+      {(introActive || showCheck) && <GraphCheck onComplete={onIntroDone} />}
+    </div>
   );
 }
 
 // ============================================================================
-// PROBLEM TYPES
+// PRACTICE
 // ============================================================================
 
-type Bucket = "readAtGridline" | "readBetween" | "compareOneStep" | "compareTwoStep" | "pictureGraph";
-const BUCKETS: Bucket[] = ["readAtGridline", "readBetween", "compareOneStep", "compareTwoStep", "pictureGraph"];
+export const GRAPH_BUCKETS = ["read-picture", "read-bar", "compare", "draw"] as const;
+type Bucket = (typeof GRAPH_BUCKETS)[number];
 
-function readAtGridlineProblem(): Problem {
-  const theme = pick(THEMES);
-  const spec = pick(SCALE_SPECS);
-  const values = [onGridValue(spec), onGridValue(spec), onGridValue(spec)];
-  const idx = randInt(0, 2);
-  const v = values[idx];
-  const lines = v / spec.scale;
-  const label = theme.cats[idx].label;
-  const axisMax = axisMaxFor(values, spec.scale);
+/** Read a picture graph: the key, then a row. 3 in 10 are words first (as on the Test); they ask only the total (C1-09). */
+function readPictureProblem(): Problem {
+  const key = pick([2, 5, 10]);
+  const t = topic();
+  const ico = t.ico;
+  let rows = pictureRows(key, t.names);
+  // Never a one-picture row: its votes would be the key again, step 1's answer (round 3, C3-47).
+  while (rows.every((r) => r.n === 1)) rows = pictureRows(key, t.names);
+  const ok = rows.map((r, i) => i).filter((i) => rows[i].n !== 1);
+  const who = pick(ok);
+  const words = Math.random() < 0.3;
+  const total = rowTotal(rows[who], key);
+  const f = pictureGraphFrames(rows, ico, key, t.what, who);
+  const whole = Math.floor(rows[who].n);
+  const half = rows[who].n > whole;
+  const totalStep = num(total, {
+    prompt: (
+      <>
+        How many votes for <Col c={ROW_COLORS[who]}>{rows[who].name}</Col>?
+      </>
+    ),
+    hint: half ? `Count by ${key}s: one number for each ${ico.one}. Half a picture is ${key / 2}.` : `Count by ${key}s along the row: one number for each ${ico.one}.`,
+    showMe: `${list(upto(key, whole))}${half ? `, and ${key / 2} more` : ""}: ${total}.`,
+    showMeHoldMs: showMs(f.frames, words ? f.at.ask : f.at.key, f.at.total),
+    explain: `${total} votes.`,
+    tone: "c",
+    diagnose: (v) => (v === whole || v === rows[who].n ? `Each ${ico.one} is ${key}, not 1. Count by ${key}s.` : v === whole + key ? `Count by ${key}s: one number for each ${ico.one}.` : null),
+  });
   return {
-    title: "Read a scaled bar",
-    bucket: "readAtGridline",
-    story: `${theme.title}. Read the key before you read the bars.`,
-    visual: () => <ScaledBarChart categories={barCats(theme, values)} scale={spec.scale} axisMax={axisMax} keyMode minorStep={spec.minorStep} />,
-    steps: [
-      { kind: "number", prompt: `Which labeled line does the ${label} bar reach?`, hint: "Follow the top of the bar across to the line number on the left.", explain: `The ${label} bar reaches line ${lines}.`, answer: lines },
-      {
-        kind: "number",
-        prompt: `So how many is ${label}, really?`,
-        hint: `If you're thinking "${lines}," that's only the line number. The key says each line = ${spec.scale}, so multiply: ${lines} × ${spec.scale}.`,
-        explain: `${lines} lines × ${spec.scale} each = ${v}.`,
-        answer: v,
-      },
-    ],
-    wrapUp: `${label}: line ${lines} × ${spec.scale} = ${v}.`,
+    title: "Read a picture graph",
+    bucket: "read-picture",
+    story: words ? (
+      <>
+        On a picture graph, each <IcoWord ico={ico} /> stands for {key} votes. The <Col c={ROW_COLORS[who]}>{rows[who].name}</Col> row has {whole} {plural(whole, ico.one, ico.many)}
+        {half ? " and half a picture" : ""}.
+      </>
+    ) : (
+      <>Read the picture graph.</>
+    ),
+    visual: planVisual(
+      f.frames,
+      words
+        ? [{ ask: f.at.ask, from: f.at.ask, to: f.at.total, ring: ringGraph }]
+        : [
+            { ask: f.at.ask, from: f.at.ask, to: f.at.key, ring: idStarts("key") },
+            { ask: f.at.key, from: f.at.key, to: f.at.total, ring: ringGraph },
+          ],
+      { words, label: "A picture graph" }
+    ),
+    steps: words
+      ? [totalStep]
+      : [
+          num(key, {
+            prompt: (
+              <>
+                Read the key. How many <B>votes</B> does each <IcoWord ico={ico} /> stand for?
+              </>
+            ),
+            hint: "The key is under the graph.",
+            showMe: `Each ${ico.one} = ${key} votes.`,
+            showMeHoldMs: showMs(f.frames, f.at.ask, f.at.key),
+            explain: `Each ${ico.one} is ${key} votes.`,
+            tone: "b",
+          }),
+          totalStep,
+        ],
+    wrapUp: (
+      <>
+        {rows[who].name}: <C>{total}</C> votes.
+      </>
+    ),
   };
 }
 
-function readBetweenProblem(): Problem {
-  const theme = pick(THEMES);
-  const spec = pick(SCALE_SPECS);
-  const idx = randInt(0, 2);
-  const values = [0, 1, 2].map((i) => (i === idx ? betweenValue(spec) : randInt(1, spec.maxValue / spec.minorStep) * spec.minorStep));
-  const v = values[idx];
-  const lower = Math.floor(v / spec.scale) * spec.scale;
-  const upper = lower + spec.scale;
-  const label = theme.cats[idx].label;
-  const axisMax = axisMaxFor(values, spec.scale);
+function readBarProblem(): Problem {
+  const yes = Math.random() < 0.5;
+  const { scale, rows, who, v, said, squaresSaid, what } = lenaClaim(yes);
+  const sq = Math.floor(v / scale);
+  const f = barGraphFrames(rows, scale, what, who, { squares: true });
+  const name = <Col c={ROW_COLORS[who]}>{rows[who].name}</Col>;
   return {
-    title: "Read a bar between the lines",
-    bucket: "readBetween",
-    story: `${theme.title}. The ${label} bar stops BETWEEN two labeled lines.`,
-    visual: () => <ScaledBarChart categories={barCats(theme, values)} scale={spec.scale} axisMax={axisMax} minorStep={spec.minorStep} />,
+    title: "Read a bar graph",
+    bucket: "read-bar",
+    story: (
+      <>
+        Lena reads the {name} bar. She says {rows[who].name} got {said} {plural(said, "vote", "votes")}.
+      </>
+    ),
+    visual: planVisual(
+      f.frames,
+      [
+        // The replay starts on the ask picture, so "each square is …" lights in front of the student (round 3, C3-43).
+        { ask: f.at.ask, from: f.at.ask, to: f.at.value, ring: ringGraph, playOnMiss: true },
+        { ask: f.at.axis, from: f.at.axis, to: f.at.value, ring: ringGraph },
+      ],
+      { label: "A bar graph" }
+    ),
     steps: [
       {
-        kind: "ratio",
-        prompt: `The ${label} bar is between which two labeled lines?`,
-        hint: "Find the labeled line just below the top of the bar and the one just above it.",
-        explain: `It's between ${lower} and ${upper}.`,
-        answer: [lower, upper],
-        labels: ["line below", "line above"],
-        frame: ["between ", " and ", ""],
-        tones: "none",
+        ...yn(yes, <>Is Lena right?</>, yes ? `Yes. ${v} votes.` : squaresSaid ? `Right! She counted squares. Each square is ${scale}.` : `Right! She read the wrong line. Count by ${scale}s to the end of the bar.`, `Each square is ${scale}. Count by ${scale}s to the end of the bar.`),
+        showMe: `Count by ${scale}s to the end of the bar: ${v}.`,
+        showMeHoldMs: showMs(f.frames, f.at.ask, f.at.value),
       },
-      {
-        kind: "number",
-        prompt: `What is the ${label} bar's exact value?`,
-        hint: `Each light unlabeled line is worth ${spec.minorStep}. Start at ${lower} and count up the light lines.`,
-        explain: `${lower} + ${v - lower} = ${v}.`,
-        answer: v,
-      },
+      yes
+        ? num(sq, {
+            prompt: (
+              <>
+                How many whole squares does the {name} bar have?
+              </>
+            ),
+            hint: "Count the squares, not the numbers.",
+            showMe: `${list(upto(1, sq))}: ${sq} whole ${plural(sq, "square", "squares")}.`,
+            showMeHoldMs: showMs(f.frames, f.at.ask, f.at.axis),
+            explain: `${sq} whole ${plural(sq, "square", "squares")}. Each is ${scale}.`,
+            tone: "b",
+            diagnose: (x) => (x === v ? `${v} is the number of votes. Count the squares.` : null),
+          })
+        : num(v, {
+            prompt: (
+              <>
+                How many votes for {name}?
+              </>
+            ),
+            hint: `Count by ${scale}s to the end of the bar.`,
+            showMe: `${list(upto(scale, sq))}${v % scale ? `, then halfway: ${v}` : ""}.`,
+            showMeHoldMs: showMs(f.frames, f.at.axis, f.at.value),
+            explain: `${v} votes.`,
+            tone: "c",
+            diagnose: (x) => (x === sq && scale > 1 ? `That counts squares. Each square is ${scale}.` : x === said ? `That is what Lena said. Count by ${scale}s to the end of the bar.` : null),
+          }),
     ],
-    wrapUp: `${label} = ${v}, between the ${lower} and ${upper} lines.`,
+    wrapUp: (
+      <>
+        {rows[who].name}: <C>{v}</C>.
+      </>
+    ),
   };
 }
 
-function compareOneStepProblem(): Problem {
-  const theme = pick(THEMES);
-  const spec = pick(SCALE_SPECS);
-  const values = [onGridValue(spec), onGridValue(spec), onGridValue(spec)];
-  while (values[0] === values[1]) values[1] = onGridValue(spec);
-  const [i, j] = shuffle([0, 1]);
-  const askMore = Math.random() < 0.5;
-  const big = values[i] > values[j] ? i : j;
-  const small = big === i ? j : i;
-  const diff = values[big] - values[small];
-  const axisMax = axisMaxFor(values, spec.scale);
-  const [first, second] = askMore ? [big, small] : [small, big];
+/** The two bars or rows to compare, the bigger first (no ties). */
+function comparePair(bars: boolean, key: number): { rows: Row[]; i: number; j: number; val: (r: Row) => number; what: string; ico: Ico } {
+  const t = topic();
+  const rows = bars ? barRows(key, t.names) : pictureRows(key, t.names);
+  const val = (r: Row) => (bars ? r.n : rowTotal(r, key));
+  let [i, j] = shuffle([0, 1, 2]).slice(0, 2);
+  if (val(rows[i]) < val(rows[j])) [i, j] = [j, i];
+  if (val(rows[i]) === val(rows[j])) rows[i] = { ...rows[i], n: rows[i].n + (bars ? key : 1) };
+  return { rows, i, j, val, what: t.what, ico: t.ico };
+}
+
+const extraLine = (bars: boolean) => (bars ? "Look at the 2 bars. The longer one goes past the shorter one. That extra part is how many more." : "Look at the 2 rows. The longer row goes past the shorter one. That extra part is how many more.");
+
+function twoStepProblem(): Problem {
+  const { scale, rows, a, b, c, what } = twoStepRows();
+  const A = rows[a].n;
+  const B = rows[b].n;
+  const Cn = rows[c].n;
+  const f = barGraphFrames(rows, scale, what, a, { cmp: b, two: c });
+  const nm = (k: number) => <Col c={ROW_COLORS[k]}>{rows[k].name}</Col>;
   return {
-    title: "How many more or fewer?",
-    bucket: "compareOneStep",
-    story: theme.title + ".",
-    visual: () => <ScaledBarChart categories={barCats(theme, values)} scale={spec.scale} axisMax={axisMax} minorStep={spec.minorStep} />,
+    title: "How many more?",
+    bucket: "compare",
+    story: (
+      <>
+        How many more votes for {nm(a)} and {nm(b)} together than for {nm(c)}?
+      </>
+    ),
+    visual: planVisual(
+      f.frames,
+      [
+        { ask: f.at.ask, from: f.at.ask, to: f.at.sum, ring: ringGraph },
+        { ask: f.at.sum, from: f.at.sum, to: f.at.two, ring: ringGraph },
+        { ask: f.at.two, from: f.at.two, to: f.at.more, ring: ringGraph },
+      ],
+      { label: "A bar graph" }
+    ),
     steps: [
-      { kind: "number", prompt: `How many is ${theme.cats[big].label}?`, hint: "Read the labeled line the bar reaches.", explain: `${theme.cats[big].label} = ${values[big]}.`, answer: values[big] },
-      {
-        kind: "number",
-        prompt: `How many ${askMore ? "MORE" : "FEWER"} is ${theme.cats[first].label} than ${theme.cats[second].label}?`,
-        hint: `Subtract the two VALUES (not the number of lines between the bars — that would give ${diff / spec.scale}, which skips multiplying by ${spec.scale}).`,
-        explain: `${values[big]} − ${values[small]} = ${diff}.`,
-        answer: diff,
-      },
+      num(A + B, {
+        prompt: (
+          <>
+            How many votes for {nm(a)} and {nm(b)} together?
+          </>
+        ),
+        hint: `Read both bars. Count by ${scale}s. Then add them.`,
+        showMe: `${rows[a].name} ${A}. ${rows[b].name} ${B}. ${A} + ${B} = ${A + B}.`,
+        showMeHoldMs: showMs(f.frames, f.at.ask, f.at.sum),
+        explain: `${A} + ${B} = ${A + B}.`,
+        tone: "c",
+        diagnose: (v) => (v === A || v === B ? "That is one bar. Put both bars together." : null),
+      }),
+      num(Cn, {
+        prompt: (
+          <>
+            How many votes for {nm(c)}?
+          </>
+        ),
+        hint: `Count by ${scale}s to the end of the bar.`,
+        showMe: `${rows[c].name}: ${Cn}.`,
+        showMeHoldMs: showMs(f.frames, f.at.sum, f.at.two),
+        explain: `${Cn}.`,
+        tone: "c",
+        diagnose: (v) => (v === Cn / scale ? `That counts squares. Each square is ${scale}.` : null),
+      }),
+      num(A + B - Cn, {
+        prompt: (
+          <>
+            How many <C>more</C> for the two together?
+          </>
+        ),
+        hint: `${A + B} − ${Cn}.`,
+        showMe: `${A + B} − ${Cn} = ${A + B - Cn}.`,
+        showMeHoldMs: showMs(f.frames, f.at.two, f.at.more),
+        explain: `${A + B - Cn} more.`,
+        tone: "c",
+        diagnose: (v) => (v === A + B + Cn ? extraLine(true) : v === A - Cn || v === Cn - A || v === Cn - B || v === B - Cn ? `Put ${rows[a].name} and ${rows[b].name} together first: ${A + B}.` : null),
+      }),
     ],
-    wrapUp: `${theme.cats[big].label} has ${diff} more than ${theme.cats[small].label}.`,
+    wrapUp: (
+      <>
+        {A} + {B} = {A + B}. {A + B} − {Cn} = <C>{A + B - Cn}</C> more.
+      </>
+    ),
   };
 }
 
-function compareTwoStepProblem(): Problem {
-  const theme = pick(THEMES);
-  const spec = pick(SCALE_SPECS);
-  let values = [onGridValue(spec), onGridValue(spec), onGridValue(spec)];
-  while (values[0] + values[1] === values[2]) values = [onGridValue(spec), onGridValue(spec), onGridValue(spec)];
-  const [a, b, c] = theme.cats.map((x) => x.label);
-  const combined = values[0] + values[1];
-  const diff = Math.abs(combined - values[2]);
-  const moreOrFewer = combined > values[2] ? "MORE" : "FEWER";
-  const axisMax = axisMaxFor(values, spec.scale);
+/** How many more / how many fewer (one step), or two steps (C1-03). Picture graph or bar graph. */
+function compareProblem(): Problem {
+  const form = pick(["more", "fewer", "two"] as const);
+  if (form === "two") return twoStepProblem();
+  const fewer = form === "fewer";
+  const bars = Math.random() < 0.5;
+  const key = pick([2, 5, 10]);
+  const { rows, i, j, val, what, ico } = comparePair(bars, key);
+  const a = val(rows[i]);
+  const b = val(rows[j]);
+  const f = bars ? barGraphFrames(rows, key, what, i, { cmp: j, fewer }) : pictureGraphFrames(rows, ico, key, what, i, { cmp: j, fewer });
+  const at = f.at as Record<string, number>;
+  const first = bars ? at.read : at.count;
+  const nm = (k: number) => <Col c={ROW_COLORS[k]}>{rows[k].name}</Col>;
   return {
-    title: "Two-step comparison",
-    bucket: "compareTwoStep",
-    story: theme.title + ".",
-    visual: () => <ScaledBarChart categories={barCats(theme, values)} scale={spec.scale} axisMax={axisMax} minorStep={spec.minorStep} />,
+    title: fewer ? "How many fewer?" : "How many more?",
+    bucket: "compare",
+    story: fewer ? (
+      <>
+        How many fewer votes for {nm(j)} than {nm(i)}?
+      </>
+    ) : (
+      <>
+        How many more votes for {nm(i)} than {nm(j)}?
+      </>
+    ),
+    visual: planVisual(
+      f.frames,
+      [
+        { ask: f.at.ask, from: f.at.ask, to: bars ? at.value : at.total, ring: ringGraph },
+        { ask: bars ? at.value : at.total, from: bars ? at.value : at.total, to: at.cmp, ring: ringGraph },
+        { ask: at.cmp, from: at.cmp, to: at.more, ring: ringGraph },
+      ],
+      { label: bars ? "A bar graph" : "A picture graph" }
+    ),
     steps: [
-      { kind: "number", prompt: `How many are ${a} and ${b} together?`, hint: "Read both bars, then add.", explain: `${values[0]} + ${values[1]} = ${combined}.`, answer: combined },
-      {
-        kind: "number",
-        prompt: `How many ${moreOrFewer} are ${a} and ${b} together than ${c}?`,
-        hint: `Compare your total (${combined}) to ${c}'s value — subtract the smaller from the bigger.`,
-        explain: `${Math.max(combined, values[2])} − ${Math.min(combined, values[2])} = ${diff}.`,
-        answer: diff,
-      },
+      num(a, {
+        prompt: (
+          <>
+            How many votes for {nm(i)}?
+          </>
+        ),
+        hint: bars ? `Each square is ${key}. Count by ${key}s.` : `Each ${ico.one} is ${key}. Count by ${key}s.`,
+        showMe: `${a}.`,
+        showMeHoldMs: showMs(f.frames, f.at.ask, bars ? at.value : at.total),
+        explain: `${a}.`,
+        tone: "c",
+      }),
+      num(b, {
+        prompt: (
+          <>
+            How many votes for {nm(j)}?
+          </>
+        ),
+        hint: `Count by ${key}s.`,
+        showMe: `${b}.`,
+        showMeHoldMs: showMs(f.frames, first, at.cmp),
+        explain: `${b}.`,
+        tone: "c",
+      }),
+      num(a - b, {
+        prompt: (
+          <>
+            How many <C>{fewer ? "fewer" : "more"}</C>?
+          </>
+        ),
+        hint: `${a} − ${b}.`,
+        showMe: `${a} − ${b} = ${a - b}.`,
+        showMeHoldMs: showMs(f.frames, at.cmp, at.more),
+        explain: `${a - b} ${fewer ? "fewer" : "more"}.`,
+        tone: "c",
+        diagnose: (v) => (v === a + b ? extraLine(bars) : null),
+      }),
     ],
-    wrapUp: `${a} + ${b} = ${combined}, which is ${diff} ${moreOrFewer.toLowerCase()} than ${c} (${values[2]}).`,
+    wrapUp: (
+      <>
+        {a} − {b} = <C>{a - b}</C> {fewer ? "fewer" : "more"}.
+      </>
+    ),
   };
 }
 
-const PICTURE_KEYS = [2, 4, 10];
-/** A picture-graph value: a multiple of key/2 (the half-icon convention),
- *  1 to 6 icons' worth. `forceHalf` makes it land on a half icon. */
-function pictureValue(key: number, forceHalf: boolean): number {
-  // forceHalf: an odd number of half-icons, 3..11 (1½ to 5½ icons — always at least one whole icon).
-  const halves = forceHalf ? randInt(1, 5) * 2 + 1 : randInt(2, 12);
-  return (halves * key) / 2;
+/** The data as a small table (the story of a "draw" problem). */
+function DataTable({ rows, values }: { rows: Row[]; values: number[] }): ReactNode {
+  return (
+    <table className="tmd-table" style={{ borderCollapse: "collapse", marginTop: 6, alignSelf: "flex-start" }}>
+      <tbody>
+        {rows.map((r, i) => (
+          <tr key={r.name}>
+            <td style={{ padding: "2px 10px", fontWeight: 800 }}>
+              <Col c={ROW_COLORS[i]}>{r.name}</Col>
+            </td>
+            <td style={{ padding: "2px 10px", fontWeight: 800 }}>{values[i]}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
 }
 
-function pictureGraphProblem(): Problem {
-  const theme = pick(THEMES);
-  const key = pick(PICTURE_KEYS);
-  const target = pictureValue(key, true);
-  const others = [pictureValue(key, Math.random() < 0.5), pictureValue(key, Math.random() < 0.5)];
-  const shown: PictureCategory[] = [1, 2].map((i, k) => ({ label: theme.cats[i].label, glyph: theme.cats[i].glyph, value: others[k] }));
-  const fullIcons = Math.floor(target / key);
-  const readIdx = randInt(0, 1);
-  const read = shown[readIdx];
-  const t = theme.cats[0];
+/**
+ * Draw the graph on the tap board (whole pictures only; reading halves stays in the read buckets:
+ * lead's call C1-21 option B, Mr. Lee away). After the board step (or its Show me) the finished
+ * graph is shown, so Show me is a picture, not only words.
+ */
+function drawProblem(): Problem {
+  const d = drawSpec();
+  const { spec, rows, values, key, bars, ico, what } = d;
+  const target = 1 + Math.floor(Math.random() * 2);
+  const slot = makeSlot();
+  const done = bars ? barGraphFrames(rows.map((r, i) => ({ name: r.name, n: values[i] })), key, what, 0) : pictureGraphFrames(rows, ico, key, what, 0);
+  const unitWord = (n: number) => (bars ? plural(n, "square", "squares") : plural(n, ico.one, ico.many));
   return {
-    title: "Complete the picture graph",
-    bucket: "pictureGraph",
-    story: `${theme.title}: the ${t.label} row is missing. ${t.label} has ${target}. Each icon = ${key}.`,
-    visual: () => <ScaledPictureGraph keyValue={key} categories={shown} />,
+    title: "Draw the graph",
+    bucket: "draw",
+    story: (
+      <>
+        {bars ? (
+          <>Finish the bar graph. Each square is {key}.</>
+        ) : (
+          <>
+            Finish the picture graph. Each <IcoWord ico={ico} /> = {key} votes.
+          </>
+        )}{" "}
+        The first row is done. Use the votes in the table.
+      </>
+    ),
+    visual: (stepsDone) => (
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%" }}>
+        <DataTable rows={rows} values={values} />
+        {stepsDone === 0 ? <ToolSlot key="tap" slot={slot} /> : still(done.frames, done.at.ask, bars ? "The finished bar graph" : "The finished picture graph")}
+      </div>
+    ),
     steps: [
-      {
-        kind: "number",
-        prompt: `How many WHOLE ${t.glyph} icons go in the ${t.label} row?`,
-        hint: `How many groups of ${key} fit into ${target}?`,
-        explain: `${fullIcons} whole icons make ${fullIcons * key}.`,
-        answer: fullIcons,
-      },
-      choice(
+      customStep(
         {
-          prompt: `${target} − ${fullIcons * key} = ${key / 2} is left over. What do you draw for it?`,
-          hint: `Half an icon always stands for half the key: half of ${key} is ${key / 2}.`,
-          explain: `Half an icon — it stands for ${key / 2}, exactly half of ${key}.`,
+          prompt: <>{bars ? "Tap to make the other bars." : "Tap to make the other rows."}</>,
+          hint: bars ? `Count by ${key}s as you tap. Stop at the number in the table.` : `Count by ${key}s as you tap ${ico.many}.`,
+          showMe: rows.map((r, i) => `${r.name}: ${values[i]} is ${r.n} ${unitWord(r.n)}`).join(". ") + ".",
+          explain: "The graph matches the table.",
         },
-        "Half an icon",
-        ["A whole icon", "Nothing — leftovers don't get drawn"]
+        (onDone, onWrong, onEdit) => (
+          <InSlot slot={slot}>
+            <TapBuildInput spec={spec} onDone={onDone} onWrong={onWrong} onEdit={onEdit} />
+          </InSlot>
+        ),
+        "graph made"
       ),
-      {
-        kind: "number",
-        prompt: `Now read the ${read.label} row. How many is ${read.label}?`,
-        hint: `Multiply the whole icons by ${key}, and add ${key / 2} for a half icon.`,
-        explain: `${read.label} = ${read.value}.`,
-        answer: read.value,
-      },
+      num(rows[target].n, {
+        prompt: (
+          <>
+            How many {bars ? "squares" : ico.many} did you tap for <Col c={ROW_COLORS[target]}>{rows[target].name}</Col>?
+          </>
+        ),
+        hint: `Count by ${key}s to ${values[target]}. How many numbers did you say?`,
+        showMe: `${list(upto(key, rows[target].n))}: ${rows[target].n} ${unitWord(rows[target].n)}.`,
+        explain: `${rows[target].n} ${unitWord(rows[target].n)} for ${values[target]}.`,
+        tone: "b",
+        diagnose: (v) => (v === values[target] ? `${values[target]} is the number of votes. Each ${bars ? "square" : ico.one} is ${key}: how many did you tap?` : null),
+      }),
     ],
-    wrapUp: `${t.label}: ${fullIcons} whole icons + a half icon = ${target}.`,
+    wrapUp: (
+      <>
+        Each {bars ? "square" : ico.one} is {key}. The graph matches the table.
+      </>
+    ),
   };
 }
 
-function graphsProblem(targetBucket?: string): Problem {
-  const bucket = (targetBucket as Bucket | undefined) ?? BUCKETS[randInt(0, BUCKETS.length - 1)];
-  if (bucket === "readAtGridline") return readAtGridlineProblem();
-  if (bucket === "readBetween") return readBetweenProblem();
-  if (bucket === "compareOneStep") return compareOneStepProblem();
-  if (bucket === "compareTwoStep") return compareTwoStepProblem();
-  return pictureGraphProblem();
+export function graphProblem(b?: string): Problem {
+  const bucket = (b as Bucket) ?? pick([...GRAPH_BUCKETS]);
+  if (bucket === "read-bar") return readBarProblem();
+  if (bucket === "compare") return compareProblem();
+  if (bucket === "draw") return drawProblem();
+  return readPictureProblem();
+}
+
+function Preview() {
+  const f = useMemo(() => pictureGraphFrames(FRUIT, APPLE, 5, "Fruit votes", 0), []);
+  return <div className="tmd-preview">{still(f.frames, f.at.total, "A picture graph of fruit votes")}</div>;
 }
 
 export const scaledGraphs: Unit = {
   id: "scaledGraphs",
-  title: "Scaled Picture Graphs and Bar Graphs",
-  goal: "Read and draw graphs where one picture or one line stands for more than one item, and answer how-many-more/fewer questions.",
+  title: "Picture Graphs and Bar Graphs",
+  goal: "Read and draw graphs where each picture or square stands for 2, 5 or 10.",
   standard: "3.MD.3",
   keyIdea: (
     <>
-      <p>Always read the KEY first. If each line or icon is worth 5, a bar reaching line 3 shows 3 × 5 = 15 — not 3.</p>
-      <p>Half an icon stands for half the key. For "how many more," subtract the two VALUES, not the number of lines between the bars.</p>
+      <p>
+        Read the key first. Each picture or square stands for <B>2, 5 or 10</B>, not 1.
+      </p>
+      <p>Skip count along the row. To find how many more or fewer, read both rows. The extra part is the difference.</p>
     </>
   ),
   Explore,
+  preview: Preview,
   requiresIntro: true,
-  problems: [{ label: "Scaled Graphs", make: graphsProblem, buckets: BUCKETS }],
-  requiredBuckets: BUCKETS,
+  problems: [
+    { label: "Read a picture graph", make: () => readPictureProblem(), buckets: ["read-picture"] },
+    { label: "Read a bar graph", make: () => readBarProblem(), buckets: ["read-bar"] },
+    { label: "How many more?", make: () => compareProblem(), buckets: ["compare"] },
+    { label: "Draw the graph", make: () => drawProblem(), buckets: ["draw"] },
+  ],
+  requiredBuckets: [...GRAPH_BUCKETS],
   test: scaledGraphsTest,
 };

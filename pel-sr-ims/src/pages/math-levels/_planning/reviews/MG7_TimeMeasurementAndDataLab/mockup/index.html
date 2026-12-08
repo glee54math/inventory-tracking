@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time, Measurement &amp; Data: Watch and Check mockup</title>
+<style>
+  :root { --a:#3157D5; --b:#E39A1E; --c:#8A4FD8; --ink:#1B2540; --mute:#64748b; --line:#cbd5e1; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; color:var(--ink); background:#eef1f7; }
+  header.top { background:#1e293b; color:#fff; padding:18px 28px; }
+  header.top h1 { margin:0 0 8px; font-size:22px; }
+  header.top p, header.top li { color:#cbd5e1; font-size:14px; max-width:1150px; line-height:1.45; }
+  header.top b { color:#fff; }
+  .here { background:#dcfce7; color:#14532d; border-radius:10px; padding:10px 14px; margin:10px 0 0; max-width:1150px; font-size:14px; line-height:1.45; }
+  header.top .here b { color:#14532d; }
+  .settings { position:sticky; top:0; z-index:9; background:#fff; border-bottom:1px solid var(--line); padding:8px 28px; display:flex; gap:14px; align-items:center; font-size:14px; flex-wrap:wrap; }
+  .settings label { display:flex; gap:6px; align-items:center; }
+  .settings a { color:var(--a); text-decoration:none; font-size:13px; }
+  main { padding:16px 28px 110px; max-width:1320px; }
+  section.block { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin:0 0 22px; }
+  section.block > h2 { margin:0 0 4px; font-size:20px; }
+  h3.part { font-size:16px; margin:16px 0 6px; }
+  .sub { color:var(--mute); font-size:13.5px; margin:0 0 10px; line-height:1.45; }
+  .pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+  .single { max-width:640px; }
+  @media (max-width:980px){ .pair { grid-template-columns:1fr; } }
+  .wa { color:#1f4fc4; font-weight:700; } .wb { color:#b45309; font-weight:700; } .wc { color:#6d28d9; font-weight:700; }
+  .wg { color:#15803d; font-weight:700; } .wr { color:#be185d; font-weight:700; } .wt { color:#0f766e; font-weight:700; }
+  .qbox { display:inline-block; min-width:26px; padding:0 5px; border:2px dashed #8A4FD8; border-radius:6px; text-align:center; color:#6d28d9; font-weight:800; }
+  .fr { display:inline-flex; flex-direction:column; vertical-align:middle; font-size:.78em; line-height:1.05; text-align:center; margin:0 2px; }
+  .fr > span:first-child { border-bottom:2px solid currentColor; padding:0 2px; }
+  .tabs { display:flex; gap:6px; margin:6px 0 10px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:14px; font-weight:700; padding:6px 14px; border-radius:12px; border:2px solid var(--c); background:#fff; color:var(--c); cursor:pointer; }
+  .tabs button.on { background:var(--c); color:#fff; }
+  .pane { display:none; } .pane.on { display:block; }
+  .player { border:2px solid #c7cde0; border-radius:14px; padding:10px; background:#f6f7fb; }
+  .player.flash { animation:flash 1.6s ease 2; }
+  @keyframes flash { 50% { box-shadow:0 0 0 6px rgba(138,79,216,.45); } }
+  .ptitle { font-weight:700; font-size:16px; margin:0 0 6px; }
+  .eqbar { min-height:34px; font-size:19px; font-weight:700; text-align:center; padding:3px 6px; margin:0 0 6px; background:#fff; border:1px solid #dbe1ec; border-radius:10px; }
+  .stagebox { background:#fff; border:2px dashed #c7cde0; border-radius:12px; }
+  .stagebox svg { display:block; width:100%; height:auto; font-family:"Segoe UI",system-ui,sans-serif; }
+  svg .el { transition: opacity .6s ease, transform 1s ease, fill .5s ease, stroke .4s ease, stroke-dashoffset .9s ease, stroke-width .3s; }
+  svg.fast .el { transition-duration:.01s !important; }
+  @media (prefers-reduced-motion: reduce) { svg .el { transition:none !important; } }
+  svg .hit { fill:rgba(138,79,216,.06); stroke:rgba(138,79,216,.35); stroke-dasharray:4 4; cursor:pointer; }
+  svg .hit:hover { fill:rgba(138,79,216,.18); }
+  .controls { display:flex; gap:5px; align-items:center; margin:8px 0 6px; flex-wrap:wrap; }
+  .controls button { font:inherit; font-size:13.5px; font-weight:600; border:2px solid #c7cde0; background:#fff; border-radius:999px; padding:5px 11px; cursor:pointer; }
+  .controls button.primary { background:var(--a); color:#fff; border-color:var(--a); min-width:92px; }
+  .controls button:disabled { opacity:.4; cursor:default; }
+  .controls .count { font-size:12.5px; color:var(--mute); }
+  .pace { display:inline-flex; border:2px solid #c7cde0; border-radius:999px; overflow:hidden; margin-left:auto; }
+  .pace span { font-size:12px; color:var(--mute); padding:5px 6px 5px 10px; background:#fff; }
+  .pace button { border:0 !important; border-radius:0 !important; padding:5px 9px !important; font-size:12.5px !important; }
+  .pace button.on { background:#ede9fe !important; color:#5b21b6; }
+  .dots { display:flex; gap:3px; margin:0 0 8px; }
+  .dots i { flex:1; height:7px; border-radius:4px; background:#dfe4ee; cursor:pointer; }
+  .dots i.on { background:#93b4ea; } .dots i.cur { background:var(--a); }
+  ol.steps { margin:0; padding:0; list-style:none; display:grid; gap:5px; }
+  ol.steps li { display:flex; gap:8px; align-items:flex-start; background:#fff; border:1px solid #dbe1ec; border-radius:9px; padding:6px 9px; font-size:15px; line-height:1.45; cursor:pointer; }
+  ol.steps li.new { animation:rise .8s ease; }
+  ol.steps li.future { display:none; }
+  ol.steps li.cur { border:2px solid var(--c); background:#f5f3ff; }
+  ol.steps li .k { flex:none; width:22px; height:22px; border-radius:50%; background:#94a3b8; color:#fff; font-size:12px; font-weight:700; display:grid; place-items:center; margin-top:1px; }
+  ol.steps li.cur .k { background:var(--c); }
+  ol.steps li .work { display:block; font-size:14px; margin-top:2px; padding:1px 8px; border-left:3px solid #c4b5fd; background:#faf8ff; width:fit-content; border-radius:4px; }
+  ol.steps li .spk { margin-left:auto; flex:none; border:1px solid #c4b5fd; border-radius:50%; width:26px; height:26px; display:grid; place-items:center; font-size:13px; background:#fff; }
+  @keyframes rise { from { opacity:0; transform:translateY(6px); } }
+  .cfu { display:grid; grid-template-columns:minmax(0,330px) minmax(0,1fr); gap:18px; align-items:start; position:relative; }
+  @media (max-width:820px){ .cfu { grid-template-columns:1fr; } }
+  .cfu .cap { min-height:24px; font-size:15px; margin-top:6px; line-height:1.45; }
+  .gate { position:absolute; inset:0; background:rgba(241,245,249,.93); border-radius:12px; display:flex; flex-direction:column; gap:8px; align-items:center; justify-content:center; font-size:16px; font-weight:700; color:#475569; z-index:2; }
+  .gate .row { justify-content:center; }
+  .gate button { font:inherit; font-size:13px; font-weight:600; border:1px solid var(--line); background:#fff; border-radius:8px; padding:4px 10px; cursor:pointer; }
+  .story { font-size:16px; margin:0 0 8px; line-height:1.45; }
+  .qdone { font-size:14.5px; color:#475569; margin:0 0 6px; }
+  .qdone b { color:#166534; }
+  .qnow { background:#fff; border:2px solid var(--a); border-radius:12px; padding:10px 12px; }
+  .qnow .q { font-size:17px; font-weight:600; margin:0 0 8px; line-height:1.45; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .ans { width:84px; height:44px; font-size:22px; font-weight:700; text-align:center; border:2px solid #94a3b8; border-radius:10px; background:#fff; font-family:inherit; }
+  .ans.sm { width:58px; }
+  .colon { font-size:26px; font-weight:800; }
+  .btn { font:inherit; font-size:15px; font-weight:700; min-height:42px; padding:6px 16px; border-radius:12px; border:2px solid var(--c); background:#fff; color:var(--c); cursor:pointer; }
+  .btn.primary { background:var(--c); color:#fff; }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .btn.wrong { border-color:#dc2626; color:#dc2626; background:#fef2f2; opacity:1; }
+  .fb { margin-top:8px; font-size:15px; padding:7px 10px; border-radius:8px; line-height:1.45; }
+  .fb.ok { background:#f0fdf4; color:#166534; } .fb.bad { background:#fef2f2; color:#991b1b; }
+  .fb a { color:#6d28d9; font-weight:700; cursor:pointer; text-decoration:underline; }
+  .fb .btn { margin-left:6px; min-height:34px; padding:3px 12px; font-size:14px; }
+  .note { font-size:12.5px; color:#7c3aed; margin-top:6px; }
+  table.ex { width:100%; border-collapse:collapse; font-size:13.5px; }
+  table.ex th, table.ex td { border-bottom:1px solid #e2e8f0; padding:5px 7px; text-align:left; vertical-align:top; }
+  table.ex th { background:#f8fafc; }
+  .decision { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:0 0 10px; }
+  .decision.answered { border-color:#16a34a; box-shadow:0 0 0 2px #dcfce7; }
+  .decision h3 { margin:0 0 4px; font-size:16px; }
+  .utag { display:inline-block; font-size:12px; font-weight:700; color:#1e40af; background:#dbeafe; border-radius:999px; padding:1px 9px; margin-left:6px; vertical-align:2px; }
+  .decision p { margin:2px 0 6px; font-size:13.5px; color:#334155; line-height:1.45; }
+  .decision p.where { color:#64748b; font-size:13px; }
+  .decision p.why { color:#14532d; font-size:13px; }
+  .decision label { display:block; font-size:14.5px; margin:5px 0; cursor:pointer; line-height:1.4; }
+  .decision .rec { color:#15803d; }
+  .decision textarea, .unote textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:5px 8px; font:inherit; font-size:14px; margin-top:4px; min-height:34px; }
+  .unote { margin-top:10px; font-size:13.5px; color:#475569; }
+  #answers { position:fixed; bottom:0; left:0; right:0; background:#1e293b; color:#fff; padding:9px 28px; font-size:13.5px; display:flex; gap:12px; align-items:center; z-index:10; }
+  #answers code { flex:1; background:#0f172a; padding:6px 10px; border-radius:6px; white-space:pre-wrap; color:#e2e8f0; max-height:60px; overflow:auto; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Time, Measurement &amp; Data (MG7): Watch and Check mockup (before the build)</h1>
+  <p>Nothing in the lab has changed yet. Each of the 6 units gets: a <b>Watch</b> on the same step-by-step player as MG5 and MG6, a <b>sample Check for Understanding</b> asked one question at a time, and <b>decisions</b> at the bottom.</p>
+  <ul>
+    <li><b>Every step stays listed</b> under the picture. Start over, Back, Play / Pause, Next, and a pace switch. Tap a step to jump to it; 🔊 reads it.</li>
+    <li><b>Two examples side by side; only one moves at a time.</b> Extra tabs only for a different idea.</li>
+    <li><b>Efficient ways shown:</b> count by 5s, then count on by 1s (never from 1); on a time line start at the time you know and jump to the hour; skip count up a graph's side; count the fourths after the whole number.</li>
+    <li><b>Check:</b> one question at a time, typed answers (iPad keyboard here; decision 14). 1st wrong try: a hint and <b>👉 Look here</b> (jumps to the Watch step and plays it). 2nd wrong try: <b>▶ Show me</b> plays it on the Check picture. Yes / No: a wrong tap is marked ✗, the show-it plays at once, then the same question again; every Yes / No has a follow-up; a right No says "Right!".</li>
+  </ul>
+  <div class="here"><b>You're here, so nothing is pre-picked.</b> Each decision card at the bottom has my recommendation first, marked <b>(Recommended)</b>. Pick one and add a note if you like: it saves itself to <code>answers.json</code>. <b>Read decisions 1–3 first:</b> they come from the lab order (division and fractions) and from decimals in Unit 3, and they change many problems.</div>
+</header>
+<div class="settings" data-nosave>
+  <label><input type="checkbox" id="voiceOn" checked> Voice (browser voice)</label>
+  <span style="color:#64748b">Jump to:</span>
+  <a href="#u1">1 Time to the Minute</a><a href="#u2">2 Elapsed Time</a><a href="#u3">3 Volume &amp; Mass</a><a href="#u4">4 Word Problems</a><a href="#u5">5 Scaled Graphs</a><a href="#u6">6 Line Plots</a><a href="#qs">All 24 Check questions</a><a href="#dec">Decisions</a>
+</div>
+<main>
+
+<section class="block" id="u1">
+  <h2>Unit 1 · Telling and Writing Time to the Minute (3.MD.1)</h2>
+  <p class="sub"><b>Today:</b> an Hour stepper and a draggable minute hand on a still clock, one sentence under it; the Check is 4 questions at once with 5 dropdowns and a True/False, and teaches "multiply the number by 5". <b>New:</b> the hands are labeled (<span class="wa">hour hand</span> blue, <span class="wb">minute hand</span> orange, as in MG5). Count by 5s to the last number the minute hand passed, then count on by 1s on the small marks. Right side: almost the next hour (2:58): "the 6 is 30", and the hour is still 2 until the minute hand gets to 12, then the hands move to 3:00. Tab: set the hands from a digital time.</p>
+  <div class="tabs" data-unit="u1"></div>
+  <div class="pane" data-tab="Count by 5s · Almost the next hour"><div class="pair"><div id="u1a"></div><div id="u1b"></div></div></div>
+  <div class="pane" data-tab="Set the hands"><div class="single"><div id="u1c"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 3 of 4: near the next hour)</h3>
+  <div id="cfu1" data-nosave></div>
+  <div class="unote">Your notes on Unit 1 (optional)<textarea data-note="u1"></textarea></div>
+</section>
+
+<section class="block" id="u2">
+  <h2>Unit 2 · Elapsed Time and Time-Interval Word Problems (3.MD.1)</h2>
+  <p class="sub"><b>Today:</b> three steppers over two still clocks; Practice prompts are not stories ("Start at 7:23. If 47 minutes pass…"), one big typed step, and 3 choices whose answer is always the same. The standard names a number line; there is none. <b>New (decision 4):</b> a time line with small clocks at the ends. Start at the time you <span class="wa">know</span>, <span class="wb">jump</span> to the next hour, then jump the rest; the <span class="wc">answer</span> is violet. Right side: how long from 2:50 to 3:15 (10 + 15 = 25, and why 315 − 250 = 65 is wrong). Tabs: a start time found by jumping back from the end; 1 hour = 60 minutes.</p>
+  <div class="tabs" data-unit="u2"></div>
+  <div class="pane" data-tab="Jump to the hour · How long?"><div class="pair"><div id="u2a"></div><div id="u2b"></div></div></div>
+  <div class="pane" data-tab="When did it start?"><div class="single"><div id="u2c"></div></div></div>
+  <div class="pane" data-tab="1 hour = 60 minutes"><div class="single"><div id="u2d"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 2 of 4: crossing the hour)</h3>
+  <div id="cfu2" data-nosave></div>
+  <div class="unote">Your notes on Unit 2 (optional)<textarea data-note="u2"></textarea></div>
+</section>
+
+<section class="block" id="u3">
+  <h2>Unit 3 · Measuring and Estimating Liquid Volume and Mass (3.MD.2)</h2>
+  <p class="sub"><b>Today:</b> a Tool switch and a stepper (liters by halves, grams by 50s); answers like "2.5 L" (decimals are not taught yet, decision 3); the Check has 6 dropdowns. <b>New:</b> whole units only. Read the labels by skip counting (2s, 5s), then count on the small marks by 1s. Left: water pours into a bucket (7 liters). Right: a bag on a kilogram scale (17 kilograms). Tab: gram or kilogram? (a paper clip is about 1 gram, a full 1-liter bottle about 1 kilogram; liters tell how much it holds, kilograms how heavy).</p>
+  <div class="tabs" data-unit="u3"></div>
+  <div class="pane" data-tab="Read the marks · Read the scale"><div class="pair"><div id="u3a"></div><div id="u3b"></div></div></div>
+  <div class="pane" data-tab="Gram or kilogram?"><div class="single"><div id="u3c"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 1 of 4: a kilogram scale)</h3>
+  <div id="cfu3" data-nosave></div>
+  <div class="unote">Your notes on Unit 3 (optional)<textarea data-note="u3"></textarea></div>
+</section>
+
+<section class="block" id="u4">
+  <h2>Unit 4 · One-Step Word Problems with Masses and Volumes (3.MD.2)</h2>
+  <p class="sub"><b>Today:</b> Jugs × Liters steppers and "Flip it around: shared equally"; ÷ and "Divide" before the Division lab (decision 1); grams up to 300 × 8. <b>New:</b> a bar for take away (the part taken gets the red slash; take 10, then 8, from the known number). Right side: equal groups, skip count by 5s, then "We write 4 × 5 = 20". Tabs: share equally as "4 × ☐ = 20" (pour 1 liter in each jug, count by 4s; no ÷), and "Same units?" (grams and liters can't be added).</p>
+  <div class="tabs" data-unit="u4"></div>
+  <div class="pane" data-tab="Take away · Equal groups"><div class="pair"><div id="u4a"></div><div id="u4b"></div></div></div>
+  <div class="pane" data-tab="Share equally"><div class="single"><div id="u4c"></div></div></div>
+  <div class="pane" data-tab="Same units?"><div class="single"><div id="u4d"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 2 of 4: equal groups)</h3>
+  <div id="cfu4" data-nosave></div>
+  <div class="unote">Your notes on Unit 4 (optional)<textarea data-note="u4"></textarea></div>
+</section>
+
+<section class="block" id="u5">
+  <h2>Unit 5 · Scaled Picture Graphs and Bar Graphs (3.MD.3)</h2>
+  <p class="sub"><b>Today:</b> a key switch (2, 4, 10) and half-step steppers; the bar graph's side is numbered by line (1, 2, 3) with a key "each line = 5"; every hint says "multiply"; nobody draws a graph. <b>New (decisions 7–9):</b> read the key first, then skip count by 5s under the pictures; "4 pictures of 5. We write 4 × 5 = 20" is said once. Right side: the same data as bars; the side is numbered 0, 5, 10 … and the student skip counts up it; "3 squares tall, but each square is 5". Tabs: how many more (start at the shorter bar, count up by 5s); half a picture when each picture is 10.</p>
+  <div class="tabs" data-unit="u5"></div>
+  <div class="pane" data-tab="Each picture is 5 · A bar graph by 5s"><div class="pair"><div id="u5a"></div><div id="u5b"></div></div></div>
+  <div class="pane" data-tab="How many more?"><div class="single"><div id="u5c"></div></div></div>
+  <div class="pane" data-tab="Half a picture"><div class="single"><div id="u5d"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 2 of 4: Lena counted the squares)</h3>
+  <div id="cfu5" data-nosave></div>
+  <div class="unote">Your notes on Unit 5 (optional)<textarea data-note="u5"></textarea></div>
+</section>
+
+<section class="block" id="u6">
+  <h2>Unit 6 · Line Plots with Fractional Measurement Data (3.MD.4)</h2>
+  <p class="sub"><b>Today:</b> a length stepper and "Add a dot"; the method is "short tick = 1/4, medium tick = 1/2"; the Check has 2 dropdowns and 2 TapSelects. <b>New (decisions 10–12):</b> line up at 0, cut each inch into 4 equal parts, count the fourths after the whole number: "2 and 3 fourths inches". The middle mark is "2 fourths, the same as 1 half" (MG6 Fractions: cut again). Right side: one X per crayon above its length (X's like MG5); lengths <span class="wb">orange</span>, counts of X's <span class="wc">violet</span>. Tab: how many more, and how many in all. Every fraction is stacked.</p>
+  <div class="tabs" data-unit="u6"></div>
+  <div class="pane" data-tab="Measure to a fourth inch · Make a line plot"><div class="pair"><div id="u6a"></div><div id="u6b"></div></div></div>
+  <div class="pane" data-tab="How many more? In all?"><div class="single"><div id="u6c"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 2 of 4: tap where the X goes)</h3>
+  <div id="cfu6" data-nosave></div>
+  <div class="unote">Your notes on Unit 6 (optional)<textarea data-note="u6"></textarea></div>
+</section>
+
+<section class="block" id="qs">
+  <h2>All 24 Check questions (proposed)</h2>
+  <p class="sub">One question at a time; follow-up steps appear on the right of the picture. Every question has at least one typed step (24 of 24; the rule is 40%). No dropdowns, no True/False. Every Yes / No has a follow-up; a right No says "Right!". Look here goes to the Watch step named. A Check answer is never a number the Look-here step shows (checked at build; * = same number as a Watch part, but its Look here points to a step that does not show it).</p>
+  <table class="ex">
+    <tr><th>Unit</th><th>#</th><th>Picture</th><th>Steps (typed unless marked pick / tap)</th><th>Look here goes to</th><th>Idea / trap it checks</th></tr>
+    <tr><td>1</td><td>1</td><td>clock 4:35 (minute hand on the 7)</td><td>Count by 5s. How many minutes? <b>35</b> (named 7) → What time is it? <b>4</b> : <b>35</b></td><td>Count by 5s, steps 2–3</td><td>the 7 is not 7 minutes</td></tr>
+    <tr><td>1</td><td>2</td><td>clock 9:23</td><td>The minute hand passed which 5s number? <b>20</b> → Count on by 1s: minutes? <b>23</b> (named 25) → time <b>9:23</b></td><td>Count by 5s, step 4</td><td>count on from the mark passed, don't round up</td></tr>
+    <tr><td>1</td><td>3</td><td>clock 7:56</td><td>Minutes? <b>56</b> → pick: Is it 8 o'clock yet? Yes / <b>No</b> → time <b>7:56</b> (named 8:56)</td><td>Almost the next hour, steps 3, 6–8</td><td>hour hand near the next number</td></tr>
+    <tr><td>1</td><td>4</td><td>digital 11:08</td><td>tap: set the hands (hour stepper, drag the minute hand) → Which number did the minute hand pass? <b>1</b></td><td>Set the hands, steps 2–4</td><td>two-way: digital to clock</td></tr>
+    <tr><td>2</td><td>1</td><td>time line 3:20 to 3:50</td><td>How long does Lena read? <b>30</b> → pick: Is the answer 3:50? Yes / <b>No</b> → How many minutes? <b>30</b> minutes is how long; 3:50 is when she stops (typed: minutes after 3:20 she stops <b>30</b>)</td><td>Jump to the hour, step 5</td><td>how long vs a clock time</td></tr>
+    <tr><td>2</td><td>2</td><td>time line 6:40 to 7:05</td><td>6:40 to 7:00? <b>20</b> → 7:00 to 7:05? <b>5</b> → In all? <b>25</b> (named 65)</td><td>How long?, steps 2–5</td><td>an hour is 60, not 100</td></tr>
+    <tr><td>2</td><td>3</td><td>time line from 10:45, 30 minutes</td><td>10:45 to 11:00? <b>15</b>* → minutes left <b>15</b>* → ends at <b>11</b> : <b>15</b> (named 10:75) → 1 hour = <b>60</b> minutes</td><td>Jump to the hour, steps 3–5; 1 hour tab</td><td>crossing the hour; the 60 fact (re-check every 20 solves)</td></tr>
+    <tr><td>2</td><td>4</td><td>a movie ends 5:10, lasted 40 minutes</td><td>pick: started <b>before</b> / after 5:10 → back to 5:00? <b>10</b>* → start <b>4</b> : <b>30</b>*</td><td>When did it start?, steps 2–5</td><td>start unknown: jump back</td></tr>
+    <tr><td>3</td><td>1</td><td>kilogram scale 0–20, needle at 13</td><td>The labels count by ☐s <b>5</b> → kilograms? <b>13</b> (named 3, 15)</td><td>Read the scale, steps 3–4</td><td>skip count the labels, count on the marks</td></tr>
+    <tr><td>3</td><td>2</td><td>bucket 0–10 L, water at 9</td><td>Liters? <b>9</b> (named 10, 8) → pick: More than 5 liters? <b>Yes</b> / No → How many more than 5? <b>4</b></td><td>Read the marks, steps 3–5</td><td>labels by 2s, a mark is 1</td></tr>
+    <tr><td>3</td><td>3</td><td>a full 1-liter bottle on a scale</td><td>pick: "1 liter" tells how much it <b>holds</b> / weighs → The scale shows ☐ <b>1</b> → pick: 1 gram / <b>1 kilogram</b></td><td>Gram or kilogram?, steps 3, 6–7</td><td>liters ≠ kilograms (same object)</td></tr>
+    <tr><td>3</td><td>4</td><td>a dog on a scale (labels by 10s)</td><td>Read the scale: <b>24</b> → pick: 24 grams / <b>24 kilograms</b> → pick: a paper clip is about 1 <b>gram</b> / kilogram</td><td>Gram or kilogram?, steps 2–5</td><td>grams vs kilograms</td></tr>
+    <tr><td>4</td><td>1</td><td>bar: tank 45 L, 18 leak out</td><td>pick: put together / <b>take away</b> → 45 − 18 = <b>27</b>* (named 63)</td><td>Take away, steps 3–6</td><td>not "always add"</td></tr>
+    <tr><td>4</td><td>2</td><td>3 bags, 4 kg each</td><td>pick: put together different amounts / <b>equal groups</b> → 3 × 4 = <b>12</b> (named 7)</td><td>Equal groups, steps 2–4</td><td>equal groups → skip count / ×</td></tr>
+    <tr><td>4</td><td>3</td><td>18 liters into 3 jugs</td><td>3 × ☐ = 18: pour rounds, count by 3s → <b>6</b> (named 15, 54)</td><td>Share equally, steps 2–4</td><td>share equally without ÷ (decision 1)</td></tr>
+    <tr><td>4</td><td>4</td><td>300 grams of flour, 2 liters of milk</td><td>pick: Can we add them? Yes / <b>No</b> ("Right!") → pick: Which tells how heavy? <b>300 grams</b> / 2 liters → 2 more liters of milk: liters now? <b>4</b></td><td>Same units?, steps 2–4</td><td>same units only</td></tr>
+    <tr><td>5</td><td>1</td><td>🍎 = 5; Apples 6 pictures, Grapes 3</td><td>Apples? <b>30</b> (named 6) → Grapes? <b>15</b>*</td><td>Each picture is 5, steps 2–4</td><td>read the key first</td></tr>
+    <tr><td>5</td><td>2</td><td>bar graph by 5s: Dogs 25, Cats 40, Fish 10</td><td>pick: Lena counted 5 squares, "5 dogs". Right? Yes / <b>No</b> → Dogs? <b>25</b> (named 5) → How many more cats than dogs? <b>15</b>* (named 3)</td><td>A bar graph by 5s, steps 3–5; How many more?, step 3</td><td>squares are not 1 each</td></tr>
+    <tr><td>5</td><td>3</td><td>⚽ = 10, an empty row</td><td>tap: tap pictures to show 30 → Each picture is ☐ balls <b>10</b> → tap a half picture to make 35? (pick: a whole / <b>a half</b>)</td><td>Half a picture, steps 2–4</td><td>draw a scaled picture graph</td></tr>
+    <tr><td>5</td><td>4</td><td>bar graph by 10s (halfway bars)</td><td>Dogs and Cats together? <b>70</b> → Fish is 45. How many more? <b>25</b></td><td>How many more?, steps 2–3</td><td>two steps, a halfway bar</td></tr>
+    <tr><td>6</td><td>1</td><td>crayon on a ruler</td><td>Equal parts in each inch? <b>4</b> → How long? <b>3</b> and <span class="fr"><span>1</span><span>4</span></span> (whole box + stacked boxes, top first; named 3)</td><td>Measure to a fourth inch, steps 4–6</td><td>don't round to the whole</td></tr>
+    <tr><td>6</td><td>2</td><td>line plot, 12 X's</td><td>tap: a crayon is 3<span class="fr"><span>1</span><span>4</span></span>; tap where its X goes → X's at 3<span class="fr"><span>1</span><span>4</span></span> now? <b>4</b> (named 3)</td><td>Measure, step 5; Make a line plot, step 3</td><td>place on the fourth mark</td></tr>
+    <tr><td>6</td><td>3</td><td>the same plot</td><td>pick: Is 2<span class="fr"><span>2</span><span>4</span></span> the same mark as 2<span class="fr"><span>1</span><span>2</span></span>? <b>Yes</b> / No → X's at 2<span class="fr"><span>1</span><span>2</span></span>? <b>2</b></td><td>Measure, step 7</td><td>2 fourths = 1 half (cut again)</td></tr>
+    <tr><td>6</td><td>4</td><td>the same plot</td><td>How many more at 3<span class="fr"><span>1</span><span>4</span></span> than at 2? <b>3</b> → How many crayons in all? <b>13</b> (named 3<span class="fr"><span>1</span><span>4</span></span>: "That is a length.")</td><td>How many more? In all?, steps 2–4</td><td>count vs length</td></tr>
+  </table>
+  <p class="sub" style="margin-top:8px">Yes / No answers: Unit 1 No; Unit 2 No; Unit 3 Yes; Unit 4 No; Unit 5 No; Unit 6 Yes (the Practice and Test draws are balanced 40–60% at build). Watch numbers vs Check answers per unit: U1 Watch 20, 23, 30, 55, 58, 9:14 vs Check 35, 20*, 23*, 56, 7:56, 1; U2 Watch 15, 10, 25, 30, 4:30 vs 30*, 20, 5, 25*, 15*, 60, 10*, 4:30*; U3 Watch 7, 17 vs 5, 13, 9, 4, 1, 24; U4 Watch 27, 20, 5, 302 vs 27*, 12, 6, 4; U5 Watch 20, 15, 10, 35 vs 30, 15*, 25, 15*, 10*, 70, 25; U6 Watch 2<span class="fr"><span>3</span><span>4</span></span>, 3, 2, 8 vs 4, 3<span class="fr"><span>1</span><span>4</span></span>, 4, 2, 3, 13. Starred repeats are fixed at build by moving the Check number or the Look-here step.</p>
+</section>
+
+<section class="block" id="dec">
+  <h2>Decisions (pick one per card)</h2>
+  <p class="sub">My recommendation is first and marked (Recommended). Each card says where it happens (click path in the lab and file:line) and how often. Your pick and note save to answers.json by themselves. Answered cards get a green outline.</p>
+  <div id="decisions"></div>
+</section>
+</main>
+<div id="answers"><span>Your answers:</span><code id="ans">None picked yet.</code></div>
+
+<script>
+/* =============================== words and colors =============================== */
+const INK = "#1B2540", COL = { a:"#3157D5", aL:"#c9d6fa", b:"#E39A1E", bL:"#fbdfb3", c:"#8A4FD8", cL:"#e6dafb", g:"#2f9e5a", gL:"#c6ebd5", r:"#db2777", rL:"#fbd0e3", t:"#0d9488", tL:"#c3ece7", n:"#f1f5f9", ln:"#94a3b8", red:"#dc2626" };
+const TX = { a:"#1f4fc4", b:"#b45309", c:"#6d28d9", g:"#15803d", r:"#be185d", t:"#0f766e", red:"#b91c1c" };
+const A_ = s => `<span class="wa">${s}</span>`, O_ = s => `<span class="wb">${s}</span>`, V_ = s => `<span class="wc">${s}</span>`, G_ = s => `<span class="wg">${s}</span>`, R_ = s => `<span class="wr">${s}</span>`;
+const Q = `<span class="qbox">?</span>`;
+const fword = (n, d) => d === 4 ? (n === 1 ? "fourth" : "fourths") : d === 2 ? (n === 1 ? "half" : "halves") : "parts";
+/* stacked fractions only; the voice says "3 fourths", a mixed length "2 and 3 fourths" */
+const F = (n, d) => `<span class="fr" data-say="${n} ${fword(n, d)}"><span>${n}</span><span>${d}</span></span>`;
+const M = (w, n, d) => `${w}<span class="fr" data-say="and ${n} ${fword(n, d)}"><span>${n}</span><span>${d}</span></span>`;
+const plain = h => h.replace(/<span class="fr" data-say="([^"]+)"><span>\d+<\/span><span>\d+<\/span><\/span>/g, " $1 ").replace(/<[^>]+>/g, "").replace(/☐/g, " blank ").replace(/−/g, " minus ").replace(/×/g, " times ").replace(/\s+/g, " ").trim();
+const T = (x, y = 0) => `translate(${x}px, ${y}px)`;
+const upto = (step, k, from = 0) => Array.from({ length: k }, (_, i) => from + step * (i + 1));
+const hm = t => `${Math.floor(t / 60) % 12 || 12}:${String(t % 60).padStart(2, "0")}`;
+const pt = (cx, cy, r, deg) => [cx + r * Math.sin(deg * Math.PI / 180), cy - r * Math.cos(deg * Math.PI / 180)];
+const mixWord = v => { const w = Math.floor(v), q = Math.round((v - w) * 4); return q ? `${w} and ${q} ${fword(q, 4)}` : String(w); };
+const mixHtml = v => { const w = Math.floor(v), q = Math.round((v - w) * 4); return q ? M(w, q, 4) : String(w); };
+
+/* =============================== scene builder (same as the MG6 mockups) =============================== */
+class Sc {
+  constructor(W, H) { Object.assign(this, { W, H, defs: [], cur: {}, steps: [], fr: [], eq: "", at: {} }); }
+  add(id, tag, attrs = {}, st = {}, parent = null) { this.defs.push({ id, tag, attrs, parent }); this.cur[id] = Object.assign({ op: 0 }, st); return id; }
+  set(id, st) { if (!this.cur[id]) throw new Error("no piece " + id); Object.assign(this.cur[id], st); return this; }
+  each(ids, st) { ids.forEach((id, k) => this.set(id, typeof st === "function" ? st(id, k) : st)); return this; }
+  E(h) { this.eq = h; return this; }
+  f(text, say) { const prev = this.fr.length ? this.fr[this.fr.length - 1].text : ""; const t = text == null ? prev : text; this.fr.push({ P: JSON.parse(JSON.stringify(this.cur)), text: t, eq: this.eq, say: say === undefined ? (text == null ? "" : plain(t)) : say }); return this; }
+  end(work) { const last = this.fr[this.fr.length - 1]; this.steps.push({ frames: this.fr, text: last.text, work, say: plain(last.text) }); this.fr = []; return this.steps.length - 1; }
+}
+function tx(sc, id, x, y, s, col, size = 18, st = {}, anchor = "middle", parent = null) { return sc.add(id, "text", { x, y, txt: s, "text-anchor": anchor, "font-size": size, "font-weight": 800 }, Object.assign({ op: 0, fill: col }, st), parent); }
+function line(sc, id, x1, y1, x2, y2, st = {}, draw) { return sc.add(id, "line", Object.assign({ x1, y1, x2, y2, "stroke-linecap": "round" }, draw ? { draw: 1 } : {}), Object.assign({ op: 1, stroke: INK, sw: 4 }, draw ? { dash: 1 } : {}, st)); }
+function rect(sc, id, x, y, w, h, st = {}, attrs = {}) { return sc.add(id, "rect", Object.assign({ x, y, width: w, height: h }, attrs), Object.assign({ op: 1, fill: "#fff", stroke: INK, sw: 2 }, st)); }
+const ids = (sc, pre) => Object.keys(sc.cur).filter(k => k.startsWith(pre));
+function reveal(sc, pre, op = 1) { ids(sc, pre).forEach(k => sc.set(k, { op })); }
+/* A stacked fraction (with an optional whole number) drawn in the picture. x = where the fraction's middle sits. */
+function sfr(sc, id, x, y, w, n, d, col, size = 15, st = {}) {
+  sc.add(id, "g", {}, Object.assign({ op: 0 }, st));
+  if (w !== "" && w != null) sc.add(id + "w", "text", { x: x - size * 0.62, y: y + size * 0.42, txt: String(w), "text-anchor": "end", "font-size": size + 4, "font-weight": 800 }, { op: 1, fill: col }, id);
+  sc.add(id + "n", "text", { x, y: y - 3, txt: String(n), "text-anchor": "middle", "font-size": size, "font-weight": 800 }, { op: 1, fill: col }, id);
+  sc.add(id + "b", "line", { x1: x - size * 0.42, y1: y + 1, x2: x + size * 0.42, y2: y + 1 }, { op: 1, stroke: col, sw: 2 }, id);
+  sc.add(id + "d", "text", { x, y: y + size + 1, txt: String(d), "text-anchor": "middle", "font-size": size, "font-weight": 800 }, { op: 1, fill: col }, id);
+  return id;
+}
+/* A length on a line plot or a card: "3", or "2" + stacked 3 over 4. */
+function lenLabel(sc, id, x, y, v, col, size = 13, st = {}) {
+  const w = Math.floor(v), q = Math.round((v - w) * 4);
+  if (!q) return tx(sc, id, x, y + size * 0.45, String(w), col, size + 4, Object.assign({ op: 0 }, st));
+  return sfr(sc, id, x + size * 0.38, y, w, q, 4, col, size, st);
+}
+
+/* ---------- clock: hour hand blue (short), minute hand orange (long), as in MG5 ---------- */
+function sector(cx, cy, r, a1, a2) { const [x1, y1] = pt(cx, cy, r, a1), [x2, y2] = pt(cx, cy, r, a2); return `M${cx},${cy} L${x1},${y1} A${r},${r} 0 0 1 ${x2},${y2} Z`; }
+function clock(sc, p, cx, cy, R, t, o = {}) {
+  const v = o.hide ? 0 : 1, small = !!o.small;
+  sc.add(p + "face", "circle", { cx, cy, r: R }, { op: v, fill: "#fff", stroke: INK, sw: small ? 2.5 : 3 });
+  if (o.band != null) sc.add(p + "band", "path", { d: sector(cx, cy, R * 0.66, o.band * 30, (o.band + 1) * 30) }, { op: 0, fill: "rgba(49,87,213,.18)", stroke: "none" });
+  for (let m = 0; m < 60; m++) {
+    if (small && m % 5) continue;
+    const big = m % 5 === 0, [x1, y1] = pt(cx, cy, R * (big ? 0.84 : 0.9), m * 6), [x2, y2] = pt(cx, cy, R * 0.97, m * 6);
+    sc.add(p + "tk" + m, "line", { x1, y1, x2, y2 }, { op: v, stroke: big ? INK : "#94a3b8", sw: big ? 2.5 : 1.2 });
+  }
+  if (!small) for (let m = 1; m < 60; m++) if (m % 5) { const [x, y] = pt(cx, cy, R * 0.93, m * 6); sc.add(p + "d" + m, "circle", { cx: x, cy: y, r: 4.3 }, { op: 0, fill: COL.b, stroke: "none" }); }
+  for (let n = 1; n <= 12; n++) { const [x, y] = pt(cx, cy, R * 0.7, n * 30); sc.add(p + "n" + n, "text", { x, y: y + (small ? 4 : 6), txt: String(n), "text-anchor": "middle", "font-size": small ? 11 : 17, "font-weight": 700 }, { op: v, fill: INK }); }
+  if (!small) for (let k = 1; k <= 12; k++) { const [x, y] = pt(cx, cy, R + 16, k * 30); sc.add(p + "f" + k, "text", { x, y: y + 5, txt: String(k * 5), "text-anchor": "middle", "font-size": 14, "font-weight": 800 }, { op: 0, fill: TX.b }); }
+  const org = `${cx}px ${cy}px`;
+  sc.add(p + "hh", "line", { x1: cx, y1: cy, x2: cx, y2: cy - R * 0.5, "stroke-linecap": "round", origin: org }, { op: v, stroke: COL.a, sw: small ? 4 : 7, tf: `rotate(${t * 0.5}deg)` });
+  sc.add(p + "mh", "line", { x1: cx, y1: cy, x2: cx, y2: cy - R * 0.82, "stroke-linecap": "round", origin: org }, { op: v, stroke: COL.b, sw: small ? 2.5 : 4.5, tf: `rotate(${t * 6}deg)` });
+  sc.add(p + "c", "circle", { cx, cy, r: small ? 3 : 6 }, { op: v, fill: INK });
+}
+function hands(sc, p, t) { sc.set(p + "hh", { tf: `rotate(${t * 0.5}deg)` }).set(p + "mh", { tf: `rotate(${t * 6}deg)` }); }
+function digital(sc, id, x, y, txt) {
+  rect(sc, id + "bx", x - 60, y - 32, 120, 48, { fill: "#0f172a", stroke: "none" }, { rx: 8 });
+  sc.add(id, "text", { x, y: y + 2, txt, "text-anchor": "middle", "font-size": 28, "font-weight": 800, "font-family": "Consolas, monospace" }, { op: 1, fill: "#a7f3d0" });
+}
+function handTags(sc) {
+  tx(sc, "th", 262, 150, "hour hand (short)", TX.a, 14, { op: 1 }, "start");
+  tx(sc, "tm", 262, 174, "minute hand (long)", TX.b, 14, { op: 1 }, "start");
+}
+
+/* ---------- time line ---------- */
+function tline(sc, p, x0, x1, y, t0, t1) {
+  const X = t => x0 + (t - t0) * (x1 - x0) / (t1 - t0);
+  sc.add(p + "base", "line", { x1: x0 - 12, y1: y, x2: x1 + 12, y2: y, "stroke-linecap": "round" }, { op: 1, stroke: INK, sw: 3 });
+  for (let t = Math.ceil(t0 / 5) * 5; t <= t1; t += 5) sc.add(p + "tk" + t, "line", { x1: X(t), y1: y - 6, x2: X(t), y2: y + 6 }, { op: 1, stroke: "#94a3b8", sw: 1.5 });
+  return X;
+}
+function tpt(sc, id, x, y, label, col, st = {}) { sc.add(id, "circle", { cx: x, cy: y, r: 7 }, Object.assign({ op: 0, fill: col, stroke: "#fff", sw: 2 }, st)); tx(sc, id + "l", x, y + 30, label, col, 17, st); }
+function tjump(sc, id, xa, xb, y, label, col, h = 44) {
+  const mx = (xa + xb) / 2;
+  sc.add(id, "path", { d: `M${xa},${y - 7} Q${mx},${y - h * 2 + 7} ${xb},${y - 7}`, fill: "none", draw: 1, "stroke-linecap": "round" }, { op: 1, stroke: col, sw: 3.5, dash: 1 });
+  tx(sc, id + "l", mx, y - h - 8, label, col, 16);
+}
+const jumpOn = (sc, id) => sc.set(id, { dash: 0 }).set(id + "l", { op: 1 });
+
+/* ---------- scale dial ---------- */
+function dial(sc, p, cx, cy, R, max, lab, v, unit) {
+  const A = x => -135 + x * 270 / max;
+  sc.add(p + "face", "circle", { cx, cy, r: R }, { op: 1, fill: "#fff", stroke: INK, sw: 3 });
+  for (let i = 0; i <= max; i++) {
+    const big = i % lab === 0, [x1, y1] = pt(cx, cy, R * (big ? 0.78 : 0.86), A(i)), [x2, y2] = pt(cx, cy, R * 0.96, A(i));
+    sc.add(p + "t" + i, "line", { x1, y1, x2, y2 }, { op: 1, stroke: big ? INK : "#94a3b8", sw: big ? 3 : 1.5 });
+    if (big) { const [lx, ly] = pt(cx, cy, R * 0.6, A(i)); sc.add(p + "R" + i, "circle", { cx: lx, cy: ly, r: 14 }, { op: 0, fill: COL.bL, stroke: COL.b, sw: 2.5 }); tx(sc, p + "L" + i, lx, ly + 6, String(i), INK, 16, { op: 1 }); }
+    else { const [dx, dy] = pt(cx, cy, R * 0.9, A(i)); sc.add(p + "d" + i, "circle", { cx: dx, cy: dy, r: 4.3 }, { op: 0, fill: COL.b, stroke: "none" }); }
+  }
+  tx(sc, p + "u", cx, cy + R * 0.8, unit, INK, 14, { op: 1 });
+  sc.add(p + "nd", "line", { x1: cx, y1: cy, x2: cx, y2: cy - R * 0.82, "stroke-linecap": "round", origin: `${cx}px ${cy}px` }, { op: 1, stroke: COL.red, sw: 4, tf: `rotate(${A(v)}deg)` });
+  sc.add(p + "c", "circle", { cx, cy, r: 7 }, { op: 1, fill: INK });
+  return A;
+}
+const lightLabel = (sc, p, i) => sc.set(p + "R" + i, { op: 1 }).set(p + "L" + i, { fill: TX.b });
+
+/* ---------- bar graph (side numbered by value; no gap after 5 on a scale) ---------- */
+function barGraph(sc, p, x0, yb, unit, max, step, cats, W) {
+  for (let v = 0; v <= max; v += step) {
+    const y = yb - v * unit;
+    sc.add(p + "g" + v, "line", { x1: x0, y1: y, x2: x0 + W, y2: y }, { op: 1, stroke: v ? "#dbe1ec" : INK, sw: v ? 1.5 : 2.5 });
+    sc.add(p + "R" + v, "circle", { cx: x0 - 18, cy: y, r: 13 }, { op: 0, fill: COL.bL, stroke: COL.b, sw: 2.5 });
+    tx(sc, p + "L" + v, x0 - 18, y + 5, String(v), INK, 14, { op: 1 });
+  }
+  line(sc, p + "ax", x0, yb, x0, yb - max * unit - 8, { sw: 2.5 });
+  cats.forEach((c, i) => {
+    rect(sc, p + "bar" + i, c.x, yb - c.v * unit, c.w, c.v * unit, { fill: COL[c.k + "L"], stroke: COL[c.k], sw: 2.5, tf: c.grow ? "scaleY(0)" : "scaleY(1)" }, { origin: `0px ${yb}px` });
+    tx(sc, p + "cat" + i, c.x + c.w / 2, yb + 22, c.label, TX[c.k], 15, { op: 1 });
+  });
+}
+
+/* =============================== voice and pace =============================== */
+let PACE = "slow";
+const BEAT = { slow: 1150, normal: 850, fast: 600 }, HOLD = { slow: 2500, normal: 1500, fast: 1000 }, RATE = { slow: 0.78, normal: 0.95, fast: 1.1 };
+const voiceOn = () => document.getElementById("voiceOn").checked;
+let speechTok = 0;
+function speak(text, done) {
+  const my = ++speechTok;
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  const est = Math.max(700, text.split(/\s+/).filter(Boolean).length * 430 / RATE[PACE]);
+  let fired = false; const fin = () => { if (fired || my !== speechTok) return; fired = true; done && done(); };
+  if (!text) { setTimeout(fin, 0); return; }
+  if (!voiceOn() || !window.speechSynthesis) { setTimeout(fin, est); return; }
+  const u = new SpeechSynthesisUtterance(text); u.rate = RATE[PACE];
+  u.onend = fin; u.onerror = fin;
+  speechSynthesis.speak(u);
+  setTimeout(fin, est * 1.8 + 1500);
+}
+function hush() { speechTok++; if (window.speechSynthesis) speechSynthesis.cancel(); }
+
+/* =============================== the step player =============================== */
+const PLAYERS = {};
+class Player {
+  constructor(id, title, sc, opt = {}) {
+    const el = document.getElementById(id);
+    Object.assign(this, { id, sc, i: 0, fi: 0, playing: false, tok: 0, fresh: true, opt, seen: false });
+    PLAYERS[id] = this;
+    el.innerHTML = `<div class="player">${title ? `<div class="ptitle">${title}</div>` : ""}${opt.bare ? "" : `<div class="eqbar"></div>`}<div class="stagebox"></div>
+      ${opt.bare ? `<div class="cap"></div>` : `<div class="controls">
+        <button data-a="start">⏮ Start over</button><button data-a="back">◀ Back</button>
+        <button data-a="play" class="primary">▶ Play</button><button data-a="next">Next ▶</button>
+        <span class="count"></span>
+        <span class="pace"><span>Pace</span><button data-p="slow">Slow</button><button data-p="normal">Normal</button><button data-p="fast">Fast</button></span></div>
+      <div class="dots"></div><ol class="steps"></ol>`}</div>`;
+    this.root = el.querySelector(".player"); this.eqEl = el.querySelector(".eqbar");
+    const svg = this.svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", `0 0 ${sc.W} ${sc.H}`); svg.style.maxHeight = (opt.maxH || 320) + "px";
+    el.querySelector(".stagebox").appendChild(svg);
+    this.nodes = {};
+    for (const d of sc.defs) {
+      const n = document.createElementNS("http://www.w3.org/2000/svg", d.tag); n.classList.add("el");
+      for (const [k, v] of Object.entries(d.attrs)) {
+        if (k === "txt") n.textContent = v; else if (k === "origin") { n.style.transformOrigin = v; n.style.transformBox = "view-box"; }
+        else if (k === "draw") { n.setAttribute("pathLength", "1"); n.style.strokeDasharray = "1 1"; } else n.setAttribute(k, v);
+      }
+      (d.parent ? this.nodes[d.parent] : svg).appendChild(n); this.nodes[d.id] = n;
+    }
+    if (opt.bare) { this.cap = el.querySelector(".cap"); this.apply(sc.steps[0].frames[0].P, true); return; }
+    this.btn = el.querySelector("[data-a=play]"); this.cnt = el.querySelector(".count"); this.dots = el.querySelector(".dots"); this.list = el.querySelector("ol.steps");
+    sc.steps.forEach((st, k) => {
+      const li = document.createElement("li"); li.className = "future";
+      li.innerHTML = `<span class="k">${k + 1}</span><span class="tx"></span><span class="spk" title="Read this step">🔊</span>`;
+      li.onclick = e => { if (e.target.classList.contains("spk")) { pauseAll(); speak(st.say); return; } this.jump(k, true); };
+      this.list.appendChild(li);
+      const d = document.createElement("i"); d.title = "Step " + (k + 1); d.onclick = () => this.jump(k, true); this.dots.appendChild(d);
+    });
+    el.querySelector(".controls").onclick = e => {
+      const a = e.target.dataset.a, p = e.target.dataset.p;
+      if (p) { PACE = p; syncPace(); return; }
+      if (a === "play") this.playing ? this.pause() : this.play();
+      if (a === "start") { this.jump(0, true); this.fresh = true; }
+      if (a === "back") this.jump(Math.max(0, this.i - 1), true);
+      if (a === "next" && this.i < sc.steps.length - 1) { pauseAll(); this.playStep(this.i + 1, false); }
+    };
+    this.show(0, 0, true);
+  }
+  apply(Pp, instant) {
+    this.svg.classList.toggle("fast", !!instant);
+    for (const [id, n] of Object.entries(this.nodes)) {
+      const p = Pp[id]; if (!p) continue;
+      n.style.opacity = p.op;
+      if (p.tf !== undefined) n.style.transform = p.tf || "none";
+      if (p.fill !== undefined) n.style.fill = p.fill;
+      if (p.stroke !== undefined) n.style.stroke = p.stroke;
+      if (p.sw !== undefined) n.style.strokeWidth = p.sw;
+      if (p.dash !== undefined) n.style.strokeDashoffset = p.dash;
+      if (p.txt !== undefined && n.textContent !== p.txt) n.textContent = p.txt;
+    }
+    if (instant) void this.svg.getBoundingClientRect();
+  }
+  show(k, j, instant) {
+    const st = this.sc.steps[k], F = st.frames[j];
+    this.i = k; this.fi = j; this.apply(F.P, instant);
+    if (this.opt.bare) { this.cap.innerHTML = F.text || ""; return; }
+    this.eqEl.innerHTML = F.eq || "&nbsp;";
+    [...this.list.children].forEach((li, n) => {
+      const was = li.classList.contains("future");
+      li.className = n < k ? "" : n === k ? "cur" : "future";
+      if (was && n <= k && !instant) li.classList.add("new");
+      const s = this.sc.steps[n], txt = n === k ? F.text : s.text;
+      const full = n < k || (n === k && j === st.frames.length - 1);
+      li.querySelector(".tx").innerHTML = txt + (s.work && full ? `<span class="work">${s.work}</span>` : "");
+    });
+    [...this.dots.children].forEach((d, n) => d.className = n < k ? "on" : n === k ? "cur" : "");
+    this.cnt.textContent = `Step ${k + 1} of ${this.sc.steps.length}`;
+    this.root.querySelector("[data-a=back]").disabled = k === 0;
+    this.root.querySelector("[data-a=next]").disabled = k === this.sc.steps.length - 1;
+  }
+  markSeen() { if (!this.seen) { this.seen = true; this.opt.onSeen && this.opt.onSeen(); } }
+  jump(k, read) { pauseAll(); this.fresh = false; this.show(k, this.sc.steps[k].frames.length - 1, true); if (k === this.sc.steps.length - 1) this.markSeen(); if (read) speak(this.sc.steps[k].say); }
+  playStep(k, cont, from = 0, onDone) {
+    const tok = ++this.tok, fr = this.sc.steps[k].frames;
+    if (from === 0 && k > 0 && this.i !== k - 1) this.show(k - 1, this.sc.steps[k - 1].frames.length - 1, true);
+    if (from === 0 && k === 0) this.apply(fr[0].P, true);
+    this.fresh = false;
+    let j = from;
+    const next = () => {
+      if (tok !== this.tok) return;
+      this.show(k, j, false);
+      const t0 = Date.now(), F = fr[j];
+      const go = () => setTimeout(() => {
+        if (tok !== this.tok) return;
+        j++;
+        if (j < fr.length) return next();
+        if (onDone) return onDone();
+        if (cont && this.playing && k < this.sc.steps.length - 1) { this.timer = setTimeout(() => { if (tok === this.tok) this.playStep(k + 1, true); }, HOLD[PACE]); return; }
+        if (k === this.sc.steps.length - 1) this.markSeen();
+        this.playing = false; this.upd();
+      }, Math.max(0, BEAT[PACE] - (Date.now() - t0)));
+      if (F.say) speak(F.say, go); else go();
+    };
+    next();
+  }
+  play() {
+    pauseAll(this); this.playing = true; this.upd();
+    const last = this.sc.steps.length - 1, frs = this.sc.steps[this.i].frames.length;
+    if (this.fresh) this.playStep(this.i, true);
+    else if (this.fi < frs - 1) this.playStep(this.i, true, this.fi + 1);
+    else if (this.i >= last) { this.show(0, 0, true); this.playStep(0, true); }
+    else this.playStep(this.i + 1, true);
+  }
+  pause() { this.playing = false; this.tok++; clearTimeout(this.timer); hush(); this.upd(); }
+  upd() { if (this.btn) this.btn.textContent = this.playing ? "⏸ Pause" : (this.i >= this.sc.steps.length - 1 && this.fi === this.sc.steps[this.i].frames.length - 1 ? "▶ Play again" : "▶ Play"); }
+  flash() { this.root.classList.remove("flash"); void this.root.offsetWidth; this.root.classList.add("flash"); }
+  playSeq(list, done) { pauseAll(); const go = n => { if (n >= list.length) return done && done(); this.playStep(list[n], false, 0, () => go(n + 1)); }; go(0); }
+}
+function pauseAll(except) { Object.values(PLAYERS).forEach(p => { if (p !== except) { p.playing = false; p.tok++; clearTimeout(p.timer); p.upd(); } }); hush(); }
+function syncPace() { document.querySelectorAll(".pace button").forEach(b => b.classList.toggle("on", b.dataset.p === PACE)); }
+function tabs(unit) {
+  const bar = document.querySelector(`.tabs[data-unit=${unit}]`), sec = document.getElementById(unit), panes = [...sec.querySelectorAll(".pane")];
+  panes.forEach((p, k) => { const b = document.createElement("button"); b.textContent = p.dataset.tab; b.onclick = () => openTab(unit, k); bar.appendChild(b); });
+  openTab(unit, 0, true);
+}
+function openTab(unit, k, quiet) {
+  const sec = document.getElementById(unit);
+  if (!quiet) pauseAll();
+  sec.querySelectorAll(".pane").forEach((p, n) => p.classList.toggle("on", n === k));
+  sec.querySelectorAll(`.tabs[data-unit=${unit}] button`).forEach((b, n) => b.classList.toggle("on", n === k));
+}
+function lookHere(pid, key) {
+  const p = PLAYERS[pid], pane = document.getElementById(pid).closest(".pane"), sec = pane.closest("section");
+  const k = typeof key === "number" ? key : p.sc.at[key];
+  openTab(sec.id, [...sec.querySelectorAll(".pane")].indexOf(pane));
+  p.root.scrollIntoView({ behavior: "smooth", block: "center" });
+  setTimeout(() => { p.flash(); p.playStep(k, false); }, 600);
+}
+
+/* =============================== Unit 1: time to the minute =============================== */
+function u1a() {
+  const sc = new Sc(420, 262), t = 4 * 60 + 23;
+  clock(sc, "c", 130, 132, 92, t, { band: 4 }); digital(sc, "dg", 336, 66, "☐:☐"); handTags(sc);
+  sc.E(`${A_("☐")} : ${O_("☐")}`); sc.f("What time is it?"); sc.end();
+  sc.set("cmh", { sw: 8 }); sc.f(`Start with the ${O_("minute hand")}. It is past the 4.`); sc.at.minute = sc.end();
+  sc.set("cmh", { sw: 4.5 });
+  for (let k = 1; k <= 4; k++) { sc.set("cf" + k, { op: 1 }); sc.f(`Count by 5s: ${O_(upto(5, k).join(", "))}.`, k === 1 ? "Count by fives. 5." : `${5 * k}.`); }
+  sc.at.five = sc.end(O_("20 minutes"));
+  for (let m = 21; m <= 23; m++) { sc.set("cd" + m, { op: 1 }); if (m === 23) sc.set("dg", { txt: "☐:23" }).E(`${A_("☐")} : ${O_("23")}`); sc.f(`Then count on by 1s: ${O_(upto(1, m - 20, 20).join(", "))}.`, m === 21 ? "Then count on by ones. 21." : `${m}.`); }
+  sc.at.ones = sc.end(O_("23 minutes"));
+  sc.set("chh", { sw: 11 }).set("cband", { op: 1 }); sc.f(`The ${A_("hour hand")} is between 4 and 5. The hour is ${A_("4")}.`); sc.at.hour = sc.end();
+  sc.set("chh", { sw: 7 }).set("cband", { op: 0 }).set("dg", { txt: "4:23" }).E(`${A_("4")} : ${O_("23")}`); sc.f(`It is ${A_("4")}:${O_("23")}.`); sc.at.time = sc.end(`${A_("4")}:${O_("23")}`);
+  return sc;
+}
+function u1b() {
+  const sc = new Sc(420, 262), t = 2 * 60 + 58;
+  clock(sc, "c", 130, 132, 92, t, { band: 2 }); digital(sc, "dg", 336, 66, "☐:☐"); handTags(sc);
+  sc.E(`${A_("☐")} : ${O_("☐")}`); sc.f("What time is it?"); sc.end();
+  sc.set("cmh", { sw: 8 }); sc.f(`The ${O_("minute hand")} is past the 11.`); sc.at.minute = sc.end();
+  sc.set("cmh", { sw: 4.5 }).set("cf6", { op: 1 }); sc.f(`The 6 is ${O_("30")} minutes.`); sc.at.six = sc.end();
+  for (let k = 7; k <= 11; k++) { sc.set("cf" + k, { op: 1 }); sc.f(`Count on by 5s: ${O_(upto(5, k - 6, 30).join(", "))}.`, k === 7 ? "Count on by fives. 35." : `${5 * k}.`); }
+  sc.at.five = sc.end(O_("55"));
+  for (let m = 56; m <= 58; m++) { sc.set("cd" + m, { op: 1 }); if (m === 58) sc.set("dg", { txt: "☐:58" }).E(`${A_("☐")} : ${O_("58")}`); sc.f(`Then by 1s: ${O_(upto(1, m - 55, 55).join(", "))}.`, m === 56 ? "Then by ones. 56." : `${m}.`); }
+  sc.at.ones = sc.end(O_("58 minutes"));
+  sc.set("chh", { sw: 11 }).set("cband", { op: 1 }); sc.f(`The ${A_("hour hand")} is very near 3.`); sc.at.near = sc.end();
+  sc.set("cmh", { sw: 8 }); sc.f(`The ${O_("minute hand")} has not got to 12. So the hour is still ${A_("2")}.`); sc.at.still = sc.end();
+  sc.set("cmh", { sw: 4.5 }).set("chh", { sw: 7 }).set("cband", { op: 0 }).set("dg", { txt: "2:58" }).E(`${A_("2")} : ${O_("58")}`); sc.f(`It is ${A_("2")}:${O_("58")}.`); sc.at.time = sc.end(`${A_("2")}:${O_("58")}`);
+  for (let k = 6; k <= 11; k++) sc.set("cf" + k, { op: 0 }); for (let m = 56; m <= 58; m++) sc.set("cd" + m, { op: 0 });
+  hands(sc, "c", 180); sc.set("dg", { txt: "3:00" }).E("3 : 00"); sc.f(`2 minutes later, the ${O_("minute hand")} gets to 12. Now it is 3:00.`); sc.at.later = sc.end("3:00");
+  return sc;
+}
+function u1c() {
+  const sc = new Sc(420, 262);
+  clock(sc, "c", 130, 132, 92, 0, { band: 9 }); digital(sc, "dg", 336, 66, "9:14"); handTags(sc);
+  sc.E("Set the clock to 9:14."); sc.f("Set the clock to 9:14."); sc.end();
+  sc.set("chh", { tf: `rotate(${(9 * 60 + 14) * 0.5}deg)`, sw: 11 }).set("cband", { op: 1 }); sc.f(`The ${A_("hour hand")} goes just past 9.`); sc.at.hour = sc.end();
+  sc.set("chh", { sw: 7 }).set("cband", { op: 0 });
+  for (let k = 1; k <= 2; k++) { sc.set("cf" + k, { op: 1 }).set("cmh", { tf: `rotate(${k * 30}deg)` }); sc.f(`${O_("Minute hand")}: count by 5s to the 2. ${O_(upto(5, k).join(", "))}.`, k === 1 ? "Minute hand. Count by fives to the 2. 5." : "10."); }
+  sc.at.five = sc.end(O_("10"));
+  for (let m = 11; m <= 14; m++) { sc.set("cd" + m, { op: 1 }).set("cmh", { tf: `rotate(${m * 6}deg)` }); sc.f(`Then 4 more marks: ${O_(upto(1, m - 10, 10).join(", "))}.`, m === 11 ? "Then 4 more marks. 11." : `${m}.`); }
+  sc.at.ones = sc.end(O_("14"));
+  sc.f(`Now the clock shows ${A_("9")}:${O_("14")}.`); sc.at.done = sc.end();
+  return sc;
+}
+
+/* =============================== Unit 2: elapsed time on a time line =============================== */
+function u2a() {
+  const sc = new Sc(420, 240), y = 178, X = tline(sc, "L", 40, 390, y, 220, 260);
+  clock(sc, "ckS", X(225), 66, 36, 225, { small: true }); clock(sc, "ckE", X(255), 66, 36, 255, { small: true, hide: true });
+  tpt(sc, "pA", X(225), y, "3:45", TX.a); tpt(sc, "pB", X(240), y, "4:00", TX.b); tpt(sc, "pC", X(255), y, "4:15", TX.c);
+  tjump(sc, "j1", X(225), X(240), y, "+15", TX.b); tjump(sc, "j2", X(240), X(255), y, "+15", TX.b);
+  sc.E(`${A_("3:45")} + ${O_("30 minutes")} = ${Q}`);
+  sc.f(`Lena starts reading at ${A_("3:45")}. She reads for ${O_("30 minutes")}. When does she stop?`); sc.end();
+  sc.set("pA", { op: 1 }).set("pAl", { op: 1 }); sc.f(`Start at the time you know: ${A_("3:45")}.`); sc.at.start = sc.end();
+  jumpOn(sc, "j1").set("pB", { op: 1 }).set("pBl", { op: 1 }); sc.f(`Jump to the next hour. 3:45 to 4:00 is ${O_("15 minutes")}.`); sc.at.hour = sc.end(O_("15 minutes"));
+  sc.E(`30 − 15 = ${O_("15")}`); sc.f(`30 − 15 = 15. There are ${O_("15 minutes")} left.`); sc.at.left = sc.end(`30 − 15 = ${O_("15")}`);
+  jumpOn(sc, "j2").set("pC", { op: 1 }).set("pCl", { op: 1 }); sc.f(`Jump 15 more: ${V_("4:15")}.`); sc.at.rest = sc.end();
+  reveal(sc, "ckE"); sc.E(`${A_("3:45")} + ${O_("30 minutes")} = ${V_("4:15")}`); sc.f(`She stops at ${V_("4:15")}.`); sc.at.end = sc.end(`3:45 + 30 minutes = ${V_("4:15")}`);
+  return sc;
+}
+function u2b() {
+  const sc = new Sc(420, 240), y = 178, X = tline(sc, "L", 40, 390, y, 165, 200);
+  clock(sc, "ckS", X(170), 66, 36, 170, { small: true }); clock(sc, "ckE", X(195), 66, 36, 195, { small: true });
+  tpt(sc, "pA", X(170), y, "2:50", TX.a, { op: 1 }); tpt(sc, "pB", X(180), y, "3:00", TX.b); tpt(sc, "pC", X(195), y, "3:15", TX.a, { op: 1 });
+  tjump(sc, "j1", X(170), X(180), y, "+10", TX.b, 38); tjump(sc, "j2", X(180), X(195), y, "+15", TX.b, 44);
+  tx(sc, "trap", 215, 40, "315 − 250 = 65 ✗", TX.red, 17); tx(sc, "trap2", 215, 64, "1 hour = 60 minutes", TX.c, 16);
+  sc.E(`${A_("2:50")} to ${A_("3:15")} = ${Q} minutes`);
+  sc.f(`Sam starts at ${A_("2:50")}. He stops at ${A_("3:15")}. How long does it take?`); sc.end();
+  jumpOn(sc, "j1").set("pB", { op: 1 }).set("pBl", { op: 1 }); sc.f(`Start at 2:50. Jump to the next hour, 3:00. That is ${O_("10 minutes")}.`); sc.at.hour = sc.end(O_("10 minutes"));
+  jumpOn(sc, "j2"); sc.f(`Jump from 3:00 to 3:15. That is ${O_("15 minutes")}.`); sc.at.rest = sc.end(O_("15 minutes"));
+  sc.E(`${O_("10")} + ${O_("15")} = ${V_("25")} minutes`); sc.f(`Add the jumps: 10 + 15 = ${V_("25 minutes")}.`); sc.at.add = sc.end(`10 + 15 = ${V_("25")}`);
+  sc.set("trap", { op: 1 }); sc.f(`Is it 315 − 250 = 65? No!`); sc.set("trap2", { op: 1 }); sc.f(`An hour is ${V_("60 minutes")}, not 100.`); sc.at.trap = sc.end();
+  return sc;
+}
+function u2c() {
+  const sc = new Sc(420, 240), y = 178, X = tline(sc, "L", 40, 390, y, 265, 315);
+  clock(sc, "ckE", X(310), 66, 36, 310, { small: true }); clock(sc, "ckS", X(270), 66, 36, 270, { small: true, hide: true });
+  tpt(sc, "pE", X(310), y, "5:10", TX.a); tpt(sc, "pH", X(300), y, "5:00", TX.b); tpt(sc, "pS", X(270), y, "4:30", TX.c);
+  tjump(sc, "j1", X(310), X(300), y, "−10", TX.b, 34); tjump(sc, "j2", X(300), X(270), y, "−30", TX.b, 48);
+  sc.E(`${Q} + ${O_("40 minutes")} = ${A_("5:10")}`);
+  sc.f(`A movie ends at ${A_("5:10")}. It lasted ${O_("40 minutes")}. When did it start?`); sc.end();
+  sc.set("pE", { op: 1 }).set("pEl", { op: 1 }); sc.f(`Start at the time you know: ${A_("5:10")}. Go back.`); sc.at.start = sc.end();
+  jumpOn(sc, "j1").set("pH", { op: 1 }).set("pHl", { op: 1 }); sc.f(`Jump back to 5:00. That is ${O_("10 minutes")}.`); sc.at.hour = sc.end(O_("10 minutes"));
+  sc.E(`40 − 10 = ${O_("30")}`); sc.f(`40 − 10 = 30. Go back ${O_("30 more")}.`); sc.at.left = sc.end(`40 − 10 = ${O_("30")}`);
+  jumpOn(sc, "j2").set("pS", { op: 1 }).set("pSl", { op: 1 }); sc.f(`Jump back 30 minutes: ${V_("4:30")}.`); sc.at.rest = sc.end();
+  reveal(sc, "ckS"); sc.E(`${V_("4:30")} + ${O_("40 minutes")} = ${A_("5:10")} ✓`); sc.f(`Check: 4:30 + 40 minutes = 5:10. It started at ${V_("4:30")}.`); sc.at.check = sc.end(`${V_("4:30")} + 40 minutes = 5:10`);
+  return sc;
+}
+function u2d() {
+  const sc = new Sc(420, 262);
+  clock(sc, "c", 130, 132, 92, 180); digital(sc, "dg", 336, 66, "3:00"); handTags(sc);
+  sc.E("3:00"); sc.f("It is 3:00. Watch the minute hand go all the way around."); sc.end();
+  for (let k = 1; k <= 12; k++) { sc.set("cf" + k, { op: 1 }); hands(sc, "c", 180 + 5 * k); sc.f(`Count by 5s: ${O_(upto(5, k).join(", "))}.`, k === 1 ? "Count by fives. 5." : `${5 * k}.`); }
+  sc.at.round = sc.end(O_("60 minutes"));
+  sc.set("dg", { txt: "4:00" }).E("4:00"); sc.f(`${O_("60 minutes")}. Now it is 4:00.`); sc.end();
+  sc.E(`1 hour = ${O_("60 minutes")}`); sc.f(`1 hour = ${O_("60 minutes")}.`); sc.at.fact = sc.end(`1 hour = ${O_("60 minutes")}`);
+  return sc;
+}
+
+/* =============================== Unit 3: liquid volume and mass =============================== */
+function u3a() {
+  const sc = new Sc(300, 262), yv = v => 236 - v * 20;
+  sc.add("water", "rect", { x: 101, y: 36, width: 118, height: 200, origin: "0px 236px" }, { op: 1, fill: "#bfdbfe", stroke: "none", tf: "scaleY(0)" });
+  sc.add("bucket", "path", { d: "M100,28 L100,236 L220,236 L220,28", fill: "none", "stroke-linejoin": "round" }, { op: 1, stroke: INK, sw: 4 });
+  for (let v = 1; v <= 10; v++) {
+    line(sc, "m" + v, 100, yv(v), v % 2 ? 112 : 124, yv(v), { stroke: INK, sw: v % 2 ? 2 : 3 });
+    if (v % 2 === 0) { sc.add("R" + v, "circle", { cx: 80, cy: yv(v), r: 13 }, { op: 0, fill: COL.bL, stroke: COL.b, sw: 2.5 }); tx(sc, "L" + v, 80, yv(v) + 5, String(v), INK, 15, { op: 1 }); }
+  }
+  tx(sc, "L0", 80, 241, "0", INK, 15, { op: 1 }); tx(sc, "unit", 160, 20, "liters", INK, 15, { op: 1 });
+  line(sc, "lvl", 224, yv(7), 248, yv(7), { op: 0, stroke: COL.c, sw: 4 }); tx(sc, "lvlt", 252, yv(7) + 6, "7 liters", TX.c, 15, {}, "start");
+  sc.f("How much water is in the bucket?"); sc.end();
+  sc.set("water", { tf: "scaleY(.7)" }); sc.f("Pour in the water."); sc.at.pour = sc.end();
+  [2, 4, 6].forEach((v, i) => { lightLabel(sc, "", v); sc.f(`The labels count by 2s: ${O_([2, 4, 6].slice(0, i + 1).join(", "))}.`, i ? `${v}.` : "The labels count by twos. 2."); });
+  sc.at.labels = sc.end(O_("6"));
+  sc.set("m7", { stroke: COL.c, sw: 5 }); sc.f("The water is 1 mark past 6. Each mark is 1 liter."); sc.at.mark = sc.end();
+  sc.set("lvl", { op: 1 }).set("lvlt", { op: 1 }); sc.f(`6 and 1 more is 7. There are ${V_("7 liters")}.`); sc.at.read = sc.end(V_("7 liters"));
+  return sc;
+}
+function u3b() {
+  const sc = new Sc(300, 270), cx = 150, cy = 158;
+  rect(sc, "tray", 80, 40, 140, 9, { fill: "#e2e8f0", stroke: INK }, { rx: 3 }); line(sc, "stem", cx, 49, cx, 64, { sw: 5 });
+  const A = dial(sc, "s", cx, cy, 95, 20, 5, 0, "kilograms");
+  tx(sc, "bag", cx, 34, "🥔🥔", INK, 28, { tf: T(0, -24) });
+  tx(sc, "read", cx, 266, "17 kilograms", TX.c, 16);
+  sc.f("How heavy is the bag of potatoes?"); sc.end();
+  sc.set("bag", { op: 1, tf: T(0) }).set("snd", { tf: `rotate(${A(17)}deg)` }); sc.f("Put the bag on the scale."); sc.at.put = sc.end();
+  [5, 10, 15].forEach((v, i) => { lightLabel(sc, "s", v); sc.f(`The labels count by 5s: ${O_([5, 10, 15].slice(0, i + 1).join(", "))}.`, i ? `${v}.` : "The labels count by fives. 5."); });
+  sc.at.labels = sc.end(O_("15"));
+  [16, 17].forEach((v, i) => { sc.set("sd" + v, { op: 1 }); sc.f(`Then count the marks by 1s: ${O_([16, 17].slice(0, i + 1).join(", "))}.`, i ? "17." : "Then count the marks by ones. 16."); });
+  sc.at.marks = sc.end(O_("17"));
+  sc.set("read", { op: 1 }); sc.f(`The bag is ${V_("17 kilograms")}.`); sc.at.read = sc.end(V_("17 kilograms"));
+  return sc;
+}
+function u3c() {
+  const sc = new Sc(420, 236);
+  rect(sc, "gb", 14, 54, 190, 170, { fill: "#eef2ff", stroke: COL.a, sw: 2.5 }, { rx: 12 }); tx(sc, "gt", 109, 44, "grams (light)", TX.a, 16, { op: 1 });
+  rect(sc, "kb", 216, 54, 190, 170, { fill: "#fff7ed", stroke: COL.b, sw: 2.5 }, { rx: 12 }); tx(sc, "kt", 311, 44, "kilograms (heavy)", TX.b, 16, { op: 1 });
+  tx(sc, "clip", 60, 110, "📎", INK, 34); tx(sc, "clipt", 60, 138, "about 1 gram", TX.a, 13);
+  rect(sc, "bot", 262, 78, 34, 70, { op: 0, fill: "#dbeafe", stroke: "#2563eb", sw: 2.5 }, { rx: 7 }); rect(sc, "botn", 271, 66, 16, 13, { op: 0, fill: "#dbeafe", stroke: "#2563eb", sw: 2 }, { rx: 3 });
+  tx(sc, "botl", 279, 120, "1 L", "#1d4ed8", 14); tx(sc, "bott", 279, 168, "about 1 kilogram", TX.b, 13);
+  sc.add("botr", "rect", { x: 254, y: 58, width: 50, height: 98, rx: 10, fill: "none" }, { op: 0, stroke: COL.c, sw: 3 });
+  tx(sc, "pen", 210, 22, "✏️", INK, 30); tx(sc, "dog", 210, 22, "🐕", INK, 38);
+  sc.f("Grams are for light things. Kilograms are for heavy things."); sc.end();
+  sc.set("clip", { op: 1 }).set("clipt", { op: 1 }); sc.f(`A paper clip is about ${A_("1 gram")}.`); sc.at.gram = sc.end();
+  ["bot", "botn", "botl", "bott"].forEach(k => sc.set(k, { op: 1 })); sc.f(`A full 1-liter bottle of water is about ${O_("1 kilogram")}.`); sc.at.kilo = sc.end();
+  sc.set("pen", { op: 1, tf: T(-80, 175) }); sc.f(`A pencil is light. Use ${A_("grams")}.`); sc.at.pencil = sc.end();
+  sc.set("dog", { op: 1, tf: T(150, 175) }); sc.f(`A dog is heavy. Use ${O_("kilograms")}.`); sc.at.dog = sc.end();
+  sc.set("botr", { op: 1 }); sc.f(`The bottle holds 1 liter. Liters tell how much it holds.`); sc.at.holds = sc.end();
+  sc.f(`It is about 1 kilogram. Kilograms tell how heavy it is.`); sc.at.heavy = sc.end();
+  return sc;
+}
+
+/* =============================== Unit 4: word problems =============================== */
+function u4a() {
+  const sc = new Sc(420, 200), x0 = 30, u = 8;
+  rect(sc, "whole", x0, 74, 45 * u, 46, { fill: COL.aL, stroke: COL.a, sw: 2.5 }, { rx: 6 }); tx(sc, "wl", x0 + 22.5 * u, 60, "45 liters", TX.a, 18, { op: 1 });
+  sc.add("part", "rect", { x: x0 + 27 * u, y: 74, width: 18 * u, height: 46, rx: 4, fill: "none", "stroke-dasharray": "7 5" }, { op: 0, stroke: COL.red, sw: 3 });
+  tx(sc, "pl", x0 + 36 * u, 146, "18 liters leak out", TX.red, 15);
+  line(sc, "s10", x0 + 35 * u + 4, 116, x0 + 45 * u - 4, 78, { op: 0, stroke: COL.red, sw: 5 });
+  line(sc, "s8", x0 + 27 * u + 4, 116, x0 + 35 * u - 4, 78, { op: 0, stroke: COL.red, sw: 5 });
+  tx(sc, "t10", x0 + 40 * u, 172, "10", TX.red, 15); tx(sc, "t8", x0 + 31 * u, 172, "8", TX.red, 15);
+  tx(sc, "ll", x0 + 13.5 * u, 146, "? liters left", TX.c, 15, { op: 1 });
+  sc.E(`${A_("45")} − ${R_("18")} = ${Q}`);
+  sc.f(`A tank has ${A_("45 liters")} of water. ${R_("18 liters")} leak out. How many liters are left?`); sc.end();
+  sc.f("Both numbers are liters. Same units, so we can take away."); sc.at.same = sc.end();
+  sc.set("part", { op: 1 }).set("pl", { op: 1 }); sc.f(`${R_("18 liters")} leak out.`); sc.at.part = sc.end();
+  sc.set("s10", { op: 1 }).set("t10", { op: 1 }).E(`45 − 10 = 35`); sc.f(`Take away 10 first: 45 − 10 = 35.`); sc.at.ten = sc.end("45 − 10 = 35");
+  sc.set("s8", { op: 1 }).set("t8", { op: 1 }).E(`35 − 8 = ${V_("27")}`); sc.f(`Then take away 8: 35 − 8 = ${V_("27")}.`); sc.at.eight = sc.end(`35 − 8 = ${V_("27")}`);
+  sc.set("ll", { txt: "27 liters left" }).E(`${A_("45")} − ${R_("18")} = ${V_("27")}`); sc.f(`${V_("27 liters")} are left.`); sc.at.left = sc.end();
+  return sc;
+}
+function u4b() {
+  const sc = new Sc(400, 200), xs = [62, 154, 246, 338];
+  xs.forEach((x, i) => { tx(sc, "bag" + i, x, 92, "🛍️", INK, 44, { op: 1 }); tx(sc, "kg" + i, x, 126, "5 kg", TX.b, 16, { op: 1 }); tx(sc, "run" + i, x, 168, String(5 * (i + 1)), TX.c, 22); });
+  sc.add("ring", "rect", { x: 18, y: 40, width: 364, height: 96, rx: 14, fill: "none", "stroke-dasharray": "8 5" }, { op: 0, stroke: COL.c, sw: 3 });
+  sc.E(`4 bags of ${O_("5 kg")} = ${Q} kg`);
+  sc.f(`Mia has 4 bags of rice. Each bag is ${O_("5 kilograms")}. How many kilograms in all?`); sc.end();
+  sc.set("ring", { op: 1 }); sc.f(`The bags are all the same: 4 equal groups of ${O_("5")}.`); sc.at.equal = sc.end();
+  sc.set("ring", { op: 0 }); for (let i = 0; i < 4; i++) { sc.set("run" + i, { op: 1 }); sc.f(`Count by 5s: ${V_(upto(5, i + 1).join(", "))}.`, i ? `${5 * (i + 1)}.` : "Count by fives. 5."); }
+  sc.at.count = sc.end(V_("20"));
+  sc.E(`4 × 5 = ${V_("20")}`); sc.f(`4 bags of 5. We write 4 × 5 = ${V_("20")}.`); sc.at.times = sc.end(`4 × 5 = ${V_("20")}`);
+  sc.f(`${V_("20 kilograms")} in all.`); sc.end();
+  return sc;
+}
+function u4c() {
+  const sc = new Sc(420, 232), xs = [40, 120, 200, 280], top = 52, bot = 206, per = 24;
+  xs.forEach((x, j) => {
+    for (let r = 1; r <= 5; r++) rect(sc, `l${j}_${r}`, x + 3, bot - per * r, 54, per, { op: 0, fill: "#fdba74", stroke: "#fb923c", sw: 1 });
+    sc.add("jug" + j, "path", { d: `M${x},${top} L${x},${bot} L${x + 60},${bot} L${x + 60},${top}`, fill: "none", "stroke-linejoin": "round" }, { op: 1, stroke: INK, sw: 3.5 });
+    tx(sc, "jl" + j, x + 30, bot + 20, "jug " + (j + 1), INK, 13, { op: 1 });
+  });
+  tx(sc, "cnt", 385, 120, "", TX.c, 26, { op: 1 });
+  sc.E(`4 × ${Q} = ${A_("20")}`);
+  sc.f(`There are ${A_("20 liters")} of juice. Pour the same amount into 4 jugs. How many liters in each jug?`); sc.end();
+  for (let r = 1; r <= 5; r++) { xs.forEach((x, j) => sc.set(`l${j}_${r}`, { op: 1 })); sc.set("cnt", { txt: String(4 * r) }); sc.f(`Pour 1 liter in each jug. Count by 4s: ${V_(upto(4, r).join(", "))}.`, r === 1 ? "Pour 1 liter in each jug. Count by fours. 4." : `${4 * r}.`); }
+  sc.at.pour = sc.end(V_("20"));
+  sc.f(`We poured 5 times. Each jug has ${O_("5 liters")}.`); sc.at.five = sc.end();
+  sc.E(`4 × ${O_("5")} = ${A_("20")}`); sc.f(`4 × 5 = 20. So each jug gets ${O_("5 liters")}.`); sc.at.eq = sc.end(`4 × ${O_("5")} = 20`);
+  return sc;
+}
+function u4d() {
+  const sc = new Sc(420, 196);
+  tx(sc, "fl", 100, 86, "🌾", INK, 46, { op: 1 }); tx(sc, "flt", 100, 122, "300 grams of flour", TX.a, 15, { op: 1 });
+  tx(sc, "mk", 320, 86, "🥛", INK, 46, { op: 1 }); tx(sc, "mkt", 320, 122, "2 liters of milk", TX.b, 15, { op: 1 });
+  tx(sc, "plus", 210, 82, "+ ?", TX.c, 26, { op: 1 });
+  tx(sc, "bad", 210, 166, "300 + 2 = 302 ✗", TX.red, 20);
+  sc.f("Can we add 300 grams of flour and 2 liters of milk?"); sc.end();
+  sc.set("bad", { op: 1 }); sc.f("300 + 2 = 302? 302 what? That makes no sense."); sc.at.bad = sc.end();
+  sc.set("flt", { fill: COL.a }); sc.f(`${A_("Grams")} tell how heavy.`); sc.at.grams = sc.end();
+  sc.f(`${O_("Liters")} tell how much it holds. They are not the same units, so we can't add them.`); sc.at.liters = sc.end();
+  return sc;
+}
+
+/* =============================== Unit 5: scaled graphs =============================== */
+function u5a() {
+  const sc = new Sc(420, 226), rows = [["Apples", "🍎", 4, "r"], ["Bananas", "🍌", 3, "b"], ["Grapes", "🍇", 2, "g"]];
+  tx(sc, "title", 16, 30, "Favorite fruit", INK, 17, { op: 1 }, "start");
+  rect(sc, "key", 262, 8, 150, 36, { fill: "#fff7ed", stroke: COL.b, sw: 2 }, { rx: 8 }); tx(sc, "keyt", 337, 32, "🍎 = 5 students", TX.b, 15, { op: 1 });
+  sc.add("keyR", "rect", { x: 256, y: 3, width: 162, height: 46, rx: 11, fill: "none" }, { op: 0, stroke: COL.c, sw: 3 });
+  rows.forEach(([name, em, n, k], r) => {
+    const y = 88 + r * 52;
+    tx(sc, "rl" + r, 16, y, name, TX[k], 16, { op: 1 }, "start");
+    for (let i = 0; i < n; i++) { tx(sc, `p${r}_${i}`, 140 + i * 56, y, em, INK, 32, { op: 1 }); if (r === 0) tx(sc, "c" + i, 140 + i * 56, y + 24, String(5 * (i + 1)), TX.c, 16); }
+  });
+  sc.f("How many students like apples?"); sc.end();
+  sc.set("keyR", { op: 1 }); sc.f(`Read the key first. Each picture stands for ${O_("5 students")}.`); sc.at.key = sc.end();
+  sc.set("keyR", { op: 0 }); for (let i = 0; i < 4; i++) { sc.set("c" + i, { op: 1 }); sc.f(`Count by 5s: ${V_(upto(5, i + 1).join(", "))}.`, i ? `${5 * (i + 1)}.` : "Count by fives. 5."); }
+  sc.at.count = sc.end(V_("20"));
+  sc.E(`4 × 5 = ${V_("20")}`); sc.f(`4 pictures of 5. We write 4 × 5 = ${V_("20")}.`); sc.at.times = sc.end(`4 × 5 = ${V_("20")}`);
+  sc.f(`${V_("20 students")} like apples.`); sc.end();
+  return sc;
+}
+const FRUIT = [{ label: "Apples", v: 20, k: "r", x: 110, w: 60 }, { label: "Bananas", v: 15, k: "b", x: 200, w: 60 }, { label: "Grapes", v: 10, k: "g", x: 290, w: 60 }];
+function u5b() {
+  const sc = new Sc(420, 262), x0 = 74, yb = 220, u = 6;
+  tx(sc, "title", 16, 26, "Favorite fruit", INK, 17, { op: 1 }, "start");
+  barGraph(sc, "G", x0, yb, u, 25, 5, FRUIT.map(c => Object.assign({ grow: true }, c)), 300);
+  for (let s = 0; s < 3; s++) rect(sc, "sq" + s, 200, yb - (s + 1) * 30, 60, 30, { op: 0, fill: "none", stroke: INK, sw: 2.5 }, { "stroke-dasharray": "5 3" });
+  sc.add("catR", "rect", { x: 192, y: yb + 6, width: 76, height: 24, rx: 8, fill: "none" }, { op: 0, stroke: COL.c, sw: 2.5 });
+  sc.f("The same data as a bar graph."); FRUIT.forEach((_, i) => sc.set("Gbar" + i, { tf: "scaleY(1)" })); sc.f(null, ""); sc.end();
+  sc.set("catR", { op: 1 }); sc.f(`How many students like ${O_("bananas")}?`); sc.at.ask = sc.end();
+  [5, 10, 15].forEach((v, i) => { lightLabel(sc, "G", v); sc.f(`Skip count up the side: ${O_([5, 10, 15].slice(0, i + 1).join(", "))}.`, i ? `${v}.` : "Skip count up the side. 5."); });
+  sc.at.count = sc.end(O_("15"));
+  sc.f(`The bar stops at 15. ${V_("15 students")} like bananas.`); sc.at.read = sc.end(V_("15"));
+  for (let s = 0; s < 3; s++) sc.set("sq" + s, { op: 1 }); sc.f("The bar is 3 squares tall. But each square is 5. So it is not 3!"); sc.at.squares = sc.end();
+  return sc;
+}
+function u5c() {
+  const sc = new Sc(420, 262), x0 = 74, yb = 220, u = 6;
+  tx(sc, "title", 16, 26, "Favorite fruit", INK, 17, { op: 1 }, "start");
+  barGraph(sc, "G", x0, yb, u, 25, 5, FRUIT, 300);
+  line(sc, "dash", 290, yb - 60, 110, yb - 60, { op: 0, stroke: COL.c, sw: 2.5 });
+  const jx = 184, arc = (id, a, b) => { sc.add(id, "path", { d: `M${jx},${yb - a * u} Q${jx + 26},${yb - (a + b) / 2 * u} ${jx},${yb - b * u}`, fill: "none", draw: 1 }, { op: 1, stroke: COL.b, sw: 3.5, dash: 1 }); tx(sc, id + "l", jx + 28, yb - (a + b) / 2 * u + 5, "+5", TX.b, 14, {}, "start"); };
+  arc("j1", 10, 15); arc("j2", 15, 20);
+  sc.E(`${R_("20")} − ${G_("10")} = ${Q}`);
+  sc.f(`How many more students like ${R_("apples")} than ${G_("grapes")}?`); sc.end();
+  sc.set("dash", { op: 1 }); lightLabel(sc, "G", 10); sc.f(`Start at the shorter bar: ${G_("grapes, 10")}.`); sc.at.start = sc.end();
+  jumpOn(sc, "j1"); lightLabel(sc, "G", 15); sc.f(`Count up by 5s to the ${R_("apples")} bar: ${O_("15")}.`, "Count up by fives to the apples bar. 15."); jumpOn(sc, "j2"); lightLabel(sc, "G", 20); sc.f(`Count up by 5s to the ${R_("apples")} bar: ${O_("15, 20")}.`, "20.");
+  sc.at.jumps = sc.end(O_("2 jumps of 5"));
+  sc.E(`${R_("20")} − ${G_("10")} = ${V_("10")}`); sc.f(`2 jumps of 5 is ${V_("10")}. ${V_("10")} more students like apples.`); sc.at.more = sc.end(`20 − 10 = ${V_("10")}`);
+  return sc;
+}
+function u5d() {
+  const sc = new Sc(420, 176);
+  rect(sc, "key", 262, 8, 150, 36, { fill: "#fff7ed", stroke: COL.b, sw: 2 }, { rx: 8 }); tx(sc, "keyt", 337, 32, "⚽ = 10 balls", TX.b, 15, { op: 1 });
+  sc.add("keyR", "rect", { x: 256, y: 3, width: 162, height: 46, rx: 11, fill: "none" }, { op: 0, stroke: COL.c, sw: 3 });
+  tx(sc, "rl", 16, 104, "Soccer", INK, 16, { op: 1 }, "start");
+  sc.add("u5dclip", "clipPath", { id: "u5dclip" }, { op: 1 }); sc.add("u5dcr", "rect", { x: 284, y: 50, width: 22, height: 80 }, { op: 1 }, "u5dclip");
+  for (let i = 0; i < 4; i++) { const x = 130 + i * 64; sc.add("b" + i, "text", Object.assign({ x, y: 116, txt: "⚽", "text-anchor": "middle", "font-size": 46 }, i === 3 ? { "clip-path": "url(#u5dclip)" } : {}), { op: 1, fill: INK }); tx(sc, "c" + i, x, 152, i === 3 ? "+5" : String(10 * (i + 1)), TX.c, 17); }
+  sc.add("halfR", "circle", { cx: 306, cy: 100, r: 30, fill: "none" }, { op: 0, stroke: COL.c, sw: 3 });
+  sc.f("How many soccer balls?"); sc.end();
+  sc.set("keyR", { op: 1 }); sc.f(`Each ⚽ stands for ${O_("10 balls")}.`); sc.at.key = sc.end();
+  sc.set("keyR", { op: 0 }); for (let i = 0; i < 3; i++) { sc.set("c" + i, { op: 1 }); sc.f(`Count by 10s: ${V_(upto(10, i + 1).join(", "))}.`, i ? `${10 * (i + 1)}.` : "Count by tens. 10."); }
+  sc.at.count = sc.end(V_("30"));
+  sc.set("halfR", { op: 1 }).set("c3", { op: 1 }); sc.f(`Half a ⚽ is half of 10. That is ${O_("5")}.`); sc.at.half = sc.end();
+  sc.set("halfR", { op: 0 }).E(`30 + 5 = ${V_("35")}`); sc.f(`30 and 5 more is ${V_("35 balls")}.`); sc.at.total = sc.end(`30 + 5 = ${V_("35")}`);
+  return sc;
+}
+
+/* =============================== Unit 6: fourths and line plots =============================== */
+function u6a() {
+  const sc = new Sc(420, 236), x0 = 30, ip = 90, X = v => x0 + v * ip, yt = 128;
+  rect(sc, "body", x0 - 12, yt, 4 * ip + 24, 46, { fill: "#fef3c7", stroke: "#b45309", sw: 2 }, { rx: 4 });
+  for (let q = 0; q <= 16; q++) {
+    const whole = q % 4 === 0, half = q % 2 === 0;
+    line(sc, "mk" + q, X(q / 4), yt, X(q / 4), yt + (whole ? 24 : half ? 17 : 12), { op: whole ? 1 : 0, stroke: INK, sw: whole ? 2.5 : 2 });
+    if (whole) tx(sc, "ml" + q, X(q / 4), yt + 40, String(q / 4), INK, 15, { op: 1 });
+  }
+  rect(sc, "cray", X(0), 88, 2.75 * ip, 26, { fill: "#fdba74", stroke: "#c2410c", sw: 2.5, tf: T(55) }, { rx: 9 });
+  sc.add("endR", "circle", { cx: X(2.75), cy: 101, r: 18, fill: "none" }, { op: 0, stroke: COL.c, sw: 3, tf: T(55) });
+  for (let k = 0; k < 3; k++) { rect(sc, "pt" + k, X(2 + k / 4) + 2, yt + 50, ip / 4 - 4, 9, { op: 0, fill: COL.a, stroke: "none" }, { rx: 3 }); tx(sc, "pn" + k, X(2 + k / 4 + 0.125), yt + 78, String(k + 1), TX.a, 16); }
+  sfr(sc, "len", X(2.75) + 30, 46, 2, 3, 4, TX.c, 15); tx(sc, "lenin", X(2.75) + 52, 52, "inches", TX.c, 15, {}, "start");
+  sc.add("halfR", "circle", { cx: X(2.5), cy: yt + 10, r: 15, fill: "none" }, { op: 0, stroke: COL.c, sw: 3 });
+  sc.f("How long is the crayon?"); sc.end();
+  sc.set("cray", { tf: T(0) }).set("endR", { tf: T(0) }); sc.f("Line it up at 0."); sc.at.line = sc.end();
+  sc.set("endR", { op: 1 }); sc.f("The end is past 2. It is not at 3."); sc.at.past = sc.end();
+  sc.set("endR", { op: 0 }); for (let q = 0; q <= 16; q++) sc.set("mk" + q, { op: 1 }); sc.f(`Cut each inch into 4 equal parts. Each part is 1 fourth inch.`); sc.at.cut = sc.end();
+  for (let k = 0; k < 3; k++) { sc.set("pt" + k, { op: 1 }).set("pn" + k, { op: 1 }); sc.f(`Count the fourths after 2: ${A_(upto(1, k + 1).join(", "))}.`, k ? `${k + 1}.` : "Count the fourths after 2. 1."); }
+  sc.at.count = sc.end(A_("3 fourths"));
+  sc.set("len", { op: 1 }).set("lenin", { op: 1 }); sc.f(`The crayon is ${V_(M(2, 3, 4))} inches long.`); sc.at.len = sc.end(V_(M(2, 3, 4) + " inches"));
+  sc.set("halfR", { op: 1 }); sc.f(`This mark is ${M(2, 2, 4)}. 2 fourths is the same as 1 half: ${M(2, 1, 2)}.`); sc.at.half = sc.end();
+  return sc;
+}
+const PLOT = [2.25, 2.75, 3, 2.75, 3.5, 2.75, 3.25, 3.5];
+function plotAxis(sc, X, y, from, to, small) {
+  line(sc, "ax", X(from) - 14, y, X(to) + 14, y, { sw: 3 });
+  for (let q = from * 4; q <= to * 4; q++) {
+    const v = q / 4, whole = q % 4 === 0;
+    line(sc, "pk" + q, X(v), y - (whole ? 9 : 6), X(v), y + (whole ? 9 : 6), { stroke: INK, sw: whole ? 2.5 : 1.8 });
+    if (whole) tx(sc, "pw" + q, X(v), y + 30, String(v), TX.b, small ? 16 : 17, { op: 1 });
+    else lenLabel(sc, "pf" + q, X(v), y + 20, v, "#b4835a", small ? 10 : 11, { op: 1 });
+  }
+}
+function u6b() {
+  const sc = new Sc(420, 262), y = 196, X = v => 40 + (v - 2) * 170, cnt = {};
+  plotAxis(sc, X, y, 2, 4, false);
+  PLOT.forEach((v, i) => {
+    const cx = 34 + i * 50;
+    rect(sc, "card" + i, cx - 22, 14, 44, 44, { fill: "#fff7ed", stroke: COL.b, sw: 2 }, { rx: 7 });
+    lenLabel(sc, "cl" + i, cx, 34, v, TX.b, 12, { op: 1 });
+    const s = cnt[v] = (cnt[v] || 0) + 1, tyy = y - 16 - (s - 1) * 24;
+    tx(sc, "x" + i, X(v), tyy, "X", TX.c, 22, { tf: T(cx - X(v), 36 - tyy) });
+  });
+  sc.add("ring", "rect", { x: X(2.75) - 16, y: y - 88, width: 32, height: 80, rx: 12, fill: "none" }, { op: 0, stroke: COL.c, sw: 3 });
+  for (let k = 0; k < 3; k++) tx(sc, "n" + k, X(2.75) - 24, y - 10 - k * 24, String(k + 1), TX.c, 14, {}, "end");
+  sc.f("8 crayons were measured. Let's make a line plot."); sc.end();
+  PLOT.forEach((v, i) => { sc.set("x" + i, { op: 1, tf: T(0) }).set("card" + i, { op: 0.25 }).set("cl" + i, { op: 0.25 }); sc.f(`One X for each crayon, above its length.`, i ? mixWord(v) + "." : `One X for each crayon, above its length. ${mixWord(v)}.`); });
+  sc.at.place = sc.end();
+  sc.set("ring", { op: 1 }); for (let k = 0; k < 3; k++) { sc.set("n" + k, { op: 1 }); sc.f(`Count the X's at ${O_(M(2, 3, 4))}: ${V_(upto(1, k + 1).join(", "))}.`, k ? `${k + 1}.` : "Count the X's at 2 and 3 fourths. 1."); }
+  sc.at.count = sc.end(V_("3"));
+  sc.f(`${V_("3 crayons")} are ${O_(M(2, 3, 4))} inches long.`); sc.at.read = sc.end();
+  return sc;
+}
+function u6c() {
+  const sc = new Sc(420, 236), y = 176, X = v => 40 + (v - 2) * 170, cnt = {};
+  plotAxis(sc, X, y, 2, 4, false);
+  PLOT.forEach((v, i) => { const s = cnt[v] = (cnt[v] || 0) + 1; tx(sc, "x" + i, X(v), y - 16 - (s - 1) * 24, "X", TX.c, 22, { op: 1 }); });
+  const ring = (id, v, n) => sc.add(id, "rect", { x: X(v) - 16, y: y - 18 - n * 24, width: 32, height: n * 24 + 8, rx: 12, fill: "none" }, { op: 0, stroke: COL.c, sw: 3 });
+  ring("r1", 2.75, 3); ring("r2", 3.25, 1);
+  sc.add("all", "rect", { x: X(2) - 24, y: y - 94, width: X(4) - X(2) + 48, height: 86, rx: 14, fill: "none", "stroke-dasharray": "8 5" }, { op: 0, stroke: COL.c, sw: 3 });
+  sc.E(`${Q} more`); sc.f(`How many more crayons are ${O_(M(2, 3, 4))} inches than ${O_(M(3, 1, 4))} inches?`); sc.end();
+  sc.set("r1", { op: 1 }); sc.f(`${O_(M(2, 3, 4))} has ${V_("3")} X's.`); sc.at.a = sc.end();
+  sc.set("r2", { op: 1 }); sc.f(`${O_(M(3, 1, 4))} has ${V_("1")} X.`); sc.at.b = sc.end();
+  sc.E(`3 − 1 = ${V_("2")}`); sc.f(`3 − 1 = 2. ${V_("2")} more crayons.`); sc.at.more = sc.end(`3 − 1 = ${V_("2")}`);
+  sc.set("r1", { op: 0 }).set("r2", { op: 0 }).set("all", { op: 1 }).E(`${V_("8")} crayons`); sc.f(`How many in all? Count every X: ${V_("8 crayons")}.`); sc.at.all = sc.end(V_("8"));
+  return sc;
+}
+
+/* =============================== build the Watch players =============================== */
+function gateDone(unit) { const g = document.querySelector(`#cfu${unit[1]} .gate`); if (g) g.remove(); }
+const W = [
+  ["u1a", "Count by 5s, then 1s", u1a, "u1"], ["u1b", "Almost the next hour", u1b], ["u1c", "Set the hands", u1c],
+  ["u2a", "Jump to the hour", u2a, "u2"], ["u2b", "How long?", u2b], ["u2c", "When did it start?", u2c], ["u2d", "1 hour = 60 minutes", u2d],
+  ["u3a", "Read the marks", u3a, "u3"], ["u3b", "Read the scale", u3b], ["u3c", "Gram or kilogram?", u3c],
+  ["u4a", "Take away", u4a, "u4"], ["u4b", "Equal groups", u4b], ["u4c", "Share equally", u4c], ["u4d", "Same units?", u4d],
+  ["u5a", "Each picture is 5", u5a, "u5"], ["u5b", "A bar graph by 5s", u5b], ["u5c", "How many more?", u5c], ["u5d", "Half a picture", u5d],
+  ["u6a", "Measure to a fourth inch", u6a, "u6"], ["u6b", "Make a line plot", u6b], ["u6c", "How many more? In all?", u6c],
+];
+W.forEach(([id, title, fn, gate]) => new Player(id, title, fn(), gate ? { onSeen: () => gateDone(gate) } : {}));
+["u1", "u2", "u3", "u4", "u5", "u6"].forEach(tabs);
+syncPace();
+
+/* =============================== Check pictures =============================== */
+function cfu1Pic() { // 7:56: count from the 6, then the hour is still 7
+  const sc = new Sc(300, 252), t = 7 * 60 + 56;
+  clock(sc, "k", 142, 126, 92, t, { band: 7 });
+  sc.f(""); sc.end();
+  sc.set("kf6", { op: 1 }); sc.f(`The 6 is ${O_("30")}.`);
+  for (let k = 7; k <= 11; k++) { sc.set("kf" + k, { op: 1 }); sc.f(`Count on by 5s: ${O_(upto(5, k - 6, 30).join(", "))}.`, k === 7 ? "Count on by fives. 35." : `${5 * k}.`); }
+  sc.set("kd56", { op: 1 }); sc.f(`Then 1 more: ${O_("56")} minutes.`); sc.end();
+  sc.set("khh", { sw: 11 }).set("kband", { op: 1 }); sc.f(`The ${A_("hour hand")} is near 8. The ${O_("minute hand")} has not got to 12.`); sc.end();
+  sc.set("khh", { sw: 7 }).set("kband", { op: 0 }); sc.f(`So it is not 8 yet. It is ${A_("7")}:${O_("56")}.`); sc.end();
+  return sc;
+}
+function cfu2Pic() { // 6:40 to 7:05
+  const sc = new Sc(330, 160), y = 104, X = tline(sc, "L", 32, 312, y, 395, 430);
+  tpt(sc, "pA", X(400), y, "6:40", TX.a, { op: 1 }); tpt(sc, "pB", X(420), y, "7:00", TX.b); tpt(sc, "pC", X(425), y, "7:05", TX.a, { op: 1 });
+  tjump(sc, "j1", X(400), X(420), y, "+20", TX.b, 40); tjump(sc, "j2", X(420), X(425), y, "+5", TX.b, 28);
+  sc.f(""); sc.end();
+  jumpOn(sc, "j1").set("pB", { op: 1 }).set("pBl", { op: 1 }); sc.f(`Jump to the next hour. 6:40 to 7:00 is ${O_("20 minutes")}.`); sc.end();
+  jumpOn(sc, "j2"); sc.f(`7:00 to 7:05 is ${O_("5 minutes")}.`); sc.end();
+  sc.f(`Add the jumps: 20 + 5 = ${V_("25 minutes")}.`); sc.end();
+  return sc;
+}
+function cfu3Pic() { // a kilogram scale at 13
+  const sc = new Sc(300, 256), cx = 150, cy = 150;
+  rect(sc, "tray", 85, 34, 130, 9, { fill: "#e2e8f0", stroke: INK }, { rx: 3 }); line(sc, "stem", cx, 43, cx, 58, { sw: 5 });
+  tx(sc, "bag", cx, 30, "🛍️", INK, 28, { op: 1 });
+  dial(sc, "s", cx, cy, 92, 20, 5, 13, "kilograms");
+  sc.f(""); sc.end();
+  [5, 10].forEach((v, i) => { lightLabel(sc, "s", v); sc.f(`The labels count by 5s: ${O_([5, 10].slice(0, i + 1).join(", "))}.`, i ? "10." : "The labels count by fives. 5."); }); sc.end();
+  [11, 12, 13].forEach((v, i) => { sc.set("sd" + v, { op: 1 }); sc.f(`Then count the marks by 1s: ${O_(upto(1, i + 1, 10).join(", "))}.`, i ? `${v}.` : "Then count the marks by ones. 11."); }); sc.f(`${V_("13 kilograms")}.`); sc.end();
+  return sc;
+}
+function cfu4Pic() { // 3 bags of 4 kg
+  const sc = new Sc(300, 176), xs = [60, 150, 240];
+  xs.forEach((x, i) => { tx(sc, "bag" + i, x, 82, "🛍️", INK, 42, { op: 1 }); tx(sc, "kg" + i, x, 114, "4 kg", TX.b, 16, { op: 1 }); tx(sc, "run" + i, x, 156, String(4 * (i + 1)), TX.c, 21); });
+  sc.add("ring", "rect", { x: 14, y: 32, width: 272, height: 94, rx: 14, fill: "none", "stroke-dasharray": "8 5" }, { op: 0, stroke: COL.c, sw: 3 });
+  sc.f(""); sc.end();
+  sc.set("ring", { op: 1 }); sc.f(`Each bag is ${O_("4 kilograms")}. 3 equal groups.`); sc.end();
+  sc.set("ring", { op: 0 }); for (let i = 0; i < 3; i++) { sc.set("run" + i, { op: 1 }); sc.f(`Count by 4s: ${V_(upto(4, i + 1).join(", "))}.`, i ? `${4 * (i + 1)}.` : "Count by fours. 4."); }
+  sc.f(`3 bags of 4. 3 × 4 = ${V_("12")}.`); sc.end();
+  return sc;
+}
+function cfu5Pic() { // Dogs 25, Cats 40, Fish 10; side by 5s
+  const sc = new Sc(300, 262), x0 = 66, yb = 228, u = 4.4;
+  barGraph(sc, "G", x0, yb, u, 40, 5, [{ label: "Dogs", v: 25, k: "a", x: 88, w: 50 }, { label: "Cats", v: 40, k: "b", x: 158, w: 50 }, { label: "Fish", v: 10, k: "g", x: 228, w: 50 }], 220);
+  for (let s = 0; s < 5; s++) rect(sc, "sq" + s, 88, yb - (s + 1) * 5 * u, 50, 5 * u, { op: 0, fill: "none", stroke: INK, sw: 2.2 }, { "stroke-dasharray": "5 3" });
+  line(sc, "dash", 88, yb - 25 * u, 208, yb - 25 * u, { op: 0, stroke: COL.c, sw: 2.5 });
+  sc.f(""); sc.end();
+  for (let s = 0; s < 5; s++) sc.set("sq" + s, { op: 1 }); sc.f("5 squares. But each square is 5, not 1."); sc.end();
+  for (let s = 0; s < 5; s++) sc.set("sq" + s, { op: 0 });
+  [5, 10, 15, 20, 25].forEach((v, i) => { lightLabel(sc, "G", v); sc.f(`Skip count up the side: ${O_(upto(5, i + 1).join(", "))}.`, i ? `${v}.` : "Skip count up the side. 5."); }); sc.end();
+  sc.set("dash", { op: 1 }); [30, 35, 40].forEach((v, i) => { lightLabel(sc, "G", v); sc.f(`Start at 25. Count up by 5s: ${O_(upto(5, i + 1, 25).join(", "))}.`, i ? `${v}.` : "Start at 25. Count up by fives. 30."); }); sc.f(`3 jumps of 5 is ${V_("15")}.`); sc.end();
+  return sc;
+}
+const CPLOT = [2, 2.25, 2.25, 2.5, 2.5, 2.75, 3, 3, 3.25, 3.25, 3.25, 3.5];
+function cfu6Pic() { // a new crayon at 3 1/4
+  const sc = new Sc(320, 214), y = 168, X = v => 30 + (v - 2) * 130, cnt = {};
+  plotAxis(sc, X, y, 2, 4, true);
+  CPLOT.forEach((v, i) => { const s = cnt[v] = (cnt[v] || 0) + 1; tx(sc, "x" + i, X(v), y - 14 - (s - 1) * 22, "X", TX.c, 20, { op: 1 }); });
+  tx(sc, "xn", X(3.25), y - 14 - 3 * 22, "X", COL.c, 22, { fill: COL.c });
+  sc.add("mR", "circle", { cx: X(3.25), cy: y, r: 13, fill: "none" }, { op: 0, stroke: COL.c, sw: 3 });
+  sc.add("ring", "rect", { x: X(3.25) - 15, y: y - 104, width: 30, height: 96, rx: 12, fill: "none" }, { op: 0, stroke: COL.c, sw: 3 });
+  sc.f(""); sc.end();
+  sc.set("mR", { op: 1 }); sc.f("Start at 3. Count 1 fourth past it."); sc.set("xn", { op: 1 }); sc.f(`The X goes here, at ${O_(M(3, 1, 4))}.`); sc.end();
+  sc.set("mR", { op: 0 }).set("ring", { op: 1 }); sc.f(`Count the X's: ${V_("1, 2, 3, 4")}.`); sc.end();
+  sc.at.taps = [2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75, 4].map(v => ({ x: X(v) - 15, y: y - 22, w: 30, h: 44, v: String(v) }));
+  return sc;
+}
+
+/* =============================== the Check =============================== */
+// step: { q, kind: "num"|"time"|"pick"|"tap", ans, choices?, show:[pic steps], hint, look:[player, step key], ok, named:{answer: line} }
+function buildCheck(hostId, unit, Qq, leftId) {
+  const host = document.getElementById(hostId);
+  host.innerHTML = `<div class="cfu"><div class="gate">Watch first. Play the left example once.<div class="row"><button data-showpic>👀 Show me the picture</button><button data-open>Open it anyway (mockup only)</button></div></div><div class="picCol"></div><div class="qCol"></div></div>`;
+  host.querySelector("[data-open]").onclick = () => gateDone(unit);
+  host.querySelector("[data-showpic]").onclick = () => { const p = PLAYERS[leftId]; openTab(unit, 0); p.root.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => { p.flash(); if (!p.playing) p.play(); }, 600); };
+  const picCol = host.querySelector(".picCol"), qCol = host.querySelector(".qCol");
+  let si = 0, miss = 0, pic = null, doneLines = [], tried = [], watched = false, busy = false;
+  picCol.innerHTML = `<div id="${hostId}-pic"></div>`;
+  const sc = Qq.pic(); pic = new Player(`${hostId}-pic`, "", sc, { bare: true, maxH: 262 }); delete PLAYERS[pic.id]; PLAYERS["cfu-" + hostId] = pic;
+  function reset() { miss = 0; tried = []; watched = false; busy = false; }
+  function clearHits() { pic.svg.querySelectorAll(".hit").forEach(h => h.remove()); }
+  function inputHtml(S) {
+    if (S.kind === "pick") return `<div class="row">${S.choices.map(c => `<button class="btn ${tried.includes(c) ? "wrong" : ""}" data-c="${c}" ${tried.includes(c) || busy ? "disabled" : ""}>${tried.includes(c) ? "✗ " : ""}${c}</button>`).join("")}</div>`;
+    if (S.kind === "tap") return `<p class="note" style="font-size:14px">Tap a mark on the line plot.</p>`;
+    const box = (k, cls = "") => `<input class="ans ${cls}" data-in="${k}" inputmode="numeric" autocomplete="off" ${busy ? "disabled" : ""}>`;
+    const boxes = S.kind === "time" ? `${box("h", "sm")}<span class="colon">:</span>${box("m", "sm")}` : box("v");
+    return `<div class="row">${boxes}<button class="btn primary" data-k disabled>Check</button></div>`;
+  }
+  function value() {
+    const v = k => (qCol.querySelector(`[data-in=${k}]`) || {}).value?.trim() || "";
+    const S = Qq.steps[si];
+    if (S.kind === "time") return v("h") && v("m") ? `${+v("h")}:${v("m").padStart(2, "0")}` : "";
+    return v("v") ? String(+v("v")) : "";
+  }
+  function render(fb) {
+    clearHits();
+    if (si >= Qq.steps.length) { qCol.innerHTML = `<p class="story">${Qq.story || ""}</p>` + doneLines.join("") + `<div class="fb ok">Check passed. It stays on screen until the student leaves Explore.</div><button class="btn" style="margin-top:8px">Try the Check again</button>`; qCol.querySelector("button").onclick = () => { si = 0; reset(); doneLines = []; pic.apply(sc.steps[0].frames[0].P, true); pic.cap.innerHTML = ""; render(); }; return; }
+    const S = Qq.steps[si];
+    qCol.innerHTML = `${Qq.story ? `<p class="story">${Qq.story}</p>` : ""}` + doneLines.join("") + `<div class="qnow"><p class="q">${S.q}</p>${inputHtml(S)}
+      <div class="fbx">${fb || ""}</div>${Qq.steps.length > 1 ? `<div class="note">Step ${si + 1} of ${Qq.steps.length}. Each next step appears here, to the right of the picture.</div>` : ""}</div>`;
+    const k = qCol.querySelector("[data-k]");
+    qCol.querySelectorAll("[data-in]").forEach(inp => { inp.oninput = () => { if (k) k.disabled = !value() || busy; }; inp.onkeydown = e => { if (e.key === "Enter" && value() && !busy) answer(value()); }; });
+    if (k) k.onclick = () => answer(value());
+    qCol.querySelectorAll("[data-c]").forEach(b => b.onclick = () => answer(b.dataset.c));
+    const lk = qCol.querySelector("[data-look]"); if (lk) lk.onclick = () => lookHere(S.look[0], S.look[1]);
+    const sm = qCol.querySelector("[data-show]"); if (sm) sm.onclick = () => { sm.disabled = true; watched = true; pic.playSeq(S.show, () => { render(`<div class="fb bad">Now you answer.</div>`); speak("Now you answer."); }); };
+    if (S.kind === "tap" && !busy) (sc.at.taps || []).forEach(t => {
+      const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      Object.entries({ x: t.x, y: t.y, width: t.w, height: t.h, rx: 6 }).forEach(([a, b]) => r.setAttribute(a, b));
+      r.classList.add("hit"); r.onclick = () => answer(t.v); pic.svg.appendChild(r);
+    });
+  }
+  function next() {
+    si++; reset(); render();
+    if (si < Qq.steps.length) speak(plain(Qq.steps[si].q));
+  }
+  function answer(v) {
+    pauseAll();
+    const S = Qq.steps[si];
+    if (v === S.ans) {
+      doneLines.push(`<p class="qdone">✓ ${S.q} <b>${S.ansHtml || v}</b></p>`);
+      busy = true; render(`<div class="fb ok">${S.ok}${watched ? "" : " <i>(the show-it plays once, a little faster)</i>"}</div>`); speak(plain(S.ok));
+      if (watched) { setTimeout(next, 1500); return; }
+      const keep = PACE; PACE = "fast"; pic.playSeq(S.show, () => { PACE = keep; setTimeout(next, 700); });
+      return;
+    }
+    const look = `<a data-look>👉 Look here</a>`;
+    if (S.kind === "pick" && S.choices.length === 2) {
+      tried.push(v); busy = true; watched = true;
+      render(`<div class="fb bad">✗ Not this one. Watch.</div>`); speak("Not this one. Watch.");
+      pic.playSeq(S.show, () => { busy = false; render(`<div class="fb bad">${S.hint} Tap again.</div>`); speak(plain(S.hint) + " Tap again."); });
+      return;
+    }
+    if (S.kind === "pick") tried.push(v);
+    miss++;
+    const named = S.named && S.named[v];
+    render(miss === 1 ? `<div class="fb bad">${named || S.hint} ${look}</div>` : `<div class="fb bad">${named ? named + " " : ""}Let's watch it on this picture. <button class="btn" data-show>▶ Show me</button> ${look}</div>`);
+    speak(plain(miss === 1 ? (named || S.hint) : (named ? named + " " : "") + "Let's watch it on this picture."));
+  }
+  render();
+}
+buildCheck("cfu1", "u1", { pic: cfu1Pic, story: "", steps: [
+  { kind: "num", q: `How many minutes? Count by 5s, then by 1s.`, ans: "56", show: [1], hint: `Start at the 6. That is ${O_("30 minutes")}.`, look: ["u1b", "six"], ok: `Yes! ${O_("56 minutes")}.`, named: { "55": "55 is the 11. Count on by 1s too.", "11": "11 is the number. Count the minutes." } },
+  { kind: "pick", q: "Is it 8 o'clock yet?", choices: ["Yes", "No"], ans: "No", show: [2], hint: `Look at the ${O_("minute hand")}. Has it got to 12?`, look: ["u1b", "still"], ok: `Right! The ${O_("minute hand")} has not got to 12.` },
+  { kind: "time", q: "What time is it?", ans: "7:56", show: [3], hint: `The ${A_("hour")} is still 7.`, look: ["u1b", "time"], ok: `Yes! It is ${A_("7")}:${O_("56")}.`, named: { "8:56": `The ${A_("hour hand")} is near 8, but it is not 8 yet.` } },
+] }, "u1a");
+buildCheck("cfu2", "u2", { pic: cfu2Pic, story: `Sam starts playing at ${A_("6:40")}. He stops at ${A_("7:05")}.`, steps: [
+  { kind: "num", q: `How many minutes from 6:40 to 7:00?`, ans: "20", show: [1], hint: "Jump to the next hour. Count by 5s: 45, 50, 55, 60.", look: ["u2b", "hour"], ok: `Yes! ${O_("20 minutes")}.`, named: { "60": "60 minutes is a whole hour. Go from 6:40 to 7:00." } },
+  { kind: "num", q: `How many minutes from 7:00 to 7:05?`, ans: "5", show: [2], hint: "Count on from 7:00.", look: ["u2b", "rest"], ok: `Yes! ${O_("5 minutes")}.` },
+  { kind: "num", q: `How long does Sam play in all?`, ans: "25", show: [3], hint: "Add the two jumps.", look: ["u2b", "add"], ok: `Yes! ${V_("25 minutes")}.`, named: { "65": "An hour is 60 minutes, not 100. Add your jumps.", "35": "Add the two jumps: 20 and 5." } },
+] }, "u2a");
+buildCheck("cfu3", "u3", { pic: cfu3Pic, story: "A bag is on a kilogram scale.", steps: [
+  { kind: "num", q: "The labels on this scale count by ☐s.", ans: "5", show: [1], hint: "Read the labels: 0, 5, …", look: ["u3b", "labels"], ok: `Yes! They count by ${O_("5s")}.`, named: { "1": "1 is each small mark. Read the labels." } },
+  { kind: "num", q: "How many kilograms is the bag?", ans: "13", show: [2], hint: "Count by 5s to 10. Then count the marks by 1s.", look: ["u3b", "marks"], ok: `Yes! ${V_("13 kilograms")}.`, named: { "3": "3 is the marks after 10. Start at 10.", "15": "15 is the next label. The needle is not there yet." } },
+] }, "u3a");
+buildCheck("cfu4", "u4", { pic: cfu4Pic, story: `Ana has 3 bags of rice. Each bag is ${O_("4 kilograms")}. How many kilograms of rice?`, steps: [
+  { kind: "pick", q: "What happens in this story?", choices: ["Put together different amounts", "Equal groups"], ans: "Equal groups", show: [1], hint: "Look at the bags. Is each one 4 kilograms?", look: ["u4b", "equal"], ok: "Yes! 3 equal groups of 4." },
+  { kind: "num", q: `3 × 4 = ☐ kilograms`, ans: "12", show: [2], hint: "Count by 4s: 4, 8, …", look: ["u4b", "count"], ok: `Yes! ${V_("12 kilograms")}.`, named: { "7": "7 is 3 + 4. There are 3 bags of 4." } },
+] }, "u4a");
+buildCheck("cfu5", "u5", { pic: cfu5Pic, story: `Lena counted the squares in the ${A_("Dogs")} bar. She says 5 children have dogs.`, steps: [
+  { kind: "pick", q: "Is Lena right?", choices: ["Yes", "No"], ans: "No", show: [1], hint: "Read the side. What is each square worth?", look: ["u5b", "squares"], ok: "Right! Each square is 5, not 1." },
+  { kind: "num", q: `How many children have ${A_("dogs")}?`, ans: "25", show: [2], hint: "Skip count by 5s up the side.", look: ["u5b", "count"], ok: `Yes! ${V_("25")} children have dogs.`, named: { "5": "5 is the squares. Skip count by 5s up the side." } },
+  { kind: "num", q: `How many more children have ${O_("cats")} than ${A_("dogs")}?`, ans: "15", show: [3], hint: "Start at the dogs bar. Count up by 5s to the cats bar.", look: ["u5c", "jumps"], ok: `Yes! ${V_("15")} more.`, named: { "3": "3 is the squares between. Each square is 5.", "65": "Do not add. Count up from the dogs bar." } },
+] }, "u5a");
+buildCheck("cfu6", "u6", { pic: cfu6Pic, story: `A class measured crayons. A new crayon is ${O_(M(3, 1, 4))} inches.`, steps: [
+  { kind: "tap", q: `Tap where its X goes.`, ans: "3.25", ansHtml: M(3, 1, 4), show: [1], hint: "Find 3. Then count 1 fourth past it.", look: ["u6a", "count"], ok: `Yes! The X goes at ${O_(M(3, 1, 4))}.`, named: { "3": "That is 3. Count 1 fourth past 3.", "3.5": "That is 2 fourths past 3. Go back 1.", "2.25": "That is past 2. Look past 3." } },
+  { kind: "num", q: `How many X's are at ${O_(M(3, 1, 4))} now?`, ans: "4", show: [2], hint: "Count the X's above that mark.", look: ["u6b", "count"], ok: `Yes! ${V_("4 crayons")} are ${M(3, 1, 4)} inches.`, named: { "3": "3 was before. Count the new X too." } },
+] }, "u6a");
+
+/* =============================== decisions =============================== */
+const D = [
+  { id: "1", unit: "Unit 4", t: "Sharing equally before the Division lab",
+    p: "The lab order says this lab needs only Measurement, Money &amp; Data (MG5) and Multiplication Foundations (MG7). Division &amp; Word Problems is not on the list. Today Unit 4 uses ÷ and the word \"Divide\". 3.MD.2 asks for all four operations.",
+    where: "Unit 4 → Practice → \"Share equally\" (\"12 liters are shared EQUALLY among 4 buckets\"), and the Mixed group's \"Divide\" story; Explore \"Flip it around\"; Check Q3 (\"Divide\" dropdowns); Test Q5–Q6; Module Test 1 question. Code: <code>WordProblemsWithMassAndVolume.tsx:332-348, 384-392</code>; lab order <code>src/utils/levelSubsections.ts:489</code>.",
+    often: "About 31% of Unit 4 Practice (1 of 4 groups + a quarter of the Mixed group); 2 of 10 Unit Test questions.",
+    opts: ["A: Keep sharing, solved as equal groups with a missing number: \"4 × ☐ = 20\". Pour 1 liter in each jug, count by 4s (the Share equally tab). No ÷ sign and no word \"divide\" in this lab.",
+      "B: Add Division &amp; Word Problems to this lab's \"needs\" list and keep ÷ (\"20 ÷ 4 = 5\").",
+      "C: Leave sharing out of this lab; the ÷ part of 3.MD.2 waits for a later lab."],
+    why: "Keeps the lab order. Equal groups with a missing number is the way Multiplication Foundations leads into division, so nothing is undone later." },
+  { id: "2", unit: "Unit 6", t: "Fourths on a ruler: the Fractions lab is not on the \"needs\" list",
+    p: "Line plots in fourths need \"equal parts\", \"fourths\", fractions on a number line, and 2 fourths = 1 half. Those are taught in MG6 Fractions Foundations, which this lab does not list.",
+    where: "Unit 6, all of it (Explore, Check, Practice, Test, 5 Module Test questions). Lab order <code>src/utils/levelSubsections.ts:489</code>.",
+    often: "Every Unit 6 screen.",
+    opts: ["A: Add MG6 Fractions Foundations to this lab's \"needs\" list. Unit 6 uses its words and pictures: equal parts, count the fourths, stacked fractions typed top number first.",
+      "B: Don't change the list; teach fourths on the ruler inside Unit 6 with one more Watch tab."],
+    why: "Students then meet fourths on a line before they plot them, and the FF1–FF4 rules carry straight over." },
+  { id: "3", unit: "Unit 3", t: "Half liters and half kilograms are typed as decimals (2.5)",
+    p: "Containers and kilogram scales land on half steps, so the student types \"2.5\" liters or \"1.5\" kilograms. Decimals are 4th grade (grade-3 English file: \"decimal: not yet\").",
+    where: "Unit 3 → Practice → \"Read the container\", \"Read the scale\" (kilograms), \"Compare two amounts\"; Explore stepper by 0.5; Unit 3 Test Q1–Q6, Q9–Q10. Code: <code>MeasuringVolumeAndMass.tsx:34-36, 322, 332, 371-417</code>.",
+    often: "About half of those draws: roughly 37% of Unit 3 Practice; up to 8 of 10 Unit Test questions can draw one.",
+    opts: ["A: Whole units only. Scales are labeled by 2s, 5s or 10s with a mark for every 1 (gram scales: labels by 100s, marks by 10s). The student skip counts to the last label, then counts on the marks.",
+      "B: Keep halves, written \"2 and 1 half liters\" with a stacked fraction (typed as a whole number and a stacked fraction).",
+      "C: Keep decimals as they are."],
+    why: "Skip count, then count on, is the same move as the clock and the graphs in this lab. Halves of a liter are not in 3.MD.2." },
+  { id: "4", unit: "Unit 2", t: "Elapsed time: a time line or the clock",
+    p: "3.MD.1 says \"e.g., by representing the problem on a number line diagram\". Today there are two still clocks and bare prompts like \"Start at 7:23. If 47 minutes pass, what time will it be?\" (not word problems), with the whole answer in one typed step.",
+    where: "Unit 2 → Explore (steppers + 2 clocks), Practice (all 5 groups), Test. Code: <code>ElapsedTimeAndIntervals.tsx:225-265, 274-381</code>.",
+    often: "Every Unit 2 problem.",
+    opts: ["A: A time line in every Watch, Check and Show me, with small clocks at the ends. Start at the time you know, jump to the next hour, then jump the rest. Practice: one short story, then one typed step per jump, then the answer.",
+      "B: Clock only: the minute hand sweeps and the student counts the minutes.",
+      "C: Time line in the Watch only; Practice stays one step."],
+    why: "The time line makes \"an hour is 60, not 100\" easy to see (jump to the hour), and the same jumps work for end, start and how-long problems. It matches MG5's number-line jumps from the known number." },
+  { id: "5", unit: "Unit 1", t: "How to read the minutes",
+    p: "Today the hints and Key Idea say \"multiply the number by 5\" (\"7 × 5 = 35\"). Your MG6 answer: skip count first, then ×. MG5 taught \"count by 5s\" and \"the 6 is 30\".",
+    where: "Unit 1 → Practice hints (\"The minute hand is on a number — multiply that number by 5.\"), Check Q1 choices, Key Idea, Test hints. Code: <code>TellingTimeToTheMinute.tsx:104, 114, 344, 361, 436</code>.",
+    often: "Every Unit 1 problem with the minute hand past a number (about 75% of draws).",
+    opts: ["A: Count by 5s to the last number the minute hand passed (or start at \"the 6 is 30\" once it is past the 6), then count on by 1s on the small marks. No \"multiply by 5\".",
+      "B: Name it with ×: \"The 7 means 7 × 5 = 35\", then count on by 1s."],
+    why: "Count on from the 5s mark is the efficient way for 37 or 58, and it is what MG5 taught. × adds nothing here." },
+  { id: "6", unit: "Units 1–2", t: "Keep Telling Time and Elapsed Time as 2 units",
+    p: "The plan asked whether 3.MD.1 should be one unit.",
+    where: "Lab structure (Home path, Module Test 5 + 5 questions).",
+    often: "Whole lab.",
+    opts: ["A: Keep 2 units (reading the clock first, then time lines).", "B: Merge into one unit."],
+    why: "Each has its own trap (the hour hand near the next number; an hour is 60, not 100) and its own picture." },
+  { id: "7", unit: "Unit 5", t: "How the bar graph's side is numbered",
+    p: "Today the side is numbered by line (1, 2, 3) with a key \"each line = 5\", so the student multiplies. Real scaled bar graphs print the values (0, 5, 10, 15).",
+    where: "Unit 5 → Check Q2 (\"The Apples bar reaches labeled line 3\"), Practice \"Read a scaled bar\", Explore, Test Q1–Q2. Code: <code>diagrams/ScaledBarChart.tsx:20-25</code>, <code>ScaledGraphs.tsx:114, 331</code>.",
+    often: "About 20% of Unit 5 Practice, Check Q2, 2 Test questions.",
+    opts: ["A: Number the side by value (0, 5, 10 …) like a real graph. The student skip counts up the side. The trap is counting squares (\"Lena counted 5 squares\").",
+      "B: Keep the line-number side with a key."],
+    why: "Students will read real graphs; skip counting up the side is your MG6 \"skip count first\" answer." },
+  { id: "8", unit: "Unit 5", t: "Keys, half pictures and bars between labels",
+    p: "Today keys are 2, 4 or 10 with half pictures (half of 4 is 2). Scale-of-5 graphs draw thin lines for every 1, so a bar between labels means counting thin lines.",
+    where: "Unit 5 → Practice \"Read a bar between the lines\", \"Complete the picture graph\"; Check Q3 (each icon = 4 books); Test Q3–Q4, Q9–Q10. Code: <code>ScaledGraphs.tsx:32-36, 41-45, 444-451</code>.",
+    often: "About 40% of Unit 5 Practice.",
+    opts: ["A: Keys and scales of 2, 5 and 10 (counts students know). Half a picture only when each picture is 2 or 10. A bar between labels only halfway (halfway between 20 and 30 is 25).",
+      "B: Keep keys 2, 4, 10 and thin lines every 1.",
+      "C: No half pictures and no bars between labels."],
+    why: "3.MD.3's example is \"each square is 5\". Half of 10 is 5 is easy to see; counting by 4s is not yet fluent for every student." },
+  { id: "9", unit: "Unit 5", t: "Students draw the graphs",
+    p: "The standard says \"Draw a scaled picture graph and a scaled bar graph\". Today nobody draws: \"Complete the picture graph\" types numbers, and Test Q10 has no picture.",
+    where: "Unit 5 → Practice \"Complete the picture graph\"; Test Q10. Code: <code>ScaledGraphs.tsx:453-494</code>, <code>ScaledGraphsTest.tsx:182</code>.",
+    often: "1 of 5 Practice groups; 1 Test question.",
+    opts: ["A: Tap to draw (the MG5 tap boards): tap pictures into a row (a half picture is a tap on the half) and tap a bar up to its height. In the Check, Practice and Test.",
+      "B: Type the numbers only (as today)."],
+    why: "Drawing is half of 3.MD.3, and the tap boards already work on iPad in MG5." },
+  { id: "10", unit: "Unit 6", t: "Line plot marks: count the fourths, or read tick heights",
+    p: "Today: \"short tick = 1/4, medium tick = 1/2, short tick = 3/4\". MG6 Fractions counts the spaces and makes 2 fourths = 1 half by cutting again (your FF4).",
+    where: "Unit 6 → Practice hints, Key Idea, Check Q2. Code: <code>LinePlotsWithFractionalData.tsx:116, 307, 401, 434</code>.",
+    often: "Every Unit 6 problem.",
+    opts: ["A: Count the fourths: each inch is cut into 4 equal parts; count the parts after the whole number (\"2 and 3 fourths\"). The middle mark is \"2 fourths, the same as 1 half\". Marks show small stacked fractions in Watch, Check and Practice; Test marks show whole numbers only.",
+      "B: Keep tick heights (short = fourth, medium = half)."],
+    why: "Counting equal parts is what makes fractions on a number line work later (MG9–MG10); tick heights don't carry over to eighths or other rulers." },
+  { id: "11", unit: "Unit 6", t: "X's or dots on line plots",
+    where: "Unit 6 line plots (Explore, Check, Practice, Test). Code: <code>diagrams/LinePlot.tsx</code>.",
+    often: "Every line plot.",
+    opts: ["A: X's, as in MG5 Line Plots and Graphs.", "B: Dots (as today)."],
+    why: "Same picture as the line plots students already made in MG5." },
+  { id: "12", unit: "Unit 6", t: "\"Fourth inch\" or \"quarter inch\"",
+    p: "The plan says \"nearest quarter inch\". MG6 Fractions and MG5 Shapes say \"fourths\" (MG5: \"We also say quarters.\"). \"Mixed number\" is a 4th-grade word, so it is never said.",
+    where: "Unit 6 titles, prompts, hints, Key Idea (\"to the nearest 1/4 inch\").",
+    often: "Most Unit 6 lines.",
+    opts: ["A: \"Fourth inch\" everywhere, with one line \"We also say a quarter inch.\" Lengths are said \"2 and 3 fourths inches\".", "B: \"Quarter inch\" (the plan's word)."],
+    why: "One word for one idea across the fractions labs; the standard's word is still heard once." },
+  { id: "13", unit: "Unit 4", t: "The \"same units?\" trap",
+    p: "Today one Check question and Test Q9 always end \"They can't be combined\" (always the same answer), and there is no Practice for it.",
+    where: "Unit 4 → Check Q2; Test Q9; Module Test 1. Code: <code>WordProblemsWithMassAndVolumeTest.tsx:118-139</code>.",
+    often: "1 Check question, 1 Test question, 0 Practice.",
+    opts: ["A: A \"Same units?\" Yes / No step first in about a quarter of Practice stories; Yes about half the time (then solve). A No is followed by \"Which one tells how heavy?\". The Test does the same with a follow-up part.",
+      "B: Only the Check question (no Practice, no Test)."],
+    why: "A Test question needs a Practice group, and a Yes / No that is always No can be guessed." },
+  { id: "14", unit: "Whole lab", t: "Number pad or iPad keyboard",
+    where: "Every typed box (Check, Practice, Test).",
+    often: "Every typed step.",
+    opts: ["A: iPad keyboard with read-aloud on, like the MG6 labs and MG7 Multiplication. A time is typed in two boxes (hour : minutes); a length in a whole-number box and stacked boxes, top number first.",
+      "B: The on-screen number pad, like MG5."],
+    why: "Matches the other grade-3 labs; the two-box time and stacked boxes keep the format visible." },
+  { id: "15", unit: "Whole lab", t: "A right Check answer still plays its show-it",
+    where: "All 24 Check questions.",
+    often: "Every right answer in a Check.",
+    opts: ["A: Yes, a little faster (as in MG5 Shapes and MG6).", "B: No, only after a miss."],
+    why: "A lucky guess still sees the picture." },
+  { id: "16", unit: "Whole lab", t: "How many Watch examples",
+    where: "All 6 units' Watch.",
+    often: "Every unit.",
+    opts: ["A: A pair plus 1–2 tabs: Unit 1: 3, Unit 2: 4, Unit 3: 3, Unit 4: 4, Unit 5: 4, Unit 6: 3 (as in this mockup).", "B: The pair only; tab ideas move to Practice hints."],
+    why: "Each tab is a Practice group or a Check trap (set the hands, start time, the 60 fact, grams vs kilograms, share, same units, how many more, half picture, how many in all)." },
+  { id: "17", unit: "Units 1–2", t: "Clock look",
+    p: "MG5 Telling Time uses a shared clock: short hour hand blue, long minute hand orange, labels \"hour hand\" / \"minute hand\". This lab's own clock uses its teal palette.",
+    where: "Every clock in Units 1–2 (and the small clocks on the time line). Code: <code>diagrams/Clock.tsx</code>; MG5 <code>MeasurementMoneyAndDataLab/diagrams/mmd.tsx</code> ClockNode.",
+    often: "Every clock.",
+    opts: ["A: Reuse MG5's clock (moved to the shared picture kit) so it looks the same as in MG5: blue hour hand, orange minute hand, 5s labels outside the face.", "B: Keep this lab's own clock and teal colors."],
+    why: "Students see the same clock they learned on; one clock to fix later." },
+];
+document.getElementById("decisions").innerHTML = D.map(d => `<div class="decision" data-id="${d.id}"><h3>${d.id}. ${d.t}<span class="utag">${d.unit}</span></h3>${d.p ? `<p>${d.p}</p>` : ""}<p class="where"><b>Where:</b> ${d.where}</p><p class="where"><b>How often:</b> ${d.often}</p>
+  ${d.opts.map((o, k) => `<label><input type="radio" name="dec${d.id}" value="${o[0]}"> ${o}${k === 0 ? ` <b class="rec">(Recommended)</b>` : ""}</label>`).join("")}
+  <p class="why"><b>Why I recommend A:</b> ${d.why}</p>
+  <textarea placeholder="Note (optional)"></textarea></div>`).join("");
+function upd() {
+  const parts = [], notes = [];
+  let n = 0;
+  document.querySelectorAll(".decision").forEach(d => { const v = (d.querySelector("input:checked") || {}).value, t = d.querySelector("textarea").value.trim(); d.classList.toggle("answered", !!v); if (v) { n++; parts.push(d.dataset.id + v); } if (t) notes.push(d.dataset.id); });
+  document.querySelectorAll("[data-note]").forEach(t => { if (t.value.trim()) notes.push(t.dataset.note); });
+  document.getElementById("ans").textContent = n || notes.length ? `Answered ${n} of ${D.length}: ${parts.join(", ") || "none"}${notes.length ? `. Notes on ${notes.join(", ")}` : ""}.` : "None picked yet.";
+}
+document.addEventListener("input", e => { if (!e.target.closest("[data-nosave]")) upd(); });
+document.addEventListener("change", e => { if (!e.target.closest("[data-nosave]")) upd(); });
+document.getElementById("voiceOn").onchange = () => { if (!voiceOn()) hush(); };
+/* review aids: ?step=end shows the last step of every Watch; ?open=1 opens the Checks; ?only=u3 shows one unit; ?tab=0,1,0,0,0,0 picks tabs */
+const want = new URLSearchParams(location.search);
+if (want.get("step")) Object.values(PLAYERS).forEach(p => { if (p.list) { const k = want.get("step") === "end" ? p.sc.steps.length - 1 : Math.min(+want.get("step"), p.sc.steps.length - 1); p.show(k, p.sc.steps[k].frames.length - 1, true); } });
+if (want.get("open")) ["u1", "u2", "u3", "u4", "u5", "u6"].forEach(gateDone);
+if (want.get("tab")) want.get("tab").split(",").forEach((t, i) => openTab(["u1", "u2", "u3", "u4", "u5", "u6"][i], +t, true));
+if (want.get("only")) { const keep = want.get("only").split(","); document.querySelectorAll("main > section").forEach(s => { if (!keep.includes(s.id)) s.style.display = "none"; }); }
+if (want.get("voice") === "0") document.getElementById("voiceOn").checked = false;
+</script>
+<script src="/_kit/answers.js"></script>
+<script>
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: "MG7 Time, Measurement & Data: Watch and Check mockup",
+  collect: () => { const o = {}; document.querySelectorAll(".decision").forEach(d => { const v = (d.querySelector("input:checked") || {}).value || null; o["decision " + d.dataset.id] = { title: d.querySelector("h3").firstChild.textContent.replace(/^\d+\.\s*/, ""), choice: v, recommended: "A", matchesRecommendation: v === "A", note: d.querySelector("textarea").value.trim() }; }); document.querySelectorAll("[data-note]").forEach(t => { o["notes " + t.dataset.note] = t.value.trim(); }); return o; },
+  apply: a => { document.querySelectorAll(".decision").forEach(d => { const v = a["decision " + d.dataset.id]; if (!v) return; const r = v.choice && d.querySelector(`input[value="${v.choice}"]`); if (r) r.checked = true; d.querySelector("textarea").value = v.note || ""; }); document.querySelectorAll("[data-note]").forEach(t => { t.value = a["notes " + t.dataset.note] || ""; }); upd(); },
+  summary: () => document.getElementById("ans").textContent,
+});
+</script>
+</body>
+</html>

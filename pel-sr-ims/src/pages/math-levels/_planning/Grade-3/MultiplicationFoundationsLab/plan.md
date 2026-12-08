@@ -6,9 +6,20 @@
 **Relationship to existing labs:** MG7 already hosts a wired, functioning component `Nx1DigitMultiplication` (plus an authored-but-unwired `Nx1VertMult`) covering 3-digit × 1-digit multiplication via an area model — that is the 3.NBT.3-adjacent ALGORITHM for multi-digit multiplication. This lab is the conceptual/fact-fluency side of multiplication (3.OA): what multiplication MEANS (equal groups, arrays), its properties, and one-digit fact fluency. There is no overlap in scope, and this lab should sequence BEFORE `Nx1DigitMultiplication` in the student's path — a student needs to understand what multiplication is and have one-digit facts solid before applying a multi-digit algorithm to it.
 **Audience framing:** Built for a student seeing this content for the first time, regardless of the standard's posted grade level. Multiplication-as-a-new-operation is one of the hardest conceptual leaps in grade 3 — every new idea must be grounded in a visual model (equal-groups pictures, arrays) before any bare symbolic "a × b" practice, and the Explore sections need explicit checks for understanding of what the factors and product each represent (not just "get the right number").
 
+## Built order and titles (decision 3A, 2026-12-06; updated in round 1, X5)
+
+The lab was built in this order. The unit sections below are the original plan; each heading notes the unit it became.
+
+1. **What × Means** (3.OA.1): equal groups and rows (arrays).
+2. **Word Problems** (3.OA.3): equal groups, rows, lengths end to end, add or multiply, times as many.
+3. **Turn It and Break It Apart** (3.OA.5): turn it, break it apart (any cut; cut after 5 is easy), three numbers (multiply two easy ones first). No property names (7A).
+4. **Facts** (3.OA.7): a strategy every time (10B); the Fact Warm-up for speed.
+5. **Patterns** (3.OA.9): a column, even / odd, twins, the 9s.
+6. **Multiplying by Tens** (3.NBT.3): moved in from MG6 Place Value (2026-12-05).
+
 ## Units
 
-### Unit 1: What Multiplication Means (Equal Groups and Arrays)
+### Unit 1: What Multiplication Means (Equal Groups and Arrays) — built as Unit 1 "What × Means"
 - **Goal:** You will be able to look at a picture of equal groups or a rectangular array and write the multiplication fact it shows, and explain what each number in "3 × 4" means.
 - **Standard:** 3.OA.1
 - **Buckets:**
@@ -19,7 +30,7 @@
 - **Requires intro (CFU gate):** Yes — new operation entirely; common misconception is treating "3 × 4" and "4 × 3" as depicting the identical picture (they're numerically equal but represent different equal-groups scenarios — e.g. 3 plates of 4 cookies looks different from 4 plates of 3 cookies even though both total 12), and confusing which factor in an array is rows vs. columns.
 - **Memorization fact (periodic re-check candidate):** No — this unit is building the concept itself (what multiplication represents), which a student should always be able to re-derive from a picture; it's the raw facts in Unit 4 that get memorized, not this interpretive skill.
 
-### Unit 2: Properties of Multiplication (Commutative, Associative, Distributive)
+### Unit 2: Properties of Multiplication (Commutative, Associative, Distributive) — built as Unit 3 "Turn It and Break It Apart"
 - **Goal:** You will be able to use the order of factors, grouping of factors, and breaking-apart of factors to make multiplication easier, and explain why these tricks always work.
 - **Standard:** 3.OA.5
 - **Buckets:**
@@ -30,7 +41,7 @@
 - **Requires intro (CFU gate):** Yes — properties are easy to "see once and forget"; common misconception is thinking the distributive property only works for the specific split shown (e.g. only splitting into 5+2) rather than any valid split, and confusing commutative (reorder two factors) with associative (regroup three).
 - **Memorization fact (periodic re-check candidate):** No — these are reasoning tools a student re-derives by picturing the array each time, not facts to recall from memory; the distributive-property SPLIT itself is a strategy, not a fixed fact.
 
-### Unit 3: Multiplication Word Problems (Equal Groups, Arrays, Measurement)
+### Unit 3: Multiplication Word Problems (Equal Groups, Arrays, Measurement) — built as Unit 2 "Word Problems"
 - **Goal:** You will be able to read a word problem about equal groups, arrays, or measurement quantities and write and solve the multiplication equation it describes.
 - **Standard:** 3.OA.3
 - **Buckets:** (crossing CCSS's own situation types — Equal Groups / Arrays-Area / Compare — with Unknown Product, since this unit is the multiplication/forward-direction side; the Group-Size-Unknown and Number-of-Groups-Unknown versions of these same situations live in the division lab)
@@ -41,7 +52,7 @@
 - **Requires intro (CFU gate):** Yes — the first time students must choose multiplication FROM a word problem (rather than being told to multiply) rather than just computing a given expression; common misconception is defaulting to addition because "equal groups" sounds additive, or picking the wrong factor as "number of groups" from problem wording.
 - **Memorization fact (periodic re-check candidate):** No — word-problem interpretation is reasoning applied fresh to new contexts each time, not a fixed fact.
 
-### Unit 4: One-Digit Multiplication Facts (Fluency and Memory)
+### Unit 4: One-Digit Multiplication Facts (Fluency and Memory) — built as Unit 4 "Facts"
 - **Goal:** You will be able to quickly recall the product of any two one-digit numbers without needing to count or draw a picture.
 - **Standard:** 3.OA.7a
 - **Buckets:**
@@ -53,7 +64,7 @@
 - **Requires intro (CFU gate):** Yes — this is the unit where the lab explicitly introduces strategy-based recall (doubling, anchor facts, the square-facts trick) rather than assuming facts arrive by rote; CFU should confirm the student understands at least one derivation strategy (e.g. "if you forget 6×7, how could you figure it out fast from a fact you do know?") before leaning on pure drill.
 - **Memorization fact (periodic re-check candidate):** Yes — 3.OA.7 explicitly calls for knowing all one-digit products from memory by end of grade; this is the canonical `reintroEverySolved` case, since a student who once drilled 7×8 correctly can still lose it months later without periodic re-surfacing.
 
-### Unit 5: Patterns in the Multiplication Table
+### Unit 5: Patterns in the Multiplication Table — built as Unit 5 "Patterns"
 - **Goal:** You will be able to spot and explain patterns in the multiplication table, like why every column for an even number is all even, or why the 9s column counts down by one in the ones place.
 - **Standard:** 3.OA.9
 - **Buckets:**

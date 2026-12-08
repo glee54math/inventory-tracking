@@ -1,0 +1,97 @@
+{
+  "mockup": "MG7 Multiplication Foundations: Watch and Check mockup (Mr. Lee present; nothing pre-picked)",
+  "page": "/MG7_MultiplicationFoundationsLab/mockup/",
+  "answers": {
+    "decision 1": {
+      "title": "Where × starts: must Area & Perimeter come first?",
+      "choice": "A",
+      "choiceText": "A: (Recommended) Teach × here from the start with Area's exact words: skip count, then \"We write 3 × 4. We say 3 times 4.\" A student who did Area hears the same sentence; one who didn't still learns it. The lab order stays as it is.",
+      "recommended": "A",
+      "note": ""
+    },
+    "decision 2": {
+      "title": "Which picture names × first: groups or rows?",
+      "choice": "A",
+      "choiceText": "A: (Recommended) Groups first: bags of dots, \"3 groups of 4. We write 3 × 4.\" Then rows in a tab: \"Each row is a group.\" (as in this mockup)",
+      "recommended": "A",
+      "note": ""
+    },
+    "decision 3": {
+      "title": "Unit order",
+      "choice": "A",
+      "choiceText": "A: (Recommended) 1 What × Means → 2 Word Problems → 3 Turn It and Break It Apart → 4 Facts → 5 Patterns → 6 Tens.",
+      "recommended": "A",
+      "note": ""
+    },
+    "decision 4": {
+      "title": "How big can the numbers be before the Facts unit?",
+      "choice": "A",
+      "choiceText": "A: (Recommended) Area's sizes: groups of 2, 3, 4, 5 or 10 (up to 10 groups); groups of 6–9 only up to 3 groups. Bigger facts only by breaking apart (5 and the rest) until the Facts unit.",
+      "recommended": "A",
+      "note": ""
+    },
+    "decision 5": {
+      "title": "Does the order of the two numbers matter?",
+      "choice": "A",
+      "choiceText": "A: (Recommended) Yes: the first number is how many groups (or rows), as in Unit 1's \"Lee says 5 × 2\" Check. After \"Turn it\", a total written in the other order is right, with \"That works. It is the same total.\"",
+      "recommended": "A",
+      "note": ""
+    },
+    "decision 6": {
+      "title": "What the pictures look like",
+      "choice": "A",
+      "choiceText": "A: (Recommended) Dots: bags of dots (rows of 5 inside), arrays of dots like Even/Odd; break apart cuts between dot columns (as in this mockup).",
+      "recommended": "A",
+      "note": ""
+    },
+    "decision 7": {
+      "title": "Name of the \"Properties of Multiplication\" unit",
+      "choice": "A",
+      "choiceText": "A: (Recommended) \"Turn It and Break It Apart\" (no property names anywhere).",
+      "recommended": "A",
+      "note": ""
+    },
+    "decision 8": {
+      "title": "\"Times as many\" stories",
+      "choice": "B",
+      "choiceText": "B: Keep \"times as many\" as an informal group.",
+      "recommended": "A",
+      "note": ""
+    },
+    "decision 9": {
+      "title": "Measurement picture (\"Each ribbon is 3 feet long\")",
+      "choice": "A",
+      "choiceText": "A: (Recommended) Ribbons end to end on a ruler; skip count the jumps 3, 6, 9, 12 feet.",
+      "recommended": "A",
+      "note": "You might not even need a ruler. If you just state that the fact any assumptions, and the question, students will be able to figure it out."
+    },
+    "decision 10": {
+      "title": "How facts are practiced",
+      "choice": "B",
+      "choiceText": "B: Strategy steps every time (today).",
+      "recommended": "A",
+      "note": "Strategy FIRST. This forces them to learn through the use of prior knowledge and critically think, as opposed to just memorizing facts.\nThe steps within the CFU and Practice problems should also emphasize strategy, not just regurgitation of facts. \nThe memorization of multiplication facts honestly should be a separate skill that somehow is practiced along side strategy. I am open to ideas on how to implement the splitting of strategy and multiplication fact regurgitation."
+    },
+    "decision 11": {
+      "title": "Words for × 10 and × 9",
+      "choice": "A",
+      "choiceText": "A: (Recommended) \"10 groups of 6 is 6 tens: 60.\" 9 × 6 is 10 rows take away 1 row (red slash). Never \"add a zero\".",
+      "recommended": "A",
+      "note": ""
+    },
+    "decision 12": {
+      "title": "Why an answer is even or odd",
+      "choice": "A",
+      "choiceText": "A: (Recommended) The pairs picture from Even/Odd: a group of 4 is 2 pairs, so any number of 4s pairs up; groups of 5 each leave 1, and the left-overs pair up or not (as in this mockup).",
+      "recommended": "A",
+      "note": "Both A and B are important in due time. Other rules that will be useful later (when dealing with GCF and LCM is the concept of: odd x odd = odd, even x (anything) = even."
+    },
+    "notes u1": "Make sure the \"Not Equal groups, the 4th dot from bag 1 goes to the 2nd bag correctly (into the picture of the 2nd bag).",
+    "notes u2": "For three numbers, I'll have to look at the actual problems when it comes out,, but 3x2x5 = 3x10 is one way, bbut it can also be 3x2x5=6x5=30. Depending on how big the values get, sometimes the multiplication can be harder than it needs to be. Please be cognizant of that.",
+    "notes u3": "No counting on from 3. By now, the students will have mastered 3+6. Just combine the picture and affirm that 3+6=9\nAlso skip counting by 2s, 3s, 5s and 10s animation can go faster. 5+5, 10+5, ... 45+5 should all be very quick operations for these students.",
+    "notes u4": "This might get caught in one of the checks, but there should be an in-between step to connect the logic that 9x6 is 9 rows of 6 and that is taking away one row from 10 rows. \nThe concept is that basically 9x6 = (10-1)x6, which is an important skill in future grade levels.",
+    "notes u5": ""
+  },
+  "summary": "12 of 12 answered: 1A, 2A, 3A, 4A, 5A, 6A, 7A, 8B, 9A (note), 10B (note), 11A, 12A (note), u1 note, u2 note, u3 note, u4 note",
+  "savedAt": "2026-12-06T07:46:48.238Z"
+}
