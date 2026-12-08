@@ -248,7 +248,7 @@ export async function setWorkerStatus(
 export async function updateWorkerInfo(
   location: string,
   initials: string,
-  data: { firstName?: string; lastName?: string }
+  data: { firstName?: string; lastName?: string; hourlyRate?: number }
 ): Promise<boolean> {
   const workersDocRef = doc(db, "workers", location);
   const workersSnap = await getDoc(workersDocRef);

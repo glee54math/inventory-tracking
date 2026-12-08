@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "../../utils/firebase";
 import { updateTimesheetEntry } from "../../utils/timesheetService";
+import { loadWorkersFromDB } from "../../utils/inventoryService";
 import type { TimesheetEntry } from "../../utils/types";
 import TimesheetTable from "./TimesheetTable";
 import MonthlyHoursReportModal from "./MonthlyHoursReportModal";
@@ -14,6 +15,7 @@ interface WorkerTimesheetRecord {
   firstName: string;
   lastName: string;
   entries: TimesheetEntry[];
+  hourlyRate?: number;
 }
 
 function toEntry(raw: any): TimesheetEntry {
@@ -33,6 +35,19 @@ export default function AllWorkersTimesheet() {
   const [expandedWorkers, setExpandedWorkers] = useState<Set<string>>(new Set());
   const [showReport, setShowReport] = useState(false);
   const [showMarkChecksSent, setShowMarkChecksSent] = useState(false);
+  const [hourlyRateByKey, setHourlyRateByKey] = useState<Map<string, number>>(new Map());
+
+  useEffect(() => {
+    loadWorkersFromDB().then((workers) => {
+      const rates = new Map<string, number>();
+      for (const worker of workers) {
+        if (worker.hourlyRate != null) {
+          rates.set(`${worker.firstName}_${worker.lastName}`, worker.hourlyRate);
+        }
+      }
+      setHourlyRateByKey(rates);
+    });
+  }, []);
 
   useEffect(() => {
     const unsubscribe = onSnapshot(collection(db, "timesheets"), (snapshot) => {
@@ -83,7 +98,15 @@ export default function AllWorkersTimesheet() {
         </button>
       </div>
 
-      {showReport && <MonthlyHoursReportModal records={records} onClose={() => setShowReport(false)} />}
+      {showReport && (
+        <MonthlyHoursReportModal
+          records={records.map((record) => ({
+            ...record,
+            hourlyRate: hourlyRateByKey.get(`${record.firstName}_${record.lastName}`),
+          }))}
+          onClose={() => setShowReport(false)}
+        />
+      )}
       {showMarkChecksSent && (
         <MarkChecksSentModal workers={records} onClose={() => setShowMarkChecksSent(false)} />
       )}

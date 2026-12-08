@@ -160,6 +160,7 @@ export interface Worker {
   location?: string; // Which workers/{location} doc this came from — tagged by loadWorkersFromDB/loadWorkersForLocation.
   status?: "active" | "inactive"; // Missing/undefined is treated as active
   inactiveSince?: string | null; // ISO date; set when marked inactive, cleared on reactivation
+  hourlyRate?: number; // Dollars per hour; undefined/0 means pay can't be calculated yet
 }
 
 export interface TimesheetEntry {

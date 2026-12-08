@@ -14,14 +14,17 @@ interface WorkerRef {
 interface MarkChecksSentModalProps {
   workers: WorkerRef[];
   onClose: () => void;
+  initialYear?: number;
+  initialMonth?: number;
 }
 
-export default function MarkChecksSentModal({ workers, onClose }: MarkChecksSentModalProps) {
+export default function MarkChecksSentModal({ workers, onClose, initialYear, initialMonth }: MarkChecksSentModalProps) {
   // Default to last month — checks are typically written after the month has closed.
+  // A caller (e.g. the Monthly Hours Report) may instead pass the month it's showing.
   const now = new Date();
   const defaultDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const [year, setYear] = useState(defaultDate.getFullYear());
-  const [month, setMonth] = useState(defaultDate.getMonth());
+  const [year, setYear] = useState(initialYear ?? defaultDate.getFullYear());
+  const [month, setMonth] = useState(initialMonth ?? defaultDate.getMonth());
   const [isRunning, setIsRunning] = useState(false);
   const [result, setResult] = useState<{ marked: string[]; skipped: string[] } | null>(null);
 
