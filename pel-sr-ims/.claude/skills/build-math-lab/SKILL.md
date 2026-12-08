@@ -96,6 +96,12 @@ path to the checkers.
    check the plan's word-problem types against that file (e.g. "times as
    many" is 4th grade; a start-unknown story in 1st grade is allowed but
    shouldn't be required for mastery) and flag any mismatch to the user.
+4b. **Compare ways (Mr. Lee 2026-12-07, from MG7 Time; future labs, grades 2–5
+   proposed).** Where a skill has two or more natural ways of similar
+   difficulty, the plan (and the mockup) names them and plans a "Compare
+   ways" moment: the student solves the same problem both ways, then picks
+   the way they liked and a reason that is true for that way. Show it in the
+   mockup.
 5. Present the full plan as a concise written summary and ask the user to
    confirm or edit it. This is open-ended curriculum judgment, not a
    short pick-one choice — have a real back-and-forth here if they want

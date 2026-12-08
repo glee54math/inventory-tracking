@@ -54,6 +54,15 @@ like another word ("plain" is heard as "plane"). Report each one with a
 suggested swap as "Needs the user's decision"; don't change it on your own.
 (MG2 Unit 4 became "star / heart" stickers.)
 
+**A letter for an unknown never sounds like a word (Mr. Lee approved
+2026-12-07, from the MG7 Division rule page 2026-12-06, E1-03; grades
+3–5).** Use n, k, p, w, s or h. Never a, I, b, c, o, r, t, u or y ("Kim
+has a apples", "c" heard as "see", "u" as "you"). The story names the
+letter right before it is used: "How many marbles does he have now? Call
+it n." Grade 6 and up may use the usual algebra letters (x, y, a, b).
+Helps later: MG8 multi-step stories with a letter (4.OA.3) and MG10
+expressions.
+
 ## 3. Word order is not the order you do it
 The student does the operations in the order the words come, and gets it
 backwards.
@@ -125,8 +134,18 @@ to say), and pronouns must match them.
   than"). Name them in words, or show the signs on their own in a picture.
 - **No possessive on a number.** "6's partner" is spoken "6 s partner".
   Rephrase: "6 and 4 make 10." (MK2, user-approved 2026-11-23.)
-- `☐` is spoken "blank" while the text may call it "the box" ("42 ☐ 45.
-  What goes in the box?"). The user approved this (2026-11-18); don't flag it.
+- `☐` is spoken "blank". **What the text calls it depends on the grade**
+  (Mr. Lee, MG7 rule page 2026-12-06, answered 2026-12-07):
+  - **Grades 3 and up: "the blank"** ("5 × ☐ = 40. What goes in the
+    blank?"), never "the box". It teaches that a math sentence is
+    completed by filling in its blank. Flag "the box" for a ☐ in a grade
+    3+ lab. Mr. Lee 2026-12-08 (rule page B3): he prefers a line blank in
+    the equation, "5 × ___ = 40. What number goes in the blank?" (a small
+    ☐ typed in an equation is hard to see). Fix older labs (MG8–MG11) at
+    each lab's next review, not now.
+  - **K–2: "the box" is still allowed** ("42 ☐ 45. What goes in the
+    box?"; user-approved 2026-11-18); "the blank" is fine too. Don't flag
+    either in K–2.
 - `⭐` is spoken "star". Other emoji are silent; check any emoji that
   carries meaning.
 - "?" in the middle of a sentence → "the box with the question mark".

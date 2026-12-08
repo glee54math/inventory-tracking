@@ -23,3 +23,4 @@ Not here:
 | `graphs-number-lines.md` | Scales on graphs, rulers and number lines |
 | `geometry.md` | Shapes, drawing, attributes |
 | `fractions.md` | Equal parts, fractions on a number line, equivalence, comparing |
+| `multiply-divide.md` | Equal groups, arrays, × and ÷ facts and strategies, sharing (from MG7, 2026-12-06) |

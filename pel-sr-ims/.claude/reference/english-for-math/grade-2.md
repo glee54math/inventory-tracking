@@ -63,6 +63,8 @@
   them in one story.
 
 ## Watch for
+- **☐ may be called "the box" or "the blank"** in K–2 (user-approved 2026-11-18). From grade 3
+  up it is always "the blank" (Mr. Lee 2026-12-07, MG7 rule page A1; `math-language-traps.md` §8).
 - **"Difference"** (everyday: "what's different?") vs. math (how far apart).
 - **"Even"** means three things: *even* numbers, "now it's even" (equal), and
   "even though."

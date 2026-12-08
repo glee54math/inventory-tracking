@@ -49,6 +49,34 @@
 - **Not yet:** remainder (4th, 4.NBT.6), multiple, prime, "times as many"
   (4th), decimal, mixed number (4th), expression, parentheses (5th), *per*
   (6th).
+- **Added 2026-12-06 from the MG7 reviews (decided while Mr. Lee was away;
+  grade 3 up):**
+  - *half as many / twice as many* are the same 4th-grade comparison as
+    "times as many": not yet (MG7 Multiplication E1-13). Reach: MG8
+    multiplicative comparison.
+  - *square corner* first ("It looks like the corner of a page."), checked
+    with a corner checker; *right angle* named once (MG7 Quadrilaterals
+    decision 1, E1-05). Reach: MG8 angles.
+  - A length past a whole inch is said "2 and 3 fourths" (the shared voice
+    says "and"); the term *mixed number* still waits for 4th (MG7 Time E1-06).
+    "and" matches decimals later ("2 and 3 tenths").
+  - *fourth inch* everywhere, with one line "We also say a quarter inch."
+    (MG7 Time decision 12).
+  - In a lab that rounds, *round* is a dealing turn only if the lab never
+    rounds; rounding says "find the nearest ten" (MG7 Division E1-01).
+  - *the times table* is taught once ("This is a times table. Each spot shows
+    a times fact."); *factor* is taught once in a Watch before a title uses it
+    (MG7 Multiplication E1-15, Division E1-15).
+  - **Letters for the unknown never sound like a word** (Mr. Lee approved
+    2026-12-07, MG7 rule page R2, from MG7 Division E1-03; grades 3–5): use
+    n, k, p, w, s or h, never a, I, b, c, o, r, t, u or y. The story names
+    the letter right before it is used ("Call it n."). Reach: MG8
+    multi-step stories with a letter (4.OA.3), MG10 expressions. See
+    `math-language-traps.md` §2.
+  - Confirmed by Mr. Lee 2026-12-07 (rule page B1, B2, B3, B5): *half as
+    many / twice as many* not yet, *square corner* first, *fourth inch*.
+    The Division and Time review calls (B4, B6: "2 and 3 fourths", "find
+    the nearest ten") are still open on the rule page.
 
 ## Word problems
 - **Addition and subtraction:** all types, within 1,000, including two-step.
@@ -64,6 +92,9 @@
   its own sentence. The question goes last and asks for one thing.
 
 ## Watch for
+- **☐ is "the blank"** from grade 3 up: "5 × ☐ = 40. What goes in the blank?", never "the box"
+  (Mr. Lee 2026-12-07, MG7 rule page A1; grades 3 and up). It teaches that a math sentence is
+  completed by filling in its blank. K–2 may still say "the box" (`math-language-traps.md` §8).
 - **"Times"** also means occasions ("3 times a week"). That sentence in a
   multiplication lab is a trap.
 - **"Product"** also means something a store sells. **"Factor"** isn't an

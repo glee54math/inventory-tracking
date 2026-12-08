@@ -51,6 +51,11 @@
   describing an expression in words is itself a skill here.
 
 ## Watch for
+- **☐ is "the blank"** ("What goes in the blank?"), never "the box" (Mr. Lee 2026-12-07, MG7
+  rule page A1; grades 3 and up; see `grade-3.md`).
+- **Letters for an unknown never sound like a word:** n, k, p, w, s or h, never a, I, b, c, o, r,
+  t, u or y; the story names it first ("Call it n."). (Mr. Lee 2026-12-07, MG7 rule page R2, from
+  MG7 Division; grades 3–5; see `math-language-traps.md` §2.)
 - **"Base"** (bottom face of a prism) vs. base ten vs. baseball.
 - **"Power"** (exponent) vs. strength. **"Origin"** vs. where something came
   from. **"Plot"** (a point) vs. a story's plot.

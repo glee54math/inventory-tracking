@@ -395,6 +395,92 @@ was away; filed by the lead as checks, not rules).
 - **Mat labels follow the blocks:** a row label never sits beside blocks that show a different
   number.
 
+### Review checklist, MG7 (from the 2026-12-06 MG7 reviews; filed by the lead at Stage 6)
+From MG7 Multiplication Foundations, Division & Word Problems, Quadrilaterals & Equal Parts and
+Time, Measurement & Data (all decided while Mr. Lee was away). All grades unless noted.
+- **Replays and explains never show a later answer.** Every picture a Check plays (a miss
+  show-it, the right-answer replay, a Yes/No wrong-tap replay) and the next box's ask picture are
+  read like text: no caption, work line, label or digital readout holds a later box's answer.
+  End the show-it a frame earlier, or put the Yes/No after the typed steps. A Yes/No explain or
+  praise says only the decision ("Right! It is not a rectangle."), never the follow-up's number.
+  (Seen in all four MG7 labs.)
+- **Show me opens before its action.** Each Show me, Check show-it and wrong-tap replay starts
+  on the step's ask frame (the frame before the action), so the action is seen. The brute force
+  renders every step's Show me on thousands of draws: `from ≤ to`, every frame exists, the slice
+  is not empty, and a one-frame Show me is a finding. Check one per Problem type with reduced
+  motion OFF (a shot ~50 ms after it opens shows the before picture). When a draw's frames come in
+  a different order, compute `from` / `to` from that draw. (MG7 Division C3-37, Quadrilaterals
+  C3-01 white-page crash, Time C3-43, Multiplication L3-01.)
+- **Titles, captions and pictures never print what a step asks.** A Practice title ("Compare",
+  "1 hour = 60 minutes") must not answer a kind or Yes/No step under it; Mixed shows one title for
+  every kind. A tool never prints the asked word ("Which unit?" over a dial labeled
+  "kilograms"). A Yes/No title and story read the same whatever the answer.
+- **Ask totals without the running count.** A step that asks a total is asked and hinted on a
+  frame with no running count; the count shows only in Show me. The brute force reads each
+  step's hint picture too, not only its ask picture.
+- **Every asked picture has something to work from.** A Practice or Check ask frame shows at
+  least one piece; if everything is hidden, give a `hint` frame that acts out the hint. A hint
+  never names a tool the student can't use.
+- **Yes/No help is about the Yes/No.** Its picture never shows a ✗ for a Yes or only ✓ for a No,
+  and never counts the follow-up's answer.
+- **Follow-ups are not copies.** A follow-up never asks a number printed in part 1 (a claim's
+  number, a fact-family twin of part 1's numbers), and never repeats ANY earlier step. On a "Ben
+  says N" Yes/No, the follow-up asks what the claim did not say.
+- **Tests: no answer printed in another question.** The brute force checks every typed answer
+  against the other questions' text in the same sitting (target 0%). Two-part Test inputs are
+  locked by the shared engine; still check the follow-up never prints part 1's answer.
+- **Spreads, more paths.** Run the 40% check on estimate / rounding paths, line-plot and graph
+  data (build data from chosen counts), clock answers (a minute hand "just past" is 1 or later,
+  never 0), and pattern steps (the student types a number that changes from draw to draw, never
+  the pattern's constant, e.g. "the digits add to ☐" is always 9). When a fix spreads a Test
+  slot, the slot still asks the step its strategy produces. Category-fact follow-ups count too
+  (MG7 Quadrilaterals C3-02 is open: 4 in 87%).
+- **Two items, one fact.** Pool items that ask the same fact in different words count as the
+  same item; key them by topic, not text.
+- **Keywords on both sides.** In an add-or-multiply or "what kind of story" step, every cue word
+  ("more", "each", "in all") appears on both sides, and every kind's story ends with its own
+  question, so no keyword or sentence shape decides it.
+- **Words-first draws drop answered steps;** Test-only picture conventions (whole-number labels
+  only, no picture) appear in about half of Practice draws.
+- **Hands-on tools say which way to go** ("Too far. Tap − 5 to go back.").
+- **Number lines fit every mark** they may show (claims, wrong answers, show-it points).
+- **Corners that point in** are never square corners; brute-force every shape list (geometry).
+- **Saved progress read once:** a Check whose numbers depend on saved progress reads it when the
+  Check opens; passing it never redraws it.
+- **Compare ways (Mr. Lee 2026-12-07; future labs):** where a skill has two natural ways, the
+  student solves both, then picks one with a reason that is true for that way; no Test grades the
+  way; the numbers drawn make each way the easy one about equally often.
+- **Skip, then miss (K–5, Mr. Lee 2026-12-08):** the Check is open from the start; a miss before
+  the Watch has played greys it and plays that question's Look here step. Flag any Check question
+  with no `look`, or a `look` that lands on a step that does not teach it (the student would be
+  made to watch the wrong thing). A right typed answer must go straight on; only taps replay.
+- **Times (all labs, Mr. Lee 2026-12-08):** a typed time with 1-digit minutes ("3:3") is wrong.
+  Flag a time step without `twoDigitB` (Practice/Test) or a `why` that treats "3:3" as right.
+- **No printed computation (grades 3+, Mr. Lee 2026-12-07):** word and multi-step steps never
+  show "45 + 50 = ☐" before an answer; only the hint after a miss / Show hint does.
+
+### Review checklist, MG7 Time elapsed-time redesign (from rounds 6–8, 2026-12-07; filed by the lead at Stage 6)
+All grades unless noted.
+- **A Yes/No replay ends on the decision.** The wrong-tap replay, the Show me and the right-tap
+  replay stop on a frame that shows the decision only; when the next box asks a jump or a time,
+  that frame draws it as "?" ("− ?"). (MG7 Time C6-01, C6-02.)
+- **A Yes/No claim never says the deciding fact.** The claim's words ("she came back") must not
+  decide Yes/No; the student reads it from the numbers. Each claim wording is right in 40–60% of
+  draws. (MG7 Time C6-03.)
+- **Tests: every answer, every part.** The no-answer-printed check covers number answers too (a
+  typed "N minutes" never equals an "N minutes" printed in another question of the sitting) and
+  reads both parts of a two-part question (step and follow-up). Key questions by their numbers
+  (the trip's times, the factors), not the names. (MG7 Time C6-08, C7-02, C8-05.)
+- **Both ways, no copies (grades 2–5, Compare ways).** In a "do it both ways" problem, no jump of
+  way 2 equals a jump of way 1 (except a whole hour), and way 1's total stays hidden until way 2's
+  total is answered (picture, done line, Check column). (MG7 Time C7-01, L6-01.)
+- **Explore holds its place (device).** A box that opens later in Explore has a same-height
+  placeholder from the start, and a Watch carousel area is held at its tallest example (step list
+  included), so the Check below never moves while the Watch plays or changes tabs. Measure the
+  Check's top from 0 to 120 s at 820×1180 and 1180×820. (MG7 Time C7-04, C8-01.)
+- **A box about one Watch example shows that example** (finished pictures inside the box), since
+  the carousel has moved on by the time it is used. (MG7 Time C8-02.)
+
 ## Step 3: Rate and rank findings
 
 Every finding has:

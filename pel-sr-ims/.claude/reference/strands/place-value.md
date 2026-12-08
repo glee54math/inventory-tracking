@@ -15,3 +15,7 @@ The place-value wording rules are in the English grade file, because they're abo
 - **Rounding shows both ways:** the first Watch example rounds down (63 → 60), then up, so
   "rounding means go up" never forms. "In the middle, we round up" is its own case.
 - **Scope:** grades 3–5 (decimal rounding in grade 5 uses the same two-way picture).
+- **Estimating after rounding is taught (MG7 Division E2-26, 2026-12-06; lead's call while Mr. Lee
+  was away):** a later lab that estimates with "the nearest ten" either never draws a number in the
+  middle (ending in 5), or uses MG6's words ("In the middle, we go up"). It never asks "Which ten is
+  closer?" about a middle number. Reach: grade 3–4 estimates to check an answer. Scope: grades 3–5.

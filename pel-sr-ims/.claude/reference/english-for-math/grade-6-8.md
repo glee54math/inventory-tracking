@@ -55,6 +55,9 @@
   a lot of students.
 
 ## Watch for
+- **☐ is "the blank"**, never "the box" (Mr. Lee 2026-12-07, MG7 rule page A1; grades 3 and up).
+  The grade 3–5 rule on letters for an unknown (no letter that sounds like a word) stops at
+  grade 5; grade 6 and up may use x, y, a, b as usual (MG7 rule page R2).
 - **Spoken minus vs. negative:** "−3" should be said "negative three"; "8 − 3"
   is "8 minus 3." Text a voice or student reads must keep them apart.
 - **"Mean"** (unkind), **"range"** (stove, mountains), **"rate,"

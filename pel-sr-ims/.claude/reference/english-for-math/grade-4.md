@@ -50,6 +50,11 @@
   a whole number times a fraction ("5 friends each eat 1/4 of a pizza").
 
 ## Watch for
+- **☐ is "the blank"** ("What goes in the blank?"), never "the box" (Mr. Lee 2026-12-07, MG7
+  rule page A1; grades 3 and up; see `grade-3.md`).
+- **Letters for an unknown never sound like a word:** n, k, p, w, s or h, never a, I, b, c, o, r,
+  t, u or y; the story names it first ("Call it n."). (Mr. Lee 2026-12-07, MG7 rule page R2, from
+  MG7 Division; grades 3–5; see `math-language-traps.md` §2.)
 - **"3 times as many" vs. "3 more than."** The most important language
   contrast this year.
 - **"Right"** angle vs. right side vs. correct answer. **"Degree"** also

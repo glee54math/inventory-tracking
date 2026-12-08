@@ -72,10 +72,15 @@ Conventions drift. Before writing code, re-verify against the actual repo:
 - **Read the strand notes for every concept the lab teaches** (Mr. Lee
   2026-12-05; all grades): `.claude/reference/strands/` has one file per
   concept strand (add and subtract, place value, money, measurement, graphs
-  and number lines, geometry). Each holds teaching choices made in earlier
+  and number lines, geometry, fractions, multiply and divide). Each holds teaching choices made in earlier
   grades that later labs on that strand must keep (e.g. money draws include
   zeros like $1.05, which sets up decimals). Read the matching files before
-  planning pictures or problems.
+  planning pictures or problems. One example that every × ÷ lab must keep
+  (Mr. Lee 2026-12-07, MG7 rule page R1, from MG7 Multiplication/Division;
+  grades 3–5): **the first number is the groups.** a × ☐ = N is "a groups,
+  how many in each" (share into a groups); ☐ × b = N is "how many groups of
+  b" (fill groups of b). Never draw 6 × ☐ = 30 as rows of 6. Details in
+  `strands/multiply-divide.md`.
 - For a K–1 lab (MK1–MK4, MG1–MG4, or any lab the plan marks "early learner"),
   also read `shared/engine/audience.tsx`, `shared/components/NumberPad.tsx`,
   `shared/components/TapSelect.tsx`, and the `VisualHelp`/`pointing` part of
@@ -332,7 +337,24 @@ Scope: all grades; the autoplay carousel is the K–5 default.
     turnaround can still be its own case (1 + 9 is a small start with a long
     count on; 9 + 1 is near ten): keep the example a Practice group or a Check
     needs.
-- **"Watch first" (Mr. Lee 2026-12-01, MG1 animation review; K–5).** On a
+- **Skip allowed; a miss after skipping plays that part (Mr. Lee 2026-12-08,
+  rule page B4 "A" + "Lock until it plays"; K–5, shared kit; REPLACES the
+  start lock below).** The Check is open from the start: a student who knows
+  it may answer without watching. If the Watch's first example has not played
+  yet and the student MISSES a question, the Check greys ("👀 Watch this part
+  first. Then try again."), the page scrolls to that question's Look here
+  spot, plays it, and opens again once it has been read (once per question
+  part; `shared/anim/watchFirst.tsx` + `CfuPointers.tsx`, automatic for every
+  `look` in a shell with `watchFirst`). So every Check question needs a
+  `look` that points at the exact step that teaches it. Students who watched
+  first keep the usual help. "Skipped + missed" is counted per student and
+  unit (localStorage `mathlab.skipMiss.*`; not yet on a teacher page).
+  Still to build: "answer the picture" (the first example pauses at its key
+  moment and asks one small question; right → it goes on, wrong → that step
+  plays). It needs one question per unit; add it when a lab is built or
+  reviewed.
+- **"Watch first" (Mr. Lee 2026-12-01, MG1 animation review; K–5; the start
+  lock is OFF since 2026-12-08, see above).** On a
   unit's first visit the Check for Understanding is greyed ("Watch first.")
   until the FIRST example of the Explore carousel has played once; no wait
   on later visits or with reduced motion. Turn it on in the shell, with the
@@ -818,6 +840,13 @@ grades unless a rule says otherwise).** References:
    crosses one out, a ten breaks into ones, a decimal point moves, pieces
    join into a whole), and the result. Two still pictures with nothing
    happening between them is not enough. K–5: about 1 second per item.
+   **This holds at the help rung too** (from the MG7 reviews 2026-12-06; all
+   labs on the step player; made while Mr. Lee was away, tell me if wrong):
+   a Show me, a Check show-it and a wrong-tap replay start at the step's ask
+   frame (the frame before the action), because the player draws a plan's
+   first frame finished. A plan that starts ON its action frame shows the
+   action already done; a one-frame plan is a still. Compute `from` / `to`
+   from the draw when frame order varies, and keep `from ≤ to`.
 4. **One object transforms.** The same frame, box, area model or number
    line becomes the result (the Start box's tag changes to End), instead
    of a second picture beside it.
@@ -945,12 +974,46 @@ MK1–MK4.
   MG2 all6 Unit 1; MG2 on now, other labs wait for the user's OK to roll
   out).** A student can guess right without understanding, so after a
   right answer the question's show-it picture plays once anyway, and the
-  next question waits until it finishes. Not replayed if the student
+  next question waits until it finishes.
+  **Changed 2026-12-08 (Mr. Lee, "the Check is too slow"; all labs, shared
+  KCheck):** only a right TAP (Yes/No, a choice: easy to guess) replays, at
+  the quick pace, with a "Go on ▶" button so the student can move on at
+  once. A right TYPED answer (number, time, fraction) goes straight on. Not replayed if the student
   already watched it after misses. Turn it on by wrapping Explore + CFU in
   `<PlayShowOnRight.Provider value>` (`shared/components/KCheck.tsx`);
   `PickCheck` plays `showPicture`, `TypeCheck` plays `picture("show")`.
   Every show-it picture must therefore make sense after a right answer too
   (no "Try again" text inside the picture).
+- **Compare ways (Mr. Lee 2026-12-07, from MG7 Time elapsed time; future
+  labs, grades 2–5 proposed; extends "Show both strategies").** When a skill
+  has two or more natural ways, teach a "look at the numbers first" cue (in
+  the Watch, Key Idea and hints, never graded) and add a Compare ways
+  moment: the student actually solves the same problem BOTH ways (typed
+  steps, same picture, one side moves at a time), then picks the way they
+  liked (ungraded) and a reason. Offer only reasons that are TRUE for the
+  picked way (built from its features: fewer jumps, only adds, small
+  take-away, nice numbers…; never "I like addition" for a way that takes
+  away). The reply respects the choice and names the fact behind it. Tests
+  grade the answer and accept any way. Draw numbers so each way is the
+  easy one about equally often.
+  How it was built in MG7 Time (lead's calls 2026-12-07, rounds 6–8;
+  grades 2–5; tell Mr. Lee if wrong): way 1's total stays hidden ("✓"
+  only, `hideDoneUntil`) until way 2's total is answered, so it is real
+  work; the Compare box under a Watch pair opens only after both sides
+  have played (`StepCarousel onExampleEnd`), holds its space with a
+  placeholder, and shows both finished pictures inside itself; a 9-step
+  "do both ways" problem comes up half as often in Mixed; no jump of way
+  2 copies a jump of way 1.
+- **No printed computation in word and multi-step problems (Mr. Lee
+  2026-12-07, from MG7 Time "Is Ben right?"; grades 3 and up; K–2 keeps
+  visible equations).** A step that follows from earlier steps asks in
+  words only ("How many minutes is the trip?"), never with the computation
+  printed in the prompt, caption or picture before it is answered ("45 + 50
+  = ☐"). The student connects the calculation to the earlier steps. Only
+  the hint (after a miss or Show hint) points to it ("Add the two jumps:
+  45 + 50"); Show me and the explain line may show the full equation. A
+  single-skill teaching model whose equation IS the skill (MG7 Unit 1
+  make 60, "53 + ☐ = 60") is a judgment call: ask Mr. Lee.
 - **Finish the problem (user request 2026-11-30, from MG2 Unit 7; all
   labs).** A CFU question that asks only one part of a problem ("47 + 5.
   7 ones and 5 ones. How many ones?") goes on to the rest of the problem
@@ -1113,10 +1176,19 @@ wire up the shell and the hand-written Explore/CFU text. Mirror
   shows** with the lab voice (MG1's "Say the next number" only changed the
   counter, silently).
 - Write text the voice can say. The tokenizer reads `☐`/`□` as "blank"
-  (text may still call it "the box"; user-approved), `⭐` as "star", and
+  (grades 3 and up: the text says "the blank" too, "What goes in the
+  blank?", never "the box", Mr. Lee 2026-12-07, MG7 rule page A1; K–2 text
+  may still call it "the box", user-approved 2026-11-18), `⭐` as "star", and
   handles `+ − = < >`; anything else (custom symbols, emoji, "→") must be
   checked, or give the element `data-tts-say="…"` with the spoken words.
   Use `data-tts-skip` on purely decorative text.
+- **Letters for an unknown never sound like a word** (Mr. Lee 2026-12-07,
+  MG7 rule page R2, from MG7 Division E1-03; grades 3–5): use n, k, p, w, s
+  or h, never a, I, b, c, o, r, t, u or y ("a apples", "c" heard as "see").
+  The story names the letter right before it is used: "How many marbles
+  does he have now? Call it n." Reference: `letterFor` in
+  `MG7/DivisionAndWordProblemsLab/dwLogic.ts`. Grade 6 and up may use the
+  usual algebra letters.
 
 ### Practice
 One `ProblemType` per bucket-family, OR one `ProblemType` per distinguishable

@@ -77,7 +77,8 @@ reach them.
   a "?/6" fraction) and on a "?" right after a colored word or value. Listen for "what number",
   "question mark" or a raw sign.
 - **Blanks:** inside a sentence a blank is ☐, never a bare "?" ("Tens: 2 + 4 + 1 = ☐ tens"). The
-  sentence calls it "the blank" (the voice says "blank"), never "the box". A picture's "?" is
+  sentence calls it "the blank" (the voice says "blank"), never "the box", in grades 3 and up
+  (Mr. Lee 2026-12-07, MG7 rule page A1); K–2 may still say "the box" (traps §8). A picture's "?" is
   "the side with the question mark", never "the side marked ?". End "= ☐" with a period before
   the next sentence.
 - **Equations in sentences:** an equation is never the subject of a sentence. Write
@@ -98,6 +99,57 @@ reach them.
   order the Watch drew it.
 - **Side words:** one direction per word in a lab ("long" across, "wide" down); "by" ("4 by 6")
   isn't used before it is taught.
+
+### Also check (from the 2026-12-06 MG7 reviews: Multiplication, Division, Quadrilaterals, Time; all grades unless noted)
+- **Why lines stop before the answer:** a why line that counts on ends before the total ("12 + 4.
+  Count on 4 from 12."); praise and explain lines name none of the later boxes' answers.
+- **Captions at 1 and halfway:** run every caption, answer tag and Test `explain` template at the
+  value 1 and at a halfway value ("1 kilogram", "1 square", never "1 squares" or "3.5 squares").
+- **Story pools carry their preposition:** store it with the pool ("on a plate", "in a bag",
+  "onto plates") and use it in every template and hint.
+- **A word keeps the meaning a needed lab taught** (MG5: pair = 2 counters); give a new meaning a
+  new word ("two numbers"). In a lab that rounds, "round" means one thing only.
+- **Number words:** say what a number counts with the question's words ("3 is the number of
+  plates", never "3 is the plates"). No "too" / "to" right after a number ("= 7 too" is heard
+  "seven two").
+- **Signs as words:** a sign not between two numbers is still read as its phrase; write "division
+  facts", "the division sign", never "÷ facts" or "(×)".
+- **Story, then step:** when a prompt holds a story and a step, the step starts its own line
+  ("Step 1: …"; grades 2–5). When a fix splits one prompt, search every prompt of the same shape.
+- **Lead-ins name only what is on screen:** a Test follow-up after a bare equation says "Now this
+  one:", not "One more in each group". A "Look at …" prompt needs that thing on screen when it is
+  read (check words-first draws).
+- **A blank inside a number** ("8☐") says "Type the missing digit." (grades 2 up).
+- **Letters for an unknown** (grades 3–5; Mr. Lee approved 2026-12-07, MG7 rule page R2, from MG7
+  Division E1-03): only n, k, p, w, s or h, never a, I, b, c, o, r, t, u or y (they sound like
+  words). The story names the letter right before it is used ("Call it n."). See traps §2.
+- **Emoji:** every picture emoji has its name written beside it and a spoken name; never ⭐ as a
+  graph picture (stars are for earned stars). Avoid emoji 13+ (🪣, 🫙, 🧴): older iPads draw boxes.
+- **One spoken piece:** a colored time or mixed number split into spans gets one `data-tts-say`
+  ("11:08", "2 and 3 fourths").
+- **"best"** in a choice is taught first, or the other choices are false.
+- **Grade 3 grammar:** "is not at 5 yet", never "has not got to"; "is the minute hand past the
+  12?", not "has it gone past".
+
+### Also check (from the 2026-12-07 MG7 Time elapsed-time rounds 6–8; filed by the lead)
+- **A taught cue keeps its words** (all grades; E6-07, E8-02): if a cue tells cases apart ("a
+  little less" / "a lot less"), every Watch caption, hint, Key Idea and reply uses those exact
+  words (no swap to "smaller", "close to"), and a fact is said once per screen.
+- **Cues about digits cross a ten** (grades 2–5; E7-01): a cue or reason that names a digit
+  pattern ("the ones went up") is checked at values that cross a ten; prefer a fact about the
+  answer's own tens and ones, said after it is found.
+- **Preference buttons** (grades 2–5, Compare ways; E6-02, E6-03): each reason is a short "It …"
+  sentence with any number inside it (never in brackets), at most 4 on screen, and the reply
+  names the same fact.
+- **No quoted names inside a question** (all grades; E7-02): "Why did you like "Jump past, come
+  back" here?" is heard "… come back here?". Say "it" or "this way".
+- **The move did it** (grades 2–5; E7-03, E7-06): a step about a jump or a slash says the move
+  ("How many minutes back from 11:10?"), not the story's person ("does Rosa come back").
+- **Test review lines for a time** (grades 1–5; E8-10) name the event ("Kai started at 12:47."),
+  not "It is …", unless the question asks what time it is.
+- **One name, one role** (all grades; E8-04): a named checker ("Is Mia right?") keeps that name
+  for one role in the whole lab; other units' story people use other names, so no Module Test
+  sitting has two of them.
 
 ## 4. Check each word problem against the standards
 - In a compare story with fixed names, does the child named as having more
