@@ -5,7 +5,7 @@
 // top of this — components should use that hook rather than calling these
 // functions directly.
 
-import { addDoc, collection, doc, getDoc, setDoc } from "firebase/firestore";
+import { addDoc, collection, doc, getDoc, getDocs, query, setDoc, where } from "firebase/firestore";
 import { db } from "./firebase";
 import type { ModuleAttempt, ProgressMap } from "./moduleProgressTypes";
 
@@ -68,4 +68,19 @@ export async function logModuleAttempt(
     ...attempt,
     timestamp: new Date(),
   });
+}
+
+/**
+ * A student's Fact Warm-ups (mode "warmup") for one module, oldest first
+ * (2026-12-06, additive; read only by Mr. Lee's Fact Warm-up Report,
+ * pages/admin-fact-warmups/). Filtered by mode only, so no extra index.
+ */
+export async function loadWarmupAttempts(location: string, studentId: string, moduleId: string): Promise<ModuleAttempt[]> {
+  const snap = await getDocs(query(attemptsRef(location, studentId, moduleId), where("mode", "==", "warmup")));
+  const out = snap.docs.map((d) => {
+    const data = d.data() as Omit<ModuleAttempt, "timestamp"> & { timestamp?: { toDate?: () => Date } | Date };
+    const ts = data.timestamp instanceof Date ? data.timestamp : data.timestamp?.toDate?.() ?? new Date(0);
+    return { ...data, timestamp: ts } as ModuleAttempt;
+  });
+  return out.sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
 }

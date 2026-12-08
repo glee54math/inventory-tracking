@@ -159,7 +159,7 @@ export const LEVEL_SKILLS: Record<string, LevelSkill[]> = {
     {
       type: "standalone",
       skillId: "QuadrilateralsAndPartitioningLab",
-      label: "Quadrilaterals & Partitioning",
+      label: "Quadrilaterals & Equal Parts",
       componentFile: "MG7_QuadrilateralsAndPartitioningLab",
       componentExport: "QuadrilateralsAndPartitioningLab",
     },
@@ -483,10 +483,10 @@ export const LAB_NEEDS: Record<string, string[]> = {
   MG6_BarModel: ["MG5_ExtendingAdditionAndSubtractionLab"],
   // Its last unit, Multiplying by Tens (6 × 70 = 42 tens = 420), moved in from
   // MG6 Place Value on 2026-12-05 (Q3) and uses tens and hundreds from it.
-  MG7_MultiplicationFoundationsLab: ["MG5_EvenOddAndArraysLab", "MG6_PlaceValueAndFluencyTo1000Lab"],
+  MG7_MultiplicationFoundationsLab: ["MG5_EvenOddAndArraysLab", "MG6_PlaceValueAndFluencyTo1000Lab", "MG5_MeasurementMoneyAndDataLab"],
   MG7_DivisionAndWordProblemsLab: ["MG7_MultiplicationFoundationsLab"],
-  MG7_QuadrilateralsAndPartitioningLab: ["MG5_ShapesAndEqualSharesLab", "MG6_FractionsFoundationsLab"],
-  MG7_TimeMeasurementAndDataLab: ["MG5_MeasurementMoneyAndDataLab", "MG7_MultiplicationFoundationsLab"],
+  MG7_QuadrilateralsAndPartitioningLab: ["MG5_ShapesAndEqualSharesLab", "MG6_FractionsFoundationsLab", "MG6_AreaAndPerimeterLab"],
+  MG7_TimeMeasurementAndDataLab: ["MG5_MeasurementMoneyAndDataLab", "MG7_MultiplicationFoundationsLab", "MG6_FractionsFoundationsLab"],
   // 4th grade
   MG8_FactorsMultiplesAndPatternsLab: ["MG7_MultiplicationFoundationsLab", "MG7_DivisionAndWordProblemsLab"],
   MG8_MultiplicativeComparisonAndWordProblemsLab: ["MG7_DivisionAndWordProblemsLab"],

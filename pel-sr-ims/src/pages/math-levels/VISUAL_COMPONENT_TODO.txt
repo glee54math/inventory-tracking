@@ -742,22 +742,29 @@ ELEMENTARY
            EqualGroups overlaps MultiplicationFoundationsLab's and MK1/MK2's
            CounterGroup/ObjectGroup — promotion candidate.
          — TimeMeasurementAndDataLab    (MG7/MG7_TimeMeasurementAndDataLab.tsx) — wired as a
-           "standalone" skill. Grade 3, 3.MD.1-4, six units: Telling and
-           Writing Time to the Minute, Elapsed Time and Time-Interval Word
-           Problems (reintroEverySolved 20 for 60 min = 1 hr), Measuring and
-           Estimating Liquid Volume and Mass, One-Step Word Problems with
-           Masses and Volumes, Scaled Picture Graphs and Bar Graphs, Line
-           Plots with Fractional Measurement Data — plus a 30-question Module
-           Test (passScore 24). Styles scoped .tmd3-lab. Lab-local diagrams:
-           Clock (minute-precision rewrite of MG3's; clockAngles/
-           addMinutesToTime/elapsedMinutes shared by render + grading),
-           GraduatedContainer, ScaleGauge, ScaledBarChart (labeled major +
-           unlabeled minor gridlines), ScaledPictureGraph (half icon ALWAYS =
-           half the key's value, real SVG clipPath), LinePlot, InchRuler.
-           Promotion candidates: the analog Clock (now in MG3, MG5
-           MeasurementMoneyAndDataLab's ClockG2, and here — three variants,
-           unify into shared/diagrams/ with a precision option), plus
-           LinePlot/ScaledBarChart (MG5 has its own LinePlot/PictureBarGraph).
+           "standalone" skill. Grade 3, 3.MD.1-4, six units: Telling Time to
+           the Minute, Elapsed Time (reintroEverySolved 20 for 60 min = 1 hr),
+           Volume and Mass, Word Problems with Mass and Volume, Scaled Graphs,
+           Line Plots with fourths of an inch — plus a 30-question Module Test
+           (passScore 28 = 5 stars by percent). Styles scoped .tmd3-lab.
+           REBUILT 2026-12-06 on the step player (StepFrameKit / StepCarousel
+           / shared StepCheck): diagrams/kit.tsx, timeScenes.tsx (read a clock,
+           set the hands, time line with small clocks), SetClock.tsx (set the
+           hands with buttons), measureScenes.tsx (container + dial scales),
+           storyScenes.tsx (take / join / groups / share bars), graphScenes.tsx
+           (picture + horizontal bar graphs), rulerScenes.tsx (ruler in
+           fourths + line plot of X's). Old Clock / GraduatedContainer /
+           ScaleGauge / ScaledBarChart / ScaledPictureGraph / LinePlot /
+           InchRuler deleted. The clock is now SHARED: shared/anim/ClockNode.tsx
+           (moved from MG5 mmd.tsx, which re-exports it). Graph draws and
+           line-plot builds use the shared KCheck TapBoard (new optional
+           `scale`); times are typed in KCheck's new two-box `time` input.
+           Promotion candidates: graphScenes / rulerScenes (MG5 has its own
+           graph and line-plot pictures).
+           Later shared idea (2026-12-06 Stage 6, lead's note from round 1
+           C1-21): a "half tap" on the KCheck tap board (TapBoardSpec.half) so
+           students can DRAW half pictures; today they draw whole pictures only
+           and read half pictures.
 [x] MG8  — OneDigitDivisionLab (MG8/MG8_OneDigitDivisionLab.tsx) — wired earlier
          (pre-existing; not previously logged here).
          — MultiplicativeComparisonAndWordProblemsLab (MG8/MG8_MultiplicativeComparisonAndWordProblemsLab.tsx) —

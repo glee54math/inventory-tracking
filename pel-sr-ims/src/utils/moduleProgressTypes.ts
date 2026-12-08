@@ -44,12 +44,37 @@ export interface ModuleProgressDoc {
 // grow without ever hitting Firestore's per-document size limit.
 export interface ModuleAttempt {
   unitId: string;
-  mode: "problem" | "test";
+  /** "warmup" (2026-12-06, additive): a Fact Warm-up; never changes progress. See `warmup`. */
+  mode: "problem" | "test" | "warmup";
   /** Present when mode === "problem": solved with no hint, wrong try or revealed answer. */
   clean?: boolean;
   /** Present when mode === "test": raw score out of 10 for that attempt. */
   score?: number;
   /** Present when mode === "problem" and the generator tagged this instance — see Problem.bucket. */
   bucket?: string;
+  /**
+   * Present when mode === "warmup" (MG7 Multiplication Foundations, 2026-12-06):
+   * one timed Fact Warm-up — see pages/math-levels/shared/engine/factWarmup.ts.
+   */
+  warmup?: {
+    /** "×" now; "÷" when Division turns its warm-up on. */
+    op: "×" | "÷";
+    totalMs: number;
+    /** false = closed before the end. */
+    finished: boolean;
+    /** The clock paused (tab hidden). */
+    paused?: boolean;
+    items: {
+      a: number;
+      b: number;
+      /** Order-free, small first: "6x8". */
+      fact: string;
+      /** 1 = right on the first try; 4 = shown after 3 wrong tries. */
+      tries: number;
+      right: boolean;
+      ms: number;
+      typed: number[];
+    }[];
+  };
   timestamp: Date;
 }

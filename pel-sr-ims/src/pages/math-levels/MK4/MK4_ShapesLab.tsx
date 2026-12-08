@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import "../shared/styles/lab-base.css";
 import { ExploreArea } from "../shared/engine/ExploreArea";
+import { TryPracticeButton } from "../shared/engine/TryPracticeButton";
+import { usePracticeNudge } from "../shared/engine/practiceNudge";
 import "./MK4_ShapesLab_styles.css";
 import { units, type Unit } from "./ShapesLab/units";
 import { moduleTest, moduleTestStars, MODULE_TEST_TOTAL } from "./ShapesLab/units/ModuleTest";
@@ -251,6 +253,8 @@ function UnitView({
   // Explore carousel's first example has played (per student).
   const watchStudent = useStudentContext().currentStudent?.id ?? "guest";
   const introSatisfied = !unit.requiresIntro || (!!progress?.introDone && !introNeedsRefresh);
+  // The Practice button glows and buzzes once the Check is passed, until Practice is opened (Mr. Lee 2026-12-07).
+  const practiceNudge = usePracticeNudge(tab, introSatisfied && !!progress?.introDone);
 
   // Once the Check for Understanding is passed, keep it open (with its
   // feedback) until the student leaves the Explore tab, instead of letting
@@ -306,9 +310,7 @@ function UnitView({
           <ExploreArea resetKey={unit.id} watchFirst={`MK4:${watchStudent}:${unit.id}`}>{introSatisfied && !cfuJustPassed ? <unit.Explore /> : <unit.Explore onIntroDone={handleIntroDone} />}</ExploreArea>
           <div className="panel-foot" data-readaloud-part>
             {introSatisfied ? (
-              <button className="btn primary" onClick={openPractice}>
-                Try practice problems
-              </button>
+              <TryPracticeButton onClick={openPractice} nudge={practiceNudge} />
             ) : (
               <ReadAloud as="p" className="muted small">Do the check first. Then you can practice.</ReadAloud>
             )}

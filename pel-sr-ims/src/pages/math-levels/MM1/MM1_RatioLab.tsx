@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import "../shared/styles/lab-base.css";
 import { ExploreArea } from "../shared/engine/ExploreArea";
+import { TryPracticeButton } from "../shared/engine/TryPracticeButton";
+import { usePracticeNudge } from "../shared/engine/practiceNudge";
 import "./MM1_RatioLab_styles.css";
 import { units, type Unit } from "./RatioLab/units";
 import { moduleTest, moduleTestStars, MODULE_TEST_TOTAL } from "./RatioLab/units/ModuleTest";
@@ -176,6 +178,8 @@ function UnitView({
   const solvedSinceIntro = (progress?.solved ?? 0) - (progress?.introDoneAtSolved ?? 0);
   const introNeedsRefresh = !!unit.reintroEverySolved && !!progress?.introDone && solvedSinceIntro >= unit.reintroEverySolved;
   const introSatisfied = !unit.requiresIntro || (!!progress?.introDone && !introNeedsRefresh);
+  // The Practice button glows and buzzes once the Check is passed, until Practice is opened (Mr. Lee 2026-12-07).
+  const practiceNudge = usePracticeNudge(tab, introSatisfied && !!progress?.introDone);
 
   // Once the Check for Understanding is passed, keep it open (with its
   // feedback) until the student leaves the Explore tab, instead of letting
@@ -227,9 +231,7 @@ function UnitView({
           <ExploreArea resetKey={unit.id} glow={false}>{introSatisfied && !cfuJustPassed ? <unit.Explore /> : <unit.Explore onIntroDone={handleIntroDone} />}</ExploreArea>
           <div className="panel-foot">
             {introSatisfied ? (
-              <button className="btn primary" onClick={() => setTab("practice")}>
-                Try practice problems
-              </button>
+              <TryPracticeButton onClick={() => setTab("practice")} nudge={practiceNudge} />
             ) : (
               <p className="muted small">Complete the activity above to unlock practice problems.</p>
             )}
