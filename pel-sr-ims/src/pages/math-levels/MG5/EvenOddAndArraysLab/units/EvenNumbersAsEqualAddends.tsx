@@ -9,7 +9,7 @@ import { choice, numberBlank, pointing, sentence, type Problem, type Step, type 
 import { pick, randInt } from "../../../shared/lib/math";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import type { Unit } from "../../../shared/units/types";
-import { FramePlayer, countersFrame, fixFrames, frameWaits, pairedFrame, splitFrames, twoRowsFrame, type Frame } from "../diagrams/Frames";
+import { FramePlayer, countersFrame, fixFrames, frameWaits, pairedFrame, splitFrames, twoRowsFrame, type Frame } from "../../../shared/anim/DotFrames";
 import { evenNumbersAsEqualAddendsTest } from "./EvenNumbersAsEqualAddendsTest";
 
 /*

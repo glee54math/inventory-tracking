@@ -20,7 +20,7 @@ import {
   show,
   word,
   type Built,
-} from "./ff";
+} from "../../../shared/anim/FractionKit";
 import { Eq } from "./scenes3";
 
 /*

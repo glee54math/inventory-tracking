@@ -25,7 +25,7 @@ import {
   show,
   type BarRef,
   type Built,
-} from "./ff";
+} from "../../../shared/anim/FractionKit";
 
 /*
  * Unit 1 pictures (What a Fraction Is, 3.NF.1). One builder per picture; the

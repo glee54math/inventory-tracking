@@ -2,7 +2,7 @@ import { pick } from "../../../shared/lib/math";
 import type { TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 import { still } from "../../../shared/anim/GeoCheck";
-import { many } from "../diagrams/ff";
+import { many } from "../../../shared/anim/FractionKit";
 import { landOnEnd, lineWholesFrames, overOneFrames, wholeOrNotDraw, wholesFrames } from "../diagrams/scenes3";
 import { typedFrac, yesNo } from "./WhatAFractionIsTest";
 import { distinctTest, keyed } from "./testKit";

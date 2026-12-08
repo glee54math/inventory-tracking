@@ -3,7 +3,7 @@ import { pick, shuffle } from "../../../shared/lib/math";
 import { pictureChoice, type ChoiceStep, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 import { still } from "../../../shared/anim/GeoCheck";
-import { many, one } from "../diagrams/ff";
+import { many, one } from "../../../shared/anim/FractionKit";
 import { samDraw, sameBottomFrames, sameTopFrames, sameWholeFrames, signOf, type Sign } from "../diagrams/scenes5";
 import { yesNo } from "./WhatAFractionIsTest";
 import { distinctTest, keyed, pairKey } from "./testKit";

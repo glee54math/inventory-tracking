@@ -1,5 +1,5 @@
 import { GeoScene } from "../../../shared/anim/GeoNodes";
-import { ORANGE_T, RED, VIOLET, VIOLET_T, Say, hide, arcs, bar, frLabel, fw, hopDot, hops, many, nline, nums, one, rectD, ringCircle, show, showLine, type Built, type LineRef } from "./ff";
+import { ORANGE_T, RED, VIOLET, VIOLET_T, Say, hide, arcs, bar, frLabel, fw, hopDot, hops, many, nline, nums, one, rectD, ringCircle, show, showLine, type Built, type LineRef } from "../../../shared/anim/FractionKit";
 
 /*
  * Unit 2 pictures (Fractions on a Number Line, 3.NF.2a/b).

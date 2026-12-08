@@ -7,10 +7,10 @@ import { pictureChoice, type Problem } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { lookHereSpot } from "../../../shared/lib/lookHere";
-import { A, B, C, cap, Fr, fw, many, nums, one, QM } from "../diagrams/ff";
+import { A, B, C, cap, Fr, fw, many, nums, one, QM } from "../../../shared/anim/FractionKit";
 import { landOnEnd, lineWholesFrames, overOneFrames, wholeOrNotDraw, wholesFrames } from "../diagrams/scenes3";
 import { ffSteps } from "../diagrams/practice";
-import { Shade } from "../diagrams/tools";
+import { Shade } from "../../../shared/anim/FractionTools";
 import { fractionsEqualToWholeNumbersTest } from "./FractionsEqualToWholeNumbersTest";
 
 // ============================================================================

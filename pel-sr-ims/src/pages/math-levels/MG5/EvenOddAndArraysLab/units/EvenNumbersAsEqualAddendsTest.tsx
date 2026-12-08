@@ -1,4 +1,4 @@
-import { FramePlayer, countersFrame, twoRowsFrame } from "../diagrams/Frames";
+import { FramePlayer, countersFrame, twoRowsFrame } from "../../../shared/anim/DotFrames";
 import { pick, randInt, shuffle } from "../../../shared/lib/math";
 import { choice, numberBlank, sentence, type SentenceStep, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";

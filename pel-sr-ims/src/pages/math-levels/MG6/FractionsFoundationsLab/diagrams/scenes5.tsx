@@ -1,7 +1,7 @@
 import { GeoScene } from "../../../shared/anim/GeoNodes";
 import { pick } from "../../../shared/lib/math";
 import { diagramFont } from "../../../shared/lib/palette";
-import { INK, PART, Say, VIOLET, StageFr, bar, countInside, frLabel, fw, hideInside, many, nums, one, rectD, show, word, type Built } from "./ff";
+import { INK, PART, Say, VIOLET, StageFr, bar, countInside, frLabel, fw, hideInside, many, nums, one, rectD, show, word, type Built } from "../../../shared/anim/FractionKit";
 
 /*
  * Unit 5 pictures (Comparing Fractions, 3.NF.3d).

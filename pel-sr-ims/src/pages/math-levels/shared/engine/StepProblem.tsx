@@ -128,7 +128,8 @@ const fractionAnswerText = (s: FractionStep): string => {
 
 export const SIMPLEST_FORM_MSG = "That's equal, but it's not in simplest form. Simplify it.";
 
-type CheckResult = { ok: boolean; msg: string; formMiss?: boolean; formMark?: StepState["formMark"] };
+/** `blank`: a box or choice was left empty, so it is not a wrong try (Mr. Lee 2026-12-08). */
+type CheckResult = { ok: boolean; msg: string; formMiss?: boolean; formMark?: StepState["formMark"]; blank?: boolean };
 
 /** True when this step shows the answer-kind buttons (inside <AnswerFormPick>). */
 const usesFormPick = (s: Step, on: boolean): boolean => on && s.kind === "fraction" && !!s.mixed && s.den === undefined;
@@ -157,7 +158,7 @@ const notSimplestWhy = (form: AnswerForm, w: number, n: number, d: number): stri
 const checkFormFraction = (s: FractionStep, inputs: string[], form: AnswerForm, tries: number): CheckResult => {
   const values: [string, string, string] = [(inputs[0] ?? "").trim(), (inputs[1] ?? "").trim(), (inputs[2] ?? "").trim()];
   const [wRaw, nRaw, dRaw] = keepFitting(values, form);
-  if (!formFilled(form, values)) return { ok: false, msg: "Fill in every box." };
+  if (!formFilled(form, values)) return { ok: false, blank: true, msg: "Fill in every box." };
   if ([wRaw, nRaw, dRaw].some((v) => v !== "" && !/^\d+$/.test(v))) return { ok: false, msg: "Use only whole numbers in the boxes." };
   const show = formBoxes(form);
   const w = show[0] ? Number(wRaw) : 0;
@@ -196,8 +197,8 @@ const checkFraction = (s: FractionStep, inputs: string[], tries = 0): CheckResul
   const dTyped = s.den === undefined && dRaw !== "";
   if (!wRaw && !nRaw && !dTyped) return { ok: false, msg: s.mixed ? "Type your answer in the boxes." : "Type the missing number." };
   if ([wRaw, nRaw, s.den === undefined ? dRaw : ""].some((v) => v !== "" && !/^\d+$/.test(v))) return { ok: false, msg: "Use only whole numbers in the boxes." };
-  if (!nRaw && dTyped) return { ok: false, msg: "Fill in the top of the fraction too." };
-  if (nRaw && !dRaw) return { ok: false, msg: "Fill in the bottom of the fraction too." };
+  if (!nRaw && dTyped) return { ok: false, blank: true, msg: "Fill in the top of the fraction too." };
+  if (nRaw && !dRaw) return { ok: false, blank: true, msg: "Fill in the bottom of the fraction too." };
   const w = wRaw ? Number(wRaw) : 0;
   const n = nRaw ? Number(nRaw) : 0;
   const d = nRaw ? Number(dRaw) : 1;
@@ -229,10 +230,11 @@ export const check = (s: Step, inputs: string[], opts: { early?: boolean; tries?
   // BuildExprStep (MG10 Expressions & Patterns): graded by structure in shared/lib/buildExpr.ts.
   if (s.kind === "buildExpr") return checkBuilt(s.answer, inputs, s.diagnose);
   if (s.kind === "choice") {
-    if (inputs[0] === "") return { ok: false, msg: "Pick one of the choices." };
+    if (inputs[0] === "") return { ok: false, blank: true, msg: "Pick one of the choices." };
     return Number(inputs[0]) === s.correct
       ? { ok: true, msg: "" }
-      : { ok: false, msg: opts.early ? EARLY_WRONG_CHOICE : "Not that one. Reread each choice and test it against the picture." };
+      : // Plain wording for every grade (MG7 Multiplication round 3, E3-49; all labs).
+        { ok: false, msg: opts.early ? EARLY_WRONG_CHOICE : "Not that one. Look again." };
   }
   if (s.kind === "tapCount") {
     const n = tappedList(inputs[0]).length;
@@ -314,7 +316,7 @@ export const check = (s: Step, inputs: string[], opts: { early?: boolean; tries?
     // SentenceStep.more (MG10): 3 or more blanks. Without it, exactly as before.
     const all = sentenceBlanksOf(s);
     const vals = all.map((_, k) => inputs[k] ?? "");
-    if (vals.some((v) => v === "")) return { ok: false, msg: all.length > 2 ? "Fill in every blank." : "Fill in both blanks." };
+    if (vals.some((v) => v === "")) return { ok: false, blank: true, msg: all.length > 2 ? "Fill in every blank." : "Fill in both blanks." };
     const ok = all.every((b, k) => sentenceBlankOk(b, vals[k]));
     if (ok) return { ok: true, msg: "" };
     return { ok: false, msg: s.diagnose?.(vals) ?? (all.length > 2 ? "One of the blanks isn't right yet. Check each one against the problem." : "One of the blanks isn't right yet — check both against the problem.") };
@@ -322,7 +324,7 @@ export const check = (s: Step, inputs: string[], opts: { early?: boolean; tries?
   if (s.kind === "fracMultiply") {
     const n = s.answer.length;
     const vals = inputs.slice(0, n).map(parseAnswer);
-    if (vals.some((v) => v === null)) return { ok: false, msg: n === 1 ? "Fill in the box with a number." : "Fill in both boxes with numbers." };
+    if (vals.some((v) => v === null)) return { ok: false, blank: true, msg: n === 1 ? "Fill in the box with a number." : "Fill in both boxes with numbers." };
     const ok = vals.every((v, i) => numbersMatch(v as number, s.answer[i]));
     return ok ? { ok: true, msg: "" } : { ok: false, msg: "Not yet. Check your cancelling and try again." };
   }
@@ -330,7 +332,7 @@ export const check = (s: Step, inputs: string[], opts: { early?: boolean; tries?
     const { partials, finalWhole } = verticalMultiplyBreakdown(s.top, s.bottom);
     const expectedDigits = [...partials, finalWhole].flatMap((n) => String(n).split(""));
     const typed = inputs.slice(0, expectedDigits.length);
-    if (typed.some((v) => v.trim() === "")) return { ok: false, msg: "Fill in every digit box." };
+    if (typed.some((v) => v.trim() === "")) return { ok: false, blank: true, msg: "Fill in every digit box." };
     const ok = typed.every((v, i) => v.trim() === expectedDigits[i]);
     return ok ? { ok: true, msg: "" } : { ok: false, msg: "Not yet. Check each partial product, then add them up for the final answer." };
   }
@@ -342,7 +344,8 @@ export const check = (s: Step, inputs: string[], opts: { early?: boolean; tries?
   if (s.kind === "custom") return !s.grade || s.grade(inputs) ? { ok: true, msg: "" } : { ok: false, msg: "Not yet. Try again." };
   const a = parseAnswer(inputs[0]);
   const b = parseAnswer(inputs[1]);
-  if (a === null || b === null) return { ok: false, msg: "Fill in both boxes with numbers." };
+  if (a === null || b === null) return { ok: false, blank: true, msg: "Fill in both boxes with numbers." };
+  if (s.twoDigitB && inputs[1].trim().length !== 2) return { ok: false, msg: `Minutes always have 2 digits. ${b} minutes is written :${String(b).padStart(2, "0")}.` };
   const [x, y] = s.answer;
   if (numbersMatch(a, x) && numbersMatch(b, y)) return { ok: true, msg: "" };
   if (s.equivalent && b !== 0 && numbersMatch(a / b, x / y)) return { ok: true, msg: "" };
@@ -525,9 +528,22 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
   // count, hint and Show me stay. Steps that never call it are unchanged.
   const editTry = (i: number) => setStates((all) => (all[i].feedback === null ? all : all.map((s, k) => (k === i ? { ...s, feedback: null } : s))));
 
+  // A double Enter (a bouncy key, or Enter then Enter again) must not cost a try (Mr. Lee
+  // 2026-12-08, all labs): a 2nd submit within 400 ms is ignored, the same wrong answer sent
+  // again (nothing changed) is ignored, and an empty box only gets "Fill in …", not a miss.
+  const lastSubmit = useRef(0);
   const submit = (i: number, inputs = states[i].inputs) => {
+    const now = Date.now();
+    if (now - lastSubmit.current < 400) return;
+    lastSubmit.current = now;
     const step = problem.steps[i];
+    const st = states[i];
+    if (st.wrong > 0 && st.feedback !== null && inputs.length === st.inputs.length && inputs.every((v, k) => v === st.inputs[k])) return;
     const res = check(step, inputs, { early, tries: states[i].wrong });
+    if (!res.ok && res.blank) {
+      update(i, { inputs, feedback: res.msg });
+      return;
+    }
     if (res.ok) {
       update(i, { inputs, feedback: null, formMark: undefined });
       setCurrent(i + 1);
@@ -584,14 +600,23 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
                     <div className="step-prompt">
                       <MathText>{step.prompt}</MathText>
                     </div>
-                    <div className="step-result">
-                      <span className={`answer-chip ${st.revealed ? "revealed" : ""}`}>
-                        <MathText>{answerText(step)}</MathText>
-                      </span>
-                      <div className="explain">
-                        <MathText>{step.explain}</MathText>
+                    {step.hideDoneUntil !== undefined && current < step.hideDoneUntil ? (
+                      // Hidden until a later step is answered (BaseStep.hideDoneUntil; MG7 Time L6-01).
+                      <div className="step-result">
+                        <span className="answer-chip" aria-label="Done">
+                          ✓
+                        </span>
                       </div>
-                    </div>
+                    ) : (
+                      <div className="step-result">
+                        <span className={`answer-chip ${st.revealed ? "revealed" : ""}`}>
+                          <MathText>{answerText(step)}</MathText>
+                        </span>
+                        <div className="explain">
+                          <MathText>{step.explain}</MathText>
+                        </div>
+                      </div>
+                    )}
                   </ReadAloud>
                 ) : st.showMe ? (
                   <div className="step-body">
@@ -761,11 +786,15 @@ export function StepInput({
   onSubmit,
   onWrong,
   onEdit,
+  pickOnly,
 }: {
   step: Step;
   state: StepState;
   onChange: (v: string[]) => void;
   onSubmit: (v: string[]) => void;
+  /** A choice step: a tap only selects (shown pressed; can be changed), and the caller's own
+   *  button submits (UnitTest part 1 of a two-part question; MG7 Multiplication round 3, C3-03). */
+  pickOnly?: boolean;
   /** A custom step's wrong try, with the step's own reason if it has one (see CustomStep.render). */
   onWrong?: (reason?: string) => void;
   /** A custom step's student changed their work: clear the wrong-try line (see CustomStep.render). */
@@ -790,15 +819,17 @@ export function StepInput({
           // Early learners can't re-pick a choice they already got wrong.
           const tried = early && state.tried.includes(k);
           const pic = step.display?.[k];
+          const picked = !!pickOnly && state.inputs[0] === String(k);
           return (
             <button
               key={k}
-              className={`choice${pic ? " choice-pic" : ""}${tried ? " tried" : ""}`}
+              className={`choice${pic ? " choice-pic" : ""}${tried ? " tried" : ""}${picked ? " picked" : ""}`}
               disabled={tried}
               aria-disabled={tried}
+              aria-pressed={pickOnly ? picked : undefined}
               aria-label={pic ? c : undefined}
               data-tts-say={pic ? c : undefined}
-              onClick={() => onSubmit([String(k), ""])}
+              onClick={() => (pickOnly ? onChange([String(k), ""]) : onSubmit([String(k), ""]))}
             >
               {pic ?? <MathText>{c}</MathText>}
             </button>

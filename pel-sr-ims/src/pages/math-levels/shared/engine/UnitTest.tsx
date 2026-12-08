@@ -2,12 +2,12 @@ import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { autoRead, ReadAloud } from "../tts/ReadAloud";
 import { stopIfPlaying } from "../tts/speechEngine";
 import type { Unit } from "../units/types";
-import { tappedList, type Step, type TestQuestion } from "./types";
+import { sentenceBlanksOf, tappedList, type Step, type TestQuestion } from "./types";
 import { answerText, check, fresh, StepInput, type StepState } from "./StepProblem";
 import { MathText, useStackedFractions } from "../components/MathText";
-import { formBoxes, formName, isAnswerForm } from "../components/answerKinds";
+import { formBoxes, formFilled, formName, isAnswerForm } from "../components/answerKinds";
 import { parsePoints, pointsText, splitFactorBoxes, timesText } from "../lib/factors";
-import { builtInputText } from "../lib/buildExpr";
+import { builtFilled, builtInputText } from "../lib/buildExpr";
 import { useEarlyLearner } from "./audience";
 import { drawDistinct } from "./noRepeat";
 
@@ -68,6 +68,25 @@ const studentAnswerText = (step: Step, inputs: string[]): string => {
   return inputs[1] ? inputs.join(" : ") : "(blank)";
 };
 
+/**
+ * Part 1 of a two-part question has an answer (MG7 Multiplication round 3, C3-03; all labs).
+ * Part 1 locks once its follow-up shows, so an empty part 1 can't be sent on: Next stays grayed
+ * out and Return does nothing until every box has something in it. A custom step grades itself.
+ */
+const partFilled = (step: Step, inputs: string[]): boolean => {
+  const has = (k: number) => (inputs[k] ?? "").trim() !== "";
+  if (step.kind === "custom" || step.kind === "tapCount") return true;
+  if (step.kind === "sentence") return sentenceBlanksOf(step).every((_, k) => has(k));
+  if (step.kind === "buildExpr") return builtFilled(inputs);
+  if (step.kind === "ratio") return has(0) && has(1);
+  if (step.kind === "fraction") {
+    if (isAnswerForm(inputs[3])) return formFilled(inputs[3], [inputs[0] ?? "", inputs[1] ?? "", inputs[2] ?? ""]);
+    const frac = has(1) && (step.den !== undefined || has(2));
+    return frac || (!!step.mixed && has(0) && !has(1) && !has(2));
+  }
+  return has(0);
+};
+
 // No repeated question in one sitting (Mr. Lee 2026-12-05, Q5; all labs): see noRepeat.ts.
 const makeQuestions = (test: NonNullable<Unit["test"]>): TestQuestion[] => drawDistinct(test.questions);
 
@@ -89,10 +108,18 @@ export function UnitTestView({ test, onComplete }: UnitTestViewProps) {
   );
   const [current, setCurrent] = useState(0);
   const [states, setStates] = useState<StepState[]>(() => questions.map(fresh));
-  // A question's follow-up part (TestQuestion.followUp; Q4 2026-12-05): its answers, and which part is showing.
+  // A question's follow-up part (TestQuestion.followUp; Q4 2026-12-05): its answers.
   const [fstates, setFstates] = useState<StepState[]>(() => questions.map(fresh));
-  const [part, setPart] = useState<0 | 1>(0);
+  // Once a question's follow-up has been shown, part 1 is locked (MG7 Multiplication round 2, C2-01;
+  // all labs): the follow-up can print part 1's answer ("7 × 4 = ☐" → "Is 28 even or odd?"), so
+  // neither "← Back" nor "← Previous question" reopens part 1. Part 2 stays editable until the
+  // Test is submitted. Questions without a follow-up are unchanged.
+  const [seenF, setSeenF] = useState<boolean[]>(() => questions.map(() => false));
+  const part: 0 | 1 = current < questions.length && questions[current].followUp && seenF[current] ? 1 : 0;
   const [results, setResults] = useState<{ ok: boolean }[] | null>(null);
+  // Return pressed on an empty part 1 (C3-03): a gentle "Type an answer first."
+  const [emptyAt, setEmptyAt] = useState<number | null>(null);
+  const emptyTry = emptyAt === current && part === 0;
   // Read-aloud: the question's icon also reads its answer choices and buttons.
   const inputRef = useRef<HTMLDivElement>(null);
   const toolsRef = useRef<HTMLDivElement>(null);
@@ -168,7 +195,12 @@ export function UnitTestView({ test, onComplete }: UnitTestViewProps) {
   const next = (inputs: string[]) => {
     update(current, { inputs });
     if (questions[current].followUp && part === 0) {
-      setPart(1);
+      // C3-03: an empty part 1 is never sent on (it would lock blank).
+      if (!partFilled(questions[current].step, inputs)) {
+        setEmptyAt(current);
+        return;
+      }
+      setSeenF((all) => all.map((s, k) => (k === current ? true : s)));
       return;
     }
     advance(states[current].inputs, fstates[current].inputs, inputs);
@@ -180,7 +212,6 @@ export function UnitTestView({ test, onComplete }: UnitTestViewProps) {
   /** Go on to the next question (or grade). `main`/`fol`: this question's answers; `latest`: a just-picked main answer. */
   const advance = (main: string[], fol: string[], latest: string[] | null) => {
     const mainNow = latest ?? main;
-    setPart(0);
     if (current + 1 < questions.length) {
       setCurrent((c) => c + 1);
     } else {
@@ -193,19 +224,16 @@ export function UnitTestView({ test, onComplete }: UnitTestViewProps) {
     }
   };
 
+  // Back always goes to the previous question; it opens on the follow-up if that was shown (part 1 locked).
   const back = () => {
-    if (part === 1) setPart(0);
-    else if (current > 0) {
-      setCurrent((c) => c - 1);
-      setPart(0);
-    }
+    if (current > 0) setCurrent((c) => c - 1);
   };
 
   const retake = () => {
     setAttempt((a) => a + 1);
     setCurrent(0);
     setResults(null);
-    setPart(0);
+    setSeenF(questions.map(() => false));
     setStates(questions.map(fresh));
     setFstates(questions.map(fresh));
   };
@@ -320,13 +348,29 @@ export function UnitTestView({ test, onComplete }: UnitTestViewProps) {
           {onF ? (
             <StepInput key={`f${current}`} step={shown} state={fstates[current]} onChange={(inputs) => updateF(current, { inputs })} onSubmit={nextF} />
           ) : (
-            <StepInput key={`m${current}`} step={shown} state={st} onChange={(inputs) => update(current, { inputs })} onSubmit={next} />
+            // Part 1 of a two-part question: a choice tap only selects; Next makes it final (C3-03).
+            <StepInput
+              key={`m${current}`}
+              step={shown}
+              state={st}
+              pickOnly={!!q.followUp}
+              onChange={(inputs) => {
+                setEmptyAt(null);
+                update(current, { inputs });
+              }}
+              onSubmit={next}
+            />
           )}
         </div>
+        {emptyTry && !onF && (
+          <ReadAloud as="p" className="hint" role="status">
+            {shown.kind === "choice" ? "Pick an answer first." : "Type an answer first."}
+          </ReadAloud>
+        )}
         <div className="step-tools" ref={toolsRef} data-readaloud-part>
-          {(current > 0 || onF) && (
+          {current > 0 && (
             <button className="btn ghost" onClick={back}>
-              {onF ? "← Back" : "← Previous question"}
+              ← Previous question
             </button>
           )}
           {/* Excludes "custom" the same way StepProblem.tsx's own Check button
@@ -335,8 +379,14 @@ export function UnitTestView({ test, onComplete }: UnitTestViewProps) {
               button here would let a student skip the widget entirely
               (type nothing, click this) and still pass the question. The
               widget supplies its own way to advance once genuinely correct. */}
-          {shown.kind !== "choice" && shown.kind !== "custom" && (
-            <button className="btn primary" onClick={() => (onF ? nextF(fstates[current].inputs) : next(st.inputs))}>
+          {/* Part 1 of a two-part question also gets Next for a choice (a tap only selects, C3-03),
+              grayed out until part 1 has an answer. */}
+          {(shown.kind !== "choice" || (!onF && !!q.followUp)) && shown.kind !== "custom" && (
+            <button
+              className="btn primary"
+              disabled={!onF && !!q.followUp && !partFilled(q.step, st.inputs)}
+              onClick={() => (onF ? nextF(fstates[current].inputs) : next(st.inputs))}
+            >
               {!onF && q.followUp ? "Next" : lastQ ? "Finish test" : "Next question"}
             </button>
           )}

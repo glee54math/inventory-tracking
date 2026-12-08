@@ -22,7 +22,7 @@ import {
   threeShapesFrames,
   type Face,
 } from "../diagrams/scenes1";
-import { DotGridDraw, dotsText, drawWhyText, type DrawBad } from "../diagrams/DotGridDraw";
+import { DotGridDraw, dotsText, drawWhyText, type DrawBad } from "../../../shared/anim/DotGridDraw";
 import { classifyingShapesTest } from "./ClassifyingShapesByAttributesTest";
 
 // ============================================================================

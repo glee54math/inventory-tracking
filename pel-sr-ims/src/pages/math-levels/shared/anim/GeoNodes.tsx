@@ -347,6 +347,215 @@ export function GeoDotGrid({ w, h, x0, y0, cols, rows, gap }: { w: number; h: nu
 }
 
 // ---------------------------------------------------------------------------
+// Added 2026-12-06 (MG7 Quadrilaterals & Partitioning, decision 2;
+// MG7_COORDINATION.md). Additive: nothing above changes. How a student checks
+// a square corner and same-length sides:
+//   - GeoCornerMarks: the small violet square drawn in a square corner.
+//   - GeoTicks: orange tick marks across sides that are the same length.
+//   - GeoChecker: a square "corner checker" card laid in each corner, one at a
+//     time, with ✓ (it fits) or ✗ (it does not) by `fits`.
+//   - GeoStrip: a strip as long as the first side, laid along each side, one
+//     at a time, with ✓ / ✗ by `fits`.
+// They take the same `lit` / `from` / `step` / `lead` as GeoSides.
+// ---------------------------------------------------------------------------
+
+const GOOD = "#16a34a";
+const BAD = "#dc2626";
+
+/** Unit vector from a to b. */
+function unit(a: Pt, b: Pt): Pt {
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  return [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+}
+/** The point a little way out from a shape's middle, past corner V (for a ✓ / ✗). */
+function outside(pts: Pt[], V: Pt, d: number): Pt {
+  const c: Pt = [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
+  const u = unit(c, V);
+  return [V[0] + u[0] * d, V[1] + u[1] * d];
+}
+
+interface MarkProps extends Omit<CountProps, "nums" | "faint"> {
+  /** Which corners / sides get a mark (default: all). `lit` counts along this list. */
+  at?: number[];
+}
+
+/** Square-corner marks (a small square in the corner) at the corners in `at`. */
+export function GeoCornerMarks({ w, h, pts, lit, from, step = 700, lead, color = VIOLET, tf, origin, at, size = 14 }: MarkProps & { size?: number }) {
+  const pace = useContext(GeoPace);
+  const rm = reducedMotion();
+  const list = at ?? pts.map((_, i) => i);
+  return (
+    <GeoSvg w={w} h={h}>
+      <g style={tfStyle(tf, origin)}>
+        {list.map((i, k) => {
+          const V = pts[i];
+          const u = unit(V, pts[(i - 1 + pts.length) % pts.length]);
+          const v = unit(V, pts[(i + 1) % pts.length]);
+          const on = k < lit;
+          const delay = on && !rm ? `${Math.round(arriveMs(k, from, step, lead) * pace)}ms` : undefined;
+          const p1: Pt = [V[0] + u[0] * size, V[1] + u[1] * size];
+          const p2: Pt = [V[0] + (u[0] + v[0]) * size, V[1] + (u[1] + v[1]) * size];
+          const p3: Pt = [V[0] + v[0] * size, V[1] + v[1] * size];
+          return (
+            <polyline
+              key={i}
+              points={ptsAttr([p1, p2, p3])}
+              style={{ fill: "none", stroke: color, strokeWidth: 3.5, strokeLinejoin: "round", opacity: on ? 1 : 0, transition: rm ? "none" : "opacity .45s ease", transitionDelay: delay }}
+            />
+          );
+        })}
+      </g>
+    </GeoSvg>
+  );
+}
+
+/** Tick marks across the sides in `at` (side i runs from corner i to corner i + 1). `ticks`: marks per side (1 or 2); `len`: half a mark's length. */
+export function GeoTicks({ w, h, pts, lit, from, step = 700, lead, color = palette.b, tf, origin, at, ticks = 1, len = 9 }: MarkProps & { ticks?: number; len?: number }) {
+  const pace = useContext(GeoPace);
+  const rm = reducedMotion();
+  const list = at ?? pts.map((_, i) => i);
+  return (
+    <GeoSvg w={w} h={h}>
+      <g style={tfStyle(tf, origin)}>
+        {list.map((i, k) => {
+          const p = pts[i];
+          const q = pts[(i + 1) % pts.length];
+          const u = unit(p, q);
+          const n: Pt = [-u[1], u[0]];
+          const m: Pt = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+          const on = k < lit;
+          const delay = on && !rm ? `${Math.round(arriveMs(k, from, step, lead) * pace)}ms` : undefined;
+          return (
+            <g key={i} style={{ opacity: on ? 1 : 0, transition: rm ? "none" : "opacity .45s ease", transitionDelay: delay }}>
+              {Array.from({ length: ticks }, (_, t) => {
+                const off = (t - (ticks - 1) / 2) * 7;
+                const c: Pt = [m[0] + u[0] * off, m[1] + u[1] * off];
+                return <line key={t} x1={c[0] - n[0] * len} y1={c[1] - n[1] * len} x2={c[0] + n[0] * len} y2={c[1] + n[1] * len} style={{ stroke: color, strokeWidth: len < 9 ? 3 : 4, strokeLinecap: "round" }} />;
+              })}
+            </g>
+          );
+        })}
+      </g>
+    </GeoSvg>
+  );
+}
+
+/** A ✓ or ✗ at (x, y). */
+function Verdict({ x, y, ok, style }: { x: number; y: number; ok: boolean; style?: CSSProperties }) {
+  return (
+    <text x={x} y={y + 8} textAnchor="middle" style={{ fontSize: 24, fontWeight: 900, fill: ok ? GOOD : BAD, ...style }}>
+      {ok ? "✓" : "✗"}
+    </text>
+  );
+}
+
+/**
+ * The corner checker: a square card laid in each corner along the side that
+ * leaves it, one at a time, then ✓ / ✗ by `fits[i]` (the lab says whether the
+ * corner is a square corner; the card shows the gap or the overlap). `cards`
+ * false: only the ✓ / ✗ stay (the check is over).
+ */
+export function GeoChecker({
+  w,
+  h,
+  pts,
+  lit,
+  from,
+  step = 900,
+  lead,
+  color = VIOLET,
+  tf,
+  origin,
+  fits,
+  size = 30,
+  cards = true,
+}: Omit<CountProps, "nums" | "faint"> & { fits: boolean[]; size?: number; cards?: boolean }) {
+  const pace = useContext(GeoPace);
+  const rm = reducedMotion();
+  return (
+    <GeoSvg w={w} h={h}>
+      <g style={tfStyle(tf, origin)}>
+        {pts.map((V, i) => {
+          const a = pts[(i - 1 + pts.length) % pts.length];
+          const u = unit(V, pts[(i + 1) % pts.length]);
+          // The card's other edge: square to the side, toward the shape.
+          let n: Pt = [-u[1], u[0]];
+          if (n[0] * (a[0] - V[0]) + n[1] * (a[1] - V[1]) < 0) n = [-n[0], -n[1]];
+          const card: Pt[] = [V, [V[0] + u[0] * size, V[1] + u[1] * size], [V[0] + (u[0] + n[0]) * size, V[1] + (u[1] + n[1]) * size], [V[0] + n[0] * size, V[1] + n[1] * size]];
+          const on = i < lit;
+          const ms = arriveMs(i, from, step, lead);
+          const delay = on && !rm ? `${Math.round(ms * pace)}ms` : undefined;
+          const later = on && !rm ? `${Math.round((ms + 450) * pace)}ms` : undefined;
+          const tr = rm ? "none" : "opacity .4s ease";
+          const o = outside(pts, V, 26);
+          return (
+            <g key={i}>
+              {cards && (
+                <polygon points={ptsAttr(card)} style={{ fill: color, fillOpacity: 0.28, stroke: color, strokeWidth: 2.5, strokeLinejoin: "round", opacity: on ? 1 : 0, transition: tr, transitionDelay: delay }} />
+              )}
+              <Verdict x={o[0]} y={o[1]} ok={!!fits[i]} style={{ opacity: on ? 1 : 0, transition: tr, transitionDelay: later }} />
+            </g>
+          );
+        })}
+      </g>
+    </GeoSvg>
+  );
+}
+
+/**
+ * The side strip: a strip `len` long laid just outside each side from its
+ * first corner, one at a time, then ✓ / ✗ by `fits[i]` (the side is as long as
+ * the strip). Set `len` to the first side's length to check "all sides the same".
+ */
+export function GeoStrip({
+  w,
+  h,
+  pts,
+  lit,
+  from,
+  step = 900,
+  lead,
+  color = VIOLET,
+  tf,
+  origin,
+  fits,
+  len,
+  cards = true,
+}: Omit<CountProps, "nums" | "faint"> & { fits: boolean[]; len: number; cards?: boolean }) {
+  const pace = useContext(GeoPace);
+  const rm = reducedMotion();
+  return (
+    <GeoSvg w={w} h={h}>
+      <g style={tfStyle(tf, origin)}>
+        {pts.map((p, i) => {
+          const q = pts[(i + 1) % pts.length];
+          const u = unit(p, q);
+          let n: Pt = [-u[1], u[0]];
+          const m: Pt = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+          if (pointInPoly([m[0] + n[0] * 6, m[1] + n[1] * 6], pts)) n = [-n[0], -n[1]];
+          const a: Pt = [p[0] + n[0] * 12, p[1] + n[1] * 12];
+          const b: Pt = [a[0] + u[0] * len, a[1] + u[1] * len];
+          const on = i < lit;
+          const ms = arriveMs(i, from, step, lead);
+          const delay = on && !rm ? `${Math.round(ms * pace)}ms` : undefined;
+          const later = on && !rm ? `${Math.round((ms + 450) * pace)}ms` : undefined;
+          const tr = rm ? "none" : "opacity .4s ease";
+          const v: Pt = [m[0] + n[0] * 34, m[1] + n[1] * 34];
+          return (
+            <g key={i}>
+              {cards && (
+                <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} style={{ stroke: color, strokeWidth: 8, strokeLinecap: "butt", opacity: on ? 0.75 : 0, transition: tr, transitionDelay: delay }} />
+              )}
+              <Verdict x={v[0]} y={v[1]} ok={!!fits[i]} style={{ opacity: on ? 1 : 0, transition: tr, transitionDelay: later }} />
+            </g>
+          );
+        })}
+      </g>
+    </GeoSvg>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // GeoScene: a StepFrameKit Scene that holds shape pieces by their props.
 // ---------------------------------------------------------------------------
 
@@ -356,7 +565,11 @@ type GeoSpec =
   | { kind: "sides"; p: Omit<Parameters<typeof GeoSides>[0], "w" | "h"> }
   | { kind: "angles"; p: Omit<Parameters<typeof GeoAngles>[0], "w" | "h"> }
   | { kind: "dots"; p: Omit<Parameters<typeof GeoDots>[0], "w" | "h"> }
-  | { kind: "grid"; p: Omit<Parameters<typeof GeoDotGrid>[0], "w" | "h"> };
+  | { kind: "grid"; p: Omit<Parameters<typeof GeoDotGrid>[0], "w" | "h"> }
+  | { kind: "corners"; p: Omit<Parameters<typeof GeoCornerMarks>[0], "w" | "h"> }
+  | { kind: "ticks"; p: Omit<Parameters<typeof GeoTicks>[0], "w" | "h"> }
+  | { kind: "checker"; p: Omit<Parameters<typeof GeoChecker>[0], "w" | "h"> }
+  | { kind: "strip"; p: Omit<Parameters<typeof GeoStrip>[0], "w" | "h"> };
 
 /**
  * A Scene for shape pictures. `shape` / `line` / `sides` / `angles` / `dots` /
@@ -390,6 +603,14 @@ export class GeoScene extends Scene {
         <GeoAngles w={w} h={h} {...spec.p} />
       ) : spec.kind === "dots" ? (
         <GeoDots w={w} h={h} {...spec.p} />
+      ) : spec.kind === "corners" ? (
+        <GeoCornerMarks w={w} h={h} {...spec.p} />
+      ) : spec.kind === "ticks" ? (
+        <GeoTicks w={w} h={h} {...spec.p} />
+      ) : spec.kind === "checker" ? (
+        <GeoChecker w={w} h={h} {...spec.p} />
+      ) : spec.kind === "strip" ? (
+        <GeoStrip w={w} h={h} {...spec.p} />
       ) : (
         <GeoDotGrid w={w} h={h} {...spec.p} />
       );
@@ -414,6 +635,22 @@ export class GeoScene extends Scene {
   }
   grid(id: string, p: Extract<GeoSpec, { kind: "grid" }>["p"]) {
     return this.draw(id, { kind: "grid", p });
+  }
+  /** Square-corner marks (added 2026-12-06, MG7 Quadrilaterals). */
+  corners(id: string, p: Extract<GeoSpec, { kind: "corners" }>["p"]) {
+    return this.draw(id, { kind: "corners", p });
+  }
+  /** Same-length tick marks (added 2026-12-06, MG7 Quadrilaterals). */
+  ticks(id: string, p: Extract<GeoSpec, { kind: "ticks" }>["p"]) {
+    return this.draw(id, { kind: "ticks", p });
+  }
+  /** The corner checker (added 2026-12-06, MG7 Quadrilaterals). */
+  checker(id: string, p: Extract<GeoSpec, { kind: "checker" }>["p"]) {
+    return this.draw(id, { kind: "checker", p });
+  }
+  /** The side strip (added 2026-12-06, MG7 Quadrilaterals). */
+  strip(id: string, p: Extract<GeoSpec, { kind: "strip" }>["p"]) {
+    return this.draw(id, { kind: "strip", p });
   }
   /** Change a shape piece's props (for the next snap). */
   g(id: string, patch: Record<string, unknown>): this {

@@ -18,6 +18,10 @@ import { perimeterTest } from "./PerimeterTest";
 // total. Rectangle perimeter the faster way: 5 + 3 = 8, 8 + 8 = 16 (decision
 // 13). Watch 16, 15, 5, 12, 8, 9, 14; Check 24, 28, 22, 14, 6, 21, 24, No, 3
 // (2026-12-05 rule page Q4: Q4's Yes / No gets a typed follow-up, 24 − 21).
+// Mr. Lee 2026-12-08 (rule page B2, grades 3 and up): no Check or Practice step
+// prints the sum or difference it asks for ("Add all the sides. 3 + 5 + 3 + 5
+// = ☐."); each asks in words ("How far is it all the way around?") and the
+// hint after a miss names the computation.
 // ============================================================================
 
 const LOOK = {
@@ -86,13 +90,13 @@ function PerimeterCheck({ onComplete }: { onComplete?: () => void }) {
             n={1}
             prompt={
               <>
-                A fence goes around a garden. 9 + 3 + 9 + 3 = ☐.
+                A fence goes around a garden. How far is it all the way around?
               </>
             }
             answer={24}
             tone="b"
             picture={geoPic(q1.frames, { ask: q1.at.ask, hint: q1.at.hintOpp, from: q1.at.ask, to: q1.at.s4 }, "A garden 9 meters long and 3 meters wide")}
-            nudge="Walk around: 9, then 3 more, then 9 more, then 3 more."
+            nudge="Add all 4 sides: 9 + 3 + 9 + 3. Walk around: 9, then 3 more, then 9, then 3."
             why={{ 12: "That is halfway around. Keep going.", 27: "That is the area, 3 rows of 9. The fence goes around." }}
             showText="9 + 3 + 9 + 3 = 24."
             praise={
@@ -169,13 +173,13 @@ function PerimeterCheck({ onComplete }: { onComplete?: () => void }) {
             n={3}
             prompt={
               <>
-                The perimeter is 20 centimeters. Add the sides you know: 3 + 7 + 4 = ☐.
+                The perimeter is 20 centimeters. One side has no number. How long are the sides you know, all together?
               </>
             }
             answer={14}
             tone="b"
             picture={geoPic(q3.frames, { ask: q3.at.ask, from: q3.at.ask, to: q3.at.known }, "A shape with sides 3, 7, 4 and a missing side; perimeter 20")}
-            nudge="3 + 7 = 10. Then 4 more."
+            nudge="Add the sides you know: 3 + 7 + 4. 3 + 7 = 10. Then 4 more."
             why={{ 20: "20 is the whole way around. Add only the sides you know." }}
             showText="3 + 7 + 4 = 14."
             praise={
@@ -188,13 +192,13 @@ function PerimeterCheck({ onComplete }: { onComplete?: () => void }) {
               {
                 prompt: (
                   <>
-                    20 − 14 = ☐. How long is the missing side?
+                    How long is the missing side?
                   </>
                 ),
                 answer: 6,
                 tone: "b",
                 picture: geoPic(q3.frames, { ask: q3.at.known, from: q3.at.known, to: q3.at.done }, "The shape"),
-                nudge: "Count up from 14 to 20.",
+                nudge: "20 − 14. Count up from 14 to 20.",
                 why: { 34: "Take away. Do not add: 20 − 14.", 14: "The sides you know make 14. Take 14 away from 20." },
                 showText: "20 − 14 = 6. The missing side is 6 centimeters.",
                 praise: (
@@ -266,13 +270,13 @@ function PerimeterCheck({ onComplete }: { onComplete?: () => void }) {
                 // Rule page Q4 (2026-12-05, MG6+): every Yes / No gets a follow-up, typed.
                 prompt: (
                   <>
-                    B covers more. How many more square units? 24 − 21 = ☐.
+                    B covers more. How many more square units?
                   </>
                 ),
                 answer: 3,
                 tone: "c",
                 picture: geoPic(q4.frames, { ask: q4.at.end, from: q4.at.r1, to: q4.at.end }, "Rectangle A, 21 square units, and rectangle B, 24 square units"),
-                nudge: "Count up from 21 to 24.",
+                nudge: "24 − 21. Count up from 21 to 24.",
                 why: { 45: "Take away. Do not add: 24 − 21.", 24: "24 is B. Take away A: 24 − 21." },
                 showText: "21 and 3 more make 24. B covers 3 more square units.",
                 praise: (
@@ -484,8 +488,9 @@ function walkPolyProblem(): Problem {
     steps: [
       {
         kind: "number",
-        prompt: <>Add all the sides. {sides.join(" + ")} = ☐.</>,
-        hint: "Walk around. Add two at a time.",
+        // Rule B2: asked in words; the hint names the sum.
+        prompt: <>How far is it all the way around?</>,
+        hint: `Add all the sides: ${sides.join(" + ")}. Add two at a time.`,
         showMe: `${sides.join(" + ")} = ${P}.`,
         showMeHoldMs: playMs(f.frames, f.at.ask, f.at.known),
         explain: `${sides.join(" + ")} = ${P}.`,
@@ -528,10 +533,10 @@ function walkProblem(): Problem {
         kind: "number",
         prompt: (
           <>
-            Halfway around: the top and one side. {L} + {W} = ☐.
+            Halfway around is the top and one side. How far is that?
           </>
         ),
-        hint: `Add the top and one side.`,
+        hint: `Add the top and one side: ${L} + ${W}.`,
         showMe: `${L} + ${W} = ${L + W}.`,
         showMeHoldMs: playMs(f.frames, f.at.ask, f.at.s2),
         explain: `${L} + ${W} = ${L + W}.`,
@@ -690,8 +695,8 @@ function missingSideProblem(): Problem {
     steps: [
       {
         kind: "number",
-        prompt: <>Add the sides you know. {known.join(" + ")} = ☐.</>,
-        hint: "Add two at a time.",
+        prompt: <>How long are the sides you know, all together?</>,
+        hint: `Add the sides you know: ${known.join(" + ")}. Add two at a time.`,
         showMe: `${known.join(" + ")} = ${kSum}.`,
         showMeHoldMs: playMs(f.frames, f.at.ask, f.at.known),
         explain: `${known.join(" + ")} = ${kSum}.`,
@@ -703,10 +708,10 @@ function missingSideProblem(): Problem {
         kind: "number",
         prompt: (
           <>
-            {P} − {kSum} = ☐. How long is the missing side?
+            How long is the missing side?
           </>
         ),
-        hint: `Count up from ${kSum} to ${P}.`,
+        hint: `${P} − ${kSum}. Count up from ${kSum} to ${P}.`,
         showMe: `${P} − ${kSum} = ${sides[missing]}.`,
         showMeHoldMs: playMs(f.frames, f.at.known, f.at.done),
         explain: `${P} − ${kSum} = ${sides[missing]}.`,
@@ -749,8 +754,8 @@ function rectSideProblem(): Problem {
     steps: [
       {
         kind: "number",
-        prompt: <>The top and one side are halfway around. Half of {P} is ☐.</>,
-        hint: `What number plus itself makes ${P}?`,
+        prompt: <>The top and one side are halfway around. How far is halfway around?</>,
+        hint: `Find half of ${P}. What number plus itself makes ${P}?`,
         showMe: `${half} + ${half} = ${P}. Half of ${P} is ${half}.`,
         showMeHoldMs: playMs(f.frames, f.at.ask, f.at.half),
         explain: `${half} + ${half} = ${P}.`,
@@ -762,10 +767,10 @@ function rectSideProblem(): Problem {
         kind: "number",
         prompt: (
           <>
-            {half} − {L} = ☐. How long is the side?
+            How long is the side?
           </>
         ),
-        hint: `Halfway is ${half}. Take away the top, ${L}.`,
+        hint: `${half} − ${L}. Halfway is ${half}. Take away the top, ${L}.`,
         showMe: `${half} − ${L} = ${W}.`,
         showMeHoldMs: playMs(f.frames, f.at.half, f.at.done),
         explain: `${half} − ${L} = ${W}. Check: ${L} + ${W} + ${L} + ${W} = ${P}.`,

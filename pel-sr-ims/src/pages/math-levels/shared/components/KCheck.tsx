@@ -111,12 +111,18 @@ export function useReplayEnd(active: boolean): () => void {
   return useCallback(() => endRef.current?.(), []);
 }
 
-/** Call `onComplete` once `done` — right away, or (when `wait`) once the picture in `boxRef` stops changing (or, if it reports its end, once it has ended). */
-function useCompleteWhenSettled(done: boolean, wait: boolean, boxRef: RefObject<HTMLElement | null>, onComplete?: () => void) {
+/**
+ * Call `onComplete` once `done` — right away, or (when `wait`) once the picture in `boxRef` stops
+ * changing (or, if it reports its end, once it has ended). Returns `waiting` (a right-answer replay
+ * is still playing) and `skip` (the "Go on ▶" button: go on now; Mr. Lee 2026-12-08, all labs).
+ */
+function useCompleteWhenSettled(done: boolean, wait: boolean, boxRef: RefObject<HTMLElement | null>, onComplete?: () => void): { waiting: boolean; skip: () => void } {
   const cb = useRef(onComplete);
   cb.current = onComplete;
   const waitRef = useRef(wait);
   waitRef.current = wait;
+  const [waiting, setWaiting] = useState(false);
+  const skipRef = useRef<() => void>(() => {});
   useEffect(() => {
     if (!done) return;
     const el = boxRef.current;
@@ -132,6 +138,8 @@ function useCompleteWhenSettled(done: boolean, wait: boolean, boxRef: RefObject<
     const fire = () => {
       if (fired) return;
       fired = true;
+      setWaiting(false);
+      skipRef.current = () => {};
       mo.disconnect();
       unlisten();
       window.clearTimeout(quiet);
@@ -153,13 +161,31 @@ function useCompleteWhenSettled(done: boolean, wait: boolean, boxRef: RefObject<
     mo.observe(el, { subtree: true, childList: true, attributes: true, characterData: true });
     restartQuiet();
     const max = window.setTimeout(fire, SETTLE_MAX_MS);
+    setWaiting(true);
+    skipRef.current = fire;
     return () => {
       mo.disconnect();
       unlisten();
       window.clearTimeout(quiet);
       window.clearTimeout(max);
+      skipRef.current = () => {};
     };
   }, [done, boxRef]);
+  const skip = useCallback(() => skipRef.current(), []);
+  return { waiting, skip };
+}
+
+/**
+ * "Go on ▶" under a right-answer replay (not "Next", which the picture's own step buttons use) (Mr. Lee 2026-12-08, all labs): a student who knows it
+ * goes on at once instead of waiting for the picture to finish.
+ */
+function ReplayNext({ settle }: { settle: { waiting: boolean; skip: () => void } }) {
+  if (!settle.waiting) return null;
+  return (
+    <button type="button" className="btn primary replay-next" data-no-tryme="" onClick={settle.skip} style={{ alignSelf: "flex-start" }}>
+      Go on ▶
+    </button>
+  );
 }
 
 /** Wrong tries before "show it" (the worked picture): 2, or 3 when the question has a "Look here" pointer. */
@@ -334,7 +360,7 @@ export function PickCheck({
   const boxRef = useRef<HTMLDivElement>(null);
   const steps = (onTwin && twin?.then) || then;
   const follow = useFollowUps(steps, "b", boxRef, onComplete);
-  useCompleteWhenSettled(done, replay, boxRef, follow.start);
+  const settle = useCompleteWhenSettled(done, replay, boxRef, follow.start);
   const stepPic = follow.picture();
   const askPic = typeof q.picture === "function" ? q.picture(wrong > 0 ? "wrong" : "ask") : q.picture;
 
@@ -421,6 +447,7 @@ export function PickCheck({
           {feedback}
         </ReadAloud>
       )}
+      <ReplayNext settle={settle} />
       <StuckBox {...ptr} early />
     </div>
   );
@@ -480,6 +507,20 @@ export interface TypeStep {
    */
   frac?: boolean;
   /**
+   * Optional (2026-12-06, MG7 Time, Measurement & Data decision 14; additive): the
+   * answer is a clock time typed in two boxes, hour : minutes. `answer` is then
+   * "h:mm" (e.g. "7:56") and `why` is keyed by the typed "h:mm" ("8:56": "The hour
+   * hand has not got to 8."). Steps without it are unchanged.
+   */
+  time?: boolean;
+  /**
+   * Optional (2026-12-07, MG7 Time round 6, L6-01; additive): once answered, this
+   * step's card keeps its prompt but hides its answer chip and praise (a "✓"
+   * only) until follow-up step index `hideDoneUntil` is reached, e.g. way 1's
+   * total stays hidden while way 2's total is asked. Steps without it are unchanged.
+   */
+  hideDoneUntil?: number;
+  /**
    * @deprecated Ignored since 2026-12-05 (Mr. Lee: a wrong tap on a two-button
    * step keeps the same step, marks it wrong and plays the show-it).
    */
@@ -512,6 +553,7 @@ function activeStep(step: TypeStep, onTwin: boolean): TypeStep {
 /** How a finished step's answer shows in its chip (the option's label for a pick). */
 function stepAnswerLabel(step: TypeStep): ReactNode {
   if (step.frac) return fracChip(step.answer);
+  if (step.time) return String(step.answer);
   return step.options?.find((o) => o.id === step.answer)?.label ?? step.answer;
 }
 
@@ -571,6 +613,71 @@ function FracBox({ onCheck }: { onCheck: (v: string) => void }) {
           <span className="frac-entry-bar" aria-hidden />
           {box("bot")}
         </span>
+      </div>
+      {early && <InlineNumberPad inputRef={activeRef} />}
+      <button className="btn primary" type="button" disabled={!filled} onClick={check}>
+        Check
+      </button>
+    </>
+  );
+}
+
+/** The reason for a time typed with 1-digit minutes ("3:3"), or null. */
+const oneDigitMinutes = (v: number | string | null): string | null =>
+  typeof v === "string" && /^\d{1,2}:\d$/.test(v) ? `Minutes always have 2 digits. ${v.split(":")[1]} minutes is written :0${v.split(":")[1]}.` : null;
+
+/**
+ * Two boxes for a clock time (`time` on TypeCheck / TypeStep; MG7 Time,
+ * Measurement & Data 2026-12-06, additive): the hour (blue, 1-12) : the
+ * minutes (orange, 2 digits). Enter in the hour box goes to the minutes box.
+ * Check stays off until both boxes have a number; it sends "h:mm" with the minutes
+ * as typed, so "7" and "5" send "7:5", which is wrong (minutes always have 2 digits;
+ * Mr. Lee 2026-12-08: never accept 3:3 for 3:03). Its reason is oneDigitMinutes.
+ */
+function TimeBox({ onCheck }: { onCheck: (v: string) => void }) {
+  const early = useEarlyLearner();
+  const hRef = useRef<HTMLInputElement>(null);
+  const mRef = useRef<HTMLInputElement>(null);
+  const activeRef = useRef<HTMLInputElement | null>(null);
+  const [h, setH] = useState("");
+  const [m, setM] = useState("");
+  const filled = h !== "" && m !== "";
+  const check = () => {
+    if (!filled) return;
+    // Minutes are sent as typed: "3:3" is not "3:03" (Mr. Lee 2026-12-08, all labs).
+    onCheck(`${Number(h)}:${m}`);
+    setH("");
+    setM("");
+    hRef.current?.focus();
+  };
+  const box = (which: "h" | "m") => (
+    <input
+      ref={which === "h" ? hRef : mRef}
+      className={`answer ${which === "h" ? "qa" : "qb"}`}
+      style={{ width: 64 }}
+      inputMode="numeric"
+      {...numberPadProps(early, "inline")}
+      autoComplete="off"
+      aria-label={which === "h" ? "Hour" : "Minutes"}
+      value={which === "h" ? h : m}
+      maxLength={2}
+      onFocus={(e) => (activeRef.current = e.currentTarget)}
+      onChange={(e) => /^\d{0,2}$/.test(e.target.value) && (which === "h" ? setH : setM)(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter") return;
+        if (which === "h") mRef.current?.focus();
+        else check();
+      }}
+    />
+  );
+  return (
+    <>
+      <div className="control-row" style={{ alignItems: "center", gap: 6 }}>
+        {box("h")}
+        <span style={{ fontSize: 28, fontWeight: 800 }} aria-hidden>
+          :
+        </span>
+        {box("m")}
       </div>
       {early && <InlineNumberPad inputRef={activeRef} />}
       <button className="btn primary" type="button" disabled={!filled} onClick={check}>
@@ -658,8 +765,10 @@ function FollowStep({
   const ptr = useCfuPointers(step.look ? [{ key: "q", to: step.look }] : [], { done, early: true });
   const playOnRight = useContext(PlayShowOnRight);
   const after = twoWay ? twoWayShowAfter : showAfter(step.look);
-  const replay = done && playOnRight && wrong < after;
-  useCompleteWhenSettled(done, replay, boxRef, () => onDone(onTwin));
+  // A right TYPED answer goes straight on (hard to guess); a right tap replays at the quick
+  // pace with "Go on ▶" (Mr. Lee 2026-12-08, all labs; was: every right answer replayed).
+  const replay = done && playOnRight && !!stepIn.options && wrong < after;
+  const settle = useCompleteWhenSettled(done, replay, boxRef, () => onDone(onTwin));
   const shown: CheckMode = done ? "done" : wrong >= after ? "show" : wrong >= 1 ? "wrong" : "ask";
   const mode: CheckMode = replay ? "show" : shown;
   const reportRef = useRef(onView);
@@ -691,7 +800,7 @@ function FollowStep({
       : justSwapped
         ? stepIn.why?.[firstWrong!] ?? stepIn.nudge
         : shown === "wrong"
-          ? (last !== null && step.why?.[last]) || step.nudge
+          ? (last !== null && (step.why?.[last] || oneDigitMinutes(last))) || step.nudge
           : null;
   const lockTried = !twinOn || shown === "show";
   const t = step.tone ?? tone;
@@ -717,6 +826,8 @@ function FollowStep({
         </div>
       ) : step.frac ? (
         <FracBox onCheck={check} />
+      ) : step.time ? (
+        <TimeBox onCheck={check} />
       ) : (
         <TypeBox tone={t} onCheck={check} />
       )}
@@ -731,6 +842,7 @@ function FollowStep({
           {fb}
         </ReadAloud>
       )}
+      <ReplayNext settle={settle} />
       <StuckBox {...ptr} early />
     </div>
   );
@@ -778,6 +890,18 @@ function useFollowUps(then: TypeStep[], tone: Tone, boxRef: RefObject<HTMLDivEle
           if ((s.place === "middle") !== middle || i > k) return null;
           if (i < k) {
             const s2 = activeStep(s, !!usedTwin[i]);
+            // Hidden until a later step is reached (TypeStep.hideDoneUntil; MG7 Time L6-01).
+            if (s.hideDoneUntil !== undefined && (k ?? 0) < s.hideDoneUntil)
+              return (
+                <div key={i} style={card}>
+                  <ReadAloud as="p" style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>
+                    {s2.prompt}
+                  </ReadAloud>
+                  <span style={chip(true, s2.tone ?? tone)} aria-label="Done">
+                    ✓
+                  </span>
+                </div>
+              );
             return (
               <div key={i} style={card}>
                 <ReadAloud as="p" style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>
@@ -873,6 +997,7 @@ export function TypeCheck({
   look,
   then = [],
   frac = false,
+  time = false,
   accept,
   onComplete,
 }: {
@@ -894,6 +1019,8 @@ export function TypeCheck({
   then?: TypeStep[];
   /** Optional (2026-12-05, MG6 Fractions Foundations; additive): a fraction typed in two stacked boxes; `answer` is "n/d". */
   frac?: boolean;
+  /** Optional (2026-12-06, MG7 Time; additive): a clock time typed in two boxes (hour : minutes); `answer` is "h:mm". */
+  time?: boolean;
   /** Optional (2026-12-05, MG6 Fractions Foundations; additive): more right answers than `answer` (the chip then shows what was typed). */
   accept?: (v: number | string) => boolean;
   onComplete?: () => void;
@@ -903,7 +1030,9 @@ export function TypeCheck({
   const [done, setDone] = useState(false);
   const ptr = useCfuPointers(look ? [{ key: "q", to: look }] : [], { done, early: true });
   const playOnRight = useContext(PlayShowOnRight);
-  const replay = done && playOnRight && wrong < showAfter(look);
+  // Typed: a right answer goes straight on, no replay (Mr. Lee 2026-12-08, all labs; was: replayed).
+  const replay = false as boolean;
+  void playOnRight;
   const boxRef = useRef<HTMLDivElement>(null);
   const follow = useFollowUps(then, tone, boxRef, onComplete);
   useCompleteWhenSettled(done, replay, boxRef, follow.start);
@@ -921,7 +1050,7 @@ export function TypeCheck({
   };
 
   const mode: CheckMode = done ? "done" : wrong >= showAfter(look) ? "show" : wrong >= 1 ? "wrong" : "ask";
-  const feedback = done ? praise : mode === "show" ? showText : mode === "wrong" ? (last !== null && why[last]) || nudge : null;
+  const feedback = done ? praise : mode === "show" ? showText : mode === "wrong" ? (last !== null && (why[last] || oneDigitMinutes(last))) || nudge : null;
   const stepPic = follow.picture();
 
   const left = (
@@ -940,6 +1069,8 @@ export function TypeCheck({
         </div>
       ) : frac ? (
         <FracBox onCheck={check} />
+      ) : time ? (
+        <TimeBox onCheck={check} />
       ) : (
         <TypeBox tone={tone} onCheck={check} />
       )}
@@ -1024,6 +1155,12 @@ export interface TapBoardSpec {
   colors?: string[];
   /** Under a line plot: what the numbers are, e.g. "pencil length (inches)". */
   axisTitle?: string;
+  /**
+   * Bars only, optional (2026-12-06, MG7 Time, Measurement & Data, scaled bar graphs;
+   * additive): each box stands for this many, so the numbers under the bars count by it
+   * (0, 5, 10 …). `answer` still counts boxes. Default 1 (unchanged).
+   */
+  scale?: number;
 }
 
 /** Where a built board first differs from the answer (null when it is right). */
@@ -1240,7 +1377,7 @@ export function TapBoard({
                             : `Put ${j + 1} ${j === 0 ? "picture" : "pictures"} in the ${nm} row`
                           : filled && j === have - 1
                             ? `Take a box away from the ${nm} bar`
-                            : `Make the ${nm} bar ${j + 1} long`
+                            : `Make the ${nm} bar ${(j + 1) * (spec.scale ?? 1)} long`
                       )}
                       data-tap-cell={`${i}-${j}`}
                       style={{
@@ -1276,7 +1413,7 @@ export function TapBoard({
           {!pics &&
             Array.from({ length: max + 1 }, (_, j) => (
               <div key={`ax${j}`} style={{ position: "absolute", left: cx(j) - 12, top: spec.labels.length * (BAR_CH + 8) + 2, width: 24, textAlign: "center", fontSize: 13, fontWeight: 700, color: palette.ink }}>
-                {j}
+                {j * (spec.scale ?? 1)}
               </div>
             ))}
         </div>

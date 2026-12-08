@@ -9,7 +9,7 @@ import { choice, pointing, type Problem, type VisualHelp } from "../../../shared
 import { pick, randInt } from "../../../shared/lib/math";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import type { Unit } from "../../../shared/units/types";
-import { FramePlayer, MADE_H, Ns, countBy2Frames, countersFrame, frameWaits, madePairsFrame, mixUpFrames, nWord, pairUpFrames, pairedFrame, rowsPairedFrame, type Frame } from "../diagrams/Frames";
+import { FramePlayer, MADE_H, Ns, countBy2Frames, countersFrame, frameWaits, madePairsFrame, mixUpFrames, nWord, pairUpFrames, pairedFrame, rowsPairedFrame, type Frame } from "../../../shared/anim/DotFrames";
 import { determiningOddAndEvenTest } from "./DeterminingOddAndEvenTest";
 
 /*

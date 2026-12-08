@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowUp, Eye } from "lucide-react";
+import { useWatchMissLock } from "../anim/watchFirst";
 import { clearLookHere, lookHere } from "../lib/lookHere";
 import { sayText } from "../tts/speechEngine";
 import { useTtsEnabled } from "../tts/ttsContext";
@@ -68,9 +69,15 @@ export function useCfuPointers(parts: CfuPointerPart[], opts: { done: boolean; r
   const [partRight, setPartRight] = useState<Record<string, boolean>>({});
   const [lit, setLit] = useState<string[]>([]);
   const [lastAnswers, setLastAnswers] = useState<string | null>(null);
+  // Skipped the Watch, then missed: the Check greys and this part's Look here plays (watchFirst.tsx,
+  // Mr. Lee 2026-12-08). Once per part.
+  const missLock = useWatchMissLock();
+  const lockedFor = useRef<Set<string>>(new Set());
 
   const pointers = done ? [] : parts.filter((p) => (wrongTries[p.key] ?? 0) >= LOOK_HERE_AFTER && !partRight[p.key] && !rightNow?.(p));
-  const activeKey = pointers.map((p) => p.to.target).join(" ");
+  // A part played for a miss after skipping keeps its spot lit until it is right (2026-12-08).
+  const held = done ? [] : parts.filter((p) => lockedFor.current.has(p.key) && !partRight[p.key] && !rightNow?.(p));
+  const activeKey = [...pointers, ...held].map((p) => p.to.target).join(" ");
   // A lit spot clears once no still-wrong part of this question points to it.
   useEffect(() => {
     const active = activeKey.split(" ");
@@ -88,11 +95,16 @@ export function useCfuPointers(parts: CfuPointerPart[], opts: { done: boolean; r
     }
     setWrongTries((t) => Object.fromEntries(parts.map((p) => [p.key, (t[p.key] ?? 0) + (isRight(p) ? 0 : 1)])));
     setPartRight(Object.fromEntries(parts.map((p) => [p.key, isRight(p)])));
+    const missed = parts.find((p) => !isRight(p) && !lockedFor.current.has(p.key));
+    if (missed && missLock()) {
+      lockedFor.current.add(missed.key);
+      goThere(missed);
+    }
   };
-  const goThere = (p: CfuPointerPart) => {
+  function goThere(p: CfuPointerPart) {
     lookHere(p.to.target, lit, { arrow: early });
     setLit((l) => (l.includes(p.to.target) ? l : [...l, p.to.target]));
-  };
+  }
   return { pointers, goThere, record, arrow: early };
 }
 

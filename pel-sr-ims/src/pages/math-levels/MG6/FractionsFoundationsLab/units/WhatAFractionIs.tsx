@@ -7,9 +7,9 @@ import { pictureChoice, type Problem, type RatioStep } from "../../../shared/eng
 import type { Unit } from "../../../shared/units/types";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { lookHereSpot } from "../../../shared/lib/lookHere";
-import { A, B, C, cap, DENOMS, Fr, fw, many, nums, one, QM } from "../diagrams/ff";
+import { A, B, C, cap, DENOMS, Fr, fw, many, nums, one, QM } from "../../../shared/anim/FractionKit";
 import { eighthsFrames, nameFrames, unequalFrames } from "../diagrams/scenes1";
-import { Shade, shadeWhy } from "../diagrams/tools";
+import { Shade, shadeWhy } from "../../../shared/anim/FractionTools";
 import { ffSteps } from "../diagrams/practice";
 import { whatAFractionIsTest } from "./WhatAFractionIsTest";
 

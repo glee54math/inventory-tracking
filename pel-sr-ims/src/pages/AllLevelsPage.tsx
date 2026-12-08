@@ -33,6 +33,8 @@ const ReviewStatusBoard = lazy(() =>
 const LabMapBoard = lazy(() => import("./admin-lab-map/LabMap").then((m) => ({ default: m.LabMapBoard })));
 // Mr. Lee-only glossary of lab-building terms (admin-glossary/). Lazy for the same reason.
 const GlossaryBoard = lazy(() => import("./admin-glossary/Glossary").then((m) => ({ default: m.GlossaryBoard })));
+// Mr. Lee-only Fact Warm-up Report (admin-fact-warmups/, 2026-12-06). Lazy for the same reason.
+const FactWarmupReport = lazy(() => import("./admin-fact-warmups/FactWarmups").then((m) => ({ default: m.FactWarmupReport })));
 const LevelReviewDot = lazy(() =>
     import("./admin-review-status/ReviewStatus").then((m) => ({ default: m.LevelReviewDot }))
 );
@@ -173,6 +175,10 @@ export default function AllLevelsPage() {
 
             <Suspense fallback={null}>
                 <GlossaryBoard />
+            </Suspense>
+
+            <Suspense fallback={null}>
+                <FactWarmupReport />
             </Suspense>
 
             <div className="all-levels-subjects">

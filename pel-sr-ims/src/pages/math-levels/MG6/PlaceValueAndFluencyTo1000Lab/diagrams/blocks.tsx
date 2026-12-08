@@ -6,7 +6,7 @@ import { palette } from "../../../shared/lib/palette";
 import { reducedMotion } from "../../../shared/anim/timing";
 import { Digits, T3, pv, type PvTone } from "../../../shared/components/placeWords";
 import { addPlan, digitsOf, hundredsW, oneMore, onesW, takePlan, tensW, thereAre, thereOnly, type Places } from "../logic";
-import type { Frame } from "./pics";
+import type { Frame } from "../../../shared/anim/StepCheck";
 
 /*
  * Unit 3: adding and taking away with blocks on a place mat, the written

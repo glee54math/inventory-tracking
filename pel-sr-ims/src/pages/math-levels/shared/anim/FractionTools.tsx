@@ -1,9 +1,13 @@
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ReadAloud } from "../../../shared/tts/ReadAloud";
-import { BLUE, DENOMS, INK, ORANGE, PART, PAPER, VIOLET, Fr, many, one, nParts } from "./ff";
+import { ReadAloud } from "../tts/ReadAloud";
+import { BLUE, DENOMS, INK, ORANGE, PART, PAPER, VIOLET, Fr, many, one, nParts } from "./FractionKit";
 
 /*
+ * Moved to shared 2026-12-06 (MG7 shared pieces, MG7_COORDINATION.md) from
+ * MG6 Fractions Foundations' diagrams/tools.tsx, unchanged; MG6 imports it
+ * from here. CSS names (`ff-tool-slot`) are kept.
+ *
  * Hands-on tools for "Now you try" and the Practice steps that make the
  * student do the thing (curriculum fix: Unit 1 "shade" really shades, Unit 2
  * "partition" really makes the marks; built 2026-12-05).

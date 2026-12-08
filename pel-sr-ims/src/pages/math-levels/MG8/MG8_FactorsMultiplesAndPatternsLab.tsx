@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useRef, useState, type ComponentType } from "react";
 import "../shared/styles/lab-base.css";
 import { ExploreArea } from "../shared/engine/ExploreArea";
+import { TryPracticeButton } from "../shared/engine/TryPracticeButton";
+import { usePracticeNudge } from "../shared/engine/practiceNudge";
 import "./MG8_FactorsMultiplesAndPatternsLab_styles.css";
 import { units, type Unit } from "./FactorsMultiplesAndPatternsLab/units";
 import { moduleTest, moduleTestStars, MODULE_TEST_TOTAL } from "./FactorsMultiplesAndPatternsLab/units/ModuleTest";
@@ -179,6 +181,8 @@ function UnitView({
   const solvedSinceIntro = (progress?.solved ?? 0) - (progress?.introDoneAtSolved ?? 0);
   const introNeedsRefresh = !!unit.reintroEverySolved && !!progress?.introDone && solvedSinceIntro >= unit.reintroEverySolved;
   const introSatisfied = !unit.requiresIntro || (!!progress?.introDone && !introNeedsRefresh);
+  // The Practice button glows and buzzes once the Check is passed, until Practice is opened (Mr. Lee 2026-12-07).
+  const practiceNudge = usePracticeNudge(tab, introSatisfied && !!progress?.introDone);
   // Once a check (the main CFU or the refresh check) is passed, keep THAT
   // check open (with its feedback) until the student leaves the Explore tab,
   // instead of letting it vanish the moment the last answer is right.
@@ -247,9 +251,7 @@ function UnitView({
           </ExploreArea>
           <div className="panel-foot">
             {introSatisfied ? (
-              <button className="btn primary" onClick={() => setTab("practice")}>
-                Try practice problems
-              </button>
+              <TryPracticeButton onClick={() => setTab("practice")} nudge={practiceNudge} />
             ) : (
               <p className="muted small">Complete the Check for Understanding above to unlock practice problems.</p>
             )}

@@ -7,7 +7,7 @@ import { pictureChoice, type ChoiceStep, type Problem } from "../../../shared/en
 import type { Unit } from "../../../shared/units/types";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { lookHereSpot } from "../../../shared/lib/lookHere";
-import { A, B, C, cap, Fr, fw, many, nums, one, QM } from "../diagrams/ff";
+import { A, B, C, cap, Fr, fw, many, nums, one, QM } from "../../../shared/anim/FractionKit";
 import { moreThanFrames, samDraw, sameBottomFrames, sameTopFrames, sameWholeFrames, signOf, signWord, type Sign } from "../diagrams/scenes5";
 import { ffSteps } from "../diagrams/practice";
 import { comparingFractionsTest } from "./ComparingFractionsTest";

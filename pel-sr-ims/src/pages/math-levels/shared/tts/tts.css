@@ -23,8 +23,11 @@
 }
 
 /* ---- block with a speaker icon in front ----
-   --tts-inset = the block's own left padding, so the icon sits inside it. */
-[data-readaloud].tts-block {
+   --tts-inset = the block's own left padding, so the icon sits inside it.
+   The .lab-base copy outranks lab rules like `.lab-base .hint { padding: … }`, so the
+   icon never covers the first word whatever order the CSS files load in (2026-12-07). */
+[data-readaloud].tts-block,
+.lab-base [data-readaloud].tts-block {
   --tts-inset: 0px;
   position: relative;
   padding-left: calc(var(--tts-inset) + 46px);

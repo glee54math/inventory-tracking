@@ -6,7 +6,7 @@ import { pick } from "../../../shared/lib/math";
 import type { Problem } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 import { pv } from "../../../shared/components/placeWords";
-import { Show, Still, checkPic, ofIds } from "../diagrams/pics";
+import { Show, Still, checkPic, ofIds } from "../../../shared/anim/StepCheck";
 import { roundFrames } from "../diagrams/roundLine";
 import { drawJayTen, drawTen } from "../logic";
 import { jayProblem, roundProblem } from "./roundPractice";

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ARRAY_H, FramePlayer, MiniArray, arrayFrame } from "../diagrams/Frames";
+import { ARRAY_H, FramePlayer, MiniArray, arrayFrame } from "../../../shared/anim/DotFrames";
 import { randInt, shuffle } from "../../../shared/lib/math";
 import { choice, numberBlank, pictureChoice, sentence, type SentenceStep, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";

@@ -27,7 +27,7 @@ import {
   word,
   type BarRef,
   type Built,
-} from "./ff";
+} from "../../../shared/anim/FractionKit";
 
 /*
  * Unit 3 pictures (Fractions Equal to Whole Numbers, 3.NF.3c).

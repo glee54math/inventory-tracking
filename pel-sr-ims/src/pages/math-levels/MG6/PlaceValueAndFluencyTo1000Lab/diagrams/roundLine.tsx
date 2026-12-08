@@ -5,7 +5,7 @@ import { palette } from "../../../shared/lib/palette";
 import { reducedMotion } from "../../../shared/anim/timing";
 import { pv, type PvTone } from "../../../shared/components/placeWords";
 import { roundPlan, type RoundPlan } from "../logic";
-import type { Frame } from "./pics";
+import type { Frame } from "../../../shared/anim/StepCheck";
 
 /*
  * Units 1-2: rounding on a number line, step by step (approved mockup

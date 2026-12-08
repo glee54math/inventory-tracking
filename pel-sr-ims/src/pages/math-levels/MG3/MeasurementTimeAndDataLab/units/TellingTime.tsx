@@ -370,8 +370,9 @@ function readClockProblem(half: boolean): Problem {
     explain: `It is ${clockLabel(t)}.`,
     answer: [hour, half ? 30 : 0],
     // Round 1 C1-02 (2026-12-03): the chip and Show me write the time ("7:00", "4:30"), never "7 : 0".
-    // Typing 0 or 00 in the second box is right for o'clock.
+    // Mr. Lee 2026-12-08 (all labs): minutes have 2 digits, so o'clock is "00" ("3:0" is not 3:00).
     answerLabel: clockLabel(t),
+    twoDigitB: true,
     // Round 3 C3-07 (2026-12-02): clock reasons, not the engine's ratio messages.
     diagnose: (h, m) => {
       if (h === (half ? 30 : 0) && m === hour) return "The hour goes first.";

@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import "../shared/styles/lab-base.css";
 import { ExploreArea } from "../shared/engine/ExploreArea";
+import { TryPracticeButton } from "../shared/engine/TryPracticeButton";
+import { usePracticeNudge } from "../shared/engine/practiceNudge";
 import "./MG2_AdditionAndSubtractionWithin20Lab_styles.css";
 import { units, type Unit } from "./AdditionAndSubtractionWithin20Lab/units";
 import { moduleTest, moduleTestStars, MODULE_TEST_TOTAL } from "./AdditionAndSubtractionWithin20Lab/units/ModuleTest";
@@ -251,6 +253,8 @@ function UnitView({
   const solvedSinceIntro = (progress?.solved ?? 0) - (progress?.introDoneAtSolved ?? 0);
   const introNeedsRefresh = !!unit.reintroEverySolved && !!progress?.introDone && solvedSinceIntro >= unit.reintroEverySolved;
   const introSatisfied = !unit.requiresIntro || (!!progress?.introDone && !introNeedsRefresh);
+  // The Practice button glows and buzzes once the Check is passed, until Practice is opened (Mr. Lee 2026-12-07).
+  const practiceNudge = usePracticeNudge(tab, introSatisfied && !!progress?.introDone);
 
   // Once the Check for Understanding is passed, keep it open (with its
   // feedback) until the student leaves the Explore tab, instead of letting
@@ -309,9 +313,7 @@ function UnitView({
           </PlayShowOnRight.Provider>
           <div className="panel-foot" data-readaloud-part>
             {introSatisfied ? (
-              <button className="btn primary" onClick={openPractice}>
-                Try practice problems
-              </button>
+              <TryPracticeButton onClick={openPractice} nudge={practiceNudge} />
             ) : (
               <ReadAloud as="p" className="muted small">
                 Do the check first. Then you can practice.

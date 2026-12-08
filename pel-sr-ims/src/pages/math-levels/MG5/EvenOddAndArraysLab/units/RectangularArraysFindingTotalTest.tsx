@@ -1,4 +1,4 @@
-import { ARRAY_H, FramePlayer, TWO_W, arrayFrame, pictureB, twoArraysFrame } from "../diagrams/Frames";
+import { ARRAY_H, FramePlayer, TWO_W, arrayFrame, pictureB, twoArraysFrame } from "../../../shared/anim/DotFrames";
 import { pick, randInt } from "../../../shared/lib/math";
 import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";

@@ -75,9 +75,10 @@ export function StackedNumber({ w, n, d }: { w?: string | number; n: string | nu
   const hasWhole = w !== undefined && w !== "";
   // A "?" part goes to the voice in words ("blank sixths"); raw "?/6" was spoken "what number 6"
   // (MG6 Fractions round 2, E2-38, 2026-12-05). Number fractions keep "n/d" for the voice's own reading.
+  // A mixed number says "and" ("2 and 3 fourths"); "2 3/4" was spoken "2 3 fourths" (MG7 Time round 1, E1-06; all labs).
   const unknown = String(n) === "?" || String(d) === "?";
   return (
-    <span className="frac-text" role="math" aria-label={spokenFraction(n, d, w)} data-tts-say={unknown ? spokenFraction(n, d, w) : `${hasWhole ? `${w} ` : ""}${n}/${d}`}>
+    <span className="frac-text" role="math" aria-label={spokenFraction(n, d, w)} data-tts-say={unknown ? spokenFraction(n, d, w) : `${hasWhole ? `${w} and ` : ""}${n}/${d}`}>
       {hasWhole && (
         <span className="frac-whole" aria-hidden>
           {w}

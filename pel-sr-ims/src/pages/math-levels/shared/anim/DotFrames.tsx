@@ -1,11 +1,13 @@
-import type { ReactNode } from "react";
-import { useRun, type Run, type ExplorePlay, list } from "../../../shared/anim/timing";
-import { StepSay } from "../../../shared/anim/voice";
-import { FitWidth, ShrinkToFit } from "../../../shared/anim/FitWidth";
-import { Equation, ensureStyle, type EqTerm } from "../../../shared/anim/Equation";
-import { countStepMs } from "../../../shared/anim/countPace";
-import { Toned } from "../../../shared/components/colorWords";
-import { palette, diagramFont } from "../../../shared/lib/palette";
+import { useContext, type ReactNode } from "react";
+import { useRun, type Run, type ExplorePlay, list } from "./timing";
+import { StepSay } from "./voice";
+import { FitWidth, ShrinkToFit } from "./FitWidth";
+import { Equation, ensureStyle, type EqTerm } from "./Equation";
+import { countStepMs } from "./countPace";
+import { Toned } from "../components/colorWords";
+import { palette, diagramFont } from "../lib/palette";
+import { Scene, type SnapOpts } from "./StepFrameKit";
+import { GeoPace } from "./GeoNodes";
 
 /*
  * MG5 Even/Odd & Arrays moving pictures (round-0 build, 2026-12-03, from the
@@ -26,8 +28,15 @@ import { palette, diagramFont } from "../../../shared/lib/palette";
  * (tone c), counters not sorted yet grey. Groups of 6+ go in rows of 5 (pairs
  * stand in columns with a wider gap after every 5 pairs).
  *
- * Kept in the MG5 lab folder while the MG2 review runs (no shared edits); a
- * candidate for shared/anim once MG6/MG7 arrays need it.
+ * Moved to shared 2026-12-06 from MG5/EvenOddAndArraysLab/diagrams/Frames.tsx
+ * (unchanged; MG5 Even/Odd imports it from here) for MG7 Multiplication
+ * (Mr. Lee 2026-12-06: dots and arrays like Even/Odd, the pairs picture for
+ * even/odd) and later MG7 Division. The "eoa-" class names are kept so MG5
+ * looks exactly the same. Import it from this file, not shared/anim/index.ts:
+ * its Frame / FramePlayer names are the same as BlockFramePlayer.tsx's.
+ * New dot pictures (MG7 equal groups in bags, rows of 5) belong in this file
+ * too, so Division can import them; never change what an existing builder
+ * draws (MG5 must look the same).
  */
 
 export type DotTone = "a" | "b" | "c" | "g";
@@ -937,3 +946,224 @@ export function MiniArray({ rows, cols, lit, label, color }: { rows: number; col
     </svg>
   );
 }
+
+// ===========================================================================
+// Step-player dot scenes (MG7 Multiplication Foundations, 2026-12-06; additive).
+// Mr. Lee 2026-12-06 (MG7 mockup decisions 2A + 6A): equal groups are bags of
+// dots (rows of 5 inside a bag), then rows of dots (an array, "each row is a
+// group"); pairs for even / odd. These pictures are frame lists for the shared
+// step player (StepFramePlayer / StepCheck), not the FramePlayer above, so the
+// Watch, the Check show-its and Practice Show me all play the same steps.
+// Division (MG7) can import them from here. Nothing above this line changed.
+// ===========================================================================
+
+/** One drawn mark in a DotScene layer. Positions are in stage units. */
+export type DotMark =
+  | { t: "c"; x: number; y: number; r?: number; fill: string; stroke?: string; sw?: number; op?: number; delay?: number }
+  | { t: "r"; x: number; y: number; w: number; h: number; rx?: number; fill?: string; stroke?: string; sw?: number; op?: number; dash?: string; delay?: number }
+  | { t: "l"; x1: number; y1: number; x2: number; y2: number; stroke: string; sw?: number; drawn?: boolean; op?: number; delay?: number }
+  | { t: "t"; x: number; y: number; text: string; fill: string; size?: number; op?: number; anchor?: "start" | "middle" | "end"; delay?: number; weight?: number; say?: string };
+
+type MarkPatch = { [K in keyof DotMark]?: unknown } & Record<string, unknown>;
+
+interface DotLayerSpec {
+  marks: Map<string, DotMark>;
+  tf?: string;
+  origin?: [number, number];
+}
+
+const LAYER_CSS = (ms = 800) => (reducedMotionNow() ? "none" : `transform ${ms}ms ease, opacity .5s ease, fill .5s ease, stroke .4s ease, stroke-width .3s ease, stroke-dashoffset .7s ease`);
+function reducedMotionNow() {
+  return typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+}
+
+/** One layer of a DotScene: a stage-sized SVG whose marks slide, fade and recolor between frames. */
+export function DotLayer({ w, h, marks, tf, origin }: { w: number; h: number; marks: [string, DotMark][]; tf?: string; origin?: [number, number] }) {
+  const pace = useContext(GeoPace);
+  const rm = reducedMotionNow();
+  const dl = (ms?: number) => (ms && !rm ? `${Math.round(ms * pace)}ms` : undefined);
+  const tr = LAYER_CSS();
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ display: "block", overflow: "visible", pointerEvents: "none", fontFamily: diagramFont }} aria-hidden>
+      <g style={{ transform: tf ?? "none", transformOrigin: origin ? `${origin[0]}px ${origin[1]}px` : undefined, transformBox: "view-box", transition: LAYER_CSS(1100) }}>
+        {marks.map(([key, m]) => {
+          const base = { opacity: m.op ?? 1, transition: tr, transitionDelay: dl(m.delay) };
+          if (m.t === "c") return <circle key={key} r={m.r ?? 7} style={{ ...base, transform: `translate(${m.x}px, ${m.y}px)`, fill: m.fill, stroke: m.stroke ?? "none", strokeWidth: m.sw ?? 1.5 }} />;
+          if (m.t === "r")
+            return <rect key={key} width={m.w} height={m.h} rx={m.rx ?? 10} strokeDasharray={m.dash} style={{ ...base, transform: `translate(${m.x}px, ${m.y}px)`, fill: m.fill ?? "none", stroke: m.stroke ?? "none", strokeWidth: m.sw ?? 2.5 }} />;
+          if (m.t === "l")
+            return <line key={key} x1={m.x1} y1={m.y1} x2={m.x2} y2={m.y2} pathLength={1} style={{ ...base, stroke: m.stroke, strokeWidth: m.sw ?? 4, strokeLinecap: "round", strokeDasharray: "1 1", strokeDashoffset: m.drawn === false ? 1 : 0 }} />;
+          return (
+            <text key={key} textAnchor={m.anchor ?? "middle"} style={{ ...base, transform: `translate(${m.x}px, ${m.y}px)`, fill: m.fill, fontSize: m.size ?? 18, fontWeight: m.weight ?? 800 }}>
+              {m.text}
+            </text>
+          );
+        })}
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * A StepFrameKit Scene of dot layers (see above). `mark(layer, key, m)` adds a
+ * mark, `set(layer, key, patch)` changes it for the next snap, `tf(layer, …)`
+ * turns or slides a whole layer. Each snap is one step; a mark's `delay` lasts
+ * that step only (a count inside one step: "Skip count by 4s: 4, 8, 12").
+ */
+export class DotScene extends Scene {
+  readonly W: number;
+  readonly H: number;
+  private layers = new Map<string, DotLayerSpec>();
+  private sigs = new Map<string, string>();
+  private vers = new Map<string, number>();
+  constructor(width: number, height: number) {
+    super(width, height);
+    this.W = width;
+    this.H = height;
+  }
+  private L(id: string): DotLayerSpec {
+    let l = this.layers.get(id);
+    if (!l) {
+      l = { marks: new Map() };
+      this.layers.set(id, l);
+    }
+    return l;
+  }
+  mark(layer: string, key: string, m: DotMark): this {
+    this.L(layer).marks.set(key, { ...m });
+    return this;
+  }
+  /** Change a mark (for the next snap). */
+  m(layer: string, key: string, patch: MarkPatch): this {
+    const l = this.L(layer);
+    const cur = l.marks.get(key);
+    if (cur) l.marks.set(key, { ...cur, ...patch } as DotMark);
+    return this;
+  }
+  /** Change many marks: `patch` may be a function of the key and its place in the list. */
+  ms(layer: string, keys: string[], patch: MarkPatch | ((key: string, i: number) => MarkPatch)): this {
+    keys.forEach((k, i) => this.m(layer, k, typeof patch === "function" ? patch(k, i) : patch));
+    return this;
+  }
+  /** Read a mark. */
+  at(layer: string, key: string): DotMark | undefined {
+    return this.layers.get(layer)?.marks.get(key);
+  }
+  /** A whole-layer transform (turn it: "rotate(90deg)"), around `origin`. */
+  tf(layer: string, tf: string | undefined, origin?: [number, number]): this {
+    const l = this.L(layer);
+    l.tf = tf;
+    if (origin) l.origin = origin;
+    return this;
+  }
+  private flush() {
+    for (const [id, l] of this.layers) {
+      const marks = [...l.marks.entries()];
+      const sig = JSON.stringify([l.tf ?? "", marks.map(([k, m]) => [k, { ...m, delay: 0 }])]);
+      const v = (this.vers.get(id) ?? 0) + (this.sigs.get(id) === sig ? 0 : 1);
+      this.sigs.set(id, sig);
+      this.vers.set(id, v);
+      this.put({ id: `L_${id}`, k: "txt", x: this.W / 2, y: 0, w: this.W, c: `v${v}`, node: <DotLayer w={this.W} h={this.H} marks={marks} tf={l.tf} origin={l.origin} /> });
+    }
+  }
+  snap(cap: ReactNode, o: SnapOpts = {}): number {
+    this.flush();
+    const k = super.snap(cap, o);
+    for (const l of this.layers.values()) for (const [key, m] of l.marks) if (m.delay) l.marks.set(key, { ...m, delay: undefined });
+    return k;
+  }
+}
+
+/** Spots for n dots in rows of 5, centered in a box (x, y, w, h). */
+export function bagDotPos(x: number, y: number, w: number, h: number, n: number, sp = 17): { x: number; y: number }[] {
+  const rows = Math.max(1, Math.ceil(n / 5));
+  const cols = Math.max(1, Math.min(5, n));
+  const x0 = x + w / 2 - ((cols - 1) * sp) / 2;
+  const y0 = y + h / 2 - ((rows - 1) * sp) / 2;
+  return Array.from({ length: n }, (_, i) => ({ x: x0 + (i % 5) * sp, y: y0 + Math.floor(i / 5) * sp }));
+}
+
+/** The size of a bag that holds n dots in rows of 5. */
+export const bagSize = (n: number, sp = 17) => ({ w: Math.max(3, Math.min(5, Math.max(n, 1))) * sp + 18, h: Math.max(1, Math.ceil(Math.max(n, 1) / 5)) * sp + 20 });
+
+export interface BagsLayout {
+  W: number;
+  H: number;
+  /** Top-left of bag i. */
+  bag: (i: number) => { x: number; y: number };
+  bw: number;
+  bh: number;
+  /** Dot spots in bag i. */
+  dots: (i: number, n?: number) => { x: number; y: number }[];
+  sp: number;
+}
+
+/**
+ * Where G bags of N dots go (bags of dots, rows of 5 inside; Mr. Lee 2026-12-06):
+ * up to 5 bags in a row, a second row for 6–10 bags, with room above each bag
+ * for its running count and below it for its label. `minW` keeps narrow
+ * pictures from growing huge when the step player fits them to the column.
+ */
+export function bagsLayout(G: number, N: number, o: { maxN?: number; top?: number; minW?: number; gap?: number } = {}): BagsLayout {
+  const sp = 17;
+  const { w: bw, h: bh } = bagSize(o.maxN ?? N, sp);
+  const per = Math.min(5, Math.max(1, G));
+  const rows = Math.ceil(Math.max(1, G) / 5);
+  const gap = o.gap ?? 16;
+  const top = o.top ?? 30;
+  const rowH = bh + 44;
+  const W = Math.max(o.minW ?? 300, per * bw + (per + 1) * gap);
+  const x0 = (W - (per * bw + (per - 1) * gap)) / 2;
+  const H = top + rows * rowH;
+  const bag = (i: number) => ({ x: x0 + (i % 5) * (bw + gap), y: top + Math.floor(i / 5) * rowH });
+  return { W, H, bag, bw, bh, sp, dots: (i, n = N) => bagDotPos(bag(i).x, bag(i).y, bw, bh, n, sp) };
+}
+
+export interface ArrayLayout {
+  W: number;
+  H: number;
+  /** Center of dot (r, c). A wider gap after the 5th row and the 5th column. */
+  at: (r: number, c: number) => { x: number; y: number };
+  sp: number;
+  x0: number;
+  y0: number;
+  /** Right edge x of column c (center + half a step). */
+  right: (c: number) => number;
+  bottom: (r: number) => number;
+}
+
+/** An array of R rows × C dots, a wider gap after every 5 rows / columns (chunk by 5). */
+export function arrayLayout(R: number, C: number, o: { sp?: number; left?: number; top?: number; right?: number; bottom?: number; minW?: number } = {}): ArrayLayout {
+  const sp = o.sp ?? 22;
+  const gap = 8;
+  const left = o.left ?? 70;
+  const top = o.top ?? 34;
+  const wArr = (C - 1) * sp + Math.floor((C - 1) / 5) * gap;
+  const hArr = (R - 1) * sp + Math.floor((R - 1) / 5) * gap;
+  const W = Math.max(o.minW ?? 300, left + wArr + (o.right ?? 90));
+  const x0 = left + Math.max(0, (W - (o.right ?? 90) - left - wArr) / 2);
+  const y0 = top;
+  const H = top + hArr + (o.bottom ?? 40);
+  const at = (r: number, c: number) => ({ x: x0 + c * sp + Math.floor(c / 5) * gap, y: y0 + r * sp + Math.floor(r / 5) * gap });
+  return { W, H, at, sp, x0, y0, right: (c) => at(0, c).x + sp / 2, bottom: (r) => at(r, 0).y + sp / 2 };
+}
+
+/** "4, 8, 12" */
+export const skipList = (n: number, k: number, start = 0) => Array.from({ length: k }, (_, i) => start + n * (i + 1)).join(", ");
+
+// ===========================================================================
+// Division pictures (MG7 Division & Word Problems, 2026-12-06; additive).
+// "Share them out": the dots start in a loose pile and are dealt one to each
+// bag in rounds (or a bag is filled, then the next). Nothing above changed.
+// ===========================================================================
+
+/** Spots for a loose pile of n dots: rows of 10 with a wider gap after 5 (chunk by 5), top-left at (x, y). */
+export function pilePos(n: number, x: number, y: number, sp = 17): { x: number; y: number }[] {
+  return Array.from({ length: n }, (_, i) => ({ x: x + (i % 10) * sp + (i % 10 >= 5 ? 8 : 0), y: y + Math.floor(i / 10) * sp }));
+}
+
+/** Width and height of a pile of n dots (pilePos). */
+export const pileSize = (n: number, sp = 17) => ({ w: Math.min(10, Math.max(1, n)) * sp + (n > 5 ? 8 : 0), h: Math.max(1, Math.ceil(n / 10)) * sp });
+
+/** Dealing in rounds to G bags: the k-th dot dealt goes to bag k % G, spot floor(k / G). */
+export const dealSpot = (k: number, G: number) => ({ bag: k % G, spot: Math.floor(k / G) });

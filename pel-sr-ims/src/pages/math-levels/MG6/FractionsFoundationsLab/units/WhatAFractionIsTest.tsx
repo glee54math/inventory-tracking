@@ -2,9 +2,9 @@ import { pick, shuffle } from "../../../shared/lib/math";
 import { pictureChoice, type RatioStep, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 import { still } from "../../../shared/anim/GeoCheck";
-import { many, one } from "../diagrams/ff";
+import { many, one } from "../../../shared/anim/FractionKit";
 import { nameFrames, unequalFrames } from "../diagrams/scenes1";
-import { Shade } from "../diagrams/tools";
+import { Shade } from "../../../shared/anim/FractionTools";
 import { distinctTest, keyed } from "./testKit";
 
 // ---------- Unit 1 Test: What a Fraction Is (3.NF.1) ----------

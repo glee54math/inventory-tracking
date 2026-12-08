@@ -1,11 +1,18 @@
 import type { ReactNode } from "react";
-import { palette, diagramFont } from "../../../shared/lib/palette";
-import { QA, QB, QC } from "../../../shared/engine/controls";
-import { spokenFraction } from "../../../shared/components/MathText";
-import { GeoScene, sectorPath } from "../../../shared/anim/GeoNodes";
-import type { Frame } from "../../../shared/anim/BlockFramePlayer";
+import { palette, diagramFont } from "../lib/palette";
+import { QA, QB, QC } from "../engine/controls";
+import { spokenFraction } from "../components/MathText";
+import { GeoScene, sectorPath } from "./GeoNodes";
+import type { Frame } from "./BlockFramePlayer";
 
 /*
+ * Fraction colors, words and picture kit. Moved to shared 2026-12-06 (MG7
+ * shared pieces, MG7_COORDINATION.md) from MG6 Fractions Foundations'
+ * diagrams/ff.tsx, unchanged: MG6 Fractions imports it from here; MG7
+ * Quadrilaterals & Partitioning (Unit 3) and MG7 Time (line plots in
+ * fourths) use it too. CSS names (`ff-fr`, `--ff-part`) are kept so MG6
+ * looks the same. Import from this file, not shared/anim/index.ts.
+ *
  * MG6 Fractions Foundations: colors, words and the picture kit (built
  * 2026-12-05 from the approved mockup, _planning/reviews/MG6_FractionsFoundationsLab/
  * mockup/index.html, and decisions-2026-12-05.md).

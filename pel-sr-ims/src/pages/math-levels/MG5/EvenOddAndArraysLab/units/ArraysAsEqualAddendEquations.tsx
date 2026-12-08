@@ -10,7 +10,7 @@ import { choice, numberBlank, pictureChoice, pointing, sentence, type Problem, t
 import { pick, randInt, shuffle } from "../../../shared/lib/math";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import type { Unit } from "../../../shared/units/types";
-import { ARRAY_H, FramePlayer, MiniArray, Ns, arrayAddFrames, arrayFrame, buildFrames, countWord, frameWaits, type ArrayBy, type Frame } from "../diagrams/Frames";
+import { ARRAY_H, FramePlayer, MiniArray, Ns, arrayAddFrames, arrayFrame, buildFrames, countWord, frameWaits, type ArrayBy, type Frame } from "../../../shared/anim/DotFrames";
 import { arraysAsEqualAddendEquationsTest } from "./ArraysAsEqualAddendEquationsTest";
 
 /*

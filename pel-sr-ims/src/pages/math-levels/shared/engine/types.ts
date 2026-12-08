@@ -19,6 +19,14 @@ interface BaseStep {
    * it opens, so an animation in the picture can play first.
    */
   showMeHoldMs?: number;
+  /**
+   * Optional (2026-12-07, MG7 Time round 6, L6-01; additive): once this step is
+   * done, its answer chip and explain line stay hidden (a "✓" only) until the
+   * problem reaches step index `hideDoneUntil`, e.g. way 1's total in a "do it
+   * two ways" problem stays hidden until way 2's total is answered. Steps
+   * without it are unchanged.
+   */
+  hideDoneUntil?: number;
 }
 
 /**
@@ -256,6 +264,12 @@ export interface RatioStep extends BaseStep {
    * (never "7 : 0"). Grading is unchanged. Steps without it show "a : b".
    */
   answerLabel?: string;
+  /**
+   * Optional (Mr. Lee 2026-12-08, all labs): box 2 is clock minutes and must be typed
+   * with 2 digits, so "3" : "3" is wrong for 3:03 ("Minutes always have 2 digits.").
+   * Steps without it grade as before.
+   */
+  twoDigitB?: boolean;
 }
 
 export interface ChoiceStep extends BaseStep {

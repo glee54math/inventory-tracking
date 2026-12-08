@@ -1,0 +1,156 @@
+/* Fact Warm-up Report (Mr. Lee only; FactWarmups.tsx). Loaded only with that lazy
+   module. Uses the level pages' palette and the review board's rs-board frame. */
+
+.fw-board {
+  --fw-known: #2e9e5b;
+  --fw-known-soft: #cfeedd;
+  --fw-getting: #d9a514;
+  --fw-getting-soft: #fbeec2;
+  --fw-work: #d14343;
+  --fw-work-soft: #f8d4d4;
+  --fw-none-soft: #eceef4;
+}
+@media (prefers-color-scheme: dark) {
+  .level-files-page:not([data-theme="light"]) .fw-board {
+    --fw-known-soft: #1c3a2c;
+    --fw-getting-soft: #43381a;
+    --fw-work-soft: #4a2222;
+    --fw-none-soft: #2a2d3a;
+  }
+}
+.fw-body {
+  padding: 12px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fw-row {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.fw-muted {
+  color: var(--muted);
+}
+.fw-table-wrap {
+  overflow-x: auto;
+}
+.fw-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 15px;
+}
+.fw-table th,
+.fw-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: middle;
+}
+.fw-sort,
+.fw-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  color: inherit;
+}
+.fw-link {
+  color: var(--qa);
+  text-decoration: underline;
+}
+.fw-trend {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 26px;
+}
+.fw-trend span {
+  width: 8px;
+  background: var(--qa);
+  border-radius: 2px;
+}
+.fw-cols {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.fw-cols > div {
+  flex: 1 1 320px;
+}
+.fw-grid {
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-size: 13px;
+}
+.fw-grid th {
+  color: var(--muted);
+  font-weight: 700;
+  min-width: 22px;
+}
+.fw-cell {
+  display: inline-block;
+  min-width: 30px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--ink);
+  vertical-align: middle;
+}
+.fw-legend .fw-cell {
+  min-width: 16px;
+  height: 14px;
+  cursor: default;
+}
+.fw-known {
+  background: var(--fw-known-soft);
+  border-color: var(--fw-known);
+}
+.fw-getting {
+  background: var(--fw-getting-soft);
+  border-color: var(--fw-getting);
+}
+.fw-work {
+  background: var(--fw-work-soft);
+  border-color: var(--fw-work);
+}
+.fw-none {
+  background: var(--fw-none-soft);
+  color: var(--muted);
+}
+.fw-picked {
+  outline: 3px solid var(--qa);
+}
+.fw-legend {
+  font-size: 13px;
+  color: var(--muted);
+}
+.fw-box {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+.fw-facts p {
+  margin: 4px 0;
+}
+.fw-items {
+  columns: 2;
+  margin: 0;
+}
+.fw-item-work {
+  color: var(--fw-work);
+}
+.fw-section {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

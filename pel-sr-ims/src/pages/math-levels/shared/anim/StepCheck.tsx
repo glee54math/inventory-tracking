@@ -1,13 +1,20 @@
 import { useContext, type ReactNode } from "react";
-import { FrameStage, type Frame, type Piece } from "../../../shared/anim/BlockFramePlayer";
-import { StepPlay, frameStageSize, stepsMs } from "../../../shared/anim/StepFramePlayer";
-import { reducedMotion } from "../../../shared/anim/timing";
-import { RightReplay, useReplayEnd, type CheckMode } from "../../../shared/components/KCheck";
-import { pointing, type VisualHelp } from "../../../shared/engine/types";
+import { FrameStage, type Frame, type Piece } from "./BlockFramePlayer";
+import { StepPlay, frameStageSize, stepsMs } from "./StepFramePlayer";
+import { reducedMotion } from "./timing";
+import { RightReplay, useReplayEnd, type CheckMode } from "../components/KCheck";
+import { pointing, type VisualHelp } from "../engine/types";
 
 /*
- * Check and Practice pictures for this lab's step-by-step frames (number lines,
- * blocks with the written column, groups of tens). The same shape as MG5
+ * Check and Practice pictures for step-player frames (BlockFramePlayer Frame:
+ * number lines, blocks with the written column, groups of tens, Scene pieces).
+ * Moved to shared 2026-12-06 from MG6 Place Value's diagrams/pics.tsx; MG7
+ * Multiplication Unit 6 had an exact copy (diagrams/TensPics.tsx), now removed.
+ * Both import it from here, unchanged. Beyond StepFrameKit's checkPic /
+ * planVisual it has the right-answer quick replay (RightReplay), the
+ * two-button `playOnMiss`, words-first (`words`), `caption` and `extra`: the
+ * MG7 builds use this one. Import from this file (its checkPic, planVisual,
+ * showMs, ofIds and idStarts share names with StepFrameKit.tsx's). The same shape as MG5
  * Extending's Moves.tsx helpers and shared/anim/GeoCheck.tsx, with one change:
  * a still picture is the shared FrameStage held still, so flats, sticks, cubes,
  * red slashes and the rings a frame sets all look exactly as in the Watch.
@@ -58,6 +65,12 @@ export interface PicPlan {
   done?: number;
   /** What a miss rings. */
   ring?: (p: Piece) => boolean;
+  /**
+   * Optional (2026-12-06, MG7 Multiplication; additive): the frame shown after a
+   * miss instead of `ask` (help that points, for whole-stage dot pictures a ring
+   * can't outline). Default `ask`.
+   */
+  hint?: number;
   /** Its own frames (a step that moves to another picture, e.g. check by adding). */
   frames?: Frame[];
   /**
@@ -82,7 +95,7 @@ export const checkPic =
     if (m === "show") pic = <Show frames={fr} from={p.from} to={p.to} />;
     else if (m === "done") pic = <Still frames={fr} k={p.done ?? p.to} label={o.label} />;
     else if (m === "ask" && o.words) return null;
-    else pic = <Still frames={fr} k={p.ask} ring={m === "wrong" ? p.ring : undefined} label={o.label} />;
+    else pic = <Still frames={fr} k={m === "wrong" ? (p.hint ?? p.ask) : p.ask} ring={m === "wrong" ? p.ring : undefined} label={o.label} />;
     if (!o.caption) return pic;
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -116,7 +129,7 @@ export function planVisual(frames: Frame[], plan: PicPlan[], o: { words?: boolea
     else if (done >= plan.length) {
       const last = plan[plan.length - 1];
       pic = <Still frames={last.frames ?? frames} k={last.done ?? last.to} label={o.label} />;
-    } else if (shown) pic = <Still frames={fr} k={s.ask} ring={point ? s.ring : undefined} label={o.label} />;
+    } else if (shown) pic = <Still frames={fr} k={point ? (s.hint ?? s.ask) : s.ask} ring={point ? s.ring : undefined} label={o.label} />;
     if (!pic && !extra) return null;
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>

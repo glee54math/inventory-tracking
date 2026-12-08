@@ -7,9 +7,9 @@ import { pictureChoice, type Problem, type RatioStep } from "../../../shared/eng
 import type { Unit } from "../../../shared/units/types";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { lookHereSpot } from "../../../shared/lib/lookHere";
-import { A, B, C, cap, DENOMS, Fr, fw, many, nums, one, QM } from "../diagrams/ff";
+import { A, B, C, cap, DENOMS, Fr, fw, many, nums, one, QM } from "../../../shared/anim/FractionKit";
 import { LETTERS, lineFrames, makeMarksFrames, placeFrames } from "../diagrams/scenes2";
-import { InSlot, MakeMarks, TapMark, ToolSlot, makeSlot, marksWhy } from "../diagrams/tools";
+import { InSlot, MakeMarks, TapMark, ToolSlot, makeSlot, marksWhy } from "../../../shared/anim/FractionTools";
 import { ffSteps } from "../diagrams/practice";
 import { fractionsOnANumberLineTest } from "./FractionsOnANumberLineTest";
 

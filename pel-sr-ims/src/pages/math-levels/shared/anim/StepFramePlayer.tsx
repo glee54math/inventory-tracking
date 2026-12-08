@@ -492,12 +492,20 @@ export function StepCarousel({
   layout = "pair",
   pairLabel,
   autoplay = true,
+  onExampleEnd,
 }: {
   examples: StepExample[];
   label?: string;
   layout?: "pair" | "tabs";
   pairLabel?: string;
   autoplay?: boolean;
+  /**
+   * Optional (2026-12-07, MG7 Time round 6, L6-02; additive): called with an
+   * example's id each time it reaches its last step (played to the end, or
+   * stepped there by Next / a bar). E.g. a "Compare ways" box under a pair
+   * opens only after both sides have played. Carousels without it are unchanged.
+   */
+  onExampleEnd?: (id: string) => void;
 }) {
   const pair = layout === "pair" && examples.length >= 2;
   const [view, setView] = useState<string>(pair ? "__pair" : examples[0].id);
@@ -637,6 +645,7 @@ export function StepCarousel({
           // student who steps ahead is not held for the whole autoplay (Mr. Lee 2026-12-05, all
           // labs; StepListCarousel already did this, MG2 C1-07).
           if (!auto && i >= e.frames.length - 1) watched();
+          if (i >= e.frames.length - 1) onExampleEnd?.(e.id);
           patch(e.id, { step: i, cued: false, ...(auto ? {} : { sayKey: Date.now() }) });
         }}
         onPlay={() => {
@@ -651,6 +660,7 @@ export function StepCarousel({
         }}
         onEnd={() => {
           watched();
+          onExampleEnd?.(e.id);
           patch(e.id, { playing: false });
           // The opening pass: the left one is done, the right one plays (only one at a time);
           // then each extra tab plays once and the carousel goes back to the pair (as the

@@ -8,7 +8,7 @@ import type { Unit } from "../../../shared/units/types";
 import { ReadAloud } from "../../../shared/tts/ReadAloud";
 import { lookHereSpot } from "../../../shared/lib/lookHere";
 import { Digits, DigitsSum, T3, pv } from "../../../shared/components/placeWords";
-import { Show, Still, checkPic, planVisual, showMs, type PicPlan, type Piece } from "../diagrams/pics";
+import { Show, Still, checkPic, planVisual, showMs, type PicPlan, type Piece } from "../../../shared/anim/StepCheck";
 import { addFrames, matRing, takeBackFrames, takeFrames } from "../diagrams/blocks";
 import { addPlan, drawAdd, drawAna, drawTake, flipOf, hundredsW, leftW, oneMore, onesW, placesW, takePlan, tensW, thereAre, type AddKind, type TakeKind } from "../logic";
 import { addSubWithin1000Test } from "./AddingAndSubtractingWithin1000Test";
@@ -195,13 +195,18 @@ function Within1000Check({ onComplete }: { onComplete?: () => void }) {
               {
                 prompt: (
                   <>
-                    Ana did 702 − 156. She wrote 654. Check her answer by adding: <DigitsSum nums={[654, 156]} /> = ☐
+                    {/* Rule B2 (Mr. Lee 2026-12-08): asked in words; the nudge after a miss names 654 + 156. */}
+                    Ana did 702 − 156. She wrote 654. Check her answer: add back the part she took away. What do you get?
                   </>
                 ),
                 answer: 810,
                 tone: "c",
                 picture: checkPic(q3b.frames, { frames: q3b.frames, ask: q3b.at.start, from: q3b.at.start, to: q3b.at.end, ring: matRing.ones }, { words: true, caption: "Check by adding: 654 + 156", label: "Blocks for 654 + 156" }),
-                nudge: pv("Ones: 4 + 6 = 10. 10 ones make a new ten."),
+                nudge: (
+                  <>
+                    Add back: <DigitsSum nums={[654, 156]} />. {pv("Ones: 4 + 6 = 10. 10 ones make a new ten.")}
+                  </>
+                ),
                 why: { 800: "Count the new ten.", 710: "Count the new hundred.", 702: "Add 654 + 156. Do not copy the start number." },
                 showText: pv("Watch: add back the part Ana took away. 654 + 156 = 810."),
                 praise: "Yes! 654 + 156 = 810.",
@@ -794,10 +799,15 @@ function anaProblem(): Problem {
       kind: "number",
       prompt: (
         <>
-          Ana wrote {d.said}. Check her answer by adding: <DigitsSum nums={[d.said, d.b]} /> = ?
+          Ana wrote {d.said}. Check her answer: add back the part she took away. What do you get?
         </>
       ),
-      hint: "Add back the part she took away. Ones first.",
+      // Rule B2 (Mr. Lee 2026-12-08): the prompt asks in words; the hint names the sum.
+      hint: (
+        <>
+          Add back the part she took away: <DigitsSum nums={[d.said, d.b]} />. Ones first.
+        </>
+      ),
       showMe: `${d.said} + ${d.b} = ${back}.`,
       explain: `${d.said} + ${d.b} = ${back}.`,
       answer: back,

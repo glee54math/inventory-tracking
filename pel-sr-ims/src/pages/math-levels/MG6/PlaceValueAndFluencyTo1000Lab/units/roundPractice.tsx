@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { choice, numberBlank, sentence, type ChoiceStep, type NumberStep, type Problem, type Step } from "../../../shared/engine/types";
 import { pv, type PvTone } from "../../../shared/components/placeWords";
 import { TONE_H } from "../../../shared/anim/placeColors";
-import { ofIds, planVisual, showMs, type PicPlan } from "../diagrams/pics";
+import { ofIds, planVisual, showMs, type PicPlan } from "../../../shared/anim/StepCheck";
 import { roundFrames, twoWayFrames, type RoundAt } from "../diagrams/roundLine";
 import { SIDE_LABEL, roundPlan, roundTo, type RoundPlan } from "../logic";
 
