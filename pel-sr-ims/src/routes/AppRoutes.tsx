@@ -1,33 +1,42 @@
 // AppRoutes.tsx - Updated with protected routes and parent portal
 
+import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { useAuth } from "../components/AuthContext";
-
-// Pages
-import LevelsPage from "../pages/LevelsPage";
-import AllLevelsPage from "../pages/AllLevelsPage";
-import LevelFilesPage from "../pages/LevelFilesPage";
-import App from "../App";
-import Dashboard from "../components/student_progress_dashboard/Dashboard";
-import ParentLogin from "../components/parent_portal/ParentLogin";
-import ParentRegistration from "../components/parent_portal/ParentRegistration";
-import ParentDashboard from "../components/parent_portal/ParentDashboard";
-import StudentLogin from "../components/student_portal/StudentLogin";
-import StudentDashboard from "../components/student_portal/StudentDashboard";
-import PracticeSessionPage from "../pages/PracticeSessionPage";
 import ProtectedRoute from "../routes/ProtectedRoutes";
-import PlanningAndResearch from "../components/planning_research/PlanningAndResearch";
-import CardGenerator from "../components/inventory_app/CardGenerator";
-import ManageStudents from "../components/inventory_app/ManageStudents";
-import ManageWorkers from "../components/inventory_app/ManageWorkers";
-import EarningRulesAdmin from "../components/inventory_app/EarningRulesAdmin";
-import PrizeListAdmin from "../components/inventory_app/PrizeListAdmin";
-import WishlistReviewAdmin from "../components/inventory_app/WishlistReviewAdmin";
+
+// Pages load on demand: each one becomes its own file in the build, so a
+// visitor downloads only the page they open (not the whole site up front).
+const LevelsPage = lazy(() => import("../pages/LevelsPage"));
+const AllLevelsPage = lazy(() => import("../pages/AllLevelsPage"));
+const LevelFilesPage = lazy(() => import("../pages/LevelFilesPage"));
+const App = lazy(() => import("../App"));
+const Dashboard = lazy(() => import("../components/student_progress_dashboard/Dashboard"));
+const ParentLogin = lazy(() => import("../components/parent_portal/ParentLogin"));
+const ParentRegistration = lazy(() => import("../components/parent_portal/ParentRegistration"));
+const ParentDashboard = lazy(() => import("../components/parent_portal/ParentDashboard"));
+const StudentLogin = lazy(() => import("../components/student_portal/StudentLogin"));
+const StudentDashboard = lazy(() => import("../components/student_portal/StudentDashboard"));
+const PracticeSessionPage = lazy(() => import("../pages/PracticeSessionPage"));
+const PlanningAndResearch = lazy(() => import("../components/planning_research/PlanningAndResearch"));
+const CardGenerator = lazy(() => import("../components/inventory_app/CardGenerator"));
+const ManageStudents = lazy(() => import("../components/inventory_app/ManageStudents"));
+const ManageWorkers = lazy(() => import("../components/inventory_app/ManageWorkers"));
+const EarningRulesAdmin = lazy(() => import("../components/inventory_app/EarningRulesAdmin"));
+const PrizeListAdmin = lazy(() => import("../components/inventory_app/PrizeListAdmin"));
+const WishlistReviewAdmin = lazy(() => import("../components/inventory_app/WishlistReviewAdmin"));
+
+function PageLoading() {
+  return (
+    <div style={{ padding: "2rem", textAlign: "center", color: "#666" }}>Loading…</div>
+  );
+}
 
 export default function AppRoutes() {
   const { currentUser, userRole } = useAuth();
 
   return (
+    <Suspense fallback={<PageLoading />}>
     <Routes>
       {/* Public Routes */}
       <Route path="/parent-login" element={<ParentLogin />} />
@@ -181,5 +190,6 @@ export default function AppRoutes() {
         }
       />
     </Routes>
+    </Suspense>
   );
 }
