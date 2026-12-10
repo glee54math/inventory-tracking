@@ -1,8 +1,7 @@
-import { pick } from "../../../shared/lib/math";
 import type { TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
-import { NAMES, divParts, divPlan, drawClose, drawDivFact, skipList, yesNoSlots } from "../dwLogic";
-import { distinctQ, tn, tyn } from "../dwKit";
+import { CHECKER, divParts, divPlan, drawClose, drawDivFact, yesNoSlots } from "../dwLogic";
+import { distinctQ, fillIn, frameText, tn, tyn } from "../dwKit";
 
 // ---------- end-of-unit test: Division Facts (rebuilt 2026-12-06; round 1) ----------
 // 10 questions over every Practice bucket (easy, skip, fromFive, fromTen,
@@ -14,23 +13,32 @@ import { distinctQ, tn, tyn } from "../dwKit";
 // question twice (distinctQ). Imports no unit file.
 
 /**
- * A fact's strategy as a Test question: the first strategy step (the same words
- * as Practice), then the quotient (a 2- or 3-step strategy) or, for a one-step
- * strategy, the other ÷ fact (or the × check for 0, 1 and squares).
+ * A fact's strategy as a Test question. One-step strategies: that step, then
+ * the other ÷ fact (0 ÷ C, N ÷ 1 and squares end after the step: round 4
+ * C4-17, round 5 C5-09). Mr. Lee 2026-12-09:
+ * 5 rows and more / think in tens ask the groups sentence (as Practice, the
+ * blanks at random places, the number of groups always a blank), then the
+ * other ÷ fact. `fixed`: the blanks for the hard question.
  */
-function strategyQuestion(N: number, C: number, difficulty: "easy" | "medium" | "hard"): TestQuestion[] {
+function strategyQuestion(N: number, C: number, difficulty: "easy" | "medium" | "hard", fixed?: number[]): TestQuestion[] {
   const p = divPlan(N, C);
-  const parts = divParts(p);
-  const first = parts[0];
+  // Round 5 (E5-58): `test`: the start (5 or 10) is printed, so the groups sentence has one true filling.
+  const parts = divParts(p, { fixed, test: true });
   const R = p.R;
-  let followUp;
-  if (parts.length > 1) followUp = tn(`So ${N} ÷ ${C} = ☐`, R, `${R} × ${C} = ${N}.`);
-  else if (p.kind === "zero" || p.kind === "one" || R === C) {
-    const x = p.kind === "one" ? N : R;
-    const y = p.kind === "one" ? 1 : C;
-    followUp = tn(`Check it: ${x} × ${y} = ☐`, x * y, `${x} × ${y} = ${x * y}.`);
-  } else followUp = tn(`The other way: ${N} ÷ ${R} = ☐`, C, `${N} ÷ ${R} = ${C}.`);
-  return [{ visual: null, difficulty, step: tn(first.prompt, first.answer, first.show), followUp }];
+  const other = R === C || p.kind === "zero" || p.kind === "one" ? null : tn(`The other way: ${N} ÷ ${R} = ☐`, C, `${N} ÷ ${R} = ${C}.`);
+  const framed = parts.find((pt) => pt.frame);
+  if (framed?.frame) {
+    // Round 4 (E4-44): the prompt names no blank's answer (the 5 or the 10), as Practice step 1.
+    const step = fillIn(`Find ${N} ÷ ${C}. Start from a fact you know. Fill in the blanks.`, framed.frame, { hint: "", explain: `${frameText(framed.frame, true)}. ${N} ÷ ${C} = ${R}.` });
+    // A square ("81 = 9 groups of 9") needs no "9 × 9" check after it.
+    return [{ visual: null, difficulty, step, ...(other ? { followUp: other } : {}) }];
+  }
+  const first = parts[0];
+  // Round 4 (C4-17, as Practice): a square found by skip counting (9 ÷ 3, 16 ÷ 4) ends there; its
+  // "Check it" only copied the total. Round 5 (C5-09): so do N ÷ 1 and 0 ÷ C (their "Check it"
+  // copied the answer just typed).
+  if (!other) return [{ visual: null, difficulty, step: tn(first.prompt, first.answer, first.show) }];
+  return [{ visual: null, difficulty, step: tn(first.prompt, first.answer, first.show), followUp: other }];
 }
 
 /** easy: ÷ 1, 2, 5, 10 and 0 ÷ n, by their strategy. */
@@ -52,10 +60,10 @@ export const fromFiveQuestion = (): TestQuestion[] => {
 };
 
 /**
- * fromTen ("Think in tens"): 9 rows or 10 rows, drawn as Practice draws them.
- * Round 3 (C3-39, lead's call A): a 9-rows fact always asks "So N ÷ C = ☐"
- * (the 9 the strategy makes); a 10-rows fact asks "☐ × C = N" (10), then the
- * other way, N ÷ 10. The answers are 9 or 10, and every sitting needs the strategy.
+ * fromTen ("Think in tens"): 9 or 10 groups, drawn as Practice draws them.
+ * A 9-groups fact asks the groups sentence (10 groups − ☐ group = ☐ groups,
+ * Mr. Lee 2026-12-09; 9 groups only, 2026-12-10 rule page Q3); a 10-groups fact
+ * asks "☐ × C = N" (10), then the other way, N ÷ 10. Every sitting needs the strategy.
  */
 export const fromTenQuestion = (): TestQuestion[] => {
   const [N, C] = drawDivFact("fromTen");
@@ -68,18 +76,10 @@ export const squaresQuestion = (): TestQuestion[] => {
   return strategyQuestion(N, C, "medium");
 };
 
-/** fromFive, hard: the start fact is given; count on, then the quotient (as the Check). */
+/** fromFive, hard: the groups sentence with the "more groups" part and the total groups blank (no cue which). */
 export const hardFactQuestion = (): TestQuestion[] => {
   const [N, C] = drawDivFact("fromFive");
-  const R = N / C;
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: tn(`${N} ÷ ${C}. Start with 5 × ${C} = ${5 * C}. Count on by ${C}s to ${N}. How many more ${C}s?`, R - 5, `${skipList(C, R - 5, 5 * C)}. That is ${R - 5} more.`),
-      followUp: tn(`So ${N} ÷ ${C} = ☐`, R, `5 + ${R - 5} = ${R}. ${R} × ${C} = ${N}.`),
-    },
-  ];
+  return strategyQuestion(N, C, "hard", [2, 3]);
 };
 
 const slot = yesNoSlots(2);
@@ -87,7 +87,7 @@ const closeQuestion = (i: number) => (): TestQuestion[] => {
   const yes = slot(i);
   let d = drawClose();
   while (d.right !== yes) d = drawClose();
-  const who = pick(NAMES);
+  const who = CHECKER;
   return [
     {
       visual: null,
@@ -103,6 +103,8 @@ export const closeYesNoQuestion = closeQuestion(0);
 export const closeYesNoQuestion2 = closeQuestion(1);
 
 export const factFluencyTest: NonNullable<Unit["test"]> = {
+  // No question twice, no fact twice (distinctQ). Mr. Lee 2026-12-10 (rule page Q3): "Think in tens" is
+  // 9 groups only, so the round 5 draw-it-first order (kept 8 and 9 groups apart) is gone; fact repeats stay 0%.
   questions: distinctQ([easyQuestion, skipQuestion, closeYesNoQuestion, fromFiveQuestion, squaresQuestion, fromTenQuestion, closeYesNoQuestion2, easyQuestion, hardFactQuestion, skipQuestion]),
   passScore: 9,
 };

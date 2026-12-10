@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { StepCarousel } from "../../../shared/anim/StepFramePlayer";
 import type { PicPlan } from "../../../shared/anim/StepCheck";
 import { CheckSequence, TypeCheck } from "../../../shared/components/KCheck";
-import { pick } from "../../../shared/lib/math";
+import { pick, shuffle } from "../../../shared/lib/math";
 import type { Problem, Step } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 import { groupScene, rowsScene, shareScene } from "../diagrams/dwScenes";
@@ -112,16 +112,21 @@ function MeansCheck({ onComplete }: { onComplete?: () => void }) {
                 praise: "Right! 3 is the number of plates.",
                 look: LOOK.groups,
               },
+              // Round 4 (C4-09, decided in review): "How many on each plate?" copied the 6 in the
+              // question; this needs the picture. Round 5 (C5-02): 4 plates, one past the picture
+              // (part 2's picture prints 6, 12, 18 over the 3 plates, so "2 plates" was a copy).
               {
-                prompt: "How many cookies are on each plate?",
-                answer: 6,
-                tone: "b",
-                picture: checkPic(q2.frames, { ask: q2.at.count, from: q2.at.fill1, to: q2.at.fill1 }),
-                nudge: "Count the cookies on one plate.",
-                why: { 3: "3 is the number of plates. Count one plate.", 18: "That is all the cookies. Count one plate." },
-                showText: "Watch: 6 on a plate.",
-                praise: "Yes! 6 on each plate.",
-                look: LOOK.groups,
+                // Round 6 (C6-01 + E6-65): say that the 4th plate is new; the Look here line
+                // fits the cookies question (the Watch ends on 4 plates of 3, so 12 has a reason).
+                prompt: "Now there are 4 plates, with 6 on each. How many cookies?",
+                answer: 24,
+                tone: "c",
+                picture: checkPic(q2.frames, { ask: q2.at.count, from: q2.at.fill1, to: q2.at.count }),
+                nudge: "Each plate has 6. 6, 12, 18, then one more 6.",
+                why: { 6: "That is 1 plate. Add 6 for each of the 4 plates.", 12: "That is 2 plates. Count 4 plates of 6.", 18: "That is all 3 plates. Add one more plate.", 4: "4 is the number of plates. How many cookies are on them?", 3: "3 is the number of plates here. Now there are 4 plates.", 10: "That adds 6 and 4. Each plate has 6." },
+                showText: "Watch: 6, 12, 18. One more plate of 6 makes 24.",
+                praise: "Yes! 4 plates have 24 cookies.",
+                look: { ...LOOK.groups, say: "Look here. Each plate has the same number. Skip count by it." },
               },
             ]}
             onComplete={done}
@@ -247,7 +252,7 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 }
 
 // ============================================================================
-// PRACTICE (the story first, the equation second: 1A)
+// PRACTICE (Mr. Lee 2026-12-09: pick the equation for the story first, then answer)
 // ============================================================================
 
 export const MEANS_BUCKETS = ["shareEach", "groupsCount", "arrayRows", "twoMeanings"] as const;
@@ -256,28 +261,37 @@ type MeansBucket = (typeof MEANS_BUCKETS)[number];
 /** Half the draws have no picture until the student needs help (the Test asks some with words only). */
 const wordsFirst = () => Math.random() < 0.5;
 
+/**
+ * Mr. Lee 2026-12-09: the student picks the division equation for the story
+ * BEFORE giving the answer (replaces 1A's "equation second" order in Practice).
+ * The wrong choices use the same two numbers with the wrong sign or order.
+ */
+const pickEq = (N: number, by: number, o: { hint: string; showMe: string; explain: string }) =>
+  pickStep("Which equation tells the story?", `${N} ÷ ${by} = ☐`, shuffle([`${by} ÷ ${N} = ☐`, `${N} − ${by} = ☐`, `${N} × ${by} = ☐`]).slice(0, 2), o);
+
 function shareEachProblem(): Problem {
   const [N, G, S] = drawShare();
   const th: Thing = pick(THINGS);
+  const into = th.prep === "on" ? "onto" : "into";
   const { frames, at } = shareScene(N, G, { thing: th });
   const steps: Step[] = [
-    num(`How many ${th.many} go ${th.prep} each ${th.box}?`, S, {
+    pickEq(N, G, {
+      hint: `The story shares ${N} ${into} ${G} ${th.boxes}. Sharing is dividing. The total comes first.`,
+      showMe: `Share ${N} ${into} ${G} ${th.boxes}: ${N} ÷ ${G} = ☐.`,
+      // Round 4 (E4-55 b): the next prompt starts with the same equation, so the praise does not repeat it.
+      explain: `Yes! It shares ${N} ${into} ${G} ${th.boxes}.`,
+    }),
+    num(`${N} ÷ ${G} = ☐. How many ${th.many} go ${th.prep} each ${th.box}?`, S, {
       tone: "b",
       hint: `Give 1 to each ${th.box}, round by round. Count one ${th.box}.`,
       showMe: `Each round uses ${G}: ${skipList(G, S)}. That is ${S} rounds, so ${S} ${th.prep} each.`,
-      explain: `${S} ${th.prep} each ${th.box}.`,
+      explain: `${N} ÷ ${G} = ${S}. ${S} ${th.prep} each ${th.box}.`,
       diagnose: (v) => (v === G ? `${G} is the number of ${th.boxes}. How many go ${th.prep} one ${th.box}?` : v === N ? `That is all the ${th.many}. Share them out.` : v === N - G ? "Do not take away. Share them out." : null),
-    }),
-    // Round 1 (C1-07, lead's call): every choice is true; only one tells THIS story (share into G).
-    pickStep("Which one tells the story?", `${N} ÷ ${G} = ${S}`, [`${N} ÷ ${S} = ${G}`, `${S} × ${G} = ${N}`], {
-      hint: `This story shares ${N} ${th.prep === "on" ? "onto" : "into"} ${G} ${th.boxes}. Which one shares ${th.prep === "on" ? "onto" : "into"} ${G}?`,
-      showMe: `${N} shared into ${G} groups is ${S} in each. We write ${N} ÷ ${G} = ${S}.`,
-      explain: `${N} ÷ ${G} = ${S}. It shares ${N} into ${G} groups.`,
     }),
   ];
   const plan: PicPlan[] = [
-    { ask: at.start, from: at.round1, to: at.count },
-    { ask: at.count, from: at.eq, to: at.eq },
+    { ask: at.start, from: at.start, to: at.start },
+    { ask: at.start, from: at.round1, to: at.eq },
   ];
   hold(steps, frames, plan);
   return {
@@ -301,33 +315,43 @@ function shareEachProblem(): Problem {
 function groupsCountProblem(): Problem {
   const [N, G, S] = drawShare();
   const th: Thing = pick(THINGS);
+  const into = th.prep === "on" ? "onto" : "into";
+  // The Yes / No asks what the blank of N ÷ S = ☐ counts (before it is found), half "the boxes", half "in each".
   const askBoxes = Math.random() < 0.5;
   const { frames, at } = groupScene(N, S, { thing: th });
+  // Mr. Lee 2026-12-09: pick the equation before each answer; the Yes / No is asked before the answer
+  // (asked after "How many boxes?" it only repeated it).
   const steps: Step[] = [
+    pickEq(N, S, {
+      hint: `The story puts ${S} ${th.prep} each ${th.box}. How many ${S}s make ${N}? That is dividing. The total comes first.`,
+      showMe: `${N} in groups of ${S}: ${N} ÷ ${S} = ☐.`,
+      explain: "Yes!",
+    }),
+    yesNo(`${N} ÷ ${S} = ☐. Is the blank ${askBoxes ? `the number of ${th.boxes}` : `the number of ${th.many} ${th.prep} each ${th.box}`}?`, askBoxes, {
+      hint: `The story tells you ${S} go ${th.prep} each ${th.box}. What is missing?`,
+      showMe: `${S} go ${th.prep} each ${th.box}. The blank is the number of ${th.boxes}.`,
+      explain: askBoxes ? `Yes! The blank is the number of ${th.boxes}.` : `Right! The blank is the number of ${th.boxes}.`,
+    }),
     num(`How many ${th.boxes}?`, G, {
       tone: "a",
       hint: `Fill a ${th.box} with ${S}. Then the next. Count the ${th.boxes}.`,
       showMe: `${skipList(S, G)}. That is ${G} ${th.boxes}.`,
-      explain: `${plural(G, th.box, th.boxes)}.`,
+      explain: `${N} ÷ ${S} = ${G}. ${plural(G, th.box, th.boxes)}.`,
       diagnose: (v) => (v === S ? `${S} go ${th.prep} each ${th.box}. Count the ${th.boxes}.` : v === N ? `That is all the ${th.many}. Count the ${th.boxes}.` : v === N - S ? `That is ${N} take away ${S}. Fill ${th.boxes} of ${S}.` : null),
     }),
-    yesNo(askBoxes ? `Is ${G} the number of ${th.boxes}?` : `Is ${G} the number of ${th.many} ${th.prep} each ${th.box}?`, askBoxes, {
-      hint: "What did you count?",
-      showMe: `${G} is the number of ${th.boxes}. Each ${th.box} has ${S}.`,
-      explain: askBoxes ? `Yes! ${G} is the number of ${th.boxes}.` : `Right! ${G} is the number of ${th.boxes}.`,
+    pickStep(`The other way: share ${N} ${th.many} ${into} ${G} ${th.boxes}. Which equation tells it?`, `${N} ÷ ${G} = ☐`, shuffle([`${N} ÷ ${S} = ☐`, `${G} ÷ ${N} = ☐`, `${N} × ${G} = ☐`]).slice(0, 2), {
+      hint: `This time you share ${into} ${G} ${th.boxes}. Which one shares ${N} ${into} ${G}?`,
+      showMe: `Share ${N} ${into} ${G} ${th.boxes}: ${N} ÷ ${G} = ☐.`,
+      explain: "Yes!",
     }),
-    num(`The other way: share ${N} ${th.many} ${th.prep === "on" ? "onto" : "into"} ${G} ${th.boxes}. ${N} ÷ ${G} = ☐`, S, {
-      tone: "b",
-      hint: `${G} ${th.boxes}. How many ${th.prep} each?`,
-      showMe: `${G} ${th.boxes} of ${S}. ${N} ÷ ${G} = ${S}.`,
-      explain: `${N} ÷ ${G} = ${S}.`,
-      diagnose: (v) => (v === G ? `${G} is the number of ${th.boxes}. How many ${th.prep} each?` : null),
-    }),
+    // Round 4 (C4-09, decided in review): no step 5 ("N ÷ G = ☐. How many in each?"): its answer
+    // is in the story. The wrap-up says N ÷ G = S.
   ];
   const plan: PicPlan[] = [
+    { ask: at.start, from: at.start, to: at.start },
+    { ask: at.start, from: at.fill1, to: at.fill1, playOnMiss: true },
     { ask: at.start, from: at.fill1, to: at.count },
-    { ask: at.count, from: at.count, to: at.count, playOnMiss: true },
-    { ask: at.count, from: at.fill1, to: at.eq },
+    { ask: at.count, from: at.count, to: at.count },
   ];
   hold(steps, frames, plan);
   return {
@@ -342,7 +366,7 @@ function groupsCountProblem(): Problem {
     visual: planVisual(frames, plan, { words: wordsFirst(), label: `${N} ${th.many}, ${S} ${th.prep} each ${th.box}` }),
     wrapUp: (
       <>
-        <C>{N}</C> ÷ <O>{S}</O> = <A>{G}</A>. <A>{plural(G, th.box, th.boxes)}</A>.
+        <C>{N}</C> ÷ <O>{S}</O> = <A>{G}</A>. <A>{plural(G, th.box, th.boxes)}</A>. The other way: <C>{N}</C> ÷ <A>{G}</A> = <O>{S}</O>.
       </>
     ),
   };
@@ -358,47 +382,41 @@ function arrayRowsProblem(): Problem {
   const noun = pick(ROW_THINGS);
   const each = Math.random() < 0.5;
   const { frames, at } = rowsScene(N, Cn, { noun, eachUnknown: each });
+  // Mr. Lee 2026-12-09: the equation is picked first, then the answer.
   const steps: Step[] = each
     ? [
-        num("How many in each row?", Cn, {
+        pickEq(N, R, {
+          hint: `This story shares ${N} into ${R} rows. Sharing is dividing. The total comes first.`,
+          showMe: `${N} shared into ${R} rows: ${N} ÷ ${R} = ☐.`,
+          explain: "Yes!",
+        }),
+        num(`${N} ÷ ${R} = ☐. How many in each row?`, Cn, {
           tone: "b",
           hint: `${R} rows. Give 1 to each row, again and again. Count one row.`,
           showMe: `Each round uses ${R}: ${skipList(R, Cn)}. That is ${Cn} rounds, so ${Cn} in each row.`,
-          explain: `${Cn} in each row.`,
+          explain: `${N} ÷ ${R} = ${Cn}. ${Cn} in each row.`,
           diagnose: (v) => (v === R ? `${R} is the number of rows. How many in each row?` : v === N ? `That is all the ${noun}. Count one row.` : v === N - R ? "Do not take away. Share them into the rows." : null),
-        }),
-        // C1-07 (lead's call): all three are true; only one tells this story.
-        pickStep("Which one tells the story?", `${N} ÷ ${R} = ${Cn}`, [`${N} ÷ ${Cn} = ${R}`, `${Cn} × ${R} = ${N}`], {
-          hint: `This story shares ${N} into ${R} rows. Which one shares into ${R}?`,
-          showMe: `${N} in ${R} rows is ${Cn} in each row. We write ${N} ÷ ${R} = ${Cn}.`,
-          explain: `${N} ÷ ${R} = ${Cn}. It shares ${N} into ${R} rows.`,
         }),
       ]
     : [
-        num("How many rows?", R, {
+        pickEq(N, Cn, {
+          hint: `This story makes rows of ${Cn}. How many ${Cn}s make ${N}? That is dividing. The total comes first.`,
+          showMe: `${N} in rows of ${Cn}: ${N} ÷ ${Cn} = ☐.`,
+          explain: "Yes!",
+        }),
+        num(`${N} ÷ ${Cn} = ☐. How many rows?`, R, {
           tone: "a",
           hint: `Make rows of ${Cn}. Skip count by ${Cn}s to ${N}.`,
           showMe: `${skipList(Cn, R)}. That is ${plural(R, "row")}.`,
-          explain: `${plural(R, "row")}.`,
+          explain: `${N} ÷ ${Cn} = ${R}. ${plural(R, "row")}.`,
           diagnose: (v) => (v === Cn ? `${Cn} is in each row. Count the rows.` : v === N ? `That is all the ${noun}. Count the rows.` : v === N - Cn ? `That is ${N} take away ${Cn}. Make rows of ${Cn}.` : null),
         }),
-        // C1-07 (lead's call): all three are true; only one tells this story.
-        pickStep("Which one tells the story?", `${N} ÷ ${Cn} = ${R}`, [`${N} ÷ ${R} = ${Cn}`, `${Cn} × ${R} = ${N}`], {
-          hint: `This story makes rows of ${Cn}. Which one makes rows of ${Cn}?`,
-          showMe: `${N} in rows of ${Cn} is ${plural(R, "row")}. We write ${N} ÷ ${Cn} = ${R}.`,
-          explain: `${N} ÷ ${Cn} = ${R}. It makes rows of ${Cn}.`,
-        }),
       ];
-  const plan: PicPlan[] = each
-    ? [
-        // Round 2 (C2-28): the hint shows the first round; Show me deals every round.
-        { ask: at.start, hint: at.row1, from: at.row1, to: at.count },
-        { ask: at.count, from: at.eq, to: at.eq },
-      ]
-    : [
-        { ask: at.start, hint: at.row1, from: at.row1, to: at.count },
-        { ask: at.count, from: at.eq, to: at.eq },
-      ];
+  const plan: PicPlan[] = [
+    { ask: at.start, from: at.start, to: at.start },
+    // Round 2 (C2-28): the hint shows the first round / row; Show me does them all.
+    { ask: at.start, hint: at.row1, from: at.row1, to: at.eq },
+  ];
   hold(steps, frames, plan);
   return {
     title: "Rows",
@@ -440,20 +458,37 @@ function twoMeaningsProblem(): Problem {
   const b = groupScene(N, G, { thing: th });
   const inEach = `the ${th.many} ${th.prep} each ${th.box}`;
   const boxes = `the ${th.boxes}`;
+  const into = th.prep === "on" ? "onto" : "into";
   const steps: Step[] = [
+    // Round 4 (C4-08, decided in review A; Mr. Lee's decision 1): pick Story A's equation first.
+    pickStep(
+      <>
+        Story A: share <C>{N}</C> {th.many} equally {into} <A>{G}</A> {th.boxes}. Which equation tells Story A?
+      </>,
+      `${N} ÷ ${G} = ☐`,
+      [`${G} ÷ ${N} = ☐`, `${N} − ${G} = ☐`],
+      {
+        hint: `Story A shares ${N} ${into} ${G} ${th.boxes}. Sharing is dividing. The total comes first.`,
+        showMe: `Share ${N} ${into} ${G} ${th.boxes}: ${N} ÷ ${G} = ☐.`,
+        explain: `Yes! It shares ${N} ${into} ${G} ${th.boxes}.`,
+      }
+    ),
     num(
       <>
-        Story A: share <C>{N}</C> {th.many} equally {th.prep === "on" ? "onto" : "into"} <A>{G}</A> {th.boxes}. How many {th.prep} each {th.box}?
+        Story A: <C>{N}</C> ÷ <A>{G}</A> = ☐. How many {th.prep} each {th.box}?
       </>,
       S,
       { tone: "b", hint: `Give 1 to each ${th.box}, round by round. Count one ${th.box}.`, showMe: `${skipList(G, S)}. ${S} rounds, so ${S} ${th.prep} each.`, explain: `Story A: ${S} ${th.prep} each ${th.box}.`, diagnose: (v) => (v === G ? `${G} is the number of ${th.boxes}. Count one ${th.box}.` : null) }
     ),
+    // Round 5 (C5-03 + E5-63 a): Story B is asked on its own (printing "the same equation: N ÷ G = ☐"
+    // under Story A's answer made it a copy); its show-it and explain name the shared equation.
     num(
       <>
-        Story B: put <O>{G}</O> {th.prep} each {th.box}. How many {th.boxes}?
+        {/* Round 6 (E6-67): Story B says its total again. */}
+        Story B: <C>{plural(N, th.one, th.many)}</C>. Put <O>{G}</O> {th.prep} each {th.box}. How many {th.boxes}?
       </>,
       S,
-      { tone: "a", hint: `Fill a ${th.box} with ${G}. Then the next. Count the ${th.boxes}.`, showMe: `${skipList(G, S)}. That is ${S} ${th.boxes}.`, explain: `Story B: ${S} ${th.boxes}.`, diagnose: (v) => (v === G ? `${G} go ${th.prep} each ${th.box}. Count the ${th.boxes}.` : null) }
+      { tone: "a", hint: `Fill a ${th.box} with ${G}. Then the next. Count the ${th.boxes}.`, showMe: `${skipList(G, S)}. That is ${S} ${th.boxes}. Story B has the same equation: ${N} ÷ ${G}.`, explain: `Story B: ${S} ${th.boxes}. Story B has the same equation: ${N} ÷ ${G}.`, diagnose: (v) => (v === G ? `${G} go ${th.prep} each ${th.box}. Count the ${th.boxes}.` : null) }
     ),
     pickStep(`Both answers are ${S}. In Story ${askA ? "A" : "B"}, what does ${S} count?`, askA ? inEach : boxes, [askA ? boxes : inEach], {
       hint: askA ? `In Story A, you shared into ${G} ${th.boxes}. What did you find?` : `In Story B, you put ${G} ${th.prep} each. What did you count?`,
@@ -462,6 +497,7 @@ function twoMeaningsProblem(): Problem {
     }),
   ];
   const plan: PicPlan[] = [
+    { ask: a.at.start, from: a.at.start, to: a.at.start, frames: a.frames },
     { ask: a.at.start, from: a.at.round1, to: a.at.count, frames: a.frames },
     { ask: b.at.start, from: b.at.fill1, to: b.at.count, frames: b.frames },
     askA ? { ask: a.at.count, from: a.at.count, to: a.at.eq, frames: a.frames } : { ask: b.at.count, from: b.at.count, to: b.at.eq, frames: b.frames },
@@ -479,7 +515,7 @@ function twoMeaningsProblem(): Problem {
     visual: planVisual(a.frames, plan, { words: wordsFirst(), label: `${N} ${th.many}` }),
     wrapUp: (
       <>
-        Both stories are {N} ÷ {G}. Both answers are {S}. In Story A, {S} counts <O>{inEach}</O>. In Story B, {S} counts <A>{boxes}</A>.
+        Both stories have the same equation: {N} ÷ {G}. Both answers are {S}. In Story A, {S} counts <O>{inEach}</O>. In Story B, {S} counts <A>{boxes}</A>.
       </>
     ),
   };

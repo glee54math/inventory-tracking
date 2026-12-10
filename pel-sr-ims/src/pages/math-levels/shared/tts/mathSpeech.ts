@@ -146,6 +146,24 @@ const TOKEN_RE = new RegExp(
   "gsu"
 );
 
+/**
+ * How the letter "A" is spelled for the voice. 2026-12-09 (MG7 Division "Story A"; all grades):
+ * "ay" was said like "eye" ("Story I", "eye em" for a.m.) by the Windows voices (checked with the
+ * voice's phonemes: "ay" and "eye" give the same vowel). "eigh" (as in "weigh") gives the letter name.
+ */
+const LETTER_A = "eigh";
+
+/**
+ * A lone lowercase letter is a letter name: "Call it s." was read "Call its" (the voice glues a bare
+ * /s/ to the word before), "n = ☐" as a bare "n" sound. 2026-12-09 (MG7 Division Unit 5; all grades).
+ * Not "a" or "i" (words), and not right after a number ("5 m", "60 s" are units).
+ */
+const LETTER_NAMES: Record<string, string> = {
+  b: "bee", c: "see", d: "dee", e: "ee", f: "ef", g: "jee", h: "aitch", j: "jay", k: "kay", l: "el", m: "em",
+  n: "en", o: "oh", p: "pee", q: "cue", r: "ar", s: "ess", t: "tee", u: "you", v: "vee", w: "double you",
+  x: "ex", y: "why", z: "zee",
+};
+
 /** Lowercase SHOUTED words ("START", "MORE") so no voice spells them out. */
 const normalizeWord = (w: string): string => (w.length >= 3 && /^[A-Z'’-]+$/.test(w) ? w.toLowerCase() : w);
 
@@ -236,12 +254,23 @@ export function tokenizeForSpeech(text: string, opts?: { glued?: boolean }): Spe
     else if (g.oclock !== undefined) tok = { start, end, spoken: "o'clock" };
     // Said "ay em" / "pee em": a lone capital "A" can be read as the article "uh" (see isLetterA;
     // MME2-02). The screen still shows "a.m." / "p.m.".
-    else if (g.ampm !== undefined) tok = { start, end, spoken: /^[aA]/.test(raw) ? "ay em" : "pee em" };
+    else if (g.ampm !== undefined) tok = { start, end, spoken: /^[aA]/.test(raw) ? `${LETTER_A} em` : "pee em" };
     else if (g.frac !== undefined) {
       const [n, d] = raw.split("/").map(Number);
       tok = { start, end, spoken: fractionWords(n, d) };
     } else if (g.num !== undefined) tok = { start, end, spoken: DECADES[raw] ?? raw };
-    else if (g.word !== undefined) tok = { start, end, spoken: raw === "A" && isLetterA(text, end) ? "ay" : normalizeWord(raw) };
+    else if (g.word !== undefined) {
+      const afterNumber = !!lastNonSpace && /^\d/.test(text.slice(lastNonSpace.start, lastNonSpace.end));
+      // Glued to what comes before ("<O>7</O>s", "Ella</b>'s", "e.g."): a plural, possessive or abbreviation, not a letter.
+      const stuck = start === 0 ? !!opts?.glued : !/[\s(=+−×÷]/.test(text[start - 1]);
+      const stuckAfter = /^[.'’]\w/.test(text.slice(end));
+      const letterName = LETTER_NAMES[raw] && !afterNumber && !stuck && !stuckAfter;
+      tok = {
+        start,
+        end,
+        spoken: raw === "A" && isLetterA(text, end) ? LETTER_A : letterName ? LETTER_NAMES[raw] : normalizeWord(raw),
+      };
+    }
     else if (g.blank !== undefined) tok = { start, end, spoken: "blank" };
     else {
       const ch = raw;

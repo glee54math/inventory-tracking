@@ -1,12 +1,12 @@
 import { useMemo } from "react";
 import { StepCarousel } from "../../../shared/anim/StepFramePlayer";
 import type { PicPlan } from "../../../shared/anim/StepCheck";
-import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
+import { CheckSequence, EquationCheck, PickCheck } from "../../../shared/components/KCheck";
 import { pick } from "../../../shared/lib/math";
 import type { Problem, Step } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
-import { estimateScene, shareScene, shareTwiceScene, twoStepScene } from "../diagrams/dwScenes";
-import { ADD_VERBS, NAMES, TAKE_VERBS, THINGS, drawAbout, drawDivFirst, drawMultFirst, letterFor, plural } from "../dwLogic";
+import { shareScene, shareTwiceScene, twoStepScene } from "../diagrams/dwScenes";
+import { ADD_VERBS, NAMES, TAKE_VERBS, THINGS, drawDivFirst, drawMultFirst, letterFor, plural } from "../dwLogic";
 import { A, C, Gn, O, Rd } from "../dwWords";
 import { ExploreWith, checkPic, planVisual, YN, hold, num, pickStep, still, twoLine, writeEq, yesNo, type WrittenEq } from "../dwKit";
 import { twoStepWordProblemsTest } from "./TwoStepWordProblemsTest";
@@ -15,7 +15,8 @@ import { twoStepWordProblemsTest } from "./TwoStepWordProblemsTest";
 // Unit 5: Two-Step Word Problems (3.OA.8). Rebuilt 2026-12-06 from the
 // approved mockup with Mr. Lee's answers: ONE equation for the whole story
 // with a letter ("6 × 8 − 19 = s", 8B), step-by-step help kept in Practice;
-// "Is it about right?" by rounding to the nearest ten (9A); a Yes / No asks
+// Mr. Lee 2026-12-09: "Is it about right?" (rounding, 9A) removed from the
+// unit (not the place to bring in estimation); a Yes / No asks
 // one thing only ("Do you need another step?"). Colors (11A): groups blue, in
 // each orange, total violet, taken red (slash), added green. Unit id kept.
 // Mr. Lee 2026-12-08 (rule page B2, grades 3 and up): no step prints the
@@ -26,7 +27,7 @@ import { twoStepWordProblemsTest } from "./TwoStepWordProblemsTest";
 const thing = (many: string) => THINGS.find((t) => t.many === many) ?? THINGS[0];
 const APPLES = thing("apples");
 
-// Watch numbers (never Check numbers): 6 packs of 8 − 19; about right (48 − 19); 24 ÷ 4 ÷ 2.
+// Watch numbers (never Check numbers): 6 packs of 8 − 19; 24 ÷ 4 ÷ 2.
 const exTwo = twoStepScene({
   G: 6,
   S: 8,
@@ -41,20 +42,19 @@ const exTwo = twoStepScene({
     </>
   ),
 });
-const exEst = estimateScene({ T: 48, c: 19, claim: { who: "Jay", value: 48, why: "He stopped after step 1." }, showAnswer: true, capStart: <>Mia's answer is 29. Is it about right? Find the nearest ten for each number.</> });
 const exTwice = shareTwiceScene(24, 4, 2, APPLES);
 
 const LOOK = {
   two: { target: "u5-two", label: "Explore: 6 × 8 − 19 = s", say: "Look here. One equation for the whole story." },
-  est: { target: "u5-est", label: "Explore: Is it about right?", say: "Look here. Find the nearest ten." },
   twice: { target: "u5-twice", label: "Explore: share, then share again", say: "Look here. Share, then share again." },
 };
 
 // ============================================================================
 // CHECK FOR UNDERSTANDING: Leo 5 bags of 7 marbles + 8; 30 apples, 5 baskets,
-// 3 friends; 4 tables of 6 kids − 7; Max 6 packs of 9 cards − 21 (about right).
+// 3 friends; 4 tables of 6 kids − 7; Max 6 packs of 9 cards − 21 (Mr. Lee
+// 2026-12-09: written as ONE equation in one go, then the letter; no estimate).
 // Round 1: letters from the safe set (E1-03), every story names its letter
-// first (E1-13), Q2 picks the sign (C1-19), Q4 finds the nearest tens (C1-20).
+// first (E1-13), Q2 picks the sign (C1-19).
 // Mr. Lee 2026-12-08 (rule page B2, no printed computation; students write the
 // equation): no step prints the computation it asks for ("5 × 7 = ☐", "One
 // equation: … n = ☐", "Now the real answer: 54 − 21 = ☐"); each asks in words
@@ -69,8 +69,8 @@ function TwoStepCheck({ onComplete }: { onComplete?: () => void }) {
   const q1 = useMemo(() => twoStepScene({ G: 5, S: 7, c: 8, op: "+", pack: ["bag", "bags"], many: "marbles", letter: "n", noEqStep: true }), []);
   const q2 = useMemo(() => shareTwiceScene(30, 5, 3, APPLES, "n", { build: true }), []);
   const q3 = useMemo(() => twoStepScene({ G: 4, S: 6, c: 7, op: "−", pack: ["table", "tables"], many: "kids", letter: "k", noEqStep: true }), []);
-  const q4a = useMemo(() => twoStepScene({ G: 6, S: 9, c: 21, op: "−", pack: ["pack", "packs"], many: "cards", letter: "", noEqStep: true }), []);
-  const q4b = useMemo(() => estimateScene({ T: 54, c: 21, claim: { who: "Max", value: 54, why: "He stopped after step 1." } }), []);
+  const q4a = useMemo(() => twoStepScene({ G: 6, S: 9, c: 21, op: "−", pack: ["pack", "packs"], many: "cards", letter: "n" }), []);
+  const q4pic = checkPic(q4a.frames, { ask: q4a.at.start, from: q4a.at.start, to: q4a.at.start }, { label: "6 packs of 9 cards" });
   const q1pic = checkPic(q1.frames, { ask: q1.at.start, from: q1.at.skip, to: q1.at.skip });
   const q2pic = checkPic(q2.frames, { ask: q2.at.start, from: q2.at.share, to: q2.at.step1 }, { label: "30 apples and 5 baskets" });
   // Rule B2: the first sign's show-it stops on the 4 tables (no frame names the second sign yet).
@@ -97,7 +97,9 @@ function TwoStepCheck({ onComplete }: { onComplete?: () => void }) {
             look={LOOK.two}
             then={[
               {
-                prompt: "How many marbles are in the bags?",
+                // Round 4 (E4-52): "altogether" is new here; one line links it to "in all".
+                // Round 5 (E5-62): the meaning first, so the step ends on its question.
+                prompt: "Altogether means in all. How many marbles are in the bags altogether?",
                 answer: 35,
                 tone: "c",
                 picture: checkPic(q1.frames, { ask: q1.at.skip, from: q1.at.skip, to: q1.at.total }),
@@ -147,7 +149,8 @@ function TwoStepCheck({ onComplete }: { onComplete?: () => void }) {
             look={LOOK.twice}
             then={[
               {
-                prompt: "30 ÷ 5 ☐ 3 = n. Which sign goes in the second blank?",
+                // Round 4 (E4-54 a): only one blank is on screen now.
+                prompt: "30 ÷ 5 ☐ 3 = n. Which sign goes in the blank?",
                 options: SIGN_OPTS(["÷", "×", "−"]),
                 answer: "÷",
                 picture: checkPic(q2.frames, { ask: q2.at.step1, from: q2.at.friends, to: q2.at.friends }),
@@ -187,7 +190,7 @@ function TwoStepCheck({ onComplete }: { onComplete?: () => void }) {
             look={LOOK.two}
             then={[
               {
-                prompt: "4 × 6 ☐ 7 = k. Which sign goes in the second blank?",
+                prompt: "4 × 6 ☐ 7 = k. Which sign goes in the blank?",
                 options: SIGN_OPTS(["−", "+", "×"]),
                 answer: "−",
                 picture: checkPic(q3.frames, { ask: q3.at.start, from: q3.at.change, to: q3.at.change }),
@@ -212,50 +215,43 @@ function TwoStepCheck({ onComplete }: { onComplete?: () => void }) {
             onComplete={done}
           />
         ),
+        // Mr. Lee 2026-12-09: Q4 writes the WHOLE equation in one go (the unit's goal), on one line;
+        // the 1st miss writes "6 ×" in as the hint. Then the letter.
         (done) => (
-          <TypeCheck
+          <EquationCheck
             n={4}
-            prompt={twoLine("Max has 6 packs of 9 cards. He gives away 21. How many cards are left?", "Step 1: how many cards are in the packs?")}
-            answer={54}
-            tone="c"
-            picture={checkPic(q4a.frames, { ask: q4a.at.start, from: q4a.at.skip, to: q4a.at.total }, { label: "6 packs of 9 cards" })}
-            nudge="6 × 9. 5 × 9 = 45. One more 9."
-            why={{ 15: "That is 6 + 9. Multiply.", 45: "That is 5 × 9. One more pack of 9." }}
-            showText="Watch: 9, 18, 27, 36, 45, 54."
-            praise="Yes! 6 × 9 = 54. 54 cards in the packs."
+            prompt={twoLine(
+              <>
+                Max has <A>6 packs</A> of <O>9</O> cards. He gives away <Rd>21</Rd>. How many cards are left? Call it n.
+              </>,
+              "Write one equation for the whole story. Use the numbers from the story."
+            )}
+            picture={q4pic("ask")}
+            nums={[6, 9, 21]}
+            ops={["×", "−"]}
+            letter="n"
+            hintFirst
+            // Round 4 (E4-49): the reason and the nudge say it once each, in the prompt's own words.
+            nudge="6 packs of 9 is 6 × 9. Keep 6 × 9 in the equation. Then he gives 21 away."
+            why={eqWhy([6, 9], 54, ["×", "−"], {
+              worked: "54 is not in the story. Use the numbers from the story: 6 × 9.",
+              swap: "Write the number of packs first: 6 × 9.",
+              first: "6 packs of 9 is equal groups. Multiply.",
+              second: "He gives 21 away. Take them away.",
+            })}
+            showText="Watch: 6 packs of 9 is 6 × 9. He gives away 21: − 21. 6 × 9 − 21 = n."
+            praise="Yes! 6 × 9 − 21 = n."
             look={LOOK.two}
             then={[
               {
-                prompt: "About how many are left? Use the nearest tens.",
-                answer: 30,
-                tone: "c",
-                picture: checkPic(q4b.frames, { ask: q4b.at.start, from: q4b.at.r1, to: q4b.at.est }),
-                nudge: "54 is about 50. 21 is about 20. 50 − 20.",
-                why: { 70: "Take away. Do not add.", 3: "5 tens − 2 tens is 3 tens.", 33: "Use the nearest tens: 50 − 20." },
-                showText: "Watch: 54 is about 50. 21 is about 20. 50 − 20 = 30.",
-                praise: "Yes! About 30.",
-                look: LOOK.est,
-              },
-              {
-                prompt: "Max says 54 cards are left. Is that about right?",
-                answer: "no",
-                options: YN,
-                picture: checkPic(q4b.frames, { ask: q4b.at.est, from: q4b.at.claim, to: q4b.at.claim }),
-                nudge: "Is 54 close to 30?",
-                why: { yes: "He had 54 before he gave any away. 50 − 20 = 30. About 30 are left." },
-                showText: "Watch: about 30 are left. 54 is far from 30.",
-                praise: "Right! He stopped after step 1.",
-                look: LOOK.est,
-              },
-              {
-                prompt: "Now find the real answer. How many cards are left?",
+                prompt: "How many cards are left? n = ☐",
                 answer: 33,
                 tone: "c",
-                picture: checkPic(q4a.frames, { ask: q4a.at.total, from: q4a.at.change, to: q4a.at.end }),
-                nudge: "54 − 21. 54 − 20 = 34. Then 1 more.",
-                why: { 75: "He gives away. Take away.", 34: "That takes away 20. Take 1 more.", 43: "Take away 2 tens, not 1." },
-                showText: "Watch: 54 − 21 = 33. 33 is close to 30.",
-                praise: "Yes! 54 − 21 = 33. It is about 30.",
+                picture: checkPic(q4a.frames, { ask: q4a.at.eq, from: q4a.at.skip, to: q4a.at.end }),
+                nudge: "Step 1: 6 × 9 = 54. Step 2: 54 − 21.",
+                why: { 54: "That is step 1, before he gives any away. Take away 21.", 75: "He gives away. Take away.", 34: "That takes away 20. Take 1 more.", 43: "Take away 2 tens, not 1." },
+                showText: "Watch: 6 × 9 = 54. 54 − 21 = 33.",
+                praise: "Yes! n = 33. 33 cards are left.",
                 look: LOOK.two,
               },
             ]}
@@ -276,10 +272,9 @@ function Watch() {
     <StepCarousel
       label="Watch"
       layout="pair"
-      pairLabel="Solve it, then check it"
+      pairLabel="One equation for the whole story"
       examples={[
         { id: "two", label: "6 × 8 − 19 = s", spot: LOOK.two.target, lookFrom: exTwo.at.eq, frames: exTwo.frames },
-        { id: "est", label: "Is it about right?", spot: LOOK.est.target, lookFrom: exEst.at.r1, frames: exEst.frames },
         { id: "twice", label: "24 ÷ 4 ÷ 2 = n", spot: LOOK.twice.target, lookFrom: exTwice.at.eq, frames: exTwice.frames },
       ]}
     />
@@ -294,14 +289,13 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 // PRACTICE
 // ============================================================================
 
-export const TWO_STEP_BUCKETS = ["multFirst", "divFirst", "anotherStep", "aboutRight"] as const;
+export const TWO_STEP_BUCKETS = ["multFirst", "divFirst", "anotherStep"] as const;
 type TwoBucket = (typeof TWO_STEP_BUCKETS)[number];
 
 const TITLES: Record<TwoBucket, string> = {
   multFirst: "Groups, then more or less",
   divFirst: "Share, then one more step",
   anotherStep: "Do you need another step?",
-  aboutRight: "Is it about right?",
 };
 
 const wordsFirst = () => Math.random() < 0.5;
@@ -310,13 +304,16 @@ const verbOf = (op: "−" | "+") => (op === "−" ? pick(TAKE_VERBS) : pick(ADD_
 const changeWords = (op: "−" | "+", verb: string, c: number, what = "") => `${verb} ${c}${op === "+" ? " more" : ""}${what ? ` ${what}` : ""}`;
 
 /**
- * Named reasons for a wrong written equation (rule B2), most useful first: the
- * first two numbers switched, then the first sign, then the second sign.
+ * Named reasons for a wrong written equation (rule B2), most useful first: step 1
+ * worked out and its answer written (Mr. Lee 2026-12-09), the first two numbers switched, then the first sign, then the second sign.
  * Anything else gets the engine's "check each one" (each part turns red or green).
  */
 const eqWhy =
-  (nums: [number, number], ops: [string, string], why: { swap: string; first: string; second: string }) =>
+  (nums: [number, number], worked: number, ops: [string, string], why: { worked: string; swap: string; first: string; second: string }) =>
   (w: WrittenEq): string | null => {
+    // Mr. Lee 2026-12-09: the hardest part is NOT working out step 1 in your head and writing its answer.
+    // Round 4 (C4-15): only when the worked-out number is in the first number box.
+    if (w.nums[0] === worked && !nums.includes(worked)) return why.worked;
     if (w.nums[0] === nums[1] && w.nums[1] === nums[0]) return why.swap;
     if (w.ops[0] && w.ops[0] !== ops[0]) return why.first;
     if (w.ops[1] && w.ops[1] !== ops[1]) return why.second;
@@ -342,17 +339,22 @@ function multFirstProblem(): Problem {
   const eq = `${G} × ${S} ${op} ${c} = ${x}`;
   const change = op === "−" ? "take away" : "add";
   const steps: Step[] = [
-    writeEq("Write one equation for the whole story.", [G, S, c], ["×", op], x, {
-      hint: `${G} ${th.boxes} of ${S} is equal groups: ${G} × ${S}. Then ${change} ${c}.`,
+    // Mr. Lee 2026-12-09: strong help. The prompt says to use the story's numbers; the hint writes
+    // "G ×" in (hintFirst) and says not to write the worked-out G × S.
+    writeEq("Write one equation for the whole story. Use the numbers from the story.", [G, S, c], ["×", op], x, {
+      hintFirst: true,
+      // Round 4 (E4-49): no "not T" (step 1's answer before step 1 is asked).
+      hint: `${G} ${th.boxes} of ${S} is ${G} × ${S}. Keep ${G} × ${S} in the equation. Then ${change} ${c}.`,
       showMe: `Equal groups: ${G} × ${S}. Then ${op} ${c}. ${eq}.`,
       explain: `${eq}.`,
-      diagnose: eqWhy([G, S], ["×", op], {
+      diagnose: eqWhy([G, S], T, ["×", op], {
+        worked: `${T} is not in the story. Use the numbers from the story: ${G} × ${S}.`,
         swap: `Write the number of ${th.boxes} first: ${G} × ${S}.`,
         first: `${G} ${th.boxes} of ${S} is equal groups. Multiply first.`,
         second: op === "−" ? `${he} ${verb} ${c}. Take them away.` : `${he} ${verb} ${c} more. Add them.`,
       }),
     }),
-    num(`Step 1: How many ${th.many} are ${th.prep} the ${th.boxes}?`, T, {
+    num(`Step 1: How many ${th.many} are ${th.prep} the ${th.boxes} altogether?`, T, {
       tone: "c",
       hint: `${G} × ${S}. Skip count by ${S}s, ${G} times.`,
       showMe: `${G} × ${S} = ${T}.`,
@@ -418,23 +420,54 @@ function divFirstProblem(): Problem {
   const into = th.prep === "on" ? "onto" : "into";
   const out = th.prep === "on" ? "off" : "out of";
   const question = op === "÷" ? "How many does each friend get?" : `How many are ${th.prep} that ${th.box} now?`;
-  const then =
-    op === "÷"
-      ? `Then ${c} friends share 1 ${th.box} equally. ${question}`
-      : op === "−"
-        ? `Then ${she} takes ${c} ${out} 1 ${th.box}. ${question}`
-        : `Then ${she} puts ${c} more ${th.prep} 1 ${th.box}. ${question}`;
+  // Mr. Lee 2026-12-09: the second number is colored too (taken red, added green, the friends blue as groups).
+  const thenNode =
+    op === "÷" ? (
+      <>
+        Then <A>{c} friends</A> share 1 {th.box} equally. {question}
+      </>
+    ) : op === "−" ? (
+      <>
+        Then {she} takes <Rd>{c}</Rd> {out} 1 {th.box}. {question}
+      </>
+    ) : (
+      <>
+        Then {she} puts <Gn>{c}</Gn> more {th.prep} 1 {th.box}. {question}
+      </>
+    );
   const eq = `${N} ÷ ${G} ${op} ${c} = ${x}`;
-  const second = op === "÷" ? `${c} friends share 1 ${th.box}: ÷ ${c}` : op === "−" ? `${she} takes ${c} out: − ${c}` : `${she} puts ${c} more in: + ${c}`;
+  // Round 4 (E4-53 a): the story's own preposition ("on 1 plate" / "off 1 plate").
+  const second = op === "÷" ? `${c} friends share 1 ${th.box}: ÷ ${c}` : op === "−" ? `${she} takes ${c} ${th.prep === "on" ? "off" : "out"}: − ${c}` : `${she} puts ${c} more ${th.prep}: + ${c}`;
   const tw = op === "÷" ? shareTwiceScene(N, G, c, th, x) : null;
-  const sh = op === "÷" ? null : shareScene(N, G, { thing: th });
+  // Round 4 (C4-16): the "Write one equation" Show me ends on the equation in the work line.
+  const sh =
+    op === "÷"
+      ? null
+      : shareScene(N, G, {
+          thing: th,
+          eqTwo: {
+            cap: (
+              <>
+                One equation for the whole story: <C>{N}</C> ÷ <A>{G}</A> {op} {op === "−" ? <Rd>{c}</Rd> : <Gn>{c}</Gn>} = {x}.
+              </>
+            ),
+            work: (
+              <>
+                <C>{N}</C> ÷ <A>{G}</A> {op} {op === "−" ? <Rd>{c}</Rd> : <Gn>{c}</Gn>} = {x}
+              </>
+            ),
+          },
+        });
   const frames = tw ? tw.frames : sh!.frames;
   const steps: Step[] = [
-    writeEq("Write one equation for the whole story.", [N, G, c], ["÷", op], x, {
-      hint: `${who.name} shares first: ${N} ÷ ${G}. Then what happens?`,
+    writeEq("Write one equation for the whole story. Use the numbers from the story.", [N, G, c], ["÷", op], x, {
+      hintFirst: true,
+      // Round 4 (E4-49): no "not S" (step 1's answer before step 1 is asked).
+      hint: `${who.name} shares ${N} ${into} ${G} ${th.boxes}: ${N} ÷ ${G}. Keep ${N} ÷ ${G} in the equation. Then what happens?`,
       showMe: `Share: ${N} ÷ ${G}. Then ${second}. ${eq}.`,
       explain: `${eq}.`,
-      diagnose: eqWhy([N, G], ["÷", op], {
+      diagnose: eqWhy([N, G], S, ["÷", op], {
+        worked: `${S} is not in the story. Use the numbers from the story: ${N} ÷ ${G}.`,
         swap: `Start with all ${N} ${th.many}. Share them ${into} ${G} ${th.boxes}: ${N} ÷ ${G}.`,
         first: `${who.name} shares ${N} ${th.many} equally. Sharing is dividing.`,
         second: op === "÷" ? `${c} friends share 1 ${th.box}. Divide.` : op === "−" ? `${who.name} takes ${c} ${th.prep === "on" ? "off" : "out"}. Take away.` : `${who.name} puts ${c} more ${th.prep}. Add.`,
@@ -449,10 +482,11 @@ function divFirstProblem(): Problem {
     }),
     num(`Step 2: ${question} ${x} = ☐`, L, {
       tone: "b",
-      hint: op === "÷" ? `Share the ${S} by ${c} friends.` : `${S} ${op} ${c}.`,
+      // Round 4 (E4-53 b): "5 friends share the 10", not "share … by".
+      hint: op === "÷" ? `${c} friends share the ${S}.` : `${S} ${op} ${c}.`,
       showMe: `${S} ${op} ${c} = ${L}.`,
       explain: `${x} = ${L}.`,
-      diagnose: (v) => (v === S ? `That is step 1. Now ${op === "÷" ? `share by ${c}` : op === "−" ? `take away ${c}` : `add ${c}`}.` : op === "÷" && v === N / c ? `That shares all ${N}. Share 1 ${th.box}: ${S}.` : null),
+      diagnose: (v) => (v === S ? `That is step 1. Now ${op === "÷" ? `${c} friends share it` : op === "−" ? `take away ${c}` : `add ${c}`}.` : op === "÷" && v === N / c ? `That shares all ${N}. Share 1 ${th.box}: ${S}.` : null),
     }),
   ];
   const plan: PicPlan[] = tw
@@ -462,7 +496,7 @@ function divFirstProblem(): Problem {
         { ask: tw.at.step1, from: tw.at.friends, to: tw.at.end },
       ]
     : [
-        { ask: sh!.at.start, from: sh!.at.start, to: sh!.at.start },
+        { ask: sh!.at.start, from: sh!.at.eqTwo, to: sh!.at.eqTwo },
         { ask: sh!.at.start, from: sh!.at.round1, to: sh!.at.count },
         { ask: sh!.at.count, from: sh!.at.count, to: sh!.at.count },
       ];
@@ -476,7 +510,7 @@ function divFirstProblem(): Problem {
         <C>
           {N} {th.many}
         </C>{" "}
-        equally {into} <A>{G} {th.boxes}</A>. {then} Call it {x}.
+        equally {into} <A>{G} {th.boxes}</A>. {thenNode} Call it {x}.
       </>
     ),
     steps,
@@ -504,13 +538,13 @@ function anotherStepProblem(): Problem {
   const x = letterFor(th);
   const he = who.he;
   const verb = verbOf(op);
-  const { frames, at } = twoStepScene({ G, S, c, op, pack: [th.box, th.boxes], many: th.many, letter: x, noEqStep: true });
+  const { frames, at } = twoStepScene({ G, S, c, op, pack: [th.box, th.boxes], many: th.many, letter: x, noEqStep: true, eqAfter: two });
   // One step: the other number is about something else (it does not change the answer).
   const other = th.many === "pencils" ? "stickers" : "pencils";
   const extraText = two ? `${he} ${changeWords(op, verb, c, th.many)}.` : `${he} ${verb} ${c} ${other}.`;
   const ask = two && op === "−" ? `How many ${th.many} are left?` : `How many ${th.many} does ${he.toLowerCase()} have${two ? " now" : ""}?`;
   const steps: Step[] = [
-    num(`Step 1: How many ${th.many} are ${th.prep} the ${th.boxes}?`, T, {
+    num(`Step 1: How many ${th.many} are ${th.prep} the ${th.boxes} altogether?`, T, {
       tone: "c",
       hint: `${G} ${th.boxes} of ${S}: ${G} × ${S}. Skip count by ${S}s.`,
       showMe: `${G} × ${S} = ${T}.`,
@@ -522,6 +556,24 @@ function anotherStepProblem(): Problem {
       showMe: two ? `${extraText} ${op === "−" ? "Take them away" : "Add them"}: step 2.` : `The ${other} are not ${th.many}. ${T} is the answer.`,
       explain: two ? `Yes! ${extraText} ${op === "−" ? "Take them away." : "Add them."}` : `Right! The ${other} do not change the ${th.many}.`,
     }),
+    // Mr. Lee 2026-12-09: a two-step story is also WRITTEN as one equation before it is solved.
+    ...(two
+      ? [
+          writeEq("Write one equation for the whole story. Use the numbers from the story.", [G, S, c], ["×", op], x, {
+            hintFirst: true,
+            // Round 4 (E4-49): the hint and the reason each say it once, in the prompt's words.
+            hint: `${G} ${th.boxes} of ${S} is ${G} × ${S}. Keep ${G} × ${S} in the equation. Then ${op === "−" ? "take away" : "add"} ${c}.`,
+            showMe: `${G} × ${S}, then ${op} ${c}. ${G} × ${S} ${op} ${c} = ${x}.`,
+            explain: `${G} × ${S} ${op} ${c} = ${x}.`,
+            diagnose: eqWhy([G, S], T, ["×", op], {
+              worked: `${T} is not in the story. Use the numbers from the story: ${G} × ${S}.`,
+              swap: `Write the number of ${th.boxes} first: ${G} × ${S}.`,
+              first: `${G} ${th.boxes} of ${S} is equal groups. Multiply first.`,
+              second: op === "−" ? `${he} ${verb} ${c}. Take them away.` : `${he} ${verb} ${c} more. Add them.`,
+            }),
+          }),
+        ]
+      : []),
     // Rule B2 (Mr. Lee 2026-12-08): step 2 asks in words; the hint names the computation.
     two
       ? num(`${ask} ${x} = ☐`, L, {
@@ -540,7 +592,9 @@ function anotherStepProblem(): Problem {
   const plan: PicPlan[] = [
     { ask: at.start, from: at.skip, to: at.total },
     two ? { ask: at.total, from: at.change, to: at.change, playOnMiss: true } : { ask: at.total, from: at.skip, to: at.total, playOnMiss: true },
-    two ? { ask: at.change, from: at.change, to: at.end } : { ask: at.total, from: at.total, to: at.total },
+    // Round 4 (C4-16): the equation step's Show me ends on the written equation.
+    ...(two ? [{ ask: at.change, from: at.eqAfter, to: at.eqAfter }] : []),
+    two ? { ask: at.eqAfter, from: at.eqAfter, to: at.end } : { ask: at.total, from: at.total, to: at.total },
   ];
   hold(steps, frames, plan);
   return {
@@ -548,7 +602,9 @@ function anotherStepProblem(): Problem {
     bucket: "anotherStep",
     story: (
       <>
-        {who.name} has <A>{G} {th.boxes}</A> of <O>{S}</O> {th.many}. {extraText} {ask} Call it {x}.
+        {/* Mr. Lee 2026-12-09: the extra number is colored by its verb in BOTH kinds, so the color never tells "another step". */}
+        {who.name} has <A>{G} {th.boxes}</A> of <O>{S}</O> {th.many}. {he} {verb} {op === "−" ? <Rd>{c}</Rd> : <Gn>{c}</Gn>}
+        {two ? (op === "+" ? " more" : "") + ` ${th.many}` : ` ${other}`}. {ask} Call it {x}.
       </>
     ),
     steps,
@@ -565,113 +621,10 @@ function anotherStepProblem(): Problem {
   };
 }
 
-/**
- * Is it about right? Round 2 (C2-32 + E2-25, lead's call B): step 1, the
- * nearest ten for each number, the estimate (all typed), then judge someone's
- * answer with the estimate (Yes / No), then a pick: how did they get it? Only
- * when their answer was wrong does the student type the real answer last. The
- * real answer is never typed or shown before the claim, so the Yes / No needs
- * the estimate. The estimate is picked first (drawAbout: not mostly 10, never
- * a middle number, never the step before).
- */
-function aboutRightProblem(): Problem {
-  const { G, S, T, c, L, R1, R2, E } = drawAbout();
-  const th = pick(THINGS);
-  const who = pick(NAMES);
-  const he = who.he;
-  const judge = pick(NAMES.filter((n) => n.name !== who.name));
-  // The claim: right (L), stopped after step 1 (T), or added (T + c). Yes is right half the time.
-  const kind = pick(["right", "right", "stopped", "added"] as const);
-  const claim = kind === "right" ? L : kind === "stopped" ? T : T + c;
-  const yes = kind === "right";
-  const two = twoStepScene({ G, S, c, op: "−", pack: [th.box, th.boxes], many: th.many, letter: "", noEqStep: true });
-  // A wrong claim: the real answer is not shown before it is typed, and how the claim was made is the pick's answer.
-  const est = estimateScene({ T, c, claim: yes ? undefined : { who: judge.name, value: claim }, showAnswer: yes });
-  const lo = (t: number) => Math.floor(t / 10) * 10;
-  const tensOf = (v: number) => plural(v / 10, "ten", "tens");
-  const how = `${G} × ${S} − ${c}`;
-  const howRight = kind === "right" ? how : kind === "stopped" ? `${G} × ${S}` : `${G} × ${S} + ${c}`;
-  const steps: Step[] = [
-    num(`Step 1: How many ${th.many} are ${th.prep} the ${th.boxes}?`, T, { tone: "c", hint: `${G} ${th.boxes} of ${S}: ${G} × ${S}. Skip count by ${S}s.`, showMe: `${G} × ${S} = ${T}.`, explain: `${G} × ${S} = ${T}. ${T} ${th.many}.`, diagnose: (v) => (v === G + S ? "That adds. Multiply." : null) }),
-    num(`Find the nearest ten. ${T} is about ☐`, R1, {
-      tone: "c",
-      hint: `${T} is between ${lo(T)} and ${lo(T) + 10}. Which ten is closer?`,
-      showMe: `${T} is about ${R1}.`,
-      explain: `${T} is about ${R1}.`,
-      diagnose: (v) => (v === lo(T) || v === lo(T) + 10 ? `Which ten is closer to ${T}?` : null),
-    }),
-    num(`${c} is about ☐`, R2, {
-      tone: "c",
-      hint: `${c} is between ${lo(c)} and ${lo(c) + 10}. Which ten is closer?`,
-      showMe: `${c} is about ${R2}.`,
-      explain: `${c} is about ${R2}.`,
-      diagnose: (v) => (v === lo(c) || v === lo(c) + 10 ? `Which ten is closer to ${c}?` : null),
-    }),
-    num("About how many are left? ☐", E, {
-      tone: "c",
-      hint: `${R1} − ${R2}. ${tensOf(R1)} take away ${tensOf(R2)}.`,
-      showMe: `${R1} − ${R2} = ${E}.`,
-      // E2-25: only the estimate; the claim's Yes / No is next.
-      explain: `About ${E} are left.`,
-      diagnose: (v) => (v === R1 + R2 ? "Take away. Do not add." : v === L ? `Use the nearest tens: ${R1} − ${R2}.` : null),
-    }),
-    yesNo(`${judge.name} says ${claim} are left. Is that about right?`, yes, {
-      hint: `Is ${claim} close to ${E}?`,
-      showMe: yes ? `${claim} is close to ${E}.` : `${claim} is far from ${E}.`,
-      explain: yes ? `Yes! ${claim} is close to ${E}.` : `Right! ${claim} is far from ${E}.`,
-    }),
-    // Round 3 (E3-38): "get" reads as "receive" in a giving-away story.
-    pickStep(`Which one did ${judge.name} do?`, howRight, [how, `${G} × ${S}`, `${G} × ${S} + ${c}`], {
-      hint: `${G} × ${S} = ${T}. Which one makes ${claim}?`,
-      // E2-29: names, not two pronouns.
-      showMe: kind === "right" ? `${T} − ${c} = ${L}. That is right.` : kind === "stopped" ? `${G} × ${S} = ${T}. ${judge.name} stopped after step 1.` : `${T} + ${c} = ${T + c}. ${judge.name} added.`,
-      explain: kind === "right" ? `${how} = ${L}. ${judge.name} is right.` : kind === "stopped" ? `${G} × ${S} = ${T}. ${judge.name} stopped after step 1.` : `${T} + ${c} = ${T + c}. ${judge.name} added. But ${who.name} gave ${c} away.`,
-    }),
-  ];
-  if (!yes)
-    steps.push(
-      // Rule B2 (Mr. Lee 2026-12-08): the real answer is asked in words; the hint names T − c.
-      num(`Now find the real answer. How many ${th.many} are left?`, L, {
-        tone: "c",
-        hint: c >= 10 ? `${T} − ${c}. Take away ${lo(c)} first, then ${c % 10} more.` : `${T} − ${c}. Count back ${c} from ${T}.`,
-        showMe: `${T} − ${c} = ${L}.`,
-        explain: `${L} are left. ${L} is close to ${E}.`,
-        diagnose: (v) => (v === T + c ? "Take away. Do not add." : v === E ? `That is about how many. Find the real answer: ${T} − ${c}.` : null),
-      })
-    );
-  const plan: PicPlan[] = [
-    { ask: two.at.start, from: two.at.skip, to: two.at.total, frames: two.frames },
-    { ask: est.at.start, from: est.at.r1, to: est.at.r1, frames: est.frames },
-    { ask: est.at.r1, from: est.at.r2, to: est.at.r2, frames: est.frames },
-    { ask: est.at.r2, from: est.at.est, to: est.at.est, frames: est.frames },
-    { ask: est.at.est, from: est.at.ok, to: est.at.claim, frames: est.frames, playOnMiss: true },
-    { ask: est.at.claim, from: est.at.claim, to: est.at.claim, frames: est.frames },
-  ];
-  if (!yes) plan.push({ ask: two.at.total, from: two.at.change, to: two.at.end, frames: two.frames });
-  hold(steps, two.frames, plan);
-  return {
-    title: TITLES.aboutRight,
-    bucket: "aboutRight",
-    story: (
-      <>
-        {who.name} has <A>{G} {th.boxes}</A> of <O>{S}</O> {th.many}. {he} gives away <Rd>{c}</Rd>. How many are left?
-      </>
-    ),
-    steps,
-    visual: planVisual(two.frames, plan, { words: true, label: `${G} ${th.boxes} of ${S} ${th.many}` }),
-    wrapUp: (
-      <>
-        <C>{L}</C> are left. That is about {E}, so it makes sense.
-      </>
-    ),
-  };
-}
-
 export function twoStepMake(target?: string): Problem {
   const b = (target as TwoBucket) ?? pick(TWO_STEP_BUCKETS);
   if (b === "divFirst") return divFirstProblem();
   if (b === "anotherStep") return anotherStepProblem();
-  if (b === "aboutRight") return aboutRightProblem();
   return multFirstProblem();
 }
 
@@ -682,15 +635,14 @@ function Preview() {
 export const twoStepWordProblems: Unit = {
   id: "twoStepWordProblems",
   title: "Two-Step Word Problems",
-  goal: "Write one equation for the whole story. Solve it step by step. Check: is it about right?",
+  goal: "Write one equation for the whole story. Solve it step by step.",
   standard: "3.OA.8",
   keyIdea: (
     <>
-      <p>Some stories need two steps. Write one equation for the whole story. Use a letter for the number you want.</p>
+      <p>Some stories need two steps. Write one equation for the whole story. Use a letter for the number you need to find.</p>
       <p>
         <A>3 boxes</A> of <O>4</O> cookies. Sam eats <Rd>2</Rd>. How many are left? Call it k. <A>3</A> × <O>4</O> − <Rd>2</Rd> = k.
       </p>
-      <p>Then check: find the nearest ten for each number. Is your answer about right?</p>
     </>
   ),
   Explore,
@@ -700,7 +652,6 @@ export const twoStepWordProblems: Unit = {
     { label: TITLES.multFirst, make: () => multFirstProblem(), buckets: ["multFirst"] },
     { label: TITLES.divFirst, make: () => divFirstProblem(), buckets: ["divFirst"] },
     { label: TITLES.anotherStep, make: () => anotherStepProblem(), buckets: ["anotherStep"] },
-    { label: TITLES.aboutRight, make: () => aboutRightProblem(), buckets: ["aboutRight"] },
   ],
   requiredBuckets: [...TWO_STEP_BUCKETS],
   test: twoStepWordProblemsTest,

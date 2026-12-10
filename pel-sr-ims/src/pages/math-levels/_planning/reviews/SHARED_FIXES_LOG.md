@@ -5,6 +5,18 @@ Fixes made once in shared code, so every lab already has them. They are **not ru
 again should look at the file listed, since something has bypassed or broken the shared fix.
 Newest first.
 
+## 2026-12-09 (MG7 Division & Word Problems rounds 4–6; Stage 6, filed by the lead; all opt-in, no other lab changes unless it uses them)
+| Fix | Where it lives | From |
+|---|---|---|
+| One-line equation step (`SentenceStep.layout: "equation"`): number boxes and sign pickers in one row; narrow boxes win over the 110 px answer box (`.lab-base input.answer.eq-build-num`, 3.4em); the step column has `min-width: 0` so the row fits the iPad with the unit rail at all 6 sizes. | `shared/engine/types.ts` (`layout`), `shared/engine/StepProblem.tsx`, `shared/styles/lab-base.css` (`.eq-build`, `.eq-build-num`) | Mr. Lee 2026-12-09 decision 5; Division C4-01 |
+| Sign picker: a small 2 × 2 of sign buttons that folds to the picked sign; buttons 44 px with a 6 px gap; an empty picker is read "sign" (was a 22-word run of every sign's name). | `shared/components/SignPick.tsx`, `shared/styles/lab-base.css` (`.sign-pick`) | Division C4-13, E4-51 (English round 4 proposal 1) |
+| The hint writes the first number and sign in for the student, locked (`SentenceStep.hintFill`, `withHintFill`), after a miss or "Show hint". | `shared/engine/types.ts`, `shared/engine/StepProblem.tsx:555, :911` | Mr. Lee 2026-12-09 decision 5 |
+| A Check can ask for a whole equation in one go (`EquationCheck`: typed numbers, tapped signs). | `shared/components/KCheck.tsx` (`EquationCheck`) | Mr. Lee 2026-12-09 decision 5 |
+| Fill-in sentence of terms (`SentenceStep.layout: "terms"`): each term stays on one line with narrow boxes; a line breaks only before +, − or = (never before the first =). | `shared/engine/StepProblem.tsx:1019`, `shared/styles/lab-base.css` | Division C4-06 |
+| A sentence step can carry its written answer (`SentenceStep.answerLabel`), used by the green answer chip and the Test review's "Correct answer:" line (as `ratio` steps already could), so a filled-in sentence can read "1 group of 4" while the empty blank said "☐ groups". | `shared/engine/types.ts:397`, `shared/engine/StepProblem.tsx:71` | Division E6-64 |
+| A problem with any one-line equation step keeps one layout from start to end (`.problem.has-eq-step`: one column in landscape, so nothing jumps after that step), and its picture is capped (`max-height: 34vh` on the shared `FitWidth` box, which now shrinks the stage to that height) so step 1's Check is on screen at 1133 × 744. | `shared/engine/StepProblem.tsx:570`, `shared/styles/lab-base.css:1616–1630`, `shared/anim/FitWidth.tsx` (opt-in via `max-height`) | Division C5-10, C6-03 |
+| Voice: a capital "A" label is sent as "eigh" (the Windows voice said "Story I"); a lone lowercase letter is said as its letter name ("Call it ess", not "Call its"). | `shared/tts/mathSpeech.ts` (`LETTER_A`, `LETTER_NAMES`) | Mr. Lee 2026-12-09 decision 6 |
+
 ## 2026-12-07 (MG7 Time Stage 6 wrap-up, filed by the lead)
 | Fix | Where it lives | From |
 |---|---|---|

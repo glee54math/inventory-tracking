@@ -1,12 +1,13 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { autoRead, ReadAloud } from "../tts/ReadAloud";
 import { getState, sayText, stopIfPlaying } from "../tts/speechEngine";
-import { sentenceBlanksOf, tappedList, type FractionStep, type Problem, type SentenceBlank, type Step, type TapCountStep, type VisualHelp } from "./types";
+import { sentenceBlanksOf, tappedList, withHintFill, type FractionStep, type Problem, type SentenceBlank, type Step, type TapCountStep, type VisualHelp } from "./types";
 import { fmt, fracText, gcd, near, numbersMatch, parseAnswer, rawFraction, verticalMultiplyBreakdown } from "../lib/math";
 import { numberPadProps, useEarlyLearner } from "./audience";
 import { InlineNumberPad } from "../components/NumberPad";
 import { hasFraction, MathText, useStackedFractions } from "../components/MathText";
 import { TapSelect } from "../components/TapSelect";
+import { SignPick } from "../components/SignPick";
 import { answerBorder } from "../lib/answerChecks";
 import { FormPicker } from "../components/AnswerForm";
 import { formBoxes, formFilled, formLabel, formName, formOfValue, isAnswerForm, keepFitting, useAnswerFormPick, type AnswerForm } from "../components/answerKinds";
@@ -67,6 +68,7 @@ export const answerText = (s: Step): string => {
   if (s.kind === "ratio" && s.answerLabel !== undefined) return s.answerLabel;
   if (s.kind === "ratio") return s.stacked ? `${s.frame?.[0] ?? ""}${s.answer[0]}/${s.answer[1]}${s.frame?.[2] ?? ""}` : `${s.answer[0]} : ${s.answer[1]}`;
   if (s.kind === "coordinate") return `(${s.answer[0]}, ${s.answer[1]})`;
+  if (s.kind === "sentence" && s.answerLabel !== undefined) return s.answerLabel;
   if (s.kind === "sentence") {
     const over = (i: 0 | 1) => (s.overDen?.[i] !== undefined ? `/${s.overDen[i]}` : "");
     // SentenceStep.stacked: the two blanks are one fraction's top and bottom.
@@ -521,7 +523,7 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
   // (MK4 round 2: "Not yet. There is a gap." then "Not a match." was two messages).
   const wrongTry = (i: number, reason?: string) => {
     const wrong = states[i].wrong + 1;
-    update(i, { wrong, feedback: reason || "Not a match. Try again.", hint: true });
+    update(i, { wrong, feedback: reason || "Not a match. Try again.", hint: true, inputs: withHintFill(problem.steps[i], states[i].inputs) });
   };
   // A custom step's student changed their work: clear the old wrong-try line,
   // the way a typed step's onChange does (MK4 round 3, C3-02 / E3-08). The try
@@ -550,7 +552,8 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
     } else {
       const wrong = states[i].wrong + 1;
       const tried = step.kind === "choice" && inputs[0] !== "" ? [...states[i].tried, Number(inputs[0])] : states[i].tried;
-      update(i, { inputs, wrong, tried, feedback: res.msg, hint: true, formMark: res.formMark, ...(res.formMiss ? { formMiss: true } : {}) });
+      // SentenceStep.hintFill: the hint writes its given blanks in (the student's other blanks stay).
+      update(i, { inputs: withHintFill(step, inputs), wrong, tried, feedback: res.msg, hint: true, formMark: res.formMark, ...(res.formMiss ? { formMiss: true } : {}) });
     }
   };
 
@@ -563,9 +566,14 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
   // While "Show me" is open the picture shows this step already done.
   const visualDone = cur?.showMe ? current + 1 : current;
   const lookHere = !!cur && (cur.showMe || (cur.wrong > 0 && cur.feedback !== null));
+  // Round 5 (C5-10, MG7 Division; all labs): a problem with a one-line equation step keeps one
+  // layout from start to end (lab-base.css `.problem.has-eq-step`), so nothing jumps after that step.
+  // A "terms" groups sentence too (MG7 Division, Mr. Lee 2026-12-10: one horizontal line, never stacked;
+  // only that lab uses "terms").
+  const hasEqStep = problem.steps.some((s) => s.kind === "sentence" && (s.layout === "equation" || s.layout === "terms"));
 
   return (
-    <div className="problem" ref={rootRef}>
+    <div className={`problem${hasEqStep ? " has-eq-step" : ""}`} ref={rootRef}>
       <div className={`problem-visual${lookHere ? " look-here" : ""}`} aria-live="polite">
         <MathText>{problem.visual(visualDone, help)}</MathText>
         {lookHere && (
@@ -689,7 +697,7 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
                         </button>
                       )}
                       {!st.hint && !(step.kind === "custom" && step.noHint) && (
-                        <button className="btn ghost" onClick={() => update(i, { hint: true, hintAsked: true })}>
+                        <button className="btn ghost" onClick={() => update(i, { hint: true, hintAsked: true, inputs: withHintFill(step, st.inputs) })}>
                           Show hint
                         </button>
                       )}
@@ -902,6 +910,26 @@ export function StepInput({
         onChange(next);
       };
       const mark = marked ? answerBorder(sentenceBlankOk(b, val), true) : undefined;
+      // SentenceStep.hintFill: a blank the open hint filled in is shown as given and locked.
+      const given = state.hint && step.hintFill?.[i] !== undefined;
+      if (step.layout === "equation" || (step.layout === "terms" && b.kind === "number")) {
+        if (b.kind === "select") return <SignPick key={i} aria-label={blankName(i)} choices={b.choices} value={val} style={mark} locked={given} onChange={set} />;
+        return (
+          <input
+            key={i}
+            className={`answer eq-build-num${given ? " given" : ""}`}
+            inputMode="numeric"
+            {...pad}
+            autoComplete="off"
+            aria-label={blankName(i)}
+            style={mark}
+            value={val}
+            readOnly={given}
+            onChange={(e) => set(e.target.value.replace(/[^0-9]/g, ""))}
+            onKeyDown={enter}
+          />
+        );
+      }
       if (b.kind === "select") {
         if ((stacked && b.choices.some(hasFraction)) || step.checkEach) {
           return (
@@ -968,6 +996,62 @@ export function StepInput({
           <span>
             <MathText>{step.parts[2]}</MathText>
           </span>
+        </div>
+      );
+    }
+    if (step.layout === "equation") {
+      // One line, like a written equation (SentenceStep.layout): text pieces between the blanks.
+      const texts = [step.parts[0], step.parts[1], step.parts[2], ...(step.more ?? []).map((m) => m.after)];
+      return (
+        <div className="answer-row eq-build">
+          {texts[0].trim() && <MathText>{texts[0]}</MathText>}
+          {allBlanks.map((_, k) => (
+            <React.Fragment key={k}>
+              {renderBlank(k)}
+              {texts[k + 1]?.trim() && (
+                <span className="eq-build-text">
+                  <MathText>{texts[k + 1]}</MathText>
+                </span>
+              )}
+            </React.Fragment>
+          ))}
+        </div>
+      );
+    }
+    if (step.layout === "terms") {
+      // A fill-in sentence of terms (SentenceStep.layout "terms", MG7 Division round 4 C4-06): each
+      // term is its own unit. Mr. Lee 2026-12-10: the whole sentence is ONE horizontal line, never
+      // stacked (lab-base.css `.eq-terms` does not wrap; the problem gets the full-width column).
+      const texts = [step.parts[0], step.parts[1], step.parts[2], ...(step.more ?? []).map((m) => m.after)];
+      const terms: React.ReactNode[][] = [[]];
+      let splits = 0;
+      const addText = (t: string, key: string) => {
+        t.split(/(?=\s[+−=]\s)/).forEach((piece, j) => {
+          // A split point: any piece that starts with " + ", " − " or " = " (also at the start of a text).
+          if (/^\s[+−=]\s/.test(piece) && splits++ > 0) terms.push([]);
+          if (piece.trim())
+            terms[terms.length - 1].push(
+              <span key={`${key}.${j}`} className="eq-build-text">
+                <MathText>{piece.trim()}</MathText>
+              </span>
+            );
+        });
+      };
+      texts.forEach((t, k) => {
+        addText(t, `t${k}`);
+        if (k < allBlanks.length) {
+          terms[terms.length - 1].push(<React.Fragment key={`b${k}`}>{renderBlank(k)}</React.Fragment>);
+        }
+      });
+      return (
+        <div className="answer-row eq-terms">
+          {terms
+            .filter((t) => t.length > 0)
+            .map((t, k) => (
+              <span key={k} className="eq-term">
+                {t}
+              </span>
+            ))}
         </div>
       );
     }

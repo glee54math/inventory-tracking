@@ -3,7 +3,7 @@ import type { TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 import { groupScene, shareScene } from "../diagrams/dwScenes";
 import { NAMES, ROW_THINGS, THINGS, drawRows, drawShare, yesNoSlots } from "../dwLogic";
-import { distinctQ, still, tch, tn, tyn } from "../dwKit";
+import { distinctQ, still, tch, tn, twoLine, tyn } from "../dwKit";
 
 // ---------- end-of-unit test: What Division Means (rebuilt 2026-12-06) ----------
 // 10 questions over every Practice bucket. Plain words (no colored words, no
@@ -62,7 +62,12 @@ export const rowsQuestion = (): TestQuestion[] => {
   return [{ visual: null, difficulty: "medium", step: tn(`${N} ${noun}. ${C} in each row. How many rows?`, R, `${N} ÷ ${C} = ${R}.`) }];
 };
 
-/** shareEach / arrayRows step 2: which one tells the story (the student decides the operation). */
+/**
+ * shareEach step 1: which equation tells the story (the student decides the operation), then the
+ * answer. Round 4 (C4-07, option A; E4-55 a): the same question as Practice ("Which equation tells
+ * the story?", asked before the answer), so the Test asks what Practice practices. Wrong: the
+ * numbers the other way round (G ÷ N), or the wrong sign (N × G or N − G). Active voice (E1-04).
+ */
 export const whichTellsQuestion = (): TestQuestion[] => {
   const [N, G, S] = drawShare();
   const th = pick(THINGS);
@@ -71,9 +76,8 @@ export const whichTellsQuestion = (): TestQuestion[] => {
     {
       visual: null,
       difficulty: "medium",
-      // Round 1 (C1-07, lead's call): every choice is a true equation; only one tells this story
-      // (share into G). Wrong: put S in each (N ÷ S = G), S groups of G (S × G = N). Active voice (E1-04).
-      step: tch(`${who.name} shares ${N} ${th.many} equally ${into(th.prep)} ${G} ${th.boxes}. Each ${th.box} gets ${S}. Which one tells the story?`, `${N} ÷ ${G} = ${S}`, [`${N} ÷ ${S} = ${G}`, `${S} × ${G} = ${N}`], `${N} shared into ${G} groups: ${N} ÷ ${G} = ${S}.`),
+      step: tch(twoLine(`${who.name} shares ${N} ${th.many} equally ${into(th.prep)} ${G} ${th.boxes}.`, "Which equation tells the story?"), `${N} ÷ ${G} = ☐`, [`${G} ÷ ${N} = ☐`, pick([`${N} × ${G} = ☐`, `${N} − ${G} = ☐`])], `${N} shared ${into(th.prep)} ${G} ${th.boxes}: ${N} ÷ ${G} = ☐.`),
+      followUp: tn(`How many ${th.many} go ${th.prep} each ${th.box}?`, S, `${N} ÷ ${G} = ${S}.`),
     },
   ];
 };
@@ -121,6 +125,7 @@ export const twoMeaningsQuestion = (): TestQuestion[] => {
 };
 
 export const whatDivisionMeansTest: NonNullable<Unit["test"]> = {
-  questions: distinctQ([sharePicQuestion, groupsPicQuestion, meaningYesNoQuestion, shareWordsQuestion(), groupsWordsQuestion, rowsQuestion, meaningYesNoQuestion2, whichTellsQuestion, twoMeaningsQuestion, shareWordsQuestion(true)]),
+  // Round 5 (C5-06): the hard share (totals 24–40, few facts) is drawn first and still asked last.
+  questions: distinctQ([sharePicQuestion, groupsPicQuestion, meaningYesNoQuestion, shareWordsQuestion(), groupsWordsQuestion, rowsQuestion, meaningYesNoQuestion2, whichTellsQuestion, twoMeaningsQuestion, shareWordsQuestion(true)], { drawFirst: [9] }),
   passScore: 9,
 };

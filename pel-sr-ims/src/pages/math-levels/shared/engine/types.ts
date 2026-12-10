@@ -353,6 +353,28 @@ export interface SentenceStep extends BaseStep {
    */
   more?: { blank: SentenceBlank; after: string }[];
   /**
+   * Optional: draw the sentence as ONE line, like a written equation: narrow
+   * number boxes, and each select blank as a small 2 × 2 of sign buttons that
+   * folds to the picked sign (tap it to change). For "write the equation"
+   * steps (MG7 Division Unit 5, Mr. Lee 2026-12-09: the wrapped boxes and
+   * button rows could not be read as one equation). Steps without it render
+   * exactly as before.
+   * "terms" (MG7 Division round 4, C4-06; all grades): a fill-in sentence made
+   * of terms ("56 = 5 groups of 7 + ☐ groups of ☐ = ☐ groups of 7"), narrow
+   * number boxes, on ONE horizontal line (Mr. Lee 2026-12-10: stacked, its
+   * pieces read as separate equations). The problem gets the full-width
+   * one-column layout, as with "equation".
+   */
+  layout?: "equation" | "terms";
+  /**
+   * Optional: blanks filled in for the student when the hint opens (after a
+   * wrong try or a tapped "Show hint"), shown as given and locked: blank
+   * index → value (a select blank's value is its choice index, as typed
+   * inputs). MG7 Division Unit 5 (Mr. Lee 2026-12-09): the hint writes
+   * "3 ×" so the student sees the equation keeps the multiplication.
+   */
+  hintFill?: Record<number, string>;
+  /**
    * Optional: a "fill in the reason" frame. Every select blank is drawn as tap
    * buttons, Check stays off until every blank is filled, a wrong Check colors
    * each blank's pick green or red, and a wrong Check counts against a clean
@@ -366,10 +388,25 @@ export interface SentenceStep extends BaseStep {
    * the generic message. Added for MG10 round 6.
    */
   diagnose?: (inputs: string[]) => string | null;
+  /**
+   * Optional: the filled-in sentence as it is written in the answer chip and
+   * the Test review's "Correct answer:" line, instead of the parts with the
+   * answers put in. For text whose grammar changes once a number is printed
+   * ("☐ groups of 4" next to an empty blank, "1 group of 4" filled in). MG7
+   * Division round 6 (E6-64); steps without it show exactly as before.
+   */
+  answerLabel?: string;
 }
 
 /** Every blank of a SentenceStep, in order: the two fixed blanks, then any `more` blanks. */
 export const sentenceBlanksOf = (s: SentenceStep): SentenceBlank[] => [...s.blanks, ...(s.more ?? []).map((m) => m.blank)];
+
+/** The inputs with a sentence step's `hintFill` blanks written in (other steps: unchanged). */
+export function withHintFill(s: Step, inputs: string[]): string[] {
+  if (s.kind !== "sentence" || !s.hintFill) return inputs;
+  const n = Math.max(inputs.length, sentenceBlanksOf(s).length);
+  return Array.from({ length: n }, (_, k) => s.hintFill![k] ?? inputs[k] ?? "");
+}
 
 /**
  * Two fractions multiplied together, each of the 4 numbers either fixed

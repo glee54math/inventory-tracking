@@ -73,6 +73,12 @@
     the letter right before it is used ("Call it n."). Reach: MG8
     multi-step stories with a letter (4.OA.3), MG10 expressions. See
     `math-language-traps.md` §2.
+  - **A renamed part gets one linking line** (Mr. Lee approved 2026-12-09, MG7
+    Division rule page R1, from E4-41; grades 3–5): when a lesson gives a
+    picture's parts a new name (rows → groups), one Watch line links the two
+    words ("Each row is a group of 7."). After that, every caption, hint,
+    Look here and Key Idea about that picture uses the new word. Reach:
+    fractions ("pieces" → "fourths"), area ("squares" → "square units").
   - Confirmed by Mr. Lee 2026-12-07 (rule page B1, B2, B3, B5): *half as
     many / twice as many* not yet, *square corner* first, *fourth inch*.
     The Division and Time review calls (B4, B6: "2 and 3 fourths", "find

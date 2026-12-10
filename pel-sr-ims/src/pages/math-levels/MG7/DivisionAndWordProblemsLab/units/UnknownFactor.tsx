@@ -5,14 +5,18 @@ import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/
 import { pick } from "../../../shared/lib/math";
 import type { Problem, Step } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
-import { fourFactsScene, rowsScene, shareScene } from "../diagrams/dwScenes";
-import { NAMES, drawFactSmall, nsWord, plural, skipList } from "../dwLogic";
+import { fourFactsScene, groupScene, rowsScene, shareScene, totalScene } from "../diagrams/dwScenes";
+import { CHECKER, NAMES, THINGS, drawFactSmall, nsWord, plural, skipList } from "../dwLogic";
 import { A, C, O, Q } from "../dwWords";
 import { ExploreWith, checkPic, planVisual, YN, hold, num, pickStep, still, yesNo } from "../dwKit";
 import { unknownFactorTest } from "./UnknownFactorTest";
 
 // ============================================================================
-// Unit 2: Division and Missing Factors (3.OA.6). Rebuilt 2026-12-06 from the
+// Unit 2: Division and Missing Numbers (3.OA.6, 3.OA.4). Mr. Lee 2026-12-09:
+// the old Unit 4, Find the Missing Number, is merged in here (its "☐ × 4 = 12"
+// kind repeated this unit's; its missing number you divide by, missing total
+// and total-first kinds moved here with their Watch steps, Check questions and
+// Test questions). Before that: Division and Missing Factors (3.OA.6). Rebuilt 2026-12-06 from the
 // approved mockup with Mr. Lee's answers: the same rows picture as Unit 1;
 // "32 ÷ 8" turns into "? × 8 = 32" (the same grey ?), rows of 8 skip count to
 // 32; one picture read four ways, with the fact triangle only as a small summary
@@ -37,22 +41,85 @@ const exThink = rowsScene(32, 8, {
 });
 const exFour = fourFactsScene(3, 7);
 
+// From the old Unit 4 (Watch numbers, never Check numbers): 24 ÷ ? = 6; 20 = 4 × ?; ? ÷ 3 = 5.
+const exDivide = groupScene(24, 6, {
+  capStart: (
+    <>
+      <C>24</C> ÷ <Q /> = <O>6</O>. Put <O>6</O> in each group. How many groups?
+    </>
+  ),
+  workStart: (
+    <>
+      <C>24</C> ÷ <Q /> = <O>6</O>
+    </>
+  ),
+  capEq: (
+    <>
+      {/* Round 4 (E4-47): "?" is read "what number", so it is never a noun. */}
+      <A>4</A> groups of <O>6</O>. The missing number is <A>4</A>: <C>24</C> ÷ <A>4</A> = <O>6</O>.
+    </>
+  ),
+  workEq: (
+    <>
+      <C>24</C> ÷ <A>4</A> = <O>6</O>
+    </>
+  ),
+});
+const exFirst = shareScene(20, 4, {
+  capStart: (
+    <>
+      <C>20</C> = <A>4</A> × <Q />. The total can come first.
+    </>
+  ),
+  workStart: (
+    <>
+      <C>20</C> = <A>4</A> × <Q />
+    </>
+  ),
+  given: (
+    <>
+      <A>4</A> × <Q /> means <A>4 groups</A>. Share <C>20</C> into <A>4 groups</A>.
+    </>
+  ),
+  capEq: (
+    <>
+      <O>5</O> in each group. <C>20</C> = <A>4</A> × <O>5</O>.
+    </>
+  ),
+  workEq: (
+    <>
+      <C>20</C> = <A>4</A> × <O>5</O>
+    </>
+  ),
+});
+// Round 4 (C4-02): the missing total in a sharing story first ("shares" does not always mean divide).
+const exTotal = totalScene(3, 5, {
+  thing: THINGS[1],
+  // Round 5 (E5-61 a): one tense, "equally", and the noun in the question, as in Practice.
+  story: <>Ben shares some cookies equally onto 3 plates. Each plate gets 5. How many cookies does he share?</>,
+});
+
 const LOOK = {
   think: { target: "u2-think", label: "Explore: 32 ÷ 8", say: "Look here. Think: what times 8 is 32?" },
   skip: { target: "u2-skip", label: "Explore: 32 ÷ 8", say: "Look here. Skip count the rows of 8." },
   four: { target: "u2-four", label: "Explore: One picture, four facts", say: "Look here. One picture, four facts." },
+  divide: { target: "u4-divide", label: "Explore: 24 ÷ ? = 6", say: "Look here. Put 6 in each group. Count the groups." },
+  first: { target: "u4-first", label: "Explore: 20 = 4 × ?", say: "Look here. The total can come first." },
+  total: { target: "u4-total", label: "Explore: ? ÷ 3 = 5", say: "Look here. The total is missing. Multiply." },
 };
 
 // ============================================================================
-// CHECK FOR UNDERSTANDING: 30 ÷ 6 (and 30 ÷ 5); 28 ÷ 4 (Sam says 6); which helps
-// with 45 ÷ 5; 6 × 8 = 48 tells 48 ÷ 6 = 8 (and 48 ÷ 8).
+// CHECK FOR UNDERSTANDING: 30 ÷ 6 (and 30 ÷ 5); 28 ÷ 4 (Ella says 28 ÷ 7 = 5);
+// 6 × 8 = 48 tells 48 ÷ 6 = 8 (and 48 ÷ 8); 18 = 3 × ☐; ☐ ÷ 4 = 9 (2026-12-09:
+// "which helps with 45 ÷ 5" gave its place to the old Unit 4's two kinds).
 // ============================================================================
 
 function MissingCheck({ onComplete }: { onComplete?: () => void }) {
   const q1 = useMemo(() => rowsScene(30, 6, { think: true, flip: true, other: true }), []);
-  const q2 = useMemo(() => rowsScene(28, 4, { think: true }), []);
-  const q3 = useMemo(() => rowsScene(45, 5, { think: true }), []);
+  const q2 = useMemo(() => rowsScene(28, 4, { think: true, flip: true }), []);
   const q4 = useMemo(() => fourFactsScene(6, 8), []);
+  const q5 = useMemo(() => shareScene(18, 3, { given: <>3 groups of ☐. Share 18 into 3 groups.</> }), []);
+  const q6 = useMemo(() => totalScene(4, 9, { plusOne: true }), []);
   return (
     <CheckSequence
       onComplete={onComplete}
@@ -98,26 +165,29 @@ function MissingCheck({ onComplete }: { onComplete?: () => void }) {
             praise="Yes! 7 × 4 = 28."
             look={LOOK.think}
             then={[
+              // Mr. Lee 2026-12-09: Ella's claim (round 6, E6-66: the lab's one checker) is about the other ÷ fact (28 ÷ 7), not the one just typed.
               {
-                prompt: "Sam says 28 ÷ 4 = 6. Is he right?",
+                prompt: "Ella says 28 ÷ 7 = 5. Is she right?",
                 answer: "no",
                 options: YN,
-                picture: checkPic(q2.frames, { ask: q2.at.eq, from: q2.at.rows, to: q2.at.count }),
-                nudge: "Check Sam: what is 6 × 4?",
-                why: { yes: "Count the rows of 4 in 28." },
-                showText: "Watch: 28 makes 7 rows of 4, not 6.",
-                praise: "Right! 28 ÷ 4 is 7, not 6.",
-                look: LOOK.skip,
+                picture: checkPic(q2.frames, { ask: q2.at.eq, from: q2.at.eq, to: q2.at.eq }),
+                nudge: "Check Ella: is 7 × 5 equal to 28?",
+                why: { yes: "7 × 5 is 35, not 28. Use the same 3 numbers: 7, 4 and 28." },
+                showText: "Watch: 7 rows of 4 is 28. 7 × 5 is 35, not 28.",
+                praise: "Right! 7 × 5 is 35, not 28.",
+                look: LOOK.four,
               },
               {
-                prompt: "Check Sam's answer: 6 × 4 = ☐",
-                answer: 24,
-                tone: "c",
-                nudge: "6 rows of 4. Skip count by 4s.",
-                why: { 28: "That is 7 × 4. Sam said 6.", 10: "That is 6 + 4. Multiply." },
-                showText: "Watch: 4, 8, 12, 16, 20, 24. 6 × 4 = 24.",
-                praise: "Yes! 6 × 4 = 24, not 28.",
-                look: LOOK.skip,
+                // E4-48 b: the blank after the question.
+                prompt: "Now find it: 28 ÷ 7 = ☐",
+                answer: 4,
+                tone: "b",
+                picture: checkPic(q2.frames, { ask: q2.at.eq, from: q2.at.flip, to: q2.at.flip }),
+                nudge: "Use the same 3 numbers. 28 in 7 rows: how many in each row?",
+                why: { 5: "That is Ella's answer. 7 × 5 is 35.", 7: "7 is the number of rows. How many in each row?", 21: "Divide. Do not take away." },
+                showText: "Watch: 7 rows of 4. 28 ÷ 7 = 4.",
+                praise: "Yes! 28 ÷ 7 = 4.",
+                look: LOOK.four,
               },
             ]}
             onComplete={done}
@@ -126,42 +196,6 @@ function MissingCheck({ onComplete }: { onComplete?: () => void }) {
         (done) => (
           <PickCheck
             n={3}
-            prompt="Which one helps with 45 ÷ 5?"
-            picture={checkPic(q3.frames, { ask: q3.at.start, from: q3.at.think, to: q3.at.think })("ask")}
-            showPicture={checkPic(q3.frames, { ask: q3.at.start, from: q3.at.think, to: q3.at.think })("show")}
-            options={[
-              { id: "mult", label: "☐ × 5 = 45" },
-              { id: "times", label: "45 × 5 = ☐" },
-              { id: "add", label: "5 + ☐ = 45" },
-            ]}
-            answer="mult"
-            why={{ times: "That makes a big number. What times 5 is 45?", add: (
-              <>
-                That adds. What <b>times</b> 5 is 45?
-              </>
-            ) }}
-            showText="Watch: 45 ÷ 5. Think: what times 5 is 45?"
-            praise="Yes! It asks: what times 5 is 45?"
-            look={LOOK.think}
-            then={[
-              {
-                prompt: "☐ × 5 = 45. What goes in the blank?",
-                answer: 9,
-                tone: "a",
-                picture: checkPic(q3.frames, { ask: q3.at.think, hint: q3.at.row1, from: q3.at.row1, to: q3.at.eq }),
-                nudge: "Skip count by 5s to 45. Count the 5s.",
-                why: { 5: "5 is in each row. How many rows?", 40: "Divide. Do not take away.", 8: "8 × 5 is 40. One more 5." },
-                showText: "Watch: 5, 10, 15 … 45. 9 rows.",
-                praise: "Yes! 9 × 5 = 45, so 45 ÷ 5 = 9.",
-                look: LOOK.skip,
-              },
-            ]}
-            onComplete={done}
-          />
-        ),
-        (done) => (
-          <PickCheck
-            n={4}
             prompt="6 × 8 = 48. Does that tell you 48 ÷ 6 = 8?"
             picture={checkPic(q4.frames, { ask: q4.at.rows, from: q4.at.rows, to: q4.at.share })("ask")}
             showPicture={checkPic(q4.frames, { ask: q4.at.rows, from: q4.at.rows, to: q4.at.share })("show")}
@@ -187,6 +221,65 @@ function MissingCheck({ onComplete }: { onComplete?: () => void }) {
             onComplete={done}
           />
         ),
+        // From the old Unit 4 (Mr. Lee 2026-12-09 merge): the total first, then the total missing.
+        (done) => (
+          <PickCheck
+            n={4}
+            prompt="18 = 3 × ☐. Is the missing number 18?"
+            picture={checkPic(q5.frames, { ask: q5.at.start, from: q5.at.given, to: q5.at.count })("ask")}
+            showPicture={checkPic(q5.frames, { ask: q5.at.start, from: q5.at.given, to: q5.at.count })("show")}
+            options={YN}
+            answer="no"
+            why={{ yes: "18 is the total. It is already there. 3 groups of what make 18?" }}
+            showText="Watch: share 18 into 3 groups. 18 is the total, not the missing number."
+            praise="Right! 18 is the total."
+            look={LOOK.first}
+            then={[
+              {
+                prompt: "18 = 3 × ☐. What goes in the blank?",
+                answer: 6,
+                tone: "b",
+                picture: checkPic(q5.frames, { ask: q5.at.given, from: q5.at.round1, to: q5.at.count }),
+                nudge: "3 groups of what make 18? Share 18 into 3 groups.",
+                why: { 3: "3 is the number of groups. How many in each?", 15: "Divide. Do not take away.", 54: "Divide 18. Do not multiply it." },
+                showText: "Watch: 18 shared into 3 groups is 6 in each.",
+                praise: "Yes! 18 = 3 × 6.",
+                look: LOOK.first,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={5}
+            prompt="☐ ÷ 4 = 9. 4 groups, 9 in each. How many in all?"
+            answer={36}
+            tone="c"
+            picture={checkPic(q6.frames, { ask: q6.at.start, from: q6.at.fill, to: q6.at.total }, { label: "4 groups of 9 dots" })}
+            nudge="The total is missing. Multiply: 4 groups of 9."
+            why={{ 13: "You added. 4 groups of 9.", 5: "You took away. The total is missing: multiply.", 9: "9 is in each group. How many in all?" }}
+            showText="Watch: 9, 18, 27, 36. 36 in all."
+            praise="Yes! 4 × 9 = 36."
+            look={LOOK.total}
+            // Round 4 (C4-10): the follow-up needs new work (Mr. Lee 2026-12-09: no follow-up repeats
+            // what was given); it is the Unit Test's "Now this one" follow-up.
+            then={[
+              {
+                prompt: "Now this one: ☐ ÷ 4 = 10",
+                answer: 40,
+                tone: "c",
+                picture: checkPic(q6.frames, { ask: q6.at.eq, hint: q6.at.more, from: q6.at.more, to: q6.at.total2 }),
+                nudge: "One more in each group. Multiply: 4 groups of 10.",
+                why: { 36: "That is 4 groups of 9. Now each group has 10.", 14: "You added. Multiply: 4 groups of 10.", 10: "10 is in each group. How many in all?", 6: "The total is missing. Multiply." },
+                showText: "Watch: 1 more in each group. 10, 20, 30, 40.",
+                praise: "Yes! 4 × 10 = 40.",
+                look: LOOK.total,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
       ]}
     />
   );
@@ -205,6 +298,9 @@ function Watch() {
       examples={[
         { id: "think", label: "32 ÷ 8: what times 8 is 32?", spot: LOOK.think.target, lookFrom: exThink.at.think, frames: exThink.frames, moreSpots: [{ spot: LOOK.skip.target, lookFrom: exThink.at.row1 }] },
         { id: "four", label: "One picture, four facts", spot: LOOK.four.target, lookFrom: exFour.at.rows, frames: exFour.frames },
+        { id: "divide", label: "24 ÷ ? = 6", spot: LOOK.divide.target, lookFrom: exDivide.at.fill1, frames: exDivide.frames },
+        { id: "first", label: "20 = 4 × ?", spot: LOOK.first.target, lookFrom: exFirst.at.given, frames: exFirst.frames },
+        { id: "total", label: "? ÷ 3 = 5", spot: LOOK.total.target, lookFrom: exTotal.at.fill, frames: exTotal.frames },
       ]}
     />
   );
@@ -218,7 +314,17 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
 // PRACTICE
 // ============================================================================
 
-export const MISSING_BUCKETS = ["thinkMult", "checkClaim", "whichHelps", "sameFacts"] as const;
+export const MISSING_BUCKETS = ["thinkMult", "checkClaim", "whichHelps", "sameFacts", "missingDivisor", "missingTotal", "equalsFirst"] as const;
+
+/** The old Unit 4 kinds (titles kept). */
+const U4_TITLES = {
+  // Round 4 (E4-48 a): its partner tab was dropped, so "Divide" read like an order.
+  missingDivisor: "How many groups?",
+  // Round 5 (C5-07): a neutral title; "The total is missing" told the student the decision the
+  // sharing story checks. It stays in the Watch, the Look here and the hint.
+  missingTotal: "Find the missing number",
+  equalsFirst: "The total comes first",
+} as const;
 type MissingBucket = (typeof MISSING_BUCKETS)[number];
 
 const wordsFirst = () => Math.random() < 0.5;
@@ -266,34 +372,19 @@ function thinkMultProblem(): Problem {
   };
 }
 
+/**
+ * Is it right? Mr. Lee 2026-12-09: the claim is about the OTHER ÷ fact (N ÷ R),
+ * so it is not the fact the student just typed; it is judged with the same 3
+ * numbers. A wrong claim is finished: the student types the right N ÷ R. A
+ * right claim stops at the Yes (a check would repeat R × C = N again).
+ */
 function checkClaimProblem(): Problem {
   const [N, Cn, R] = drawFactSmall();
   const right = Math.random() < 0.5;
-  const claim = right ? R : pick([R - 1, R + 1].filter((v) => v >= 1));
-  const who = pick(NAMES);
-  // Round 2 (C2-29): step 3 is asked over the rows with the running totals hidden.
-  // Round 3 (C3-41): a claim one row too many gets room for one more row; its
-  // step-3 Show me (own frames) ends on that dashed row and its total.
-  const more = claim === R + 1;
-  const rowsOpts = (extraRow?: "room" | "show") => ({
-    think: true,
-    other: true,
-    extraRow,
-    otherCap: {
-      cap: (
-        <>
-          Check {who.name}'s answer: <A>{claim}</A> × <O>{Cn}</O>.
-        </>
-      ),
-      work: (
-        <>
-          <A>{claim}</A> × <O>{Cn}</O> = <Q />
-        </>
-      ),
-    },
-  });
-  const { frames, at } = rowsScene(N, Cn, rowsOpts(more ? "room" : undefined));
-  const x = more ? rowsScene(N, Cn, rowsOpts("show")) : null;
+  // The mix-up: the rows number twice (N ÷ R = R), or one off.
+  const claim = right ? Cn : pick([R, Cn - 1, Cn + 1].filter((v) => v >= 1 && v !== Cn));
+  const who = CHECKER;
+  const { frames, at } = rowsScene(N, Cn, { think: true, flip: true });
   const steps: Step[] = [
     num(`${N} ÷ ${Cn} = ☐`, R, {
       tone: "a",
@@ -302,24 +393,26 @@ function checkClaimProblem(): Problem {
       explain: `${R} × ${Cn} = ${N}.`,
       diagnose: (v) => (v === N - Cn ? "Divide. Do not take away." : v === Cn ? `${Cn} is in each row. How many rows?` : null),
     }),
-    yesNo(`${who.name} says ${N} ÷ ${Cn} = ${claim}. Is ${who.he.toLowerCase()} right?`, right, {
-      hint: `Check: what is ${claim} × ${Cn}?`,
-      // Round 3 (E3-40 d): a right claim says the ÷ fact, not "That is 35." again.
-      showMe: right ? `${claim} × ${Cn} = ${N}. So ${N} ÷ ${Cn} = ${claim}.` : `${claim} × ${Cn} = ${claim * Cn}. That is not ${N}.`,
-      // Round 1 (E1-05): the explain stays on screen, so it never says the next step's answer.
-      explain: right ? `Yes! ${who.name} is right.` : `Right! ${N} ÷ ${Cn} is ${R}, not ${claim}.`,
-    }),
-    num(`Check ${who.name}'s answer: ${claim} × ${Cn} = ☐`, claim * Cn, {
-      hint: `${plural(claim, "row")} of ${Cn}. Skip count by ${Cn}s.`,
-      showMe: `${skipList(Cn, claim)}.`,
-      explain: `${claim} × ${Cn} = ${claim * Cn}.`,
-      diagnose: (v) => (v === claim + Cn ? "That adds. Multiply." : null),
+    yesNo(`${who.name} says ${N} ÷ ${R} = ${claim}. Is ${who.he.toLowerCase()} right?`, right, {
+      hint: `Check ${who.name}: is ${R} × ${claim} equal to ${N}?`,
+      showMe: right ? `The same 3 numbers: ${R} × ${Cn} = ${N}. So ${N} ÷ ${R} = ${Cn}.` : `${R} × ${claim} = ${R * claim}. That is not ${N}.`,
+      explain: right ? `Yes! ${R} × ${Cn} = ${N}, so ${N} ÷ ${R} = ${Cn}.` : `Right! ${R} × ${claim} is ${R * claim}, not ${N}.`,
     }),
   ];
+  if (!right)
+    steps.push(
+      num(`Now find it: ${N} ÷ ${R} = ☐`, Cn, {
+        tone: "b",
+        hint: `Use the same 3 numbers. ${N} in ${R} rows: how many in each row?`,
+        showMe: `${R} rows of ${Cn} is ${N}. ${N} ÷ ${R} = ${Cn}.`,
+        explain: `${N} ÷ ${R} = ${Cn}, not ${claim}.`,
+        diagnose: (v) => (v === claim ? `That is ${who.name}'s answer. ${R} × ${claim} is not ${N}.` : v === R ? `${R} is the number of rows. How many in each row?` : null),
+      })
+    );
   const plan: PicPlan[] = [
     { ask: at.think, hint: at.row1, from: at.row1, to: at.eq },
-    { ask: at.eq, from: at.rows, to: at.count, playOnMiss: true },
-    x ? { ask: x.at.other, hint: x.at.rows, from: x.at.row1, to: x.at.extra, frames: x.frames } : { ask: at.other, hint: at.rows, from: at.row1, to: at.rows },
+    { ask: at.eq, from: at.eq, to: at.eq, playOnMiss: true },
+    { ask: at.eq, from: at.flip, to: at.flip },
   ];
   hold(steps, frames, plan);
   return {
@@ -420,13 +513,14 @@ function sameFactsProblem(): Problem {
       // Round 1 (E1-05): no answer of the next step in the explain line.
       explain: yes ? `Yes! The same 3 numbers: ${R}, ${Cn} and ${N}.` : "Right! That is not the same fact.",
     }),
+    // Mr. Lee 2026-12-09: a right Yes already says N ÷ C = R, so only a No asks it (fix the wrong fact).
     // E1-06: the hint points at the picture, not the answer.
-    num(`${N} ÷ ${Cn} = ☐`, R, { tone: "a", hint: `Rows of ${Cn} make ${N}. Count the rows.`, showMe: `Rows of ${Cn}: ${R} rows.`, explain: `${N} ÷ ${Cn} = ${R}.`, diagnose: (v) => (v === Cn ? `${Cn} is in each row. How many rows?` : null) }),
+    ...(yes ? [] : [num(`${N} ÷ ${Cn} = ☐`, R, { tone: "a", hint: `Rows of ${Cn} make ${N}. Count the rows.`, showMe: `Rows of ${Cn}: ${R} rows.`, explain: `${N} ÷ ${Cn} = ${R}.`, diagnose: (v) => (v === Cn ? `${Cn} is in each row. How many rows?` : v === shown ? `That is the fact that does not match. Count the rows.` : null) })]),
     num(`${N} ÷ ${R} = ☐`, Cn, { tone: "b", hint: `Share ${N} into ${R} rows. How many in each?`, showMe: `${R} rows of ${Cn}. ${N} ÷ ${R} = ${Cn}.`, explain: `${N} ÷ ${R} = ${Cn}.`, diagnose: (v) => (v === R ? `${R} is the number of rows. How many in each row?` : null) }),
   ];
   const plan: PicPlan[] = [
     { ask: at.rows, from: at.groups, to: at.groups, playOnMiss: true },
-    { ask: at.rows, from: at.groups, to: at.groups },
+    ...(yes ? [] : [{ ask: at.rows, from: at.groups, to: at.groups }]),
     { ask: at.groups, from: at.share, to: at.share },
   ];
   hold(steps, frames, plan);
@@ -448,11 +542,197 @@ function sameFactsProblem(): Problem {
   };
 }
 
+/**
+ * N ÷ ☐ = S: put S in each group, count the groups; then which fact checks it.
+ * Round 4 (C4-11): in half the draws the step is the bare equation, as the
+ * Test asks it; the words "Put S in each group" move to the hint.
+ */
+function missingDivisorProblem(): Problem {
+  const [N, S, G] = drawFactSmall();
+  const bare = Math.random() < 0.5;
+  const { frames, at } = groupScene(N, S);
+  const steps: Step[] = [
+    num(bare ? `${N} ÷ ☐ = ${S}. What goes in the blank?` : `${N} ÷ ☐ = ${S}. Put ${S} in each group. How many groups?`, G, {
+      tone: "a",
+      hint: bare ? `Put ${S} in each group. How many groups? Skip count by ${S}s to ${N}.` : `Skip count by ${S}s to ${N}. Count the ${S}s.`,
+      showMe: `${skipList(S, G)}. ${G} groups.`,
+      explain: `${N} ÷ ${G} = ${S}.`,
+      diagnose: (v) => (v === S ? `${S} is in each group. How many groups?` : v === N - S ? "Divide. Do not take away." : null),
+    }),
+    pickStep(`${N} ÷ ${G} = ${S}. Which fact checks it?`, `${G} × ${S} = ${N}`, [`${G} + ${S} = ${N}`, `${N} × ${S} = ${G}`].filter((w) => w !== `${G} + ${S} = ${N}` || G + S !== N), {
+      hint: `${G} groups of ${S}. Multiply.`,
+      showMe: `${G} groups of ${S} is ${N}: ${G} × ${S} = ${N}.`,
+      explain: `This fact checks it: ${G} × ${S} = ${N}.`,
+    }),
+  ];
+  const plan: PicPlan[] = [
+    { ask: at.start, from: at.fill1, to: at.count },
+    { ask: at.count, from: at.eq, to: at.eq },
+  ];
+  hold(steps, frames, plan);
+  return {
+    title: U4_TITLES.missingDivisor,
+    bucket: "missingDivisor",
+    story: (
+      <>
+        <C>{N}</C> ÷ <Q /> = <O>{S}</O>
+      </>
+    ),
+    steps,
+    visual: planVisual(frames, plan, { words: wordsFirst(), label: `${N} dots in groups of ${S}` }),
+    wrapUp: (
+      <>
+        <C>{N}</C> ÷ <A>{G}</A> = <O>{S}</O>, and <A>{G}</A> × <O>{S}</O> = <C>{N}</C>.
+      </>
+    ),
+  };
+}
+
+/**
+ * ☐ ÷ G = S: the total is missing, so multiply. Round 4: in half the draws it
+ * is a sharing story with the total missing (C4-02: the Module Test asks it;
+ * "shares" pulls to divide), in the other half the bare equation (C4-11, as
+ * the Test asks it; "G groups, S in each" moves to the hint). Then (C4-10)
+ * "Now this one: ☐ ÷ G = S + 1", the Unit Test's follow-up: new work, not a
+ * copy of a number on screen.
+ */
+function missingTotalProblem(): Problem {
+  const [N, S, G] = drawFactSmall();
+  const story = Math.random() < 0.5;
+  const th = pick(THINGS);
+  const who = pick(NAMES);
+  const she = who.he.toLowerCase();
+  const into = th.prep === "on" ? "onto" : "into";
+  // Round 5 (E5-61 c): the caption states the picture; the step asks the one question.
+  const { frames, at } = totalScene(G, S, { plusOne: true, ...(story ? { thing: th, capStart: <>{plural(G, th.box, th.boxes)}, {S} {th.prep} each.</> } : {}) });
+  const S2 = S + 1;
+  const steps: Step[] = [
+    num(story ? `How many ${th.many} does ${she} share?` : `☐ ÷ ${G} = ${S}. What goes in the blank?`, N, {
+      tone: "c",
+      // Round 5 (E5-61 b): "how many jars", not "the jars".
+      hint: story ? `${who.he} shares them out. You know how many ${th.boxes}, and how many ${th.prep} each. Multiply.` : `The total is missing. ${G} groups, ${S} in each. Multiply: ${G} groups of ${S}.`,
+      showMe: `${skipList(S, G)}. ${N} in all.`,
+      // Round 5 (E5-59): a story draw writes its equation, so "Now this one" has one to compare with.
+      // Round 6 (E6-68): a story has an equation; it is not one.
+      explain: story ? `${G} × ${S} = ${N}. The story's equation is ${N} ÷ ${G} = ${S}.` : `${G} × ${S} = ${N}.`,
+      diagnose: (v) =>
+        v === G + S
+          ? `You added. ${G} groups of ${S}.`
+          : v === Math.abs(G - S)
+            ? "The total is missing: multiply."
+            : v === S
+              ? `${S} is ${story ? `${th.prep} each ${th.box}` : "in each group"}. How many in all?`
+              : story && v === G
+                ? `${G} is the number of ${th.boxes}. How many ${th.many} in all?`
+                : null,
+    }),
+    num(`Now this one: ☐ ÷ ${G} = ${S2}`, G * S2, {
+      tone: "c",
+      // Round 5 (E5-59): a story draw says the story's word ("jar"), not "group".
+      hint: story ? `One more ${th.prep} each ${th.box}. Multiply: ${G} ${th.boxes} of ${S2}.` : `One more in each group. Multiply: ${G} groups of ${S2}.`,
+      // Round 6 (E6-69): the Show me and reasons say the story's word too.
+      showMe: story ? `1 more ${th.prep} each ${th.box}: ${skipList(S2, G)}. ${G} × ${S2} = ${G * S2}.` : `1 more in each group: ${skipList(S2, G)}. ${G} × ${S2} = ${G * S2}.`,
+      explain: `${G} × ${S2} = ${G * S2}.`,
+      diagnose: (v) =>
+        v === N
+          ? story
+            ? `That is ${G} ${th.boxes} of ${S}. Now each ${th.box} has ${S2}.`
+            : `That is ${G} groups of ${S}. Now each group has ${S2}.`
+          : v === G + S2
+            ? `You added. Multiply: ${G} ${story ? th.boxes : "groups"} of ${S2}.`
+            : v === S2
+              ? story
+                ? `${S2} is ${th.prep} each ${th.box}. How many in all?`
+                : `${S2} is in each group. How many in all?`
+              : null,
+    }),
+  ];
+  const plan: PicPlan[] = [
+    { ask: at.start, from: at.fill, to: at.total },
+    { ask: at.eq, hint: at.more, from: at.more, to: at.total2 },
+  ];
+  hold(steps, frames, plan);
+  return {
+    title: U4_TITLES.missingTotal,
+    bucket: "missingTotal",
+    story: story ? (
+      <>
+        {who.name} shares some <C>{th.many}</C> equally {into} <A>{plural(G, th.box, th.boxes)}</A>. Each {th.box} gets <O>{S}</O>.
+      </>
+    ) : (
+      <>
+        <Q /> ÷ <A>{G}</A> = <O>{S}</O>
+      </>
+    ),
+    steps,
+    visual: planVisual(frames, plan, { words: wordsFirst(), label: story ? `${G} ${th.boxes}, ${S} ${th.prep} each` : `${G} groups of ${S} dots` }),
+    wrapUp: (
+      <>
+        The total is missing: multiply. <A>{G}</A> × <O>{S}</O> = <C>{N}</C>, and <A>{G}</A> × <O>{S2}</O> = <C>{G * S2}</C>.
+      </>
+    ),
+  };
+}
+
+/** N = G × ☐ (☐ is the number in each group) or N = ☐ × S (☐ is the groups): what does the box count, then the box. */
+function equalsFirstProblem(): Problem {
+  const [N, S, G] = drawFactSmall();
+  const boxEach = Math.random() < 0.5; // N = G × ☐
+  const askEach = Math.random() < 0.5; // "Is ☐ the number in each group?" or "... the number of groups?"
+  const yes = boxEach === askEach;
+  const eq = boxEach ? `${N} = ${G} × ☐` : `${N} = ☐ × ${S}`;
+  const ans = boxEach ? S : G;
+  // Round 1 (C1-15): both kinds are asked over the same loose pile; the bags come with the show-it.
+  const sh = shareScene(N, G, { given: <>{G} groups of ☐. Share {N} into {G} groups.</>, bagsLater: true });
+  const gr = groupScene(N, S);
+  const frames = boxEach ? sh.frames : gr.frames;
+  const steps: Step[] = [
+    // Round 4 (E4-46): "the blank" in the sentence (☐ only inside the equation).
+    yesNo(`${eq}. Is the blank ${askEach ? "the number in each group" : "the number of groups"}?`, yes, {
+      hint: boxEach ? `${G} × ☐ is ${G} groups of ☐.` : `☐ × ${S} is ☐ groups of ${S}.`,
+      showMe: boxEach ? `${G} groups of ☐: the blank is the number in each group.` : `☐ groups of ${S}: the blank is the number of groups.`,
+      explain: yes ? `Yes! The blank is ${askEach ? "the number in each group" : "the number of groups"}.` : `Right! The blank is ${boxEach ? "the number in each group" : "the number of groups"}.`,
+    }),
+    num(`${eq}. What goes in the blank?`, ans, {
+      tone: boxEach ? "b" : "a",
+      hint: boxEach ? `Share ${N} into ${G} groups. How many in each?` : `Put ${S} in each group. How many groups?`,
+      showMe: boxEach ? `${N} shared into ${G} groups is ${S} in each.` : `${skipList(S, G)}. ${G} groups.`,
+      explain: `${N} = ${G} × ${S}.`,
+      diagnose: (v) => (v === N ? `${N} is the total. It is already there.` : v === (boxEach ? G : S) ? (boxEach ? `${G} is the number of groups. How many in each?` : `${S} is in each group. How many groups?`) : null),
+    }),
+  ];
+  const plan: PicPlan[] = boxEach
+    ? [
+        { ask: sh.at.start, from: sh.at.given, to: sh.at.given, playOnMiss: true },
+        { ask: sh.at.given, from: sh.at.round1, to: sh.at.count },
+      ]
+    : [
+        { ask: gr.at.start, from: gr.at.fill1, to: gr.at.fill1, playOnMiss: true },
+        { ask: gr.at.fill1, from: gr.at.fill, to: gr.at.count },
+      ];
+  hold(steps, frames, plan);
+  return {
+    title: U4_TITLES.equalsFirst,
+    bucket: "equalsFirst",
+    story: <>{eq}</>,
+    steps,
+    visual: planVisual(frames, plan, { words: wordsFirst(), label: `${N} dots` }),
+    wrapUp: (
+      <>
+        <C>{N}</C> = <A>{G}</A> × <O>{S}</O>: <A>{G}</A> groups of <O>{S}</O>.
+      </>
+    ),
+  };
+}
+
 export function missingMake(target?: string): Problem {
   const b = (target as MissingBucket) ?? pick(MISSING_BUCKETS);
   if (b === "checkClaim") return checkClaimProblem();
   if (b === "whichHelps") return whichHelpsProblem();
   if (b === "sameFacts") return sameFactsProblem();
+  if (b === "missingDivisor") return missingDivisorProblem();
+  if (b === "missingTotal") return missingTotalProblem();
+  if (b === "equalsFirst") return equalsFirstProblem();
   return thinkMultProblem();
 }
 
@@ -462,16 +742,19 @@ function Preview() {
 
 export const unknownFactor: Unit = {
   id: "unknownFactor",
-  title: "Division and Missing Factors",
-  goal: "To divide, think of a × fact. 32 ÷ 8 asks what times 8 is 32.",
-  standard: "3.OA.6",
+  title: "Division and Missing Numbers",
+  goal: "To divide, think of a × fact. The missing number can be in any place.",
+  standard: "3.OA.6, 3.OA.4",
   keyIdea: (
     <>
       <p>
-        To divide, think of a × fact. <C>20</C> ÷ <O>4</O> asks: <Q /> × <O>4</O> = <C>20</C>.
+        To divide, think of a times fact. <C>20</C> ÷ <O>4</O> asks: <Q /> × <O>4</O> = <C>20</C>.
       </p>
       <p>Skip count to find the missing number.</p>
       <p>One times fact gives two division facts. They use the same 3 numbers.</p>
+      <p>
+        The missing number can be in any place. A times fact is <A>groups</A> × <O>in each</O>. If the total is missing, multiply.
+      </p>
     </>
   ),
   Explore,
@@ -482,6 +765,9 @@ export const unknownFactor: Unit = {
     { label: "Is it right?", make: () => checkClaimProblem(), buckets: ["checkClaim"] },
     { label: "Which × fact helps?", make: () => whichHelpsProblem(), buckets: ["whichHelps"] },
     { label: "The same 3 numbers", make: () => sameFactsProblem(), buckets: ["sameFacts"] },
+    { label: U4_TITLES.missingDivisor, make: () => missingDivisorProblem(), buckets: ["missingDivisor"] },
+    { label: U4_TITLES.missingTotal, make: () => missingTotalProblem(), buckets: ["missingTotal"] },
+    { label: U4_TITLES.equalsFirst, make: () => equalsFirstProblem(), buckets: ["equalsFirst"] },
   ],
   requiredBuckets: [...MISSING_BUCKETS],
   test: unknownFactorTest,

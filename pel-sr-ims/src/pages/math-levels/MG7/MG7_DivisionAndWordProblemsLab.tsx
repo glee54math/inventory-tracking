@@ -48,7 +48,7 @@ const MODULE_ID = "MG7_DivisionAndWordProblemsLab";
 // convention as every other lab's own module test).
 const MODULE_PROGRESS_KEY = "module";
 /** Units whose Practice offers the ÷ Fact Warm-up (Division Facts and the units after it). */
-const WARMUP_UNITS = ["factFluency", "determiningUnknown", "twoStepWordProblems"];
+const WARMUP_UNITS = ["factFluency", "twoStepWordProblems"];
 
 /**
  * The ÷ facts a student has met in Division Facts (as × facts: the warm-up
@@ -132,7 +132,7 @@ function Home({
       <section className="hero">
         <div className="hero-text">
           <h1>12 ÷ 3 = 4</h1>
-          <ReadAloud as="p">Division and Word Problems. Share equally and make equal groups. Think of a × fact to divide. Learn the division facts. Find the missing number. Then solve two-step stories.</ReadAloud>
+          <ReadAloud as="p">Division and Word Problems. Share equally and make equal groups. Think of a times fact to divide, and find the missing number. Learn the division facts. Then solve two-step stories.</ReadAloud>
           <button className="btn primary big" onClick={() => onPick(next === -1 ? 0 : next)}>
             {next <= 0 ? "Start with what division means" : `Continue: ${units[next].title}`}
           </button>
@@ -165,7 +165,7 @@ function Home({
         <button className="path-card module-test-card" onClick={onModuleTest}>
           <span className="path-body">
             <span className="path-title">📝 Module Test</span>
-            <span className="path-goal">{MODULE_TEST_TOTAL} questions. 5 from each unit.</span>
+            <span className="path-goal">{MODULE_TEST_TOTAL} questions from all 4 units.</span>
           </span>
           <span className="unit-stars">
             {moduleTestScore !== undefined && <RatingStars n={moduleTestStars(moduleTestScore)} label="Module test rating" />}
@@ -562,7 +562,7 @@ function DivisionAndWordProblemsLab() {
                 <header className="unit-head">
                   <div>
                     <h1>Module Test</h1>
-                    <ReadAloud as="p" className="goal">{MODULE_TEST_TOTAL} questions. 5 from each unit.</ReadAloud>
+                    <ReadAloud as="p" className="goal">{MODULE_TEST_TOTAL} questions from all 4 units.</ReadAloud>
                   </div>
                   <div className="unit-stars">
                     {progress[MODULE_PROGRESS_KEY]?.testScore !== undefined && (

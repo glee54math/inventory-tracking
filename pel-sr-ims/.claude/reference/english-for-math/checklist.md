@@ -48,7 +48,7 @@ reach them.
 | Loaded questions | "What is wrong?" when "Nothing is wrong" can be the answer. Ask "Is anything wrong?" with the same wording in both cases. **Hints too** (from MK4, 2026-11-26): when the answer can be 0, ask "Is there a corner?", not "Find a corner." (K–1). When the buttons hold a look-alike on purpose (circle and sphere), the hint points at what separates them, not what they share ("Is it round?") (all grades). Don't tell the child to do what the picture has already done ("Line them up." over rows already lined up); say "Look at…" (K–1) | grade file → Watch for |
 | Mode-dependent lines | An Explore sentence shown in every mode of a toggle (Add To / Take From, Count on / Count back) must be true in every mode, or switch with the mode. Check the "Look here" key lines too. (MG2 Unit 3: "Take the number you know away from the end" showed in Take From mode too, where a start-missing story adds.) | this checklist |
 | Switches | One problem's steps reach opposite results (changes / doesn't change, first numbers / new numbers), and a wrap-up sentence doesn't say which part it means. Name it: "With the new numbers, …" | this checklist |
-| Generated plurals and prepositions | "You plotted ${n} points" with no singular case ("1 points"); a fixed preposition before a pooled noun ("in every ${group}" → "in every plate"). The script flags both as `plural:` and `prep:`. **Grammar wins over hiding a hint (user decision 2026-11-18):** if a word after a blank must agree with the answer ("☐ ten" when the answer is 1), keep the correct grammar, even though it hints. Never write "ten(s)" or "one(s)"; that is very confusing for early readers. A group name with a count needs a singular form too: "1 triangle", not "The triangles have 1" (from MK3, 2026-11-24; all grades) | builder rules |
+| Generated plurals and prepositions | "You plotted ${n} points" with no singular case ("1 points"); a fixed preposition before a pooled noun ("in every ${group}" → "in every plate"). The script flags both as `plural:` and `prep:`. **Grammar wins over hiding a hint (user decision 2026-11-18):** if a word after a blank must agree with the answer ("☐ ten" when the answer is 1), keep the correct grammar, even though it hints (confirmed again 2026-12-09, MG7 Division rule page Q1: "☐ group of 7" when the answer is 1; filled-in text the same). Never write "ten(s)" or "one(s)"; that is very confusing for early readers. A group name with a count needs a singular form too: "1 triangle", not "The triangles have 1" (from MK3, 2026-11-24; all grades) | builder rules |
 | Counts of two groups | A shared noun after two numbers ("3 blue and 1 orange marbles") breaks at 1. Use separate sentences: "3 are blue. 1 is orange." | this checklist |
 | Picture buttons (from MG5 Even/Odd, 2026-12-03; all grades) | A picture button's spoken label is the letter only; in sentences say "Picture A", never a bare "A" | traps §8 |
 | How it sounds (from MG5 Place Value, 2026-12-03; read-aloud labs) | Check what each prompt *sounds* like, not only how it looks: numerals and signs are spoken as words | traps §8 |
@@ -150,6 +150,36 @@ reach them.
 - **One name, one role** (all grades; E8-04): a named checker ("Is Mia right?") keeps that name
   for one role in the whole lab; other units' story people use other names, so no Module Test
   sitting has two of them.
+
+### Also check (from the 2026-12-09 MG7 Division rounds 4–6; filed by the lead at Stage 6)
+- **Reasons in a multi-box question name no later answer** (grades 2+; MG7 Division round 4
+  E4-42 proposal 3, round 6 C6-02): a reason for a wrong number never confirms it as another
+  box's answer ("That is the answer to 56 ÷ 7" in the 5 × 7 box) or states a later box's answer
+  ("36 is 9 groups of 4"), even when the student typed it. Say what this box asks: "That is not
+  5 × 7."
+- **"?" is a number, never a noun's partner** (MG7 Division rounds 4–5; E4-47, E5-60): "?" is
+  spoken "what number", so write "the missing number is 4", never "The ? is 4" (all grades);
+  before a noun, give it its own spoken line: "56 = ? groups of 7" is said "56 equals how many
+  groups of 7?" (grades 2–5).
+- **A number a hint names is not in the story** (all grades; MG7 Division round 4 E4-50, C4-15):
+  "Write 8 × 3, not 24" needs a story with no 24 in it. Brute-force every number a hint or reason
+  names against the story's own numbers, and an answer never equals a story number.
+- **One true filling** (all grades; MG7 Division round 5 E5-58): when a fix takes a printed cue
+  out of a fill-in sentence, check the sentence still has only one true filling ("56 = ☐ groups of
+  7 + ☐ groups of 7 = ☐ groups of 7" also takes 6 + 2 and 4 + 4). Print the start, or accept every
+  true filling.
+- **"Now this one:" after a story** (all grades; MG7 Division round 5 E5-59; extends "Lead-ins name
+  only what is on screen"): the story's equation is on screen first (in the step's explain line),
+  words-first draws with no picture included.
+- **A story is not an equation** (all grades; MG7 Division round 6 E6-68; extends "Equations in
+  sentences"): "The story's equation is 42 ÷ 7 = 6." / "Both stories have the same equation: 30 ÷
+  6.", never "The story is 42 ÷ 7 = 6."
+- **Checker names have their own list** (all grades; MG7 Division round 6 E6-66, 81% of Module
+  sittings; extends "One name, one role"): draw the claim checker's name from its own one-name
+  list, never from the story pool, and check a Module Test sitting, not one unit.
+- **"What if" says it is new** (grades 2–5; MG7 Division round 6 C6-01/E6-65): a question about
+  more things than the picture shows says so ("Now there are 4 plates, with 6 on each. How many
+  cookies?"), not "How many are on 4 plates?" over 3 plates.
 
 ## 4. Check each word problem against the standards
 - In a compare story with fixed names, does the child named as having more

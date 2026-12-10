@@ -2,12 +2,13 @@ import { pick } from "../../../shared/lib/math";
 import type { TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 import { rowsScene } from "../diagrams/dwScenes";
-import { NAMES, drawFactSmall, yesNoSlots } from "../dwLogic";
+import { CHECKER, NAMES, THINGS, drawFactSmall, yesNoSlots } from "../dwLogic";
 import { distinctQ, still, tch, tn, tyn } from "../dwKit";
 
-// ---------- end-of-unit test: Division and Missing Factors (rebuilt 2026-12-06) ----------
+// ---------- end-of-unit test: Division and Missing Numbers (rebuilt 2026-12-06) ----------
 // 10 questions over every Practice bucket (thinkMult, checkClaim, whichHelps,
-// sameFacts). Plain words, no Key Idea. The strategy comes first (think of the
+// sameFacts, and since the 2026-12-09 merge the old Unit 4's missingDivisor,
+// missingTotal, equalsFirst, whose questions moved here). Plain words, no Key Idea. The strategy comes first (think of the
 // × fact), as practiced. Yes / No questions have a follow-up and count only
 // when both parts are right; Yes is right in 1 of the 2 (yesNoSlots). No
 // question twice (distinctQ). Imports no unit file.
@@ -47,14 +48,15 @@ const slot = yesNoSlots(2);
 export const claimQuestion = (): TestQuestion[] => {
   const yes = slot(0);
   const [N, C, R] = drawFactSmall();
-  const claim = yes ? R : pick([R - 1, R + 1].filter((v) => v >= 1));
-  const who = pick(NAMES);
+  // Mr. Lee 2026-12-09 (as Practice): the claim is about the other ÷ fact, N ÷ R, never the one just typed.
+  const claim = yes ? C : pick([R, C - 1, C + 1].filter((v) => v >= 1 && v !== C));
+  const who = CHECKER;
   return [
     {
       visual: null,
       difficulty: "medium",
       step: tn(`${N} ÷ ${C} = ☐`, R, `${R} × ${C} = ${N}.`),
-      followUp: tyn(`${who.name} says ${N} ÷ ${C} = ${claim}. Is ${who.he.toLowerCase()} right?`, yes, `${N} ÷ ${C} = ${R}.`),
+      followUp: tyn(`${who.name} says ${N} ÷ ${R} = ${claim}. Is ${who.he.toLowerCase()} right?`, yes, `${R} × ${C} = ${N}, so ${N} ÷ ${R} = ${C}.`),
     },
   ];
 };
@@ -101,7 +103,61 @@ export const checksQuestion = (): TestQuestion[] => {
   return [{ visual: null, difficulty: "hard", step: tch(`${N} ÷ ${C} = ${R}. Which fact checks it?`, `${R} × ${C} = ${N}`, [`${R} + ${C} = ${N}`, `${N} × ${C} = ${R}`].filter((w) => w !== `${R} + ${C} = ${N}` || R + C !== N), `This fact checks it: ${R} × ${C} = ${N}.`) }];
 };
 
+// ---------- From the old Unit 4, Find the Missing Number (merged 2026-12-09) ----------
+
+/** missingDivisor, words. */
+export const divisorQuestion = (): TestQuestion[] => {
+  const [N, S, G] = drawFactSmall();
+  return [{ visual: null, difficulty: "medium", step: tn(`${N} ÷ ☐ = ${S}`, G, `${N} ÷ ${G} = ${S}.`), followUp: tch(`${N} ÷ ${G} = ${S}. Which fact checks it?`, `${G} × ${S} = ${N}`, [`${N} × ${S} = ${G}`, `${G} + ${S} = ${N}`].filter((w) => w !== `${G} + ${S} = ${N}` || G + S !== N), `${G} × ${S} = ${N}.`) }];
+};
+
+/**
+ * missingTotal, then one more in each group. Round 2 (C2-26, lead's call): the
+ * old "Check it: N ÷ S = ☐" copied G from part 1; the follow-up's answer is now
+ * never on screen (the same "the total is missing: multiply" idea). Round 3
+ * (E3-37, lead's call A): its lead-in is "Now this one:" (part 1 shows no groups).
+ */
+export const totalQuestion = (): TestQuestion[] => {
+  const [N, S, G] = drawFactSmall();
+  return [{ visual: null, difficulty: "medium", step: tn(`☐ ÷ ${G} = ${S}`, N, `${G} × ${S} = ${N}.`), followUp: tn(`Now this one: ☐ ÷ ${G} = ${S + 1}.`, G * (S + 1), `${G} × ${S + 1} = ${G * (S + 1)}.`) }];
+};
+
+/** missingTotal, hard: a story. Round 1 (E1-04): active voice, a person shares. */
+export const totalStoryQuestion = (): TestQuestion[] => {
+  const [N, S, G] = drawFactSmall();
+  const th = pick(THINGS);
+  const who = pick(NAMES);
+  return [{ visual: null, difficulty: "hard", step: tn(`${who.name} shares some ${th.many} equally ${th.prep === "on" ? "onto" : "into"} ${G} ${th.boxes}. Each ${th.box} gets ${S}. How many ${th.many} does ${who.he.toLowerCase()} share?`, N, `${G} × ${S} = ${N}.`) }];
+};
+
+/** equalsFirst, hard: the total first, the box second. */
+export const equalsFirstQuestion = (): TestQuestion[] => {
+  const [N, S, G] = drawFactSmall();
+  return [{ visual: null, difficulty: "hard", step: tn(`${N} = ${G} × ☐`, S, `${N} = ${G} × ${S}.`) }];
+};
+
+const boxSlot = yesNoSlots(2);
+const boxMeansQuestion = (i: number) => (): TestQuestion[] => {
+  const yes = boxSlot(i);
+  const [N, S, G] = drawFactSmall();
+  const boxEach = Math.random() < 0.5;
+  const askEach = yes === boxEach;
+  const eq = boxEach ? `${N} = ${G} × ☐` : `${N} = ☐ × ${S}`;
+  return [
+    {
+      visual: null,
+      difficulty: "medium",
+      // Round 4 (E4-46): "the blank" in the sentence (☐ only inside the equation).
+      step: tyn(`${eq}. Is the blank ${askEach ? "the number in each group" : "the number of groups"}?`, yes, `The blank is ${boxEach ? "the number in each group" : "the number of groups"}.`),
+      followUp: tn(`${eq}. What goes in the blank?`, boxEach ? S : G, `${N} = ${G} × ${S}.`),
+    },
+  ];
+};
+/** equalsFirst: what the box counts, Yes / No with a follow-up; Yes right in one of the two. */
+export const boxMeansYesNoQuestion = boxMeansQuestion(0);
+export const boxMeansYesNoQuestion2 = boxMeansQuestion(1);
+
 export const unknownFactorTest: NonNullable<Unit["test"]> = {
-  questions: distinctQ([rowsPicQuestion, otherWayQuestion, claimQuestion, thinkQuestion, whichHelpsQuestion, whatTimesQuestion, sameFactsQuestion, checksQuestion, sameThreeQuestion, boxSecondQuestion]),
+  questions: distinctQ([rowsPicQuestion, claimQuestion, thinkQuestion, divisorQuestion, whichHelpsQuestion, sameFactsQuestion, totalQuestion, otherWayQuestion, boxMeansYesNoQuestion, equalsFirstQuestion]),
   passScore: 9,
 };

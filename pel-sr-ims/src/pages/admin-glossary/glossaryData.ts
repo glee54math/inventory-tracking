@@ -26,7 +26,7 @@ export interface GlossaryTerm {
     updated: string;
 }
 
-export const GLOSSARY_UPDATED = "2026-12-08";
+export const GLOSSARY_UPDATED = "2026-12-10";
 
 const D = GLOSSARY_UPDATED;
 
@@ -533,7 +533,7 @@ export const GLOSSARY: GlossaryTerm[] = [
         aka: ["isLetterA", "\"ay\" for a letter label"],
         group: "Voice and screen",
         meaning: "A capital A used as a label is said as the letter \"ay\": a button \"A\", \"Shape A.\", \"A or B?\", \"Picture A has 3 rows.\" (MG4 round 1, 2026-12-03). The rule: the letter when the next thing is punctuation, the end, or a word the article \"a\" never comes before (to, is, and, or, has, and since 2026-12-04, MG5 Shapes & Equal Shares round 1: have, had, was, were, follows, looks, fits, makes, gets, goes, shows), so \"Does shape A have 5 angles?\" and \"Shape A follows both rules.\" say \"ay\" too. The word \"A\" that starts a sentence is said as the word \"a\", also when a colored or bold word comes right after it (\"A pencil on an inch ruler.\", \"A row goes across.\"); before 2026-12-04 that case was said \"ay pencil\" because the colored word is a separate piece of text (MG5 Measurement round 3). Since 2026-12-04 (MG5 Shapes & Equal Shares round 2), a capital A between a word and a lowercase word is the letter too: \"the A term\", \"its A term\", \"Pattern A term\", \"Team A sells\" (the article is written lowercase after a word). Title Case (\"Make A Ten\") is left alone. Since 2026-12-04 (MG5 Shapes & Equal Shares round 3), \"from\" counts as a word the article never comes before, and a dash after the A ends the phrase: MM1 \"subtract A from B\", \"B − A — …\" and MG7 \"Story A — but…\" say \"ay\". Write the article \"a\" lowercase in the middle of a sentence (\"Then a row\", not \"Then A row\").",
-        studentSees: "Hears: \"A pencil on an inch ruler.\" (not \"ay pencil\"), and \"Shape ay.\" for a label.",
+        studentSees: "Hears: \"A pencil on an inch ruler.\" (not \"ay pencil\"), and \"Shape A\" said as the letter name. Since 2026-12-09 (MG7 Division \"Story A\" heard as \"Story I\") the voice is sent \"eigh\", not \"ay\": the Windows voices said \"ay\" like \"eye\" (checked with the voice's own sounds).",
         levels: "All labs with read-aloud (newly heard as the word in MG3, MG4, MG5, MG7, MG8, MG10, MK3, MK4, MM1 on 2026-12-04)",
         code: "shared/tts/mathSpeech.ts isLetterA",
         updated: D,
@@ -542,10 +542,20 @@ export const GLOSSARY: GlossaryTerm[] = [
         term: "Time and cents words (read-aloud)",
         aka: ["a.m. / p.m. speech", "blank o'clock", "1 cent"],
         group: "Voice and screen",
-        meaning: "The screen shows a.m. / p.m.; the voice says \"ay em\" / \"pee em\" (a lone \"A M\" can be heard as \"uh M\"). When a.m. or p.m. ends a sentence, the sentence's period still gives a pause (\"Before noon is a.m. After noon is p.m.\"). \"1¢\" is read \"1 cent\", and \"☐:00\" is read \"blank o'clock\". Nothing else changes.",
-        studentSees: "Hears: \"Before noon is ay em. After noon is pee em.\"",
+        meaning: "The screen shows a.m. / p.m.; the voice says the letter names A M / P M (sent as \"eigh em\" since 2026-12-09; \"ay em\" was heard as \"eye em\" on Windows) (a lone \"A M\" can be heard as \"uh M\"). When a.m. or p.m. ends a sentence, the sentence's period still gives a pause (\"Before noon is a.m. After noon is p.m.\"). \"1¢\" is read \"1 cent\", and \"☐:00\" is read \"blank o'clock\". Nothing else changes.",
+        studentSees: "Hears: \"Before noon is A M. After noon is P M.\"",
         levels: "All labs with read-aloud (used by MG5 Measurement, Money & Data Units 4–5; added 2026-12-04, a.m./p.m. sounds in round 2)",
         code: "shared/tts/mathSpeech.ts (the ampm token, the 1¢ rule, the oclock token)",
+        updated: D,
+    },
+    {
+        term: "Letter names for letters in equations (read-aloud)",
+        aka: ["LETTER_NAMES", "Call it s", "\"ess\" for s"],
+        group: "Voice and screen",
+        meaning: "A lone lowercase letter (a letter for the unknown: \"Call it s.\", \"6 × 8 − 19 = s\", \"n = ☐\") is said as its letter name: ess, en, kay, pee. Before 2026-12-09 \"Call it s\" was heard as \"Call its\" (MG7 Division Unit 5). Not for \"a\" and \"i\" (words), a letter right after a number (\"5 m\" is a unit), or a letter stuck to the word before (\"7s\", \"Ella's\").",
+        studentSees: "Hears: \"Call it ess.\" and \"en equals blank\".",
+        levels: "All labs with read-aloud (2026-12-09)",
+        code: "shared/tts/mathSpeech.ts LETTER_NAMES",
         updated: D,
     },
     {
@@ -602,6 +612,26 @@ export const GLOSSARY: GlossaryTerm[] = [
         studentSees: "\"⚡ Fact Warm-up\" button → \"10 facts. A clock will time you. Go fast, and get them right.\" → 3, 2, 1, Go! → 7 × 8 = [  ] with the clock ticking.",
         levels: "MG7 Multiplication Foundations (× facts, Units 4–6) and MG7 Division & Word Problems (÷ facts) (2026-12-06)",
         code: "shared/components/FactWarmup.tsx (op \"×\" or \"÷\"), shared/engine/factWarmup.ts; saved as a \"warmup\" attempt (utils/moduleProgressTypes.ts)",
+        updated: D,
+    },
+    {
+        term: "Write the equation (one line)",
+        aka: ["writeEq", "layout equation", "SignPick", "EquationCheck", "hintFill"],
+        group: "Lab parts",
+        meaning: "A two-step story's whole equation is written by the student on ONE line, like on paper: three narrow number boxes, and each sign is a small 2 × 2 of + − × ÷ buttons that folds to the picked sign (tap it to change), then \"= n\". Help (Mr. Lee 2026-12-09): the prompt says \"Use the numbers from the story\"; after a miss or a tapped Show hint the hint writes the first number and sign in for the student (\"3 ×\", shown green and locked); writing step 1's worked-out answer (15 instead of 3 × 5) gets its own reason. The Check has a version that writes the whole equation in one go (EquationCheck: the 1st miss writes \"6 ×\" in, later misses show it). On a wide screen (iPad landscape), a Practice problem with this step puts its picture above the steps for the whole problem (2026-12-09 round 5), so nothing jumps after the equation is written. That picture is kept to about a third of the screen's height (round 6), so step 1's Check button starts on screen in landscape (shared FitWidth height cap, opt-in).",
+        studentSees: "Kai has 3 cups of 5 marbles. He loses 9. … Call it n. → [3] [×] [5] [−] [9] = n",
+        levels: "MG7 Division & Word Problems, Two-Step Word Problems (Practice, Check Q4, Test) (2026-12-09)",
+        code: "shared/engine/types.ts SentenceStep.layout + hintFill; shared/engine/StepProblem.tsx; shared/anim/FitWidth.tsx (fit-width max-height) + lab-base.css .has-eq-step; shared/components/SignPick.tsx; shared/components/KCheck.tsx EquationCheck; MG7/DivisionAndWordProblemsLab/dwKit.tsx writeEq",
+        updated: D,
+    },
+    {
+        term: "Groups sentence (fact strategy)",
+        aka: ["groupsFrame", "fill in the groups", "5 groups + ☐ groups"],
+        group: "Lab parts",
+        meaning: "A hard fact is found from a fact the student knows, said in groups, with blanks to type at random places. 56 ÷ 7: \"Start with a fact you know. 5 × 7 = ☐\", then \"56 = 5 groups of 7 + ☐ groups of ☐ = ☐ groups of 7\". 27 ÷ 3: 10 × 3 first, then \"27 = 10 groups of 3 − 1 group of 3 = ☐ groups of 3\". The number of groups (the answer) and the count on / take-away are always blanks; one more blank is picked at random (on Tests the 5 or 10 is always printed, so only one filling is true). Grammar wins next to a blank too: the word after a blank agrees with its answer (\"☐ group of 7\" when the answer is 1, \"☐ groups of 7\" otherwise), and filled-in text says \"1 group of 7\" (Mr. Lee 2026-12-10, undoing the round 5 always-\"groups\" rule). \"Think in tens\" is 9 groups only (10 groups take away 1 group; the 8-groups version was undone 2026-12-10). The sentence is always ONE horizontal line, never stacked, in Practice, the Check and the Test: read stacked, its pieces looked like separate equations (the problem gets the full-width layout, as the write-the-equation step does). The problem header asks \"56 = ? groups of 7\". The known-fact step never prints the ÷ next to its own × question. Builds composing and decomposing for 2-digit × 1-digit later (23 × 7 = 20 × 7 + 3 × 7). Mr. Lee 2026-12-09.",
+        studentSees: "\"5 groups and more\" / \"Think in tens\" / \"Square facts\" in Practice, the Check (one box at a time) and the Test (no help).",
+        levels: "MG7 Division & Word Problems, Division Facts (2026-12-09; one line + grammar 2026-12-10)",
+        code: "MG7/DivisionAndWordProblemsLab/dwLogic.ts groupsFrame + divParts; dwKit.tsx fillIn",
         updated: D,
     },
     {

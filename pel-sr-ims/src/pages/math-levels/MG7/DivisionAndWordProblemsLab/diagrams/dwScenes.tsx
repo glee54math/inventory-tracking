@@ -3,7 +3,7 @@ import { DotScene, arrayLayout, bagDotPos, bagSize, bagsLayout, pilePos, pileSiz
 import type { Frame } from "../../../shared/anim/StepCheck";
 import { palette } from "../../../shared/lib/palette";
 import { A, C as Vi, Gn, O, Q, Rd } from "../dwWords";
-import { DOTS, plural, round10, skipList, type DivPlan, type Thing } from "../dwLogic";
+import { DOTS, plural, skipList, type DivPlan, type Thing } from "../dwLogic";
 
 /*
  * MG7 Division & Word Problems: every moving picture (built 2026-12-06 from the
@@ -65,7 +65,7 @@ const intoW = (th: Thing) => (th.prep === "on" ? "onto" : "into");
 // Share equally: deal 1 to each bag, round by round (Units 1, 4)
 // ===========================================================================
 
-export type ShareAt = "start" | "given" | "round1" | "rounds" | "count" | "eq";
+export type ShareAt = "start" | "given" | "eqTwo" | "round1" | "rounds" | "count" | "eq";
 
 export interface ShareOpts {
   thing?: Thing;
@@ -83,6 +83,11 @@ export interface ShareOpts {
    * as the "make groups" picture's.
    */
   bagsLater?: boolean;
+  /**
+   * Round 4 (C4-16): a frame after the start (and `given`) that shows a two-step
+   * story's whole equation in the work line, for the "Write one equation" Show me.
+   */
+  eqTwo?: { cap: ReactNode; work: ReactNode };
 }
 
 /**
@@ -122,6 +127,7 @@ export function shareScene(N: number, G: number, o: ShareOpts = {}): Built<Share
   );
   if (o.bagsLater && o.given) showBags();
   at.given = o.given ? sc.snap(o.given, { work: o.workStart }) : at.start;
+  at.eqTwo = o.eqTwo ? sc.snap(o.eqTwo.cap, { work: o.eqTwo.work }) : at.given;
   if (o.bagsLater && !o.given) showBags();
   const list: number[] = [];
   for (let r = 0; r < S; r++) {
@@ -769,11 +775,25 @@ export function divFactScene(p: DivPlan, o: { other?: boolean } = {}): Built<Div
   );
   sc.ms("d", rowKeys(0, C), (_, c) => ({ y: lay.at(0, c).y, op: 1, delay: c * 40 }));
   sc.m("t", "rt0", { op: 1, delay: C * 40 }).m("t", "top", { op: 1 });
+  // Round 4 (out-of-lane a, after Mr. Lee's decision 4): the groups-sentence kinds ask in groups,
+  // so no ÷ sits beside their "fact you know" × step ("56 = ? groups of 7").
+  const framed = p.kind === "fromFive" || p.kind === "fromTen";
   at.row1 = sc.snap(
     <>
-      Rows of <O>{C}</O>. One row is <Vi>{C}</Vi>.
+      {/* Round 4 (C4-06 + E4-41): one line links the rows to the groups the sentence says. */}
+      Rows of <O>{C}</O>. Each row is a group of <O>{C}</O>.
     </>,
-    { work: workQ }
+    {
+      // Round 5 (E5-60): said "56 equals how many groups of 7?", not "what number groups".
+      work: framed ? (
+        <span data-tts-say={`${N} equals how many groups of ${C}?`}>
+          <Vi>{N}</Vi> = <Q /> groups of <O>{C}</O>
+        </span>
+      ) : (
+        workQ
+      ),
+      speak: framed ? `Rows of ${C}. Each row is a group of ${C}.` : undefined,
+    }
   );
   if (p.kind === "fromFive") {
     blockRing("five", 0, 5, BLUE);
@@ -782,7 +802,7 @@ export function divFactScene(p: DivPlan, o: { other?: boolean } = {}): Built<Div
     sc.m("b", "five", { op: 1, delay: 600 }).m("t", "lfive", { op: 1, delay: 600 }).m("t", "rt4", { op: 1, delay: 600 }).m("t", "top", { op: 1 });
     at.known = sc.snap(
       <>
-        Start with a fact you know: <A>5</A> × <O>{C}</O> = <Vi>{5 * C}</Vi>.
+        Start with a fact you know: <A>5 groups</A> of <O>{C}</O>. <A>5</A> × <O>{C}</O> = <Vi>{5 * C}</Vi>.
       </>,
       { work: <><A>5</A> × <O>{C}</O> = <Vi>{5 * C}</Vi></> }
     );
@@ -795,39 +815,44 @@ export function divFactScene(p: DivPlan, o: { other?: boolean } = {}): Built<Div
       { work: <Vi>{[5 * C, ...Array.from({ length: R - 5 }, (_, i) => 5 * C + C * (i + 1))].join(", ")}</Vi> }
     );
     for (let r = 5; r < R; r++) sc.m("t", `rn${r}`, { op: 1, text: `+${r - 4}`, delay: (r - 5) * 300 });
+    // Mr. Lee 2026-12-09: the same "groups of" sentence the student fills in.
     at.count = sc.snap(
       <>
-        <A>5</A> rows and <A>{R - 5}</A> more: <A>{plural(R, "row")}</A>.
+        <Vi>{N}</Vi> = <A>5</A> groups of <O>{C}</O> + <A>{R - 5}</A> {R - 5 === 1 ? "group" : "groups"} of <O>{C}</O> = <A>{R}</A> groups of <O>{C}</O>.
       </>,
-      { work: <><A>5</A> + <A>{R - 5}</A> = <A>{R}</A></> }
+      { work: <><A>5</A> + <A>{R - 5}</A> = <A>{R}</A> groups</> }
     );
   } else if (p.kind === "fromTen") {
+    // 10 groups take away 1 group (9 groups only: Mr. Lee 2026-12-10, rule page Q3 Skip).
+    const k = 10 - R;
     blockRing("ten", 0, 10, BLUE);
     side("lten", (yOf(0) + yOf(9)) / 2 + 5, `10 × ${C} = ${10 * C}`, BLUE);
     showRows(0, 10, 70);
     sc.m("b", "ten", { op: 1, delay: 800 }).m("t", "lten", { op: 1, delay: 800 }).m("t", "top", { op: 1 });
     at.known = sc.snap(
       <>
-        Start with 10 rows: <A>10</A> × <O>{C}</O> = <Vi>{10 * C}</Vi>.
+        Start with <A>10 groups</A> of <O>{C}</O>: <A>10</A> × <O>{C}</O> = <Vi>{10 * C}</Vi>.
       </>,
       { work: <><A>10</A> × <O>{C}</O> = <Vi>{10 * C}</Vi></> }
     );
-    sc.mark("l", "slash", { t: "l", x1: xL - 4, y1: yOf(9) + 8, x2: xR + 4, y2: yOf(9) - 8, stroke: RED, sw: 4, drawn: false });
-    sc.m("l", "slash", { drawn: true }).ms("d", rowKeys(9, C), { fill: RED_S, stroke: RED });
-    side("lless", yOf(9) + 5, `− ${C} = ${N}`, RED);
+    for (let r = R; r < 10; r++) {
+      sc.mark("l", `slash${r}`, { t: "l", x1: xL - 4, y1: yOf(r) + 8, x2: xR + 4, y2: yOf(r) - 8, stroke: RED, sw: 4, drawn: false });
+      sc.m("l", `slash${r}`, { drawn: true, delay: (r - R) * 400 }).ms("d", rowKeys(r, C), { fill: RED_S, stroke: RED, delay: (r - R) * 400 });
+    }
+    side("lless", (yOf(R) + yOf(9)) / 2 + 5, `− ${k * C} = ${N}`, RED);
     sc.m("t", "lless", { op: 1 }).m("b", "ten", { op: 0 });
     at.on = sc.snap(
       <>
-        Take away <Rd>1 row of {C}</Rd>: <Vi>{N}</Vi>.
+        Take away <Rd>{plural(k, "group")} of {C}</Rd>: <Vi>{N}</Vi>.
       </>,
-      { work: <>{10 * C} − <Rd>{C}</Rd> = <Vi>{N}</Vi></> }
+      { work: <>{10 * C} − <Rd>{k * C}</Rd> = <Vi>{N}</Vi></> }
     );
-    for (let r = 0; r < 9; r++) sc.m("t", `rn${r}`, { op: 1, delay: r * 120 });
+    for (let r = 0; r < R; r++) sc.m("t", `rn${r}`, { op: 1, delay: r * 120 });
     at.count = sc.snap(
       <>
-        10 rows take away 1 row: <A>9 rows</A>.
+        <Vi>{N}</Vi> = <A>10</A> groups of <O>{C}</O> − <Rd>{k}</Rd> {k === 1 ? "group" : "groups"} of <O>{C}</O> = <A>{R}</A> groups of <O>{C}</O>.
       </>,
-      { work: <>10 − 1 = <A>9</A></> }
+      { work: <>10 − {k} = <A>{R}</A> groups</> }
     );
   } else {
     // skip, two, tenRows: the rows come in, skip counting
@@ -1032,33 +1057,46 @@ export function closeScene(C: number, R: number, o: { again?: boolean } = {}): B
 // The total is missing: ? ÷ G = S (Unit 4)
 // ===========================================================================
 
-export type TotalAt = "start" | "fill" | "total" | "eq";
+/**
+ * `story` (round 4, C4-02): a first frame with a sharing story whose total is
+ * missing ("Ben shares some cookies onto 3 plates. Each plate gets 5. How many
+ * did he share?"). `plusOne` (round 4, C4-10, "Now this one: ? ÷ G = S + 1"):
+ * after `eq`, one more dot goes into each group (`more`) and the new total is
+ * found (`total2`).
+ */
+export type TotalAt = "story" | "start" | "fill" | "total" | "eq" | "more" | "total2";
 
-export function totalScene(G: number, S: number, o: { thing?: Thing; capStart?: ReactNode } = {}): Built<TotalAt> {
+export function totalScene(G: number, S: number, o: { thing?: Thing; capStart?: ReactNode; story?: ReactNode; plusOne?: boolean } = {}): Built<TotalAt> {
   const N = G * S;
   const th = o.thing ?? DOTS;
-  const lay = bagsLayout(G, S, { top: 70, minW: 330 });
+  const per = o.plusOne ? S + 1 : S;
+  const lay = bagsLayout(G, S, { top: 70, minW: 330, maxN: per });
   const sc = new DotScene(lay.W, lay.H + 4);
   for (let g = 0; g < G; g++) {
     const b = lay.bag(g);
     bag(sc, `bag${g}`, b.x, b.y, lay.bw, lay.bh);
     txt(sc, `in${g}`, b.x + lay.bw / 2, b.y + lay.bh + 20, String(S), ORANGE, 15, 1);
-    lay.dots(g).forEach((p, k) => dot(sc, `d${g}_${k}`, p.x, p.y - 20, 0));
+    lay.dots(g, per).forEach((p, k) => dot(sc, `d${g}_${k}`, p.x, p.y - 20, 0));
     txt(sc, `run${g}`, b.x + lay.bw / 2, b.y - 8, String(S * (g + 1)), VIOLET, 16);
   }
   txt(sc, "allL", lay.W / 2 - 26, 30, "In all:", MUTED, 15, 1, "end");
   qbox(sc, "qt", lay.W / 2 + 4, 12, 1, 40);
   const at: Partial<Record<TotalAt, number>> = {};
+  if (o.story) at.story = sc.snap(o.story);
   at.start = sc.snap(
     o.capStart ?? (
       <>
         <Q /> ÷ <A>{G}</A> = <O>{S}</O>. <A>{plural(G, th.box, th.boxes)}</A>, <O>{S}</O> {th.prep} each. How many in all?
       </>
     ),
-    { work: <><Q /> ÷ <A>{G}</A> = <O>{S}</O></>, speak: `What number divided by ${G} equals ${S}? ${plural(G, th.box, th.boxes)}, ${S} ${th.prep} each. How many in all?` }
+    { work: <><Q /> ÷ <A>{G}</A> = <O>{S}</O></>, speak: o.capStart ? undefined : `What number divided by ${G} equals ${S}? ${plural(G, th.box, th.boxes)}, ${S} ${th.prep} each. How many in all?` }
   );
+  if (at.story === undefined) at.story = at.start;
   for (let g = 0; g < G; g++) {
-    lay.dots(g).forEach((p, k) => sc.m("d", `d${g}_${k}`, { y: p.y, op: 1, delay: g * SKIP_MS + k * 40 }));
+    lay
+      .dots(g, per)
+      .slice(0, S)
+      .forEach((p, k) => sc.m("d", `d${g}_${k}`, { y: p.y, op: 1, delay: g * SKIP_MS + k * 40 }));
     sc.m("t", `run${g}`, { op: 1, delay: g * SKIP_MS + S * 40 });
   }
   at.fill = sc.snap(
@@ -1070,7 +1108,8 @@ export function totalScene(G: number, S: number, o: { thing?: Thing; capStart?: 
   fillQ(sc, "qt", N, VIOLET);
   at.total = sc.snap(
     <>
-      <Vi>{N}</Vi> in all. The <Q /> is <Vi>{N}</Vi>.
+      {/* Round 6 (E6-73): print what is spoken, not the "?" box as a noun. */}
+      <Vi>{N}</Vi> in all. The missing number is <Vi>{N}</Vi>.
     </>,
     { speak: `${N} in all. The missing number is ${N}.` }
   );
@@ -1080,6 +1119,29 @@ export function totalScene(G: number, S: number, o: { thing?: Thing; capStart?: 
     </>,
     { work: <><Vi>{N}</Vi> ÷ <A>{G}</A> = <O>{S}</O></> }
   );
+  if (o.plusOne) {
+    const S2 = S + 1;
+    const N2 = G * S2;
+    sc.m("q", "qt", { stroke: GREY, dash: "5 4", op: 1 }).m("qt", "qtt", { text: "?", fill: GREY, op: 1 });
+    for (let g = 0; g < G; g++) {
+      const p = lay.dots(g, per)[S];
+      sc.m("d", `d${g}_${S}`, { y: p.y, op: 1, delay: g * 300 }).m("t", `in${g}`, { text: String(S2), delay: g * 300 }).m("t", `run${g}`, { op: 0 });
+    }
+    at.more = sc.snap(
+      <>
+        Now 1 more {th.prep} each {th.box}: <O>{S2}</O> {th.prep} each. <Q /> ÷ <A>{G}</A> = <O>{S2}</O>.
+      </>,
+      { work: <><Q /> ÷ <A>{G}</A> = <O>{S2}</O></>, speak: `Now 1 more ${th.prep} each ${th.box}: ${S2} ${th.prep} each.` }
+    );
+    for (let g = 0; g < G; g++) sc.m("t", `run${g}`, { text: String(S2 * (g + 1)), op: 1, delay: g * SKIP_MS });
+    fillQ(sc, "qt", N2, VIOLET, G * SKIP_MS);
+    at.total2 = sc.snap(
+      <>
+        Skip count by <O>{S2}s</O>: <Vi>{skipList(S2, G)}</Vi>. <A>{G}</A> × <O>{S2}</O> = <Vi>{N2}</Vi>.
+      </>,
+      { work: <><Vi>{N2}</Vi> ÷ <A>{G}</A> = <O>{S2}</O></> }
+    );
+  } else at.more = at.total2 = at.eq;
   return { frames: sc.frames, at: at as Record<TotalAt, number> };
 }
 
@@ -1088,7 +1150,7 @@ export function totalScene(G: number, S: number, o: { thing?: Thing; capStart?: 
 // (green). One equation for the whole story (8B: "6 × 8 − 19 = s").
 // ===========================================================================
 
-export type TwoAt = "start" | "eq" | "skip" | "total" | "change" | "end";
+export type TwoAt = "start" | "eq" | "skip" | "total" | "change" | "eqAfter" | "end";
 
 export interface TwoStepOpts {
   G: number;
@@ -1108,6 +1170,12 @@ export interface TwoStepOpts {
    * after a right answer never prints the computation of a step still to come.
    */
   noEqStep?: boolean;
+  /**
+   * Round 4 (C4-16): with `noEqStep`, a frame after the change that shows the
+   * whole equation in the work line ("Do you need another step?" Yes: the
+   * equation is written after step 2 is named, so its Show me ends on it).
+   */
+  eqAfter?: boolean;
 }
 
 /**
@@ -1238,6 +1306,14 @@ export function twoStepScene(o: TwoStepOpts): Built<TwoAt> {
       { work: quiet ? undefined : eqNode }
     );
   }
+  at.eqAfter = o.eqAfter
+    ? sc.snap(
+        <>
+          One equation for the whole story: <A>{G}</A> × <O>{S}</O> {op} {op === "−" ? <Rd>{c}</Rd> : <Gn>{c}</Gn>} = {letter}.
+        </>,
+        { work: eqNode }
+      )
+    : at.change;
   fillQ(sc, "ql", L, VIOLET);
   at.end = sc.snap(
     <>
@@ -1362,99 +1438,4 @@ export function shareTwiceScene(N: number, G: number, F: number, th: Thing, lett
     { work: <>{letter} = <O>{L}</O></> }
   );
   return { frames: sc.frames, at: at as Record<TwiceAt, number> };
-}
-
-// ===========================================================================
-// Is it about right? (Unit 5, decision 9A): round to the nearest ten
-// ===========================================================================
-
-export type EstAt = "start" | "r1" | "r2" | "est" | "ok" | "claim";
-
-export interface EstOpts {
-  T: number;
-  c: number;
-  /** Someone's answer to judge: "Jay: 48". Optional. `why` (optional): how they got it (round 2: Practice asks it, so it is left out there). */
-  claim?: { who: string; value: number; why?: string };
-  /** Show the real answer as "L ✓" (the Watch); off in a Check that asks for it. */
-  showAnswer?: boolean;
-  capStart?: ReactNode;
-}
-
-export function estimateScene(o: EstOpts): Built<EstAt> {
-  const { T, c } = o;
-  const L = T - c;
-  const R1 = round10(T);
-  const R2 = round10(c);
-  const E = R1 - R2;
-  // Round 3 (C3-38): the line reaches every mark it may show, an "added" claim (T + c) too.
-  const max = Math.ceil((Math.max(T, R1, o.claim?.value ?? 0) + 6) / 10) * 10;
-  const W = 400;
-  const X = (v: number) => 24 + (v * (W - 48)) / max;
-  // A label under the line near the right edge ends there (C3-38: "Zoe: 96 ✗" was cut to "Zo").
-  const under = (key: string, v: number, text: string, fill: string) => {
-    const x = X(v);
-    const half = text.length * 4.5;
-    if (x + half > W - 4) txt(sc, key, W - 4, y + 50, text, fill, 15, 0, "end");
-    else txt(sc, key, x, y + 50, text, fill, 15, 0);
-  };
-  const y = 104;
-  const sc = new DotScene(W, 170);
-  sc.mark("l", "ax", { t: "l", x1: X(0) - 6, y1: y, x2: X(max) + 6, y2: y, stroke: INK, sw: 3 });
-  for (let v = 0; v <= max; v += 5) {
-    const big = v % 10 === 0;
-    sc.mark("l", `tk${v}`, { t: "l", x1: X(v), y1: y - (big ? 9 : 5), x2: X(v), y2: y + (big ? 9 : 5), stroke: INK, sw: big ? 2.4 : 1.4 });
-    if (big) txt(sc, `n${v}`, X(v), y + 28, String(v), MUTED, 13, 1);
-  }
-  sc.mark("l", "back", { t: "l", x1: X(R1), y1: y - 22, x2: X(E), y2: y - 22, stroke: RED, sw: 3, drawn: false, op: 0 });
-  txt(sc, "backT", (X(R1) + X(E)) / 2, y - 30, `− ${R2}`, RED, 15);
-  sc.mark("d", "m", { t: "c", x: X(T), y, r: 8, fill: VIOLET, stroke: VIOLET, op: 1 });
-  txt(sc, "mt", X(T), y - 14, String(T), VIOLET, 15, 1);
-  sc.mark("b", "ring", { t: "r", x: X(E) - 13, y: y - 13, w: 26, h: 26, rx: 13, stroke: VIOLET, sw: 3, op: 0 });
-  txt(sc, "r2t", W - 8, 22, `${c} is about ${R2}`, RED, 15, 0, "end");
-  sc.mark("d", "ok", { t: "c", x: X(L), y, r: 7, fill: GREEN, stroke: GREEN, op: 0 });
-  under("okt", L, `${L} ✓`, GREEN);
-  if (o.claim) {
-    sc.mark("d", "cl", { t: "c", x: X(o.claim.value), y, r: 7, fill: RED, stroke: RED, op: 0 });
-    under("clt", o.claim.value, `${o.claim.who}: ${o.claim.value} ✗`, RED);
-  }
-  const at: Partial<Record<EstAt, number>> = {};
-  // Round 1 (E1-01, option A): "round" is a dealing turn in this lab; rounding says "the nearest ten".
-  at.start = sc.snap(o.capStart ?? <>Is the answer about right? Find the nearest ten for each number.</>);
-  sc.m("d", "m", { x: X(R1) }).m("t", "mt", { x: X(R1), text: `about ${R1}` });
-  at.r1 = sc.snap(
-    <>
-      <Vi>{T}</Vi> is about <Vi>{R1}</Vi>.
-    </>
-  );
-  sc.m("t", "r2t", { op: 1 });
-  at.r2 = sc.snap(
-    <>
-      <Rd>{c}</Rd> is about <Rd>{R2}</Rd>.
-    </>
-  );
-  sc.m("l", "back", { drawn: true, op: 1 }).m("t", "backT", { op: 1 });
-  sc.m("d", "m", { x: X(E), delay: 500 }).m("t", "mt", { x: X(E), text: `about ${E}`, delay: 500 }).m("b", "ring", { op: 1, delay: 700 });
-  at.est = sc.snap(
-    <>
-      {R1} − {R2} = <Vi>{E}</Vi>. The answer is about <Vi>{E}</Vi>.
-    </>,
-    { work: <>{R1} − {R2} = {E}</> }
-  );
-  if (o.showAnswer) {
-    sc.m("d", "ok", { op: 1 }).m("t", "okt", { op: 1 });
-    at.ok = sc.snap(
-      <>
-        <Gn>{L}</Gn> is close to {E}. It makes sense.
-      </>
-    );
-  } else at.ok = at.est;
-  if (o.claim) {
-    sc.m("d", "cl", { op: 1 }).m("t", "clt", { op: 1 });
-    at.claim = sc.snap(
-      <>
-        {o.claim.who} says <Rd>{o.claim.value}</Rd>. That is far from {E}.{o.claim.why ? ` ${o.claim.why}` : ""}
-      </>
-    );
-  } else at.claim = at.ok;
-  return { frames: sc.frames, at: at as Record<EstAt, number> };
 }

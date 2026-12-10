@@ -243,3 +243,12 @@
   border-radius: var(--radius-lg);
   background: var(--card);
 }
+
+/* Mr. Lee 2026-12-10 (rule page Q3 note): a groups sentence in the Check
+   (dwKit `oneLine`, Division Facts Q1 and Q4) is ONE horizontal line. Its
+   follow-up column (shared KCheck `.kc-right`, inline min-width 0) needs the
+   sentence's width, so where it can't sit beside the picture it wraps under it
+   (the narrow-screen layout) instead of running off the card. */
+.dwp-lab .kc-right:has(.dw-one-line) {
+  min-width: min(100%, 560px) !important;
+}

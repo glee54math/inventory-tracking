@@ -15,28 +15,43 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
  * - The box keeps the scaled height, so nothing below jumps.
  * - Only the stage goes inside, not the caption or the number sentence:
  *   text stays full size.
+ * - Opt-in height cap (MG7 Division round 6, C6-03): a stylesheet may give the
+ *   box (class `fit-width`) a `max-height`; the stage then also shrinks to
+ *   that height, centered. With no max-height set (every other lab), nothing
+ *   changes.
  */
 export function FitWidth({ width, height, children }: { width: number; height: number; children: ReactNode }) {
   const boxRef = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(1);
+  const [fit, setFit] = useState<{ scale: number; left: number }>({ scale: 1, left: 0 });
+  const scale = fit.scale;
 
   useLayoutEffect(() => {
     const box = boxRef.current;
     if (!box) return;
     const measure = () => {
       const w = box.clientWidth;
-      if (w > 0) setScale(Math.min(1, w / width));
+      if (w <= 0) return;
+      const byWidth = Math.min(1, w / width);
+      const mh = parseFloat(getComputedStyle(box).maxHeight);
+      const byHeight = Number.isFinite(mh) && mh > 0 ? Math.min(1, mh / height) : 1;
+      const s = Math.min(byWidth, byHeight);
+      const left = byHeight < byWidth ? Math.max(0, Math.floor((Math.min(w, width) - width * s) / 2)) : 0;
+      setFit((f) => (f.scale === s && f.left === left ? f : { scale: s, left }));
     };
     measure();
-    if (typeof ResizeObserver === "undefined") return;
+    window.addEventListener("resize", measure);
+    if (typeof ResizeObserver === "undefined") return () => window.removeEventListener("resize", measure);
     const ro = new ResizeObserver(measure);
     ro.observe(box);
-    return () => ro.disconnect();
-  }, [width]);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [width, height]);
 
   return (
-    <div ref={boxRef} style={{ width: "100%", maxWidth: width, height: Math.ceil(height * scale), overflow: "hidden" }}>
-      <div style={{ width, height, transform: scale < 1 ? `scale(${scale})` : undefined, transformOrigin: "left top" }}>{children}</div>
+    <div ref={boxRef} className="fit-width" style={{ width: "100%", maxWidth: width, height: Math.ceil(height * scale), overflow: "hidden" }}>
+      <div style={{ width, height, marginLeft: fit.left || undefined, transform: scale < 1 ? `scale(${scale})` : undefined, transformOrigin: "left top" }}>{children}</div>
     </div>
   );
 }

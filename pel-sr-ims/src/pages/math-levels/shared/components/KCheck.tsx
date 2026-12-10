@@ -7,6 +7,7 @@ import { SpeakSteps } from "../anim/voice";
 import { StuckBox, useCfuPointers, type ExploreTarget } from "./CfuPointers";
 import { FitWidth } from "../anim/FitWidth";
 import { StackedNumber } from "./MathText";
+import { SignPick } from "./SignPick";
 import { palette } from "../lib/palette";
 
 // Check-for-understanding questions built for Kindergarten (the K-1 labs): one short
@@ -1528,6 +1529,159 @@ export function BuildCheck({
         </ReadAloud>
       )}
       <StuckBox {...ptr} early />
+    </div>
+  );
+  return <WithColumn left={left} column={follow.column} middle={follow.middle} has={then.length > 0} />;
+}
+
+// ===========================================================================
+// WRITE THE EQUATION (MG7 Division Unit 5, Mr. Lee 2026-12-09)
+// ===========================================================================
+
+const EQ_SIGNS = ["+", "−", "×", "÷"];
+
+/**
+ * A Check question that writes a two-step story's WHOLE equation in one go, on
+ * one line: type the three numbers, tap the two signs ("3 × 5 − 9 = n"). A
+ * wrong Check marks each part green or red and says why (`why`, else `nudge`);
+ * `hintFirst`: the 1st miss also writes the first number and sign in for the
+ * student ("3 ×", given and locked). With `look`, the 2nd miss points at
+ * Explore and the 3rd shows the equation; without it the 2nd shows it.
+ * `then`: typed follow-ups on the right (find the letter), as on TypeCheck.
+ */
+export function EquationCheck({
+  n,
+  prompt,
+  picture,
+  nums,
+  ops,
+  letter,
+  nudge,
+  why,
+  hintFirst,
+  showText,
+  praise,
+  look,
+  then = [],
+  onComplete,
+}: {
+  n: number;
+  prompt: ReactNode;
+  picture?: ReactNode;
+  nums: [number, number, number];
+  ops: [string, string];
+  letter: string;
+  nudge: ReactNode;
+  /** A reason for what was written: the numbers (null if not typed) and the signs (null if not picked). */
+  why?: (w: { nums: (number | null)[]; ops: (string | null)[] }) => ReactNode | null;
+  hintFirst?: boolean;
+  showText: ReactNode;
+  praise: ReactNode;
+  look?: ExploreTarget;
+  then?: TypeStep[];
+  onComplete?: () => void;
+}) {
+  // [number, sign, number, sign, number]; a sign is its index in EQ_SIGNS.
+  const right = [String(nums[0]), String(EQ_SIGNS.indexOf(ops[0])), String(nums[1]), String(EQ_SIGNS.indexOf(ops[1])), String(nums[2])];
+  const [vals, setVals] = useState<string[]>(["", "", "", "", ""]);
+  const [wrong, setWrong] = useState(0);
+  const [marked, setMarked] = useState(false);
+  const [done, setDone] = useState(false);
+  const [fb, setFb] = useState<ReactNode>(null);
+  const ptr = useCfuPointers(look ? [{ key: "q", to: look }] : [], { done, early: false });
+  const boxRef = useRef<HTMLDivElement>(null);
+  const follow = useFollowUps(then, "c", boxRef, onComplete);
+  useCompleteWhenSettled(done, false, boxRef, follow.start);
+  const showing = !done && wrong >= showAfter(look);
+  const given = (i: number) => !!hintFirst && wrong >= 1 && i <= 1;
+  const stepPic = follow.picture();
+  const shown = done || showing ? right : vals;
+
+  const check = () => {
+    const ok = vals.every((v, i) => v.trim() === right[i]);
+    ptr.record(() => ok);
+    if (ok) {
+      setDone(true);
+      setMarked(false);
+      setFb(null);
+      return;
+    }
+    const read = {
+      nums: [vals[0], vals[2], vals[4]].map((v) => (/^\d+$/.test(v.trim()) ? Number(v) : null)),
+      ops: [vals[1], vals[3]].map((v) => EQ_SIGNS[Number(v)] ?? null),
+    };
+    setFb(why?.(read) ?? nudge);
+    setMarked(true);
+    setWrong((w) => w + 1);
+    if (hintFirst) setVals((v) => [right[0], right[1], v[2], v[3], v[4]]);
+  };
+  const set = (i: number, v: string) => {
+    setVals((all) => all.map((x, k) => (k === i ? v : x)));
+    setMarked(false);
+  };
+  const border = (i: number): React.CSSProperties | undefined =>
+    marked && !done && !given(i) ? { borderColor: vals[i] === right[i] ? palette.good : palette.bad, borderWidth: 3 } : undefined;
+  const numBox = (i: number, name: string) => (
+    <input
+      className={`answer eq-build-num${given(i) || done || showing ? " given" : ""}`}
+      inputMode="numeric"
+      autoComplete="off"
+      aria-label={name}
+      style={border(i)}
+      value={shown[i]}
+      readOnly={done || showing || given(i)}
+      onChange={(e) => set(i, e.target.value.replace(/[^0-9]/g, ""))}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && vals.every((v) => v !== "")) check();
+      }}
+    />
+  );
+  const signBox = (i: number, name: string) => <SignPick aria-label={name} choices={EQ_SIGNS} value={shown[i]} style={border(i)} locked={done || showing || given(i)} onChange={(v) => set(i, v)} />;
+  const feedback = done ? praise : showing ? (
+    <>
+      {fb && <>{fb} </>}
+      {showText}
+    </>
+  ) : (
+    fb
+  );
+
+  const left = (
+    <div className="align-stack-wrap" style={card}>
+      <QuestionHead n={n}>{prompt}</QuestionHead>
+      {(picture || stepPic) && (
+        <PictureBox boxRef={boxRef} ring={follow.started ? follow.ring : false} ringKey={follow.started ? follow.ringKey : 0}>
+          {stepPic ?? picture}
+        </PictureBox>
+      )}
+      <div className="answer-row eq-build">
+        {numBox(0, "First number")}
+        {signBox(1, "First sign")}
+        {numBox(2, "Second number")}
+        {signBox(3, "Second sign")}
+        {numBox(4, "Third number")}
+        <span className="eq-build-text">= {letter}</span>
+      </div>
+      {!done && !showing && (
+        <div className="control-row">
+          <button className="btn primary" type="button" disabled={vals.some((v) => v === "")} onClick={check}>
+            Check
+          </button>
+        </div>
+      )}
+      {showing && (
+        <div className="control-row">
+          <button className="btn primary" type="button" onClick={() => setDone(true)}>
+            Got it
+          </button>
+        </div>
+      )}
+      {feedback && (
+        <ReadAloud as="p" className={`feedback ${done ? "good" : showing ? "" : "bad"}`} role="alert" autoPlayKey={`eq|${done}|${showing}|${wrong}`}>
+          {feedback}
+        </ReadAloud>
+      )}
+      <StuckBox {...ptr} />
     </div>
   );
   return <WithColumn left={left} column={follow.column} middle={follow.middle} has={then.length > 0} />;

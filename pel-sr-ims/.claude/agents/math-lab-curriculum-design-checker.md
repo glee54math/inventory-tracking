@@ -481,6 +481,48 @@ All grades unless noted.
 - **A box about one Watch example shows that example** (finished pictures inside the box), since
   the carousel has moved on by the time it is used. (MG7 Time C8-02.)
 
+### Review checklist, MG7 Division rounds 4–6 (2026-12-09; filed by the lead at Stage 6)
+From the review of Mr. Lee's 2026-12-09 Division changes (decided while he was away). Each line
+gives its source round and grade scope.
+- **New answer rows fit with the unit rail.** A new shared answer-box class must beat
+  `.lab-base input.answer` (write `input.answer.your-class`). Measure every new answer row at
+  1180×820, 1133×744, 1366×1024, 1024×1366, 820×1180 and 744×1133 **with the shell's unit rail
+  showing**: the page is never wider than the screen, and on a picture draw the first step's Check
+  button is on screen without scrolling at 1133×744. (MG7 Division round 4 C4-01, round 6 C6-03,
+  2026-12-09; all labs.)
+- **Test no-repeat is keyed by the fact, not the words.** No two questions in a sitting use the
+  same {a, b, a × b} (or {a, b, a + b}), follow-ups included; key each question by its sorted
+  triple. Brute-force 20,000 sittings per Test; target 0% (Division was 41–94% with word-only
+  keys). (MG7 Division round 4 C4-03, 2026-12-09; all labs with fact Tests.)
+- **A printed blank is not work.** In a fill-in frame with blanks at random places, a blank whose
+  answer is printed elsewhere on the screen (prompt, title, the sentence's own ending) does not
+  count as the step's work; check that the number the strategy produces (the count on, the
+  take-away) is never the printed one. (MG7 Division round 4 C4-04, 2026-12-09; grades 3–5
+  fill-in frames.)
+- **Moved Test questions match their new Practice.** When units are merged or a Test question
+  moves, check each moved question against the destination unit's Practice in the same form
+  (story or bare equation, words or no words, the same pick). (MG7 Division round 4 C4-02, C4-11,
+  C4-07, 2026-12-09; all labs.)
+- **Redraws don't skew a slot.** A Test redraw for no-repeat must not change a Yes/No slot's answer
+  or narrow a slot's pool: draw each Yes/No once per sitting and draw narrow-pool slots first.
+  After any change to the no-repeat rule, re-run every Yes/No slot (40–60%) and every slot's top
+  answer (under 40%). (MG7 Division round 5 C5-05, C5-06, 2026-12-09; all labs with Test
+  no-repeat.)
+- **Earlier boxes' pictures hold no later answer.** "Replays and explains never show a later
+  answer" also covers the ask pictures of the boxes BEFORE it: a running total or label equal to a
+  later box's answer ("12" over plate 2, then "How many on 2 plates?") is not on any earlier ask
+  picture of the same Check question. (MG7 Division round 5 C5-02, 2026-12-09; all grades.)
+- **A Look here doesn't answer the question with another number.** It never opens a Watch example
+  whose last caption uses the Check question's own words with a different number ("cookies on 4
+  plates" asked, the Watch ends on "4 plates, 12 cookies"). Read the Watch step's last caption
+  against the question; point elsewhere or give that number a reason. (MG7 Division round 6
+  C6-01, 2026-12-09; all grades; extends "Look-here lines fit their step".)
+- **Tab titles and decision titles print no answer.** A Practice tab title with an example ("Square
+  facts (7 groups of 7)") must not hold any drawn answer (use a value never drawn, or none), and a
+  title must not name the decision a step tests ("The total is missing" over the story that asks
+  the student to see that). (MG7 Division round 5 C5-04, C5-07, 2026-12-09; all grades; extends
+  "Titles, captions and pictures never print what a step asks".)
+
 ## Step 3: Rate and rank findings
 
 Every finding has:

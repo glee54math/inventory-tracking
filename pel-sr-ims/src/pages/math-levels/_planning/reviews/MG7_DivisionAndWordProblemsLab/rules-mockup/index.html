@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MG7 Division &amp; Word Problems: rule ideas and Claude's calls, rounds 4–6 (2026-12-09)</title>
+<style>
+  :root { --ink:#1e293b; --mute:#64748b; --line:#cbd5e1; --bad:#dc2626; --badbg:#fef2f2; --ok:#16a34a; --okbg:#f0fdf4;
+          --a:#1d5fb8; --c:#7c3aed; --o:#b8410f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; color:var(--ink); background:#eef1f7; }
+  header.top { background:#1e293b; color:#fff; padding:18px 28px; }
+  header.top h1 { margin:0 0 6px; font-size:22px; }
+  header.top p { margin:4px 0; color:#cbd5e1; font-size:14px; max-width:1100px; }
+  nav.toc { display:flex; flex-wrap:wrap; gap:5px; padding:10px 28px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  nav.toc a { font-size:12.5px; text-decoration:none; color:var(--ink); border:1px solid var(--line); border-radius:999px; padding:2px 9px; background:#f8fafc; }
+  nav.toc a.add { background:#dcfce7; border-color:#86efac; } nav.toc a.skip { background:#fee2e2; border-color:#fca5a5; } nav.toc a.change { background:#fef9c3; border-color:#fde047; }
+  nav.toc .grp { font-size:12px; color:var(--mute); align-self:center; margin:0 3px 0 10px; font-weight:600; }
+  main { padding:18px 28px 90px; max-width:1260px; }
+  .intro { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 20px; margin-bottom:18px; font-size:14.5px; line-height:1.5; }
+  .intro h2 { margin:0 0 8px; font-size:18px; }
+  table.sum { border-collapse:collapse; width:100%; font-size:13.5px; margin-top:6px; }
+  table.sum th, table.sum td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+  table.sum th { background:#f1f5f9; }
+  .lab-h { margin:30px 0 12px; font-size:21px; border-bottom:3px solid #334155; padding-bottom:4px; scroll-margin-top:110px; }
+  .lab-h small { font-size:13px; color:var(--mute); font-weight:400; }
+  .sub-h { margin:18px 0 10px; font-size:17px; color:#065f46; border-left:5px solid #10b981; padding-left:8px; }
+  .secnote { font-size:13.5px; color:#475569; margin:-4px 0 12px; line-height:1.45; }
+  .rule { background:#fff; border:1px solid var(--line); border-radius:14px; margin:0 0 20px; overflow:hidden; scroll-margin-top:110px; }
+  .rule > .head { display:flex; gap:14px; padding:12px 18px; border-bottom:1px solid var(--line); background:#f8fafc; }
+  .num { flex:none; min-width:44px; height:34px; border-radius:17px; padding:0 8px; background:#334155; color:#fff; display:grid; place-items:center; font-weight:700; font-size:14px; }
+  .head h2 { margin:0 0 4px; font-size:16.5px; line-height:1.35; }
+  .tags { font-size:12.5px; color:var(--mute); }
+  .tags b { color:var(--ink); font-weight:600; }
+  .pill { display:inline-block; font-size:11.5px; font-weight:700; border-radius:999px; padding:1px 8px; margin-right:6px; }
+  .pill.b { background:#dbeafe; color:#1e3a8a; } .pill.e { background:#fce7f3; color:#9d174d; } .pill.q { background:#fef3c7; color:#92400e; }
+  .helps { padding:10px 18px; font-size:14px; background:#ecfdf5; border-bottom:1px solid #a7f3d0; display:grid; gap:4px; }
+  .meta { display:grid; grid-template-columns:150px 1fr; gap:4px 12px; padding:10px 18px; font-size:13.5px; border-bottom:1px dashed var(--line); }
+  .meta dt { color:var(--mute); font-weight:600; } .meta dd { margin:0; }
+  code { background:#f1f5f9; padding:0 4px; border-radius:4px; font-size:12.5px; }
+  .scope { background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:1px 6px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:14px 18px; }
+  @media (max-width:900px){ .pair { grid-template-columns:1fr; } .meta { grid-template-columns:1fr; } }
+  .pane > .lab { font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; margin:0 0 6px; }
+  .pane.before > .lab { color:var(--bad); } .pane.after > .lab { color:var(--ok); }
+  .pane > .note { font-size:13px; margin:8px 2px 0; line-height:1.45; }
+  .pane.before > .note { color:#991b1b; } .pane.after > .note { color:#166534; }
+  .rebuilt { font-size:11.5px; color:var(--mute); font-style:italic; margin:0 0 4px; }
+  .screen { border-radius:12px; padding:12px; border:2px solid var(--line); background:#fff; }
+  .before .screen { border-color:#fca5a5; } .after .screen { border-color:#86efac; }
+  .ttl { font-size:12px; color:var(--mute); font-weight:600; margin:2px 2px; }
+  .tab { display:inline-block; border:1px solid var(--line); border-radius:999px; padding:3px 12px; font-size:13px; margin:0 0 8px; background:#fff; }
+  .story { font-size:15.5px; margin:2px 2px 8px; }
+  .card { background:#fff; border:2px solid #2f6fd0; border-radius:10px; padding:8px 12px; margin-bottom:8px; }
+  .card.done { border-color:#86efac; background:#f0fdf4; }
+  .q { display:flex; gap:10px; align-items:flex-start; font-size:14.5px; font-weight:500; line-height:1.6; }
+  .q .n { flex:none; width:22px; height:22px; border-radius:50%; background:#2f6fd0; color:#fff; font-size:12px; display:grid; place-items:center; font-weight:700; margin-top:2px; }
+  .card.done .q .n { background:#16a34a; }
+  .choices { margin:6px 0 0 32px; display:flex; gap:6px; flex-wrap:wrap; }
+  .ch { border:2px solid #cbd5e1; border-radius:9px; padding:4px 12px; font-size:14px; background:#fff; }
+  .ch.right { border-color:#16a34a; background:#f0fdf4; }
+  .bx { display:inline-block; min-width:34px; height:26px; border:2px solid #94a3b8; border-radius:6px; vertical-align:middle; margin:0 2px; background:#fff; text-align:center; font-weight:700; font-size:14px; line-height:22px; }
+  .bx.f { border-color:#16a34a; color:#166534; }
+  .chip { display:inline-block; border:2px solid #16a34a; color:#166534; border-radius:999px; padding:1px 12px; font-weight:700; margin:4px 0 0 32px; font-size:14px; }
+  .fb { margin:6px 0 0 32px; font-size:13.5px; padding:5px 9px; border-radius:8px; }
+  .fb.ok { background:var(--okbg); color:#166534; } .fb.bad { background:var(--badbg); color:#991b1b; } .fb.say { background:#f5f3ff; color:#4c1d95; }
+  .pic { border:2px dashed #cbd5e1; border-radius:10px; padding:8px 10px; margin-bottom:8px; background:#fff; font-size:13.5px; }
+  .hl { background:#fef08a; border-radius:3px; padding:0 2px; }
+  .flag { outline:3px solid #f59e0b; outline-offset:1px; border-radius:4px; }
+  .a { color:var(--a); font-weight:700; } .c { color:var(--c); font-weight:700; } .o { color:var(--o); font-weight:700; }
+  .shots { padding:0 18px 14px; display:flex; flex-wrap:wrap; gap:14px; }
+  .shots figure { margin:0; width:calc(50% - 7px); min-width:300px; }
+  .shots figure.b img { border-color:#fca5a5; } .shots figure.n img { border-color:#86efac; }
+  .shots img { width:100%; border:2px solid var(--line); border-radius:8px; display:block; cursor:zoom-in; background:#fff; }
+  .shots figcaption { font-size:12px; color:var(--mute); margin-top:4px; line-height:1.4; }
+  .shots figcaption b.b { color:var(--bad); } .shots figcaption b.n { color:var(--ok); }
+  .why { padding:9px 18px; font-size:14px; background:#fffbeb; border-top:1px solid #fde68a; }
+  .decide { display:flex; gap:10px; align-items:center; padding:10px 18px; border-top:1px solid var(--line); font-size:14px; flex-wrap:wrap; }
+  .decide label { border:1px solid var(--line); border-radius:999px; padding:4px 12px; cursor:pointer; background:#fff; }
+  .decide input[type=radio] { margin-right:5px; }
+  .decide input[type=text] { flex:1; min-width:240px; border:1px solid var(--line); border-radius:8px; padding:5px 8px; font:inherit; }
+  .group { background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin:0 0 16px; }
+  details.list > summary { cursor:pointer; font-weight:700; font-size:15px; padding:4px 0; }
+  details.list ul { margin:8px 0 4px; padding-left:22px; font-size:13.5px; line-height:1.5; }
+  details.list li { margin:4px 0; }
+  .merge { background:#fff; border:1px solid #c4b5fd; border-left:6px solid #7c3aed; border-radius:12px; padding:10px 16px; margin:0 0 14px; font-size:14px; line-height:1.5; }
+  #answers { position:fixed; bottom:0; left:0; right:0; background:#1e293b; color:#fff; padding:9px 28px; font-size:13px; display:flex; gap:12px; align-items:center; z-index:6; }
+  #answers code { flex:1; background:#0f172a; padding:5px 10px; border-radius:6px; white-space:pre-wrap; color:#e2e8f0; max-height:64px; overflow:auto; }
+  #answers button { background:#22c55e; color:#06240f; border:0; border-radius:8px; padding:6px 14px; font-weight:700; cursor:pointer; }
+  dialog { border:0; padding:0; background:transparent; } dialog img { max-width:94vw; max-height:92vh; border-radius:8px; }
+  dialog::backdrop { background:rgba(15,23,42,.85); }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>MG7 Division &amp; Word Problems, review rounds 4–6: 1 rule and 8 questions to decide</h1>
+  <p>From the three review rounds after your 2026-12-09 changes (Unit 1 picks the equation first, the other-fact claims, Unit 4 merged into Unit 2, the "groups of" sentence, one equation for two-step stories, the "eigh" voice). You were away, so Claude made eight calls to keep going. Each is a card here: keep it, undo it, or change it. Nothing in the lab changes until you answer.</p>
+  <p><b style="color:#fca5a5">Before</b> = what students saw when the review found it (rebuilt from the report's exact words, plus real screenshots from the review rounds). <b style="color:#86efac">Now</b> = the lab after round 6. Click any picture to enlarge.</p>
+</header>
+<nav class="toc" id="toc"></nav>
+<main id="main">
+  <section class="intro">
+    <h2>How the 23 proposals and 8 calls from rounds 4–6 were sorted</h2>
+    <table class="sum">
+      <tr><th>Group</th><th>What it means</th><th>Count</th><th>What you do</th></tr>
+      <tr><td><a href="#sec-rules"><b>1. Real rule</b></a></td><td>Helps a later concept, and a builder would repeat the mistake unless told. Its reach (into fractions) isn't obvious, so you decide.</td><td>1</td><td>Add / Skip / Change.</td></tr>
+      <tr><td><a href="#sec-q"><b>2. Questions for you</b></a></td><td>(a) A change to your saved rule "grammar wins over hiding a hint". (b) The seven calls Claude made while you were away.</td><td>8</td><td>Add = keep it (and it becomes the rule) · Skip = undo it · Change.</td></tr>
+      <tr><td><a href="#sec-done"><b>3. Already filed (collapsed)</b></a></td><td>Your own 2026-12-09 decisions written into the strand notes; problem and screen checks for the reviewers; shared-code fixes.</td><td>2 notes · 16 checklist lines · 8 shared fixes</td><td>Nothing, unless you want one moved (write it in a note).</td></tr>
+    </table>
+    <p style="margin:10px 0 0;font-size:13.5px;color:#475569">Your choices save themselves to <code>answers.json</code> next to this page. Sources: <code>_planning/reviews/MG7_DivisionAndWordProblemsLab/</code> (<code>round-4-context.md</code>, <code>round-{4,5,6}-{curriculum,english,merged,fixes}.md</code>, <code>summary.md</code> "Claude's calls"). Screenshots are copies in <code>rules-mockup/img/</code>; the originals stay in <code>screenshots/</code>.</p>
+  </section>
+  <div id="cards"></div>
+</main>
+<div id="answers"><span>Your answers:</span><code id="ans">Nothing picked yet.</code><button id="copy">Copy</button></div>
+<dialog id="zoom"><img id="zoomImg" alt=""></dialog>
+
+<script>
+/* ---------- helpers ---------- */
+const B = (v, f) => `<span class="bx${f ? " f" : ""}">${v ?? ""}</span>`;      // a typed box (empty or filled)
+const FL = s => `<span class="flag">${s}</span>`;                               // what the review flagged
+function screen(o) {
+  let s = `<p class="rebuilt">${o.cap || "rebuilt from the review report's words"}</p><div class="screen">`;
+  if (o.tab) s += `<span class="tab">${o.tab}</span>`;
+  if (o.pic) s += `<div class="pic">${o.pic}</div>`;
+  if (o.title) s += `<div class="ttl">${o.title}</div>`;
+  if (o.story) s += `<div class="story">${o.story}</div>`;
+  (o.steps || []).forEach(st => {
+    s += `<div class="card ${st.done ? "done" : ""}"><div class="q"><span class="n">${st.done ? "✓" : st.n}</span><span>${st.q}</span></div>`;
+    if (st.ch) s += `<div class="choices">${st.ch.map((c, i) => `<span class="ch ${st.right === i ? "right" : ""}">${c}</span>`).join("")}</div>`;
+    if (st.chip) s += `<span class="chip">${st.chip}</span>`;
+    (st.fb || []).forEach(f => s += `<div class="fb ${f[0]}">${f[0] === "say" ? "🔊 " : ""}${f[1]}</div>`);
+    s += "</div>";
+  });
+  if (o.extra) s += o.extra;
+  return s + "</div>";
+}
+
+/* ---------- the cards ----------
+   id, kind ("English" | "Builder" | "Question"), section ("rule" | "q"), rule, scope, goes, helps, test,
+   src, where, code, often, before/bnote, after/anote, shots [[file, caption, "b"|"n"]], why, opts */
+const KEEP = [["add","Add (keep it)"],["skip","Skip (undo it)"],["change","Change"]];
+const CARDS = [
+/* ======================= 1. Real rule ======================= */
+{ id:"R1", kind:"English", section:"rule", strand:"Words with a math meaning",
+  rule:"When a lesson gives a picture's parts a new name (rows → groups), one Watch line links the two words (\"Each row is a group of 7.\"). After that, every caption, hint, Look here and Key Idea about that picture uses the new word.",
+  scope:"grades 3–5 (the English checker's proposal); you could make it 2–5",
+  goes:"English: <code>grade-3.md</code> (applies grade 3 up) + one line in <code>checklist.md</code> \"One name per part\"",
+  helps:"Fractions (MG9 Intro to Fractions, grade 3): the parts of a bar are first \"pieces\", then \"fourths\". Area (MG6/MG8): \"squares\" become \"square units\". 2-digit × 1-digit (grade 4): \"rows\" of an array become \"groups of 7\" in 23 × 7 = 20 groups of 7 + 3 groups of 7. Each time the student must know the new word names the same thing.",
+  test:"A builder would repeat it: the Division Watch, Key Idea, tab names and Look here said \"rows\" while the sentence the student fills in said \"groups\" (14 places in Unit 3), with nothing linking them. MG5 Place Value had the same gap (\"ten\" the count vs \"a ten\" the stick).",
+  src:"round-4-english.md E4-41 (Minor) and §6 proposal 2; round-4-curriculum.md C4-06 b",
+  where:"Division &amp; Word Problems → 3 Division Facts → Explore → Watch \"56 ÷ 7: 5 groups and count on\" → step 2; then Explore → Check Q1 (\"Watch: 5 groups of 9.\" then \"63 = 5 groups of 9 + ☐ groups of 9\"); Practice → \"5 groups and more\" / \"Think in tens\" / \"Square facts\".",
+  code:"<code>diagrams/dwScenes.tsx:784, :795</code> (the link caption), <code>units/FactFluency.tsx:32–35</code> (Look here), <code>:375–379</code> (tab names), <code>:567</code> (Key Idea)",
+  often:"Before: every Unit 3 Check and every \"5 rows and more\", \"Think in tens\" and \"Square facts\" problem (14 lines said \"rows\"). Now: 0 — the steps that are really about rows (\"One more row\", \"the other way … in 9 rows\") still say rows.",
+  before: screen({ tab:"5 rows and more", pic:"Watch caption: " + FL("Rows of <span class='o'>7</span>. One row is 7."), title:"5 rows and more", story:"<span class='c'>56</span> ÷ <span class='o'>7</span> = ?",
+    steps:[{ n:2, q:`Now use it. Fill in the blanks. 56 = ${B()} ${FL("groups")} of 7 + 3 groups of ${B()} = ${B()} groups of 7`, fb:[["bad","7 is in each " + FL("row") + ". How many " + FL("rows") + "?"]] }] }),
+  bnote:"One picture, two names on one screen: the tab, caption and reason say \"rows\", the sentence says \"groups\".",
+  after: screen({ cap:"the lab now (round 6)", tab:"5 groups and more", pic:"Watch caption: Rows of <span class='o'>7</span>. <span class='hl'>Each row is a group of 7.</span>", title:"5 groups and more", story:"<span class='c'>56</span> = ? groups of <span class='o'>7</span>",
+    steps:[{ n:2, q:`Now use it. Count on by 7s from 35 to 56. Fill in the blanks. 56 = 5 groups of 7 + ${B()} groups of ${B()} = ${B()} groups of 7`, fb:[["say","Key Idea: Start from a fact you know: 5 groups, then count on. Or 10 groups, then take away groups."]] }] }),
+  anote:"One linking line in the Watch, then \"groups\" in every caption, hint, Look here and Key Idea. The picture label \"7 in each row\" stays (it is the picture).",
+  shots:[["r4_u3_watch_rows.png","Round 4, Explore Watch (1180 × 820): the tab and title say \"5 rows and count on\".","b"],["r6_u3_check_q4_groups.png","Now, Check Q4 (820 × 1180): \"Watch: 10 groups of 4\", then \"36 = 10 groups of 4 − ☐ groups of 4\".","n"]],
+  why:"A renamed part with no link line is a mistake every builder would make, and the later renames (pieces → fourths) are where it costs the most.",
+  opts:[["add","Add (grades 3–5)"],["add25","Add, but grades 2–5"],["skip","Skip"],["change","Change"]] },
+
+/* ======================= 2. Questions ======================= */
+{ id:"Q1", kind:"Question", section:"q", group:"a",
+  rule:"Next to an EMPTY blank the word is always \"groups\" (\"☐ groups of 4\", even when the answer is 1). Once the sentence is written filled in (answer chip, Show me, explain, Test review) it keeps the grammar: \"1 group of 4\". This is an exception to your saved line \"grammar wins over hiding a hint\" (2026-11-18).",
+  scope:"grades 3 and up; K–2 keep \"grammar wins\" (early readers decode each word as written) — the English checker's suggestion",
+  src:"round-5-curriculum.md C5-01 (Major) and §7 proposal 1; round-6-english.md E6-64 and §6 proposal 1; it reverses round 4's E4-43 (\"☐ group\" when the answer is 1)",
+  where:"Division Facts → Practice → \"Think in tens\" → step 2 (\"36 = 10 groups of 4 − ☐ group of ☐ = ☐ groups of 4\"); also \"5 groups and more\", \"Square facts\", Explore → Check Q1 box 2 and Q4 box 2, Unit 3 Test Q4–Q6 and Q9, Module Test Q15–Q17.",
+  code:"<code>dwLogic.ts:187–196</code> (<code>groupsFrame</code>: always \" groups of \" after a blank), <code>units/FactFluency.tsx:149, :287</code> (Check boxes), <code>dwKit.tsx:163</code> (<code>answerLabel</code>: filled-in text uses \"1 group\"); the saved rule: <code>.claude/reference/english-for-math/checklist.md</code> → \"Generated plurals\"",
+  often:"Before: \"☐ group of\" gave away the take-away in <b>100%</b> of \"Think in tens\" draws (and so the total, 10 − 1 = 9), and a count-on of 1 in about a third of \"5 groups and more\" draws; 69% of Test sentences of that kind read \"☐ group of\" (46,829 sentences). Now: no word next to a blank depends on its answer (71 blank positions checked), and 0 \"1 groups\" in 530,334 filled-in lines.",
+  before: screen({ title:"Think in tens", story:"<span class='c'>36</span> = ? groups of <span class='o'>4</span>",
+    steps:[{ n:1, done:true, q:"Start with a fact you know. 10 × 4 = ☐", chip:"40" },{ n:2, q:`Now use it. Take away groups of 4 from 40 to get 36. Fill in the blanks.<br>36 = 10 groups of 4 − ${B()} ${FL("group")} of ${B()} = ${B()} groups of 4` }] }),
+  bnote:"\"group\" (not \"groups\") tells the student the blank is 1. The procedure-follower types 1, then 10 − 1 = 9, with no counting back.",
+  after: screen({ cap:"the lab now (round 6)", title:"Think in tens", story:"<span class='c'>36</span> = ? groups of <span class='o'>4</span>",
+    steps:[{ n:2, q:`36 = 10 groups of 4 − ${B()} <span class='hl'>groups</span> of ${B()} = ${B()} groups of 4` },
+           { n:"", done:true, q:"(another problem, after it is solved)", chip:"54 = 5 groups of 9 + 1 group of 9 = 6 groups of 9", fb:[["ok","Count on by 9s: 54. That is 1 more group."]] }] }),
+  anote:"Empty blank: always \"☐ groups\". Filled in: \"1 group of 9\" (the chip and the explain agree).",
+  shots:[["r5_u3_tens_group_after_blank.png","Round 5, Practice \"Think in tens\" (820 × 1180): \"36 = 10 groups of 4 − ☐ group of ☐\".","b"],["r6_u3_tens_groups_after_blank.png","Now (round 6, 1180 × 820): \"63 = ☐ groups of 7 − ☐ groups of 7 = ☐ groups of 7\".","n"],["r5_u3_test_q4_start_blank.png","Round 5, Unit 3 Test Q4: \"24 = ☐ groups of 4 + ☐ group of 4\" — the singular decided the Test answer too.","b"],["r6f_u3_chip_1group.png","Now, a solved problem: the chip reads \"+ 1 group of 9\" (round 6 fix E6-64).","n"]],
+  why:"It changes one of your own rules. Reach: every grade 3+ fill-in with a unit word after the blank: \"☐ tens\", \"☐ hundreds\", \"☐ fourths\", \"☐ groups of 7\" in 2-digit × 1-digit.",
+  opts:[["add","Add (grades 3+; K–2 keep grammar wins)"],["addall","Add for all grades"],["skip","Skip (grammar wins everywhere: undo)"],["change","Change"]] },
+
+{ id:"Q2", kind:"Question", section:"q", group:"b",
+  rule:"The count-on (or take-away) in the groups sentence is always a blank, everywhere (Practice, Check, Tests), plus the total groups, plus one more blank at a random place.",
+  scope:"grades 3–5 fill-in strategy frames (Claude's call C4-04 B; the other options were A: only on Tests, C: fully random places)",
+  src:"round-4-curriculum.md C4-04 (Major) and §7 proposal 3; round-4-merged.md \"Decided (review): B\"",
+  where:"Division Facts → Practice → \"5 groups and more\" step 2; Unit 3 Test Q4 (\"Find 32 ÷ 4 …\"); Module Test Q15–Q17.",
+  code:"<code>dwLogic.ts:187–196</code> (<code>groupsFrame</code>: slots 2 and the total are always open)",
+  often:"Before: the count-on was printed in <b>50%</b> of draws, so half the Test sittings asked \"5 + a printed number\". Now: printed in 0 of 46,796 sentences.",
+  before: screen({ cap:"round 4 Test, exact words", title:"Unit 3 Test, question 4",
+    steps:[{ n:4, q:`Find 32 ÷ 4. ${FL("Start from 5 groups of 4.")} Fill in the blanks.<br>32 = ${B()} groups of 4 + ${FL("3")} groups of ${B()} = ${B()} groups of 4` }] }),
+  bnote:"The 3 (the counting on) is printed; the 5 and the 4 are in the prompt. Answers 5, 4, 8 need no counting.",
+  after: screen({ cap:"the lab now (round 6)", title:"Unit 3 Test, question 4",
+    steps:[{ n:4, q:`Find 56 ÷ 8. Start from a fact you know. Fill in the blanks.<br>56 = 5 groups of 8 + ${B()} groups of ${B()} = ${B()} groups of 8` }] }),
+  anote:"The student must count on (5 groups → 7 groups) every time; that's the part your own example left blank.",
+  shots:[["r4_u3_test_counton_printed.png","Round 4, Unit 3 Test (1180 × 820): \"32 = ☐ groups of 4 + 3 groups of ☐ = ☐ groups of 4\".","b"],["r6_u3_test_q4_counton_blank.png","Now: \"56 = 5 groups of 8 + ☐ groups of ☐ = ☐ groups of 8\".","n"]],
+  why:"Your example \"56 = 5 groups of 7 + ☐ groups of ☐ = ☐ groups of 7\" had it as a blank, but you also said \"blanks at random places\". If kept, it becomes the rule for strategy frames: the number the strategy produces is always a blank (later: the 3 × 7 part of 23 × 7).",
+  opts:[["add","Add (keep B: always a blank)"],["A","A: only on Tests"],["skip","Skip (C: fully random)"],["change","Change"]] },
+
+{ id:"Q3", kind:"Question", section:"q", group:"b",
+  rule:"\"Think in tens\" also covers 8 groups (10 groups take away 2), so the take-away and the total change from problem to problem.",
+  scope:"MG7 Division Unit 3 (Claude's call C4-05 B; the other options were A: accept 10, 1, 9 every time, C: ask the take-away as a number)",
+  src:"round-4-curriculum.md C4-05 (Minor); round-4-merged.md \"Decided (review): B\"; follow-ups C5-08, E5-63 c (Look here says \"take away groups\")",
+  where:"Division Facts → Practice → \"Think in tens\"; Explore → Check Q4 on a re-check; Unit 3 Test Q6; Module Test.",
+  code:"<code>dwLogic.ts:278–280</code> (R from 8, 9, 8, 9, 10), <code>units/FactFluency.tsx:94, :431</code>, <code>units/FactFluencyTest.tsx:24</code>",
+  often:"Before: the total groups was 9 in <b>100%</b> of 13,386 draws; the 10 and the 1 never changed. Now: 8 and 9 about half each (9 is 50.5%).",
+  before: screen({ title:"Think in tens", story:"<span class='c'>63</span> = ? groups of <span class='o'>7</span>",
+    steps:[{ n:2, q:`63 = ${FL("10")} groups of 7 − ${FL("1")} group of 7 = ${B()} groups of 7` }],
+    extra:"<p class='rebuilt' style='margin-top:6px'>every problem: 10, 1, 9 — after one problem the student types them without thinking</p>" }),
+  bnote:"No screenshot exists from before the change; this is rebuilt from C4-05.",
+  after: screen({ cap:"the lab now (round 6)", title:"Think in tens", story:"<span class='c'>56</span> = ? groups of <span class='o'>7</span>",
+    steps:[{ n:1, done:true, q:"Start with a fact you know. 10 × 7 = ☐", chip:"70" },{ n:2, q:`Now use it. Take away groups of 7 from 70 to get 56. Fill in the blanks.<br>56 = 10 groups of 7 − ${B()} groups of ${B()} = ${B()} groups of 7` }] }),
+  anote:"56 ÷ 7 = 8: take away 2 groups. The Key Idea says \"then take away groups\".",
+  shots:[["r5_u3_think_tens_8_groups.png","Now (round 5 shot, 1180 × 820): \"56 = 10 groups of 7 − ☐ groups of ☐ = ☐ groups of 7\" (8 groups).","n"],["r6_u3_tens_groups_after_blank.png","Now, a 9-groups draw (63 ÷ 7): still about half the problems.","n"]],
+  why:"It widens where the \"10 groups take away\" strategy is used (8s as well as 9s). It is the same compose / decompose you want for 23 × 7, but it's a teaching choice you didn't make.",
+  opts:KEEP },
+
+{ id:"Q4", kind:"Question", section:"q", group:"b",
+  rule:"\"Two stories\" also picks Story A's equation first (\"Which equation tells Story A?\"), like the other Unit 1 Practice kinds. Story B is then asked on its own.",
+  scope:"MG7 Division Unit 1 (Claude's call C4-08 A: your decision 1 applied to this kind too; option B was to leave it, since the kind is about meaning)",
+  src:"round-4-curriculum.md C4-08 (Minor); round-4-merged.md \"Decided (review): A\"; follow-ups C5-03 (Story B had become a copy), E6-67, E6-68",
+  where:"Division &amp; Word Problems → 1 What Division Means → Practice → \"Two stories\".",
+  code:"<code>units/WhatDivisionMeans.tsx:453–520</code> (the pick at <code>:463–476</code>, Story B at <code>:486–492</code>)",
+  often:"Every \"Two stories\" problem (1 of the 4 Unit 1 Practice kinds).",
+  before: screen({ title:"Two stories", story:"Two stories. Both have <span class='c'>15 stickers</span>.",
+    steps:[{ n:1, q:"Story A: share 15 stickers equally into 3 bags. How many in each bag?" },{ n:2, q:"Story B: put 3 in each bag. How many bags?" }],
+    extra:"<div class='fb say' style='margin-left:0'>Wrap-up: " + FL("Both stories are 15 ÷ 3.") + " (never asked)</div>" }),
+  bnote:"The only Unit 1 kind with no equation pick; the wrap-up named an equation the student never chose.",
+  after: screen({ cap:"the lab now (round 6)", title:"Two stories", story:"Two stories. Both have <span class='c'>18 cookies</span>.",
+    steps:[{ n:1, done:true, q:"Story A: share 18 cookies equally onto 3 plates. Which equation tells Story A?", chip:"18 ÷ 3 = ☐", fb:[["ok","Yes! It shares 18 onto 3 plates."]] },
+           { n:2, done:true, q:"Story A: 18 ÷ 3 = ☐. How many on each plate?", chip:"6" },
+           { n:3, q:"Story B: 18 cookies. Put 3 on each plate. How many plates?" }] }),
+  anote:"Choices were 18 ÷ 3 = ☐, 3 ÷ 18 = ☐, 18 − 3 = ☐. The show-it then says \"Story B has the same equation: 18 ÷ 3.\"",
+  shots:[["r5_u1_two_stories_copy.png","Round 5 (820 × 1180): after the pick was added, Story B printed \"the same equation: 30 ÷ 6 = ☐\" under Story A's 5 — a copy (fixed in round 5).","b"],["r6_u1_two_stories.png","Now (round 6, 1180 × 820): pick, then Story A, then Story B asked on its own (it now also says \"18 cookies\").","n"]],
+  why:"It applies your decision 1 to a kind you may have meant to leave as a meaning-only kind.",
+  opts:KEEP },
+
+{ id:"Q5", kind:"Question", section:"q", group:"b",
+  rule:"\"Make groups\" ends on the \"other way\" equation pick; its old step 5 (\"N ÷ G = ☐. How many in each bag?\") is dropped, because the story already prints that number. Check Q2's last part was rewritten to match.",
+  scope:"MG7 Division Unit 1 (Claude's call C4-09)",
+  src:"round-4-curriculum.md C4-09 (Minor); round-4-merged.md \"Decided (review): drop it\"; Check Q2 part 3 fixed again in C5-02 and C6-01",
+  where:"What Division Means → Practice → \"Make groups\" (last step); Explore → Check Q2 (\"18 cookies. Put 6 on each plate. How many plates?\") → part 3.",
+  code:"<code>units/WhatDivisionMeans.tsx:347</code> (step 5 removed; the wrap-up says \"The other way: N ÷ G = S\"), <code>:115–127</code> (Check Q2 part 3)",
+  often:"Before: step 5's answer was printed in the story in <b>100%</b> of draws; Check Q2 part 3 asked \"How many cookies are on each plate?\" after \"Put 6 on each plate\".",
+  before: screen({ title:"Make groups", story:"20 stickers. " + FL("Put 5 in each bag."),
+    steps:[{ n:4, done:true, q:"The other way: share 20 stickers into 4 bags. Which equation tells it?", chip:"20 ÷ 4 = ☐" },{ n:5, q:`20 ÷ 4 = ☐. How many in each bag? ${B()}` }] }),
+  bnote:"Step 5 asked the 5 the story already says.",
+  after: screen({ cap:"the lab now (round 6)", title:"Make groups", story:"20 stickers. Put 5 in each bag.",
+    steps:[{ n:4, done:true, q:"The other way: share 20 stickers into 4 bags. Which equation tells it?", chip:"20 ÷ 4 = ☐" }],
+    extra:"<div class='fb ok' style='margin-left:0'>Wrap-up: 20 ÷ 5 = 4. 4 bags. The other way: 20 ÷ 4 = 5.</div><div class='card' style='margin-top:8px'><div class='q'><span class='n'>3</span><span>Check Q2, part 3: Now there are 4 plates, with 6 on each. How many cookies?</span></div></div>" }),
+  anote:"The problem ends on the pick; the wrap-up states the fact. The Check's last part now needs one step past the picture (24).",
+  shots:[["r5_u1_check_q2_part3.png","Round 5, Check Q2 part 3: \"How many cookies are on 2 plates?\" right after \"12\" was shown over plate 2.","b"],["r6f_u1_check_q2_part3.png","Now: \"Now there are 4 plates, with 6 on each. How many cookies?\" (no Practice screenshot of \"Make groups\" was taken).","n"]],
+  why:"Your 2026-12-09 rule says no follow-up repeats what was given; dropping a step you asked for (decision 1 kept the pick and the Yes/No) is still your call.",
+  opts:KEEP },
+
+{ id:"Q6", kind:"Question", section:"q", group:"b",
+  rule:"Unit 3's tab is \"5 groups and more\" (was \"5 rows and more\"), and the Watch adds \"Each row is a group of 7.\"; the help around the sentence says \"groups\".",
+  scope:"MG7 Division Unit 3 (Claude's call with E4-41; the minimum was the one link line). The general rule is card R1.",
+  src:"round-4-english.md E4-41; round-4-merged.md C4-06 + E4-41",
+  where:"Division Facts → Practice → tab buttons; Explore → Watch step 2.",
+  code:"<code>units/FactFluency.tsx:375–379</code> (tab names), <code>diagrams/dwScenes.tsx:784, :795</code>",
+  often:"The tab is on every \"5 groups and more\" problem (and Mixed); the caption plays in every framed Watch and Check.",
+  before: screen({ tab:FL("5 rows and more"), title:"5 rows and more", story:"<span class='c'>56</span> ÷ <span class='o'>8</span> = ?", steps:[{ n:2, q:`56 = ${B()} groups of ${B()} + 2 groups of 8 = ${B()} groups of 8` }] }),
+  after: screen({ cap:"the lab now", tab:"<span class='hl'>5 groups and more</span>", pic:"Watch: Rows of 7. <span class='hl'>Each row is a group of 7.</span>", title:"5 groups and more", story:"<span class='c'>28</span> = ? groups of <span class='o'>4</span>" }),
+  shots:[["r4_u3_practice_rows_header.png","Round 4, Practice (1180 × 820): tab \"5 rows and more\", header \"56 ÷ 8 = ?\".","b"],["r4f_u3_practice_groups_tab.png","After the round 4 fix: tab \"5 groups and more\", header \"28 = ? groups of 4\".","n"]],
+  why:"A tab name is a visible curriculum word; you may want \"rows\" kept for the picture.",
+  opts:KEEP },
+
+{ id:"Q7", kind:"Question", section:"q", group:"b",
+  rule:"Unit 3's problem header asks in groups: \"56 = ? groups of 7\" (spoken \"56 equals how many groups of 7?\"), not \"56 ÷ 7 = ?\". The ÷ comes only in the last \"other way\" step and the wrap-up.",
+  scope:"MG7 Division Unit 3 framed kinds (Claude's call from the English report's out-of-lane note §5 a)",
+  src:"round-4-english.md §5 a; round-4-merged.md \"Out-of-lane (English §5 a)\"; E5-60 (the spoken version)",
+  where:"Division Facts → Practice → \"5 groups and more\" / \"Think in tens\" / framed \"Square facts\" → the header above step 1.",
+  code:"<code>units/FactFluency.tsx:471–476</code>, <code>diagrams/dwScenes.tsx:787–792</code>",
+  often:"Every framed Practice draw.",
+  before: screen({ title:"5 rows and more", story:FL("<span class='c'>56</span> ÷ <span class='o'>8</span> = ?"), steps:[{ n:1, q:"Start with a fact you know. 5 × 8 = ☐" }] }),
+  bnote:"The ÷ sat right above the × step — the spot where you saw a student type the quotient into \"5 × 7 = ☐\".",
+  after: screen({ cap:"the lab now", title:"5 groups and more", story:"<span class='c'>56</span> = ? groups of <span class='o'>7</span>", steps:[{ n:1, q:"Start with a fact you know. 5 × 7 = ☐" }],
+    extra:"<div class='fb say' style='margin-left:0'>56 equals how many groups of 7?</div>" }),
+  shots:[["r4_u3_practice_rows_header.png","Round 4: \"56 ÷ 8 = ?\" above \"Start with a fact you know. 5 × 8 = ☐\".","b"],["r5_u3_groups_header.png","Now (round 5 shot, 1180 × 820): \"56 = ? groups of 7\".","n"]],
+  why:"It carries your decision 4 (\"never print the ÷ next to its own × question\") from the step to the header, which you didn't say.",
+  opts:KEEP },
+
+{ id:"Q8", kind:"Question", section:"q", group:"b",
+  rule:"On Tests the start number (the 5 or the 10) is printed, so a groups sentence has only one true filling. Practice and the Check can still blank it (step 1 there asks 5 × 7 first).",
+  scope:"MG7 Division Unit 3 Test and Module Test (Claude's call E5-58 A; option B was to keep the blank and accept every true filling, a shared-engine change)",
+  src:"round-5-english.md E5-58 (Major; caused by the round 4 fix that took \"Start from 5 groups\" out of the prompt); round-5-merged.md \"Decided (review): A\"",
+  where:"Division Facts → Unit Test Q4 (5 groups and more), Q5 (square facts 36–81), Q6 (think in tens); Module Test Q15–Q17.",
+  code:"<code>dwLogic.ts:190</code> (<code>test</code>: the third blank only from the C slots), <code>units/FactFluencyTest.tsx:27, :32</code>",
+  often:"Before: a sentence with more than one true filling in <b>37%</b> of Unit 3 Test sittings and <b>39%</b> of Module Test sittings; only one was accepted. Now: 0 in 34,459 sentences.",
+  before: screen({ title:"Unit 3 Test, question 4",
+    steps:[{ n:4, q:`Find 56 ÷ 7. Start from a fact you know. Fill in the blanks.<br>56 = ${B(6, true)} groups of 7 + ${B(2, true)} groups of 7 = ${B(8, true)} groups of 7`, fb:[["bad","Marked wrong: only 5, 3, 8 was accepted. 6 + 2 and 4 + 4 are true too."]] }] }),
+  bnote:"A student who knows the math gets it wrong.",
+  after: screen({ cap:"the lab now (round 6)", title:"Unit 3 Test, question 6",
+    steps:[{ n:6, q:`Find 81 ÷ 9. Start from a fact you know. Fill in the blanks.<br>81 = <span class='hl'>10</span> groups of 9 − ${B()} groups of ${B()} = ${B()} groups of 9` }] }),
+  shots:[["r5_u3_test_q4_start_blank.png","Round 5, Unit 3 Test: \"24 = ☐ groups of 4 + ☐ group of 4 = ☐ groups of 4\" — the start is a blank.","b"],["r6_u3_test_q6_ten_printed.png","Now: \"81 = 10 groups of 9 − ☐ groups of ☐ = ☐ groups of 9\" — the 10 is printed.","n"]],
+  why:"Your goal is the 5 and 10 facts; B would let a Test accept 6 + 2. It's a grading choice for this kind of question in later labs too.",
+  opts:[["add","Add (keep A: print the 5 or 10 on Tests)"],["B","B: blank, accept every true filling"],["change","Change"]] },
+];
+
+const DONE_NOTES = [
+  "<b>Fact strategies are said in groups</b> (your decision 4, 2026-12-09; grades 3–5): \"56 = 5 groups of 7 + ☐ groups of 7 = ☐ groups of 7\", the number of groups always a blank, no ÷ next to its own × step. <i>Helps later:</i> 23 × 7 = 20 × 7 + 3 × 7 (grade 4). Written to <code>.claude/reference/strands/multiply-divide.md</code>, with Q1–Q3, Q8 marked as still open.",
+  "<b>Two-step stories: write one equation</b> (your decision 5, 2026-12-09; grade 3 up): every two-step kind has a \"write one equation\" step; \"Use the numbers from the story\"; the hint writes \"3 ×\"; \"15 is not in the story\" reason; \"altogether\". <i>Helps later:</i> grade 4 multi-step (4.OA.3) and grade 5 expressions (MG10 Numerical Expressions). Same file.",
+];
+const CHECK_LINES = [
+  ["Curriculum checker","New answer rows fit with the unit rail (new class beats <code>input.answer</code>; measure 6 sizes with the rail; step 1's Check on screen at 1133 × 744)","C4-01, C6-03 · all labs"],
+  ["Curriculum checker","Test no-repeat keyed by the fact {a, b, a × b}, not the words (target 0%; was 41–94%)","C4-03 · all labs with fact Tests"],
+  ["Curriculum checker","A blank whose answer is printed elsewhere is not work; the strategy's number is never the printed one","C4-04 · grades 3–5"],
+  ["Curriculum checker","Merged / moved Test questions are checked against the new unit's Practice in the same form","C4-02, C4-11, C4-07 · all labs"],
+  ["Curriculum checker","A Test redraw never skews a Yes/No slot or narrows a pool (draw Yes/No once, narrow pools first)","C5-05, C5-06 · all labs"],
+  ["Curriculum checker","Earlier boxes' ask pictures hold no later box's answer (\"12\" over plate 2)","C5-02 · all grades"],
+  ["Curriculum checker","A Look here never opens a Watch that answers the question's own words with another number","C6-01 · all grades"],
+  ["Curriculum checker","Tab titles with an example, and titles that name the decision, print no answer","C5-04, C5-07 · all grades"],
+  ["English checklist","Reasons in a multi-box question never confirm a later box's answer","E4-42 (proposal 3), C6-02 · grades 2+"],
+  ["English checklist","\"?\" is never a noun (\"the missing number is 4\"); before a noun it gets its own spoken line (\"how many groups of 7\")","E4-47, E5-60 (proposals 4, 2) · all / grades 2–5"],
+  ["English checklist","A number a hint names (\"not 24\") is not in the story; an answer never equals a story number","E4-50, C4-15 (proposal 5) · all grades"],
+  ["English checklist","When a fix removes a printed cue, the sentence still has one true filling","E5-58 (proposal 1) · all grades"],
+  ["English checklist","\"Now this one:\" after a story needs the story's equation on screen first","E5-59 (proposal 3) · all grades"],
+  ["English checklist","A story is not an equation (\"The story's equation is …\")","E6-68 (proposal 2) · all grades"],
+  ["English checklist","Checker names come from their own list; check a Module Test sitting","E6-66 (proposal 3) · all grades"],
+  ["English checklist","A \"what if\" with more things than the picture says it is new (\"Now there are 4 plates …\")","C6-01 / E6-65 (proposal 4) · grades 2–5"],
+];
+const SHARED = [
+  ["One-line equation step (<code>layout: \"equation\"</code>), narrow boxes beat the 110 px answer box","engine + lab-base.css","C4-01, decision 5"],
+  ["Sign picker: 2 × 2 buttons that fold to the pick, 44 px, empty picker read \"sign\"","SignPick.tsx","C4-13, E4-51 (English proposal 1)"],
+  ["Hint writes the first number and sign in, locked (<code>hintFill</code>)","engine","decision 5"],
+  ["<code>EquationCheck</code>: a Check writes a whole equation in one go","KCheck.tsx","decision 5"],
+  ["Fill-in sentence of terms (<code>layout: \"terms\"</code>): breaks only before +, − or =","engine + lab-base.css","C4-06"],
+  ["<code>answerLabel</code> on sentence steps (filled-in chip reads \"1 group of 4\")","engine","E6-64"],
+  ["One layout for a problem with an equation step (<code>.has-eq-step</code>) + picture capped (<code>FitWidth</code> max-height)","engine + lab-base.css + FitWidth.tsx","C5-10 (proposal 4), C6-03"],
+  ["Voice: capital A label said \"eigh\"; a lone lowercase letter said as its letter name","mathSpeech.ts","decision 6"],
+];
+
+/* ---------- render ---------- */
+const out = document.getElementById("cards"), toc = document.getElementById("toc");
+const add = h => out.insertAdjacentHTML("beforeend", h);
+const chip = (href, t, id) => toc.insertAdjacentHTML("beforeend", `<a href="#${href}"${id ? ` id="toc-${id}"` : ""}>${t}</a>`);
+const decideHtml = (key, opts) => `<div class="decide" data-id="${key}"><b>Your call:</b>
+  ${(opts || KEEP).map(([v, t]) => `<label><input type="radio" name="d_${key}" value="${v}">${t}</label>`).join("")}
+  <input type="text" placeholder="Note: change it how? Different grade scope? (optional)"></div>`;
+function cardHtml(c) {
+  const pill = c.kind === "Builder" ? '<span class="pill b">Builder</span>' : c.kind === "English" ? '<span class="pill e">English</span>' : '<span class="pill q">Question</span>';
+  const shots = (c.shots || []).map(([f, cap, k]) => `<figure class="${k}"><img src="img/${f}" alt="${cap.replace(/"/g, "&quot;")}" loading="lazy"><figcaption>${/^Now/.test(cap) ? "" : `<b class="${k}">${k === "b" ? "Before" : "Now"}:</b> `}${cap}</figcaption></figure>`).join("");
+  return `<section class="rule" id="${c.id}">
+    <div class="head"><div class="num">${c.id}</div><div><h2>${c.rule}</h2>
+      <div class="tags">${pill}<b>Grade range:</b> <span class="scope">${c.scope}</span>${c.goes ? ` · <b>Goes in:</b> ${c.goes}` : ""}</div></div></div>
+    ${c.helps ? `<div class="helps"><div><b>Helps later:</b> ${c.helps}</div><div><b>Why it passes the test:</b> ${c.test}</div></div>` : ""}
+    <dl class="meta"><dt>Where in the app</dt><dd>${c.where}</dd><dt>Code (file:line)</dt><dd>${c.code} <span style="color:#64748b">(in <code>MG7/DivisionAndWordProblemsLab/</code>)</span></dd><dt>How often</dt><dd>${c.often}</dd><dt>Found in</dt><dd>${c.src}</dd></dl>
+    <div class="pair">
+      <div class="pane before"><p class="lab">✗ What students saw</p>${c.before}<p class="note">${c.bnote || ""}</p></div>
+      <div class="pane after"><p class="lab">✓ What they see now</p>${c.after}<p class="note">${c.anote || ""}</p></div>
+    </div>
+    ${shots ? `<div class="shots">${shots}</div>` : ""}
+    <div class="why"><b>Why a rule:</b> ${c.why}</div>
+    ${decideHtml(c.id, c.opts)}
+  </section>`;
+}
+// 1. real rules by strand
+const rules = CARDS.filter(c => c.section === "rule");
+add(`<h2 class="lab-h" id="sec-rules">1. Real rule, by concept strand <small>${rules.length} card · Add / Skip / Change</small></h2>`);
+toc.insertAdjacentHTML("beforeend", `<span class="grp">Rule</span>`);
+[...new Set(rules.map(c => c.strand))].forEach(st => { add(`<h3 class="sub-h">${st}</h3>`); rules.filter(c => c.strand === st).forEach(c => { chip(c.id, c.id + " renamed parts", c.id); add(cardHtml(c)); }); });
+// 2. questions
+const qs = CARDS.filter(c => c.section === "q");
+add(`<h2 class="lab-h" id="sec-q">2. Questions for you <small>${qs.length} cards</small></h2>`);
+toc.insertAdjacentHTML("beforeend", `<span class="grp">Questions</span>`);
+const SHORT = { Q1:"Q1 ☐ groups", Q2:"Q2 count-on blank", Q3:"Q3 8 groups", Q4:"Q4 Two stories", Q5:"Q5 Make groups", Q6:"Q6 tab name", Q7:"Q7 header", Q8:"Q8 Tests print 5/10" };
+add(`<h3 class="sub-h" style="color:#92400e;border-color:#f59e0b">(a) A change to one of your rules</h3>`);
+qs.filter(c => c.group === "a").forEach(c => { chip(c.id, SHORT[c.id], c.id); add(cardHtml(c)); });
+add(`<h3 class="sub-h" style="color:#92400e;border-color:#f59e0b">(b) Claude's calls while you were away (2026-12-09)</h3>
+  <div class="merge">These are already in the lab. <b>Add</b> keeps a call (and later labs follow it), <b>Skip</b> undoes it (Claude puts it back the way it was), <b>Change</b> is for anything else. Q2, Q3, Q6, Q7 and Q8 are all about the Unit 3 groups sentence; Q4 and Q5 are Unit 1.</div>`);
+qs.filter(c => c.group === "b").forEach(c => { chip(c.id, SHORT[c.id], c.id); add(cardHtml(c)); });
+// 3. already filed
+add(`<h2 class="lab-h" id="sec-done">3. Already filed (no decision needed) <small>${DONE_NOTES.length} notes · ${CHECK_LINES.length} checklist lines · ${SHARED.length} shared fixes</small></h2>
+  <p class="secnote">Open a list to see it. To move one (for example "make the fact no-repeat check a rule"), write it in the note at the bottom.</p>`);
+toc.insertAdjacentHTML("beforeend", `<span class="grp">Filed</span>`);
+chip("sec-done", "Filed lists", "done");
+add(`<div class="group"><details class="list"><summary>Added and noted: ${DONE_NOTES.length} of your own 2026-12-09 decisions, written into the strand notes so the next lab keeps them</summary><ul>${DONE_NOTES.map(n => `<li>${n}</li>`).join("")}</ul></details></div>`);
+add(`<div class="group"><details class="list"><summary>Reviewer checklist: ${CHECK_LINES.length} lines added (${CHECK_LINES.filter(l => l[0].startsWith("Curr")).length} curriculum checker, ${CHECK_LINES.filter(l => l[0].startsWith("Eng")).length} English checklist), each tagged "MG7 Division round N, 2026-12-09"</summary>
+  <p class="secnote" style="margin:6px 0 0">Files: <code>.claude/agents/math-lab-curriculum-design-checker.md</code> → "Review checklist, MG7 Division rounds 4–6"; <code>.claude/reference/english-for-math/checklist.md</code> → "Also check (from the 2026-12-09 MG7 Division rounds 4–6)".</p>
+  <ul>${CHECK_LINES.map(l => `<li><b>${l[0]}:</b> ${l[1]} <span style="color:#64748b">(${l[2]})</span></li>`).join("")}</ul></details></div>`);
+add(`<div class="group"><details class="list"><summary>Shared-code fixes: ${SHARED.length} lines in the shared fixes log (every lab can use them; nothing to remember)</summary>
+  <p class="secnote" style="margin:6px 0 0">File: <code>_planning/reviews/SHARED_FIXES_LOG.md</code> → "2026-12-09 (MG7 Division &amp; Word Problems rounds 4–6)". Still to check on a real iPad: "eigh" with Safari's voice, the sign picker by touch, and landscape with the keyboard open.</p>
+  <ul>${SHARED.map(l => `<li>${l[0]} <span style="color:#64748b">— ${l[1]} · ${l[2]}</span></li>`).join("")}</ul></details>
+  ${decideHtml("filed", [["add","OK, keep them filed"],["change","Move some (say which)"]])}</div>`);
+
+function update() {
+  const a = [], s = [], ch = [];
+  document.querySelectorAll(".decide").forEach(d => {
+    const id = d.dataset.id, inp = d.querySelector("input:checked"), v = inp ? inp.value : "", note = d.querySelector("input[type=text]").value.trim();
+    const t = document.getElementById("toc-" + id); if (t) t.className = v === "skip" ? "skip" : v === "change" ? "change" : v ? "add" : "";
+    if (v === "skip") s.push(id); else if (v === "change") ch.push(`${id}: ${note || "(change)"}`); else if (v) a.push(`${id} ${inp.parentElement.textContent.trim()}`);
+    if (note && v !== "change") ch.push(`${id} note: ${note}`);
+  });
+  const parts = [];
+  if (a.length) parts.push(a.join("; "));
+  if (s.length) parts.push(`Skip ${s.join(", ")}`);
+  if (ch.length) parts.push(ch.join("; "));
+  document.getElementById("ans").textContent = parts.length ? parts.join(". ") + "." : "Nothing picked yet.";
+}
+document.addEventListener("input", update);
+document.getElementById("copy").onclick = () => navigator.clipboard.writeText(document.getElementById("ans").textContent);
+const dlg = document.getElementById("zoom");
+document.addEventListener("click", e => { if (e.target.matches(".shots img")) { document.getElementById("zoomImg").src = e.target.src; dlg.showModal(); } });
+dlg.addEventListener("click", () => dlg.close());
+</script>
+<script src="/_kit/answers.js"></script>
+<script>
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: "MG7 Division & Word Problems: rule ideas and Claude's calls, rounds 4–6 (2026-12-09)",
+  collect: () => { const o = {}; document.querySelectorAll(".decide").forEach(d => { const sec = d.closest(".rule, .group"); const inp = d.querySelector("input[type=radio]:checked"); o[d.dataset.id] = { rule: sec && sec.querySelector("h2") ? sec.querySelector("h2").textContent : d.dataset.id, choice: inp ? inp.value : null, choiceText: inp ? inp.parentElement.textContent.trim() : null, note: d.querySelector("input[type=text]").value.trim() }; }); return o; },
+  apply: a => { document.querySelectorAll(".decide").forEach(d => { const v = a[d.dataset.id]; if (!v) return; const r = v.choice && d.querySelector(`input[value="${v.choice}"]`); if (r) r.checked = true; d.querySelector("input[type=text]").value = v.note || ""; }); update(); },
+  summary: () => document.getElementById("ans").textContent,
+});
+</script>
+</body>
+</html>
