@@ -1,7 +1,8 @@
 import React, { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { autoRead, ReadAloud } from "../tts/ReadAloud";
 import { getState, sayText, stopIfPlaying } from "../tts/speechEngine";
-import { sentenceBlanksOf, tappedList, withHintFill, type FractionStep, type Problem, type SentenceBlank, type Step, type TapCountStep, type VisualHelp } from "./types";
+import { sentenceBlanksOf, tappedList, withHintFill, type BoardCell, type BoardView, type CellsStep, type FractionStep, type Problem, type SentenceBlank, type Step, type TapCountStep, type VisualHelp } from "./types";
 import { fmt, fracText, gcd, near, numbersMatch, parseAnswer, rawFraction, verticalMultiplyBreakdown } from "../lib/math";
 import { numberPadProps, useEarlyLearner } from "./audience";
 import { InlineNumberPad } from "../components/NumberPad";
@@ -17,6 +18,7 @@ import { palette } from "../lib/palette";
 import { checkFactors, checkPlot, factorPairsNoOne, parsePoints, pointsText, primeFactors, splitFactorBoxes, timesText, togglePoint } from "../lib/factors";
 import { builtFilled, builtText, checkBuilt } from "../lib/buildExpr";
 import { ExprBuilder } from "../components/ExprBuilder";
+import { useBoardSlot } from "../components/boardSlot";
 import type { StarOutcome } from "../../../../hooks/useModuleProgress";
 
 /** Exported so the end-of-unit test (engine/UnitTest.tsx) can type its own
@@ -86,6 +88,7 @@ export const answerText = (s: Step): string => {
     return `${wholeTop} × ${wholeBottom} = ${partials.join(" + ")} = ${finalWhole}`;
   }
   if (s.kind === "custom") return s.resultText;
+  if (s.kind === "cells") return s.answerLabel ?? s.cells.map((c) => String(c.answer)).join(", ");
   if (s.kind === "fraction") return fractionAnswerText(s);
   if (s.kind === "tapCount") return `${s.answer} counter${s.answer === 1 ? "" : "s"}`;
   if (s.kind === "factors") {
@@ -338,6 +341,15 @@ export const check = (s: Step, inputs: string[], opts: { early?: boolean; tries?
     const ok = typed.every((v, i) => v.trim() === expectedDigits[i]);
     return ok ? { ok: true, msg: "" } : { ok: false, msg: "Not yet. Check each partial product, then add them up for the final answer." };
   }
+  if (s.kind === "cells") {
+    // CellsStep (MG7 Multiplying Bigger Numbers, 2026-12-11): every box of this step, each graded on its own.
+    // BoardCell.blankOk (round 2, C2-08): an empty leading box counts as 0.
+    const vals = s.cells.map((c, k) => (inputs[k] ?? "").trim() || (c.blankOk ? "0" : ""));
+    if (vals.some((v) => v === "")) return { ok: false, blank: true, msg: s.cells.length > 1 ? "Fill in every box." : "Type an answer first." };
+    const nums = vals.map(parseAnswer);
+    if (nums.every((v, k) => v !== null && numbersMatch(v, s.cells[k].answer))) return { ok: true, msg: "" };
+    return { ok: false, msg: s.diagnose?.(nums) ?? (s.cells.length > 1 ? "Not yet. Look at the red boxes." : "Not yet. Try again.") };
+  }
   // Grading already happened inside the widget itself — it only ever calls
   // onDone (which submits this step) once every one of its own digits is
   // confirmed correct, so by the time we get here there's nothing left to check.
@@ -455,8 +467,21 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
     // whether it's correct. A text input has no such native Enter-activation
     // behavior, so it's safe to auto-focus; a button is not. Early learners
     // also get the first step focused, so the number pad is ready to tap.
-    if (current > 0 || early) activeRef.current?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
+    // BoardCell.rightToLeft (round 3, C3-05): an answer row typed ones first starts in its rightmost box.
+    if (current > 0 || early) (activeRef.current?.querySelector<HTMLInputElement>("input") ?? (problem.board ? firstBoardInput(rootRef.current) : null))?.focus({ preventScroll: true });
+    // A board (round 1, C1-03, MG7 Multiplying Bigger Numbers): bring the line being filled and its Check into view.
+    if (current > 0 && problem.board) activeRef.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current, early]);
+
+  // Problem.board: the active cells step's card (Check, hint, feedback) sits in the board's slot, right
+  // under the line being filled (round 1, C1-03; StepLines BoardSlot). With no slot it stays below the board.
+  const boardSlot = useBoardSlot(rootRef, !!problem.board && !finished);
+  // After a miss on a board, keep the feedback and hint on screen (an iPad keyboard covers the lower half).
+  const boardWrong = problem.board && cur ? cur.wrong + (cur.hint ? 100 : 0) : 0;
+  useEffect(() => {
+    if (boardWrong > 0) activeRef.current?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+  }, [boardWrong]);
 
   // Auto-read (when the student turned sound on): a new question, then
   // feedback + hint after a wrong try, the hint when asked for, the "Show me"
@@ -473,7 +498,8 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
     if (!before || before.current !== current) {
       stopIfPlaying();
       const step = problem.steps[current];
-      return autoRead(readerId, [current === 0 ? q(".story") : null, q(".step.active .step-prompt"), step.kind === "choice" ? q(".step.active .choices") : null]);
+      // A board (Problem.board): the line being filled is read after the step's name ("blank" for each box).
+      return autoRead(readerId, [current === 0 ? q(".story") : null, q(".step.active .step-prompt"), problem.board && step.kind === "cells" ? q(".board-wrap .board-now") : null, step.kind === "choice" ? q(".step.active .choices") : null]);
     }
     if (now.showMe && !before.showMe) return autoRead(readerId, [q(".step.active .show-me")]);
     if (now.wrong > before.wrong) return autoRead(readerId, [q(".step.active .feedback"), q(".step.active .hint")]);
@@ -572,8 +598,43 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
   // only that lab uses "terms").
   const hasEqStep = problem.steps.some((s) => s.kind === "sentence" && (s.layout === "equation" || s.layout === "terms"));
 
+  // Problem.board (CellsStep; MG7 Multiplying Bigger Numbers 2026-12-11): which step owns each box.
+  const boardOwner = new Map<string, [number, number]>();
+  if (problem.board) problem.steps.forEach((st, i) => st.kind === "cells" && st.cells.forEach((c, k) => boardOwner.set(c.id, [i, k])));
+  const boardView: BoardView = { step: current, wrong: cur?.wrong ?? 0, showMe: !!cur?.showMe, finished };
+  const boardCell = (id: string): React.ReactNode => {
+    const own = boardOwner.get(id);
+    if (!own) return null;
+    const [si, k] = own;
+    const c = (problem.steps[si] as CellsStep).cells[k];
+    const st = states[si];
+    if (finished || si < current) return <CellBox key={id} c={c} mode={st.revealed ? "revealed" : "filled"} />;
+    if (si > current) return <CellBox key={id} c={c} mode="empty" />;
+    if (st.showMe) return <CellBox key={id} c={c} mode="revealed" />;
+    const val = st.inputs[k] ?? "";
+    // Round 3, C3-06: an empty leading box (blankOk) is never marked (a mark would tell the answer's size).
+    const marked = st.wrong > 0 && st.feedback !== null && val.trim() !== "";
+    const typed = val.trim() === "" && c.blankOk ? "0" : val;
+    return (
+      <CellBox
+        key={id}
+        c={c}
+        mode="live"
+        value={val}
+        mark={marked ? parseAnswer(typed) !== null && numbersMatch(parseAnswer(typed) as number, c.answer) : undefined}
+        onChange={(v) => {
+          const next = (problem.steps[si] as CellsStep).cells.map((_, j) => st.inputs[j] ?? "");
+          next[k] = v;
+          update(si, { inputs: next, feedback: null });
+        }}
+        onEnter={() => submit(si)}
+      />
+    );
+  };
+  const cellsFilled = (step: Step, st: StepState) => step.kind !== "cells" || step.cells.every((c, k) => c.blankOk || (st.inputs[k] ?? "").trim() !== "");
+
   return (
-    <div className={`problem${hasEqStep ? " has-eq-step" : ""}`} ref={rootRef}>
+    <div className={`problem${hasEqStep ? " has-eq-step" : ""}${problem.board ? " has-board" : ""}`} ref={rootRef}>
       <div className={`problem-visual${lookHere ? " look-here" : ""}`} aria-live="polite">
         <MathText>{problem.visual(visualDone, help)}</MathText>
         {lookHere && (
@@ -593,12 +654,20 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
           </div>
         </ReadAloud>
 
+        {problem.board && (
+          <div className="board-wrap" data-readaloud-part>
+            <MathText>{problem.board(boardCell, boardView)}</MathText>
+          </div>
+        )}
+
         <ol className="steps">
           {problem.steps.map((step, i) => {
             if (i > current) return null;
             const st = states[i];
             const done = i < current;
-            return (
+            // A finished cells step on a board: its numbers are in the board (no card).
+            if (done && problem.board && step.kind === "cells") return null;
+            const item = (
               <li key={i} className={`step ${done ? "done" : "active"}`} ref={i === current ? activeRef : undefined}>
                 <div className="step-num" aria-hidden>
                   {done ? "✓" : i + 1}
@@ -661,14 +730,14 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
                       <MathText>{step.prompt}</MathText>
                     </ReadAloud>
                     <div ref={inputRef} data-readaloud-part>
-                      <StepInput
+                      {!(problem.board && step.kind === "cells") && <StepInput
                         step={step}
                         state={st}
                         onChange={(inputs) => update(i, { inputs, feedback: null, formMark: undefined })}
                         onSubmit={(inputs) => submit(i, inputs)}
                         onWrong={(reason) => wrongTry(i, reason)}
                         onEdit={() => editTry(i)}
-                      />
+                      />}
                     </div>
                     {st.feedback && (
                       <ReadAloud as="p" className="feedback bad" role="alert" autoPlay={false}>
@@ -689,7 +758,9 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
                             // SentenceStep.checkEach: Check waits until every blank is filled.
                             (step.kind === "sentence" && !!step.checkEach && sentenceBlanksOf(step).some((_, k) => !st.inputs[k])) ||
                             // BuildExprStep: Check waits until the parentheses, every number and every sign are in.
-                            (step.kind === "buildExpr" && !builtFilled(st.inputs))
+                            (step.kind === "buildExpr" && !builtFilled(st.inputs)) ||
+                            // CellsStep: Check waits until every box of this step is filled.
+                            !cellsFilled(step, st)
                           }
                           onClick={() => submit(i)}
                         >
@@ -711,6 +782,9 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
                 )}
               </li>
             );
+            // The step being filled on a board: its card goes in the board's slot (under its line).
+            if (!done && boardSlot && step.kind === "cells") return createPortal(<ol className="steps board-slot-steps">{item}</ol>, boardSlot, `slot-${i}`);
+            return item;
           })}
         </ol>
 
@@ -882,6 +956,22 @@ export function StepInput({
   }
   if (step.kind === "buildExpr") {
     return <ExprBuilder inputs={state.inputs} signs={step.signs} onChange={onChange} onEnter={() => onSubmit(state.inputs)} />;
+  }
+  if (step.kind === "cells") {
+    // CellsStep with its own board (a Test question): every box is typed here.
+    const set = (k: number, v: string) => {
+      const next = step.cells.map((_, j) => state.inputs[j] ?? "");
+      next[k] = v;
+      onChange(next);
+    };
+    const own = new Map(step.cells.map((c, k) => [c.id, k]));
+    const cell = (id: string): React.ReactNode => {
+      const k = own.get(id);
+      if (k === undefined) return null;
+      return <CellBox key={id} c={step.cells[k]} mode="live" value={state.inputs[k] ?? ""} onChange={(v) => set(k, v)} onEnter={() => onSubmit(state.inputs)} />;
+    };
+    const view: BoardView = { step: 0, wrong: 0, showMe: false, finished: false };
+    return <div className="board-wrap">{step.board ? step.board(cell, view) : <div className="answer-row">{step.cells.map((c) => cell(c.id))}</div>}</div>;
   }
   if (step.kind === "custom") {
     return <div className="custom-step">{step.render(
@@ -1438,5 +1528,77 @@ function TapCountInput({ step, raw, onChange }: { step: TapCountStep; raw: strin
         {order.length === 0 ? "Tap to count." : `You have ${order.length}.`}
       </div>
     </div>
+  );
+}
+
+/** A box's width: about one digit wide per digit, at least 2 digits (BoardCell.digits). */
+const cellWidth = (c: BoardCell) => `${Math.max(2, c.digits ?? String(Math.abs(c.answer)).length) * 0.72 + 1.1}em`;
+
+/**
+ * One box of a board (CellsStep; MG7 Multiplying Bigger Numbers 2026-12-11): typed ("live", with a
+ * green / red border after a wrong Check when `mark` is set), "filled" (a done step's number in its
+ * place color), "revealed" (Show me's number, dashed violet) or "empty" (a later step, dashed). An
+ * empty box is read "blank".
+ */
+/**
+ * The box a board's cursor starts in (round 3, MG7 Multiplying Bigger Numbers C3-05): the rightmost
+ * BoardCell.rightToLeft box when the board has one (an answer row typed ones first), else the first box.
+ */
+function firstBoardInput(root: Element | null | undefined): HTMLInputElement | null {
+  const rtl = root?.querySelectorAll<HTMLInputElement>(".board-wrap input.board-input[data-rtl]");
+  if (rtl && rtl.length) return rtl[rtl.length - 1];
+  return root?.querySelector<HTMLInputElement>(".board-wrap input.board-input") ?? null;
+}
+
+/** The other right-to-left boxes of a cell's board, in screen order (round 3, C3-05). */
+const rtlRow = (el: HTMLElement) => Array.from((el.closest(".board-wrap") ?? el.parentElement ?? el).querySelectorAll<HTMLInputElement>("input.board-input[data-rtl]"));
+
+export function CellBox({ c, mode, value = "", mark, onChange, onEnter }: { c: BoardCell; mode: "live" | "filled" | "revealed" | "empty"; value?: string; mark?: boolean; onChange?: (v: string) => void; onEnter?: () => void }) {
+  const early = useEarlyLearner();
+  const pad = numberPadProps(early, "enter");
+  const tone = c.tone ? ` q${c.tone}` : "";
+  const width = cellWidth(c);
+  if (mode === "empty") return <span className="board-cell empty" style={{ width }} data-tts-say="blank" aria-label="blank" />;
+  if (mode !== "live")
+    return (
+      <span className={`board-cell filled${tone}${mode === "revealed" ? " revealed" : ""}`} style={{ width }}>
+        {/* No comma: the student types 1148, so the box shows 1148. A leading box (blankOk) with 0 stays empty. */}
+        {c.blankOk && c.answer === 0 ? "" : String(c.answer)}
+      </span>
+    );
+  return (
+    <input
+      className={`answer board-input${tone}`}
+      inputMode="numeric"
+      {...pad}
+      autoComplete="off"
+      aria-label="blank"
+      data-cell={c.id}
+      style={{ width, ...(mark !== undefined ? answerBorder(mark, true) : {}) }}
+      value={value}
+      // Round 3, C3-05: a 1-digit box takes 1 digit (the whole number can't go into one box).
+      maxLength={c.digits === 1 ? 1 : 5}
+      data-rtl={c.rightToLeft ? "" : undefined}
+      onFocus={
+        c.rightToLeft
+          ? (e) => {
+              // An empty row starts at its rightmost box (the ones); once a digit is in, any box can be tapped.
+              const row = rtlRow(e.currentTarget);
+              const start = row[row.length - 1];
+              if (start && start !== e.currentTarget && row.every((x) => x.value === "")) start.focus({ preventScroll: true });
+            }
+          : undefined
+      }
+      onChange={(e) => {
+        const v = e.target.value.replace(/[^0-9]/g, "");
+        onChange?.(v);
+        if (c.rightToLeft && v !== "") {
+          // Ones first: after a digit, the cursor moves one box to the left.
+          const row = rtlRow(e.currentTarget);
+          row[row.indexOf(e.currentTarget) - 1]?.focus({ preventScroll: true });
+        }
+      }}
+      onKeyDown={(e) => e.key === "Enter" && onEnter?.()}
+    />
   );
 }

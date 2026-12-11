@@ -1,0 +1,86 @@
+{
+  "mockup": "MG7 Multiplying Bigger Numbers: plan mockup (Mr. Lee present; nothing pre-picked)",
+  "page": "/MG7_MultiplyByOneDigitLab/mockup/",
+  "answers": {
+    "decision 1": {
+      "title": "1. How Unit 1 opens",
+      "choice": "A",
+      "chosen": "A: (Recommended) Two Watches side by side: blocks first (35 + 35 + 35 + 35 → 35 × 4, carry the 2 tens), then the same rows pushed into a rectangle and cut after 30 (Split a Rectangle).",
+      "note": ""
+    },
+    "decision 2": {
+      "title": "2. Unit order",
+      "choice": "A",
+      "chosen": "A: (Recommended) 1 Break apart 2-digit · 2 Break apart 3-digit · 3 Stack it · 4 In your head · 5 Stories (as shown).",
+      "note": ""
+    },
+    "decision 3": {
+      "title": "3. Where the carried number is written on the stack",
+      "choice": "A",
+      "chosen": "A: (Recommended) Small and violet, over the next place (the usual way; MG6 column adding puts the new ten there too).",
+      "note": ""
+    },
+    "decision 4": {
+      "title": "4. Stack the parts before the short way?",
+      "choice": "A",
+      "chosen": "A: (Recommended) Yes: the parts stacked (20, 120, 140) next to the short way, and a last step \"the small 2 is the 2 tens from 20\".",
+      "note": ""
+    },
+    "decision 5": {
+      "title": "5. Help in Stack It Practice",
+      "choice": "A",
+      "chosen": "A: (Recommended) Early Practice asks each fact on the side (7 × 4 = ☐, then where to write); after 3 right problems in a row the side facts go and only the boxes remain. Tests: answer row only.",
+      "note": ""
+    },
+    "decision 6": {
+      "title": "6. Help in In Your Head Practice",
+      "choice": "A",
+      "chosen": "A: (Recommended) Three levels: early (side facts + head cloud), later (head cloud only), Tests (one answer box).",
+      "note": ""
+    },
+    "decision 7": {
+      "title": "7. 4-digit × 1-digit problems",
+      "choice": "A",
+      "chosen": "A: (Recommended) Unit 3's last Practice type, one Unit 3 Test question and one Module Test question; stacked only.",
+      "note": ""
+    },
+    "decision 8": {
+      "title": "8. Unit 5 (Stories and \"About Right?\")",
+      "choice": "A",
+      "chosen": "A: (Recommended) Keep it as Unit 5.",
+      "note": ""
+    },
+    "decision 9": {
+      "title": "9. Compare ways",
+      "choice": "A",
+      "chosen": "A: (Recommended) Once in Unit 3: break apart vs stack on 47 × 6, then pick a way and a true reason (not graded).",
+      "note": "Students need to do both ways, not just pick one. They can pick which one they like and explain their reason (not graded), but both methods are mandatory."
+    },
+    "decision 10": {
+      "title": "10. Unit 1 Check, question 4 (Ali says 26 × 4 = 84)",
+      "choice": "A",
+      "chosen": "A: (Recommended) Keep: it is the forgot-to-carry mistake, and the follow-up makes the student carry.",
+      "note": ""
+    },
+    "decision 11": {
+      "title": "11. Do the written steps fade in later Practice? (Units 1–2)",
+      "choice": "A",
+      "chosen": "A: (Recommended) Check and early Practice use every line. After 3 clean problems in a row, Practice joins each \"Multiply\" and \"Add the carry\" into one line (\"6 tens × 4 + 1 ten = ☐ tens\"), so Unit 2 drops from 9 lines to 6. A miss brings the full lines back.",
+      "note": ""
+    },
+    "decision 12": {
+      "title": "12. What the Unit 1 and Unit 2 Tests show",
+      "choice": "A",
+      "chosen": "A: (Recommended) The written steps with their step names, all blanks to fill, no hints (Tests can ask for every practiced step).",
+      "note": ""
+    },
+    "note u1": "We should have it with \"? ones\" too,, not just \"? tens\".\nSo like: 47 =  __ tens and __ ones \nAlso, at the end, we want them to answer ___ tens  + __ ones \n\nI want the user to do more writing of the steps. The one step at a time is too guided and doesn't promote students to \"study the example\" or understand the steps of what they are actually doing. If the step tells them to multiply 4 tens x 3 = __ tens, the student will answer the question without truly understanding why they had to do the step. \nThe question should probably have something like: \nStep 1: Multiply the ones. ___ ones x ___ = ___ ones \nStep 2: Rewrite the ones. ___ ones = ___ ten(s) + ___ ones (Note: This tens is the carry)\nStep 3: Multiply the tens. ___ tens x ___ = ___ tens\nStep 4: Add the tens and the carry. ___ tens + ___ ten(s) = ___ tens \nStep 5: Combine the tens and ones. ___ tens + ___ ones = ______ + ___ = _______\n\nEx: 47x3\nStep 1: Multiply the ones. 7 ones x 3 = 21 ones \nStep 2: Rewrite the ones. 21 ones = 2 tens + 1 ones (Note: The 2 tens is the carry)\nStep 3: Multiply the tens. 4 tens x 3 = 12 tens\nStep 4: Add the tens and the carry. 12 tens + 2 tens = 14 tens \nStep 5: Combine the tens and ones. 14 tens + 1 ones = 140 + 1 = 141",
+    "note u2": "",
+    "note u3": "This is good design and very colorful. The only thing I'm not sure how to best get students to \"not need\" the carry. \nThey need to be able to not show the carry in the test, but how can we scaffold the learning so that they can do the problems with carrying until they no longer need it. I would probably guess that one of the stars is given when they do it with carry, but if they want their final star, they need to be able to do a 2, 3, and 4 digit without the carry written out. \n\n",
+    "note u4": "",
+    "note u5": "",
+    "note general": ""
+  },
+  "summary": "1A, 2A, 3A, 4A, 5A, 6A, 7A, 8A, 9A, 10A, 11A, 12A",
+  "savedAt": "2026-12-11T18:56:52.476Z"
+}

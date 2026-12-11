@@ -145,16 +145,9 @@ export const LEVEL_SKILLS: Record<string, LevelSkill[]> = {
       componentFile: "MG7_DivisionAndWordProblemsLab",
       componentExport: "DivisionAndWordProblemsLab",
     },
-    {
-      type: "visual",
-      skillId: "Nx1DigitMultiplication",
-      componentFile: "MG7_Nx1DigitMultiplication",
-      componentExport: "Nx1Multiplication",
-      generateParams: () => ({
-        num1: Math.floor(Math.random() * 900) + 100, // 3-digit multiplicand (100-999)
-        num2: Math.floor(Math.random() * 8) + 2, // 1-digit multiplier (2-9)
-      }),
-    },
+    // The old "Nx1 Digit Multiplication" practice tool (MG7_Nx1DigitMultiplication.tsx, a "visual"
+    // skill) was taken off this list on 2026-12-11: "Multiplying Bigger Numbers" (last below)
+    // replaces it. Its files are kept until Mr. Lee decides.
     // No wordProblem entry yet — MG7 isn't in WORD_PROBLEM_TOPICS.txt as "ready" yet.
     {
       type: "standalone",
@@ -169,6 +162,13 @@ export const LEVEL_SKILLS: Record<string, LevelSkill[]> = {
       label: "Time, Measurement & Data",
       componentFile: "MG7_TimeMeasurementAndDataLab",
       componentExport: "TimeMeasurementAndDataLab",
+    },
+    {
+      type: "standalone",
+      skillId: "MultiplyByOneDigitLab",
+      label: "Multiplying Bigger Numbers",
+      componentFile: "MG7_MultiplyByOneDigitLab",
+      componentExport: "MultiplyByOneDigitLab",
     },
   ],
   MG10: [
@@ -450,7 +450,7 @@ export function getSkillsForLevel(level: string): LevelSkill[] {
  * lists (_planning/Grade-x/{Lab}/vocabulary.md): a lab's needs, and theirs.
  *
  * Every id must be a standalone lab's componentFile (practice tools like
- * MG7_Nx1DigitMultiplication are "visual" skills, not labs).
+ * MG6_TwoDigitVisualAddition are "visual" skills, not labs).
  *
  * DRAFT 2026-11-18 (Claude, from the standards each lab covers) — Mr. Lee to
  * review on the All Levels page's "Lab order & vocabulary" board.
@@ -487,6 +487,7 @@ export const LAB_NEEDS: Record<string, string[]> = {
   MG7_DivisionAndWordProblemsLab: ["MG7_MultiplicationFoundationsLab"],
   MG7_QuadrilateralsAndPartitioningLab: ["MG5_ShapesAndEqualSharesLab", "MG6_FractionsFoundationsLab", "MG6_AreaAndPerimeterLab"],
   MG7_TimeMeasurementAndDataLab: ["MG5_MeasurementMoneyAndDataLab", "MG7_MultiplicationFoundationsLab", "MG6_FractionsFoundationsLab"],
+  MG7_MultiplyByOneDigitLab: ["MG7_MultiplicationFoundationsLab", "MG6_PlaceValueAndFluencyTo1000Lab", "MG6_AreaAndPerimeterLab"],
   // 4th grade
   MG8_FactorsMultiplesAndPatternsLab: ["MG7_MultiplicationFoundationsLab", "MG7_DivisionAndWordProblemsLab"],
   MG8_MultiplicativeComparisonAndWordProblemsLab: ["MG7_DivisionAndWordProblemsLab"],
@@ -496,7 +497,7 @@ export const LAB_NEEDS: Record<string, string[]> = {
   MG9_IntroToFractionsLab: ["MG6_FractionsFoundationsLab", "MG8_FactorsMultiplesAndPatternsLab"],
   MG9_FractionOperationsLab: ["MG9_IntroToFractionsLab"],
   MG9_DecimalsLab: ["MG9_IntroToFractionsLab"],
-  MG9_MultiDigitMultiplicationLab: ["MG7_MultiplicationFoundationsLab", "MG6_PlaceValueAndFluencyTo1000Lab"],
+  MG9_MultiDigitMultiplicationLab: ["MG7_MultiplicationFoundationsLab", "MG6_PlaceValueAndFluencyTo1000Lab", "MG7_MultiplyByOneDigitLab"],
   MG9_TwoDigitDivisionLab: ["MG8_OneDigitDivisionLab"],
   MG9_MeasurementConversionAndWordProblemsLab: ["MG7_TimeMeasurementAndDataLab", "MG8_MultiplicativeComparisonAndWordProblemsLab"],
   // 5th grade

@@ -5,6 +5,40 @@ Fixes made once in shared code, so every lab already has them. They are **not ru
 again should look at the file listed, since something has bypassed or broken the shared fix.
 Newest first.
 
+## 2026-12-11 (MG7 Multiplying Bigger Numbers, round 3 fixes; additive, only boards change, today only this lab)
+| Fix | Where it lives | From |
+|---|---|---|
+| A 1-digit board box takes 1 digit (`maxLength` 1; other boxes keep 5). | `shared/engine/StepProblem.tsx` (`CellBox`) | MultiplyByOneDigit round 3, C3-05 |
+| An answer row typed ones first (`BoardCell.rightToLeft`): the cursor starts in the row's rightmost box (when a later step opens, and when the student taps a box of an empty row), and a typed digit moves it one box left. Every box stays tappable once a digit is in. Cells without the field are unchanged. | `shared/engine/types.ts` (`BoardCell.rightToLeft`), `shared/engine/StepProblem.tsx` (`CellBox`, `firstBoardInput`, the step-focus effect) | MultiplyByOneDigit round 3, C3-05 |
+| An empty leading box (`blankOk`) is never marked green or red after a miss (a mark told the answer's size). It is still graded as 0. | `shared/engine/StepProblem.tsx` (board marks), `shared/components/StepLines.tsx` (`BoardCheck`) | MultiplyByOneDigit round 3, C3-06 |
+| A written line's note is a block element (still a flex item, so it looks the same), so the voice ends the line's sentence before the note. | `shared/components/StepLines.tsx` (`LinesBoard`) | MultiplyByOneDigit round 3, E3-41 |
+| Not done (open, for a later shared pass; filed at Stage 6): a place-tinted answer box looks almost the same focused and not focused (`input.answer.qa:focus` keeps the same border and shadow), so it is hard to see which box has the cursor. | `shared/styles/lab-base.css` (`input.answer.qa:focus`) | MultiplyByOneDigit round 3 fixes, "Noticed, not fixed" |
+
+Before/after: no other lab uses `CellBox`, `Problem.board`, `CellsStep`, `BoardCheck` or `LinesBoard` (searched again; the MG7 Time "tap board" is a different widget), so nothing else can change; tsc clean, vite build clean.
+
+## 2026-12-11 (MG7 Multiplying Bigger Numbers, round 2 fixes; additive, only boards that set the new fields change, today only this lab)
+| Fix | Where it lives | From |
+|---|---|---|
+| A written line can have a neutral note while it is asked (and on Tests) and its own note once it is done (`WrittenLine.doneNote`), so a note never states a box's answer before the box is filled. Lines without `doneNote` are unchanged. | `shared/components/StepLines.tsx` (`WrittenLine.doneNote`, `LinesBoard`) | MultiplyByOneDigit round 2, M1 / C2-04 / E2-25 |
+| A leading answer box may stay empty (`BoardCell.blankOk`): empty counts as 0, Check doesn't wait for it, a done box with 0 shows empty. Lets an answer row always have one more box than the top number's digits, so the box count never shows the answer's size. Cells without it grade exactly as before. | `shared/engine/types.ts` (`BoardCell.blankOk`), `shared/engine/StepProblem.tsx` (`check`, `cellsFilled`, board marks, `CellBox`), `shared/components/StepLines.tsx` (`BoardCheck`), `shared/engine/UnitTest.tsx` (`partFilled`) | MultiplyByOneDigit round 2, C2-08 |
+
+Before/after: no other lab uses `Problem.board`, `CellsStep`, `BoardCheck` or `LinesBoard` (searched), so nothing else can change; tsc clean, vite build clean.
+
+## 2026-12-11 (MG7 Multiplying Bigger Numbers, round 1 fixes; additive, only labs that use `Problem.board` / `BoardCheck` see it, today only this lab)
+| Fix | Where it lives | From |
+|---|---|---|
+| Board slot: on a board problem (written-steps lines, a box, a stack) the Check button, hint, Look here, Show me and feedback move right under the line being filled, so they stay beside it while the iPad keyboard is up. A miss scrolls the card to the middle of the screen. | new `shared/components/boardSlot.tsx` (`BoardSlot`, `useBoardSlot`); `shared/components/StepLines.tsx` (`LinesBoard` puts the slot after the current line, `BoardCheck` portals its tools into it); `shared/engine/StepProblem.tsx` (the active cells step is portaled into the slot); `shared/styles/lab-base.css` (`.board-slot`, `.board-check-tools`, `.board-slot-steps`) | MultiplyByOneDigit round 1, M3 / C1-03 |
+
+## 2026-12-11 (MG7 Multiplying Bigger Numbers build; all additive / opt-in, no other lab changes unless it uses them)
+| Fix | Where it lives | From |
+|---|---|---|
+| Thousands place color: pink `#be185d` (tone "k"), next to ones / tens / hundreds. Carries stay violet. | `shared/anim/placeColors.ts` (`PINK`, `PINK_SOFT`, `TONE_K`), `shared/components/colorWords.tsx` (tone `k`, `QK`), `shared/styles/lab-base.css` (`.qk-text`, `--qk` set by the lab) | Mr. Lee mockup answer (thousands pink) |
+| Place words know thousands (`thousandsW`, `pv(..., { thousands })`). `Digits` colors a 4-digit number only with `thousands` set, so MG5's plain 1000 stays plain. | `shared/components/placeWords.tsx` | MultiplyByOneDigit build (before/after check) |
+| Typed boxes inside a drawn board: new step kind `CellsStep` (cells with `answer`, optional own `board`, `answerLabel`, `inputText`, `diagnose`) and `Problem.board`; Practice focuses the current line's boxes, reads `.board-now`, keeps Check grey until the step's boxes are filled; Tests show the board with every blank. `CellBox` (live / filled / revealed / empty, `data-cell`, no thousands comma). | `shared/engine/types.ts`, `shared/engine/StepProblem.tsx`, `shared/engine/UnitTest.tsx`, `shared/styles/lab-base.css` (`.has-board`, `.board-wrap`, `.board-cell`) | Mr. Lee mockup answers (written steps template) |
+| Written steps on screen from the start, filled top to bottom (`LinesBoard`), and a Check built on the same board (`BoardCheck`: red / green boxes, hint + Look here on the 1st miss, Show me on the 2nd, skip-then-miss lock). | `shared/components/StepLines.tsx` (new), `shared/styles/lab-base.css` (`.wl-*`, `.board-check`) | Mr. Lee mockup answers (written steps template) |
+
+Before/after: no existing lab imports the new pieces; tsc clean; MG5 Extending (plain 1000) and MG7 Multiplication Foundations rendered with no console errors and no visible change.
+
 ## 2026-12-09 (MG7 Division & Word Problems rounds 4–6; Stage 6, filed by the lead; all opt-in, no other lab changes unless it uses them)
 | Fix | Where it lives | From |
 |---|---|---|

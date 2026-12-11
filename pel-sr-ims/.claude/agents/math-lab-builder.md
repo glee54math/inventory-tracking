@@ -526,6 +526,25 @@ Each rule names its grade range.
   5, or at a ten) is shown after as "That works. Next time, try …". This is
   the area model that 4th-grade multi-digit multiplication builds on.
   (Mr. Lee AP1; source MG6 Area)
+- **Written-steps template for procedures (Mr. Lee 2026-12-11; Source:
+  MG7_MultiplyByOneDigitLab, scope grades 3–5; K–2 keeps one short question
+  at a time).** A multi-step method (×, ÷, later fraction and decimal
+  procedures) is practiced and checked as the whole written method: labeled
+  step lines ("Step 1. Multiply the ones. ☐ ones × ☐ = ☐ ones", "Step 2.
+  Rewrite the ones. ☐ ones = ☐ tens + ☐ ones", … "Combine."), ALL on screen
+  from the start, every number typed (including the numbers being
+  multiplied), filled top to bottom. Check checks the line the student is
+  on, so the hint, Look here and Show me point at that step. The Watch
+  follows the same steps in the same order. Lines never change shape (no
+  carry → the line shows 0). The Check button and feedback sit under the
+  line being filled (shared board slot). A step note on a line is neutral
+  until the line is checked (`WrittenLine.doneNote`), and neutral on Tests.
+  Tests show the full lines with their names, all blanks, no hints. Why: one
+  tiny question at a time ("4 tens × 3 = ☐ tens") is too guided; students
+  answer without knowing why the step exists and never study the example as
+  a method. Use `shared/components/StepLines.tsx` (`LinesBoard`,
+  `BoardCheck`). Details and the fading pattern:
+  `.claude/reference/strands/multiply-divide.md`.
 - **Fraction rules (grades 3–5; Mr. Lee FF1–FF4; source MG6 Fractions;
   details in `.claude/reference/strands/fractions.md`):**
   - "Top" and "bottom" mean only the top and bottom number. Bars and lines
@@ -987,10 +1006,24 @@ MK1–MK4.
 - **Compare ways (Mr. Lee 2026-12-07, from MG7 Time elapsed time; future
   labs, grades 2–5 proposed; extends "Show both strategies").** When a skill
   has two or more natural ways, teach a "look at the numbers first" cue (in
-  the Watch, Key Idea and hints, never graded) and add a Compare ways
-  moment: the student actually solves the same problem BOTH ways (typed
-  steps, same picture, one side moves at a time), then picks the way they
-  liked (ungraded) and a reason. Offer only reasons that are TRUE for the
+  the Watch, Key Idea and hints, never graded) and add Compare ways: the
+  student actually solves the same problem BOTH ways (typed steps, same
+  picture, one side moves at a time), then picks the way they liked
+  (ungraded) and a reason.
+  **Compare ways is a REQUIRED Practice bucket, not an optional Explore
+  button (Mr. Lee 2026-12-11, MG7 Multiplying Bigger Numbers A1; grades
+  2–5).** It draws new numbers every time and counts toward stars like any
+  bucket; both ways are graded as normal work (hints, tries, clean solves);
+  the pick and the reason never affect stars or tries. An Explore Compare
+  button may stay as a preview. While way 2 is worked, hide EVERY number way
+  1 made (parts, sum line, total → "✓"), then show both again for the pick.
+  **Star-math caution:** adding the bucket changes the star steps
+  (`min(goal − 1, ceil(goal × earned / (types × 2)))`). When a unit has a
+  Stage A / Stage B split (supports written, then faded), work out the stars
+  for every mix of mastered buckets: a Compare bucket that is open during
+  Stage A can lift Stage A to 4 stars. Open it with Stage B (count it in the
+  Stage B group) and write the star table in plan.md (MG7 Multiplying Bigger
+  Numbers Unit 3: Stage A only 3, Stage A + Compare 4, all 8 = 5). Offer only reasons that are TRUE for the
   picked way (built from its features: fewer jumps, only adds, small
   take-away, nice numbers…; never "I like addition" for a way that takes
   away). The reply respects the choice and names the fact behind it. Tests

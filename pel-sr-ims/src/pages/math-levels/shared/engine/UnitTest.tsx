@@ -38,6 +38,8 @@ const studentAnswerText = (step: Step, inputs: string[]): string => {
     const text = [w, frac].filter(Boolean).join(" ");
     return text || "(blank)";
   }
+  // CellsStep (MG7 Multiplying Bigger Numbers, 2026-12-11): every box, in order ("?" for a blank one).
+  if (step.kind === "cells") return step.cells.every((_, k) => !(inputs[k] ?? "").trim()) ? "(blank)" : step.inputText ? step.inputText(inputs) : step.cells.map((_, k) => (inputs[k] ?? "").trim() || "?").join(", ");
   if (!inputs[0]) return "(blank)";
   // A graded custom step (MG5 Measurement tap-to-place) describes its own answer.
   if (step.kind === "custom" && step.inputText) return step.inputText(inputs);
@@ -77,6 +79,7 @@ const partFilled = (step: Step, inputs: string[]): boolean => {
   const has = (k: number) => (inputs[k] ?? "").trim() !== "";
   if (step.kind === "custom" || step.kind === "tapCount") return true;
   if (step.kind === "sentence") return sentenceBlanksOf(step).every((_, k) => has(k));
+  if (step.kind === "cells") return step.cells.every((c, k) => c.blankOk || has(k));
   if (step.kind === "buildExpr") return builtFilled(inputs);
   if (step.kind === "ratio") return has(0) && has(1);
   if (step.kind === "fraction") {

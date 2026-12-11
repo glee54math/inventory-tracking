@@ -556,7 +556,77 @@ export interface BuiltExpr {
   ops: [string, string];
 }
 
-export type Step = NumberStep | RatioStep | CoordinateStep | ChoiceStep | TapCountStep | SentenceStep | FracMultiplyStep | VerticalMultiplyStep | CustomStep | FractionStep | FactorsStep | PlotStep | BuildExprStep;
+/** One typed box on a board (see CellsStep). */
+export interface BoardCell {
+  /** Unique within the problem (a Practice board holds every step's cells). */
+  id: string;
+  answer: number;
+  /**
+   * Box color: the place tones (h hundreds green, a tens blue, b ones orange,
+   * k thousands pink, c violet for a carried number). Plain without it.
+   */
+  tone?: "a" | "b" | "c" | "h" | "k";
+  /** Box width in digits (default: the answer's number of digits, at least 2). */
+  digits?: number;
+  /**
+   * Optional (round 2, MG7 Multiplying Bigger Numbers C2-08; additive): a leading box that may be
+   * left empty. Empty, it counts as 0, and Check doesn't wait for it; a filled box with answer 0
+   * shows empty. Lets an answer row always have one more box than the top number's digits, so the
+   * number of boxes never tells how big the answer is. Cells without it are unchanged.
+   */
+  blankOk?: boolean;
+  /**
+   * Optional (round 3, MG7 Multiplying Bigger Numbers C3-05; additive): a 1-digit box in an answer row
+   * that is typed ones first (right to left). The cursor starts in the row's rightmost such box (also
+   * when the student taps an empty row), and a typed digit moves it one box to the left. Every box of
+   * the row stays tappable. Cells without it are unchanged.
+   */
+  rightToLeft?: boolean;
+}
+
+/** Draws one box of a board by its id (a live input, a filled box or an empty box). */
+export type BoardCellFn = (id: string) => ReactNode;
+
+/** Where the work is, for a board's own drawing (which line to outline, what to show after a miss). */
+export interface BoardView {
+  /** The step being worked on (steps.length once finished). */
+  step: number;
+  /** Wrong tries on that step. */
+  wrong: number;
+  /** "Show me" is open on that step. */
+  showMe: boolean;
+  /** Every step is done. */
+  finished: boolean;
+}
+
+/**
+ * Typed boxes that sit INSIDE a drawn board: a written-steps template (every
+ * line on screen from the start, filled top to bottom), a stacked × with its
+ * answer row and carry boxes, an "in your head" answer row. Added 2026-12-11
+ * for MG7 Multiplying Bigger Numbers (Mr. Lee's written-steps rule, grades
+ * 3–5); additive, no other step changes.
+ *
+ * In Practice the PROBLEM has the board (`Problem.board`), and each cells step
+ * owns some of its boxes: earlier steps' boxes show their numbers, this step's
+ * boxes are typed, later steps' boxes are empty. Check grades this step's
+ * boxes (each box turns red or green), with the usual help ladder per step.
+ * In a Test the STEP has the board (`board`) and owns every box: all are
+ * typed, graded together, no help.
+ */
+export interface CellsStep extends BaseStep {
+  kind: "cells";
+  cells: BoardCell[];
+  /** The board for a step on its own (a Test question). Practice uses Problem.board. */
+  board?: (cell: BoardCellFn, view: BoardView) => ReactNode;
+  /** The filled-in answer as text (answer chip, Show me, the Test review). */
+  answerLabel?: string;
+  /** The student's typed answer as text for the Test review (default: the numbers, in order). */
+  inputText?: (inputs: string[]) => string;
+  /** Named feedback for a wrong Check, given each box's value (null = blank or not a number). */
+  diagnose?: (vals: (number | null)[]) => string | null;
+}
+
+export type Step = NumberStep | RatioStep | CoordinateStep | ChoiceStep | TapCountStep | SentenceStep | FracMultiplyStep | VerticalMultiplyStep | CustomStep | FractionStep | FactorsStep | PlotStep | BuildExprStep | CellsStep;
 
 /** Build a FactorsStep — see its doc comment. */
 export const factorsStep = (base: BaseStep, target: number, opts: Pick<FactorsStep, "pair" | "exclude"> = {}): FactorsStep => ({ ...base, ...opts, kind: "factors", target });
@@ -590,6 +660,14 @@ export interface Problem {
   visual: (done: number, help?: VisualHelp) => ReactNode;
   /** Final sentence shown when every step is done. */
   wrapUp: ReactNode;
+  /**
+   * Optional (2026-12-11, MG7 Multiplying Bigger Numbers; additive): a board
+   * with the boxes of this problem's cells steps (see CellsStep), drawn once
+   * above the steps, with the picture above it (full width). A cells step's
+   * boxes are typed in the board; its card holds only its name, Check, help
+   * and feedback. Problems without it are unchanged.
+   */
+  board?: (cell: BoardCellFn, view: BoardView) => ReactNode;
   /**
    * Keep the wrap-up buttons ("Next problem", "Try one like it") grayed out
    * for this long after the last step, e.g. so a closing animation in the

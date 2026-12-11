@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { QH, Toned, type WordTone } from "./colorWords";
+import { QH, QK, Toned, type WordTone } from "./colorWords";
 
 /*
  * Place-colored words and digits (new shared file 2026-12-05, MG6 Place Value &
@@ -23,10 +23,14 @@ export const T3 = ({ tone, children }: { tone: PvTone; children: ReactNode }) =>
 export const hundredsW = (n: number) => (n === 1 ? "1 hundred" : `${n} hundreds`);
 export const tensW = (n: number) => (n === 1 ? "1 ten" : `${n} tens`);
 export const onesW = (n: number) => (n === 1 ? "1 one" : `${n} ones`);
+/** "1 thousand" / "2 thousands" (added 2026-12-11, MG7 Multiplying Bigger Numbers). */
+export const thousandsW = (n: number) => (n === 1 ? "1 thousand" : `${n} thousands`);
 
-// Group 1: hundreds words. Group 2: tens words. Group 3: ones words. Group 4: a lone number.
+// Group 1: hundreds words. Group 2: tens words. Group 3: ones words. Group 4: thousands words
+// (added 2026-12-11, MG7 Multiplying Bigger Numbers; no earlier caller wrote "thousand", so their
+// text is unchanged). Group 5: a lone number.
 const PART_RE =
-  /\b((?:\d+|a|new|\w+) hundreds?|hundreds|(?:\d+ )?(?:big )?squares?)\b|\b((?:\d+|a|new) tens?|tens|(?:\d+ )?sticks?)\b|\b((?:\d+ )?ones|\d+ one|(?:\d+ )?(?:small )?cubes?)\b|\b(\d+)\b/gi;
+  /\b((?:\d+|a|new|\w+) hundreds?|hundreds|(?:\d+ )?(?:big )?squares?)\b|\b((?:\d+|a|new) tens?|tens|(?:\d+ )?sticks?)\b|\b((?:\d+ )?ones|\d+ one|(?:\d+ )?(?:small )?cubes?)\b|\b((?:\d+|a|new) thousands?|thousands)\b|\b(\d+)\b/gi;
 const NUM_WORDS = new Set(["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "a", "new"]);
 
 /**
@@ -35,7 +39,7 @@ const NUM_WORDS = new Set(["one", "two", "three", "four", "five", "six", "seven"
  * orange. `nums` colors lone numbers too ({ 60: "a", 70: "a" }). `tens` /
  * `ones` / `hundreds` override a part's tone (violet "c" for pieces that move).
  */
-export function pv(text: string, opts: { nums?: Record<number, PvTone>; tens?: PvTone; ones?: PvTone; hundreds?: PvTone } = {}): ReactNode {
+export function pv(text: string, opts: { nums?: Record<number, PvTone>; tens?: PvTone; ones?: PvTone; hundreds?: PvTone; thousands?: PvTone } = {}): ReactNode {
   const out: ReactNode[] = [];
   let last = 0;
   let m: RegExpExecArray | null;
@@ -52,7 +56,8 @@ export function pv(text: string, opts: { nums?: Record<number, PvTone>; tens?: P
       tone = opts.hundreds ?? "h";
     } else if (m[2]) tone = opts.tens ?? "a";
     else if (m[3]) tone = opts.ones ?? "b";
-    else if (m[4]) tone = opts.nums?.[Number(m[4])];
+    else if (m[4]) tone = opts.thousands ?? "k";
+    else if (m[5]) tone = opts.nums?.[Number(m[5])];
     if (!tone) continue;
     if (m.index > last) out.push(text.slice(last, m.index));
     out.push(
@@ -72,12 +77,15 @@ export function pv(text: string, opts: { nums?: Record<number, PvTone>; tens?: P
  * 4 blue, 2 orange; 47: 4 blue, 7 orange). Other numbers stay plain. The voice
  * reads the whole number.
  */
-export function Digits({ n }: { n: number }) {
-  if (n < 10 || n > 999) return <>{n}</>;
+export function Digits({ n, thousands = false }: { n: number; thousands?: boolean }) {
+  // `thousands` (2026-12-11, MG7 Multiplying Bigger Numbers; opt-in): a 4-digit number gets its
+  // thousands digit pink. Without it a number over 999 stays plain, as before (MG5 draws 1000 plain).
+  if (n < 10 || n > (thousands ? 9999 : 999)) return <>{n}</>;
   const s = String(n);
   return (
     <span data-tts-say={s} style={{ fontVariantNumeric: "tabular-nums" }}>
-      {s.length === 3 && <QH>{s[0]}</QH>}
+      {s.length === 4 && <QK>{s[0]}</QK>}
+      {s.length >= 3 && <QH>{s[s.length - 3]}</QH>}
       <Toned tone="a">{s[s.length - 2]}</Toned>
       <Toned tone="b">{s[s.length - 1]}</Toned>
     </span>

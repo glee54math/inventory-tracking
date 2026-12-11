@@ -19,3 +19,14 @@ export const VIOLET = palette.c;
  * which lab-base.css styles for "h".
  */
 export const TONE_H = "h" as unknown as "a";
+
+/**
+ * Thousands PINK (added 2026-12-11, MG7 Multiplying Bigger Numbers; Mr. Lee's
+ * plan: "thousands are pink, add it to the shared place colors"). Tone "k"
+ * (lab-base.css .qk-text, input.answer.qk). A lab may set --qk / --qk-soft /
+ * --qk-text (light and dark). Additive: nothing used "k" before.
+ */
+export const PINK = "var(--qk, #be185d)";
+export const PINK_SOFT = "var(--qk-soft, #fce7f3)";
+/** The thousands tone for shared parts typed a/b/c only (like TONE_H). */
+export const TONE_K = "k" as unknown as "a";

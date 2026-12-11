@@ -678,7 +678,8 @@ ELEMENTARY
            drag-and-explore tool, not a checkable exercise). Revisit once it
            either gains a gradable mode or the practice UI supports a
            non-gradable exploration mode.
-[x] MG7  — Nx1Multiplication            (MG7/MG7_Nx1DigitMultiplication.tsx) — wired
+[x] MG7  — Nx1Multiplication            (MG7/MG7_Nx1DigitMultiplication.tsx) — UNWIRED
+           2026-12-11 (files kept): replaced by MultiplyByOneDigitLab below.
          — Nx1VertMult                  (MG7/Nx1VertMult.tsx) — authored, filed
            under MG7 on 2026-09-30, NOT wired into LEVEL_SKILLS yet. It's the
            standard vertical-algorithm counterpart to Nx1Multiplication's area
@@ -765,6 +766,24 @@ ELEMENTARY
            C1-21): a "half tap" on the KCheck tap board (TapBoardSpec.half) so
            students can DRAW half pictures; today they draw whole pictures only
            and read half pictures.
+         — MultiplyByOneDigitLab        (MG7/MG7_MultiplyByOneDigitLab.tsx) — wired as a
+           "standalone" skill, listed LAST in MG7 (built 2026-12-11; replaces
+           the Nx1DigitMultiplication entry, whose files are kept). Grade 3–4,
+           3.NBT.3 + 4.NBT.5 (n-digit × 1-digit), five units: Break Apart
+           Two-Digit, Break Apart Three-Digit, Stack It (Stage A carry
+           written, Stage B carry in your head), In Your Head, Stories and Is
+           It About Right? — plus a 12-question Module Test (passScore 11).
+           Styles scoped .mb-lab. Step-player pictures in
+           diagrams/mbScenes.tsx (base-ten blocks, rectangle, area boxes,
+           place mat with violet carry chips, stacked algorithm, head cloud,
+           story groups/rows, rounding line). NEW SHARED (additive):
+           shared/components/StepLines.tsx (LinesBoard written steps,
+           BoardCheck), engine `CellsStep` + `Problem.board` (typed boxes
+           inside a drawn board; StepProblem / UnitTest support; exported
+           CellBox), thousands pink tone "k" (placeColors PINK, colorWords QK,
+           placeWords thousands with opt-in `Digits thousands`).
+           Promotion candidates: the stacked-algorithm board (MG9 multi-digit
+           × will need it) and the place-mat carry picture.
 [x] MG8  — OneDigitDivisionLab (MG8/MG8_OneDigitDivisionLab.tsx) — wired earlier
          (pre-existing; not previously logged here).
          — MultiplicativeComparisonAndWordProblemsLab (MG8/MG8_MultiplicativeComparisonAndWordProblemsLab.tsx) —

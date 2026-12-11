@@ -83,3 +83,49 @@ numbers from the story: 3 × 5."). The first-step question says "altogether" / "
 - **Source:** Mr. Lee's decision 5 for MG7 Division (`round-4-context.md`), 2026-12-09; Division
   E4-49 for the reason wording. Scope: grade 3 up. Estimation (3.OA.8's "is it about right") was
   removed from that unit on purpose: "not the place to introduce estimation".
+
+## Written steps for a procedure (Mr. Lee's decision, 2026-12-11; grades 3–5)
+From grade 3 up, a multi-step method is practiced and checked as the whole written template:
+labeled step lines, ALL on screen from the start, every number typed (including the numbers being
+multiplied), filled top to bottom; Check checks the line the student is on, so hint / Look here /
+Show me point at that step. The Watch follows the same steps in the same order, ones first. Lines
+never change shape (no carry: "9 ones = 0 tens + 9 ones", "Add the carry" adds 0). Tests show the
+full lines with their names, all blanks, no hints. K–2 keeps one short question at a time.
+For 2-digit × 1-digit (Mr. Lee's own template):
+- Break apart. 47 = ☐ tens + ☐ ones
+- Step 1. Multiply the ones. ☐ ones × ☐ = ☐ ones
+- Step 2. Rewrite the ones. ☐ ones = ☐ tens + ☐ ones (Any tens you make are the carry.)
+- Step 3. Multiply the tens. ☐ tens × ☐ = ☐ tens
+- Step 4. Add the carry. ☐ tens + ☐ tens = ☐ tens
+- Step 5. Combine. ☐ tens + ☐ ones = ☐ + ☐ = ☐
+3 digits grow the same lines to hundreds (9 lines). Built with `shared/components/StepLines.tsx`.
+- **Why:** one tiny question at a time ("4 tens × 3 = ☐ tens") is too guided: students answer
+  without knowing why the step exists and never study the example as a method.
+- **Helps later:** MG9 multi-digit multiplication (2-digit × 2-digit, partial products), long
+  division in grades 4–5 (divide, multiply, subtract, bring down as named lines), and later
+  fraction and decimal procedures.
+- **Review lessons that go with it (checker files):** a step note is neutral until its line is
+  checked and on Tests; the Check button sits under the line being filled; a line's step name is
+  read once.
+- **Source:** MG7_MultiplyByOneDigitLab (Multiplying Bigger Numbers) plan mockup, Mr. Lee's note
+  on Unit 1, 2026-12-11. Scope: grades 3–5.
+
+## Fading a written support is tied to stars (Mr. Lee's note, 2026-12-11; grades 3–5)
+When a support must go away before the Test (the carry written on a stack, side facts, the head
+cloud), fade it in stages that the stars follow: Stage A (support written) tops out at 3 stars;
+stars 4–5 need Stage B work done without it. Stage B opens when every Stage A bucket has its clean
+solves; a miss in Stage B brings the support back as help (that problem is not clean). Within a
+stage, a support can also thin out after 3 clean problems in a row per bucket (joined written
+lines, no side facts), and a miss brings the full support back on the next problem. Check the
+star table for every mix of buckets (a Compare ways bucket open during Stage A can lift it to 4).
+- **Helps later:** every procedure whose Test has no scaffold: MG9 multi-digit × (carries in the
+  head), long division, fraction and decimal steps.
+- **Source:** MG7_MultiplyByOneDigitLab Unit 3 Stack It (Mr. Lee's Unit 3 note on the mockup:
+  "one of the stars is given when they do it with carry, but … their final star … without the
+  carry written out"), 2026-12-11; the Compare-ways star fix from round 1 (A1). Scope: grades 3–5.
+
+## Compare ways in × labs is a required bucket (Mr. Lee's decision, 2026-12-11; grades 2–5)
+In MG7 Multiplying Bigger Numbers: Unit 2 the box way vs written steps, Unit 3 break apart vs
+stack. Both ways are graded work with new numbers each time; the pick and the reason never count.
+While way 2 is worked, every number way 1 made is hidden ("✓"). Full rule in
+`agents/math-lab-builder.md` → "Compare ways". Source: MG7_MultiplyByOneDigitLab round 1, A1.

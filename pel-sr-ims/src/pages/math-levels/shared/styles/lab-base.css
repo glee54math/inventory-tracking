@@ -2358,3 +2358,169 @@ input.align-slot.align-slot-input {
 @media (max-width: 1000px) {
   .kc-three > .kc-middle { order: 3; }
 }
+
+/* ==========================================================================
+   Thousands pink (tone "k") and boards with typed boxes (CellsStep /
+   Problem.board / shared/components/StepLines.tsx). Added 2026-12-11 for MG7
+   Multiplying Bigger Numbers (Mr. Lee: the written-steps template, grades
+   3–5: every line on screen from the start, filled top to bottom). Additive:
+   only problems with a board or a "k" tone use these classes.
+   ========================================================================== */
+.lab-base .qk-text {
+  color: var(--qk-text, #be185d);
+  font-weight: 700;
+}
+.lab-base input.answer.qk,
+.lab-base input.answer.qk:focus {
+  border-color: var(--qk, #be185d);
+  background: var(--qk-soft, #fce7f3);
+  box-shadow: 0 0 0 3px var(--qk-soft, #fce7f3);
+}
+/* A problem with a board: picture above, the work full width (like has-eq-step). */
+.lab-base .problem.has-board {
+  grid-template-columns: minmax(0, 1fr);
+}
+.lab-base .problem.has-board .problem-visual {
+  position: relative;
+  top: auto;
+}
+.lab-base .problem.has-board .problem-visual .fit-width {
+  max-height: 34vh;
+}
+.lab-base .board-wrap {
+  margin: 0 0 14px;
+  overflow-x: auto;
+}
+/* One typed box (live), a filled box (done) or an empty box (later). */
+.lab-base input.answer.board-input {
+  font-size: 19px;
+  font-weight: 700;
+  padding: 4px 2px;
+  height: 42px;
+  text-align: center;
+  min-width: 0;
+}
+.lab-base .board-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 42px;
+  font-size: 19px;
+  font-weight: 800;
+  border-radius: var(--radius-sm);
+  vertical-align: middle;
+}
+.lab-base .board-cell.empty {
+  border: 2px dashed var(--line);
+  background: transparent;
+}
+.lab-base .board-cell.filled {
+  border: 2px solid transparent;
+}
+.lab-base .board-cell.filled.revealed {
+  border: 2px dashed var(--qc);
+}
+.lab-base .board-cell.qa { color: var(--qa-text); }
+.lab-base .board-cell.qb { color: var(--qb-text); }
+.lab-base .board-cell.qc { color: var(--qc-text); }
+.lab-base .board-cell.qh { color: var(--qh-text, #15803d); }
+.lab-base .board-cell.qk { color: var(--qk-text, #be185d); }
+/* Written-steps lines: the step name, then the line on ONE row (never wrapped). */
+.lab-base .wl-board {
+  display: grid;
+  gap: 6px;
+}
+.lab-base .wl-title {
+  font-size: 20px;
+  font-weight: 800;
+  margin: 0 0 4px;
+}
+.lab-base .wl-row {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 10px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 2px solid transparent;
+}
+.lab-base .wl-row.now {
+  border-color: var(--qc);
+  background: var(--qc-soft);
+}
+.lab-base .wl-row.later {
+  opacity: 0.55;
+}
+.lab-base .wl-label {
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--muted);
+}
+.lab-base .wl-row.now .wl-label {
+  color: var(--ink);
+}
+.lab-base .wl-line {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-size: 18px;
+  overflow-x: auto;
+  padding: 2px 0;
+}
+.lab-base .wl-note {
+  font-size: 14px;
+  color: var(--qc-text);
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .lab-base .wl-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* A Check built from a board (StepLines BoardCheck). */
+.lab-base .board-check {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: stretch;
+  width: 100%;
+}
+.lab-base .board-check .board-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+/* Board slot (round 1, C1-03, MG7 Multiplying Bigger Numbers 2026-12-11): the
+   Check, hint and feedback sit right under the line being filled, so they stay
+   on screen with an iPad keyboard up (shared/components/boardSlot.tsx). */
+.lab-base .board-slot:empty {
+  display: none;
+}
+.lab-base .board-slot {
+  margin: 2px 0 8px;
+  white-space: normal;
+}
+.lab-base .board-check-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--qc);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+}
+.lab-base .board-slot-steps {
+  margin: 0;
+}
+/* In the slot the card sits under its own labeled line ("Step 3. …"), so its
+   running number (which counts every box line) is hidden: one number only. */
+.lab-base .board-slot .step {
+  grid-template-columns: minmax(0, 1fr);
+}
+.lab-base .board-slot .step-num {
+  display: none;
+}

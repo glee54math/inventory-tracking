@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MG7 Multiplying Bigger Numbers: rule ideas, rounds 1–3 (2026-12-11)</title>
+<style>
+  :root { --ink:#1e293b; --mute:#64748b; --line:#cbd5e1; --bad:#dc2626; --badbg:#fef2f2; --ok:#16a34a; --okbg:#f0fdf4;
+          --a:#1d5fb8; --c:#7c3aed; --o:#b8410f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; color:var(--ink); background:#eef1f7; }
+  header.top { background:#1e293b; color:#fff; padding:18px 28px; }
+  header.top h1 { margin:0 0 6px; font-size:22px; }
+  header.top p { margin:4px 0; color:#cbd5e1; font-size:14px; max-width:1100px; }
+  nav.toc { display:flex; flex-wrap:wrap; gap:5px; padding:10px 28px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  nav.toc a { font-size:12.5px; text-decoration:none; color:var(--ink); border:1px solid var(--line); border-radius:999px; padding:2px 9px; background:#f8fafc; }
+  nav.toc a.add { background:#dcfce7; border-color:#86efac; } nav.toc a.skip { background:#fee2e2; border-color:#fca5a5; } nav.toc a.change { background:#fef9c3; border-color:#fde047; }
+  nav.toc .grp { font-size:12px; color:var(--mute); align-self:center; margin:0 3px 0 10px; font-weight:600; }
+  main { padding:18px 28px 90px; max-width:1260px; }
+  .intro { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 20px; margin-bottom:18px; font-size:14.5px; line-height:1.5; }
+  .intro h2 { margin:0 0 8px; font-size:18px; }
+  table.sum { border-collapse:collapse; width:100%; font-size:13.5px; margin-top:6px; }
+  table.sum th, table.sum td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+  table.sum th { background:#f1f5f9; }
+  .lab-h { margin:30px 0 12px; font-size:21px; border-bottom:3px solid #334155; padding-bottom:4px; scroll-margin-top:110px; }
+  .lab-h small { font-size:13px; color:var(--mute); font-weight:400; }
+  .sub-h { margin:18px 0 10px; font-size:17px; color:#065f46; border-left:5px solid #10b981; padding-left:8px; }
+  .secnote { font-size:13.5px; color:#475569; margin:-4px 0 12px; line-height:1.45; }
+  .rule { background:#fff; border:1px solid var(--line); border-radius:14px; margin:0 0 20px; overflow:hidden; scroll-margin-top:110px; }
+  .rule > .head { display:flex; gap:14px; padding:12px 18px; border-bottom:1px solid var(--line); background:#f8fafc; }
+  .num { flex:none; min-width:44px; height:34px; border-radius:17px; padding:0 8px; background:#334155; color:#fff; display:grid; place-items:center; font-weight:700; font-size:14px; }
+  .head h2 { margin:0 0 4px; font-size:16.5px; line-height:1.35; }
+  .tags { font-size:12.5px; color:var(--mute); }
+  .tags b { color:var(--ink); font-weight:600; }
+  .pill { display:inline-block; font-size:11.5px; font-weight:700; border-radius:999px; padding:1px 8px; margin-right:6px; }
+  .pill.b { background:#dbeafe; color:#1e3a8a; } .pill.e { background:#fce7f3; color:#9d174d; } .pill.q { background:#fef3c7; color:#92400e; }
+  .helps { padding:10px 18px; font-size:14px; background:#ecfdf5; border-bottom:1px solid #a7f3d0; display:grid; gap:4px; }
+  .meta { display:grid; grid-template-columns:150px 1fr; gap:4px 12px; padding:10px 18px; font-size:13.5px; border-bottom:1px dashed var(--line); }
+  .meta dt { color:var(--mute); font-weight:600; } .meta dd { margin:0; }
+  code { background:#f1f5f9; padding:0 4px; border-radius:4px; font-size:12.5px; }
+  .scope { background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:1px 6px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:14px 18px; }
+  @media (max-width:900px){ .pair { grid-template-columns:1fr; } .meta { grid-template-columns:1fr; } }
+  .pane > .lab { font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; margin:0 0 6px; }
+  .pane.before > .lab { color:var(--bad); } .pane.after > .lab { color:var(--ok); }
+  .pane > .note { font-size:13px; margin:8px 2px 0; line-height:1.45; }
+  .pane.before > .note { color:#991b1b; } .pane.after > .note { color:#166534; }
+  .rebuilt { font-size:11.5px; color:var(--mute); font-style:italic; margin:0 0 4px; }
+  .screen { border-radius:12px; padding:12px; border:2px solid var(--line); background:#fff; }
+  .before .screen { border-color:#fca5a5; } .after .screen { border-color:#86efac; }
+  .ttl { font-size:12px; color:var(--mute); font-weight:600; margin:2px 2px; }
+  .tab { display:inline-block; border:1px solid var(--line); border-radius:999px; padding:3px 12px; font-size:13px; margin:0 0 8px; background:#fff; }
+  .story { font-size:15.5px; margin:2px 2px 8px; }
+  .card { background:#fff; border:2px solid #2f6fd0; border-radius:10px; padding:8px 12px; margin-bottom:8px; }
+  .card.done { border-color:#86efac; background:#f0fdf4; }
+  .q { display:flex; gap:10px; align-items:flex-start; font-size:14.5px; font-weight:500; line-height:1.6; }
+  .q .n { flex:none; width:22px; height:22px; border-radius:50%; background:#2f6fd0; color:#fff; font-size:12px; display:grid; place-items:center; font-weight:700; margin-top:2px; }
+  .card.done .q .n { background:#16a34a; }
+  .choices { margin:6px 0 0 32px; display:flex; gap:6px; flex-wrap:wrap; }
+  .ch { border:2px solid #cbd5e1; border-radius:9px; padding:4px 12px; font-size:14px; background:#fff; }
+  .ch.right { border-color:#16a34a; background:#f0fdf4; }
+  .bx { display:inline-block; min-width:34px; height:26px; border:2px solid #94a3b8; border-radius:6px; vertical-align:middle; margin:0 2px; background:#fff; text-align:center; font-weight:700; font-size:14px; line-height:22px; }
+  .bx.f { border-color:#16a34a; color:#166534; }
+  .chip { display:inline-block; border:2px solid #16a34a; color:#166534; border-radius:999px; padding:1px 12px; font-weight:700; margin:4px 0 0 32px; font-size:14px; }
+  .fb { margin:6px 0 0 32px; font-size:13.5px; padding:5px 9px; border-radius:8px; }
+  .fb.ok { background:var(--okbg); color:#166534; } .fb.bad { background:var(--badbg); color:#991b1b; } .fb.say { background:#f5f3ff; color:#4c1d95; }
+  .pic { border:2px dashed #cbd5e1; border-radius:10px; padding:8px 10px; margin-bottom:8px; background:#fff; font-size:13.5px; }
+  .hl { background:#fef08a; border-radius:3px; padding:0 2px; }
+  .flag { outline:3px solid #f59e0b; outline-offset:1px; border-radius:4px; }
+  .a { color:var(--a); font-weight:700; } .c { color:var(--c); font-weight:700; } .o { color:var(--o); font-weight:700; }
+  .shots { padding:0 18px 14px; display:flex; flex-wrap:wrap; gap:14px; }
+  .shots figure { margin:0; width:calc(50% - 7px); min-width:300px; }
+  .shots figure.b img { border-color:#fca5a5; } .shots figure.n img { border-color:#86efac; }
+  .shots img { width:100%; border:2px solid var(--line); border-radius:8px; display:block; cursor:zoom-in; background:#fff; }
+  .shots figcaption { font-size:12px; color:var(--mute); margin-top:4px; line-height:1.4; }
+  .shots figcaption b.b { color:var(--bad); } .shots figcaption b.n { color:var(--ok); }
+  .why { padding:9px 18px; font-size:14px; background:#fffbeb; border-top:1px solid #fde68a; }
+  .decide { display:flex; gap:10px; align-items:center; padding:10px 18px; border-top:1px solid var(--line); font-size:14px; flex-wrap:wrap; }
+  .decide label { border:1px solid var(--line); border-radius:999px; padding:4px 12px; cursor:pointer; background:#fff; }
+  .decide input[type=radio] { margin-right:5px; }
+  .decide input[type=text] { flex:1; min-width:240px; border:1px solid var(--line); border-radius:8px; padding:5px 8px; font:inherit; }
+  .group { background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin:0 0 16px; }
+  details.list > summary { cursor:pointer; font-weight:700; font-size:15px; padding:4px 0; }
+  details.list ul { margin:8px 0 4px; padding-left:22px; font-size:13.5px; line-height:1.5; }
+  details.list li { margin:4px 0; }
+  .merge { background:#fff; border:1px solid #c4b5fd; border-left:6px solid #7c3aed; border-radius:12px; padding:10px 16px; margin:0 0 14px; font-size:14px; line-height:1.5; }
+  #answers { position:fixed; bottom:0; left:0; right:0; background:#1e293b; color:#fff; padding:9px 28px; font-size:13px; display:flex; gap:12px; align-items:center; z-index:6; }
+  #answers code { flex:1; background:#0f172a; padding:5px 10px; border-radius:6px; white-space:pre-wrap; color:#e2e8f0; max-height:64px; overflow:auto; }
+  #answers button { background:#22c55e; color:#06240f; border:0; border-radius:8px; padding:6px 14px; font-weight:700; cursor:pointer; }
+  dialog { border:0; padding:0; background:transparent; } dialog img { max-width:94vw; max-height:92vh; border-radius:8px; }
+  dialog::backdrop { background:rgba(15,23,42,.85); }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>MG7 Multiplying Bigger Numbers, review rounds 1–3: 1 rule to decide</h1>
+  <p>From the three review rounds of the new lab (2026-12-11). Your own decisions from this build (written steps, Compare ways as a required Practice type, the carry fading with the stars) are already written into the rules; they are listed in section 3, no decision needed. One idea reaches later estimation labs in a way that isn't obvious, so it is a card here.</p>
+  <p><b style="color:#fca5a5">Before</b> = what students saw when the review found it (rebuilt from the report's exact words, plus real screenshots from the review rounds). <b style="color:#86efac">Now</b> = the lab after round 3. Click any picture to enlarge.</p>
+</header>
+<nav class="toc" id="toc"></nav>
+<main id="main">
+  <section class="intro">
+    <h2>How the 14 proposals from rounds 1–3 (plus your 3 build decisions) were sorted</h2>
+    <table class="sum">
+      <tr><th>Group</th><th>What it means</th><th>Count</th><th>What you do</th></tr>
+      <tr><td><a href="#sec-rules"><b>1. Real rule</b></a></td><td>Helps a later concept, and a builder would repeat the mistake unless told. Its reach (into later estimation labs) isn't obvious, so you decide.</td><td>1</td><td>Add / Skip / Change.</td></tr>
+      <tr><td><a href="#sec-q"><b>2. Questions for you</b></a></td><td>Real choices between teaching ways, or changes to one of your rules.</td><td>0</td><td>Nothing this time.</td></tr>
+      <tr><td><a href="#sec-done"><b>3. Already filed (collapsed)</b></a></td><td>Your own decisions from this build written into the rules; two notes added; problem and screen checks for the reviewers; shared-code fixes.</td><td>3 of your decisions · 2 notes · 15 checklist lines · 11 shared fixes</td><td>Nothing, unless you want one moved (write it in a note).</td></tr>
+    </table>
+    <p style="margin:10px 0 0;font-size:13.5px;color:#475569">Your choices save themselves to <code>answers.json</code> next to this page. Sources: <code>_planning/reviews/MG7_MultiplyByOneDigitLab/</code> (<code>round-{1,2,3}-{curriculum,english,merged,fixes}.md</code>). Screenshots are copies in <code>rules-mockup/img/</code>; the originals stay in <code>screenshots/</code>.</p>
+  </section>
+  <div id="cards"></div>
+</main>
+<div id="answers"><span>Your answers:</span><code id="ans">Nothing picked yet.</code><button id="copy">Copy</button></div>
+<dialog id="zoom"><img id="zoomImg" alt=""></dialog>
+
+<script>
+const B = (v, f) => `<span class="bx${f ? " f" : ""}">${v ?? ""}</span>`;
+const FL = s => `<span class="flag">${s}</span>`;
+function screen(o) {
+  let s = `<p class="rebuilt">${o.cap || "rebuilt from the review report's words"}</p><div class="screen">`;
+  if (o.tab) s += `<span class="tab">${o.tab}</span>`;
+  if (o.pic) s += `<div class="pic">${o.pic}</div>`;
+  if (o.title) s += `<div class="ttl">${o.title}</div>`;
+  if (o.story) s += `<div class="story">${o.story}</div>`;
+  (o.steps || []).forEach(st => {
+    s += `<div class="card ${st.done ? "done" : ""}"><div class="q"><span class="n">${st.done ? "✓" : st.n}</span><span>${st.q}</span></div>`;
+    if (st.ch) s += `<div class="choices">${st.ch.map((c, i) => `<span class="ch ${st.right === i ? "right" : ""}">${c}</span>`).join("")}</div>`;
+    if (st.chip) s += `<span class="chip">${st.chip}</span>`;
+    (st.fb || []).forEach(f => s += `<div class="fb ${f[0]}">${f[0] === "say" ? "🔊 " : ""}${f[1]}</div>`);
+    s += "</div>";
+  });
+  if (o.extra) s += o.extra;
+  return s + "</div>";
+}
+
+const CARDS = [
+{ id:"R1", kind:"Builder", section:"rule", strand:"Estimating (place value: rounding to check an answer)",
+  rule:"\"Is it about right?\" uses one closeness rule both ways: a claim is about right when it is within 25% of the estimate (a quarter of it); a wrong claim is always more than 50% away (half of it). Nothing in between is ever asked. Wrong claims are above the estimate about half the time and usually have the answer's number of digits.",
+  scope:"grades 3–5 (estimating to check a whole-number answer); you could make it 3–6 to cover decimals",
+  goes:"Builder: <code>.claude/reference/strands/place-value.md</code> → \"Estimating after rounding\" (the checker line \"One closeness rule for about right\" is already filed and points at the numbers in plan.md)",
+  helps:"Every later \"Is it reasonable?\" step: 4.OA.3 (grade 4 multi-step stories, \"assess the reasonableness of answers using mental computation and estimation\"; MG8), MG9 multi-digit × and ÷ (estimate 47 × 23 as 50 × 20), and grade 5 decimal work (5.NBT.7, \"is 3.2 × 4.9 about 15?\"). Without one rule, each lab invents its own \"close\": a student who learns \"49% off is fine\" here meets \"40% off is wrong\" there, and the Yes/No becomes guessing.",
+  test:"A builder would repeat it: the first build had no rule at all (a right claim 49% off was \"about right\", a wrong one 40% off was \"not about right\"), and 92% of wrong claims had extra digits, so counting digits decided the No. Round 3 then found 21% of wrong claims were negative. Every estimation lab will need numbers for \"close\" and \"far\".",
+  src:"round-1-curriculum.md C1-08 (Major) and §7 proposal 3; round-2-curriculum.md C2-07 (above/below balance); round-3-curriculum.md C3-01 + round-3-english.md E3-38 (negative claims)",
+  where:"Multiplying Bigger Numbers → 5 Stories and Is It About Right? → Explore → Watch \"Is it about right? 252 and 2142\" and Check Q2 (\"Ben says 52 × 7 = 664\"); Practice → \"Is it about right?\"; Unit 5 Test; Module Test.",
+  code:"<code>mbLogic.ts:260–263</code> (<code>isClose</code> ≤ 25%, <code>isFar</code> &gt; 50%), <code>:273</code> (<code>farClaims</code>), <code>:304</code> (<code>drawAbout</code>: above half the time)",
+  often:"Every \"Is it about right?\" problem: one of 3 Practice types in Unit 5, Check Q2, the Unit 5 Test and the Module Test. Before: 92% of wrong claims had more digits; right claims up to 49% off. Now (100,000 draws): right claims all within 25%, wrong all over 50%, 54% of wrong claims have the answer's digit count, 50% above the estimate, 0 negative.",
+  before: screen({ cap:"round 0 Check Q2 (exact words) and the script's examples", title:"Is it about right?",
+    story:"Ben got 168 for 48 × 6. Is it about right? Round 48 to the nearest ten.",
+    steps:[{ n:3, done:true, q:"Is 168 about right?", chip:"No", fb:[["ok","Right! 168 is far from 300."]] },
+           { n:"", q:"Same lab, other draws (from the review's script):", fb:[["bad", "149 × 6 = 894, estimate 600 → " + FL("\"about right\"") + " (49% off)"],["bad","359 for 153 × 3, estimate 600 → " + FL("\"not about right\"") + " (40% off)"],["bad","Wrong claims: " + FL("92% have more digits") + " than the answer. Count digits → No."]] }] }),
+  bnote:"\"Close\" and \"far\" had no line between them, and the number of digits gave the No away.",
+  after: screen({ cap:"the lab now (round 3)", title:"Is it about right?",
+    story:"Ben says 24 × 9 = 416. Is it about right? Round to check.",
+    steps:[{ n:1, done:true, q:"Round 24 to the nearest ten.", chip:"20" },
+           { n:2, done:true, q:"20 × 9 = ☐", chip:"180" },
+           { n:3, done:true, q:"Is 416 about right?", chip:"No", fb:[["ok","Right! 416 is far from 180."]] },
+           { n:"", q:"Another draw: Ben says 44 × 9 = 396. Estimate 360.", fb:[["ok","Yes! 396 is close to 360. <span class='hl'>(10% off: within a quarter)</span>"]] }] }),
+  anote:"Right claims are within a quarter of the estimate, wrong ones more than half away; both kinds sit above and below; most wrong claims have the same number of digits.",
+  shots:[["r0_u5_check_q2_close.png","Round 0, Explore Check (820 wide): \"Is 168 about right?\" with only \"close\" in the Key Idea (\"Your answer should be close.\").","b"],
+         ["r2_u5_prac_about_wrong.png","Now (round 2 screenshot, rule unchanged since): Practice \"Ben says 24 × 9 = 416\", No, \"416 is far from 180\", then 24 × 9.","n"],
+         ["r1_u5_watch_far.png","Now: the Watch shows a far case too (\"2142 is far from 280\"); Key Idea \"Far from it? Check your work again.\"","n"],
+         ["r3_u5_prac_about_right.png","Now (round 3): a right claim, \"396 is close to 360\", then \"Check the last digit\".","n"]],
+  why:"\"About right\" comes back in every grade from 3 to 5 (and decimals in 5–6). Picking the numbers once (25% close, 50% far) keeps \"close\" meaning the same thing in every lab, and stops the digit-count shortcut.",
+  opts:[["add","Add (grades 3–5)"],["add36","Add, grades 3–6 (decimals too)"],["skip","Skip (each lab picks its own)"],["change","Change the numbers"]] },
+];
+
+const HIS = [
+  "<b>Written-steps template for procedures</b> (your note on the plan mockup, 2026-12-11; grades 3–5; K–2 keeps one question at a time): all labeled lines on screen from the start, every number typed, Check checks the line you're on, the Watch follows the same steps. <i>Helps later:</i> MG9 multi-digit ×, long division, fraction and decimal steps. Written to <code>.claude/reference/strands/multiply-divide.md</code> and <code>.claude/agents/math-lab-builder.md</code>.",
+  "<b>Compare ways is a required Practice type</b> (your answer A1, round 1; grades 2–5): new numbers each time, counts toward stars, both ways graded, the pick and reason never. Caution written in: with a Stage A / Stage B split, open Compare with Stage B so Stage A stays at 3 stars. Written to <code>math-lab-builder.md</code> (\"Compare ways\"), <code>build-math-lab/SKILL.md</code> Stage 0 step 4b, the curriculum checker.",
+  "<b>Carry fading tied to stars</b> (your Unit 3 note; grades 3–5): Stage A (carry written) tops out at 3 stars; stars 4–5 need work without the carry. Written to <code>multiply-divide.md</code> as the pattern for fading any written support.",
+];
+const NOTED = [
+  "<b>\"Carry\" is first named in this lab</b> (your decision 2026-12-10): a carry can be more than 1 ten; earlier labs keep \"make a new ten\"; the lab links them (\"10 ones make 1 ten. That ten is the carry.\"). <code>strands/place-value.md</code> (the MG6 \"never carry\" line now points to it) and <code>english-for-math/grade-3.md</code>.",
+  "<b>The place word agrees with its number everywhere</b>, filled answers included (\"21 ones = 2 tens + 1 one\", \"The ten is the carry.\"), and a 2-digit place total is \"write the last digit, carry the rest\". Wasn't in the grade-3 file yet; added to <code>english-for-math/grade-3.md</code>.",
+];
+const CHECK_LINES = [
+  ["Curriculum checker","A right claim's follow-up never asks the claim's printed number","C1-02, C2-05 · all grades"],
+  ["Curriculum checker","Right and wrong claims have the same number of steps (the step meter never tells Yes from No)","C2-02 · all grades"],
+  ["Curriculum checker","Yes/No claims right about 50% in every slot; a Test sitting is never all No","C1-01 · all grades"],
+  ["Curriculum checker","Generated claims are positive whole numbers (no negatives before grade 6)","C3-01, E3-38 · K–5"],
+  ["Curriculum checker","Replays, Show me and notes stop before the next box's number; split two-action frames","C1-04, C1-05, C2-01, C3-02, C3-03 · all grades"],
+  ["Curriculum checker","A step note is neutral until its line is checked, and neutral on Tests","C2-04, E2-25 · grades 3–5"],
+  ["Curriculum checker","Compare ways: every number way 1 made is hidden while way 2 is worked","C2-03, C2-06 · grades 2–5"],
+  ["Curriculum checker","Answer-row box count, width and marks never show the answer's size","C1-13, C2-08, C3-06 · all grades"],
+  ["Curriculum checker","Check button and feedback under the line being filled, measured with the iPad keyboard; cursor starts where the row is typed from","C1-03, C3-05 · grades 3–5"],
+  ["Curriculum checker","One closeness rule for \"about right\", above/below balance, no digit-count giveaway","C1-08, C2-07 · grades 3–5"],
+  ["English checklist","Place words at 1 for every place (ones, tens, hundreds, thousands), captions and filled answers too","E1-01/02/03, E2-26 · all grades"],
+  ["English checklist","\"The last digit\" / \"the rest\", never \"the tens digit\", when a place total is 2 digits","E1-04 · grades 3–5"],
+  ["English checklist","Show me says each thing once; a digit-row answer reads as a whole number","E2-28, E3-42 · all grades"],
+  ["English checklist","No negative numbers before grade 6 (the voice drops the minus)","E3-38 · all grades"],
+  ["English checklist","A board line's step name is read once; a note after a line gets a sentence break","E3-40/41 · grades 3–5"],
+];
+const SHARED = [
+  ["Thousands place color pink (#be185d)","placeColors.ts, colorWords.tsx, lab-base.css","build"],
+  ["Place words know thousands; 4-digit coloring opt-in","placeWords.tsx","build"],
+  ["Typed boxes inside a drawn board (CellsStep, Problem.board, CellBox)","engine","build"],
+  ["Written steps on screen from the start (LinesBoard) + Check on the same board (BoardCheck)","StepLines.tsx","build"],
+  ["Board slot: Check, hint, Look here, Show me under the line being filled","boardSlot.tsx, StepProblem.tsx, lab-base.css","round 1, C1-03"],
+  ["Neutral line note until checked (WrittenLine.doneNote)","StepLines.tsx","round 2, C2-04"],
+  ["Leading answer box may stay empty (BoardCell.blankOk)","engine","round 2, C2-08"],
+  ["A 1-digit board box takes 1 digit","StepProblem.tsx (CellBox)","round 3, C3-05"],
+  ["Answer row typed ones first (BoardCell.rightToLeft)","types.ts, StepProblem.tsx","round 3, C3-05"],
+  ["Empty leading box never marked green or red","StepProblem.tsx, StepLines.tsx","round 3, C3-06"],
+  ["Line note is a block, so the voice pauses before it","StepLines.tsx","round 3, E3-41"],
+];
+
+const out = document.getElementById("cards"), toc = document.getElementById("toc");
+const add = h => out.insertAdjacentHTML("beforeend", h);
+const chip = (href, t, id) => toc.insertAdjacentHTML("beforeend", `<a href="#${href}"${id ? ` id="toc-${id}"` : ""}>${t}</a>`);
+const KEEP = [["add","Add"],["skip","Skip"],["change","Change"]];
+const decideHtml = (key, opts) => `<div class="decide" data-id="${key}"><b>Your call:</b>
+  ${(opts || KEEP).map(([v, t]) => `<label><input type="radio" name="d_${key}" value="${v}">${t}</label>`).join("")}
+  <input type="text" placeholder="Note: change it how? Different grade scope? (optional)"></div>`;
+function cardHtml(c) {
+  const pill = c.kind === "Builder" ? '<span class="pill b">Builder</span>' : c.kind === "English" ? '<span class="pill e">English</span>' : '<span class="pill q">Question</span>';
+  const shots = (c.shots || []).map(([f, cap, k]) => `<figure class="${k}"><img src="img/${f}" alt="${cap.replace(/"/g, "&quot;")}" loading="lazy"><figcaption>${/^Now/.test(cap) ? "" : `<b class="${k}">${k === "b" ? "Before" : "Now"}:</b> `}${cap}</figcaption></figure>`).join("");
+  return `<section class="rule" id="${c.id}">
+    <div class="head"><div class="num">${c.id}</div><div><h2>${c.rule}</h2>
+      <div class="tags">${pill}<b>Grade range:</b> <span class="scope">${c.scope}</span>${c.goes ? ` · <b>Goes in:</b> ${c.goes}` : ""}</div></div></div>
+    <div class="helps"><div><b>Helps later:</b> ${c.helps}</div><div><b>Why it passes the test:</b> ${c.test}</div></div>
+    <dl class="meta"><dt>Where in the app</dt><dd>${c.where}</dd><dt>Code (file:line)</dt><dd>${c.code} <span style="color:#64748b">(in <code>MG7/MultiplyByOneDigitLab/</code>)</span></dd><dt>How often</dt><dd>${c.often}</dd><dt>Found in</dt><dd>${c.src}</dd></dl>
+    <div class="pair">
+      <div class="pane before"><p class="lab">✗ What students saw</p>${c.before}<p class="note">${c.bnote || ""}</p></div>
+      <div class="pane after"><p class="lab">✓ What they see now</p>${c.after}<p class="note">${c.anote || ""}</p></div>
+    </div>
+    ${shots ? `<div class="shots">${shots}</div>` : ""}
+    <div class="why"><b>Why a rule:</b> ${c.why}</div>
+    ${decideHtml(c.id, c.opts)}
+  </section>`;
+}
+const rules = CARDS.filter(c => c.section === "rule");
+add(`<h2 class="lab-h" id="sec-rules">1. Real rule, by concept strand <small>${rules.length} card · Add / Skip / Change</small></h2>`);
+toc.insertAdjacentHTML("beforeend", `<span class="grp">Rule</span>`);
+[...new Set(rules.map(c => c.strand))].forEach(st => { add(`<h3 class="sub-h">${st}</h3>`); rules.filter(c => c.strand === st).forEach(c => { chip(c.id, c.id + " about right", c.id); add(cardHtml(c)); }); });
+add(`<h2 class="lab-h" id="sec-q">2. Questions for you <small>0 cards</small></h2>
+  <div class="merge">No questions this time. Every review call in rounds 1–3 either followed your mockup answers, your two round-1 answers (A1 Compare ways required, A2 new Check numbers) or a saved rule. The builder's own calls and how they ended are in <code>summary.md</code> ("Builder decisions beyond the plan"); for example a stack carry box over every place, with 0 typed when nothing carries, matches your written lines where "Add the carry" adds 0.</div>`);
+add(`<h2 class="lab-h" id="sec-done">3. Already filed (no decision needed) <small>${HIS.length} of your decisions · ${NOTED.length} notes · ${CHECK_LINES.length} checklist lines · ${SHARED.length} shared fixes</small></h2>
+  <p class="secnote">Open a list to see it. To move one, write it in the note at the bottom.</p>`);
+toc.insertAdjacentHTML("beforeend", `<span class="grp">Filed</span>`);
+chip("sec-done", "Filed lists", "done");
+add(`<div class="group"><details class="list" open><summary>Added (your decisions in this build): ${HIS.length}</summary><ul>${HIS.map(n => `<li>${n}</li>`).join("")}</ul></details></div>`);
+add(`<div class="group"><details class="list"><summary>Added and noted: ${NOTED.length} (stay in the place-value / grade-3 words)</summary><ul>${NOTED.map(n => `<li>${n}</li>`).join("")}</ul></details></div>`);
+add(`<div class="group"><details class="list"><summary>Reviewer checklist: ${CHECK_LINES.length} lines added (${CHECK_LINES.filter(l => l[0].startsWith("Curr")).length} curriculum checker, ${CHECK_LINES.filter(l => l[0].startsWith("Eng")).length} English checklist)</summary>
+  <p class="secnote" style="margin:6px 0 0">Files: <code>.claude/agents/math-lab-curriculum-design-checker.md</code> → "Review checklist, MG7 Multiplying Bigger Numbers rounds 1–3"; <code>.claude/reference/english-for-math/checklist.md</code> → "Also check (from the 2026-12-11 MG7 Multiplying Bigger Numbers rounds 1–3)".</p>
+  <ul>${CHECK_LINES.map(l => `<li><b>${l[0]}:</b> ${l[1]} <span style="color:#64748b">(${l[2]})</span></li>`).join("")}</ul></details></div>`);
+add(`<div class="group"><details class="list"><summary>Shared-code fixes: ${SHARED.length} lines in the shared fixes log (opt-in; only this lab uses them today)</summary>
+  <p class="secnote" style="margin:6px 0 0">File: <code>_planning/reviews/SHARED_FIXES_LOG.md</code> → the four 2026-12-11 MG7 Multiplying Bigger Numbers sections. Still open for a later shared pass: a focused place-tinted answer box looks the same as an unfocused one (<code>input.answer.qa:focus</code>). Still to check on a real iPad: the ones-first cursor, the keyboard, the voice.</p>
+  <ul>${SHARED.map(l => `<li>${l[0]} <span style="color:#64748b">— ${l[1]} · ${l[2]}</span></li>`).join("")}</ul></details>
+  ${decideHtml("filed", [["add","OK, keep them filed"],["change","Move some (say which)"]])}</div>`);
+
+function update() {
+  const a = [], s = [], ch = [];
+  document.querySelectorAll(".decide").forEach(d => {
+    const id = d.dataset.id, inp = d.querySelector("input:checked"), v = inp ? inp.value : "", note = d.querySelector("input[type=text]").value.trim();
+    const t = document.getElementById("toc-" + id); if (t) t.className = v === "skip" ? "skip" : v === "change" ? "change" : v ? "add" : "";
+    if (v === "skip") s.push(id); else if (v === "change") ch.push(`${id}: ${note || "(change)"}`); else if (v) a.push(`${id} ${inp.parentElement.textContent.trim()}`);
+    if (note && v !== "change") ch.push(`${id} note: ${note}`);
+  });
+  const parts = [];
+  if (a.length) parts.push(a.join("; "));
+  if (s.length) parts.push(`Skip ${s.join(", ")}`);
+  if (ch.length) parts.push(ch.join("; "));
+  document.getElementById("ans").textContent = parts.length ? parts.join(". ") + "." : "Nothing picked yet.";
+}
+document.addEventListener("input", update);
+document.getElementById("copy").onclick = () => navigator.clipboard.writeText(document.getElementById("ans").textContent);
+const dlg = document.getElementById("zoom");
+document.addEventListener("click", e => { if (e.target.matches(".shots img")) { document.getElementById("zoomImg").src = e.target.src; dlg.showModal(); } });
+dlg.addEventListener("click", () => dlg.close());
+</script>
+<script src="/_kit/answers.js"></script>
+<script>
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: "MG7 Multiplying Bigger Numbers: rule ideas, rounds 1–3 (2026-12-11)",
+  collect: () => { const o = {}; document.querySelectorAll(".decide").forEach(d => { const sec = d.closest(".rule, .group"); const inp = d.querySelector("input[type=radio]:checked"); o[d.dataset.id] = { rule: sec && sec.querySelector("h2") ? sec.querySelector("h2").textContent : d.dataset.id, choice: inp ? inp.value : null, choiceText: inp ? inp.parentElement.textContent.trim() : null, note: d.querySelector("input[type=text]").value.trim() }; }); return o; },
+  apply: a => { document.querySelectorAll(".decide").forEach(d => { const v = a[d.dataset.id]; if (!v) return; const r = v.choice && d.querySelector(`input[value="${v.choice}"]`); if (r) r.checked = true; d.querySelector("input[type=text]").value = v.note || ""; }); update(); },
+  summary: () => document.getElementById("ans").textContent,
+});
+</script>
+</body>
+</html>

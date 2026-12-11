@@ -181,6 +181,24 @@ reach them.
   more things than the picture shows says so ("Now there are 4 plates, with 6 on each. How many
   cookies?"), not "How many are on 4 plates?" over 3 plates.
 
+### Also check (from the 2026-12-11 MG7 Multiplying Bigger Numbers rounds 1–3; filed by the lead at Stage 6)
+- **Place words at 1, for every place** (all grades; E1-01/02/03, E2-26; extends "Generated
+  plurals and prepositions"): a place-word helper (`placeW`, `onesW`, `tensW`, `thousandsW`) is
+  used for ones, tens, hundreds AND thousands. Print each `${n} ${place}` template at n = 1 in
+  captions, notes, hints and filled-in answers ("from 1 ten", "1 hundred", "+ 1 one", "Keep the
+  ten.").
+- **Digit names in multi-digit work** (grades 3–5; E1-04): when a place's total is 2 digits (36
+  tens), never call the digit you write by a place name ("write the tens digit"); say "the last
+  digit" and "the rest". The step name and its hint use the same words.
+- **Show me says each thing once** (all grades; E2-28, E3-42): when a step's Show me, explain and
+  answer are the same text, give one of them; a cell or digit-row answer reads as a whole number
+  ("The answer is 24."), never "2, 4".
+- **No negative numbers before grade 6** (all grades; E3-38): every generated number a student
+  reads is a whole number they can read at this grade. The voice drops a minus sign.
+- **A board line's step name is read once** (grades 3–5 written steps; E3-40/41): the voice reads
+  the line itself, not its label a second time, and the name shows once; a note after a line
+  gets a sentence break.
+
 ## 4. Check each word problem against the standards
 - In a compare story with fixed names, does the child named as having more
   **really have more at every generated value**?

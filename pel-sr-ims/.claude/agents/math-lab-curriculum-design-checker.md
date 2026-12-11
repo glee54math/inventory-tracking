@@ -449,7 +449,10 @@ Time, Measurement & Data (all decided while Mr. Lee was away). All grades unless
   Check opens; passing it never redraws it.
 - **Compare ways (Mr. Lee 2026-12-07; future labs):** where a skill has two natural ways, the
   student solves both, then picks one with a reason that is true for that way; no Test grades the
-  way; the numbers drawn make each way the easy one about equally often.
+  way; the numbers drawn make each way the easy one about equally often. Since 2026-12-11 (MG7
+  Multiplying Bigger Numbers A1) it is a required Practice bucket (both ways graded, the pick and
+  reason never), not an optional Explore button; check the star table when the unit has a Stage
+  A / Stage B split.
 - **Skip, then miss (K–5, Mr. Lee 2026-12-08):** the Check is open from the start; a miss before
   the Watch has played greys it and plays that question's Look here step. Flag any Check question
   with no `look`, or a `look` that lands on a step that does not teach it (the student would be
@@ -522,6 +525,49 @@ gives its source round and grade scope.
   title must not name the decision a step tests ("The total is missing" over the story that asks
   the student to see that). (MG7 Division round 5 C5-04, C5-07, 2026-12-09; all grades; extends
   "Titles, captions and pictures never print what a step asks".)
+
+### Review checklist, MG7 Multiplying Bigger Numbers rounds 1–3 (2026-12-11; filed by the lead at Stage 6)
+From the review of MG7_MultiplyByOneDigitLab (written-steps template, stacks, claims, "about right").
+Each line gives its source finding and grade scope.
+- **A right claim's follow-up asks real work.** After a right "Is it right?" claim, the follow-up
+  never asks the claim's printed number (n × m when the claim already shows it); ask a step part
+  the claim doesn't print (the carry, the tens before the carry, what you keep). Brute-force 0
+  copies. (C1-02, C2-05; all grades; extends "Follow-ups are not copies".)
+- **Right and wrong claims have the same number of steps.** The step meter (or any layout) never
+  tells Yes from No: give a right claim an equal-length follow-up. Check every claim kind in
+  Practice, Tests and the Module Test. (C2-02; all grades.)
+- **Yes/No claims are right about 50% in every slot.** Not 30–37%: always tapping No must not
+  pass. Spread right/wrong slots in a Test sitting so it is never all No; measure Practice, every
+  Unit Test and the Module Test. (C1-01; all grades.)
+- **Generated claims are positive whole numbers.** A generated wrong answer, claim or distractor is
+  a positive whole number in the unit's range (no negatives before grade 6, no 0, no single digit
+  where the answer has more). A "same number of digits" test must not count a minus sign.
+  Brute-force every claim generator after any change to its spread. (C3-01, E3-38; K–5.)
+- **Replays, Show me and notes stop before the next box.** A Yes/No replay, a step's Show me and
+  a right-answer note never show a later box's number ("Ali forgot to add the carry: 2 tens."
+  before "Carry ☐ tens"). When a frame does two things (multiply, then write and keep), split it
+  so each step can stop at its own frame. (C1-04, C1-05, C2-01, C3-02, C3-03; all grades; extends
+  "A Yes/No replay ends on the decision".)
+- **Step notes are neutral until the line is checked.** A note beside a written line ("No
+  carry.", "The ten is the carry.") states the line's answer; before the line is checked, on later
+  lines and on Tests the note is the same words for every problem, with no number ("Any tens you
+  make are the carry."). (C2-04, E2-25; grades 3–5 written-steps template.)
+- **Compare ways: hide way 1's numbers while way 2 is worked.** Every number way 1 made (parts,
+  sum line, total) shows "✓", not only its total, so way 2's answer is never a sum or copy of
+  numbers on screen; both come back for the pick. (C2-03, C2-06; grades 2–5; extends "Both ways,
+  no copies".)
+- **Answer rows don't show the answer's size.** The number, width or marks of answer boxes never
+  tell how big the answer is: a stack row has a fixed count (one more than the top number's
+  digits, the leading box may stay empty and is never marked green or red), box-way part boxes
+  are the same width, a one-number answer has one box. (C1-13, C2-08, C3-06; all grades.)
+- **Check sits under the line being filled.** On a written-steps, box or stack problem, the Check
+  button, hint and feedback are right under the current line (or pinned), measured at iPad size
+  with the keyboard open (820×780). The cursor starts in the box the row is typed from (ones
+  first on a stack answer row). (C1-03, C3-05; grades 3–5 boards; iPad keyboard labs.)
+- **One closeness rule for "about right".** "About right" uses one rule both ways (the lab's
+  numbers in plan.md), right and wrong claims are kept far apart, about half of each are above the
+  estimate, and a wrong claim has the answer's number of digits most of the time, so counting
+  digits can't decide. (C1-08, C2-07; grades 3–5 estimation.)
 
 ## Step 3: Rate and rank findings
 

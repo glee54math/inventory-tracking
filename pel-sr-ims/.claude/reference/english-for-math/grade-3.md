@@ -122,6 +122,18 @@
 - **"A ten" is one stick (10).** Call 640 "a tens number", never "a ten". (MG6 Place
   Value & Fluency, 2026-12-05; grade 3 up. Whether grade 2 needs it too is an open
   question on the 2026-12-05 rule page.)
+- **"Carry" starts in MG7 Multiplying Bigger Numbers** (Mr. Lee 2026-12-10; grade 3 up). Labs
+  before it say "make a new ten"; this lab links them ("10 ones make 1 ten. That ten is the
+  carry.") and a carry can be more than 1 ("Carry the 2 tens."). Reach: MG9 multi-digit ×.
+  See `strands/place-value.md`.
+- **The place word agrees with its number, everywhere** (Mr. Lee 2026-12-11, reconfirmed; MG7
+  Multiplying Bigger Numbers E1-01/02/03, E2-26; grade 3 up). Ones, tens, hundreds and thousands
+  all have a singular, in captions, hints, notes, filled-in answers and next to a blank: "21 ones
+  = 2 tens + 1 one", "from 1 ten", "100 is 1 hundred", "The ten is the carry." / "The tens are
+  the carry.", "Keep the ten." ("☐ one" next to a blank whose answer is 1 is fine: grammar wins.)
+  Never "ten(s)". When a place's total is 2 digits (36 tens), the digit you write is "the last
+  digit" and the rest is carried ("write the last digit, carry the rest"); never call it "the tens
+  digit". Reach: MG9 multi-digit × and decimals ("1 tenth", "1 hundredth").
 - **Side words point a direction.** In one lab, "long" is the side drawn across and is
   never shorter than "wide" (the side going down); a part's top is "the top". "By"
   ("4 by 6") isn't used before it is taught. (MG6 Area & Perimeter, 2026-12-05;
