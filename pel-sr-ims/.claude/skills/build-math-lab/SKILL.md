@@ -101,7 +101,13 @@ path to the checkers.
    difficulty, the plan (and the mockup) names them and plans a "Compare
    ways" moment: the student solves the same problem both ways, then picks
    the way they liked and a reason that is true for that way. Show it in the
-   mockup.
+   mockup. **Plan it as a required Practice bucket** (Mr. Lee 2026-12-11,
+   MG7 Multiplying Bigger Numbers A1), not an optional Explore button: new
+   numbers each time, counts toward stars, both ways graded, the pick and
+   reason never graded. If the unit has a Stage A / Stage B split (written
+   supports, then faded), put the star table for every mix of buckets in the
+   plan: the Compare bucket must not lift Stage A past its star cap (open it
+   with Stage B).
 5. Present the full plan as a concise written summary and ask the user to
    confirm or edit it. This is open-ended curriculum judgment, not a
    short pick-one choice — have a real back-and-forth here if they want
@@ -274,8 +280,8 @@ the agreed change — sorted Blocker → Polish.
    - one "why a rule" line;
    - Add / Skip / Change buttons.
    **Keep the pictures.** Never delete the review screenshots or the page's
-   `img/` folder at wrap-up; Mr. Lee decides when to delete them. They stay
-   out of git (commit code and reports without them).
+   `img/` folder at wrap-up; Mr. Lee decides when to delete them (step 6).
+   Until then, commit code and reports without them.
    Check the page with a headless Edge screenshot before you share it, and
    confirm every `img/` file it names exists.
    **Saving answers (every mockup; Mr. Lee, 2026-12-04):** load
@@ -289,6 +295,27 @@ the agreed change — sorted Blocker → Polish.
    real student on a real iPad. Headless checks can't confirm iOS Safari
    speech, real touch feel, or how a young student actually uses it.
 5. Don't commit. Offer to commit only if the user asks.
+6. **"Delete the pictures and commit"** (Mr. Lee 2026-12-11; all labs). When he
+   says this (or "clean up the pictures and commit"), do all of it, no
+   further questions:
+   1. Read every mockup page's `answers.json` in the review folder and apply
+      any answers not yet applied (rules → their strand/grade file).
+   2. Dry run, from `pel-sr-ims`:
+      `node scripts/mockup-kit/prune-images.mjs {Level}_{LabName}`. It keeps
+      every picture any page under `_planning/reviews` names (a page's
+      `img/` files, and screenshots another page links to) and lists the
+      rest. Check the keep list includes every `img/` file the pages show.
+   3. Run it again with `--apply`. It deletes only the unused pictures in
+      that folder, removes empty folders, then re-checks every page and
+      exits 1 if any picture link broke. "Already missing" lines are older
+      pages' gaps: report them, don't fix them in this step.
+   4. Open each mockup page in headless Edge and confirm every `<img>`
+      loaded (`naturalWidth > 0`).
+   5. Commit the lab, shared code, plan, reports, mockup pages, their kept
+      pictures and answers, the rule/strand/agent edits, glossary and
+      status board. Leave out files this work didn't touch (check
+      `git status` against what the build and review changed). Commit to
+      the current branch; don't push unless asked.
 
 ## Cost
 
