@@ -1,8 +1,22 @@
 import { doc, getDoc, getDocs, setDoc, collection, addDoc, updateDoc, query, where, orderBy, runTransaction, } from "firebase/firestore";
 import { db } from "./firebase";
-import type { LogEntry, LogActionData, SubmittedAction } from "./types";
+import type { LogEntry, LogActionData, SubmittedAction, AssignedAssessmentTest } from "./types";
 import type { InventoryData, Subsection, InsufficientSubsection, Worker, Student, HomeworkAssignment} from "./types";
+import {
+  ACCOMPLISHMENT_TEST_RANGE,
+  MATH_ACCOMPLISHMENT_LEVELS,
+  ENGLISH_ACCOMPLISHMENT_LEVELS,
+  MATH_ASSESSMENT_LEVELS,
+  ENGLISH_ASSESSMENT_LEVELS,
+} from "./types";
 import { buildStudentProgress, saveStudentProgress } from "./progressService";
+
+// Maps a Subject to the lowercase, space-free key used in inventory doc ids
+// (e.g. "math_front", "mathassessment_front") — plain lowercase isn't enough
+// once a Subject has a space in it ("Math Assessment").
+export function subjectToKey(subject: string): string {
+  return subject.toLowerCase().replace(/\s+/g, "");
+}
 
 // subject_Location = math_back, math_front, english_back, english_front
 // Upload your local JSON to Firestore
@@ -70,26 +84,27 @@ export async function updateInventoryFromActions(submittedActions: SubmittedActi
   for (const action of submittedActions) {
     let index = 0;  // used for associating [] and map
     for (const section of action.selectedSubsections) {
+      const subjectKey = action.subject ? subjectToKey(action.subject) : "";
       switch (action.movementMap[action.selectedSubsections[index]]) {
         case "BackToFront":
-          inventoryFrom = await loadInventory(`${action.subject?.toLowerCase()}_back`);
-          inventoryTo = await loadInventory(`${action.subject?.toLowerCase()}_front`);
+          inventoryFrom = await loadInventory(`${subjectKey}_back`);
+          inventoryTo = await loadInventory(`${subjectKey}_front`);
           break;
         case "BackToStudent":
-          inventoryFrom = await loadInventory(`${action.subject?.toLowerCase()}_back`);
+          inventoryFrom = await loadInventory(`${subjectKey}_back`);
           break;
         case "FrontToBack":
-          inventoryFrom = await loadInventory(`${action.subject?.toLowerCase()}_front`);
-          inventoryTo = await loadInventory(`${action.subject?.toLowerCase()}_back`);
+          inventoryFrom = await loadInventory(`${subjectKey}_front`);
+          inventoryTo = await loadInventory(`${subjectKey}_back`);
           break;
         case "FrontToStudent":
-          inventoryFrom = await loadInventory(`${action.subject?.toLowerCase()}_front`);
+          inventoryFrom = await loadInventory(`${subjectKey}_front`);
           break;
         case "ShipmentToBack":
-          inventoryTo = await loadInventory(`${action.subject?.toLowerCase()}_back`);
+          inventoryTo = await loadInventory(`${subjectKey}_back`);
           break;
         case "ShipmentToFront":
-          inventoryTo = await loadInventory(`${action.subject?.toLowerCase()}_front`);
+          inventoryTo = await loadInventory(`${subjectKey}_front`);
           break;
         case "ShipmentToStudent":
           // Goes straight from the shipment to the student — never touches
@@ -130,10 +145,10 @@ export async function updateInventoryFromActions(submittedActions: SubmittedActi
       const toFrontBackOrStudent = movementType.substring(movementType.indexOf("To") + 2)
       console.log(movementType, fromFrontBackOrShipment, toFrontBackOrStudent, index);
       if (inventoryFrom && fromFrontBackOrShipment !== 'Shipment') {
-        saveInventory(inventoryFrom, `${action.subject?.toLowerCase()}_${fromFrontBackOrShipment.toLowerCase()}`);
+        saveInventory(inventoryFrom, `${subjectKey}_${fromFrontBackOrShipment.toLowerCase()}`);
       }
       if (inventoryTo && toFrontBackOrStudent !== 'Student') {
-        saveInventory(inventoryTo, `${action.subject?.toLowerCase()}_${toFrontBackOrStudent.toLowerCase()}`);
+        saveInventory(inventoryTo, `${subjectKey}_${toFrontBackOrStudent.toLowerCase()}`);
       }
       index++;
     }
@@ -1043,4 +1058,107 @@ export async function undoMultipleLogActions(
   }
 
   return { succeeded, failed };
+}
+
+// ─── Assigned Assessment Tests docket ──────────────────────────────────────
+// Tracks an Assessment Test handed out before the recipient has an official
+// Student record. "Assign" decrements the matching Front inventory count;
+// "link to student" is a later, separate step once they officially enroll.
+
+export const createAssignedAssessmentTest = async (
+  entry: Omit<AssignedAssessmentTest, "id">
+) => {
+  const ref = collection(db, "assignedAssessmentTests");
+  const docRef = await addDoc(ref, entry);
+  return docRef.id;
+};
+
+export async function loadAssignedAssessmentTests(): Promise<AssignedAssessmentTest[]> {
+  const collectionRef = collection(db, "assignedAssessmentTests");
+  const querySnapshot = await getDocs(collectionRef);
+
+  const entries: AssignedAssessmentTest[] = [];
+  querySnapshot.forEach((doc) => {
+    entries.push({ id: doc.id, ...(doc.data() as Omit<AssignedAssessmentTest, "id">) });
+  });
+  return entries;
+}
+
+export const linkStudentToAssignedTest = async (
+  id: string,
+  studentId: string,
+  studentLocation: string
+) => {
+  const docRef = doc(db, "assignedAssessmentTests", id);
+  await updateDoc(docRef, { studentId, studentLocation });
+};
+
+// Decrements the single Front-inventory count for an Assessment Test level,
+// matching how FrontToStudent movements already reduce Front stock elsewhere.
+export async function decrementAssessmentFrontInventory(
+  subject: "Math Assessment" | "English Assessment",
+  level: string
+) {
+  const frontKey = `${subjectToKey(subject)}_front`;
+  const front = (await loadInventory(frontKey)) as InventoryData;
+  const subsection = front[level]?.[0];
+  if (subsection) {
+    subsection.count -= 1;
+    await saveInventory(front, frontKey);
+  }
+}
+
+export async function assignAssessmentTest(
+  entry: Omit<AssignedAssessmentTest, "id">
+): Promise<string> {
+  const id = await createAssignedAssessmentTest(entry);
+  await decrementAssessmentFrontInventory(entry.subject, entry.level);
+  return id;
+}
+
+// ─── One-time seeding for Assessment/Accomplishment inventory ─────────────
+// Run once (from the admin "Seed New Inventories" button) to create the two
+// new Front-only Assessment docs and add the "Accomplishment Test" slot to
+// existing Math/English Front levels that should have one. Safe to re-run:
+// never overwrites an existing doc/level/count that's already there.
+
+export async function seedAssessmentAndAccomplishmentInventory() {
+  // 1. Math/English Assessment Tests — Front only, single count per level.
+  const assessmentSeeds: { key: string; levels: string[] }[] = [
+    { key: "mathassessment_front", levels: MATH_ASSESSMENT_LEVELS },
+    { key: "englishassessment_front", levels: ENGLISH_ASSESSMENT_LEVELS },
+  ];
+
+  for (const { key, levels } of assessmentSeeds) {
+    const existing = await loadInventory(key);
+    if (existing && Object.keys(existing).length > 0) continue; // already seeded
+    const seeded: InventoryData = {};
+    for (const level of levels) {
+      seeded[level] = [{ range: "count", count: 0 }];
+    }
+    await saveInventory(seeded, key);
+  }
+
+  // 2. Accomplishment Test slot — Front only, appended to applicable existing levels.
+  const accomplishmentSeeds: { key: string; levels: string[] }[] = [
+    { key: "math_front", levels: MATH_ACCOMPLISHMENT_LEVELS },
+    { key: "english_front", levels: ENGLISH_ACCOMPLISHMENT_LEVELS },
+  ];
+
+  for (const { key, levels } of accomplishmentSeeds) {
+    const front = (await loadInventory(key)) as InventoryData;
+    if (!front || Object.keys(front).length === 0) continue; // doc doesn't exist yet
+    let changed = false;
+    for (const level of levels) {
+      if (!front[level]) continue; // level not present in this doc; skip
+      const hasAccTest = front[level].some((s) => s.range === ACCOMPLISHMENT_TEST_RANGE);
+      if (!hasAccTest) {
+        front[level] = [...front[level], { range: ACCOMPLISHMENT_TEST_RANGE, count: 0 }];
+        changed = true;
+      }
+    }
+    if (changed) {
+      await saveInventory(front, key);
+    }
+  }
 }

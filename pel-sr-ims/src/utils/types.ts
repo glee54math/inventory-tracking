@@ -3,11 +3,16 @@
 // Existing Types
 export type MovementType = "BackToFront" | "BackToStudent" | "FrontToBack" | "FrontToStudent" | "ShipmentToBack" | "ShipmentToFront" | "ShipmentToStudent";
 
-export type Subject = "Math" | "English";
+export type Subject = "Math" | "English" | "Math Assessment" | "English Assessment";
 
 // Shared vocabulary for building/parsing a SubmittedAction (used by Action.tsx's
 // dropdowns/checkboxes, and by the voice-command parser so both stay in sync).
-export const SUBJECTS: Subject[] = ["Math", "English"];
+export const SUBJECTS: Subject[] = ["Math", "English", "Math Assessment", "English Assessment"];
+
+// Assessment Tests: placement/diagnostic tests with their own level codes, Front-inventory
+// only. They're a separate Subject rather than an extra level on Math/English.
+export const MATH_ASSESSMENT_LEVELS = ["PK1", "PK2", "G1", "G2", "G3", "G4", "G5", "G6", "MS1"];
+export const ENGLISH_ASSESSMENT_LEVELS = ["G1", "G2", "G3", "G4", "G5", "G6", "G7"];
 
 export const MOVEMENTS: MovementType[] = [
   "BackToFront",
@@ -274,6 +279,16 @@ export const ENGLISH_LEVELS = [
   "EH1", "EH2", "EH3", "EH4", "EH5"
 ];
 
+// Accomplishment Tests: an extra Front-only "slot" available for most existing levels
+// (not a separate Subject). Every regular level has one except MK1-4 and EG1B/EG2B.
+export const ACCOMPLISHMENT_TEST_RANGE = "Accomplishment Test";
+export const MATH_ACCOMPLISHMENT_LEVELS = MATH_LEVELS.filter(
+  (l) => !["MK1", "MK2", "MK3", "MK4"].includes(l)
+);
+export const ENGLISH_ACCOMPLISHMENT_LEVELS = ENGLISH_LEVELS.filter(
+  (l) => !["EG1B", "EG2B"].includes(l)
+);
+
 export const PAGES_PER_LEVEL = 110;
 export const DEFAULT_MONTHS_PER_LEVEL = 3.3;
 
@@ -444,6 +459,20 @@ export interface WishlistItem {
   updatedAt?: Date;
   reviewedBy?: string;
   reviewedAt?: Date;
+}
+
+// Firestore doc shape at assignedAssessmentTests/{autoId}. Tracks an Assessment Test
+// handed out of Front inventory before the recipient has an official Student record —
+// studentId/studentLocation get filled in later via "link to student" once they enroll.
+export interface AssignedAssessmentTest {
+  id?: string;
+  subject: "Math Assessment" | "English Assessment";
+  level: string;
+  dateAssigned: Date;
+  assignedBy: string; // worker name/initials
+  note?: string; // e.g. prospective family/child name before a Student record exists
+  studentId?: string;
+  studentLocation?: string;
 }
 
 // Voice-to-Action (VTA): master switch for the whole feature. Off as of

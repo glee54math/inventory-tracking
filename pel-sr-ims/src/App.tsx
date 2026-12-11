@@ -6,6 +6,7 @@ import Sidebar from "./components/inventory_app/Sidebar";
 import Inventory from "./components/inventory_app/Inventory";
 import {
   determinePacketsNeededToBeOrdered,
+  seedAssessmentAndAccomplishmentInventory,
 } from "./utils/inventoryService";
 import Log from "./components/inventory_app/Log";
 import type { InventoryData, InsufficientSubsection } from "./utils/types";
@@ -21,16 +22,13 @@ import { useIdleDetection } from "./components/inventory_app/useIdleDetection";
 import IdleWarningModal from "./components/inventory_app/idleWarningModal";
 import FlaggedInventorySummary from "./components/inventory_app/FlaggedInventorySummary";
 import ScanStation from "./components/inventory_app/ScanStation";
+import AssignedAssessmentTests from "./components/inventory_app/AssignedAssessmentTests";
 
-type InventoryType =
-  | "Back Math"
-  | "Front Math"
-  | "Back English"
-  | "Front English";
+type InventoryType = string;
 
 // The sidebar's left-hand panels are mutually exclusive tabs, not independent
 // toggles — only one (or none) can be showing at a time.
-type LeftPanel = "inventory" | "studentDatabase" | "timesheet" | "scanStation" | "dataEntry" | null;
+type LeftPanel = "inventory" | "studentDatabase" | "timesheet" | "scanStation" | "dataEntry" | "assessmentTests" | null;
 
 function restructure(lowStock: InsufficientSubsection[]): InventoryData {
   const result: InventoryData = {};
@@ -117,6 +115,16 @@ function App() {
     setNameOfWorker("");
   };
 
+  // One-time (per login), idempotent: creates the Math/English Assessment Front docs and
+  // adds the "Accomplishment Test" slot to existing Math/English Front levels if either is
+  // missing. Safe to run every login — it checks before writing, so it's a no-op once seeded.
+  useEffect(() => {
+    if (!nameOfWorker) return;
+    seedAssessmentAndAccomplishmentInventory().catch((err) =>
+      console.error("Failed to seed Assessment/Accomplishment inventory:", err)
+    );
+  }, [nameOfWorker]);
+
   useEffect(() => {
     const unsubscribe = onSnapshot(collection(db, "inventory"), (snapshot) => {
       const newInventories: Record<string, InventoryData> = {};
@@ -154,14 +162,20 @@ function App() {
 
   // Map Firestore doc IDs (e.g. "math_back") to display names (e.g. "Back Math")
   // The Inventory component needs the display name to determine movement type.
+  // Known multi-word subject keys need an explicit label — naively capitalizing
+  // "mathassessment" would read as "Mathassessment" instead of "Math Assessment".
+  const SUBJECT_KEY_LABELS: Record<string, string> = {
+    mathassessment: "Math Assessment",
+    englishassessment: "English Assessment",
+  };
   const toDisplayName = (firestoreId: string): string => {
     // "math_back" -> "Back Math", "english_front" -> "Front English"
     const parts = firestoreId.split("_");
     if (parts.length === 2) {
       const [subject, side] = parts;
-      return `${side.charAt(0).toUpperCase() + side.slice(1)} ${
-        subject.charAt(0).toUpperCase() + subject.slice(1)
-      }`;
+      const subjectLabel =
+        SUBJECT_KEY_LABELS[subject] ?? subject.charAt(0).toUpperCase() + subject.slice(1);
+      return `${side.charAt(0).toUpperCase() + side.slice(1)} ${subjectLabel}`;
     }
     return firestoreId;
   };
@@ -190,6 +204,8 @@ function App() {
               toggleScanStation={() => toggleLeftPanel("scanStation")}
               showDataEntry={activeLeftPanel === "dataEntry"}
               toggleDataEntry={() => toggleLeftPanel("dataEntry")}
+              showAssessmentTests={activeLeftPanel === "assessmentTests"}
+              toggleAssessmentTests={() => toggleLeftPanel("assessmentTests")}
               showActions={showActionPanel}
               toggleActions={() => setShowActionPanel((prev) => !prev)}
             />
@@ -294,6 +310,13 @@ function App() {
             {activeLeftPanel === "timesheet" && (
               <div className="w-[40%] opacity-100 p-2 border overflow-auto w-full max-w-full">
                 <WorkerTimeSheet />
+              </div>
+            )}
+
+            {/* Assigned Assessment Tests docket */}
+            {activeLeftPanel === "assessmentTests" && (
+              <div className="w-[40%] opacity-100 p-2 border overflow-auto w-full max-w-full">
+                <AssignedAssessmentTests workerName={nameOfWorker} />
               </div>
             )}
 

@@ -159,7 +159,9 @@ export function predictForSubject(student: Student, subject: Subject): SubjectPr
     // English hit the end of this level (every chunk already assigned) — straight-across
     // progression has no room left to advance within currentLevel. Offer to either restart
     // this level fresh or move into the next one, rather than showing nothing.
-    const nextLevel = getNextLevel(currentLevel, subject);
+    // subjectHistory entries are always literal "Math"/"English" (HomeworkHistoryEntry.subject),
+    // regardless of the broader Subject union predictForSubject's own parameter allows.
+    const nextLevel = getNextLevel(currentLevel, subject as "Math" | "English");
     const rolloverRanges = SUBSECTIONS.slice(0, ROLLOVER_CHUNK_COUNT);
     const rolloverCopies = Object.fromEntries(rolloverRanges.map((r) => [r, defaultCopies]));
 

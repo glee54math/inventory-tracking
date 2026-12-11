@@ -1,8 +1,22 @@
 import type { MovementType, Student, SubmittedAction, Subject } from "../../utils/types";
-import { SUBJECTS, MOVEMENTS, SUBSECTIONS } from "../../utils/types";
+import {
+  SUBJECTS,
+  MOVEMENTS,
+  SUBSECTIONS,
+  MATH_ASSESSMENT_LEVELS,
+  ENGLISH_ASSESSMENT_LEVELS,
+  MATH_ACCOMPLISHMENT_LEVELS,
+  ENGLISH_ACCOMPLISHMENT_LEVELS,
+  ACCOMPLISHMENT_TEST_RANGE,
+} from "../../utils/types";
 import dataMath from "../../assets/dataMath.json";
 import dataEnglish from "../../assets/data.json";
-import { loadInventory, loadStudentsFromDB, loadInventoryFlags, toggleInventoryFlag } from "../../utils/inventoryService";
+import { loadInventory, loadStudentsFromDB, loadInventoryFlags, toggleInventoryFlag, subjectToKey } from "../../utils/inventoryService";
+
+// Assessment Tests have no Back inventory at all, so only front-side movements apply.
+const FRONT_ONLY_MOVEMENTS: MovementType[] = MOVEMENTS.filter(
+  (m) => m === "ShipmentToFront" || m === "FrontToStudent"
+);
 import { predictForSubject, getActiveSubjects, type PredictionChip, type SubjectPrediction } from "../../utils/homeworkPrediction";
 import { useEffect, useState } from "react";
 import { NewStudentForm } from "./NewStudent";
@@ -29,6 +43,21 @@ function Action({ index, data, onChange }: ActionProps) {
   const [frontFlags, setFrontFlags] = useState<Record<string, boolean>>({});
   // Tracks which flags are currently being saved to Firebase
   const [togglingFlags, setTogglingFlags] = useState<Set<string>>(new Set());
+
+  // Assessment Tests have no page ranges — Front inventory tracks a single count per
+  // level instead of the usual 11 page-range subsections.
+  const isAssessmentSubject = data.subject === "Math Assessment" || data.subject === "English Assessment";
+  const isAccomplishmentLevel =
+    (data.subject === "Math" && MATH_ACCOMPLISHMENT_LEVELS.includes(data.level)) ||
+    (data.subject === "English" && ENGLISH_ACCOMPLISHMENT_LEVELS.includes(data.level));
+  // The ranges offered as checkboxes below, given the current subject/level.
+  const rangesToShow: string[] = isAssessmentSubject
+    ? ["count"]
+    : isAccomplishmentLevel
+    ? [ACCOMPLISHMENT_TEST_RANGE, ...SUBSECTIONS]
+    : SUBSECTIONS;
+  const movementsForRange = (range: string): MovementType[] =>
+    isAssessmentSubject || range === ACCOMPLISHMENT_TEST_RANGE ? FRONT_ONLY_MOVEMENTS : MOVEMENTS;
 
   useEffect(() => {
     const getStudents = async () => {
@@ -83,12 +112,20 @@ function Action({ index, data, onChange }: ActionProps) {
   }, [data.subject, data.level]);
 
   const toggleFrontBackInvValues = async (subject: string, level: string) => {
-    const subjectLower = subject.toLowerCase();
+    const subjectKey = subjectToKey(subject);
+    const isAssessment = subject === "Math Assessment" || subject === "English Assessment";
+
+    // Assessment Tests never have a Back document — skip loading one entirely
+    // rather than querying a doc that will never exist.
     const [back, front, backFlagData, frontFlagData] = await Promise.all([
-      loadInventory(`${subjectLower}_back`),
-      loadInventory(`${subjectLower}_front`),
-      loadInventoryFlags(`${subjectLower}_back`),
-      loadInventoryFlags(`${subjectLower}_front`),
+      isAssessment
+        ? Promise.resolve({} as Record<string, Record<string, number>[]>)
+        : loadInventory(`${subjectKey}_back`),
+      loadInventory(`${subjectKey}_front`),
+      isAssessment
+        ? Promise.resolve({} as Record<string, Record<string, boolean>>)
+        : loadInventoryFlags(`${subjectKey}_back`),
+      loadInventoryFlags(`${subjectKey}_front`),
     ]);
 
     setBackInventoryValues(back);
@@ -110,7 +147,7 @@ function Action({ index, data, onChange }: ActionProps) {
     setTogglingFlags((prev) => new Set(prev).add(flagKey));
 
     try {
-      const subject_location = `${data.subject.toLowerCase()}_${side}`;
+      const subject_location = `${subjectToKey(data.subject)}_${side}`;
       const newState = await toggleInventoryFlag(subject_location, data.level, range);
 
       if (side === "back") {
@@ -159,7 +196,7 @@ function Action({ index, data, onChange }: ActionProps) {
   };
 
   const selectAllSubsections = () => {
-    updateField("selectedSubsections", [...SUBSECTIONS]);
+    updateField("selectedSubsections", [...rangesToShow]);
   };
 
   const selectAllMovement = (movement: MovementType) => {
@@ -459,6 +496,48 @@ function Action({ index, data, onChange }: ActionProps) {
                 ))}
               </select>
             )}
+
+            {/* Math Assessment Level */}
+            {data.subject === "Math Assessment" && (
+              <select
+                name="math-assessment-level"
+                id={`math-assessment-level-${index}`}
+                value={data.level}
+                onChange={(e) => {
+                  handleLevelChange(e.target.value);
+                  toggleFrontBackInvValues("Math Assessment", e.target.value);
+                }}
+                className="border px-1 py-1 rounded field-sizing-content"
+              >
+                <option value="">Select Level</option>
+                {MATH_ASSESSMENT_LEVELS.map((level: string) => (
+                  <option key={level} value={level}>
+                    {level}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {/* English Assessment Level */}
+            {data.subject === "English Assessment" && (
+              <select
+                name="english-assessment-level"
+                id={`english-assessment-level-${index}`}
+                value={data.level}
+                onChange={(e) => {
+                  handleLevelChange(e.target.value);
+                  toggleFrontBackInvValues("English Assessment", e.target.value);
+                }}
+                className="border px-1 py-1 rounded field-sizing-content"
+              >
+                <option value="">Select Level</option>
+                {ENGLISH_ASSESSMENT_LEVELS.map((level: string) => (
+                  <option key={level} value={level}>
+                    {level}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           {/* Suggested assignment chips, computed from this student's hwkHistory for the
@@ -507,7 +586,7 @@ function Action({ index, data, onChange }: ActionProps) {
                   name={`check-all-${index}`}
                   id={`check-all-${index}`}
                   checked={
-                    data.selectedSubsections.length === SUBSECTIONS.length
+                    data.selectedSubsections.length === rangesToShow.length
                   }
                   onChange={(e) =>
                     e.target.checked
@@ -528,7 +607,7 @@ function Action({ index, data, onChange }: ActionProps) {
                   value=""
                 >
                   <option value="">Select Movement</option>
-                  {MOVEMENTS.map((movement) => (
+                  {(isAssessmentSubject ? FRONT_ONLY_MOVEMENTS : MOVEMENTS).map((movement) => (
                     <option key={movement} value={movement}>
                       {movement}
                     </option>
@@ -551,7 +630,7 @@ function Action({ index, data, onChange }: ActionProps) {
               </label>
 
               {/* Individual subsections */}
-              {SUBSECTIONS.map((range) => (
+              {rangesToShow.map((range) => (
                 <label key={range} className="flex items-center gap-2">
                   <input
                     type="checkbox"
@@ -565,16 +644,21 @@ function Action({ index, data, onChange }: ActionProps) {
 
                   {data.selectedSubsections.includes(range) && (
                     <div className="flex flex-row whitespace-nowrap items-center">
-                      {backInventoryValues[data.level] && frontInventoryValues[data.level] && (
+                      {frontInventoryValues[data.level] && (
                         <div className="flex items-center gap-0.5 text-xs m-1">
-                          {/* Back flag — left of B value */}
-                          <FlagButton side="back" range={range} />
+                          {/* Back count/flag — Assessment Tests and the Accomplishment
+                              Test slot have no Back inventory at all. */}
+                          {!isAssessmentSubject && range !== ACCOMPLISHMENT_TEST_RANGE && backInventoryValues[data.level] && (
+                            <>
+                              <FlagButton side="back" range={range} />
+                              <span>
+                                {"B: " + (backInventoryValues[data.level].find((s: any) => s.range === range)?.count ?? 0)}
+                              </span>
+                              <span className="mx-1 text-gray-300">|</span>
+                            </>
+                          )}
                           <span>
-                            {"B: " + (backInventoryValues[data.level][(Number(range.substring(0,range.indexOf("-")))-1)/10]?.count ?? 0)}
-                          </span>
-                          <span className="mx-1 text-gray-300">|</span>
-                          <span>
-                            {"F: " + (frontInventoryValues[data.level][(Number(range.substring(0,range.indexOf("-")))-1)/10]?.count ?? 0)}
+                            {"F: " + (frontInventoryValues[data.level].find((s: any) => s.range === range)?.count ?? 0)}
                           </span>
                           {/* Front flag — right of F value */}
                           <FlagButton side="front" range={range} />
@@ -593,7 +677,7 @@ function Action({ index, data, onChange }: ActionProps) {
                         className="border rounded"
                       >
                         <option value="">Select Movement</option>
-                        {MOVEMENTS.map((movement) => (
+                        {movementsForRange(range).map((movement) => (
                           <option key={movement} value={movement}>
                             {movement}
                           </option>

@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useNameContext } from "./NameContext";
 import { useNavigate } from "react-router-dom";
+import { seedAssessmentAndAccomplishmentInventory } from "../../utils/inventoryService";
 import {
   Boxes,
   ClipboardList,
@@ -13,6 +14,7 @@ import {
   LayoutDashboard,
   UserRound,
   FlaskConical,
+  ClipboardCheck,
   IdCard,
   GraduationCap,
   UsersRound,
@@ -37,6 +39,8 @@ interface SideBarProps {
   toggleScanStation: () => void;
   showDataEntry: boolean;
   toggleDataEntry: () => void;
+  showAssessmentTests: boolean;
+  toggleAssessmentTests: () => void;
   showActions: boolean;
   toggleActions: () => void;
 }
@@ -154,6 +158,8 @@ export default function Sidebar({
   toggleScanStation,
   showDataEntry,
   toggleDataEntry,
+  showAssessmentTests,
+  toggleAssessmentTests,
   showActions,
   toggleActions,
 }: SideBarProps) {
@@ -267,6 +273,14 @@ export default function Sidebar({
             active={showActions}
             onClick={toggleActions}
           />
+          <NavItem
+            id="assessment-tests"
+            icon={ClipboardCheck}
+            label="Assessment Tests"
+            collapsed={collapsed}
+            active={showAssessmentTests}
+            onClick={toggleAssessmentTests}
+          />
         </div>
 
         {/* Operations */}
@@ -372,6 +386,21 @@ export default function Sidebar({
                   </ul>
                 )}
               </div>
+
+              {/* Temporary one-time seeding button — remove once this has been run in
+                  production. Creates the Math/English Assessment Front docs and adds the
+                  "Accomplishment Test" slot to existing Math/English Front levels. Safe to
+                  click more than once; never overwrites an existing doc/level/count. */}
+              <NavItem
+                icon={ClipboardCheck}
+                label="Seed New Inventories"
+                collapsed={collapsed}
+                accent="tertiary"
+                onClick={async () => {
+                  await seedAssessmentAndAccomplishmentInventory();
+                  window.alert("Seeded Assessment Test and Accomplishment Test inventory.");
+                }}
+              />
 
               <NavItem
                 icon={Presentation}

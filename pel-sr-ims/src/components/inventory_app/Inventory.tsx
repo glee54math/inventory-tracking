@@ -15,9 +15,24 @@ interface InventoryProps {
   resetKey?: number;
 }
 
+// Display-only shorthand for column headers whose full range name is too wide for the
+// rotated header cells — the underlying data/matching still uses the full name.
+const RANGE_LABELS: Record<string, string> = {
+  "Accomplishment Test": "Acc. Test",
+};
+
 function Inventory({ data, inventoryName, onCellEdit, resetKey }: InventoryProps) {
   const levels = Object.keys(data);
-  const subsections: Subsection[] = Object.values(data)[0] ?? [];
+  // Not every level necessarily has the same set of ranges (e.g. "Accomplishment Test"
+  // only applies to some Math/English levels) — union across all levels instead of
+  // assuming the first level's columns apply to every row.
+  const allRanges: string[] = [];
+  for (const level of levels) {
+    for (const { range } of data[level]) {
+      if (!allRanges.includes(range)) allRanges.push(range);
+    }
+  }
+  const subsections: Subsection[] = allRanges.map((range) => ({ range, count: 0 }));
 
   // Track which cell is currently being edited: "level__range"
   const [editingCell, setEditingCell] = useState<string | null>(null);
@@ -130,7 +145,7 @@ function Inventory({ data, inventoryName, onCellEdit, resetKey }: InventoryProps
                 >
                   <div className="absolute inset-0 flex items-center justify-center">
                     <span className="transform -rotate-45 whitespace-nowrap text-sm">
-                      {section.range}
+                      {RANGE_LABELS[section.range] ?? section.range}
                     </span>
                   </div>
                 </th>
@@ -153,7 +168,19 @@ function Inventory({ data, inventoryName, onCellEdit, resetKey }: InventoryProps
                   }`}
                 >
                   <td>{level}</td>
-                  {data[level].map(({ range, count }: Subsection) => {
+                  {allRanges.map((range) => {
+                    const subsection = data[level].find((s) => s.range === range);
+                    if (!subsection) {
+                      // This level doesn't offer this range (e.g. "Accomplishment Test"
+                      // isn't available for every level) — render a blank, inert cell.
+                      return (
+                        <td
+                          key={range}
+                          className="border border-gray-400 px-2 py-1 text-center bg-gray-100"
+                        />
+                      );
+                    }
+                    const { count } = subsection;
                     const key = cellKey(level, range);
                     const isEditing = editingCell === key;
                     const accDelta = accumulatedDeltas[key] ?? 0;
