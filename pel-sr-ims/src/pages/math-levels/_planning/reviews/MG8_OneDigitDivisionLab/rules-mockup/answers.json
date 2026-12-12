@@ -1,0 +1,128 @@
+{
+  "mockup": "MG8 Dividing Bigger Numbers: rule proposals and lead's calls 2026-12-11 (5 questions, 9 made-these; nothing pre-picked)",
+  "page": "/MG8_OneDigitDivisionLab/rules-mockup/",
+  "answers": {
+    "Q1": {
+      "title": "Unit 4 word order: \"Lee picks 30 groups: 4 × 30 = 120\" puts the groups second",
+      "kind": "question",
+      "choice": "a",
+      "chosen": "(a) Drop the group count: \"Lee picks 4 × 30 = 120. Does 120 fit in 136?\" · captions \"Pick 4 × 30 = 120.\" · keep \"Pick some groups of 4.\" (Recommended)",
+      "recommended": "a",
+      "note": ""
+    },
+    "Q2": {
+      "title": "\"the biggest tens number that fits\" (I changed your wording \"the biggest ten that fits\")",
+      "kind": "question",
+      "choice": "keep",
+      "chosen": "Keep my change: \"the biggest tens number that fits\" (Recommended)",
+      "recommended": "keep",
+      "note": ""
+    },
+    "Q3": {
+      "title": "R in stories: R only in bare equations, story answers in words",
+      "kind": "question",
+      "choice": "words",
+      "chosen": "R only in bare equations; story answers in words with their nouns: \"7 bags filled. 5 apples left over.\" (Recommended)",
+      "recommended": "words",
+      "note": ""
+    },
+    "Q4": {
+      "title": "Bracket Tests: grade every box, or only the top digits and R?",
+      "kind": "question",
+      "choice": "all",
+      "chosen": "Grade every box (my call: your \"Tests may need every practiced step\") (Recommended)",
+      "recommended": "all",
+      "note": "Do not have extra boxes for places that have zero. So for 196 / 5, there should not be an input box over the 1. When the user types 3 over the 9, they need to also write the 15 under thhe 19. do the subtraction... \nThe student needs to write out the multiplication and the subtraction and the web app needs to mark it right/wrong on each input box."
+    },
+    "Q5": {
+      "title": "Bracket only layout: where the boxes go",
+      "kind": "question",
+      "choice": "classic",
+      "chosen": "Classic look: top boxes only over the digits that get an answer (as in the first build)",
+      "recommended": "top",
+      "note": ""
+    },
+    "L1-L3": {
+      "title": "Check numbers changed so the Check's answers differ from the Watch's",
+      "kind": "made",
+      "choice": "keep",
+      "chosen": "Keep",
+      "recommended": null,
+      "note": ""
+    },
+    "L4": {
+      "title": "Unit 4 gets a \"Does it fit?\" Practice kind (Lee's pick)",
+      "kind": "made",
+      "choice": "keep",
+      "chosen": "Keep",
+      "recommended": null,
+      "note": ""
+    },
+    "L8": {
+      "title": "Unit 5 gets an \"Is it right?\" Practice kind (Zoe)",
+      "kind": "made",
+      "choice": "keep",
+      "chosen": "Keep",
+      "recommended": null,
+      "note": ""
+    },
+    "L7": {
+      "title": "Ben's claims include answers with no 0, so the 0 can't decide them",
+      "kind": "made",
+      "choice": "change",
+      "chosen": "Change",
+      "recommended": null,
+      "note": "I don't want anywhere in division for an answer to end with a written answer with a remainder 0. So, if the problem is 972 / 3 = 324, do not write 324 remainder 0. We can explain that there is 0 left over, and that's fine."
+    },
+    "L11": {
+      "title": "Groups first in \"how many bags\" stories (your 13A)",
+      "kind": "made",
+      "choice": "keep",
+      "chosen": "Keep",
+      "recommended": null,
+      "note": ""
+    },
+    "L12": {
+      "title": "Unit 5 stays at 3 stars until every Bracket only kind is done, with a note",
+      "kind": "made",
+      "choice": "keep",
+      "chosen": "Keep",
+      "recommended": null,
+      "note": ""
+    },
+    "E-R": {
+      "title": "\"R for remainder\" (grade 4 up)",
+      "kind": "made",
+      "choice": "keep",
+      "chosen": "Keep",
+      "recommended": null,
+      "note": ""
+    },
+    "E-B": {
+      "title": "\"Name the bracket\" (grade 4 up)",
+      "kind": "made",
+      "choice": null,
+      "chosen": null,
+      "recommended": null,
+      "note": ""
+    },
+    "S-1": {
+      "title": "\"A written-method Test gives the work boxes\" (grades 3–5)",
+      "kind": "made",
+      "choice": "change",
+      "chosen": "Change",
+      "recommended": null,
+      "note": "Test shows no boxes for students to show their work. Only answer boxes (with remainder if R != 0)"
+    },
+    "lists": {
+      "title": "Part 3 lists (optional note)",
+      "kind": "lists",
+      "choice": null,
+      "chosen": null,
+      "recommended": null,
+      "note": "If there's no remainder, then, in any division problem, there should be no R ___. Yes, I understand that helps them, but that's good self correction if they got a remainder and there wasn't supposed to be one. \nRegarding things you noticed:\n1-3. Don't worry about these things.\n4. Yes, we should be using the shared long-division ladder component since it willl be re-used."
+    }
+  },
+  "summary": "Q1: a (recommended) · Q2: keep (recommended) · Q3: words (recommended) · Q4: all (recommended) (note: Do not have extra boxes for places that have zero. So for 196 / 5, there should not be an input box over the 1. When the user types 3 over the 9, they need to also write the 15 under thhe 19. do the subtraction... \nThe student needs to write out the multiplication and the subtraction and the web app needs to mark it right/wrong on each input box.) · Q5: classic · L1-L3: Keep · L4: Keep · L8: Keep · L7: Change (note: I don't want anywhere in division for an answer to end with a written answer with a remainder 0. So, if the problem is 972 / 3 = 324, do not write 324 remainder 0. We can explain that there is 0 left over, and that's fine.) · L11: Keep · L12: Keep · E-R: Keep · S-1: Change (note: Test shows no boxes for students to show their work. Only answer boxes (with remainder if R != 0)) · lists (note: If there's no remainder, then, in any division problem, there should be no R ___. Yes, I understand that helps them, but that's good self correction if they got a remainder and there wasn't supposed to be one. \nRegarding things you noticed:\n1-3. Don't worry about these things.\n4. Yes, we should be using the shared long-division ladder component since it willl be re-used.)",
+  "savedAt": "2026-12-12T09:07:47.476Z"
+}

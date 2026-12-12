@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multiplicative Comparison &amp; Word Problems (MG8): plan mockup</title>
+<style>
+  :root { --a:#3157D5; --b:#E39A1E; --c:#8A4FD8; --h:#16a34a; --ink:#1B2540; --mute:#64748b; --line:#cbd5e1; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; color:var(--ink); background:#eef1f7; }
+  header.top { background:#1e293b; color:#fff; padding:18px 28px; }
+  header.top h1 { margin:0 0 8px; font-size:22px; }
+  header.top p, header.top li { color:#cbd5e1; font-size:14px; max-width:1150px; line-height:1.45; }
+  header.top b { color:#fff; }
+  .here { background:#dcfce7; color:#14532d; border-radius:10px; padding:10px 14px; margin:10px 0 0; max-width:1150px; font-size:14px; line-height:1.45; }
+  header.top .here b { color:#14532d; }
+  .settings { position:sticky; top:0; z-index:9; background:#fff; border-bottom:1px solid var(--line); padding:8px 28px; display:flex; gap:12px; align-items:center; font-size:14px; flex-wrap:wrap; }
+  .settings label { display:flex; gap:6px; align-items:center; }
+  .settings a { color:var(--a); text-decoration:none; font-size:13px; }
+  main { padding:16px 28px 110px; max-width:1320px; }
+  section.block { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin:0 0 22px; }
+  section.block > h2 { margin:0 0 4px; font-size:20px; }
+  h3.part { font-size:16px; margin:18px 0 6px; }
+  .sub { color:var(--mute); font-size:13.5px; margin:0 0 10px; line-height:1.45; }
+  .pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+  .single { max-width:660px; }
+  @media (max-width:980px){ .pair { grid-template-columns:1fr; } }
+  .wo { color:#b45309; font-weight:700; } .wt { color:#1f4fc4; font-weight:700; } .wh { color:#15803d; font-weight:700; }
+  .wv { color:#6d28d9; font-weight:700; } .wr { color:#b91c1c; font-weight:700; }
+  .tabs { display:flex; gap:6px; margin:6px 0 10px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:14px; font-weight:700; padding:6px 14px; border-radius:12px; border:2px solid var(--c); background:#fff; color:var(--c); cursor:pointer; }
+  .tabs button.on { background:var(--c); color:#fff; }
+  .pane { display:none; } .pane.on { display:block; }
+  .player { border:2px solid #c7cde0; border-radius:14px; padding:10px; background:#f6f7fb; }
+  .player.flash { animation:flash 1.6s ease 2; }
+  .player.moving { border-color:var(--c); }
+  @keyframes flash { 50% { box-shadow:0 0 0 6px rgba(138,79,216,.45); } }
+  .ptitle { font-weight:700; font-size:16px; margin:0 0 6px; }
+  .eqbar { min-height:36px; font-size:20px; font-weight:700; text-align:center; padding:4px 6px; margin:0 0 6px; background:#fff; border:1px solid #dbe1ec; border-radius:10px; white-space:nowrap; overflow-x:auto; }
+  .stagebox { background:#fff; border:2px dashed #c7cde0; border-radius:12px; }
+  .stagebox svg { display:block; width:100%; height:auto; font-family:"Segoe UI",system-ui,sans-serif; }
+  .controls { display:flex; gap:5px; align-items:center; margin:8px 0 6px; flex-wrap:wrap; }
+  .controls button { font:inherit; font-size:13.5px; font-weight:600; border:2px solid #c7cde0; background:#fff; border-radius:999px; padding:5px 11px; cursor:pointer; }
+  .controls button.primary { background:var(--a); color:#fff; border-color:var(--a); min-width:92px; }
+  .controls .count { font-size:12.5px; color:var(--mute); margin-left:auto; }
+  .dots { display:flex; gap:3px; margin:0 0 8px; }
+  .dots i { flex:1; height:7px; border-radius:4px; background:#dfe4ee; cursor:pointer; }
+  .dots i.on { background:#93b4ea; } .dots i.cur { background:var(--a); }
+  ol.steps { margin:0; padding:0; list-style:none; display:grid; gap:5px; }
+  ol.steps li { display:flex; gap:8px; align-items:flex-start; background:#fff; border:1px solid #dbe1ec; border-radius:9px; padding:6px 9px; font-size:15px; line-height:1.4; cursor:pointer; }
+  ol.steps li.cur { border:2px solid var(--c); background:#f5f3ff; animation:rise .6s ease; }
+  ol.steps li .k { flex:none; width:22px; height:22px; border-radius:50%; background:#94a3b8; color:#fff; font-size:12px; font-weight:700; display:grid; place-items:center; margin-top:1px; }
+  ol.steps li.cur .k { background:var(--c); }
+  @keyframes rise { from { opacity:0; transform:translateY(6px); } }
+  svg .fi { opacity:0; animation:fi .6s ease forwards; }
+  svg .fo { animation:fo .6s ease forwards; }
+  svg .mvf { animation:mvf 1.1s ease both; }
+  svg .grow { transform-box:fill-box; transform-origin:left center; animation:grow .9s ease both; }
+  svg .pulse { animation:pulse 1.6s ease-in-out 3; }
+  @keyframes fi { to { opacity:1; } }
+  @keyframes fo { to { opacity:0; } }
+  @keyframes mvf { from { transform:translate(var(--dx),var(--dy)); } to { transform:none; } }
+  @keyframes grow { from { transform:scaleX(0); } to { transform:none; } }
+  @keyframes pulse { 50% { opacity:.45; } }
+  body.fast svg * { animation-duration:.01s !important; animation-delay:0s !important; }
+  .cfu { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; align-items:start; }
+  @media (max-width:880px){ .cfu { grid-template-columns:1fr; } }
+  .picbox { background:#fff; border:2px dashed #c7cde0; border-radius:12px; }
+  .picbox svg { display:block; width:100%; height:auto; font-family:"Segoe UI",system-ui,sans-serif; }
+  .qdone { font-size:14.5px; color:#475569; margin:0 0 6px; }
+  .qdone b { color:#166534; }
+  .qnow { background:#fff; border:2px solid var(--a); border-radius:12px; padding:10px 12px; }
+  .qnow .q { font-size:18px; font-weight:600; margin:0 0 8px; line-height:1.7; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .ans { width:70px; height:42px; font-size:21px; font-weight:700; text-align:center; border:2px solid #94a3b8; border-radius:10px; background:#fff; color:var(--ink); vertical-align:middle; }
+  .ans.bad { border-color:#dc2626; background:#fef2f2; }
+  .btn { font:inherit; font-size:15px; font-weight:700; min-height:42px; padding:6px 16px; border-radius:12px; border:2px solid var(--c); background:#fff; color:var(--c); cursor:pointer; }
+  .btn.primary { background:var(--c); color:#fff; }
+  .btn.pressed { background:#ede9fe; }
+  .fb { margin-top:8px; font-size:15px; padding:7px 10px; border-radius:8px; }
+  .fb.ok { background:#f0fdf4; color:#166534; } .fb.bad { background:#fef2f2; color:#991b1b; }
+  .fb a { color:#6d28d9; font-weight:700; cursor:pointer; text-decoration:underline; }
+  .fb .btn { margin-left:6px; min-height:34px; padding:3px 12px; font-size:14px; }
+  .note { font-size:12.5px; color:#7c3aed; margin-top:6px; line-height:1.4; }
+  .tbox { background:#fff; border:2px solid var(--a); border-radius:12px; padding:10px 12px; margin-top:8px; overflow-x:auto; }
+  .tbox .ttl { font-size:17px; font-weight:600; margin:0 0 6px; line-height:1.45; }
+  .tl { display:flex; gap:10px; align-items:center; white-space:nowrap; padding:5px 8px; border-radius:9px; border:2px solid transparent; font-size:18px; margin:2px 0; }
+  .tl .lab { min-width:150px; font-weight:700; font-size:15px; color:#334155; }
+  .tl.now { border-color:var(--c); background:#f5f3ff; }
+  .tl.later { opacity:.5; }
+  .tl .tick { color:#16a34a; font-weight:800; }
+  .tin { width:58px; height:38px; font:inherit; font-size:19px; font-weight:700; text-align:center; border:2px dashed #94a3b8; border-radius:8px; background:#fff; padding:0 4px; }
+  .tl.now .tin { border-style:solid; border-color:#8A4FD8; }
+  .tin.bad { border-color:#dc2626 !important; background:#fef2f2; }
+  .sign { width:40px; height:38px; font:inherit; font-size:20px; font-weight:800; border:2px dashed #c4b5fd; border-radius:8px; background:#fff; color:#6d28d9; cursor:pointer; }
+  .tl.now .sign { border-style:solid; border-color:#8A4FD8; }
+  .tl .btn { min-height:36px; padding:3px 12px; font-size:14px; }
+  .pick { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0; }
+  .pick button { font:inherit; font-size:14.5px; font-weight:600; padding:7px 12px; border-radius:12px; border:2px solid #c4b5fd; background:#fff; cursor:pointer; text-align:left; }
+  .pick button.on { background:#ede9fe; border-color:var(--c); }
+  table.ex { width:100%; border-collapse:collapse; font-size:13.5px; }
+  table.ex th, table.ex td { border-bottom:1px solid #e2e8f0; padding:5px 7px; text-align:left; vertical-align:top; }
+  table.ex th { background:#f8fafc; }
+  .path { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
+  @media (max-width:1100px){ .path { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .path div { border:2px solid #c7cde0; border-radius:12px; padding:8px 10px; font-size:13.5px; background:#f8fafc; line-height:1.4; }
+  .path div b.n { display:block; font-size:12px; color:var(--mute); }
+  .path div.mt { border-color:var(--c); background:#faf5ff; }
+  .nowshots { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+  @media (max-width:980px){ .nowshots { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .nowshots figure { margin:0; } .nowshots img { width:100%; border:1px solid var(--line); border-radius:8px; max-height:460px; object-fit:cover; object-position:top; }
+  .nowshots figcaption { font-size:12.5px; color:var(--mute); margin-top:4px; line-height:1.4; }
+  .decision { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:0 0 12px; }
+  .decision.answered { border-color:#16a34a; box-shadow:0 0 0 2px #dcfce7; }
+  .decision h3 { margin:0 0 4px; font-size:16px; }
+  .decision p { margin:2px 0 6px; font-size:13.5px; color:#334155; line-height:1.45; }
+  .decision p.where { color:#475569; font-size:13px; }
+  .decision label { display:block; font-size:14.5px; margin:5px 0; cursor:pointer; line-height:1.4; }
+  .decision label .rec { font-weight:700; color:#15803d; }
+  .decision textarea, .unote textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:5px 8px; font:inherit; font-size:14px; margin-top:4px; min-height:34px; }
+  .unote { margin-top:12px; font-size:13.5px; color:#475569; }
+  details.also { margin-top:6px; } details.also summary { cursor:pointer; font-weight:700; font-size:14.5px; }
+  ul.owed { font-size:13.5px; color:#334155; margin:6px 0 0; padding-left:18px; } ul.owed li { margin:3px 0; }
+  #answers { position:fixed; bottom:0; left:0; right:0; background:#1e293b; color:#fff; padding:9px 28px; font-size:13.5px; display:flex; gap:12px; align-items:center; z-index:10; }
+  #answers code { flex:1; background:#0f172a; padding:6px 10px; border-radius:6px; white-space:pre-wrap; color:#e2e8f0; max-height:60px; overflow:auto; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Multiplicative Comparison &amp; Word Problems (MG8): plan mockup, before the rebuild</h1>
+  <p>A grade 4 lab (4.OA.1, 4.OA.2, 4.OA.3) that exists today with 4 units, still pictures and the old all-at-once Checks. This page shows how it could look under your current rules, so you can pick before the build.</p>
+  <ul>
+    <li><b>What you already decided in MG7:</b> "times as many" stayed informal in Multiplication Foundations ("4 times as many as 3 is 4 groups of 3", bags of dots), so this lab is where it becomes a comparison with bars. Division &amp; Word Problems: <b>one equation for the whole story</b> ("6 × 8 − 19 = s"), typed numbers and tapped signs, "Use the numbers from the story", and <b>"Do you need another step?"</b>. Letters never sound like a word (n, k, p, w, s, h) and the story names the letter first ("Call it s."). <b>"About right"</b> means within a quarter of the estimate; a wrong claim is more than half away (Multiplying Bigger Numbers).</li>
+    <li><b>Every Watch below plays</b> (Play, or Next one step at a time; tap a step to jump back). Two Watches side by side: only one moves at a time. Voice uses the browser voice.</li>
+    <li><b>Samples you can try:</b> a Check for Units 1, 2 and 4 (one question at a time; 1st miss a hint + <b>Look here</b>, 2nd miss <b>Show me</b>), the Unit 3 written steps, and a Unit 3 Compare ways problem.</li>
+  </ul>
+  <div class="here"><b>You're here, so nothing is pre-picked.</b> The decision cards at the bottom list the options with my recommendation first, marked <b>(Recommended)</b>. Each unit also has a note box. Everything saves itself to <code>answers.json</code>.</div>
+</header>
+<div class="settings" data-nosave>
+  <label><input type="checkbox" id="voiceOn" checked> Voice</label>
+  <label><input type="checkbox" id="fastOn"> No animation</label>
+  <span style="color:#64748b">Jump to:</span>
+  <a href="#path">Lab path</a><a href="#now">Today's lab</a><a href="#u1">1 Times As Many</a><a href="#u2">2 Or More Than?</a><a href="#u3">3 Multistep</a><a href="#u4">4 Remainders</a><a href="#qs">All Check questions</a><a href="#dec">Decisions</a>
+</div>
+<main>
+
+<section class="block" id="path">
+  <h2>The lab path</h2>
+  <p class="sub"><b>Needs first (a nudge, never a lock):</b> MG7 Division &amp; Word Problems (listed today). I'd add MG7 Multiplying Bigger Numbers: Units 2–3 multiply 2-digit numbers, and its Unit 5 already teaches "Is it about right?" by rounding. Today's lab also divides 3-digit numbers (up to 278 ÷ 9), which is MG8 One-Digit Division's job; cards 5 and 6 decide whether that stays. This lab is a "needs" lab for MG9 Measurement Conversion.</p>
+  <div class="path">
+    <div><b class="n">Unit 1 · 4.OA.1</b><b>Times As Many</b><br>Groups become bars. 4 × 3 = n. Read 35 = 5 × 7 both ways.</div>
+    <div><b class="n">Unit 2 · 4.OA.2</b><b>Times As Many or More Than?</b><br>Same numbers, two pictures. Find the bigger amount, how many times, or the smaller amount.</div>
+    <div><b class="n">Unit 3 · 4.OA.3</b><b>Multistep Word Problems</b><br>One equation with a letter, written steps, Compare ways, "Is it about right?"</div>
+    <div><b class="n">Unit 4 · 4.OA.3</b><b>Remainders in Stories</b><br>27 = 4 groups of 6 + 3 left over. Full vans, vans needed, or kids left over?</div>
+    <div class="mt"><b class="n">Module Test</b><b>20 questions, pass 19</b><br>5 from each unit. No pictures on reading questions, no Key Idea box.</div>
+  </div>
+</section>
+
+<section class="block" id="now">
+  <h2>Today's lab (screenshots, 2026-12-11)</h2>
+  <p class="sub">Click path: MG8 → Multiplicative Comparison &amp; Word Problems → a unit → Explore. Steppers over a still picture; all four Check questions on screen at once with dropdowns and True/False.</p>
+  <div class="nowshots">
+    <figure><a href="img/now-u1-explore.png" target="_blank"><img src="img/now-u1-explore.png" alt="Unit 1 now"></a><figcaption>Unit 1: bars with the smaller amount blue and copies orange (MG7 uses the opposite). Key Idea prints Check Q4's answer.</figcaption></figure>
+    <figure><a href="img/now-u2-explore.png" target="_blank"><img src="img/now-u2-explore.png" alt="Unit 2 now"></a><figcaption>Unit 2: two still bar cards side by side; "Read the question's key words".</figcaption></figure>
+    <figure><a href="img/now-u3-explore.png" target="_blank"><img src="img/now-u3-explore.png" alt="Unit 3 now"></a><figcaption>Unit 3: no picture; printed steps; letter c; True/False and dropdown Checks.</figcaption></figure>
+    <figure><a href="img/now-u4-explore.png" target="_blank"><img src="img/now-u4-explore.png" alt="Unit 4 now"></a><figcaption>Unit 4: "27 ÷ 6 = 4 R 3" printed; Explore uses the Check's own numbers.</figcaption></figure>
+  </div>
+</section>
+
+<!-- ======================= UNIT 1 ======================= -->
+<section class="block" id="u1">
+  <h2>Unit 1 · Times As Many (4.OA.1)</h2>
+  <p class="sub"><b>Goal:</b> "Read 35 = 5 × 7 as 35 is 5 times as many as 7. Write an equation for a times-as-many sentence." <b>Practice kinds:</b> sentence → equation (typed: ☐ × ☐ = n) · equation → sentence (the blanks are never numbers printed nearby) · which sentence matches (Yes/No claims with a follow-up) · the other reading (card 4). <b>Builds on:</b> MG7 "4 times as many as 3 is 4 groups of 3", Turn It.</p>
+  <div class="tabs" data-tabs="t1"></div>
+  <div class="pane" data-tab="Watch pair">
+    <div class="pair"><div id="u1a"></div><div id="u1b"></div></div>
+  </div>
+  <div class="pane" data-tab="Tab: Not more">
+    <div class="single" id="u1c"></div>
+  </div>
+  <h3 class="part">Sample Check for Understanding (questions 1 and 2 of 4)</h3>
+  <div id="cfu1" data-nosave></div>
+  <div class="unote">Note on Unit 1: <textarea data-unote="u1"></textarea></div>
+</section>
+
+<!-- ======================= UNIT 2 ======================= -->
+<section class="block" id="u2">
+  <h2>Unit 2 · Times As Many or More Than? (4.OA.2)</h2>
+  <p class="sub"><b>Goal:</b> "Solve times-as-many stories by multiplying or dividing. Tell them apart from more-than stories." <b>Practice kinds:</b> find the bigger amount · how many times as many (÷) · find the smaller amount (÷) · more than / how many more · twin stories (same numbers, one phrase different; card 12). The student always picks or writes the equation; no story prints it.</p>
+  <div class="tabs" data-tabs="t2"></div>
+  <div class="pane" data-tab="Watch pair: times or more">
+    <div class="pair"><div id="u2a"></div><div id="u2b"></div></div>
+  </div>
+  <div class="pane" data-tab="Tab: How many times as long?">
+    <div class="single" id="u2c"></div>
+  </div>
+  <div class="pane" data-tab="Tab: Find the smaller amount">
+    <div class="single" id="u2d"></div>
+  </div>
+  <h3 class="part">Sample Check for Understanding (question 3 of 4: a Yes/No claim with its follow-up)</h3>
+  <div id="cfu2" data-nosave></div>
+  <div class="unote">Note on Unit 2: <textarea data-unote="u2"></textarea></div>
+</section>
+
+<!-- ======================= UNIT 3 ======================= -->
+<section class="block" id="u3">
+  <h2>Unit 3 · Multistep Word Problems (4.OA.3)</h2>
+  <p class="sub"><b>Goal:</b> "Write one equation with a letter for a story with two or three steps. Solve it. Check that it is about right." <b>Practice kinds:</b> × or ÷ first, then + or − · + or − first, then × or ÷ (card 7) · three steps · Compare ways (card 8) · Is it about right? (card 10). Every kind starts with "Write one equation for the whole story. Use the numbers from the story."</p>
+  <div class="tabs" data-tabs="t3"></div>
+  <div class="pane" data-tab="Watch pair: one equation, about right">
+    <div class="pair"><div id="u3a"></div><div id="u3b"></div></div>
+  </div>
+  <div class="pane" data-tab="Tab: Add first or multiply first?">
+    <div class="single" id="u3c"></div>
+  </div>
+  <div class="pane" data-tab="Tab: Three steps">
+    <div class="single" id="u3d"></div>
+  </div>
+  <h3 class="part">Sample Check question 1: the written steps (card 9A), all lines on screen, checked line by line</h3>
+  <div id="tmpl3" data-nosave></div>
+  <h3 class="part">Sample Practice: Compare ways (card 8A). Both ways are graded; the pick and reason are not.</h3>
+  <div id="cmp3" data-nosave></div>
+  <div class="unote">Note on Unit 3: <textarea data-unote="u3"></textarea></div>
+</section>
+
+<!-- ======================= UNIT 4 ======================= -->
+<section class="block" id="u4">
+  <h2>Unit 4 · Remainders in Stories (4.OA.3)</h2>
+  <p class="sub"><b>Goal:</b> "Divide with some left over. The question decides the answer: full groups, groups needed, or how many are left over." <b>Practice kinds:</b> full groups · groups needed (one more) · how many left over · same numbers, two questions · none left over (no extra group). Numbers under 100 (card 6A). One word for the extra ones in the whole unit: <b>left over</b>.</p>
+  <div class="tabs" data-tabs="t4"></div>
+  <div class="pane" data-tab="Watch pair: fill the vans">
+    <div class="pair"><div id="u4a"></div><div id="u4b"></div></div>
+  </div>
+  <div class="pane" data-tab="Tab: None left over">
+    <div class="single" id="u4c"></div>
+  </div>
+  <h3 class="part">Sample Check for Understanding (question 1 of 4)</h3>
+  <div id="cfu4" data-nosave></div>
+  <div class="unote">Note on Unit 4: <textarea data-unote="u4"></textarea></div>
+</section>
+
+<section class="block" id="qs">
+  <h2>All Check for Understanding questions (one at a time, typed on the iPad keyboard)</h2>
+  <p class="sub">Each Check unlocks that unit's Practice and stays open after it is passed. Watch numbers are never Check numbers. A right tap on Yes/No or a choice replays its step quickly with "Go on ▶"; a right typed answer goes straight on. 25 of 38 steps are typed (66%). Today: 2 of 16 questions typed, 6 with dropdowns, 4 True/False (all "False").</p>
+  <table class="ex">
+    <tr><th>Unit</th><th>Q</th><th>Question and its steps (☐ = typed)</th><th>Answers</th></tr>
+    <tr><td rowspan="4">1</td><td>1</td><td>Kim has 5 shells. Ben has 3 times as many. How many blocks of 5 is Ben's bar? ☐ → ☐ × ☐ = n → n = ☐</td><td>3 · 3, 5 · 15</td></tr>
+    <tr><td>2</td><td>42 = 6 × 7. Ana says 42 is 6 times as many as 7. Is she right? (Yes / No) → 42 is also ☐ times as many as 6.</td><td>Yes · 7</td></tr>
+    <tr><td>3</td><td>Leo says 4 times as many as 8 is 12. Is he right? → 4 times as many as 8 = ☐ (12 named: "That is 4 more than 8.")</td><td>No ("Right!") · 32</td></tr>
+    <tr><td>4</td><td>Which sentence matches 24 = 3 × 8? (24 is 3 times as many as 8 / 8 is 3 times as many as 24 / 24 is 3 more than 8) → 24 is also ☐ times as many as 3.</td><td>the first · 8</td></tr>
+    <tr><td rowspan="4">2</td><td>1</td><td>Sam has 7 cards. Story A: Lu has 4 times as many. Story B: Lu has 4 more. Which picture is Story A? (copies / extra piece) → Story A: ☐ → Story B: ☐</td><td>copies · 28 · 11</td></tr>
+    <tr><td>2</td><td>A pen costs $3. A book costs $15. How many times as much does the book cost? ☐ (12 named) → How much more does the book cost? ☐</td><td>5 · 12</td></tr>
+    <tr><td>3</td><td>A string is 6 inches, a ribbon 24 inches. Mo says the ribbon is 18 times as long as the string. Is he right? → 24 = ☐ × 6 (the sample above)</td><td>No · 4</td></tr>
+    <tr><td>4</td><td>A dog weighs 40 pounds. That is 5 times as much as a cat. Call the cat's weight p. Which equation? (5 × p = 40 / 40 × 5 = p / 40 − 5 = p) → p = ☐</td><td>5 × p = 40 · 8</td></tr>
+    <tr><td rowspan="4">3</td><td>1</td><td>Leo has 5 bags of 14 marbles. He finds 9 more. Call it m. Written steps: Equation ☐ ☐ ☐ ☐ ☐ = m · Step 1 ☐ × ☐ = ☐ · Step 2 ☐ + ☐ = ☐ · Answer m = ☐ (the sample above)</td><td>5 × 14 + 9 · 5, 14, 70 · 70, 9, 79 · 79</td></tr>
+    <tr><td>2</td><td>Ana has 96 stickers. She keeps 16. She shares the rest equally with 8 friends. Call it s. Same written steps (card 7 decides how the equation looks)</td><td>(96 − 16) ÷ 8 = s · 80 · 10</td></tr>
+    <tr><td>3</td><td>A trip costs $18 for each of 4 kids, plus a $7 fee. Pat says the total is $79. Estimate: 4 × ☐ + ☐ = ☐ → Is $79 about right? → 4 × 18 = ☐</td><td>20, 10, 90 · Yes · 72</td></tr>
+    <tr><td>4</td><td>Kai has 7 boxes of 21 crayons. He gives away 30. He says he has 177 left. Estimate: 7 × 20 − 30 = ☐ → Is 177 about right? → write one equation → n = ☐</td><td>110 · No ("Right!") · 7 × 21 − 30 = n · 117</td></tr>
+    <tr><td rowspan="4">4</td><td>1</td><td>50 books, 8 in each box. 50 = ☐ groups of 8 + ☐ left over → How many boxes do we need for every book? ☐ (the sample above)</td><td>6, 2 · 7</td></tr>
+    <tr><td>2</td><td>38 kids, 5 on each team. How many full teams? ☐ → How many kids are left over? ☐</td><td>7 · 3</td></tr>
+    <tr><td>3</td><td>29 people, 4 in each boat. Ty says they need 7 boats. Is he right? → 29 = 7 groups of 4 + ☐ left over → Boats needed: ☐</td><td>No ("Right!") · 1 · 8</td></tr>
+    <tr><td>4</td><td>23 cookies, 5 in each bag. Which question has the answer 5? (How many bags do we need for every cookie? / How many bags are full? / How many cookies are left over?) → How many bags are full? ☐</td><td>the first · 4</td></tr>
+  </table>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="block" id="dec">
+  <h2>Decisions for you</h2>
+  <p class="sub">Pick one per card (my recommendation is first). Add a note if you like. Each card says why it matters, where it is in the app now, and how often it comes up.</p>
+  <div id="decisions"></div>
+  <details class="also"><summary>I'll also do these without asking (your saved rules). Tell me in a note if any is wrong.</summary>
+    <ul class="owed">
+      <li>Read-aloud on; Watch skippable; a miss before watching locks the Check and plays that Look here step.</li>
+      <li>Checks ask one short question at a time, at least 40% typed, no dropdowns, no True/False; a passed Check stays open until the student leaves Watch; "Try Practice Problems" glows until opened.</li>
+      <li>Help ladder in every unit: 1st miss a hint + Look here, 2nd miss Show me (never "Show answer"), then "Try one like it" with different numbers.</li>
+      <li>Every Yes/No has a follow-up that never asks the claim's printed number; claims right about half the time; "Right!" for a right No. Fixed-answer items (6 today) are rebuilt this way.</li>
+      <li>Stories never print the computation; the student picks or writes the equation. No "key words" advice (strand rule "no keyword decides the operation"): hints point at the picture (copies or an extra piece).</li>
+      <li>Letters n, k, p, w, s, h only, named first: "Call it n." (today: c, t, e, m and "Let c be").</li>
+      <li>Words: "times as many / times as much / times as long" and "remainder" (new this year, named once with a picture). Not used: multiplicative, additive, multiplier, divisor, dividend, parentheses, expression. One word for the extra ones: "left over".</li>
+      <li>Number sentences on one line; ☐ is "the blank"; no CAPS for stress, no em dashes, no arrows; sentences 18 words or fewer.</li>
+      <li>Part words match the picture colors in Watch, Check and Practice; not on Tests. 6+ items in rows of 5 (kids, books).</li>
+      <li>Key Ideas state the method, never a Check answer (today's Unit 1 Key Idea prints Check Q4), hidden on Tests. Tests never repeat a fact or print another question's answer; a no-picture Test kind gets no-picture Practice draws.</li>
+      <li>Stars only when earned. Module Test 20, pass 19. Shared pieces promoted first (MG7's groups-of-dots picture, the write-the-equation step, the "about right" rule), so MG7 labs look the same after.</li>
+      <li>"Is it about right?" follows your 25% / 50% rule; wrong claims come from real slips and fall above and below; rounding never lands on a number ending in 5.</li>
+    </ul>
+  </details>
+  <div class="unote">Anything else for the plan: <textarea data-unote="general"></textarea></div>
+</section>
+</main>
+<div id="answers" data-nosave><b>Your answers:</b> <code id="ans">none yet</code></div>
+
+<script>
+// ===================================================================
+// Basics
+// ===================================================================
+const C = { h:'#16a34a', hs:'#dcfce7', t:'#3157D5', ts:'#dbe4fb', o:'#E39A1E', os:'#fdf0d9', v:'#8A4FD8', vs:'#efe6fb', r:'#dc2626', rs:'#fee2e2', g:'#94a3b8', ink:'#1B2540', mute:'#64748b' };
+const fi = (s, d = 0) => `<g class="fi" style="animation-delay:${d}s">${s}</g>`;
+const fo = (s, d = 0) => `<g class="fo" style="animation-delay:${d}s">${s}</g>`;
+const mvf = (s, dx, dy, d = 0) => `<g class="mvf" style="--dx:${dx}px;--dy:${dy}px;animation-delay:${d}s">${s}</g>`;
+const grow = (s, d = 0) => `<g class="grow" style="animation-delay:${d}s">${s}</g>`;
+const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.size || 16}" fill="${o.fill || C.ink}" font-weight="${o.w || 700}" text-anchor="${o.anchor || 'middle'}">${s}</text>`;
+const R = (x, y, w, h, fill, o = {}) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.rx ?? 6}" fill="${fill}" ${o.stroke ? `stroke="${o.stroke}" stroke-width="${o.sw || 2}"` : ''} ${o.dash ? `stroke-dasharray="${o.dash}"` : ''} ${o.cls ? `class="${o.cls}"` : ''}/>`;
+const say = t => t.replace(/<[^>]+>/g, '').replace(/×/g, ' times ').replace(/−/g, ' minus ').replace(/÷/g, ' divided by ').replace(/☐/g, ' the blank ').replace(/[()]/g, ' ');
+function speak(t) { if (!document.getElementById('voiceOn').checked || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(say(t)); u.rate = 0.95; speechSynthesis.speak(u); }
+document.getElementById('fastOn').addEventListener('change', e => document.body.classList.toggle('fast', e.target.checked));
+const o = s => `<span class="wo">${s}</span>`, b = s => `<span class="wt">${s}</span>`, v = s => `<span class="wv">${s}</span>`, g = s => `<span class="wh">${s}</span>`, rd = s => `<span class="wr">${s}</span>`;
+
+// ---- bar pieces ----
+const H = 34;
+// one block: an amount (orange) unless told otherwise
+const blk = (x, y, w, txt, op = {}) => R(x, y, w, H, op.fill || C.os, { stroke: op.stroke || C.o, sw: op.sw || 2, rx: 4, dash: op.dash }) + (txt !== '' ? T(x + w / 2, y + H / 2 + 6, txt, { size: op.size || 15, fill: op.tf || C.ink }) : '');
+// a row of n equal blocks; copies of a group: orange inside, blue outline (MG7: groups blue, in each orange)
+function blocks(x, y, n, w, txt, op = {}) { let s = ''; for (let i = 0; i < n; i++) { const one = blk(x + i * w, y, w, txt, op); s += op.stagger ? fi(one, i * (op.stagger)) : one; } return s; }
+const bracket = (x1, x2, y, txt, col = C.v) => `<path d="M${x1} ${y + 8} v-8 H${x2} v8" fill="none" stroke="${col}" stroke-width="2"/>` + (txt ? T((x1 + x2) / 2, y - 6, txt, { fill: col, size: 17 }) : '');
+const under = (x1, x2, y, txt, col = C.v) => `<path d="M${x1} ${y - 8} v8 H${x2} v-8" fill="none" stroke="${col}" stroke-width="2"/>` + (txt ? T((x1 + x2) / 2, y + 20, txt, { fill: col, size: 17 }) : '');
+const lbl = (y, txt, col) => T(10, y + H / 2 + 6, txt, { anchor: 'start', fill: col || C.ink, size: 15 });
+function slash(x, y, w) { let s = R(x, y, w, H, 'rgba(220,38,38,.12)', { stroke: C.r, rx: 2 }); for (let k = 6; k < w; k += 10) s += `<line x1="${x + k}" y1="${y + H}" x2="${x + k + 8}" y2="${y}" stroke="${C.r}" stroke-width="2"/>`; return s; }
+function bag(x, y, n, stroke, dot) { let s = R(x, y, 66, 40, '#fff', { stroke, sw: 2.5, rx: 12 }); const per = Math.min(n, 5); for (let j = 0; j < n; j++) { const cx = x + 33 - (per - 1) * 6 + (j % 5) * 12, cy = y + (n > 5 ? 13 : 20) + Math.floor(j / 5) * 13; s += `<circle cx="${cx}" cy="${cy}" r="5" fill="${dot}"/>`; } return s; }
+
+// ===================================================================
+// Step player (one moves at a time)
+// ===================================================================
+const players = {}; let moving = null;
+function stopOthers(p) { Object.values(players).forEach(q => { if (q !== p) q.pause(); }); }
+function Player(id, host, { title, frames, vb }) {
+  const el = document.createElement('div'); el.className = 'player'; el.id = 'pl-' + id;
+  el.innerHTML = `<p class="ptitle">${title}</p><div class="eqbar"></div><div class="stagebox"></div><div class="controls"><button data-a="restart">⟲ Start over</button><button data-a="back">◀ Back</button><button data-a="play" class="primary">▶ Play</button><button data-a="next">Next ▶</button><span class="count"></span></div><div class="dots"></div><ol class="steps"></ol>`;
+  document.getElementById(host).appendChild(el);
+  let i = 0, timer = null, started = false;
+  const P = {
+    id, el, frames,
+    show(k, talk = true) {
+      i = Math.max(0, Math.min(frames.length - 1, k)); const f = frames[i];
+      el.querySelector('.eqbar').innerHTML = f.eq || '&nbsp;';
+      el.querySelector('.stagebox').innerHTML = `<svg viewBox="0 0 ${vb[0]} ${vb[1]}">${f.svg}</svg>`;
+      el.querySelector('.dots').innerHTML = frames.map((_, j) => `<i class="${j < i ? 'on' : j === i ? 'cur' : ''}" data-j="${j}"></i>`).join('');
+      el.querySelector('.steps').innerHTML = started ? frames.slice(0, i + 1).map((g, j) => `<li class="${j === i ? 'cur' : ''}" data-j="${j}"><span class="k">${j + 1}</span><span>${g.say}</span></li>`).join('') : '';
+      el.querySelector('.count').textContent = `${i + 1} / ${frames.length}`;
+      if (talk && started) speak(f.say);
+    },
+    go(k) { stopOthers(P); started = true; P.show(k); },
+    play() { stopOthers(P); started = true; if (i >= frames.length - 1) i = -1; moving = P; el.classList.add('moving'); el.querySelector('[data-a=play]').textContent = '❚❚ Pause'; P.tick(); },
+    tick() { P.show(i + 1); const f = frames[i]; if (i >= frames.length - 1) { P.pause(); return; } timer = setTimeout(P.tick, Math.max(3000, say(f.say).length * 75) + (f.hold || 0)); },
+    pause() { clearTimeout(timer); timer = null; el.classList.remove('moving'); el.querySelector('[data-a=play]').textContent = '▶ Play'; if (moving === P) moving = null; },
+    get playing() { return !!timer; },
+  };
+  el.querySelector('.controls').addEventListener('click', e => {
+    const a = e.target.dataset.a; if (!a) return;
+    if (a === 'play') { P.playing ? P.pause() : P.play(); return; }
+    P.pause();
+    if (a === 'restart') P.go(0); if (a === 'back') P.go(i - 1); if (a === 'next') P.go(i + 1);
+  });
+  el.addEventListener('click', e => { const j = e.target.closest('[data-j]'); if (j && !e.target.closest('.controls')) { P.pause(); P.go(+j.dataset.j); } });
+  players[id] = P; P.show(0, false);
+  return P;
+}
+function lookHere(id, k) {
+  const P = players[id]; const pane = P.el.closest('.pane');
+  if (pane && !pane.classList.contains('on')) { const host = pane.parentElement; const panes = [...host.querySelectorAll(':scope > .pane')]; host.querySelector(':scope > [data-tabs]').children[panes.indexOf(pane)].click(); }
+  P.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  P.pause(); P.go(k); P.el.classList.remove('flash'); void P.el.offsetWidth; P.el.classList.add('flash');
+}
+document.querySelectorAll('[data-tabs]').forEach(t => {
+  const panes = [...t.parentElement.querySelectorAll(':scope > .pane')];
+  panes.forEach(p => { const bt = document.createElement('button'); bt.textContent = p.dataset.tab; bt.onclick = () => { stopOthers(null); [...t.children].forEach(x => x.classList.remove('on')); panes.forEach(x => x.classList.remove('on')); bt.classList.add('on'); p.classList.add('on'); }; t.appendChild(bt); });
+  t.children[0].click();
+});
+
+// ===================================================================
+// UNIT 1 Watches
+// ===================================================================
+// Left: Mia 3 stickers; Jo 4 times as many (MG7's bags become blocks)
+(function () {
+  const X = 80, BW = 80, yM = 34, yJ = 128;
+  const mia = lbl(yM, 'Mia', C.o) + bag(X, yM - 3, 3, C.o, C.o);
+  const jo = lbl(yJ, 'Jo', C.t);
+  let bagsJ = ''; for (let i = 0; i < 4; i++) bagsJ += bag(X + i * BW, yJ - 3, 3, C.t, '#8aa4ee');
+  let runs = ''; for (let i = 0; i < 4; i++) runs += fi(T(X + i * BW + 33, yJ - 12, 3 * (i + 1), { fill: C.v, size: 16 }), 0.3 + i * 0.7);
+  const W = 72;
+  const barM = lbl(yM, 'Mia', C.o) + blk(X, yM, W, '3');
+  const barJ = lbl(yJ, 'Jo', C.t) + blocks(X, yJ, 4, W, '3', { stroke: C.t, stagger: 0.25 });
+  const barJs = lbl(yJ, 'Jo', C.t) + blocks(X, yJ, 4, W, '3', { stroke: C.t });
+  const guide = `<line x1="${X + W}" y1="${yM + H}" x2="${X + W}" y2="${yJ}" stroke="#94a3b8" stroke-dasharray="3 3"/>`;
+  const four = T(X + 4 * W + 12, yJ + H / 2 + 6, '4 blocks', { fill: C.t, anchor: 'start', size: 15 });
+  const frames = [
+    { say: 'Mia has 3 stickers.', eq: `Mia: ${o('3')}`, svg: fi(mia) },
+    { say: 'Jo has 4 times as many. That is 4 groups of 3.', eq: `${b('4')} times as many = ${b('4')} groups of ${o('3')}`, svg: mia + jo + fi(bagsJ, 0.2) },
+    { say: 'Skip count by 3s: 3, 6, 9, 12.', eq: `${o('3')}, ${o('6')}, ${o('9')}, ${v('12')}`, svg: mia + jo + bagsJ + runs },
+    { say: 'Draw each group as a block of 3. Mia has 1 block. Jo has 4 blocks.', eq: `Mia: 1 block of ${o('3')}. Jo: ${b('4')} blocks of ${o('3')}.`, svg: fo(mia + jo + bagsJ) + fi(barM + barJ + guide + four, 0.5) },
+    { say: '4 times as many as 3 is 4 × 3. Call Jo\'s stickers n. 4 × 3 = n.', eq: `${b('4')} × ${o('3')} = n`, svg: barM + barJs + guide + four + fi(bracket(X, X + 4 * W, yJ - 10, 'n'), 0.3) },
+    { say: '4 × 3 = 12. Jo has 12 stickers. n = 12.', eq: `${b('4')} × ${o('3')} = ${v('12')}`, svg: barM + barJs + guide + four + bracket(X, X + 4 * W, yJ - 10, '') + fi(T(X + 2 * W, yJ - 16, '12', { fill: C.v, size: 18 }), 0.2) },
+  ];
+  Player('u1a', 'u1a', { title: 'Watch: from groups to bars (Mia 3, Jo 4 times as many)', frames, vb: [460, 190] });
+})();
+// Right: 35 = 5 × 7, both readings
+(function () {
+  const X = 70, y1 = 40, y2 = 120, u = 8;
+  const r1 = lbl(y1, '7') + blk(X, y1, 7 * u, '7');
+  const r2a = lbl(y2, '35') + blocks(X, y2, 5, 7 * u, '7', { stroke: C.t, stagger: 0.3 });
+  const r2 = lbl(y2, '35') + blocks(X, y2, 5, 7 * u, '7', { stroke: C.t });
+  const t1 = lbl(y1, '5') + blk(X, y1, 5 * u, '5');
+  const t2a = lbl(y2, '35') + blocks(X, y2, 7, 5 * u, '5', { stroke: C.t, stagger: 0.25 });
+  const t2 = lbl(y2, '35') + blocks(X, y2, 7, 5 * u, '5', { stroke: C.t });
+  const brk = bracket(X, X + 35 * u, y2 - 10, '35');
+  const frames = [
+    { say: '35 = 5 × 7. We can read it as a comparison.', eq: `35 = ${b('5')} × ${o('7')}`, svg: T(230, 95, '35 = 5 × 7', { size: 34 }) },
+    { say: 'Draw 7 as one block.', eq: `${o('7')}: one block`, svg: fi(r1) },
+    { say: '5 × 7 is 5 blocks of 7.', eq: `${b('5')} × ${o('7')}: ${b('5')} blocks of ${o('7')}`, svg: r1 + r2a + fi(T(X + 35 * u + 12, y2 + 23, '5 blocks', { fill: C.t, anchor: 'start', size: 15 }), 1.4) },
+    { say: 'They make 35. So 35 is 5 times as many as 7.', eq: `35 is ${b('5')} times as many as ${o('7')}`, svg: r1 + r2 + T(X + 35 * u + 12, y2 + 23, '5 blocks', { fill: C.t, anchor: 'start', size: 15 }) + fi(brk, 0.2) },
+    { say: 'Turn it. 5 × 7 = 7 × 5. Now draw 5 as one block.', eq: `${b('5')} × ${o('7')} = ${b('7')} × ${o('5')}`, svg: fo(r1 + r2) + fi(t1 + t2a, 0.5) },
+    { say: '7 blocks of 5 also make 35. So 35 is also 7 times as many as 5.', eq: `35 is ${b('7')} times as many as ${o('5')}`, svg: t1 + t2 + T(X + 35 * u + 12, y2 + 23, '7 blocks', { fill: C.t, anchor: 'start', size: 15 }) + fi(brk, 0.2) },
+  ];
+  Player('u1b', 'u1b', { title: 'Watch: read the equation (35 = 5 × 7, both ways)', frames, vb: [460, 190] });
+})();
+// Tab: not "more"
+(function () {
+  const X = 90, W = 60, yM = 30, yT = 100, yP = 170;
+  const mia = lbl(yM, 'Mia', C.o) + blk(X, yM, W, '3');
+  const times = lbl(yT, '4 times', C.t) + blocks(X, yT, 4, W, '3', { stroke: C.t });
+  const more = lbl(yP, '4 more', C.h) + blk(X, yP, W, '3') + grow(blk(X + W, yP, 4 * W / 3, '4', { fill: C.hs, stroke: C.h }));
+  const frames = [
+    { say: 'Mia has 3 stickers.', eq: `Mia: ${o('3')}`, svg: mia },
+    { say: '4 times as many: 4 blocks of 3. 4 × 3 = 12.', eq: `${b('4')} × ${o('3')} = ${v('12')}`, svg: mia + fi(times + bracket(X, X + 4 * W, yT - 10, '12'), 0.2) },
+    { say: '4 more: Mia\'s 3 and a piece of 4. 3 + 4 = 7.', eq: `${o('3')} + ${g('4')} = ${v('7')}`, svg: mia + times + bracket(X, X + 4 * W, yT - 10, '12') + fi(more, 0.2) + fi(under(X, X + W + 4 * W / 3, yP + H + 10, '7'), 1.2) },
+    { say: '4 times as many is 12. 4 more is 7. They are not the same.', eq: `${v('12')} is not ${v('7')}`, svg: mia + times + bracket(X, X + 4 * W, yT - 10, '12') + more + under(X, X + W + 4 * W / 3, yP + H + 10, '7') },
+  ];
+  Player('u1c', 'u1c', { title: 'Tab: times as many is not "more"', frames, vb: [460, 240] });
+})();
+
+// ===================================================================
+// UNIT 2 Watches
+// ===================================================================
+(function () {
+  const X = 70, u = 12, yT = 36, yZ = 120;
+  const ty = lbl(yT, 'Ty', C.o) + blk(X, yT, 6 * u, '6');
+  const zT = lbl(yZ, 'Zoe', C.t) + blocks(X, yZ, 3, 6 * u, '6', { stroke: C.t, stagger: 0.4 });
+  const zTs = lbl(yZ, 'Zoe', C.t) + blocks(X, yZ, 3, 6 * u, '6', { stroke: C.t });
+  const zM = lbl(yZ, 'Zoe', C.t) + blk(X, yZ, 6 * u, '6') + grow(blk(X + 6 * u, yZ, 3 * u + 6, '3', { fill: C.hs, stroke: C.h }), 0.5);
+  const zMs = lbl(yZ, 'Zoe', C.t) + blk(X, yZ, 6 * u, '6') + blk(X + 6 * u, yZ, 3 * u + 6, '3', { fill: C.hs, stroke: C.h });
+  Player('u2a', 'u2a', { title: 'Watch: Zoe has 3 times as many as Ty', vb: [400, 180], frames: [
+    { say: 'Ty has 6 apples.', eq: `Ty: ${o('6')}`, svg: ty },
+    { say: 'Zoe has 3 times as many. Draw 3 blocks of 6.', eq: `${b('3')} blocks of ${o('6')}`, svg: ty + zT },
+    { say: 'Call Zoe\'s apples n. 3 × 6 = n.', eq: `${b('3')} × ${o('6')} = n`, svg: ty + zTs + fi(bracket(X, X + 18 * u, yZ - 10, 'n'), 0.2) },
+    { say: '3 × 6 = 18. Zoe has 18 apples.', eq: `${b('3')} × ${o('6')} = ${v('18')}`, svg: ty + zTs + bracket(X, X + 18 * u, yZ - 10, '18') },
+  ] });
+  Player('u2b', 'u2b', { title: 'Watch: Zoe has 3 more than Ty', vb: [400, 180], frames: [
+    { say: 'Ty has 6 apples.', eq: `Ty: ${o('6')}`, svg: ty },
+    { say: 'Zoe has 3 more. Draw Ty\'s bar and a small piece of 3.', eq: `${o('6')} and ${g('3')} more`, svg: ty + zM },
+    { say: 'Call Zoe\'s apples n. 6 + 3 = n.', eq: `${o('6')} + ${g('3')} = n`, svg: ty + zMs + fi(bracket(X, X + 9 * u + 6, yZ - 10, 'n'), 0.2) },
+    { say: '6 + 3 = 9. Zoe has 9 apples. Same numbers, a different picture.', eq: `${o('6')} + ${g('3')} = ${v('9')}`, svg: ty + zMs + bracket(X, X + 9 * u + 6, yZ - 10, '9') },
+  ] });
+})();
+(function () {
+  const X = 80, u = 8, yR = 40, yH = 120;
+  const rope = lbl(yR, 'Rope', C.o) + blk(X, yR, 8 * u, '8');
+  const hose = lbl(yH, 'Hose', C.v) + R(X, yH, 40 * u, H, '#fff', { stroke: C.v, sw: 2.5, rx: 4 }) + T(X + 20 * u, yH + H / 2 + 6, '40', { fill: C.v });
+  const lay = (n, from = 0, d = 0) => { let s = ''; for (let i = from; i < n; i++) s += fi(blk(X + i * 8 * u, yH + H + 8, 8 * u, '8', { stroke: C.t }) + T(X + (i + 1) * 8 * u, yH + H + 60, 8 * (i + 1), { fill: C.v, size: 14 }), d + (i - from) * 0.6); return s; };
+  Player('u2c', 'u2c', { title: 'Tab: how many times as long? (rope 8 feet, hose 40 feet)', vb: [440, 230], frames: [
+    { say: 'The rope is 8 feet. The hose is 40 feet. How many times as long is the hose?', eq: `${o('8')} and ${v('40')}`, svg: rope + hose },
+    { say: 'Lay ropes along the hose: 8, 16, 24.', eq: `${v('8, 16, 24')}`, svg: rope + hose + lay(3) },
+    { say: '32, 40. The ropes fit the hose.', eq: `${v('32, 40')}`, svg: rope + hose + lay(3, 0, -9) + lay(5, 3) },
+    { say: '5 ropes. 5 × 8 = 40. So 40 ÷ 8 = 5.', eq: `${b('5')} × ${o('8')} = ${v('40')}, so ${v('40')} ÷ ${o('8')} = ${b('5')}`, svg: rope + hose + lay(5, 0, -9) + T(X + 40 * u + 6, yH + H + 30, '5', { fill: C.t, anchor: 'start', size: 18 }) },
+    { say: 'The hose is 5 times as long as the rope.', eq: `The hose is ${b('5')} times as long.`, svg: rope + hose + lay(5, 0, -9) + T(X + 40 * u + 6, yH + H + 30, '5', { fill: C.t, anchor: 'start', size: 18 }) },
+  ] });
+})();
+(function () {
+  const X = 80, u = 7, yB = 50, yHm = 150;
+  const bike = lbl(yB, 'Bike', C.v) + R(X, yB, 45 * u, H, '#fff', { stroke: C.v, sw: 2.5, rx: 4 }) + T(X + 22.5 * u, yB - 10, '$45', { fill: C.v });
+  let cuts = ''; for (let i = 1; i < 5; i++) cuts += `<line x1="${X + i * 9 * u}" y1="${yB}" x2="${X + i * 9 * u}" y2="${yB + H}" stroke="${C.t}" stroke-width="2.5" stroke-dasharray="5 3"/>`;
+  const parts = txt => { let s = ''; for (let i = 0; i < 5; i++) s += T(X + i * 9 * u + 4.5 * u, yB + H / 2 + 6, txt, { fill: txt === '?' ? C.g : C.ink }); return s; };
+  const helm = lbl(yHm, 'Helmet', C.o) + blk(X, yHm, 9 * u, 'p', { fill: '#fff', stroke: C.g, dash: '5 3', tf: C.g });
+  const helm9 = lbl(yHm, 'Helmet', C.o) + blk(X, yHm, 9 * u, '$9');
+  Player('u2d', 'u2d', { title: 'Tab: find the smaller amount (bike $45 is 5 times as much as a helmet)', vb: [440, 210], frames: [
+    { say: 'A bike costs $45. That is 5 times as much as a helmet. Call the helmet\'s cost p.', eq: `${v('$45')} is ${b('5')} times as much as p`, svg: bike + helm },
+    { say: '5 times as much: the bike\'s bar is 5 helmets. Cut it into 5 equal parts.', eq: `${b('5')} equal parts`, svg: bike + fi(cuts) + fi(parts('?'), 0.6) + helm },
+    { say: '5 × p = 45.', eq: `${b('5')} × p = ${v('45')}`, svg: bike + cuts + parts('?') + helm },
+    { say: 'What times 5 is 45? 45 ÷ 5 = 9. Each part is 9.', eq: `${v('45')} ÷ ${b('5')} = ${o('9')}`, svg: bike + cuts + fi(parts('9')) + helm },
+    { say: 'The helmet costs $9.', eq: `p = ${o('9')}`, svg: bike + cuts + parts('9') + fi(helm9) },
+  ] });
+})();
+
+// ===================================================================
+// UNIT 3 Watches
+// ===================================================================
+(function () {
+  const X = 20, w = 62, y = 70;
+  let runs = ''; for (let i = 0; i < 6; i++) runs += fi(T(X + (i + 1) * w, y - 8, 22 * (i + 1), { fill: C.v, size: 13 }), 0.2 + i * 0.5);
+  const packs = blocks(X, y, 6, w, '22', { stroke: C.t, stagger: 0.25 });
+  const packsS = blocks(X, y, 6, w, '22', { stroke: C.t });
+  const sw = Math.round(31 / 22 * w);
+  const total = bracket(X, X + 6 * w, y - 22, '132');
+  const cut = slash(X + 6 * w - sw, y, sw) + T(X + 6 * w - sw / 2, y + H + 20, '31', { fill: C.r });
+  const left = under(X, X + 6 * w - sw, y + H + 40, 's');
+  const left2 = under(X, X + 6 * w - sw, y + H + 40, '101');
+  Player('u3a', 'u3a', { title: 'Watch: one equation for the whole story', vb: [420, 190], frames: [
+    { say: 'Mia has 6 packs of 22 stickers. She gives away 31. How many are left? Call it s.', eq: `${b('6')} packs of ${o('22')}, gives away ${rd('31')}`, svg: T(210, 100, '6 packs of 22, gives away 31', { size: 18 }) },
+    { say: '6 packs of 22 is 6 blocks of 22. Skip count: 22, 44, 66, 88, 110, 132.', eq: `${b('6')} × ${o('22')}`, svg: packs + runs },
+    { say: '6 × 22 = 132 stickers in all.', eq: `${b('6')} × ${o('22')} = ${v('132')}`, svg: packsS + fi(total) },
+    { say: 'She gives away 31. Take them off the end.', eq: `take away ${rd('31')}`, svg: packsS + total + fi(cut, 0.2) },
+    { say: 'One equation for the whole story: 6 × 22 − 31 = s.', eq: `${b('6')} × ${o('22')} − ${rd('31')} = s`, svg: packsS + total + cut + fi(left, 0.2), hold: 600 },
+    { say: '132 − 31 = 101. s = 101. Mia has 101 stickers left.', eq: `${v('132')} − ${rd('31')} = ${v('101')}`, svg: packsS + total + cut + left2 },
+  ] });
+  // right: about right on a number line 0..200
+  const px = n => 30 + n * 1.8, yl = 100;
+  let line = `<line x1="${px(0)}" y1="${yl}" x2="${px(200)}" y2="${yl}" stroke="${C.ink}" stroke-width="2"/>`;
+  for (let n = 0; n <= 200; n += 50) line += `<line x1="${px(n)}" y1="${yl - 6}" x2="${px(n)}" y2="${yl + 6}" stroke="${C.ink}"/>` + T(px(n), yl + 24, n, { size: 13, fill: C.mute, w: 600 });
+  const est = `<line x1="${px(90)}" y1="${yl - 30}" x2="${px(90)}" y2="${yl}" stroke="${C.v}" stroke-width="3"/>` + T(px(90), yl - 36, 'about 90', { fill: C.v, size: 15 });
+  const band = R(px(68), yl - 14, px(112) - px(68), 28, 'rgba(22,163,74,.16)', { rx: 4 }) + T(px(90), yl + 46, 'close to 90', { fill: C.h, size: 14 });
+  const ours = `<circle cx="${px(101)}" cy="${yl}" r="7" fill="${C.h}"/>` + T(px(101) + 8, yl - 14, '101', { fill: C.h, size: 15, anchor: 'start' });
+  const jay = `<circle cx="${px(163)}" cy="${yl}" r="7" fill="${C.r}"/>` + T(px(163), yl - 14, 'Jay: 163', { fill: C.r, size: 15 });
+  Player('u3b', 'u3b', { title: 'Watch: is it about right? (same story)', vb: [420, 170], frames: [
+    { say: 'Round to estimate. 22 is about 20. 31 is about 30.', eq: `${o('22')} → about ${o('20')}, ${rd('31')} → about ${rd('30')}`, svg: line },
+    { say: '6 × 20 − 30 = 90. The answer is about 90.', eq: `${b('6')} × ${o('20')} − ${rd('30')} = ${v('90')}`, svg: line + fi(est) },
+    { say: 'About right means close to 90.', eq: `close to ${v('90')}`, svg: line + est + fi(band) },
+    { say: 'Our 101 is close to 90. It is about right.', eq: `${g('101')} is close to ${v('90')}`, svg: line + est + band + fi(ours) },
+    { say: 'Jay says 163. 163 is far from 90. Jay added the 31.', eq: `${rd('163')} is far from ${v('90')}`, svg: line + est + band + ours + fi(jay) },
+  ] });
+})();
+(function () {
+  const X = 20, y = 70, wP = 64, wN = 48, box = wP + wN;
+  const one = i => blk(X + i * box, y, wP, '12') + blk(X + i * box + wP, y, wN, '9', { fill: C.hs, stroke: C.h });
+  let all = ''; for (let i = 0; i < 4; i++) all += one(i);
+  const boxLines = (() => { let s = ''; for (let i = 0; i <= 4; i++) s += `<line x1="${X + i * box}" y1="${y - 6}" x2="${X + i * box}" y2="${y + H + 6}" stroke="${C.t}" stroke-width="3"/>`; return s; })();
+  Player('u3c', 'u3c', { title: 'Tab: add first or multiply first? (4 boxes, each with 12 pencils and 9 pens)', vb: [480, 190], frames: [
+    { say: 'There are 4 boxes. Each box has 12 pencils and 9 pens. How many in all? Call it n.', eq: `${b('4')} boxes of ${o('12')} pencils and ${g('9')} pens`, svg: all + boxLines },
+    { say: 'One way: one box first. 12 + 9 = 21 in one box.', eq: `${o('12')} + ${g('9')} = 21`, svg: all + boxLines + fi(bracket(X, X + box, y - 12, '21'), 0.2) },
+    { say: '4 boxes of 21: 4 × 21 = 84. One equation: 4 × (12 + 9) = n. Do the part in ( ) first.', eq: `${b('4')} × (${o('12')} + ${g('9')}) = n`, svg: all + boxLines + bracket(X, X + box, y - 12, '21') + fi(under(X, X + 4 * box, y + H + 14, '84'), 0.2) },
+    { say: 'Another way: each kind first. 4 × 12 = 48 pencils. 4 × 9 = 36 pens.', eq: `${b('4')} × ${o('12')} = 48, ${b('4')} × ${g('9')} = 36`, svg: all + boxLines + fi(T(X + 2 * box, 30, '48 pencils + 36 pens', { size: 17, fill: C.ink }), 0.2) },
+    { say: '48 + 36 = 84. The same answer: 4 × 12 + 4 × 9 = n.', eq: `${b('4')} × ${o('12')} + ${b('4')} × ${g('9')} = ${v('84')}`, svg: all + boxLines + T(X + 2 * box, 30, '48 pencils + 36 pens', { size: 17, fill: C.ink }) + under(X, X + 4 * box, y + H + 14, '84') },
+  ] });
+})();
+(function () {
+  const X = 20, y1 = 50, y2 = 130, w1 = 48, w2 = 60;
+  const p = lbl(y1 - 30, 'Pencils', C.o).replace('x="10"', 'x="20"') + blocks(X, y1, 3, w1, '12', { stroke: C.t });
+  const e = lbl(y2 - 30, 'Erasers', C.h).replace('x="10"', 'x="20"') + blocks(X, y2, 2, w2, '15', { fill: C.hs, stroke: C.t });
+  Player('u3d', 'u3d', { title: 'Tab: three steps (3 packs of 12 pencils and 2 packs of 15 erasers)', vb: [420, 190], frames: [
+    { say: 'Ben buys 3 packs of 12 pencils and 2 packs of 15 erasers. How many things in all? Call it k.', eq: `${b('3')} × ${o('12')} + ${b('2')} × ${g('15')} = k`, svg: p + e },
+    { say: 'Step 1. 3 × 12 = 36 pencils.', eq: `${b('3')} × ${o('12')} = 36`, svg: p + e + fi(T(X + 3 * w1 + 40, y1 + 23, '36', { fill: C.v, size: 20 })) },
+    { say: 'Step 2. 2 × 15 = 30 erasers.', eq: `${b('2')} × ${g('15')} = 30`, svg: p + e + T(X + 3 * w1 + 40, y1 + 23, '36', { fill: C.v, size: 20 }) + fi(T(X + 2 * w2 + 40, y2 + 23, '30', { fill: C.v, size: 20 })) },
+    { say: 'Step 3. 36 + 30 = 66. k = 66.', eq: `36 + 30 = ${v('66')}`, svg: p + e + T(X + 3 * w1 + 40, y1 + 23, '36', { fill: C.v, size: 20 }) + T(X + 2 * w2 + 40, y2 + 23, '30', { fill: C.v, size: 20 }) + fi(T(330, 100, 'k = 66', { fill: C.v, size: 24 })) },
+  ] });
+})();
+
+// ===================================================================
+// UNIT 4 Watches
+// ===================================================================
+function kidDots(n, x0, y0, col = C.o, op = '') { let s = ''; for (let j = 0; j < n; j++) s += `<circle cx="${x0 + (j % 5) * 14}" cy="${y0 + Math.floor(j / 5) * 14}" r="5.5" fill="${col}" ${op}/>`; return s; }
+function van(x, y, n, o2 = {}) { let s = R(x, y, 64, 50, o2.fill || '#fff', { stroke: o2.stroke || C.t, sw: 2.5, rx: 10, dash: o2.dash }); for (let j = 0; j < n; j++) s += `<circle cx="${x + 14 + (j % 3) * 18}" cy="${y + 15 + Math.floor(j / 3) * 18}" r="5.5" fill="${C.o}"/>`; return s; }
+(function () {
+  const VX = i => 120 + i * 76, VY = 110;
+  const vans = (k, d = -1) => { let s = ''; for (let i = 0; i < 4; i++) s += i < k ? (i === d ? fi(van(VX(i), VY, 6)) : van(VX(i), VY, 6)) : van(VX(i), VY, 0, { stroke: '#c7cde0' }); return s; };
+  const pile = left => T(50, 20, 'kids', { size: 13, fill: C.mute }) + kidDots(left, 22, 36);
+  const runs = k => { let s = ''; for (let i = 0; i < k; i++) s += T(VX(i) + 32, VY - 8, 6 * (i + 1), { fill: C.v, size: 14 }); return s; };
+  Player('u4a', 'u4a', { title: 'Watch: fill the vans (27 kids, 6 in each van)', vb: [440, 180], frames: [
+    { say: '27 kids go on a trip. Each van holds 6 kids.', eq: `${o('27')} kids, ${b('6')} in each van`, svg: pile(27) + vans(0) },
+    { say: 'Fill a van: 6.', eq: `${v('6')}`, svg: pile(21) + vans(1, 0) + runs(1) },
+    { say: '12, 18.', eq: `${v('6, 12, 18')}`, svg: pile(9) + vans(3, 2) + runs(3) },
+    { say: '24. 4 full vans.', eq: `${v('6, 12, 18, 24')}: 4 full vans`, svg: pile(3) + vans(4, 3) + runs(4) },
+    { say: '3 kids are left. That is not enough for a full van.', eq: `${o('3')} kids left`, svg: pile(3) + R(14, 28, 78, 20, 'none', { stroke: C.v, rx: 8, cls: 'pulse' }) + vans(4) + runs(4) },
+    { say: '27 = 4 groups of 6 + 3 left over.', eq: `27 = ${b('4')} groups of ${o('6')} + ${v('3')} left over`, svg: pile(3) + vans(4) + runs(4) },
+    { say: 'The 3 left over is the remainder.', eq: `the remainder: ${v('3')}`, svg: pile(3) + R(14, 28, 78, 20, 'none', { stroke: C.v, rx: 8 }) + T(54, 72, 'remainder', { fill: C.v, size: 14 }) + vans(4) + runs(4) },
+  ] });
+  const base = (hiV, hiK, extra) => { let s = ''; for (let i = 0; i < 4; i++) s += van(VX(i) - 90, VY, 6, hiV ? { fill: C.hs, stroke: C.h } : {}); s += kidDots(3, 22 + 300 + (extra ? 0 : 0), 36, hiK ? C.v : C.o); return s; };
+  const v5 = fi(van(VX(4) - 90, VY, 0, { dash: '6 4', stroke: C.h, fill: C.hs }) + mvf(kidDots(3, VX(4) - 90 + 14, VY + 15), 316 - (VX(4) - 90 + 14), 36 - (VY + 15), 0.4));
+  Player('u4b', 'u4b', { title: 'Watch: three questions, three answers (same 27 kids)', vb: [440, 180], frames: [
+    { say: 'How many vans are full? 4 vans.', eq: `full vans: ${b('4')}`, svg: base(true, false) },
+    { say: 'How many vans do we need? The 3 kids need a van too. 4 + 1 = 5 vans.', eq: `vans needed: ${b('4')} + 1 = ${v('5')}`, svg: base(false, false).replace(kidDots(3, 322, 36, C.o), '') + v5 },
+    { say: 'How many kids are left over? 3 kids.', eq: `kids left over: ${v('3')}`, svg: base(false, true) },
+    { say: 'Same numbers. The question decides the answer.', eq: `${b('4')}, ${v('5')} or ${v('3')}`, svg: base(false, false) },
+  ] });
+  Player('u4c', 'u4c', { title: 'Tab: none left over (24 kids, 6 in each van)', vb: [440, 180], frames: [
+    { say: '24 kids. Each van holds 6 kids.', eq: `${o('24')} kids, ${b('6')} in each van`, svg: pile(24) + vans(0) },
+    { say: '6, 12, 18, 24. 4 full vans.', eq: `${v('6, 12, 18, 24')}`, svg: vans(4) + runs(4) },
+    { say: 'No kids are left. We need 4 vans, not 5.', eq: `24 = ${b('4')} groups of ${o('6')} + ${v('0')} left over`, svg: vans(4) + runs(4) + T(54, 50, '0 left', { fill: C.v, size: 15 }) },
+  ] });
+})();
+
+// ===================================================================
+// Check engine (one question at a time; ☐ = typed box; help ladder)
+// ===================================================================
+function Check(host, { steps, pic, vb, label, doneNote }) {
+  const el = document.getElementById(host);
+  el.innerHTML = `<div class="cfu"><div><div class="picbox"></div><p class="note">${label || ''}</p></div><div class="qcol"></div></div>`;
+  let i = 0, miss = 0; const done = [];
+  const fill = (q, a) => { let k = 0; return q.replace(/☐/g, () => `<b>${[].concat(a)[k++]}</b>`); };
+  function draw() {
+    el.querySelector('.picbox').innerHTML = `<svg viewBox="0 0 ${vb[0]} ${vb[1]}">${pic(i)}</svg>`;
+    const qc = el.querySelector('.qcol');
+    if (i >= steps.length) { qc.innerHTML = done.map(d => `<p class="qdone">${d}</p>`).join('') + `<div class="fb ok">All done! ✓ <span class="note">${doneNote || ''}</span></div><button class="btn" style="margin-top:8px">Start this sample over</button>`; qc.querySelector('button').onclick = () => { i = 0; miss = 0; done.length = 0; draw(); }; return; }
+    const S = steps[i];
+    let qHtml = S.q;
+    if (!S.choices) { qHtml = S.q.replace(/☐/g, () => `<input class="ans" inputmode="numeric" autocomplete="off">`); }
+    const ansUI = S.choices ? `<div class="row">${S.choices.map(c => `<button class="btn ch" data-c="${c}">${c}</button>`).join('')}</div>` : `<div class="row"><button class="btn primary go">Check</button></div>`;
+    qc.innerHTML = done.map(d => `<p class="qdone">${d}</p>`).join('') + `<div class="qnow"><p class="q">${qHtml}</p>${ansUI}<div class="fbh"></div></div>`;
+    const ins = [...qc.querySelectorAll('.ans')];
+    if (ins.length) { ins[0].focus({ preventScroll: true }); ins.forEach(x => x.addEventListener('keydown', e => { if (e.key === 'Enter') test(ins.map(y => y.value.trim())); })); qc.querySelector('.go').onclick = () => test(ins.map(y => y.value.trim())); }
+    qc.querySelectorAll('.ch').forEach(bt => bt.onclick = () => { qc.querySelectorAll('.ch').forEach(x => x.classList.remove('pressed')); bt.classList.add('pressed'); test(bt.dataset.c); });
+    speak(S.q);
+  }
+  function next() { i++; miss = 0; draw(); }
+  function test(val) {
+    const S = steps[i], fbh = el.querySelector('.fbh');
+    const typed = Array.isArray(val);
+    if (typed && val.some(x => x === '')) { fbh.innerHTML = `<div class="fb bad">Fill every blank first.</div>`; return; }
+    const want = [].concat(S.a).map(String);
+    let ok = typed ? val.every((x, k) => x === want[k]) : val === want[0];
+    let extra = '';
+    if (!ok && typed && S.alt && S.alt(val)) { ok = true; extra = S.alt(val); }
+    if (typed) el.querySelectorAll('.ans').forEach((x, k) => x.classList.toggle('bad', !ok && x.value.trim() !== want[k]));
+    if (ok) {
+      const right = 'Right!';
+      if (!typed) {
+        fbh.innerHTML = `<div class="fb ok">${right} ${S.ok || ''} <button class="btn nx">Go on ▶</button></div><p class="note">A right tap replays this step's picture quickly; "Go on ▶" moves on.</p>`; speak(right + ' ' + (S.ok || ''));
+        if (S.look) lookHereQuiet(S.look);
+        fbh.querySelector('.nx').onclick = () => { done.push(`<b>✓</b> ${S.q} <b>${val}</b>`); next(); };
+      } else {
+        fbh.innerHTML = `<div class="fb ok">${right} ${extra} ${S.ok || ''}</div>`; speak(right + ' ' + extra + ' ' + (S.ok || ''));
+        done.push(`<b>✓</b> ${fill(S.q, S.a)}`); setTimeout(next, extra ? 2400 : 1300);
+      }
+      return;
+    }
+    miss++;
+    const named = S.diag && S.diag(val);
+    if (miss === 1) {
+      const h = (named ? named + ' ' : '') + S.hint;
+      fbh.innerHTML = `<div class="fb bad">${h} ${S.look ? `<a data-look>Look here</a>` : ''}</div>`; speak(h);
+      const a = fbh.querySelector('[data-look]'); if (a) a.onclick = () => lookHere(S.look[0], S.look[1]);
+    } else {
+      fbh.innerHTML = `<div class="fb bad">${named ? named + ' ' : ''}Not yet. <button class="btn showme">Show me</button></div>`;
+      fbh.querySelector('.showme').onclick = () => { fbh.innerHTML = `<div class="fb ok">${S.show} <button class="btn nx">Next ▶</button></div><p class="note">A "Try one like it" (different numbers) is now owed before this Check can pass.</p>`; speak(S.show); fbh.querySelector('.nx').onclick = () => { done.push(`<b>↻</b> ${typed ? fill(S.q, S.a) : S.q + ' <b>' + S.a + '</b>'}`); next(); }; };
+    }
+  }
+  draw();
+}
+function lookHereQuiet([id, k]) { const P = players[id]; if (P && P.el.closest('.pane.on, .pair')) { P.pause(); P.show(k, false); } }
+
+// ---- Unit 1 sample Check ----
+(function () {
+  const X = 70, yK = 30, yB = 110, W = 60;
+  const kim = lbl(yK, 'Kim', C.o) + blk(X, yK, W, '5');
+  const benQ = lbl(yB, 'Ben', C.t) + blk(X, yB, 3 * W, '?', { fill: '#fff', stroke: C.g, dash: '6 4', tf: C.g });
+  const ben = lbl(yB, 'Ben', C.t) + blocks(X, yB, 3, W, '5', { stroke: C.t });
+  const n = t => bracket(X, X + 3 * W, yB - 10, t);
+  const sev = lbl(yK, '7') + blk(X, yK, 35, '7');
+  const fortyTwo = lbl(yB, '42') + blocks(X, yB, 6, 35, '7', { stroke: C.t }) + bracket(X, X + 210, yB - 10, '42');
+  const turned = lbl(yK, '6') + blk(X, yK, 30, '6') + lbl(yB, '42') + blocks(X, yB, 7, 30, '6', { stroke: C.t }) + bracket(X, X + 210, yB - 10, '42');
+  Check('cfu1', {
+    vb: [420, 170], label: 'Questions 1–2 of 4. Ben\'s bar stays one dashed "?" until question 1\'s first step is answered, so the blocks cannot be counted first.',
+    doneNote: '(the real Check goes on to questions 3 and 4)',
+    pic: i => i === 0 ? kim + benQ : i <= 2 ? kim + ben + n(i === 2 ? 'n' : '') : i === 3 ? kim + ben + n('15') : i === 4 ? sev + fortyTwo : turned,
+    steps: [
+      { q: 'Kim has 5 shells. Ben has 3 times as many. How many blocks of 5 is Ben\'s bar? ☐', a: 3, hint: '3 times as many means 3 groups of 5.', look: ['u1a', 3], show: '3 times as many: Ben\'s bar is 3 blocks of 5.', diag: v => (v[0] === '15' ? '15 is the shells. Count the blocks.' : null) },
+      { q: 'Call Ben\'s shells n. Write the equation: ☐ × ☐ = n', a: [3, 5], alt: v => (v[0] === '5' && v[1] === '3' ? 'That works. It is the same total.' : ''), hint: 'The first number is how many blocks.', look: ['u1a', 4], show: '3 blocks of 5: 3 × 5 = n.', diag: v => (v.includes('15') ? '15 is not in the story. Use the numbers from the story.' : null) },
+      { q: 'n = ☐', a: 15, hint: 'Skip count by 5s, 3 times.', look: ['u1a', 5], show: '5, 10, 15. n = 15.', diag: v => (v[0] === '8' ? 'That adds 3 + 5. Ben has 3 groups of 5.' : null) },
+      { q: '42 = 6 × 7. Ana says 42 is 6 times as many as 7. Is she right?', choices: ['Yes', 'No'], a: 'Yes', ok: '42 is 6 blocks of 7.', hint: '6 × 7 is 6 groups of 7.', look: ['u1b', 3], show: 'Yes. 42 is 6 blocks of 7, so 42 is 6 times as many as 7.' },
+      { q: '42 is also ☐ times as many as 6.', a: 7, hint: 'Turn it: 6 × 7 = 7 × 6.', look: ['u1b', 4], show: '6 × 7 = 7 × 6. 42 is 7 blocks of 6. 42 is 7 times as many as 6.', diag: v => (v[0] === '6' ? '6 is the one block now. How many blocks of 6?' : null) },
+    ],
+  });
+})();
+
+// ---- Unit 2 sample Check ----
+(function () {
+  const X = 80, u = 12, yR = 30, yB = 110;
+  const red = lbl(yR, 'String', C.o) + blk(X, yR, 6 * u, '6');
+  const blue = lbl(yB, 'Ribbon', C.v) + R(X, yB, 24 * u, H, '#fff', { stroke: C.v, sw: 2.5, rx: 4 }) + T(X + 12 * u, yB + H / 2 + 6, '24', { fill: C.v });
+  const copies = blocks(X, yB + H + 8, 4, 6 * u, '6', { stroke: C.t, stagger: 0.3 });
+  Check('cfu2', {
+    vb: [420, 200], label: 'Question 3 of 4: Yes/No with a typed follow-up. The follow-up never asks the claim\'s printed number (18).',
+    doneNote: '(the real Check goes on to question 4)',
+    pic: i => red + blue + (i >= 2 ? copies : ''),
+    steps: [
+      { q: 'A string is 6 inches long. A ribbon is 24 inches long. Mo says the ribbon is 18 times as long as the string. Is he right?', choices: ['Yes', 'No'], a: 'No', ok: '18 is how much longer. It is not how many times.', hint: '18 is 24 − 6. How many strings fit along the ribbon?', look: ['u2c', 1], show: 'No. 24 − 6 = 18 is how much longer. Lay strings along the ribbon.' },
+      { q: '24 = ☐ × 6', a: 4, hint: 'How many 6s make 24? Count: 6, 12, …', look: ['u2c', 2], show: '6, 12, 18, 24. That is 4 sixes. 24 = 4 × 6.', diag: v => (v[0] === '18' ? '18 is how much longer.' : v[0] === '144' ? 'That multiplies 24 × 6. What times 6 is 24?' : null) },
+    ],
+  });
+})();
+
+// ---- Unit 4 sample Check ----
+(function () {
+  const bx = (x, y, t, o2 = {}) => R(x, y, 52, 40, o2.fill || C.os, { stroke: o2.stroke || C.t, sw: 2.5, rx: 6, dash: o2.dash }) + T(x + 26, y + 26, t, { fill: o2.tf || C.ink, size: 15 });
+  const book = (x, y) => R(x, y, 12, 30, C.o, { rx: 2 });
+  let start = T(210, 30, '50 books, 8 in each box', { size: 16 }) + bx(180, 60, '8', { fill: '#fff', stroke: C.g, dash: '6 4', tf: C.g }) + T(210, 130, 'one box holds 8', { size: 14, fill: C.mute });
+  let six = ''; for (let i = 0; i < 6; i++) six += bx(16 + i * 62, 60, '8');
+  const loose = book(390, 66) + book(406, 66);
+  const seventh = R(382, 56, 42, 48, 'none', { stroke: C.h, sw: 2.5, rx: 6, dash: '6 4' });
+  Check('cfu4', {
+    vb: [440, 150], label: 'Question 1 of 4. The 6 full boxes and the 2 loose books appear only after the groups sentence is answered.',
+    doneNote: '(the real Check goes on to questions 2–4)',
+    pic: i => i === 0 ? start : six + loose + (i >= 2 ? seventh + T(403, 128, '1 more box', { fill: C.h, size: 13 }) : ''),
+    steps: [
+      { q: '50 books. Each box holds 8 books. 50 = ☐ groups of 8 + ☐ left over', a: [6, 2], hint: 'Count by 8s: 8, 16, 24, … Stop before you pass 50.', look: ['u4a', 3], show: '8, 16, 24, 32, 40, 48. That is 6 groups. 50 − 48 = 2 left over.', diag: v => (v[0] === '7' ? '7 groups of 8 is 56. That is more than 50.' : null) },
+      { q: 'How many boxes do we need for every book? ☐ boxes', a: 7, hint: 'The 2 books left over need a box too.', look: ['u4b', 1], show: '6 full boxes and 1 more box for the 2 books: 7 boxes.', diag: v => (v[0] === '6' ? '6 boxes leave 2 books out.' : v[0] === '2' ? '2 is the books left over.' : null) },
+    ],
+  });
+})();
+
+// ===================================================================
+// Written steps (grades 3–5): every line on screen, filled top to bottom
+// ===================================================================
+const SIGNS = ['×', '+', '−', '÷'];
+function Template(host, { title, lines, pic, vb, label, groups, after }) {
+  const el = document.getElementById(host);
+  el.innerHTML = `<div class="cfu"><div><div class="picbox"></div><p class="note">${label || ''}</p></div><div class="tcol"></div></div>`;
+  let cur = 0, miss = 0;
+  const vals = lines.map(L => L.parts.map(p => (typeof p === 'object' ? '' : null)));
+  function hidden(j) { return groups && cur < lines.length && lines[cur].g !== lines[j].g && j < cur; }
+  function draw() {
+    el.querySelector('.picbox').innerHTML = `<svg viewBox="0 0 ${vb[0]} ${vb[1]}">${pic(cur)}</svg>`;
+    const rows = lines.map((L, j) => {
+      const st = j < cur ? 'done' : j === cur ? 'now' : 'later';
+      const body = L.parts.map((p, k) => {
+        if (typeof p !== 'object') return `<span>${p}</span>`;
+        if (j < cur) return hidden(j) ? '<span class="tick">✓</span>' : `<b class="filled">${p.n !== undefined ? p.n : p.s}</b>`;
+        if (p.s !== undefined) return `<button class="sign" data-k="${k}" ${j === cur ? '' : 'disabled'}>${vals[j][k] || '?'}</button>`;
+        return `<input class="tin" data-k="${k}" inputmode="numeric" autocomplete="off" value="${vals[j][k] || ''}" ${j === cur ? '' : 'disabled'}>`;
+      }).join(' ');
+      return `<div class="tl ${st}"><span class="lab">${L.label}</span>${body}${j === cur ? ' <button class="btn primary go">Check</button>' : j < cur && !hidden(j) ? ' <span class="tick">✓</span>' : ''}</div>`;
+    }).join('');
+    const tc = el.querySelector('.tcol');
+    tc.innerHTML = `<div class="tbox"><p class="ttl">${title}</p>${rows}<div class="fbh"></div></div><div class="aft"></div>`;
+    if (cur >= lines.length) { if (after) after(tc.querySelector('.aft')); else tc.querySelector('.fbh').innerHTML = `<div class="fb ok">All lines done ✓</div>`; return; }
+    const now = tc.querySelector('.tl.now');
+    now.querySelectorAll('.sign').forEach(s => s.onclick = () => { const k = +s.dataset.k; const at = SIGNS.indexOf(vals[cur][k]); vals[cur][k] = SIGNS[(at + 1) % 4]; s.textContent = vals[cur][k]; });
+    now.querySelectorAll('.tin').forEach(x => { x.oninput = () => { vals[cur][+x.dataset.k] = x.value.trim(); }; x.onkeydown = e => { if (e.key === 'Enter') test(); }; });
+    const first = now.querySelector('.tin, .sign'); if (first && first.focus) first.focus({ preventScroll: true });
+    now.querySelector('.go').onclick = test;
+    if (lines[cur].say) speak(lines[cur].say);
+  }
+  function test() {
+    const L = lines[cur], fbh = el.querySelector('.fbh');
+    const parts = L.parts.map((p, k) => [p, k]).filter(([p]) => typeof p === 'object');
+    if (parts.some(([, k]) => !vals[cur][k])) { fbh.innerHTML = `<div class="fb bad">Fill every blank on this line first.</div>`; return; }
+    const bad = parts.filter(([p, k]) => String(p.n !== undefined ? p.n : p.s) !== vals[cur][k]).map(([, k]) => k);
+    el.querySelectorAll('.tl.now .tin').forEach(x => x.classList.toggle('bad', bad.includes(+x.dataset.k)));
+    if (!bad.length) { cur++; miss = 0; draw(); return; }
+    miss++;
+    const named = L.diag && L.diag(vals[cur]);
+    if (miss === 1) {
+      if (L.hintFill) L.hintFill.forEach(k => { const p = L.parts[k]; vals[cur][k] = String(p.n !== undefined ? p.n : p.s); });
+      const h = (named ? named + ' ' : '') + L.hint;
+      if (L.hintFill) draw();
+      el.querySelector('.fbh').innerHTML = `<div class="fb bad">${h} ${L.look ? '<a data-look>Look here</a>' : ''}</div>`; speak(h);
+      const a = el.querySelector('[data-look]'); if (a) a.onclick = () => lookHere(L.look[0], L.look[1]);
+    } else {
+      fbh.innerHTML = `<div class="fb bad">${named ? named + ' ' : ''}Not yet. <button class="btn showme">Show me</button></div>`;
+      fbh.querySelector('.showme').onclick = () => { L.parts.forEach((p, k) => { if (typeof p === 'object') vals[cur][k] = String(p.n !== undefined ? p.n : p.s); }); fbh.innerHTML = `<div class="fb ok">${L.show} <button class="btn nx">Next line ▶</button></div>`; speak(L.show); fbh.querySelector('.nx').onclick = () => { cur++; miss = 0; draw(); }; };
+    }
+  }
+  draw();
+}
+const N = n => ({ n }), S = s => ({ s });
+
+// ---- Unit 3: written steps (Leo) ----
+(function () {
+  const X = 20, y = 60, w = 66;
+  const bags = blocks(X, y, 5, w, '14', { stroke: C.t });
+  const more = blk(X + 5 * w, y, 40, '9', { fill: C.hs, stroke: C.h });
+  Template('tmpl3', {
+    title: 'Leo has 5 bags of 14 marbles. He finds 9 more marbles. How many marbles does he have now? Call it m.',
+    vb: [420, 150], label: 'All four lines are on screen from the start; the line being filled is purple. A 1st miss on the equation writes "5 ×" in for you (MG7 Division\'s hint). Signs: tap the ? to change it.',
+    pic: c => bags + more + (c >= 2 ? bracket(X, X + 5 * w, y - 10, '70') : '') + (c >= 3 ? under(X, X + 5 * w + 40, y + H + 12, '79') : ''),
+    lines: [
+      { label: 'Equation.', parts: [N(5), S('×'), N(14), S('+'), N(9), '= m'], hintFill: [0, 1], hint: 'Use the numbers from the story. 5 bags of 14 is 5 × 14.', look: ['u3a', 4], show: '5 × 14 + 9 = m.', say: 'Write one equation for the whole story. Use the numbers from the story.', diag: v => (v.includes('70') ? '70 is not in the story. Use the numbers from the story: 5 × 14.' : null) },
+      { label: 'Step 1.', parts: [N(5), '×', N(14), '=', N(70)], hint: '5 × 14 = 5 × 10 + 5 × 4.', look: ['u3a', 2], show: '5 × 14 = 50 + 20 = 70.' },
+      { label: 'Step 2.', parts: [N(70), '+', N(9), '=', N(79)], hint: 'Add the 9 he finds to the 70.', look: ['u3a', 5], show: '70 + 9 = 79.', diag: v => (v[0] === '14' ? 'Start with Step 1\'s answer.' : null) },
+      { label: 'Answer.', parts: ['m =', N(79)], hint: 'm is the answer to the whole story.', show: 'm = 79. Leo has 79 marbles.' },
+    ],
+  });
+})();
+
+// ---- Unit 3: Compare ways (both graded, then pick a way and a true reason) ----
+(function () {
+  const X = 20, y = 60, wP = 50, wN = 36, box = wP + wN;
+  let all = ''; for (let i = 0; i < 4; i++) all += blk(X + i * box, y, wP, '13') + blk(X + i * box + wP, y, wN, '7', { fill: C.hs, stroke: C.h });
+  Template('cmp3', {
+    title: 'There are 4 boxes. Each box has 13 pencils and 7 pens. How many in all? Solve it both ways.',
+    vb: [380, 140], groups: true,
+    label: 'Way 1\'s numbers turn into ✓ while Way 2 is worked, so Way 2 is real work. Then both show again for the pick. The pick and the reason never count.',
+    pic: () => all,
+    lines: [
+      { g: 1, label: 'Way 1. One box.', parts: [N(13), '+', N(7), '=', N(20)], hint: 'Pencils and pens in one box.', look: ['u3c', 1], show: '13 + 7 = 20 in one box.' },
+      { g: 1, label: 'Way 1. 4 boxes.', parts: [N(4), '×', N(20), '=', N(80)], hint: '4 boxes of 20.', look: ['u3c', 2], show: '4 × 20 = 80.' },
+      { g: 2, label: 'Way 2. Pencils.', parts: [N(4), '×', N(13), '=', N(52)], hint: '4 boxes of 13 pencils.', look: ['u3c', 3], show: '4 × 13 = 40 + 12 = 52.' },
+      { g: 2, label: 'Way 2. Pens.', parts: [N(4), '×', N(7), '=', N(28)], hint: '4 boxes of 7 pens.', look: ['u3c', 3], show: '4 × 7 = 28.' },
+      { g: 2, label: 'Way 2. In all.', parts: [N(52), '+', N(28), '=', N(80)], hint: 'Add the pencils and the pens.', look: ['u3c', 4], show: '52 + 28 = 80.' },
+    ],
+    after: host => {
+      host.innerHTML = `<div class="tbox"><p class="ttl">Both ways give 80. Which way did you like?</p><div class="pick" data-w><button data-w="1">Way 1: one box first</button><button data-w="2">Way 2: each kind first</button></div><div class="rs"></div><div class="fbh"></div></div>`;
+      const reasons = { 1: ['13 + 7 makes a ten, so 4 × 20 is easy.', 'It has only 2 steps.'], 2: ['I can see the pencils and pens apart.', '4 × 7 is a fact I know.'] };
+      host.querySelectorAll('[data-w] button').forEach(bt => bt.onclick = () => {
+        host.querySelectorAll('[data-w] button').forEach(x => x.classList.remove('on')); bt.classList.add('on');
+        host.querySelector('.rs').innerHTML = `<p class="note" style="color:#334155">Why? (only reasons that are true for this way)</p><div class="pick">${reasons[bt.dataset.w].map(r => `<button>${r}</button>`).join('')}</div>`;
+        host.querySelectorAll('.rs button').forEach(rb => rb.onclick = () => { host.querySelectorAll('.rs button').forEach(x => x.classList.remove('on')); rb.classList.add('on'); host.querySelector('.fbh').innerHTML = `<div class="fb ok">Good thinking. ${rb.textContent} Both ways are right.</div>`; });
+      });
+    },
+  });
+})();
+
+// ===================================================================
+// Decisions
+// ===================================================================
+const DECISIONS = [
+  { id: 1, t: 'The main picture for "times as many"', why: 'It is the picture every Watch, Check, Practice and Help step in Units 1–2 uses, and MG9 Measurement Conversion builds on it. MG7 taught "4 times as many as 3" with bags of dots; bars alone would start over.',
+    where: 'App: MG8 → Multiplicative Comparison &amp; Word Problems → Unit 1 or 2 → Explore. Today: still bars, <code>diagrams/ComparisonBars.tsx</code>, used in all 7 Practice kinds of Units 1–2. MG7: <code>MG7/MultiplicationFoundationsLab/diagrams/mfScenes.tsx:508</code>.',
+    often: 'Every problem in Units 1–2 (about half the lab), plus Unit 3 Watch.',
+    opts: ['MG7\'s bags of dots turn into bars (each bag becomes one block), then bars alone for the rest of the lab (Unit 1 Watch, left side).', 'Bars from the start (today\'s picture, made to move).', 'Groups of dots all the way (no bars).'] },
+  { id: 2, t: 'Colors', why: 'Colors carry meaning from MG7 (groups blue, in each orange, total violet, added green, taken away red). Today\'s lab swaps them: the smaller amount is blue and the copies orange.',
+    where: 'Today: <code>diagrams/ComparisonBars.tsx:116-149</code> (palette a / b / c). MG7 Division colors: <code>MG7/DivisionAndWordProblemsLab/units/TwoStepWordProblems.tsx:20</code>.',
+    often: 'Every picture and colored word in Watch, Check and Practice.',
+    opts: ['MG7\'s colors: the one amount (one block) orange, "how many times" blue, the total violet, an added piece green, taken away a red slash, the unknown a dashed grey ? (as on this page).', 'Today\'s colors (smaller amount blue, copies orange, extra piece purple).'] },
+  { id: 3, t: 'Where the letter goes in an equation', why: 'MG7 Division writes "6 × 8 − 19 = s" (letter on the right). The standard writes "35 = 5 × 7" (total first). Today\'s lab writes "n = 4 × 6". One habit helps MG10 expressions later.',
+    where: 'Today: <code>units/ComparisonEquations.tsx:175-180</code>, <code>units/MultVsAddComparison.tsx:158-163</code>, <code>units/multistepScenarios.ts:76</code> (all "n = …").',
+    often: 'Every equation step (about 1 in 3 Practice steps).',
+    opts: ['Stories: "4 × 3 = n" (MG7 Division\'s way). Reading questions use the standard\'s "35 = 5 × 7", with one Watch line: "= means the same as."', '"n = 4 × 3" everywhere (today).', 'Total first everywhere ("n = 4 × 3", "35 = 5 × 7").'] },
+  { id: 4, t: 'Both readings of 35 = 5 × 7', why: 'The standard asks for both ("35 is 5 times as many as 7 and 7 times as many as 5"). Your MG7 rule says the first number is the groups, so the second reading needs MG7\'s "Turn it".',
+    where: 'Today: Explore switch <code>units/ComparisonEquations.tsx:105-124</code>, Practice step <code>:190-196</code>, Check Q4 <code>:68-78</code>, Test Q5.',
+    often: 'One Practice kind in Unit 1 (1 of 4) and one Module Test question.',
+    opts: ['Yes, through "Turn it" (5 × 7 = 7 × 5): a Watch step and one Practice kind. Written equations keep "how many times" first; a turned answer is accepted with "That works. It is the same total."', 'Only the first reading (35 is 5 times as many as 7).'] },
+  { id: 5, t: 'How big the numbers get (Units 1–2)', why: 'Today Unit 2 divides up to 225 ÷ 9, which needs MG8 One-Digit Division (not listed as a need). Multiplying 2-digit numbers is fine after MG7 Multiplying Bigger Numbers.',
+    where: 'Today: <code>units/MultVsAddComparison.tsx:141-145</code> (small 3–25, times 2–9), <code>units/ComparisonEquations.tsx:18-29</code> (2–12 × 2–9).',
+    often: 'All "how many times" and "find the smaller amount" problems (2 of 5 Unit 2 kinds).',
+    opts: ['× may use 2-digit × 1-digit (add MG7 Multiplying Bigger Numbers as a need); every ÷ stays within the facts (to 10 × 10).', 'Facts only everywhere (to 10 × 10).', 'Today\'s sizes (to 225 ÷ 9; add MG8 One-Digit Division as a need).'] },
+  { id: 6, t: 'Remainders (Unit 4)', why: 'Today Unit 4 needs long division (up to 278 ÷ 9) and the "4 R 3" way of writing. The unit\'s point is reading the question, not dividing big numbers. MG7 Division writes facts as groups sentences ("56 = 5 groups of 7 + ☐ groups of 7").',
+    where: 'Today: Explore <code>units/InterpretingRemainders.tsx:89-92</code>, Practice divide step <code>:140-149</code>, numbers <code>units/remainderScenarios.ts:344-356</code>; Unit 4 Watch above.',
+    often: 'Every Unit 4 problem and 5 Module Test questions.',
+    opts: ['On its own, numbers under 100: written as a groups sentence "27 = 4 groups of 6 + 3 left over"; "remainder" named once with the picture; no "R".', '"27 ÷ 6 = 4 R 3" with 3-digit numbers (today; MG8 One-Digit Division must come first).', 'The groups sentence in Watch and Check, then "R" and bigger numbers in Practice and Tests (MG8 One-Digit Division added as a need).'] },
+  { id: 7, t: 'Add-first stories as one equation', why: 'A story like "4 boxes, each with 12 pencils and 9 pens" needs ( ) in one equation: "4 × (12 + 9) = n" (4 groups of 12 + 9). The word "parentheses" is grade 5, but your rule wants one equation for the whole story.',
+    where: 'Today: <code>units/multistepScenarios.ts:76, 115, 226</code>; hint "Do the part in parentheses first." <code>units/MultistepWordProblems.tsx:238</code>. Unit 3 tab "Add first or multiply first?" above.',
+    often: '3 of 6 Unit 3 story kinds (about half of Unit 3) and Check Q2.',
+    opts: ['"4 × (12 + 9) = n" with ( ) taught as "do the part in ( ) first" (one Watch step; the word "parentheses" is not used).', 'Two lines, one per step, no ( ) ("12 + 9 = 21", "4 × 21 = n").', 'One equation only for stories where × or ÷ comes first; add-first stories are solved in steps.'] },
+  { id: 8, t: 'Compare ways in Unit 3', why: 'Add-first stories have two natural ways (one box first, or each kind first). Your rule makes Compare ways a required Practice kind when a skill has two natural ways. It also sets up 4 × (12 + 9) = 4 × 12 + 4 × 9 for MG9 and MG10.',
+    where: 'Not in the lab today. Sample above (4 boxes of 13 pencils and 7 pens).',
+    often: 'One required Practice kind in Unit 3 (about 1 in 5 Unit 3 problems).',
+    opts: ['A required Practice kind on add-first stories: one box first and each kind first, both graded, then pick a way and a true reason (never graded).', 'No Compare ways in this lab.'] },
+  { id: 9, t: 'How a multistep problem is worked', why: 'Your grades 3–5 rule shows a procedure\'s whole written template. MG7 Division (grade 3) asked one thing at a time with "Do you need another step?". Grade 4 adds 3-step stories.',
+    where: 'Today: one step at a time with a "work so far" list, <code>units/MultistepWordProblems.tsx:181-217</code>. Sample above (Leo).',
+    often: 'Every Unit 3 problem and its Check.',
+    opts: ['Written steps on screen (Equation, Step 1, Step 2, Answer), checked line by line; Tests show only the Equation and Answer lines.', 'MG7 Division\'s order, one question at a time: write the equation, Step 1, "Do you need another step?", then the letter.', 'Written steps in the Check and early Practice; after 3 clean problems in a row, MG7 Division\'s order with "Do you need another step?".'] },
+  { id: 10, t: '"Is it about right?"', why: '4.OA.3 asks for estimating to check. MG7 Multiplying Bigger Numbers already teaches it (round to the nearest ten, your 25% / 50% rule). Today\'s lab only ever shows a 10-times slip, always too big.',
+    where: 'Today: <code>units/MultistepWordProblems.tsx:247-292</code>, <code>units/multistepScenarios.ts:293-298</code>, Test Q9 always "No" <code>units/MultistepWordProblemsTest.tsx:117-138</code>. Unit 3 Watch right side above.',
+    often: 'One required Practice kind (1 in 5 Unit 3 problems), Check Q3–Q4, one Unit Test and one Module Test question.',
+    opts: ['Inside Unit 3: the Watch\'s right side, a required Practice kind and Check Q3–Q4, done MG7\'s way; wrong claims come from real slips (stopped after step 1, added instead of took away, a place slip), above and below the estimate.', 'Its own Unit 5 (Module Test 25 questions).'] },
+  { id: 11, t: 'Unit names', why: 'Names show on the unit list and are read aloud. Today\'s use grown-up words ("Multiplicative Comparison as Equations", "Interpreting").',
+    where: 'Today: <code>units/ComparisonEquations.tsx:300</code>, <code>units/MultVsAddComparison.tsx:425</code>, <code>units/MultistepWordProblems.tsx:326</code>, <code>units/InterpretingRemainders.tsx:241</code>.',
+    often: 'Every visit (unit list, headings).',
+    opts: ['"Times As Many", "Times As Many or More Than?", "Multistep Word Problems", "Remainders in Stories".', 'Keep today\'s names.'] },
+  { id: 12, t: 'Twin stories (same numbers, one phrase different)', why: 'The plan\'s Unit 2 kind that makes students read before computing. Today it uses operation-name dropdowns and "key words" advice, which goes against the rule "no keyword decides the operation".',
+    where: 'Today: <code>units/MultVsAddComparison.tsx:305-403</code> (Practice "Twin problems / Twin questions"), Test Q10.',
+    often: 'One of 5 Unit 2 Practice kinds; one Unit Test and one Module Test question.',
+    opts: ['Keep it. The student first taps the picture that fits each story (copies or an extra piece), then solves both; no "key words" advice.', 'Keep today\'s operation-name dropdowns ("multiplication / addition").', 'Drop the kind.'] },
+];
+(function () {
+  document.getElementById('decisions').innerHTML = DECISIONS.map(d => `<div class="decision" data-id="${d.id}"><h3>${d.id}. ${d.t}</h3><p><b>Why it matters:</b> ${d.why}</p><p class="where"><b>Where it is now:</b> ${d.where}</p><p class="where"><b>How often:</b> ${d.often}</p>${d.opts.map((o2, k) => `<label><input type="radio" name="dec${d.id}" value="${'ABC'[k]}"> <b>${'ABC'[k]}:</b> ${k === 0 ? '<span class="rec">(Recommended)</span> ' : ''}${o2}</label>`).join('')}<textarea placeholder="Note (optional)"></textarea></div>`).join('');
+  const upd = () => { document.querySelectorAll('.decision').forEach(d => d.classList.toggle('answered', !!d.querySelector('input:checked'))); document.getElementById('ans').textContent = summary(); };
+  document.addEventListener('change', upd); document.addEventListener('input', upd);
+})();
+function summary() { const p = []; document.querySelectorAll('.decision').forEach(d => { const c = d.querySelector('input:checked'); if (c) p.push(d.dataset.id + c.value); }); return p.length ? p.join(', ') : 'none yet'; }
+</script>
+<script src="/_kit/answers.js"></script>
+<script>
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: 'MG8 Multiplicative Comparison & Word Problems: plan mockup (Mr. Lee present; nothing pre-picked)',
+  collect: () => {
+    const out = {};
+    document.querySelectorAll('.decision').forEach(d => { const c = d.querySelector('input:checked'); out['decision ' + d.dataset.id] = { title: d.querySelector('h3').textContent, choice: c ? c.value : null, chosen: c ? c.parentElement.textContent.trim() : null, recommended: 'A', note: d.querySelector('textarea').value }; });
+    document.querySelectorAll('[data-unote]').forEach(t => { out['note ' + t.dataset.unote] = t.value; });
+    return out;
+  },
+  apply: a => {
+    document.querySelectorAll('.decision').forEach(d => { const x = a['decision ' + d.dataset.id]; if (!x) return; const r = x.choice && d.querySelector(`input[value="${x.choice}"]`); if (r) r.checked = true; d.querySelector('textarea').value = x.note || ''; });
+    document.querySelectorAll('[data-unote]').forEach(t => { if (a['note ' + t.dataset.unote] != null) t.value = a['note ' + t.dataset.unote]; });
+    document.dispatchEvent(new Event('change'));
+  },
+  summary,
+});
+</script>
+</body>
+</html>

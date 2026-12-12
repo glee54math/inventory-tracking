@@ -1,0 +1,119 @@
+{
+  "mockup": "MG8 One-Digit Division: plan mockup v2, units reordered (Mr. Lee present; nothing pre-picked)",
+  "page": "/MG8_OneDigitDivisionLab/mockup-v2/",
+  "answers": {
+    "decision 16": {
+      "title": "16. Unit 1 numbers (new)",
+      "choice": "A",
+      "recommended": "A",
+      "chosen": "A: (Recommended) Under 100, dividing by 2 to 9, and the answer is one × fact (1 to 9), so the biggest is 89 ÷ 9 = 9 with 8 left over. The student finds one fact, then what is left. About 1 in 4 ends \"with 0 left over\".",
+      "note": ""
+    },
+    "decision 15": {
+      "title": "15. How each place's Share line is written (Units 2–3, new)",
+      "choice": "A",
+      "recommended": "A",
+      "chosen": "A: (Recommended) One line in Unit 1's form: \"7 tens ÷ 3 = 2 tens with 1 ten left over\". The × and − move into the hint (\"Think 7 ÷ 3\") and Show me (\"3 × 2 = 6, and 7 − 6 = 1\").",
+      "note": ""
+    },
+    "decision 1": {
+      "title": "1. The main way to divide in Units 2–3",
+      "choice": "A",
+      "recommended": "A",
+      "chosen": "A: (Recommended) Share by place value with the written steps. Each place is a Unit 1 problem, and what is left over breaks into the next place. This is the mirror of Multiplying Bigger Numbers. The bracket comes in Unit 5 as the short way to write the same steps.",
+      "note": ""
+    },
+    "decision 3": {
+      "title": "3. Where the bracket (long division) lives",
+      "choice": "A",
+      "recommended": "A",
+      "chosen": "A: (Recommended) Unit 5 only: Stage A (step names beside each row) then Stage B (bracket only). 4-digit numbers only here. MG9 starts from it.",
+      "note": ""
+    },
+    "decision 4": {
+      "title": "4. How an answer with a left over is written",
+      "choice": "B",
+      "recommended": "A",
+      "chosen": "B: The same, plus \"R 5\" taught as the short way to write it on the bracket (Unit 5 only).",
+      "note": "You can introduce the R notation in the same section as \"__ left over\". See comments from that section."
+    },
+    "decision 5": {
+      "title": "5. The word \"remainder\"",
+      "choice": "C",
+      "recommended": "A",
+      "chosen": "C: \"Remainder\" from the first Watch.",
+      "note": "The word needs to be taught."
+    },
+    "decision 6": {
+      "title": "6. How often a problem ends with a left over",
+      "choice": "A",
+      "recommended": "A",
+      "chosen": "A: (Recommended) Unit 1: about 3 in 4 have a left over, and 1 in 4 end \"with 0 left over\". Units 2–5 and Tests: about half and half.",
+      "note": ""
+    },
+    "decision 7": {
+      "title": "7. What a left over means in stories",
+      "choice": "A",
+      "recommended": "A",
+      "chosen": "A: (Recommended) Here (Unit 1): only \"how many in each / how many groups, and how many left over\". The round-up and drop stories stay in Multiplicative Comparison Unit 4, and that lab then needs this one first.",
+      "note": ""
+    },
+    "decision 8": {
+      "title": "8. How box picks work (Unit 4)",
+      "choice": "A",
+      "recommended": "A",
+      "chosen": "A: (Recommended) Any number of groups that fits is right. The box grows a part per pick. After: \"That works. Next time, try the biggest ten that fits.\"",
+      "note": "Only picking the biggest will earn them the star. But allow them to break it down with any number of groups that fits. Yes, prompt them to trry the biggest tens."
+    },
+    "decision 9": {
+      "title": "9. Compare ways (a required Practice type)",
+      "choice": "A",
+      "recommended": "A",
+      "chosen": "A: (Recommended) Unit 4: the box vs the share lines.",
+      "note": ""
+    },
+    "decision 10": {
+      "title": "10. Do the written steps fade, and what do Tests show? (Units 1–3)",
+      "choice": "A",
+      "recommended": "A",
+      "chosen": "A: (Recommended) After 3 clean problems in a row, the Break apart line fills itself in Units 2–3 (5 → 4 lines, 7 → 6), and Unit 1 drops the Check-with-× line. A miss brings them back. Tests show the full lines with names, no hints.",
+      "note": ""
+    },
+    "decision 11": {
+      "title": "11. Help on the bracket (Unit 5)",
+      "choice": "A",
+      "recommended": "A",
+      "chosen": "A: (Recommended) Stage A: step names beside the rows, one Check per row. Stage B (opens when Stage A is done): bracket only, and a miss brings the names back (not clean). Stars 4–5 need Stage B.",
+      "note": ""
+    },
+    "decision 12": {
+      "title": "12. Pictures in Units 1–3",
+      "choice": "A",
+      "recommended": "A",
+      "chosen": "A: (Recommended) Unit 1: stickers dealt into bags, then a number line of × jumps. Unit 2: rods and cubes on plates. Unit 3 on: a place mat with one row per group (numbers).",
+      "note": ""
+    },
+    "decision 13": {
+      "title": "13. How \"check with ×\" is written",
+      "choice": "A",
+      "recommended": "A",
+      "chosen": "A: (Recommended) \"6 × 7 + 5 = 47\": 6 groups of 7, then the left over. The same order as the Share lines (\"72 ÷ 3\" checks as \"3 × 24\").",
+      "note": ""
+    },
+    "decision 14": {
+      "title": "14. Lab and unit names",
+      "choice": "A",
+      "recommended": "A",
+      "chosen": "A: (Recommended) Lab \"Dividing Bigger Numbers\". Units: Left Over · Share Tens and Ones · Share Bigger Numbers · Groups You Know · The Short Way.",
+      "note": ""
+    },
+    "note u1": "\"7 with 2 left over is good, but let's also introduce the remainder notation. 30÷4=7R2.",
+    "note u2": "If a student tries to check with a blank entry on the \"ones\", we can also prompt with something like: nothing left over means a remainder of 0.",
+    "note u3": "Maybe the first Step is determining can 2 hundreds divide by 4? Yes/No. That is a very natural question that is asked of students.",
+    "note u4": "",
+    "note u5": "",
+    "note general": ""
+  },
+  "summary": "16A, 15A, 1A, 3A, 4B, 5C, 6A, 7A, 8A, 9A, 10A, 11A, 12A, 13A, 14A",
+  "savedAt": "2026-12-12T18:49:20.140Z"
+}

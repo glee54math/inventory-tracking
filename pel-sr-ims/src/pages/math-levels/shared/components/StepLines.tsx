@@ -109,6 +109,11 @@ export interface BoardCheckStep {
   diagnose?: (vals: (number | null)[]) => ReactNode | null;
   /** Said when the step is right (default "Right!"). */
   praise?: ReactNode;
+  /**
+   * Optional (MG8 Multiplicative Comparison, 2026-12-12; additive): another true filling that counts as
+   * right (an addition turned around). Given each box's value. Steps without it grade as before.
+   */
+  accept?: (vals: (number | null)[]) => boolean;
 }
 
 /**
@@ -139,6 +144,8 @@ export function BoardCheck({
   const [showOpen, setShowOpen] = useState(false);
   const [why, setWhy] = useState<ReactNode | null>(null);
   const [lastSent, setLastSent] = useState<string | null>(null);
+  // BoardCell.blankSay (MG8 Dividing Bigger Numbers, 2026-12-11): a box checked empty says its message (no try).
+  const [blankMsg, setBlankMsg] = useState<string | null>(null);
   const finished = at >= steps.length;
   const step = finished ? null : steps[at];
   const missLock = useWatchMissLock();
@@ -171,14 +178,22 @@ export function BoardCheck({
     const v = raw === "" && step?.cells[k].blankOk ? 0 : parseAnswer(raw);
     return v !== null && !!step && numbersMatch(v, step.cells[k].answer);
   };
-  const filled = !!step && step.cells.every((c, k) => c.blankOk || (inputs[k] ?? "").trim() !== "");
+  const filled = !!step && step.cells.every((c, k) => c.blankOk || !!c.blankSay || (inputs[k] ?? "").trim() !== "");
 
   const check = () => {
     if (!step || !filled) return;
+    const say = step.cells.find((c, k) => c.blankSay && (inputs[k] ?? "").trim() === "");
+    if (say) {
+      setBlankMsg(say.blankSay!);
+      return;
+    }
+    setBlankMsg(null);
     const sent = inputs.join("|");
     if (checked && sent === lastSent) return;
     setLastSent(sent);
-    const ok = step.cells.every((_, k) => okAt(k));
+    const typedVals = step.cells.map((c, k) => ((inputs[k] ?? "").trim() === "" && c.blankOk ? 0 : parseAnswer((inputs[k] ?? "").trim())));
+    // BoardCheckStep.accept (MG8 Multiplicative Comparison): another true filling counts as right.
+    const ok = step.cells.every((_, k) => okAt(k)) || !!step.accept?.(typedVals);
     if (ok) {
       clearLit();
       const next = at + 1;
@@ -219,6 +234,7 @@ export function BoardCheck({
           const next = steps[si].cells.map((_, j) => inputs[j] ?? "");
           next[k] = v;
           setInputs(next);
+          setBlankMsg(null);
           // Changing a box clears the last Check's colors (multi-box rule).
           setChecked(false);
         }}
@@ -240,6 +256,18 @@ export function BoardCheck({
   // Round 1, C1-03: the Check, hint and feedback go under the line being filled (the board's slot).
   const wrapRef = useRef<HTMLDivElement>(null);
   const slot = useBoardSlot(wrapRef, !finished);
+  // After a right step the cursor goes to the next step's first box, as in Practice (StepProblem), so the
+  // iPad keyboard stays open (MG8 Dividing Bigger Numbers round 4 review, C4-04; every BoardCheck). An
+  // answer row typed ones first (BoardCell.rightToLeft) starts in its rightmost box.
+  useEffect(() => {
+    if (at === 0 || finished) return;
+    const root = wrapRef.current?.querySelector(".board-wrap");
+    const rtl = root?.querySelectorAll<HTMLInputElement>("input.board-input[data-rtl]");
+    const first = rtl && rtl.length ? rtl[rtl.length - 1] : root?.querySelector<HTMLInputElement>("input.board-input");
+    first?.focus({ preventScroll: true });
+    // As in Practice: bring the line being filled and its Check into view (the tools sit in the board's slot).
+    toolsRef.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+  }, [at, finished]);
   // After a miss, keep the feedback on screen (an iPad keyboard covers the lower half).
   const toolsRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -273,6 +301,11 @@ export function BoardCheck({
           </button>
         )}
       </div>
+      {blankMsg && !fb && (
+        <ReadAloud as="p" className="feedback" role="alert" autoPlayKey={`blank-${at}`}>
+          {blankMsg}
+        </ReadAloud>
+      )}
       {fb && (
         <ReadAloud as="p" className={`feedback ${showOpen ? "" : "bad"}`} role="alert" autoPlayKey={`${at}|${wrong}|${showOpen}|${checked}`}>
           {showOpen ? (

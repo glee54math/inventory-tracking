@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factors, Multiples &amp; Patterns (MG8): plan mockup</title>
+<style>
+  :root { --a:#3157D5; --b:#E39A1E; --c:#8A4FD8; --g:#16a34a; --ink:#1B2540; --mute:#64748b; --line:#cbd5e1; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; color:var(--ink); background:#eef1f7; }
+  header.top { background:#1e293b; color:#fff; padding:18px 28px; }
+  header.top h1 { margin:0 0 8px; font-size:22px; }
+  header.top p, header.top li { color:#cbd5e1; font-size:14px; max-width:1150px; line-height:1.45; }
+  header.top b { color:#fff; }
+  .here { background:#dcfce7; color:#14532d; border-radius:10px; padding:10px 14px; margin:10px 0 0; max-width:1150px; font-size:14px; line-height:1.45; }
+  header.top .here b { color:#14532d; }
+  .settings { position:sticky; top:0; z-index:9; background:#fff; border-bottom:1px solid var(--line); padding:8px 28px; display:flex; gap:12px; align-items:center; font-size:14px; flex-wrap:wrap; }
+  .settings label { display:flex; gap:6px; align-items:center; }
+  .settings a { color:var(--a); text-decoration:none; font-size:13px; }
+  main { padding:16px 28px 110px; max-width:1320px; }
+  section.block { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin:0 0 22px; }
+  section.block > h2 { margin:0 0 4px; font-size:20px; }
+  h3.part { font-size:16px; margin:18px 0 6px; }
+  .sub { color:var(--mute); font-size:13.5px; margin:0 0 10px; line-height:1.45; }
+  .pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+  .single { max-width:660px; }
+  @media (max-width:980px){ .pair { grid-template-columns:1fr; } }
+  .wa { color:#1f4fc4; font-weight:700; } .wb { color:#b45309; font-weight:700; } .wv { color:#6d28d9; font-weight:700; } .wg { color:#15803d; font-weight:700; }
+  .tabs { display:flex; gap:6px; margin:6px 0 10px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:14px; font-weight:700; padding:6px 14px; border-radius:12px; border:2px solid var(--c); background:#fff; color:var(--c); cursor:pointer; }
+  .tabs button.on { background:var(--c); color:#fff; }
+  .pane { display:none; } .pane.on { display:block; }
+  .player { border:2px solid #c7cde0; border-radius:14px; padding:10px; background:#f6f7fb; }
+  .player.flash { animation:flash 1.6s ease 2; }
+  .player.moving { border-color:var(--c); }
+  @keyframes flash { 50% { box-shadow:0 0 0 6px rgba(138,79,216,.45); } }
+  .ptitle { font-weight:700; font-size:16px; margin:0 0 6px; }
+  .eqbar { min-height:36px; font-size:19px; font-weight:700; text-align:center; padding:4px 6px; margin:0 0 6px; background:#fff; border:1px solid #dbe1ec; border-radius:10px; white-space:nowrap; overflow-x:auto; }
+  .stagebox { background:#fff; border:2px dashed #c7cde0; border-radius:12px; }
+  .stagebox svg { display:block; width:100%; height:auto; font-family:"Segoe UI",system-ui,sans-serif; }
+  .controls { display:flex; gap:5px; align-items:center; margin:8px 0 6px; flex-wrap:wrap; }
+  .controls button { font:inherit; font-size:13.5px; font-weight:600; border:2px solid #c7cde0; background:#fff; border-radius:999px; padding:5px 11px; cursor:pointer; }
+  .controls button.primary { background:var(--a); color:#fff; border-color:var(--a); min-width:92px; }
+  .controls .count { font-size:12.5px; color:var(--mute); margin-left:auto; }
+  .dots { display:flex; gap:3px; margin:0 0 8px; }
+  .dots i { flex:1; height:7px; border-radius:4px; background:#dfe4ee; cursor:pointer; }
+  .dots i.on { background:#93b4ea; } .dots i.cur { background:var(--a); }
+  ol.steps { margin:0; padding:0; list-style:none; display:grid; gap:5px; }
+  ol.steps li { display:flex; gap:8px; align-items:flex-start; background:#fff; border:1px solid #dbe1ec; border-radius:9px; padding:6px 9px; font-size:15px; line-height:1.4; cursor:pointer; }
+  ol.steps li.cur { border:2px solid var(--c); background:#f5f3ff; animation:rise .6s ease; }
+  ol.steps li .k { flex:none; width:22px; height:22px; border-radius:50%; background:#94a3b8; color:#fff; font-size:12px; font-weight:700; display:grid; place-items:center; margin-top:1px; }
+  ol.steps li.cur .k { background:var(--c); }
+  @keyframes rise { from { opacity:0; transform:translateY(6px); } }
+  svg .fi { opacity:0; animation:fi .6s ease forwards; }
+  svg .fo { animation:fo .6s ease forwards; }
+  svg .mvf { animation:mvf 1.1s ease both; }
+  svg .pulse { animation:pulse 1.4s ease-in-out 3; }
+  @keyframes fi { to { opacity:1; } }
+  @keyframes fo { to { opacity:0; } }
+  @keyframes mvf { from { transform:translate(var(--dx),var(--dy)); } to { transform:none; } }
+  @keyframes pulse { 50% { opacity:.35; } }
+  body.fast svg * { animation-duration:.01s !important; animation-delay:0s !important; }
+  .cfu { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; align-items:start; }
+  @media (max-width:880px){ .cfu { grid-template-columns:1fr; } }
+  .picbox { background:#fff; border:2px dashed #c7cde0; border-radius:12px; }
+  .picbox svg { display:block; width:100%; height:auto; font-family:"Segoe UI",system-ui,sans-serif; }
+  .qdone { font-size:14.5px; color:#475569; margin:0 0 6px; }
+  .qdone b { color:#166534; }
+  .qnow { background:#fff; border:2px solid var(--a); border-radius:12px; padding:10px 12px; }
+  .qnow .q { font-size:18px; font-weight:600; margin:0 0 8px; line-height:1.4; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .ans { width:96px; height:46px; font-size:22px; font-weight:700; text-align:center; border:2px solid #94a3b8; border-radius:10px; background:#fff; color:var(--ink); }
+  .btn { font:inherit; font-size:15px; font-weight:700; min-height:42px; padding:6px 16px; border-radius:12px; border:2px solid var(--c); background:#fff; color:var(--c); cursor:pointer; }
+  .btn.primary { background:var(--c); color:#fff; }
+  .btn.pressed { background:#ede9fe; }
+  .fb { margin-top:8px; font-size:15px; padding:7px 10px; border-radius:8px; }
+  .fb.ok { background:#f0fdf4; color:#166534; } .fb.bad { background:#fef2f2; color:#991b1b; }
+  .fb a { color:#6d28d9; font-weight:700; cursor:pointer; text-decoration:underline; }
+  .fb .btn { margin-left:6px; min-height:34px; padding:3px 12px; font-size:14px; }
+  .note { font-size:12.5px; color:#7c3aed; margin-top:6px; line-height:1.4; }
+  .tbox { background:#fff; border:2px solid var(--a); border-radius:12px; padding:10px 12px; margin-top:8px; overflow-x:auto; }
+  .tbox .ttl { font-size:19px; font-weight:800; margin:0 0 6px; }
+  .tl { display:flex; gap:10px; align-items:center; white-space:nowrap; padding:5px 8px; border-radius:9px; border:2px solid transparent; font-size:18px; margin:2px 0; min-height:48px; }
+  .tl .lab { min-width:86px; font-weight:700; font-size:15px; color:#334155; }
+  .tl.now { border-color:var(--c); background:#f5f3ff; }
+  .tl.later { opacity:.5; }
+  .tl .tick { color:#16a34a; font-weight:800; }
+  .tl .filled { font-size:19px; }
+  .tl .mark { font-weight:800; }
+  .tin { height:38px; width:58px; font:inherit; font-size:19px; font-weight:700; text-align:center; border:2px dashed #94a3b8; border-radius:8px; background:#fff; padding:0 4px; }
+  .tl.now .tin { border-style:solid; border-color:#8A4FD8; }
+  .tl .btn { min-height:36px; padding:3px 12px; font-size:14px; }
+  .tl .yn { min-height:36px; padding:3px 10px; font-size:14px; border-color:#94a3b8; color:#334155; }
+  table.ex { width:100%; border-collapse:collapse; font-size:13.5px; }
+  table.ex th, table.ex td { border-bottom:1px solid #e2e8f0; padding:5px 7px; text-align:left; vertical-align:top; }
+  table.ex th { background:#f8fafc; }
+  .path { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
+  @media (max-width:1100px){ .path { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .path div { border:2px solid #c7cde0; border-radius:12px; padding:8px 10px; font-size:13.5px; background:#f8fafc; line-height:1.4; }
+  .path div b.n { display:block; font-size:12px; color:var(--mute); }
+  .path div.mt { border-color:var(--c); background:#faf5ff; }
+  .decision { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:0 0 12px; }
+  .decision.answered { border-color:#16a34a; box-shadow:0 0 0 2px #dcfce7; }
+  .decision h3 { margin:0 0 4px; font-size:16px; }
+  .decision p { margin:2px 0 6px; font-size:13.5px; color:#334155; line-height:1.45; }
+  .decision p.where { color:#475569; font-size:13px; }
+  .decision label { display:block; font-size:14.5px; margin:5px 0; cursor:pointer; line-height:1.4; }
+  .decision label .rec { font-weight:700; color:#15803d; }
+  .decision textarea, .unote textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:5px 8px; font:inherit; font-size:14px; margin-top:4px; min-height:34px; }
+  .unote { margin-top:12px; font-size:13.5px; color:#475569; }
+  .card2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:880px){ .card2 { grid-template-columns:1fr; } }
+  .mini { background:#fff; border:1px solid #dbe1ec; border-radius:12px; padding:10px 12px; }
+  .mini h4 { margin:0 0 6px; font-size:15px; }
+  .pick { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0; }
+  .pick button { font:inherit; font-size:14.5px; font-weight:600; padding:7px 12px; border-radius:12px; border:2px solid #c4b5fd; background:#fff; cursor:pointer; text-align:left; }
+  .pick button.on { background:#ede9fe; border-color:var(--c); }
+  .strip { display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:18px; font-weight:700; margin:6px 0; }
+  .strip span.t { min-width:40px; text-align:center; padding:4px 6px; border:2px solid #c7d2fe; border-radius:8px; background:#eef2ff; }
+  .strip input { width:52px; height:38px; font:inherit; text-align:center; border:2px dashed #94a3b8; border-radius:8px; }
+  details.also { margin-top:6px; } details.also summary { cursor:pointer; font-weight:700; font-size:14.5px; }
+  ul.owed { font-size:13.5px; color:#334155; margin:6px 0 0; padding-left:18px; } ul.owed li { margin:3px 0; }
+  #answers { position:fixed; bottom:0; left:0; right:0; background:#1e293b; color:#fff; padding:9px 28px; font-size:13.5px; display:flex; gap:12px; align-items:center; z-index:10; }
+  #answers code { flex:1; background:#0f172a; padding:6px 10px; border-radius:6px; white-space:pre-wrap; color:#e2e8f0; max-height:60px; overflow:auto; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Factors, Multiples &amp; Patterns (MG8): plan mockup, before the rebuild</h1>
+  <p>The lab exists (4 units, built before the current rules): nothing moves, the Checks show every question at once with dropdowns and true/false, and remainders ("56 ÷ 6 = 9 with 2 left over") are used before any lab this one needs teaches them. This page shows a rebuild for students at grade-4 level, meeting factors, multiples, prime / composite and pattern rules for the first time, alone on an iPad with read-aloud.</p>
+  <ul>
+    <li><b>It continues MG7:</b> arrays (rows blue, in each row orange, total violet), "turn it" and twins, skip counting the times-table columns, the groups sentence from Division ("91 = 10 groups of 7 + ☐ groups of 7"), and the pairs picture for odd / even (MG5, MG7 Patterns).</li>
+    <li><b>Every Watch below plays</b> (Play, or Next one step at a time; tap a step to jump back). Two Watches side by side: only one moves at a time. Voice uses the browser voice.</li>
+    <li><b>Samples you can try:</b> one Check question per unit (a wrong answer shows the help ladder: 1st miss a hint + <b>Look here</b>, which jumps the Watch to that step; 2nd miss <b>Show me</b>), a factor-pair list for 30 in written steps, and a Compare ways problem.</li>
+  </ul>
+  <div class="here"><b>You're here, so nothing is pre-picked.</b> Each decision card at the bottom says what it changes, why it matters, where it is today and how often it comes up. One option is marked <b>(Recommended)</b>. Each unit has a note box. Everything saves itself to <code>answers.json</code>.</div>
+</header>
+<div class="settings" data-nosave>
+  <label><input type="checkbox" id="voiceOn" checked> Voice</label>
+  <label><input type="checkbox" id="fastOn"> No animation</label>
+  <span style="color:#64748b">Jump to:</span>
+  <a href="#path">Lab path</a><a href="#u1">1 Multiples</a><a href="#u2">2 Factor Pairs</a><a href="#u3">3 Prime or Composite</a><a href="#u4">4 Patterns</a><a href="#qs">All Check questions</a><a href="#dec">Decisions</a>
+</div>
+<main>
+
+<section class="block" id="path">
+  <h2>The lab path (proposed order; decision 1)</h2>
+  <p class="sub">Needs first: MG7 Multiplication Foundations and MG7 Division &amp; Word Problems. Not a need today: MG8 One-Digit Division (remainders), see decision 2. This lab is a need for MG9 Intro to Fractions and MG10 Numerical Expressions &amp; Patterns. <b>Today's order</b> is Factor Pairs → Multiples → Prime or Composite → Patterns.</p>
+  <div class="path">
+    <div><b class="n">Unit 1 (today Unit 2)</b><b>Multiples</b><br>Skip-count lists. Is 34 a multiple of 4? Between two multiples. Past the times table with the groups sentence.</div>
+    <div><b class="n">Unit 2 (today Unit 1)</b><b>Factor Pairs</b><br>Every rectangle for a number. Turned rectangles are the same pair. The square is the middle: stop. A number is a multiple of each factor.</div>
+    <div><b class="n">Unit 3</b><b>Prime or Composite</b><br>Only one rectangle: prime. 1 is neither. 2 is the only even prime. Odd numbers that look prime. Primes to 20.</div>
+    <div><b class="n">Unit 4</b><b>Number and Shape Patterns</b><br>Follow a rule. Find what the rule does not say (odd / even, multiples, last digit) and why. Compare ways.</div>
+    <div class="mt"><b class="n">Module Test</b><b>All units mixed</b><br>20 questions, pass 19 (as now). No Key Idea box, no hints, no colored words.</div>
+  </div>
+</section>
+
+<!-- ======================= UNIT 1 ======================= -->
+<section class="block" id="u1">
+  <h2>Unit 1 · Multiples</h2>
+  <p class="sub"><b>Goal:</b> "Skip count to find multiples. Use × facts to check if a number is a multiple." <b>Practice problem types:</b> next multiples · is it a multiple? (right about half the time) · past the times table (7s, 8s, 9s up to 100) · near miss (1 or 2 away). About half the draws have no picture, like the Test. <b>New word:</b> multiple (with the hundred chart). <b>Today:</b> Explore is two steppers over a still chart that opens on 56 and 6, the same numbers as Check question 2 (<code>Multiples.tsx:75-76</code>).</p>
+  <div class="tabs" data-tabs="u1"></div>
+  <div class="pane" data-tab="Multiples of 4 · Is 34 a multiple of 4?"><div class="pair"><div id="u1a"></div><div id="u1b"></div></div></div>
+  <div class="pane" data-tab="Past the times table: 84 and 7"><div class="single"><div id="u1c"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 2 of 4)</h3>
+  <div id="cfu1" data-nosave></div>
+  <div class="unote">Your note on Unit 1: <textarea data-unote="u1"></textarea></div>
+</section>
+
+<!-- ======================= UNIT 2 ======================= -->
+<section class="block" id="u2">
+  <h2>Unit 2 · Factor Pairs</h2>
+  <p class="sub"><b>Goal:</b> "Make every rectangle for a number. Stop at the square in the middle." <b>Practice problem types:</b> the factor-pair list for a number with few pairs · many pairs · a square number · a number near 100 · "Did they find them all?" (right about half the time) · a multiple of each factor. <b>New words:</b> factor, factor pair. <b>Today:</b> the factor "rainbow" (a row of numbers with arcs) and a table with a yes / no dropdown on every row (<code>FactorPairs.tsx:76-155</code>).</p>
+  <div class="tabs" data-tabs="u2"></div>
+  <div class="pane" data-tab="All the rectangles for 18 · When to stop: 36"><div class="pair"><div id="u2a"></div><div id="u2b"></div></div></div>
+  <div class="pane" data-tab="24 is a multiple of each factor"><div class="single"><div id="u2c"></div></div></div>
+  <h3 class="part">Sample Practice: the factor-pair list for 30 (written steps: every line on screen, checked line by line)</h3>
+  <div id="prac2" data-nosave></div>
+  <div class="unote">Your note on Unit 2: <textarea data-unote="u2"></textarea></div>
+</section>
+
+<!-- ======================= UNIT 3 ======================= -->
+<section class="block" id="u3">
+  <h2>Unit 3 · Prime or Composite</h2>
+  <p class="sub"><b>Goal:</b> "A prime number makes only one rectangle. A composite number makes more than one." <b>Practice problem types:</b> prime or composite (1 to 100, half prime) · odd numbers that look prime (21, 51, 91) · 1 and 2 · sort 6 numbers (decision 11). <b>New words:</b> prime, composite (with the rectangles). "Prime" also means "best", so the Watch says the math meaning first. <b>Today:</b> a stepper and the rainbow; its caption says "Factors of 51" over just 1 and 51 before the student finds 3 × 17 (<code>FactorRainbow.tsx:64</code>, <code>PrimeComposite.tsx:246</code>).</p>
+  <div class="tabs" data-tabs="u3"></div>
+  <div class="pane" data-tab="7 · 8"><div class="pair"><div id="u3a"></div><div id="u3b"></div></div></div>
+  <div class="pane" data-tab="1 and 2"><div class="single"><div id="u3c"></div></div></div>
+  <div class="pane" data-tab="51 looks prime"><div class="single"><div id="u3d"></div></div></div>
+  <div class="pane" data-tab="The sieve (decision 10)"><div class="single"><div id="u3e"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 3 of 4)</h3>
+  <div id="cfu3" data-nosave></div>
+  <div class="unote">Your note on Unit 3: <textarea data-unote="u3"></textarea></div>
+</section>
+
+<!-- ======================= UNIT 4 ======================= -->
+<section class="block" id="u4">
+  <h2>Unit 4 · Number and Shape Patterns</h2>
+  <p class="sub"><b>Goal:</b> "Follow the rule. Then look for something the rule does not say, and why." <b>Practice problem types:</b> continue a rule (add, subtract, double then add 1) · a feature the rule does not say (odd / even, multiples, last digit) · shape pattern table · Compare ways. <b>New words:</b> rule, term, pattern. <b>Today:</b> a "Hidden features" text list that prints the features Practice asks for (<code>NumberShapePatterns.tsx:150-159</code>); the "why" step is a fixed pick (<code>:253-264</code>).</p>
+  <div class="tabs" data-tabs="u4"></div>
+  <div class="pane" data-tab="Start at 1, add 3 · A growing shape"><div class="pair"><div id="u4a"></div><div id="u4b"></div></div></div>
+  <div class="pane" data-tab="Start at 5, add 5"><div class="single"><div id="u4c"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 2 of 4)</h3>
+  <div id="cfu4" data-nosave></div>
+  <h3 class="part">Compare ways (a Practice type; decision 14): is the 12th term of "start at 2, add 3" odd or even?</h3>
+  <div class="card2" data-nosave>
+    <div class="mini"><h4>Way 1: write the terms</h4><div id="cmpA"></div></div>
+    <div class="mini"><h4>Way 2: use the odd / even pattern</h4><div id="cmpB"></div></div>
+  </div>
+  <div class="mini" style="margin-top:10px" data-nosave>
+    <h4>"You got the same answer both ways. Which way do you like? Why?" (not graded; the reason must be true for the way you pick)</h4>
+    <div class="pick" id="cmpWay"><button data-w="a">Write the terms</button><button data-w="b">Use the pattern</button></div>
+    <div class="pick" id="cmpWhy"></div>
+    <div class="fb" id="cmpFb" style="display:none"></div>
+  </div>
+  <div class="unote">Your note on Unit 4: <textarea data-unote="u4"></textarea></div>
+</section>
+
+<!-- ======================= ALL CHECK QUESTIONS ======================= -->
+<section class="block" id="qs">
+  <h2>All Check for Understanding questions (one at a time, typed on the iPad keyboard)</h2>
+  <p class="sub">Each Check unlocks that unit's Practice and stays open after it is passed. Watch numbers are never Check numbers. Every Yes / No has a follow-up, and the claims are right about half the time. A right tap replays the step quickly; a right typed answer goes straight on. Every step has a Look here.</p>
+  <table class="ex">
+    <tr><th>Unit</th><th>Q</th><th>Question and its steps (☐ = typed)</th><th>Answers</th></tr>
+    <tr><td rowspan="4">1 Multiples</td><td>1</td><td>Multiples of 6: 6, 12, 18, ☐ → 6 × ☐ = 24</td><td>24 · 4</td></tr>
+    <tr><td>2</td><td>Is 45 a multiple of 6? (Yes / No) → 6 × 7 = ☐ → 6 × 8 = ☐ (45 is between)</td><td>No · 42 · 48</td></tr>
+    <tr><td>3</td><td>Is 91 a multiple of 7? (Yes / No) → 91 = 10 groups of 7 + ☐ groups of 7 → 91 = ☐ groups of 7</td><td>Yes · 3 · 13</td></tr>
+    <tr><td>4</td><td>Sam says every multiple of 3 is odd. Is Sam right? (Yes / No) → Type a multiple of 3 that is even.</td><td>No · any even multiple of 3 (6, 12, 18 …)</td></tr>
+    <tr><td rowspan="4">2 Factor Pairs</td><td>1</td><td>12 squares in 3 rows: 3 rows of ☐ → 12 = 2 × ☐</td><td>4 · 6</td></tr>
+    <tr><td>2</td><td>The factor-pair list for 20 (written steps: Try 1 to Try 4, the stop line, the count)</td><td>1 × 20, 2 × 10, 3 ✗ (18, 21), 4 × 5, stop 5 × 5 = 25, 3 pairs</td></tr>
+    <tr><td>3</td><td>Maya's list for 40: 1 × 40, 2 × 20, 4 × 10, 5 × 8. Did she find them all? (Yes / No) → How many factors does 40 have?</td><td>Yes · 8</td></tr>
+    <tr><td>4</td><td>6 is a (factor / multiple) of 24. → 24 = ☐ groups of 6</td><td>factor · 4</td></tr>
+    <tr><td rowspan="4">3 Prime or Composite</td><td>1</td><td>1 is (prime / composite / neither). → How many factors does 1 have? ☐</td><td>neither · 1</td></tr>
+    <tr><td>2</td><td>Is 23 prime? (Yes / No) → The last number you need to try: ☐ (4 × 4 = 16, 5 × 5 = 25)</td><td>Yes · 4</td></tr>
+    <tr><td>3</td><td>Ben says 39 is prime. Is Ben right? (Yes / No) → 39 = 10 groups of 3 + ☐ groups of 3 → 39 = 3 × ☐</td><td>No · 3 · 13</td></tr>
+    <tr><td>4</td><td>Tap every prime from 1 to 20 → How many did you tap? ☐</td><td>2, 3, 5, 7, 11, 13, 17, 19 · 8</td></tr>
+    <tr><td rowspan="4">4 Patterns</td><td>1</td><td>Start at 2, add 4: 2, 6, 10, ☐, ☐ → Is every term even? (Yes / No) → even + even is (even / odd)</td><td>14, 18 · Yes · even</td></tr>
+    <tr><td>2</td><td>Start at 3, add 5: 3, 8, 13, 18 … Is the 10th term odd or even? → What is the 6th term? ☐</td><td>even · 28</td></tr>
+    <tr><td>3</td><td>Shape: Stage 1 has 3 tiles. Each stage adds 2. Stage 4: ☐ → Stage 6: ☐</td><td>9 · 13</td></tr>
+    <tr><td>4</td><td>Sam says 50 is a term of "start at 4, add 4". Is Sam right? (Yes / No) → 4 × 12 = ☐ → the next term after 48: ☐</td><td>No · 48 · 52</td></tr>
+  </table>
+  <p class="note">Typed answers: Unit 1 7 of 11 steps, Unit 2 most (the list), Unit 3 4 of 8, Unit 4 6 of 10. No dropdowns, no True / False. Claims: right in Unit 1 Q3, Unit 2 Q3, Unit 3 Q2; wrong in Unit 1 Q4, Unit 3 Q3, Unit 4 Q4.</p>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="block" id="dec">
+  <h2>Decisions for you</h2>
+  <p class="sub">Pick one per card. Add a note if you like. A card left blank means "go with the recommendation".</p>
+  <div id="decisions"></div>
+  <details class="also"><summary>I'll also do these without asking (your saved rules). Tell me in a note if any is wrong.</summary>
+    <ul class="owed">
+      <li>Read-aloud on every screen; Watch is skippable, and a miss before watching locks the Check and plays that Look here step.</li>
+      <li>Checks ask one short question at a time, at least 40% typed, no dropdowns, no True / False; a passed Check stays open; "Try Practice Problems" glows until opened.</li>
+      <li>Help ladder in every unit: 1st miss a hint + Look here, 2nd miss Show me, then "Try one like it" with different numbers (never the same problem).</li>
+      <li>Every Yes / No gets a follow-up; claims right about half the time; "Right!" for a right No; a follow-up never asks the claim's printed number.</li>
+      <li>Colors follow MG7: rows (the number of rows, the factor you try) blue, in each row (its partner) orange, the total violet; the number being tested has a violet ring. Colored words in Watch, Check and Practice, never on Tests.</li>
+      <li>Fix today's bugs: the rainbow caption, Explore and Key Idea numbers equal to Check answers, about 20 fixed-answer choices, Test kinds that Practice never asks, Practice that always shows a picture while Tests never do.</li>
+      <li>Grade-4 English: sentences of 18 words or fewer, no capital-letter words ("NOT", "INTO"), no long dashes, "the blank" for ☐, numbers in groups sentences on one line.</li>
+      <li>Key Ideas state the method, never a Check answer, and are hidden on Tests. Stars only when earned. Unit Tests 10, pass 9.</li>
+      <li>Write the lab's vocabulary list; move the array, "turn it", column and pairs pictures from MG7 into the shared kit (MG7 looks the same).</li>
+    </ul>
+  </details>
+  <div class="unote">Anything else for the plan: <textarea data-unote="general"></textarea></div>
+</section>
+</main>
+<div id="answers" data-nosave><b>Your answers:</b> <code id="ans">none yet</code></div>
+
+<script>
+// ===================================================================
+// Basics
+// ===================================================================
+const C = { a:'#3157D5', as:'#dbe4fb', b:'#E39A1E', bs:'#fdf0d9', v:'#8A4FD8', vs:'#efe6fb', g:'#16a34a', gs:'#dcfce7', red:'#dc2626', grey:'#94a3b8', gs2:'#e2e8f0', ink:'#1B2540', mute:'#64748b' };
+const fi = (s, d = 0) => `<g class="fi" style="animation-delay:${d}s">${s}</g>`;
+const fo = (s, d = 0) => `<g class="fo" style="animation-delay:${d}s">${s}</g>`;
+const mvf = (s, dx, dy, d = 0) => `<g class="mvf" style="--dx:${dx}px;--dy:${dy}px;animation-delay:${d}s">${s}</g>`;
+const pulse = s => `<g class="pulse">${s}</g>`;
+const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.size || 16}" fill="${o.fill || C.ink}" font-weight="${o.w || 700}" text-anchor="${o.anchor || 'middle'}">${s}</text>`;
+const R = (x, y, w, h, fill, o = {}) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.rx ?? 4}" fill="${fill}" ${o.stroke ? `stroke="${o.stroke}" stroke-width="${o.sw || 2}"` : ''} ${o.dash ? `stroke-dasharray="${o.dash}"` : ''}/>`;
+const Ci = (x, y, r, fill, o = {}) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${o.stroke ? `stroke="${o.stroke}" stroke-width="${o.sw || 2}"` : ''} ${o.dash ? `stroke-dasharray="${o.dash}"` : ''}/>`;
+const wa = s => `<span class="wa">${s}</span>`, wb = s => `<span class="wb">${s}</span>`, wv = s => `<span class="wv">${s}</span>`, wg = s => `<span class="wg">${s}</span>`;
+const say = t => t.replace(/<[^>]+>/g, '').replace(/×/g, ' times ').replace(/−/g, ' minus ').replace(/☐/g, ' blank ').replace(/✗/g, ' no ').replace(/✓/g, ' yes ');
+function speak(t) { if (!document.getElementById('voiceOn').checked || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(say(t)); u.rate = 0.95; speechSynthesis.speak(u); }
+document.getElementById('fastOn').addEventListener('change', e => document.body.classList.toggle('fast', e.target.checked));
+
+// ===================================================================
+// Step player (one moves at a time)
+// ===================================================================
+const players = {}; let moving = null;
+function stopOthers(p) { Object.values(players).forEach(q => { if (q !== p) q.pause(); }); }
+function Player(id, host, { title, frames, vb }) {
+  const el = document.createElement('div'); el.className = 'player'; el.id = 'pl-' + id;
+  el.innerHTML = `<p class="ptitle">${title}</p><div class="eqbar"></div><div class="stagebox"></div><div class="controls"><button data-a="restart">⟲ Start over</button><button data-a="back">◀ Back</button><button data-a="play" class="primary">▶ Play</button><button data-a="next">Next ▶</button><span class="count"></span></div><div class="dots"></div><ol class="steps"></ol>`;
+  document.getElementById(host).appendChild(el);
+  let i = 0, timer = null, started = false;
+  const P = {
+    id, el, frames,
+    show(k, talk = true) {
+      i = Math.max(0, Math.min(frames.length - 1, k)); const f = frames[i];
+      el.querySelector('.eqbar').innerHTML = f.eq || '&nbsp;';
+      el.querySelector('.stagebox').innerHTML = `<svg viewBox="0 0 ${vb[0]} ${vb[1]}">${f.svg}</svg>`;
+      el.querySelector('.dots').innerHTML = frames.map((_, j) => `<i class="${j < i ? 'on' : j === i ? 'cur' : ''}" data-j="${j}"></i>`).join('');
+      el.querySelector('.steps').innerHTML = started ? frames.slice(0, i + 1).map((g, j) => `<li class="${j === i ? 'cur' : ''}" data-j="${j}"><span class="k">${j + 1}</span><span>${g.say}</span></li>`).join('') : '';
+      el.querySelector('.count').textContent = `${i + 1} / ${frames.length}`;
+      if (talk && started) speak(f.say);
+    },
+    go(k) { stopOthers(P); started = true; P.show(k); },
+    play() { stopOthers(P); started = true; if (i >= frames.length - 1) i = -1; moving = P; el.classList.add('moving'); el.querySelector('[data-a=play]').textContent = '❚❚ Pause'; P.tick(); },
+    tick() { P.show(i + 1); const f = frames[i]; if (i >= frames.length - 1) { P.pause(); return; } timer = setTimeout(P.tick, Math.max(2800, say(f.say).length * 72) + (f.hold || 0)); },
+    pause() { clearTimeout(timer); timer = null; el.classList.remove('moving'); el.querySelector('[data-a=play]').textContent = '▶ Play'; if (moving === P) moving = null; },
+    get playing() { return !!timer; },
+  };
+  el.querySelector('.controls').addEventListener('click', e => {
+    const a = e.target.dataset.a; if (!a) return;
+    if (a === 'play') { P.playing ? P.pause() : P.play(); return; }
+    P.pause();
+    if (a === 'restart') P.go(0); if (a === 'back') P.go(i - 1); if (a === 'next') P.go(i + 1);
+  });
+  el.addEventListener('click', e => { const j = e.target.closest('[data-j]'); if (j && !e.target.closest('.controls')) { P.pause(); P.go(+j.dataset.j); } });
+  players[id] = P; P.show(0, false);
+  return P;
+}
+function lookHere(id, k) {
+  const P = players[id]; const pane = P.el.closest('.pane');
+  if (pane && !pane.classList.contains('on')) {
+    const block = pane.parentElement; const panes = [...block.querySelectorAll(':scope > .pane')];
+    const tabs = block.querySelector(':scope > [data-tabs]'); tabs.children[panes.indexOf(pane)].click();
+  }
+  P.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  P.pause(); P.go(k); P.el.classList.remove('flash'); void P.el.offsetWidth; P.el.classList.add('flash');
+}
+
+// ===================================================================
+// Pictures
+// ===================================================================
+// Hundred chart: rows of 10. lit = lit numbers (blue), now = the newest (pulses), ring = violet ring,
+// crossed = red slash, circled = green circle (prime), max = last number.
+function chart({ lit = [], now = null, ring = null, crossed = [], circled = [], max = 100, faint = [] } = {}) {
+  const S = 32, x0 = 5, y0 = 5; let s = '';
+  const L = new Set(lit), X = new Set(crossed), O = new Set(circled), F = new Set(faint);
+  for (let n = 1; n <= max; n++) {
+    const c = (n - 1) % 10, r = Math.floor((n - 1) / 10), x = x0 + c * S, y = y0 + r * S;
+    const on = L.has(n), fa = F.has(n);
+    let cell = R(x, y, S, S, on ? C.as : fa ? '#f1f5fd' : '#fff', { rx: 0, stroke: '#d6dbe6', sw: 1 });
+    if (O.has(n)) cell += Ci(x + S / 2, y + S / 2, 13, C.gs, { stroke: C.g });
+    cell += T(x + S / 2, y + S / 2 + 5, n, { size: n === 100 ? 11 : 13, fill: X.has(n) ? '#a3acbd' : on ? C.a : fa ? '#8ea6e0' : C.ink, w: on || O.has(n) ? 800 : 500 });
+    if (X.has(n)) cell += `<line x1="${x + 6}" y1="${y + S - 6}" x2="${x + S - 6}" y2="${y + 6}" stroke="${C.red}" stroke-width="2"/>`;
+    if (n === ring) cell += R(x + 2, y + 2, S - 4, S - 4, 'none', { stroke: C.v, sw: 3 });
+    s += n === now ? pulse(cell) : cell;
+  }
+  return s;
+}
+const mult = (k, upTo) => { const o = []; for (let m = k; m <= upTo; m += k) o.push(m); return o; };
+
+// Number line with skip-count hops. marks = numbers with ticks; hops = [from, to] pairs; ring = tested number.
+function numLine({ from, to, step = 1, hops = [], ring = null, lit = [], x0 = 30, x1 = 400, y = 120, labelEvery = 1 } = {}) {
+  const X = n => x0 + (n - from) * (x1 - x0) / (to - from);
+  let s = `<line x1="${x0 - 10}" y1="${y}" x2="${x1 + 10}" y2="${y}" stroke="${C.ink}" stroke-width="2"/>`;
+  for (let n = from; n <= to; n += step) {
+    const big = (n - from) % labelEvery === 0;
+    s += `<line x1="${X(n)}" y1="${y - (big ? 8 : 5)}" x2="${X(n)}" y2="${y + (big ? 8 : 5)}" stroke="${C.ink}" stroke-width="${big ? 2 : 1}"/>`;
+    if (big) s += T(X(n), y + 28, n, { size: 14, fill: lit.includes(n) ? C.a : C.ink, w: lit.includes(n) ? 800 : 500 });
+  }
+  hops.forEach(([a, b], k) => {
+    const mx = (X(a) + X(b)) / 2, h = 40;
+    const arc = `<path d="M ${X(a)} ${y - 4} Q ${mx} ${y - h - 20} ${X(b)} ${y - 4}" fill="none" stroke="${C.b}" stroke-width="3"/>` + T(mx, y - h - 6, '+' + (b - a), { size: 13, fill: C.b });
+    s += k === hops.length - 1 ? fi(arc) : arc;
+  });
+  lit.forEach(n => { s += Ci(X(n), y, 6, C.a); });
+  if (ring != null) s += Ci(X(ring), y, 11, 'none', { stroke: C.v, sw: 3 }) + T(X(ring), y + 50, ring, { size: 18, fill: C.v });
+  return s;
+}
+
+// Squares dealt into d rows, one per row each round (the first number is the groups / rows).
+// Full columns blue; the last, unfinished column orange with dashed empty spots.
+function arr(n, d, { x = 60, y = 40, s = 18, gap = 3, lab = true, tone = 'a', only = null } = {}) {
+  const cols = Math.ceil(n / d), full = Math.floor(n / d), extra = n % d; let out = '';
+  const cellX = c => x + c * (s + gap) + Math.floor(c / 5) * 4; // a little gap after every 5 columns
+  for (let k = 0; k < cols * d; k++) {
+    const c = Math.floor(k / d), r = k % d, px = cellX(c), py = y + r * (s + gap);
+    if (k < n) {
+      const ragged = c >= full;
+      out += R(px, py, s, s, ragged ? C.bs : (tone === 'v' ? C.vs : C.as), { rx: 3, stroke: ragged ? C.b : (tone === 'v' ? C.v : C.a), sw: 1.5 });
+    } else out += R(px, py, s, s, 'none', { rx: 3, stroke: C.grey, sw: 1.5, dash: '4 3' });
+  }
+  if (lab) {
+    out += T(x - 14, y + d * (s + gap) / 2 + 5, d, { fill: C.a, size: 17, anchor: 'end' });
+    if (!extra) out += T(cellX(0) + (cellX(full - 1) + s - cellX(0)) / 2, y - 8, full, { fill: C.b, size: 17 });
+  }
+  return out;
+}
+
+// Dots in pairs (columns of 2). old dots blue, the last `add` dots orange; a lone dot gets a violet ring.
+function pairDots(n, { x = 30, y = 60, add = 0, sp = 24, joinUp = false } = {}) {
+  let s = ''; const pairs = Math.floor(n / 2), lone = n % 2;
+  const px = j => x + j * sp + Math.floor(j / 5) * 10;
+  for (let k = 0; k < n; k++) {
+    const j = Math.floor(k / 2), top = k % 2 === 0;
+    const isNew = k >= n - add;
+    const cx = px(j), cy = top ? y : y + sp;
+    const loneDot = lone && k === n - 1;
+    s += Ci(cx, cy, 9, isNew ? C.b : C.a);
+    if (loneDot) s += Ci(cx, cy, 13, 'none', { stroke: C.v, sw: 2.5 });
+  }
+  for (let j = 0; j < pairs; j++) s += `<line x1="${px(j)}" y1="${y + 10}" x2="${px(j)}" y2="${y + sp - 10}" stroke="#94a3b8" stroke-width="2"/>`;
+  return s;
+}
+
+// Tile stage: a column of `a` blue tiles, then (stage-1) columns of `b` orange tiles.
+function stage(st, a, b, x, yBase, s = 14) {
+  let out = '';
+  for (let r = 0; r < a; r++) out += R(x, yBase - (r + 1) * (s + 2), s, s, C.as, { rx: 2, stroke: C.a, sw: 1.2 });
+  for (let c = 1; c < st; c++) for (let r = 0; r < b; r++) out += R(x + c * (s + 2), yBase - (r + 1) * (s + 2), s, s, C.bs, { rx: 2, stroke: C.b, sw: 1.2 });
+  return out;
+}
+
+// ===================================================================
+// UNIT 1 Watches
+// ===================================================================
+(function () {
+  const frames = [{ say: 'Skip count by 4s on the hundred chart.', eq: '4, 8, 12, …', svg: chart({ ring: null }) }];
+  const seen = [];
+  [4, 8, 12, 16, 20, 24].forEach(m => { seen.push(m); frames.push({ say: `${m}.`, eq: seen.map(x => wa(x)).join(', '), svg: chart({ lit: [...seen], now: m }) }); });
+  seen.push(28);
+  frames.push({ say: '4 × 7 = 28. So 28 is a multiple of 4.', eq: `${wb('4')} × 7 = ${wa('28')}`, svg: chart({ lit: [...seen], now: 28 }) });
+  frames.push({ say: 'Keep going: 32, 36, 40.', eq: mult(4, 40).map(x => wa(x)).join(', '), svg: chart({ lit: mult(4, 40) }) });
+  frames.push({ say: 'These are the multiples of 4. They go on and on, past 100.', eq: `Multiples of 4: ${mult(4, 40).join(', ')}, …`, svg: chart({ lit: mult(4, 40), faint: mult(4, 100).filter(x => x > 40) }) });
+  Player('u1a', 'u1a', { title: 'Watch: multiples of 4', frames, vb: [330, 330] });
+})();
+(function () {
+  const base = o => numLine({ from: 24, to: 40, step: 1, labelEvery: 4, ...o });
+  const frames = [
+    { say: 'Is 34 a multiple of 4?', eq: `Is ${wv('34')} a multiple of 4?`, svg: base({ ring: 34 }) },
+    { say: '4 × 7 = 28.', eq: `4 × 7 = ${wa('28')}`, svg: base({ ring: 34, lit: [28] }) },
+    { say: 'One more 4. 4 × 8 = 32.', eq: `4 × 8 = ${wa('32')}`, svg: base({ ring: 34, lit: [28, 32], hops: [[28, 32]] }) },
+    { say: 'One more 4. 4 × 9 = 36. The hop went over 34.', eq: `4 × 9 = ${wa('36')}`, svg: base({ ring: 34, lit: [28, 32, 36], hops: [[28, 32], [32, 36]] }) },
+    { say: '34 is between 32 and 36. Skip counting by 4s never lands on it.', eq: `${wa('32')} &lt; ${wv('34')} &lt; ${wa('36')}`, svg: base({ ring: 34, lit: [28, 32, 36], hops: [[28, 32], [32, 36]] }) + fi(T(215, 40, '34 is skipped', { fill: C.v, size: 18 }), 0.2) },
+    { say: 'So 34 is not a multiple of 4.', eq: `${wv('34')} is not a multiple of 4.`, svg: base({ ring: 34, lit: [28, 32, 36], hops: [[28, 32], [32, 36]] }) + T(215, 40, '34 is skipped', { fill: C.v, size: 18 }) },
+  ];
+  Player('u1b', 'u1b', { title: 'Watch: is 34 a multiple of 4?', frames, vb: [430, 190] });
+})();
+(function () {
+  // 10 groups of 7 as one blue bar (70), then single groups of 7 in orange.
+  const bar = (k, newOne) => {
+    let s = R(20, 70, 280, 34, C.as, { stroke: C.a }) + T(160, 92, '10 groups of 7 = 70', { fill: C.a, size: 15 });
+    for (let j = 0; j < k; j++) { const g = R(304 + j * 36, 70, 32, 34, C.bs, { stroke: C.b }) + T(320 + j * 36, 92, '7', { fill: C.b, size: 15 }) + T(320 + j * 36, 125, 70 + 7 * (j + 1), { size: 13, fill: C.mute }); s += (newOne && j === k - 1) ? fi(g) : g; }
+    return s;
+  };
+  const frames = [
+    { say: 'Is 84 a multiple of 7? 84 is past the times table.', eq: `Is ${wv('84')} a multiple of 7?`, svg: T(210, 40, 'Goal: 84', { fill: C.v, size: 20 }) },
+    { say: 'Start with 10 groups of 7. That is 70.', eq: `${wa('10 groups of 7')} = 70`, svg: T(210, 40, 'Goal: 84', { fill: C.v, size: 20 }) + fi(bar(0)) },
+    { say: 'One more group of 7: 77.', eq: `70 + ${wb('7')} = 77`, svg: T(210, 40, 'Goal: 84', { fill: C.v, size: 20 }) + bar(1, true) },
+    { say: 'Another group of 7: 84. We landed on 84.', eq: `77 + ${wb('7')} = ${wv('84')}`, svg: T(210, 40, 'Goal: 84', { fill: C.v, size: 20 }) + bar(2, true) },
+    { say: '84 = 10 groups of 7 + 2 groups of 7 = 12 groups of 7.', eq: `${wv('84')} = ${wa('10 groups of 7')} + ${wb('2 groups of 7')} = 12 groups of 7`, svg: T(210, 40, 'Goal: 84', { fill: C.v, size: 20 }) + bar(2) },
+    { say: 'So 84 is a multiple of 7. 12 × 7 = 84.', eq: `12 × 7 = ${wv('84')}`, svg: T(210, 40, 'Goal: 84', { fill: C.v, size: 20 }) + bar(2) + fi(T(210, 160, '84 is a multiple of 7', { fill: C.v, size: 18 }), 0.2) },
+  ];
+  Player('u1c', 'u1c', { title: 'Watch: past the times table (the groups sentence from MG7 Division)', frames, vb: [420, 180] });
+})();
+
+// ===================================================================
+// Check engine (one question at a time, help ladder)
+// ===================================================================
+function Check(host, { steps, pic, vb, label, doneNote = '(the real Check goes on to the next question)' }) {
+  const el = document.getElementById(host);
+  el.innerHTML = `<div class="cfu"><div><div class="picbox"></div><p class="note">${label || ''}</p></div><div class="qcol"></div></div>`;
+  let i = 0, miss = 0; const done = [];
+  function draw() {
+    el.querySelector('.picbox').innerHTML = `<svg viewBox="0 0 ${vb[0]} ${vb[1]}">${pic(i)}</svg>`;
+    const qc = el.querySelector('.qcol');
+    if (i >= steps.length) { qc.innerHTML = done.map(d => `<p class="qdone">${d}</p>`).join('') + `<div class="fb ok">All done! ✓ <span class="note">${doneNote}</span></div><button class="btn" style="margin-top:8px">Start this sample over</button>`; qc.querySelector('button').onclick = () => { i = 0; miss = 0; done.length = 0; draw(); }; return; }
+    const S = steps[i];
+    const ansUI = S.choices ? `<div class="row">${S.choices.map(c => `<button class="btn ch" data-c="${c}">${c}</button>`).join('')}</div>` : `<div class="row"><input class="ans" inputmode="numeric" autocomplete="off"><button class="btn primary go">Check</button></div>`;
+    qc.innerHTML = done.map(d => `<p class="qdone">${d}</p>`).join('') + `<div class="qnow"><p class="q">${S.q}</p>${ansUI}<div class="fbh"></div></div>`;
+    const inp = qc.querySelector('.ans');
+    if (inp) { inp.focus({ preventScroll: true }); inp.addEventListener('keydown', e => { if (e.key === 'Enter') test(inp.value.trim()); }); qc.querySelector('.go').onclick = () => test(inp.value.trim()); }
+    qc.querySelectorAll('.ch').forEach(b => b.onclick = () => { qc.querySelectorAll('.ch').forEach(x => x.classList.remove('pressed')); b.classList.add('pressed'); test(b.dataset.c); });
+    speak(S.q);
+  }
+  function test(v) {
+    const S = steps[i], fbh = el.querySelector('.fbh');
+    if (v === '') { fbh.innerHTML = `<div class="fb bad">Type an answer first.</div>`; return; }
+    const ok = S.ok ? S.ok(v) : String(v) === String(S.a);
+    if (ok) {
+      const right = 'Right!';
+      fbh.innerHTML = `<div class="fb ok">${right} ${S.praise || ''}</div>`; speak(right + ' ' + (S.praise || ''));
+      done.push(`<b>✓</b> ${S.q.replace('☐', `<b>${v}</b>`)}${S.choices ? ` <b>${v}</b>` : ''}`);
+      setTimeout(() => { i++; miss = 0; draw(); }, S.choices ? 1600 : 900); return;
+    }
+    miss++;
+    if (miss === 1 || (S.choices && S.choices.length === 2)) {
+      fbh.innerHTML = `<div class="fb bad">${S.hint} ${S.look ? `<a data-look>Look here</a>` : ''}</div>${S.choices && S.choices.length === 2 ? '<p class="note">Two-button question: the same question stays; the picture shows why; answer again.</p>' : ''}`; speak(S.hint);
+      const a = fbh.querySelector('[data-look]'); if (a) a.onclick = () => lookHere(S.look[0], S.look[1]);
+    } else {
+      fbh.innerHTML = `<div class="fb bad">Not yet. <button class="btn showme">Show me</button></div>`;
+      fbh.querySelector('.showme').onclick = () => { fbh.innerHTML = `<div class="fb ok">${S.show} <button class="btn nx">Next ▶</button></div><p class="note">A "Try one like it" (different numbers) is now owed.</p>`; speak(S.show); fbh.querySelector('.nx').onclick = () => { done.push(`<b>↻</b> ${S.q.replace('☐', `<b>${S.a}</b>`)}`); i++; miss = 0; draw(); }; };
+    }
+  }
+  draw();
+}
+
+// Unit 1 sample Check: is 45 a multiple of 6?
+Check('cfu1', {
+  vb: [430, 190], label: 'The number line shows the 6s only after the student answers each step (no answer printed before it is asked).',
+  pic: i => numLine({ from: 36, to: 54, step: 1, labelEvery: 6, ring: 45, lit: i >= 2 ? (i >= 3 ? [36, 42, 48] : [36, 42]) : [36], hops: i >= 3 ? [[36, 42], [42, 48]] : i >= 2 ? [[36, 42]] : [] }),
+  steps: [
+    { q: 'Is 45 a multiple of 6?', choices: ['Yes', 'No'], a: 'No', praise: '45 is not on the 6s list.', hint: 'Skip count by 6s from 36. Do you land on 45?', look: ['u1b', 3], show: '' },
+    { q: '6 × 7 = ☐', a: '42', hint: '6 × 6 = 36. One more 6.', look: ['u1b', 1], show: '36 + 6 = 42. 6 × 7 = 42.' },
+    { q: '6 × 8 = ☐', a: '48', hint: 'One more 6 after 42.', look: ['u1b', 3], show: '42 + 6 = 48. 45 is between 42 and 48.' },
+  ],
+});
+
+// ===================================================================
+// UNIT 2 Watches
+// ===================================================================
+(function () {
+  const list = rows => `<tspan>${rows}</tspan>`;
+  const pairsSoFar = k => [['1 × 18'], ['1 × 18', '2 × 9'], ['1 × 18', '2 × 9', '3 × 6']][k - 1] || [];
+  const side = (k, extra = '') => T(350, 30, 'Factor pairs', { size: 14, fill: C.mute }) + pairsSoFar(k).map((p, j) => T(350, 56 + j * 24, p, { size: 16 })).join('') + extra;
+  const frames = [
+    { say: '18 squares. How many rectangles can we make?', eq: '18 squares', svg: arr(18, 1, { x: 20, y: 60, s: 13, gap: 2 }) },
+    { say: '1 row of 18. 1 × 18 = 18.', eq: `${wa('1')} row of ${wb('18')} · 1 × 18 = 18`, svg: arr(18, 1, { x: 30, y: 60, s: 13, gap: 2 }) + side(1) },
+    { say: '2 rows of 9. 2 × 9 = 18.', eq: `${wa('2')} rows of ${wb('9')} · 2 × 9 = 18`, svg: fi(arr(18, 2, { x: 60, y: 60 })) + side(2) },
+    { say: '3 rows of 6. 3 × 6 = 18.', eq: `${wa('3')} rows of ${wb('6')} · 3 × 6 = 18`, svg: fi(arr(18, 3, { x: 60, y: 50 })) + side(3) },
+    { say: 'Try 4 rows. The rows are not equal. 4 is not a factor of 18.', eq: `${wa('4')} rows: not equal`, svg: fi(arr(18, 4, { x: 60, y: 40 })) + side(3, T(350, 140, '4: ✗', { fill: C.red, size: 16 })) },
+    { say: 'The numbers we multiply are called factors. 3 and 6 are a factor pair of 18.', eq: `factor pairs of 18: 1 × 18, 2 × 9, 3 × 6`, svg: arr(18, 3, { x: 60, y: 50 }) + side(3, T(350, 140, '4: ✗', { fill: C.red, size: 16 })) },
+    { say: 'The factors of 18 are 1, 2, 3, 6, 9 and 18.', eq: `factors of 18: ${wa('1')}, ${wa('2')}, ${wa('3')}, ${wb('6')}, ${wb('9')}, ${wb('18')}`, svg: arr(18, 3, { x: 60, y: 50 }) + side(3) },
+  ];
+  Player('u2a', 'u2a', { title: 'Watch: all the rectangles for 18', frames, vb: [430, 200] });
+})();
+(function () {
+  const done = ['1 × 36', '2 × 18', '3 × 12', '4 × 9'];
+  const side = (k, extra = '') => T(360, 24, 'Factor pairs', { size: 13, fill: C.mute }) + done.slice(0, k).map((p, j) => T(360, 46 + j * 21, p, { size: 15 })).join('') + extra;
+  const frames = [
+    { say: 'Find every factor pair of 36. Start at 1.', eq: 'Factor pairs of 36', svg: side(0) },
+    { say: '1 × 36, 2 × 18, 3 × 12, 4 × 9.', eq: '1 × 36 · 2 × 18 · 3 × 12 · 4 × 9', svg: fi(arr(36, 4, { x: 60, y: 50 })) + side(4) },
+    { say: 'Try 5 rows. The rows are not equal. 5 is not a factor.', eq: `${wa('5')} rows: not equal`, svg: fi(arr(36, 5, { x: 60, y: 40, s: 16 })) + side(4, T(360, 136, '5: ✗', { fill: C.red, size: 15 })) },
+    { say: '6 rows of 6. This rectangle is a square.', eq: `${wa('6')} rows of ${wb('6')} · 6 × 6 = 36`, svg: fi(arr(36, 6, { x: 90, y: 30, s: 18 })) + side(4, T(360, 136, '5: ✗', { fill: C.red, size: 15 }) + T(360, 157, '6 × 6', { size: 15, fill: C.v })) },
+    { say: 'The square is the middle. 7 × 7 = 49. That is past 36, so stop.', eq: `7 × 7 = 49, past 36. ${wv('Stop.')}`, svg: arr(36, 6, { x: 90, y: 30, s: 18 }) + side(4, T(360, 136, '5: ✗', { fill: C.red, size: 15 }) + T(360, 157, '6 × 6', { size: 15, fill: C.v })) + fi(T(200, 190, '7 × 7 = 49 is past 36: stop', { fill: C.v, size: 16 }), 0.2) },
+    { say: 'Any more would be turned: 9 × 4 is 4 × 9 turned. 36 has 5 factor pairs.', eq: '36: 1 × 36, 2 × 18, 3 × 12, 4 × 9, 6 × 6', svg: arr(36, 6, { x: 90, y: 30, s: 18 }) + side(4, T(360, 157, '6 × 6', { size: 15, fill: C.v })) + T(200, 190, '9 × 4 is 4 × 9, turned', { fill: C.mute, size: 15 }) },
+  ];
+  Player('u2b', 'u2b', { title: 'Watch: when to stop (36)', frames, vb: [430, 200] });
+})();
+(function () {
+  const A = (o = '') => arr(24, 4, { x: 110, y: 40, s: 22, gap: 3 }) + o;
+  const rowLab = k => Array.from({ length: k }, (_, j) => T(280, 40 + j * 25 + 16, 6 * (j + 1), { fill: C.b, size: 15, anchor: 'start' })).join('');
+  const colLab = k => Array.from({ length: k }, (_, j) => T(110 + j * 25 + 11 + (j >= 5 ? 4 : 0), 160, 4 * (j + 1), { fill: C.a, size: 14 })).join('');
+  const frames = [
+    { say: '24 is 4 rows of 6.', eq: `${wa('4')} rows of ${wb('6')} = 24`, svg: A() },
+    { say: 'Skip count the rows by 6: 6, 12, 18, 24.', eq: `${wb('6, 12, 18, 24')}`, svg: A(rowLab(4)) },
+    { say: 'So 24 is a multiple of 6.', eq: `24 is a multiple of ${wb('6')}`, svg: A(rowLab(4)) },
+    { say: 'Skip count the columns by 4: 4, 8, 12, 16, 20, 24.', eq: `${wa('4, 8, 12, 16, 20, 24')}`, svg: A(rowLab(4) + colLab(6)) },
+    { say: '24 is a multiple of 4 too. A number is a multiple of each of its factors.', eq: `24 is a multiple of ${wa('4')} and of ${wb('6')}`, svg: A(rowLab(4) + colLab(6)) },
+  ];
+  Player('u2c', 'u2c', { title: 'Watch: 24 is a multiple of each factor', frames, vb: [430, 180] });
+})();
+
+// ===================================================================
+// Written steps: the factor-pair list for 30 (Practice sample)
+// ===================================================================
+(function () {
+  const el = document.getElementById('prac2');
+  const N = 30;
+  // Each line: a ✓ / ✗ pick, then blanks for the picked form. stop and count lines are typed only.
+  const lines = [
+    { lab: 'Try 1', d: 1 }, { lab: 'Try 2', d: 2 }, { lab: 'Try 3', d: 3 }, { lab: 'Try 4', d: 4 }, { lab: 'Try 5', d: 5 },
+    { lab: 'Stop?', stop: true }, { lab: 'Count', count: true },
+  ];
+  const isF = d => N % d === 0;
+  let i = 0, miss = 0; const state = lines.map(() => ({ pick: null, vals: [] }));
+  el.innerHTML = `<div class="cfu"><div><div class="picbox"></div><p class="note">The picture shows the rows for the line being filled, only after the ✓ / ✗ is picked (no answer before it is asked). A ✗ line types the two multiples around 30 (decision 7). The stop line and the count are typed too.</p></div><div><div class="tbox"><p class="ttl">Every factor pair of 30</p><div class="tlines"></div><div class="fbh"></div></div></div></div>`;
+  function blanksFor(L, st) {
+    if (L.stop) return [{ pre: '6 × 6 = ', a: '36' }];
+    if (L.count) return [{ pre: '30 has ', a: '4', post: ' factor pairs.' }];
+    if (st.pick === 'yes') return [{ pre: `${L.d} × `, a: String(N / L.d), post: ' = 30' }];
+    if (st.pick === 'no') return [{ pre: `${L.d} × 7 = `, a: String(L.d * 7) }, { pre: `, ${L.d} × 8 = `, a: String(L.d * 8), post: '. 30 is between.' }];
+    return [];
+  }
+  function sent(L, st, j) {
+    if (!L.stop && !L.count && st.pick === null) {
+      if (j !== i) return `<span style="color:#94a3b8">${L.d} × ☐ = 30?</span>`;
+      return `${L.d} × ☐ = 30? <button class="btn yn" data-p="yes">✓ ${L.d} is a factor</button><button class="btn yn" data-p="no">✗ not a factor</button>`;
+    }
+    const mark = L.stop || L.count ? '' : st.pick === 'yes' ? '<span class="mark" style="color:#16a34a">✓</span> ' : '<span class="mark" style="color:#dc2626">✗</span> ';
+    return mark + blanksFor(L, st).map((b, k) => `${b.pre}${j < i ? `<b class="filled" style="color:${C.b}">${b.a}</b>` : `<input class="tin" data-k="${k}" inputmode="numeric" autocomplete="off" ${j === i ? '' : 'disabled'}>`}${b.post || ''}`).join('') + (L.stop ? ' Is it past 30? So stop after 5.' : '');
+  }
+  function draw() {
+    const L = lines[Math.min(i, lines.length - 1)], st = state[Math.min(i, lines.length - 1)];
+    let pic = T(215, 30, 'Rows for the line you are on', { size: 14, fill: C.mute });
+    if (i < 5 && st.pick) pic += arr(30, L.d, { x: L.d === 1 ? 20 : 80, y: 60, s: L.d === 1 ? 11 : 17, gap: 2 });
+    else if (i === 5) pic += arr(36, 6, { x: 120, y: 50, s: 14, tone: 'v', lab: false }) + T(215, 200, '6 × 6: a square past 30', { fill: C.v, size: 15 });
+    el.querySelector('.picbox').innerHTML = `<svg viewBox="0 0 430 220">${pic}</svg>`;
+    el.querySelector('.tlines').innerHTML = lines.map((L, j) => `<div class="tl ${j < i ? 'done' : j === i ? 'now' : 'later'}"><span class="lab">${L.lab}</span><span>${sent(L, state[j], j)}</span>${j === i && (state[j].pick || L.stop || L.count) ? '<button class="btn primary go">Check</button>' : j < i ? '<span class="tick">✓</span>' : ''}</div>`).join('');
+    const fbh = el.querySelector('.fbh');
+    if (i >= lines.length) { fbh.innerHTML = `<div class="fb ok">Every pair found: 1 × 30, 2 × 15, 3 × 10, 5 × 6. ✓ <button class="btn again">Start this sample over</button></div>`; fbh.querySelector('.again').onclick = () => { i = 0; miss = 0; state.forEach(s => { s.pick = null; }); draw(); }; return; }
+    const now = el.querySelector('.tl.now');
+    now.querySelectorAll('[data-p]').forEach(b => b.onclick = () => pick(b.dataset.p));
+    const go = now.querySelector('.go'); if (go) go.onclick = test;
+    now.querySelectorAll('.tin').forEach(x => x.onkeydown = e => { if (e.key === 'Enter') test(); });
+    const first = now.querySelector('.tin'); if (first) first.focus({ preventScroll: true });
+  }
+  function pick(p) {
+    const L = lines[i], fbh = el.querySelector('.fbh');
+    const right = (p === 'yes') === isF(L.d);
+    if (!right) { fbh.innerHTML = `<div class="fb bad">${isF(L.d) ? `Make ${L.d} rows of 30. Are the rows equal?` : `Make ${L.d} rows of 30. Look at the last column.`} <a data-look>Look here</a></div>`; fbh.querySelector('[data-look]').onclick = () => lookHere('u2a', 4); speak(fbh.textContent); return; }
+    state[i].pick = p; fbh.innerHTML = ''; draw();
+  }
+  function test() {
+    const L = lines[i], fbh = el.querySelector('.fbh');
+    const want = blanksFor(L, state[i]).map(b => b.a);
+    const got = [...el.querySelectorAll('.tl.now .tin')].map(x => x.value.trim());
+    if (got.some(v => v === '')) { fbh.innerHTML = `<div class="fb bad">Fill every blank on this line first.</div>`; return; }
+    if (got.every((v, k) => v === want[k])) { fbh.innerHTML = ''; i++; miss = 0; draw(); return; }
+    miss++;
+    const hint = L.stop ? 'Multiply the next number by itself. Is it past 30?' : L.count ? 'Count the ✓ lines.' : state[i].pick === 'yes' ? `${L.d} rows of how many make 30? Skip count by ${L.d}.` : `Skip count by ${L.d}s: which two land just under and just over 30?`;
+    if (miss === 1) { fbh.innerHTML = `<div class="fb bad">${hint} <a data-look>Look here</a></div>`; fbh.querySelector('[data-look]').onclick = () => lookHere('u2b', L.stop ? 4 : 1); speak(hint); }
+    else { fbh.innerHTML = `<div class="fb bad">Not yet. <button class="btn showme">Show me</button></div>`; fbh.querySelector('.showme').onclick = () => { [...el.querySelectorAll('.tl.now .tin')].forEach((x, k) => { x.value = want[k]; }); fbh.innerHTML = `<div class="fb ok">This line is ${want.join(' and ')}. <button class="btn nx">Next line ▶</button></div><p class="note">Not a clean solve: "Try one like it" (another number) is owed.</p>`; fbh.querySelector('.nx').onclick = () => { i++; miss = 0; draw(); }; }; }
+  }
+  draw();
+})();
+
+// ===================================================================
+// UNIT 3 Watches
+// ===================================================================
+(function () {
+  const frames = [
+    { say: '7 squares. 1 row of 7.', eq: `${wa('1')} row of ${wb('7')}`, svg: arr(7, 1, { x: 100, y: 70, s: 22 }) },
+    { say: 'Try 2 rows. The rows are not equal.', eq: `${wa('2')} rows: not equal`, svg: fi(arr(7, 2, { x: 120, y: 60, s: 22 })) },
+    { say: '3 × 3 = 9. That is past 7, so stop.', eq: '3 × 3 = 9, past 7. Stop.', svg: arr(7, 2, { x: 120, y: 60, s: 22 }) + fi(T(215, 170, '3 × 3 = 9 is past 7', { fill: C.v, size: 16 }), 0.2) },
+    { say: '7 makes only 1 rectangle. A number with only 1 rectangle is prime. 7 is prime.', eq: `7 = 1 × 7 only. 7 is ${wg('prime')}.`, svg: arr(7, 1, { x: 100, y: 70, s: 22 }) + fi(T(215, 170, 'prime', { fill: C.g, size: 22 }), 0.2) },
+  ];
+  Player('u3a', 'u3a', { title: 'Watch: 7', frames, vb: [430, 200] });
+  const f8 = [
+    { say: '8 squares. 1 row of 8.', eq: `${wa('1')} row of ${wb('8')}`, svg: arr(8, 1, { x: 80, y: 70, s: 22 }) },
+    { say: '2 rows of 4. Another rectangle.', eq: `${wa('2')} rows of ${wb('4')}`, svg: arr(8, 1, { x: 80, y: 40, s: 16 }) + fi(arr(8, 2, { x: 140, y: 100, s: 20 })) },
+    { say: '3 × 3 = 9. That is past 8, so stop.', eq: '3 × 3 = 9, past 8. Stop.', svg: arr(8, 1, { x: 80, y: 40, s: 16 }) + arr(8, 2, { x: 140, y: 100, s: 20 }) },
+    { say: '8 makes more than 1 rectangle. 8 is composite.', eq: `8 = 1 × 8 = 2 × 4. 8 is ${wv('composite')}.`, svg: arr(8, 1, { x: 80, y: 40, s: 16 }) + arr(8, 2, { x: 140, y: 100, s: 20 }) + fi(T(215, 190, 'composite', { fill: C.v, size: 20 }), 0.2) },
+  ];
+  Player('u3b', 'u3b', { title: 'Watch: 8', frames: f8, vb: [430, 200] });
+})();
+(function () {
+  const frames = [
+    { say: '1 square. 1 row of 1. 1 has only one factor: 1.', eq: '1 = 1 × 1', svg: arr(1, 1, { x: 80, y: 80, s: 30 }) },
+    { say: 'A prime has exactly 2 factors. 1 has only 1. So 1 is neither prime nor composite.', eq: `1 is ${wv('neither')}`, svg: arr(1, 1, { x: 80, y: 80, s: 30 }) + fi(T(95, 150, 'neither', { fill: C.v, size: 18 }), 0.2) },
+    { say: '2 squares. 1 row of 2. 2 rows of 1 is the same rectangle, turned.', eq: '2 = 1 × 2', svg: arr(1, 1, { x: 80, y: 80, s: 30 }) + T(95, 150, 'neither', { fill: C.v, size: 18 }) + fi(arr(2, 1, { x: 200, y: 80, s: 30 })) },
+    { say: '2 has exactly 2 factors, 1 and 2. 2 is prime.', eq: `2 is ${wg('prime')}`, svg: arr(1, 1, { x: 80, y: 80, s: 30 }) + T(95, 150, 'neither', { fill: C.v, size: 18 }) + arr(2, 1, { x: 200, y: 80, s: 30 }) + fi(T(232, 150, 'prime', { fill: C.g, size: 18 }), 0.2) },
+    { say: 'Every other even number makes 2 rows too, like 10. So 2 is the only even prime.', eq: `10 = ${wa('2')} rows of ${wb('5')}`, svg: arr(1, 1, { x: 80, y: 80, s: 30 }) + T(95, 150, 'neither', { fill: C.v, size: 18 }) + arr(2, 1, { x: 200, y: 80, s: 30 }) + T(232, 150, 'prime', { fill: C.g, size: 18 }) + fi(arr(10, 2, { x: 300, y: 70, s: 18 })) },
+  ];
+  Player('u3c', 'u3c', { title: 'Watch: 1 and 2', frames, vb: [460, 180] });
+})();
+(function () {
+  const bar = k => R(20, 80, 250, 32, C.as, { stroke: C.a }) + T(145, 101, '10 groups of 3 = 30', { fill: C.a, size: 14 }) + (k ? R(274, 80, 150, 32, C.bs, { stroke: C.b }) + T(349, 101, '7 groups of 3 = 21', { fill: C.b, size: 14 }) : '');
+  const frames = [
+    { say: '51 is odd, and it does not end in 5. Is it prime? Check before you decide.', eq: `Is ${wv('51')} prime?`, svg: T(220, 50, '51', { fill: C.v, size: 30 }) },
+    { say: 'Try 2 rows. 51 is odd, so the rows are not equal.', eq: `${wa('2')} rows: not equal`, svg: fi(arr(51, 2, { x: 20, y: 60, s: 11, gap: 2, lab: false })) },
+    { say: 'Try 3. Start with 10 groups of 3. That is 30.', eq: `51 = ${wa('10 groups of 3')} + ☐ groups of 3`, svg: fi(bar(0)) },
+    { say: '51 = 10 groups of 3 + 7 groups of 3 = 17 groups of 3.', eq: `51 = ${wa('10 groups of 3')} + ${wb('7 groups of 3')} = 17 groups of 3`, svg: bar(1) },
+    { say: 'So 51 = 3 × 17. 51 makes more than 1 rectangle. It is composite.', eq: `51 = 3 × 17. 51 is ${wv('composite')}.`, svg: bar(1) + fi(T(220, 160, 'composite', { fill: C.v, size: 20 }), 0.2) },
+  ];
+  Player('u3d', 'u3d', { title: 'Watch: 51 looks prime', frames, vb: [440, 180] });
+})();
+(function () {
+  const crossedBy = ps => { const o = [1]; for (let n = 2; n <= 100; n++) if (ps.some(p => n !== p && n % p === 0)) o.push(n); return o; };
+  const primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97];
+  const frames = [
+    { say: 'Find every prime up to 100. Cross out 1. It is neither.', eq: 'Cross out 1', svg: chart({ crossed: [1] }) },
+    { say: 'Circle 2. Cross out the other multiples of 2. They make 2 rows.', eq: `${wg('2')}: cross out 4, 6, 8, …`, svg: chart({ crossed: crossedBy([2]), circled: [2] }) },
+    { say: 'Circle 3. Cross out the other multiples of 3.', eq: `${wg('3')}: cross out 9, 15, 21, …`, svg: chart({ crossed: crossedBy([2, 3]), circled: [2, 3] }) },
+    { say: 'Circle 5. Cross out the other multiples of 5.', eq: `${wg('5')}: cross out 25, 35, …`, svg: chart({ crossed: crossedBy([2, 3, 5]), circled: [2, 3, 5] }) },
+    { say: 'Circle 7. Cross out the other multiples of 7.', eq: `${wg('7')}: cross out 49, 77, 91`, svg: chart({ crossed: crossedBy([2, 3, 5, 7]), circled: [2, 3, 5, 7] }) },
+    { say: 'Every number left is prime.', eq: 'The primes up to 100', svg: chart({ crossed: crossedBy([2, 3, 5, 7]), circled: primes }) },
+  ];
+  Player('u3e', 'u3e', { title: 'Watch: the sieve on the hundred chart', frames, vb: [330, 330] });
+})();
+
+// Unit 3 sample Check: Ben says 39 is prime.
+Check('cfu3', {
+  vb: [440, 150], label: 'The picture shows 39 and the groups bar only after the claim is answered (the bar would show the answer).',
+  pic: i => T(220, 40, '39', { fill: C.v, size: 30 }) + (i >= 1 ? R(20, 70, 250, 30, C.as, { stroke: C.a }) + T(145, 90, '10 groups of 3 = 30', { fill: C.a, size: 14 }) + R(274, 70, 90, 30, C.bs, { stroke: C.b, dash: '5 3' }) + T(319, 90, i >= 2 ? '3 groups of 3' : '?', { fill: C.b, size: 14 }) : ''),
+  steps: [
+    { q: 'Ben says 39 is prime. Is Ben right?', choices: ['Yes', 'No'], a: 'No', praise: '39 is not prime.', hint: 'Try 3. Does 39 make 3 equal rows?', look: ['u3d', 2], show: '' },
+    { q: '39 = 10 groups of 3 + ☐ groups of 3', a: '3', hint: '10 groups of 3 is 30. How many more 3s make 39?', look: ['u3d', 3], show: '30 + 3 + 3 + 3 = 39. That is 3 more groups of 3.' },
+    { q: '39 = 3 × ☐', a: '13', hint: '10 groups of 3 and 3 more groups of 3. How many groups in all?', look: ['u3d', 4], show: '10 + 3 = 13 groups of 3. 39 = 3 × 13.' },
+  ],
+});
+
+// ===================================================================
+// UNIT 4 Watches
+// ===================================================================
+(function () {
+  const terms = [1, 4, 7, 10, 13];
+  const strip = k => terms.slice(0, k + 1).map((t, j) => { const x = 40 + j * 78; const odd = t % 2; return R(x - 26, 14, 52, 32, odd ? C.vs : "#f1f5f9", { stroke: odd ? C.v : C.grey }) + T(x, 37, t, { size: 18 }) + T(x, 64, odd ? 'odd' : 'even', { size: 13, fill: odd ? C.v : C.mute }) + (j ? T(x - 39, 26, '+3', { size: 12, fill: C.v }) : ''); }).join('');
+  const frames = [
+    { say: 'Start at 1. 1 dot. It has no partner. 1 is odd.', eq: 'Rule: start at 1, add 3', svg: strip(0) + pairDots(1, { x: 60, y: 110 }) },
+    { say: 'Add 3. The new dots give the lone dot a partner. 4 is even.', eq: `1 + ${wb('3')} = 4`, svg: strip(1) + fi(pairDots(4, { x: 60, y: 110, add: 3 })) },
+    { say: 'Add 3. One new dot is alone. 7 is odd.', eq: `4 + ${wb('3')} = 7`, svg: strip(2) + fi(pairDots(7, { x: 60, y: 110, add: 3 })) },
+    { say: 'Add 3. The lone dot finds a partner. 10 is even.', eq: `7 + ${wb('3')} = 10`, svg: strip(3) + fi(pairDots(10, { x: 60, y: 110, add: 3 })) },
+    { say: 'Add 3. 13 is odd.', eq: `10 + ${wb('3')} = 13`, svg: strip(4) + fi(pairDots(13, { x: 60, y: 110, add: 3 })) },
+    { say: 'Odd, even, odd, even. The rule never said odd or even. 3 is odd, so each step flips it.', eq: 'odd, even, odd, even, …', svg: strip(4) + pairDots(13, { x: 60, y: 110, add: 3 }) + fi(T(215, 190, 'each + 3 flips odd and even', { fill: C.v, size: 16 }), 0.2) },
+  ];
+  Player('u4a', 'u4a', { title: 'Watch: start at 1, add 3 (the pairs picture)', frames, vb: [430, 200] });
+})();
+(function () {
+  const tbl = k => T(330, 30, 'Stage · Tiles', { size: 13, fill: C.mute }) + [4, 7, 10, 13].slice(0, k).map((t, j) => T(330, 54 + j * 22, `${j + 1} · ${t}`, { size: 16 })).join('');
+  const st = k => { let s = ''; let x = 20; for (let j = 1; j <= k; j++) { s += stage(j, 4, 3, x, 170) + T(x + (j - 1) * 8 + 7, 190, 'Stage ' + j, { size: 11, fill: C.mute }); x += j * 16 + 22; } return s; };
+  const frames = [
+    { say: 'Stage 1 has 4 tiles.', eq: 'Stage 1: 4 tiles', svg: st(1) + tbl(1) },
+    { say: 'Each stage adds a column of 3 tiles. Stage 2 has 7.', eq: `4 + ${wb('3')} = 7`, svg: st(2) + tbl(2) },
+    { say: 'Stage 3 has 10.', eq: `7 + ${wb('3')} = 10`, svg: st(3) + tbl(3) },
+    { say: 'Stage 4 has 13. The tiles make a number pattern: start at 4, add 3.', eq: 'start at 4, add 3: 4, 7, 10, 13', svg: st(4) + tbl(4) },
+    { say: 'Keep adding 3 to reach Stage 10: 16, 19, 22, 25, 28, 31.', eq: '… 13, 16, 19, 22, 25, 28, 31', svg: st(4) + tbl(4) + fi(T(330, 160, 'Stage 10 · 31', { size: 16, fill: C.v }), 0.2) },
+  ];
+  Player('u4b', 'u4b', { title: 'Watch: a growing shape', frames, vb: [430, 200] });
+})();
+(function () {
+  const terms = [5, 10, 15, 20, 25, 30];
+  const strip = (k, hi) => terms.slice(0, k).map((t, j) => { const x = 40 + j * 66; const s = String(t); return R(x - 26, 50, 52, 34, C.as, { stroke: C.a }) + `<text x="${x}" y="74" font-size="19" font-weight="700" text-anchor="middle" fill="${C.ink}">${s.slice(0, -1)}<tspan fill="${hi ? C.v : C.ink}">${s.slice(-1)}</tspan></text>`; }).join('');
+  const frames = [
+    { say: 'Start at 5, add 5.', eq: 'Rule: start at 5, add 5', svg: strip(1) },
+    { say: '5, 10, 15, 20, 25, 30.', eq: '5, 10, 15, 20, 25, 30', svg: strip(6) },
+    { say: 'Look at the last digit: 5, 0, 5, 0. The rule never said that.', eq: `last digits: ${wv('5, 0, 5, 0')}`, svg: strip(6, true) },
+    { say: 'Every term is a multiple of 5. So 52 will never be a term.', eq: 'every term is a multiple of 5', svg: strip(6, true) + fi(T(215, 140, '52 ends in 2: never a term', { fill: C.v, size: 16 }), 0.2) },
+  ];
+  Player('u4c', 'u4c', { title: 'Watch: start at 5, add 5', frames, vb: [430, 170] });
+})();
+
+// Unit 4 sample Check: start at 3, add 5. 10th term odd or even?
+Check('cfu4', {
+  vb: [430, 130], label: 'The pattern strip shows 4 terms; the 10th spot is a dashed blank with no number.',
+  pic: i => [3, 8, 13, 18].map((t, j) => { const x = 40 + j * 70; return R(x - 26, 30, 52, 32, '#fff', { stroke: C.a }) + T(x, 53, t, { size: 18 }); }).join('') + T(320, 53, '…', { size: 20 }) + R(350, 30, 52, 32, '#fff', { stroke: C.grey, dash: '5 3' }) + T(376, 53, '?', { size: 18, fill: C.mute }) + T(376, 84, '10th', { size: 13, fill: C.mute }),
+  steps: [
+    { q: 'Start at 3, add 5: 3, 8, 13, 18, … Is the 10th term odd or even?', choices: ['Odd', 'Even'], a: 'Even', praise: 'The 10th term is even.', hint: '3 is odd, 8 is even. Adding 5 flips it each time. Is 10 an odd or even spot?', look: ['u4a', 5], show: '' },
+    { q: 'What is the 6th term? ☐', a: '28', hint: 'Keep adding 5 after 18.', look: ['u4a', 1], show: '18 + 5 = 23. 23 + 5 = 28. The 6th term is 28, in an even spot.' },
+  ],
+});
+
+// ===================================================================
+// Compare ways (Unit 4): the 12th term of start at 2, add 3
+// ===================================================================
+(function () {
+  const terms = [2, 5, 8, 11, 14, 17, 20, 23, 26, 29, 32, 35];
+  const A = document.getElementById('cmpA'), B = document.getElementById('cmpB');
+  let doneA = false, doneB = false;
+  A.innerHTML = `<p style="margin:0 0 4px">Write the terms. Type the 12th term.</p><div class="strip">${terms.slice(0, 4).map(t => `<span class="t">${t}</span>`).join('')}<span>…</span><input id="cmpA12" inputmode="numeric" placeholder="12th"></div><div class="pick" id="cmpAOE"></div><div class="fb" id="cmpAfb" style="display:none"></div>`;
+  B.innerHTML = `<p style="margin:0 0 4px">2 is even. 5 is odd. Adding 3 flips it.</p><div class="pick" id="cmpB1"><span style="align-self:center">The even spots (2nd, 4th, …) are</span><button data-v="odd">odd</button><button data-v="even">even</button></div><div class="pick" id="cmpB2"></div><div class="fb" id="cmpBfb" style="display:none"></div><p class="note">While Way 2 is worked, Way 1's numbers show only "✓" (no copying).</p>`;
+  const fb = (id, ok, t) => { const f = document.getElementById(id); f.style.display = ''; f.className = 'fb ' + (ok ? 'ok' : 'bad'); f.innerHTML = t; };
+  document.getElementById('cmpA12').addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return; const v = e.target.value.trim();
+    if (v === '35') { fb('cmpAfb', true, 'Right! Now: is 35 odd or even?'); document.getElementById('cmpAOE').innerHTML = '<button data-v="odd">odd</button><button data-v="even">even</button>'; document.querySelectorAll('#cmpAOE button').forEach(b => b.onclick = () => { if (b.dataset.v === 'odd') { doneA = true; fb('cmpAfb', true, 'Right! The 12th term is odd. ✓'); e.target.value = '✓'; } else fb('cmpAfb', false, 'Does 35 have a lone dot?'); }); }
+    else fb('cmpAfb', false, 'Keep adding 3: 2, 5, 8, 11, … Count 12 terms. (Press Enter to check.)');
+  });
+  document.querySelectorAll('#cmpB1 button').forEach(b => b.onclick = () => {
+    if (b.dataset.v !== 'odd') { fb('cmpBfb', false, 'The 2nd term is 5. Is 5 odd or even?'); return; }
+    fb('cmpBfb', true, 'Right! The 12th spot is an even spot. So the 12th term is…');
+    document.getElementById('cmpB2').innerHTML = '<button data-v="odd">odd</button><button data-v="even">even</button>';
+    document.querySelectorAll('#cmpB2 button').forEach(c => c.onclick = () => { if (c.dataset.v === 'odd') { doneB = true; fb('cmpBfb', true, 'Right! Odd. ✓ Same answer both ways.'); } else fb('cmpBfb', false, 'Even spots have odd terms in this pattern.'); });
+  });
+  const WHY = { a: ['I can see every term.', 'It works for any rule.'], b: ['It is fast for a far term.', 'I do not have to add 11 times.'] };
+  let way = null;
+  document.querySelectorAll('#cmpWay button').forEach(b => b.onclick = () => {
+    way = b.dataset.w; document.querySelectorAll('#cmpWay button').forEach(x => x.classList.toggle('on', x === b));
+    const wrongWhy = way === 'a' ? WHY.b[0] : WHY.a[0];
+    document.getElementById('cmpWhy').innerHTML = [...WHY[way], wrongWhy].map(t => `<button data-t="${t}">${t}</button>`).join('');
+    document.querySelectorAll('#cmpWhy button').forEach(c => c.onclick = () => {
+      const ok = WHY[way].includes(c.dataset.t); const f = document.getElementById('cmpFb'); f.style.display = '';
+      f.className = 'fb ' + (ok ? 'ok' : 'bad'); f.textContent = ok ? 'Good reason. (Not graded.)' : `That is true of the other way. Pick a reason for "${b.textContent}".`;
+    });
+  });
+})();
+
+// ===================================================================
+// Tabs
+// ===================================================================
+document.querySelectorAll('[data-tabs]').forEach(t => {
+  const panes = [...t.parentElement.querySelectorAll(':scope > .pane')];
+  panes.forEach((p, k) => { const b = document.createElement('button'); b.textContent = p.dataset.tab; b.onclick = () => { stopOthers(null); [...t.children].forEach(x => x.classList.remove('on')); panes.forEach(x => x.classList.remove('on')); b.classList.add('on'); p.classList.add('on'); }; t.appendChild(b); });
+  t.children[0].click();
+});
+
+// ===================================================================
+// Decisions: the choice, why it matters, where it is now, how often
+// ===================================================================
+const DECISIONS = [
+  { id: 1, t: 'Unit order', why: 'Multiples are the skip-count lists and times-table columns from MG7, so the lab starts on known ground with one new word. Checking "is 5 a factor of 30?" means "is 30 on the 5s list?", so Unit 1 gives Unit 2 its tool.', where: 'App: Math Levels → MG8 → Factors, Multiples &amp; Patterns → the unit list. Code: <code>units/index.ts:6</code>; plan <code>_planning/Grade-4/FactorsMultiplesAndPatternsLab/plan.md</code> ("Unit 1 → 2 → 3 chosen so each term can be contrasted").', often: 'Once (the whole lab).',
+    opts: ['Multiples → Factor Pairs → Prime or Composite → Patterns.', 'Factor Pairs → Multiples → Prime or Composite → Patterns (today and the plan).', 'Factor Pairs → Prime or Composite → Multiples → Patterns.'], rec: 0 },
+  { id: 2, t: 'Saying "not a multiple" before remainders are taught', why: 'No lab this one needs teaches remainders (MG7 Division dropped them on purpose; MG8 One-Digit Division is a sibling, not a need). Today the student must type "9 R 2" in step 1 of every Multiples problem.', where: 'Multiples → Practice step 1 "Divide: n ÷ k. How many groups, how many left over?" (<code>Multiples.tsx:161-171</code>); Explore sentence (<code>:94-96</code>); Key Idea (<code>:220</code>); "doesn\'t go in evenly (36 ÷ 5 leaves 1 left over)" (<code>FactorPairs.tsx:202</code>).', often: '25 "left over" lines; every Multiples Practice problem; most "not a factor" moments in Units 1, 3 and 4.',
+    opts: ['Between two multiples ("4 × 8 = 32, 4 × 9 = 36. 34 is between.") and, in arrays, "the rows are not equal"; no "left over", no "R".', 'Keep "left over" and the "R" answer (today).', 'Add MG8 One-Digit Division to this lab\'s needs and use the word "remainder".'], rec: 0 },
+  { id: 3, t: 'Checking numbers past the times table (84 and 7, 91 and 7)', why: '4.OA.4 goes to 100, but × facts stop at 10 × 9 = 90. A grade-4 student needs one way to test 91 ÷ 7 without long division.', where: 'Multiples → Practice "hardK" bucket (7, 8, 9 to 100, <code>Multiples.tsx:128-135</code>); Test Q8 "Is 98 a multiple of 7?" (<code>MultiplesTest.tsx:149-168</code>); Prime Practice "largePair" (91, 87, 77).', often: 'About 1 in 4 Multiples problems; most large primes and look-alike composites in Unit 3.',
+    opts: ['The MG7 Division groups sentence, starting at 10 groups: "91 = 10 groups of 7 + ☐ groups of 7 = ☐ groups of 7".', 'Skip count on the hundred chart.', 'Divide with a remainder (needs remainders, card 2C).'], rec: 0 },
+  { id: 4, t: 'The words factor and product', why: '"factor" and "product" were avoided in MG7 Multiplication and removed from MG7 Division, so they are new here. 4.OA.4 needs "factor" (and "factor pair"); it does not ask for "product". Grade 4 allows 1–2 new words per screen.', where: 'Factor Pairs → Check Q1 "4 and 6 are ___ of 24, and 24 is the ___" (2 dropdowns, <code>FactorPairs.tsx:28-36</code>); the Key Idea prints the answer (<code>:310</code>).', often: 'Every unit uses "factor"; "product" is in 1 Check question and 1 Key Idea.',
+    opts: ['Teach "factor" and "factor pair" with the array; say "product" once in a Watch caption, never ask it.', 'Teach and ask both (today).', 'Factor only; never say "product".'], rec: 0 },
+  { id: 5, t: 'The main factor-pair picture', why: 'Arrays and "turn it" are the multiplication picture of MG5 and MG7, and a turned rectangle shows why 4 × 9 and 9 × 4 are one pair. The rainbow is a new model with a caption bug.', where: 'Factor Pairs → Explore and every Practice picture: <code>diagrams/FactorRainbow.tsx</code>; the shared rectangle shows only up to 40 (<code>FactorPairs.tsx:213</code>).', often: 'Every Factor Pairs and Prime problem (Practice pictures, Watch, Show me).',
+    opts: ['Arrays of squares (MG5 / MG7 colors) up to 48 squares; bigger numbers as a labeled box (the MG7 Multiplying Bigger Numbers box).', 'The factor rainbow (today), with its caption fixed.', 'A list only, no picture.'], rec: 0 },
+  { id: 6, t: 'When to stop looking for factor pairs', why: 'Students who check every number to 96 give up; students who stop early miss pairs. The square array shows the middle: past it, every rectangle is a turned one.', where: 'Factor Pairs → Explore "Stop! … 7 × 7 = 49 is bigger than 36" (<code>FactorPairs.tsx:207-212</code>); the Practice list prints the stop number before the student decides (<code>:140-142</code>); Test Q7 (<code>FactorPairsTest.tsx:152-175</code>).', often: 'Every factor-pair list (Units 2 and 3), 1–2 Test questions.',
+    opts: ['"The square is the middle": stop once the number times itself is past your number (7 × 7 = 49 is past 36), shown with the square array; a stop line the student types.', 'Keep checking until a pair turns around (this never happens for a prime, so it needs a second rule).', 'Check every number up to half.'], rec: 0 },
+  { id: 7, t: 'A "not a factor" line on the factor-pair list', why: 'The list is a written procedure (your grades 3–5 rule: every line typed). A ✗ alone is a guessable tap; typing the two multiples around the number proves it, and uses Unit 1\'s "between" idea.', where: 'Factor Pairs → Practice: today a yes / no dropdown per row (<code>FactorPairs.tsx:111-117</code>). Try it in the sample list for 30 above (line "Try 4").', often: '0–4 lines per list (30 has 1, 96 has 3, a prime like 97 has 8).',
+    opts: ['Tap ✗, then type the two multiples around it ("4 × 7 = ☐, 4 × 8 = ☐. 30 is between.").', 'Tap ✗, then type only the multiple just below.', 'Tap ✗ only.'], rec: 0 },
+  { id: 8, t: 'What the Factor Pairs Unit Test shows', why: 'Tests can ask every practiced step with no help. A list question checks the whole method; a count question ("how many pairs?") is quicker but can be guessed from memory of one number.', where: 'Factor Pairs → Test: today 10 one-box or pick questions, 3 of them "how many factor pairs" (<code>FactorPairsTest.tsx:57-70, 107-124, 178-180</code>), none practiced.', often: '10 Unit Test questions, 5 Module Test questions.',
+    opts: ['2 questions show the whole list (line names, all blanks, no hints); the rest ask a count, a missing partner or a claim.', 'Only one-box questions ("How many factor pairs does 84 have?").', 'Half list questions, half one-box.'], rec: 0 },
+  { id: 9, t: 'How to check prime (1 to 100)', why: 'One method for the whole lab is easier to learn. "Try 2, 3, 5, 7" is shorter but needs a reason why 4, 6, 8, 9 can be skipped, which is new.', where: 'Prime or Composite → Key Idea "try dividing by 2, 3, 5, and 7" (<code>PrimeComposite.tsx:309</code>); Practice "Do any of 2, 3, 5, or 7 go in?" always No (<code>:269-273</code>); Test Q8 (<code>PrimeCompositeTest.tsx:157-174</code>).', often: 'Every Unit 3 problem.',
+    opts: ['The same factor-pair list as Unit 2 (up to the square), with a first line "even and past 2: composite".', 'Try 2, 3, 5 and 7 only (today).', 'The list in Practice; "2, 3, 5, 7 are enough up to 100" as a Watch tab.'], rec: 0 },
+  { id: 10, t: 'The sieve on the hundred chart', why: 'It shows all the primes to 100 at once and links primes to multiples, but it is a lot to read and is not asked by the standard.', where: 'Prime or Composite → Explore "Sieve: find every prime up to 100" with 4 buttons (<code>PrimeComposite.tsx:99-113</code>). See the tab "The sieve" in Unit 3 above.', often: 'Once per visit to Unit 3 Explore.',
+    opts: ['Keep it as a Watch tab only (cross out the 2s, 3s, 5s and 7s; what is left is prime).', 'Drop it.', 'Make it a Practice activity the student does.'], rec: 0 },
+  { id: 11, t: 'Primes up to 20 (memorize)', why: 'The plan marks the primes to 20 as a memorized fact with a re-check every 20 solves. A sort type (6 numbers into prime / composite / neither) practices the definition across many numbers at once.', where: 'Prime or Composite → Check Q4 tap grid (<code>units/cfu.tsx:160-211</code>); re-check every 20 solves (<code>PrimeComposite.tsx:316</code>, shell <code>:27-29</code>); Test Q10 "how many primes to 20?" always 8 (<code>PrimeCompositeTest.tsx:197-205</code>).', often: 'Re-check about every 20 problems; Test Q10 every sitting.',
+    opts: ['Keep the tap-the-primes re-check every 20 solves, and add a sort Practice type.', 'Keep the re-check only.', 'No memorizing: always check with the list.'], rec: 0 },
+  { id: 12, t: 'Two-step rules ("double it, then add 1")', why: 'The standard says "a given rule", so two-step rules are fair, and "every term after the first is odd" is a good hidden feature. They are also more reading and more steps for a first-timer.', where: 'Patterns → Explore rule switch "Double, then − 1 / + 1" (<code>NumberShapePatterns.tsx:129-138</code>); Practice "twoStep" (<code>:236-268</code>); Test Q3, Q4 (<code>NumberShapePatternsTest.tsx:50-89</code>).', often: '1 of 4 Practice types; 2 Test questions.',
+    opts: ['Keep one Practice type, with the pairs picture for why every term after the first is odd.', 'One-step rules only (add, subtract, multiply).'], rec: 0 },
+  { id: 13, t: 'Why the odd / even feature happens', why: '4.OA.5 asks the student to explain why the terms alternate. The pairs picture (MG5 Even/Odd, MG7 Patterns) shows it: adding 3 is one pair and one lone dot.', where: 'Patterns → Explore "Hidden features" text list (<code>NumberShapePatterns.tsx:150-159</code>); the fixed "why" pick (<code>:253-264</code>). See Watch "start at 1, add 3" above.', often: 'About half of the feature problems; Test Q9.',
+    opts: ['The pairs picture: the lone dot finds a partner, then a new dot is alone.', 'Words only ("odd + odd = even").'], rec: 0 },
+  { id: 14, t: 'Compare ways', why: 'Your rule: where a skill has two natural ways, solving both is a required Practice type. Far terms (the 12th, the 20th) have two real ways: write every term, or use the odd / even pattern.', where: 'New. Try the sample under Unit 4 above.', often: 'One Practice type (counts for stars), new numbers each time.',
+    opts: ['Unit 4: "Is the 12th term odd or even?" by writing the terms and by the pattern, then pick a way (not graded).', 'Unit 1: skip count vs × facts for "is 56 a multiple of 6?".', 'Both places.'], rec: 0 },
+  { id: 15, t: 'Far stages of a shape pattern', why: 'The standard\'s verb is "generate". Continuing the table to Stage 10 is generating; "a + 9 × b" is a formula (closer to grade 5 expressions).', where: 'Patterns → Explore "Stage 10 would have a + 9 × b" (<code>NumberShapePatterns.tsx:171-173</code>); Practice step 3 (<code>:288</code>); Test Q6 (<code>NumberShapePatternsTest.tsx:111-126</code>).', often: 'Every shape problem; 1 Test question.',
+    opts: ['Continue the table to Stage 10 (type each stage).', 'a + 9 × b (today).', 'Stage 6 at most.'], rec: 0 },
+  { id: 16, t: 'Unit names', why: 'Short names read aloud well and match the path cards.', where: 'App: the unit list and rail (<code>Multiples.tsx:212</code> "Multiples: Is It a Multiple Of...?").', often: 'Every visit.',
+    opts: ['"Multiples", "Factor Pairs", "Prime or Composite", "Number and Shape Patterns".', 'Keep today\'s names.'], rec: 0 },
+];
+(function () {
+  const L = 'ABCD';
+  document.getElementById('decisions').innerHTML = DECISIONS.map(d => `<div class="decision" data-id="${d.id}"><h3>${d.id}. ${d.t}</h3><p><b>Why it matters:</b> ${d.why}</p><p class="where"><b>Where it is now:</b> ${d.where}</p><p class="where"><b>How often:</b> ${d.often}</p>${d.opts.map((o, k) => `<label><input type="radio" name="dec${d.id}" value="${L[k]}"> <b>${L[k]}:</b> ${k === d.rec ? '<span class="rec">(Recommended)</span> ' : ''}${o}</label>`).join('')}<textarea placeholder="Note (optional)"></textarea></div>`).join('');
+  const upd = () => { document.querySelectorAll('.decision').forEach(d => d.classList.toggle('answered', !!d.querySelector('input:checked'))); document.getElementById('ans').textContent = summary(); };
+  document.addEventListener('change', upd); document.addEventListener('input', upd);
+})();
+function summary() { const p = []; document.querySelectorAll('.decision').forEach(d => { const c = d.querySelector('input:checked'); if (c) p.push(d.dataset.id + c.value); }); return p.length ? p.join(', ') : 'none yet'; }
+</script>
+<script src="/_kit/answers.js"></script>
+<script>
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: 'MG8 Factors, Multiples & Patterns: plan mockup (Mr. Lee present; nothing pre-picked)',
+  collect: () => {
+    const o = {};
+    document.querySelectorAll('.decision').forEach(d => { const c = d.querySelector('input:checked'); o['decision ' + d.dataset.id] = { title: d.querySelector('h3').textContent, choice: c ? c.value : null, chosen: c ? c.parentElement.textContent.trim() : null, note: d.querySelector('textarea').value }; });
+    document.querySelectorAll('[data-unote]').forEach(t => { o['note ' + t.dataset.unote] = t.value; });
+    return o;
+  },
+  apply: a => {
+    document.querySelectorAll('.decision').forEach(d => { const v = a['decision ' + d.dataset.id]; if (!v) return; const r = v.choice && d.querySelector(`input[value="${v.choice}"]`); if (r) r.checked = true; d.querySelector('textarea').value = v.note || ''; });
+    document.querySelectorAll('[data-unote]').forEach(t => { if (a['note ' + t.dataset.unote] != null) t.value = a['note ' + t.dataset.unote]; });
+    document.dispatchEvent(new Event('change'));
+  },
+  summary,
+});
+</script>
+</body>
+</html>

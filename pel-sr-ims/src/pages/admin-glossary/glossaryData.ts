@@ -26,7 +26,7 @@ export interface GlossaryTerm {
     updated: string;
 }
 
-export const GLOSSARY_UPDATED = "2026-12-11";
+export const GLOSSARY_UPDATED = "2026-12-12";
 
 const D = GLOSSARY_UPDATED;
 
@@ -205,7 +205,7 @@ export const GLOSSARY: GlossaryTerm[] = [
         group: "Lab parts",
         meaning: "When a skill has two or more natural ways, the student solves the same problem BOTH ways (typed steps, one side of the picture moves at a time), then picks the way they liked and why. Neither pick is graded. Only reasons that are true for the picked way are offered, as short \"It …\" sentences (\"It only adds.\", \"It takes away just 9.\"), at most 4; the reply names that fact, then gives the \"look at the numbers first\" cue gently. Way 1's total stays hidden (\"✓\" only) until way 2's total is answered, so it is real work. A Compare box under the Watch pair opens only after both sides have played and shows both finished pictures. Tests grade the answer and accept any way; numbers are drawn so each way is the quick one about equally often. Mr. Lee 2026-12-07 (MG7 Time mockup); a rule for future labs (grades 2–5 proposed). Since 2026-12-11 (MG7 Multiplying Bigger Numbers, Mr. Lee A1) it is a REQUIRED Practice type, not an optional Explore button: new numbers each time, counts toward stars, both ways graded as normal work, the pick and reason never; while way 2 is worked every number way 1 made shows \"✓\". If the unit has Stage A / Stage B, it opens with Stage B so Stage A stays at 3 stars.",
         studentSees: "\"Find how long, two ways.\" Then \"Which way did you like for this one?\" and \"Why did you like it here?\" with buttons like \"It jumps a whole hour.\" / \"I just like this way.\"",
-        levels: "MG7 Time, Measurement & Data Unit 3 \"More Than One Way\" (2026-12-07: Get to the hour, Jump 1 hour first, Jump past and come back, and in the same hour tens then ones or jump past to an easy number; cue \"Look at the minutes first.\"); MG7 Multiplying Bigger Numbers (2026-12-11: Unit 2 box vs written steps, Unit 3 break apart vs stack. Round 1: a required Practice type \"Compare ways\" with new numbers each time that counts toward stars (the pick and reason never do); Unit 3's opens with Stage B; the Explore button with 126 × 4 / 47 × 6 stays as a preview. Round 2: while way 2 is worked, every number way 1 made shows \"✓\", and both ways show again for the pick; a \"Compare ways\" button under the Watch, both ways required, then a way and a true reason, a false reason gets \"That is not true for …\")",
+        levels: "MG7 Time, Measurement & Data Unit 3 \"More Than One Way\" (2026-12-07: Get to the hour, Jump 1 hour first, Jump past and come back, and in the same hour tens then ones or jump past to an easy number; cue \"Look at the minutes first.\"); MG7 Multiplying Bigger Numbers (2026-12-11: Unit 2 box vs written steps, Unit 3 break apart vs stack. Round 1: a required Practice type \"Compare ways\" with new numbers each time that counts toward stars (the pick and reason never do); Unit 3's opens with Stage B; the Explore button with 126 × 4 / 47 × 6 stays as a preview. Round 2: while way 2 is worked, every number way 1 made shows \"✓\", and both ways show again for the pick; a \"Compare ways\" button under the Watch, both ways required, then a way and a true reason, a false reason gets \"That is not true for …\"); MG8 Dividing Bigger Numbers Unit 4 (2026-12-11: the box vs the share lines, a required Practice type); MG8 Multiplicative Comparison Unit 3 (2026-12-12: add-first stories, one box first vs each kind first, a required Practice type)",
         code: "MG7/TimeMeasurementAndDataLab/units/MoreThanOneWay.tsx, units/waysLogic.ts (drawFor, reasonsFor, cueLine); MG7/MultiplyByOneDigitLab/mbKit.tsx (CompareWays, ComparePick), checks.tsx (compareProblem); rule in .claude/agents/math-lab-builder.md",
         updated: D,
     },
@@ -605,12 +605,32 @@ export const GLOSSARY: GlossaryTerm[] = [
     },
 
     {
+        term: "Remainder (left over, R)",
+        aka: ["R", "left over", "blankSay", "Nothing left over means a remainder of 0"],
+        group: "Lab parts",
+        meaning: "First taught in MG8 Dividing Bigger Numbers Unit 1 (Mr. Lee 2026-12-11, answers 4B and 5C): the amount left over is named \"the remainder\" in the first Watch, and \"7 R 2\" is taught next to \"7 with 2 left over\" (said \"7 remainder 2\"). R is used in bare equations; story answers keep their nouns (\"7 bags filled. 5 apples left over.\"). The remainder is always less than the number you divide by. A blank remainder box costs no try and says \"Nothing left over means a remainder of 0.\" (Mr. Lee's note).",
+        studentSees: "\"30 ÷ 4 = 7 R 2\" and the voice says \"7 remainder 2\"; an empty remainder box gets \"Nothing left over means a remainder of 0.\"",
+        levels: "MG8 Dividing Bigger Numbers (all units, 2026-12-11); later MG8 Multiplicative Comparison Unit 4 (what a remainder means in stories), MG9 Two-Digit Division; MG8 Multiplicative Comparison Unit 4 (2026-12-12: groups sentence, then R; full groups, groups needed, what is left over; never \"R 0\"). Since 2026-12-12 (Mr. Lee) no division answer is ever written with R 0 and Tests show only answer boxes (an R box only when R ≠ 0); MG8 Dividing Bigger Numbers Unit 5 uses the shared long-division ladder (board mode, each box checked)",
+        code: "shared/engine/types.ts (BoardCell.blankSay), shared/engine/StepProblem.tsx, shared/components/StepLines.tsx, shared/tts/mathSpeech.ts (R before a digit or ☐ → \"remainder\"); MG8/OneDigitDivisionLab/ddKit.tsx",
+        updated: D,
+    },
+    {
+        term: "Sign box (tap the sign)",
+        aka: ["BoardCell.signs", "accept", "write the equation"],
+        group: "Lab parts",
+        meaning: "In a written equation the student types the numbers and taps the operation sign (+, −, ×, ÷) in its own box, so the student, not the screen, decides the operation (Mr. Lee's note on MG8 Multiplicative Comparison 12A: students write the numbers and select the operations). A turned × (5 × 3 for 3 groups of 5) is marked wrong with a reason; an addition is right in either order (Mr. Lee's note u3).",
+        studentSees: "\"☐ [sign] ☐ = n\" with + − × ÷ buttons in the sign box.",
+        levels: "MG8 Multiplicative Comparison Units 2–3 (2026-12-12)",
+        code: "shared/engine/types.ts (BoardCell.signs, CellsStep.accept, SentenceStep.accept), shared/engine/StepProblem.tsx, shared/components/StepLines.tsx (BoardCheckStep.accept)",
+        updated: D,
+    },
+    {
         term: "Written steps",
         aka: ["StepLines", "LinesBoard", "BoardCheck", "CellsStep", "Problem.board", "written-steps template"],
         group: "Lab parts",
         meaning: "A grades 3–5 procedure shown as labeled lines, ALL on screen from the start (\"Break apart.\", \"Step 1. Multiply the ones.\", … \"Combine.\"), every number typed in a box inside its line, filled top to bottom. Check checks the line the student is on: wrong boxes turn red; 1st miss: the step's hint, a ring on the picture and Look here; 2nd miss: Show me. The picture sits above the lines so each line stays on one line. Grammar wins next to a box (\"☐ one\" when the answer is 1). Fading: after 3 clean problems in a row, Practice joins each \"Multiply\" and \"Add the carry\" into one line; a problem with help or a miss brings the full lines back. Tests show the full lines with their names, all blanks, no hints. The Check button and feedback sit right under the line being filled (board slot, so they stay beside it with the iPad keyboard up); a line's note is neutral (\"Any tens you make are the carry.\") until the line is checked, and on Tests; a line's step name shows and is read once. Mr. Lee 2026-12-11 (MG7 Multiplying Bigger Numbers mockup); since Stage 6 the rule for grades 3–5 procedures (builder + multiply-divide strand); K–2 keeps one short question at a time.",
         studentSees: "\"Step 1. Multiply the ones. [ ] ones × [ ] = [ ] ones\" with the line outlined, the later lines faded and empty, and a Check button.",
-        levels: "MG7 Multiplying Bigger Numbers Units 1–2 (2026-12-11); the same boards carry the stack (Unit 3) and in-your-head rows (Unit 4)",
+        levels: "MG7 Multiplying Bigger Numbers Units 1–2 (2026-12-11); the same boards carry the stack (Unit 3) and in-your-head rows (Unit 4); MG8 Dividing Bigger Numbers Units 1–3 (2026-12-11: Unit 1 Biggest fact · What is left · Answer · Check by multiplying; Units 2–3 one Share line per place \"7 tens ÷ 3 = 2 tens with 1 ten left over\", Break, Combine; fading drops the Check line in Unit 1 and fills the Break line in Units 2–3); MG8 Multiplicative Comparison Unit 3 (2026-12-12: Equation · Step 1 · Step 2 · Answer; the student taps each sign; Tests show Equation and Answer only)",
         code: "shared/components/StepLines.tsx (LinesBoard, BoardCheck), shared/engine/types.ts (CellsStep, Problem.board), shared/engine/StepProblem.tsx (CellBox, board mode); MG7/MultiplyByOneDigitLab/mbKit.tsx (writtenLines)",
         updated: D,
     },
@@ -620,7 +640,7 @@ export const GLOSSARY: GlossaryTerm[] = [
         group: "Stars and retries",
         meaning: "Stack It Practice in two stages. Stage A (\"Carry written\"): a small violet box for each carry over the next place; early problems ask each fact on the side first (\"8 × 4 + the carry = ☐\"), and after 3 clean problems in a row only the boxes stay. Stage B (\"Carry in your head\"): only the answer row (round 2: always one more box than the top number's digits, the first may stay empty, so the boxes never show the answer's size; round 3: one digit per box, typed ones first, so the cursor starts in the ones box and moves left after each digit, and an empty first box is never marked after a miss); a miss shows the carries as help and the problem is not clean. Stage B opens when every Stage A kind has its 2 clean solves. All 8 kinds are required (4 Stage A, 3 Stage B, and Compare ways, which opens with Stage B), so Stage A alone gives at most 3 stars; Stage A + Compare = 4; all 8 = 5. Mr. Lee 2026-12-11; since then the pattern for fading any written support in grades 3–5 (rule in .claude/reference/strands/multiply-divide.md).",
         studentSees: "\"Carry in your head opens when you solve each Carry written kind 2 times with no help.\"",
-        levels: "MG7 Multiplying Bigger Numbers Unit 3 Stack It (2026-12-11)",
+        levels: "MG7 Multiplying Bigger Numbers Unit 3 Stack It (2026-12-11); MG8 Dividing Bigger Numbers Unit 5 \"Steps named\" / \"Bracket only\" (2026-12-11: the bracket; Stage A has 4 kinds + Zoe's \"Is it right?\"; the unit stays at 3 stars until every Bracket only kind is done, with the note \"Stars 4 and 5 come from Bracket only problems.\")",
         code: "MG7/MultiplyByOneDigitLab/checks.tsx (stackProblem), mbLogic.ts (STAGE_A, STAGE_B), MG7_MultiplyByOneDigitLab.tsx (stageADone, the lock)",
         updated: D,
     },

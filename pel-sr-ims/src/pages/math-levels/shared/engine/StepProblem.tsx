@@ -323,7 +323,8 @@ export const check = (s: Step, inputs: string[], opts: { early?: boolean; tries?
     const vals = all.map((_, k) => inputs[k] ?? "");
     if (vals.some((v) => v === "")) return { ok: false, blank: true, msg: all.length > 2 ? "Fill in every blank." : "Fill in both blanks." };
     const ok = all.every((b, k) => sentenceBlankOk(b, vals[k]));
-    if (ok) return { ok: true, msg: "" };
+    // SentenceStep.accept (MG8 Multiplicative Comparison): another true filling, e.g. an addition turned around.
+    if (ok || s.accept?.(vals)) return { ok: true, msg: "" };
     return { ok: false, msg: s.diagnose?.(vals) ?? (all.length > 2 ? "One of the blanks isn't right yet. Check each one against the problem." : "One of the blanks isn't right yet — check both against the problem.") };
   }
   if (s.kind === "fracMultiply") {
@@ -345,9 +346,14 @@ export const check = (s: Step, inputs: string[], opts: { early?: boolean; tries?
     // CellsStep (MG7 Multiplying Bigger Numbers, 2026-12-11): every box of this step, each graded on its own.
     // BoardCell.blankOk (round 2, C2-08): an empty leading box counts as 0.
     const vals = s.cells.map((c, k) => (inputs[k] ?? "").trim() || (c.blankOk ? "0" : ""));
+    // BoardCell.blankSay (MG8 Dividing Bigger Numbers, 2026-12-11): an empty box with its own message (no try).
+    const say = s.cells.find((c, k) => c.blankSay && vals[k] === "");
+    if (say) return { ok: false, blank: true, msg: say.blankSay! };
     if (vals.some((v) => v === "")) return { ok: false, blank: true, msg: s.cells.length > 1 ? "Fill in every box." : "Type an answer first." };
     const nums = vals.map(parseAnswer);
     if (nums.every((v, k) => v !== null && numbersMatch(v, s.cells[k].answer))) return { ok: true, msg: "" };
+    // CellsStep.accept (MG8 Multiplicative Comparison): another true filling, e.g. an addition turned around.
+    if (s.accept?.(nums)) return { ok: true, msg: "" };
     return { ok: false, msg: s.diagnose?.(nums) ?? (s.cells.length > 1 ? "Not yet. Look at the red boxes." : "Not yet. Try again.") };
   }
   // Grading already happened inside the widget itself — it only ever calls
@@ -631,7 +637,7 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
       />
     );
   };
-  const cellsFilled = (step: Step, st: StepState) => step.kind !== "cells" || step.cells.every((c, k) => c.blankOk || (st.inputs[k] ?? "").trim() !== "");
+  const cellsFilled = (step: Step, st: StepState) => step.kind !== "cells" || step.cells.every((c, k) => c.blankOk || !!c.blankSay || (st.inputs[k] ?? "").trim() !== "");
 
   return (
     <div className={`problem${hasEqStep ? " has-eq-step" : ""}${problem.board ? " has-board" : ""}`} ref={rootRef}>
@@ -1558,6 +1564,17 @@ export function CellBox({ c, mode, value = "", mark, onChange, onEnter }: { c: B
   const pad = numberPadProps(early, "enter");
   const tone = c.tone ? ` q${c.tone}` : "";
   const width = cellWidth(c);
+  // BoardCell.signs (MG8 Multiplicative Comparison, 2026-12-12): a sign box. Tap a sign (SignPick); done, it shows the sign.
+  if (c.signs) {
+    if (mode === "empty") return <span className="board-cell empty sign-cell" style={{ width: "1.8em" }} data-tts-say="sign" aria-label="sign" />;
+    if (mode !== "live")
+      return (
+        <span className={`board-cell filled sign-cell${mode === "revealed" ? " revealed" : ""}`} style={{ width: "1.8em" }}>
+          {c.signs[c.answer] ?? ""}
+        </span>
+      );
+    return <SignPick aria-label="sign" choices={c.signs} value={value} style={mark !== undefined ? answerBorder(mark, true) : undefined} onChange={(v) => onChange?.(v)} />;
+  }
   if (mode === "empty") return <span className="board-cell empty" style={{ width }} data-tts-say="blank" aria-label="blank" />;
   if (mode !== "live")
     return (

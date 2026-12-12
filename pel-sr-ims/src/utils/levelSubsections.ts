@@ -243,7 +243,7 @@ export const LEVEL_SKILLS: Record<string, LevelSkill[]> = {
     {
       type: "standalone",
       skillId: "OneDigitDivisionLab",
-      label: "One-Digit Division",
+      label: "Dividing Bigger Numbers",
       componentFile: "MG8_OneDigitDivisionLab",
       componentExport: "OneDigitDivisionLab",
     },
@@ -490,8 +490,8 @@ export const LAB_NEEDS: Record<string, string[]> = {
   MG7_MultiplyByOneDigitLab: ["MG7_MultiplicationFoundationsLab", "MG6_PlaceValueAndFluencyTo1000Lab", "MG6_AreaAndPerimeterLab"],
   // 4th grade
   MG8_FactorsMultiplesAndPatternsLab: ["MG7_MultiplicationFoundationsLab", "MG7_DivisionAndWordProblemsLab"],
-  MG8_MultiplicativeComparisonAndWordProblemsLab: ["MG7_DivisionAndWordProblemsLab"],
-  MG8_OneDigitDivisionLab: ["MG7_DivisionAndWordProblemsLab", "MG6_PlaceValueAndFluencyTo1000Lab"],
+  MG8_MultiplicativeComparisonAndWordProblemsLab: ["MG7_DivisionAndWordProblemsLab", "MG8_OneDigitDivisionLab"],
+  MG8_OneDigitDivisionLab: ["MG7_DivisionAndWordProblemsLab", "MG6_PlaceValueAndFluencyTo1000Lab", "MG7_MultiplyByOneDigitLab"],
   MG8_LinesAnglesAndShapeClassificationLab: ["MG7_QuadrilateralsAndPartitioningLab"],
   MG8_AnglesAndProtractorLab: ["MG8_LinesAnglesAndShapeClassificationLab"],
   MG9_IntroToFractionsLab: ["MG6_FractionsFoundationsLab", "MG8_FactorsMultiplesAndPatternsLab"],

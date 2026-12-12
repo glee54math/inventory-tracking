@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MG8 two labs: 3 questions and the calls made (2026-12-12)</title>
+<style>
+  :root { --ink:#1e293b; --mute:#64748b; --line:#cbd5e1; --bad:#dc2626; --badbg:#fef2f2; --ok:#16a34a; --okbg:#f0fdf4;
+          --hu:#15803d; --te:#1d5fb8; --on:#c2410c; --rem:#7c3aed; --blue:#2f62d8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; color:var(--ink); background:#eef1f7; }
+  header.top { background:#1e293b; color:#fff; padding:18px 28px; }
+  header.top h1 { margin:0 0 6px; font-size:22px; }
+  header.top p { margin:4px 0; color:#cbd5e1; font-size:14px; max-width:1100px; }
+  nav.toc { display:flex; flex-wrap:wrap; gap:5px; padding:10px 28px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  nav.toc a { font-size:12.5px; text-decoration:none; color:var(--ink); border:1px solid var(--line); border-radius:999px; padding:2px 9px; background:#f8fafc; }
+  nav.toc a.picked { background:#dcfce7; border-color:#86efac; } nav.toc a.undo { background:#fee2e2; border-color:#fca5a5; } nav.toc a.change { background:#fef9c3; border-color:#fde047; }
+  nav.toc .grp { font-size:12px; color:var(--mute); align-self:center; margin:0 3px 0 10px; font-weight:600; }
+  main { padding:18px 28px 90px; max-width:1260px; }
+  .intro { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 20px; margin-bottom:18px; font-size:14.5px; line-height:1.5; }
+  .intro h2 { margin:0 0 8px; font-size:18px; }
+  table.sum { border-collapse:collapse; width:100%; font-size:13.5px; margin-top:6px; }
+  table.sum th, table.sum td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+  table.sum th { background:#f1f5f9; }
+  .lab-h { margin:30px 0 12px; font-size:21px; border-bottom:3px solid #334155; padding-bottom:4px; scroll-margin-top:110px; }
+  .lab-h small { font-size:13px; color:var(--mute); font-weight:400; }
+  .secnote { font-size:13.5px; color:#475569; margin:-4px 0 12px; line-height:1.45; }
+  .rule { background:#fff; border:1px solid var(--line); border-radius:14px; margin:0 0 22px; overflow:hidden; scroll-margin-top:110px; }
+  .rule > .head { display:flex; gap:14px; padding:12px 18px; border-bottom:1px solid var(--line); background:#f8fafc; }
+  .num { flex:none; min-width:44px; height:34px; border-radius:17px; padding:0 8px; background:#334155; color:#fff; display:grid; place-items:center; font-weight:700; font-size:14px; }
+  .head h2 { margin:0 0 4px; font-size:16.5px; line-height:1.35; }
+  .tags { font-size:12.5px; color:var(--mute); }
+  .tags b { color:var(--ink); font-weight:600; }
+  .pill { display:inline-block; font-size:11.5px; font-weight:700; border-radius:999px; padding:1px 8px; margin-right:6px; }
+  .pill.q { background:#fef3c7; color:#92400e; } .pill.l { background:#dbeafe; color:#1e3a8a; } .pill.e { background:#fce7f3; color:#9d174d; } .pill.s { background:#d1fae5; color:#065f46; }
+  .meta { display:grid; grid-template-columns:160px 1fr; gap:4px 12px; padding:10px 18px; font-size:13.5px; border-bottom:1px dashed var(--line); }
+  .meta dt { color:var(--mute); font-weight:600; } .meta dd { margin:0; }
+  code { background:#f1f5f9; padding:0 4px; border-radius:4px; font-size:12.5px; }
+  .earlier { background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:1px 6px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:14px 18px; }
+  .trio { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; padding:4px 18px 14px; }
+  @media (max-width:980px){ .pair, .trio { grid-template-columns:1fr; } .meta { grid-template-columns:1fr; } }
+  .pane > .lab { font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; margin:0 0 6px; }
+  .pane.before > .lab { color:var(--bad); } .pane.after > .lab { color:var(--ok); } .pane.opt > .lab { color:#7c2d12; }
+  .pane.opt.rec > .lab { color:#166534; }
+  .pane > .note { font-size:13px; margin:8px 2px 0; line-height:1.45; color:#334155; }
+  .pane img { width:100%; border:2px solid var(--line); border-radius:10px; display:block; cursor:zoom-in; background:#fff; }
+  .before img { border-color:#fca5a5; } .after img { border-color:#86efac; }
+  .rebuilt { font-size:11.5px; color:var(--mute); font-style:italic; margin:0 0 4px; }
+  .optsh { padding:10px 18px 0; font-size:13px; font-weight:700; color:#334155; text-transform:uppercase; letter-spacing:.04em; }
+  /* ---- the lab's look (rebuilt screens) ---- */
+  .lab-screen { border-radius:12px; padding:12px; border:2px solid var(--line); background-color:#f7f8fc;
+    background-image:linear-gradient(#e7eaf5 1px, transparent 1px), linear-gradient(90deg, #e7eaf5 1px, transparent 1px); background-size:28px 28px; }
+  .before .lab-screen { border-color:#fca5a5; } .after .lab-screen { border-color:#86efac; } .opt .lab-screen { border-color:#fdba74; } .opt.rec .lab-screen { border-color:#86efac; }
+  .ls-label { font-size:12px; color:var(--mute); font-weight:600; margin:0 0 2px 4px; }
+  .ls-story { font-size:15px; margin:0 4px 10px; }
+  .ls-card { background:#fff; border:2px solid var(--blue); border-radius:12px; padding:10px 12px; margin-bottom:8px; }
+  .ls-card.done { border-color:#bbf7d0; background:#dcf5e7; }
+  .ls-q { display:flex; gap:10px; align-items:flex-start; font-size:14.5px; font-weight:600; }
+  .ls-n { flex:none; width:26px; height:26px; border-radius:50%; background:var(--blue); color:#fff; font-size:13px; display:grid; place-items:center; font-weight:700; }
+  .ls-card.done .ls-n { background:#1f8a57; }
+  .ls-ch { margin:8px 0 0 36px; display:grid; gap:6px; }
+  .ls-ch span { border:2px solid #cbd5e1; border-radius:9px; padding:7px 12px; font-size:14px; background:#fff; }
+  .ls-ch span.pick { border-color:#111827; }
+  .ls-typed { margin:8px 0 0 36px; display:inline-block; border:2px solid #1f8a57; border-radius:999px; padding:3px 14px; font-weight:700; color:#166534; background:#fff; }
+  .ls-say { margin:6px 0 0 36px; font-size:13.5px; color:#334155; }
+  .ls-bad { margin:6px 0 0 36px; font-size:14px; color:var(--bad); font-weight:600; }
+  .ls-hint { margin:6px 0 0 36px; font-size:13.5px; background:#fbe5d6; border-radius:8px; padding:6px 10px; }
+  .ls-key { background:#fff; border-left:5px solid #8b5cf6; border-radius:8px; padding:8px 12px; font-size:14px; margin-bottom:8px; }
+  .ls-note { font-size:13px; color:#475569; margin:0 4px 8px; }
+  .hl { background:#fef08a; border-radius:3px; padding:0 2px; }
+  .gone { text-decoration:line-through; color:#94a3b8; }
+  .eq { font-weight:800; font-size:16px; margin:6px 4px; }
+  /* bracket drawing */
+  .brk { display:inline-grid; gap:4px 4px; align-items:center; margin:6px 0 4px 6px; }
+  .brk .c { width:40px; height:36px; display:grid; place-items:center; font-weight:800; font-size:20px; }
+  .brk .bx { border:2px dashed #c7cde0; border-radius:8px; background:#fff; width:36px; height:32px; margin:auto; }
+  .brk .bx.solid { border-style:solid; }
+  .brk .bx.g { outline:3px solid #22c55e; outline-offset:1px; } .brk .bx.ng { opacity:.45; }
+  .brk .bx.cur { border:2px solid var(--blue); background:#dbe5ff; }
+  .brk .ul { border-bottom:3px solid #1e293b; }
+  .brk .top { border-bottom:3px solid #1e293b; }
+  .brk .dv { border-right:3px solid #1e293b; border-top-right-radius:14px; }
+  .brk .h { color:var(--hu); } .brk .t { color:var(--te); } .brk .o { color:var(--on); }
+  .brk .R { color:var(--rem); font-size:22px; }
+  .legend { font-size:12px; color:#475569; margin:2px 4px; }
+  .shots { padding:0 18px 14px; display:flex; flex-wrap:wrap; gap:14px; }
+  .shots figure { margin:0; max-width:330px; }
+  .shots img { width:100%; border:1px solid var(--line); border-radius:8px; display:block; cursor:zoom-in; background:#fff; }
+  .shots figcaption, .pane figcaption { font-size:12px; color:var(--mute); margin-top:4px; }
+  .why { padding:9px 18px; font-size:14px; background:#fffbeb; border-top:1px solid #fde68a; line-height:1.45; }
+  .helps { padding:10px 18px; font-size:14px; background:#ecfdf5; border-bottom:1px solid #a7f3d0; }
+  .decide { display:flex; gap:10px; align-items:flex-start; padding:12px 18px; border-top:1px solid var(--line); font-size:14px; flex-wrap:wrap; background:#fafbff; }
+  .decide .opts { display:flex; flex-direction:column; gap:6px; flex:1 1 520px; }
+  .decide.row3 .opts { flex-direction:row; flex-wrap:wrap; flex:0 1 auto; }
+  .decide label { border:1px solid var(--line); border-radius:12px; padding:6px 12px; cursor:pointer; background:#fff; line-height:1.35; }
+  .decide label:has(input:checked) { border-color:#16a34a; background:#f0fdf4; }
+  .decide input[type=radio] { margin-right:6px; }
+  .decide textarea { flex:1 1 300px; min-height:58px; border:1px solid var(--line); border-radius:8px; padding:6px 8px; font:inherit; font-size:13.5px; }
+  .rec-tag { color:#166534; font-weight:700; }
+  .group { background:#fff; border:1px solid var(--line); border-radius:14px; padding:4px 16px; margin:0 0 12px; }
+  .group > summary { cursor:pointer; padding:10px 2px; font-size:15.5px; font-weight:700; }
+  .group > summary small { font-weight:400; color:var(--mute); font-size:13px; }
+  .group ol, .group ul { margin:4px 0 12px; padding-left:24px; font-size:14px; line-height:1.5; }
+  .group li { margin:4px 0; }
+  .group .src { font-size:12.5px; color:var(--mute); margin:0 0 10px; }
+  #answers { position:fixed; bottom:0; left:0; right:0; background:#1e293b; color:#fff; padding:9px 28px; font-size:13px; display:flex; gap:12px; align-items:center; z-index:6; }
+  #answers code { flex:1; background:#0f172a; padding:5px 10px; border-radius:6px; white-space:pre-wrap; color:#e2e8f0; max-height:64px; overflow:auto; }
+  #answers button { background:#22c55e; color:#06240f; border:0; border-radius:8px; padding:6px 14px; font-weight:700; cursor:pointer; }
+  dialog { border:0; padding:0; background:transparent; } dialog img { max-width:94vw; max-height:92vh; border-radius:8px; }
+  dialog::backdrop { background:rgba(15,23,42,.85); }
+</style>
+</head>
+<body>
+<style>
+  .pill.dd { background:#ede9fe; color:#5b21b6; } .pill.mc { background:#ffedd5; color:#9a3412; }
+  .ls-row { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:6px 4px; font-size:16px; font-weight:600; }
+  .ls-row .b { display:inline-grid; place-items:center; min-width:40px; height:34px; border:2px solid #c7cde0; border-radius:8px; background:#fff; padding:0 6px; font-weight:800; }
+  .ls-row .b.bad { border-color:#dc2626; color:#dc2626; } .ls-row .b.ok { border-color:#16a34a; color:#166534; }
+  .ls-row .lbl { font-size:12.5px; color:#475569; font-weight:700; width:100%; margin-top:4px; }
+  .bu { font-weight:800; text-decoration:underline; }
+  .pane img { width:auto; max-width:100%; max-height:640px; margin:0 auto; }
+</style>
+<header class="top">
+  <h1>Two grade 4 labs (MG8): 3 questions for you, and the calls I made</h1>
+  <p>From today's work (2026-12-12) on two labs: <b>Dividing Bigger Numbers</b> (your answers on its rule page, then a 4th review round) and <b>Multiplicative Comparison &amp; Word Problems</b> (built from your plan answers, then 3 review rounds). Both labs are built and reviewed; nothing is committed. Every "made this" call below is already in the lab and is easy to undo.</p>
+  <p><b style="color:#fca5a5">Before</b> = what students saw (or would see). <b style="color:#86efac">Now</b> = the lab today. Boxes marked "rebuilt" are drawn from the reports' exact words; the rest are real screenshots. Click any picture to enlarge.</p>
+</header>
+<nav class="toc" id="toc"></nav>
+<main id="main">
+  <section class="intro">
+    <h2>What is on this page</h2>
+    <table class="sum">
+      <tr><th>Part</th><th>What it means</th><th>Count</th><th>What you do</th></tr>
+      <tr><td><a href="#sec-q"><b>1. Questions for you</b></a></td><td>Teaching choices only you can make. Each has a recommended pick, but nothing is picked for you.</td><td>3</td><td>Pick one option on each card. Add a note if you want.</td></tr>
+      <tr><td><a href="#sec-made"><b>2. Made these, tell me if wrong</b></a></td><td>Calls made so the review could keep going (they're in the labs now), plus 2 English lines and 1 strand rule I filed.</td><td>11</td><td>Keep, Undo or Change each card.</td></tr>
+      <tr><td><a href="#sec-lists"><b>3. Short lists, nothing to decide</b></a></td><td>Reviewer checklist lines, shared fixes, and things noticed but not fixed.</td><td>4 lists</td><td>Open them if you want. One optional note box at the end.</td></tr>
+    </table>
+    <p style="margin:10px 0 0">Each card says which lab it is from: <span class="pill dd">Dividing Bigger Numbers</span> or <span class="pill mc">Multiplicative Comparison</span>. Your earlier answers are named where a card touches them (for example "your card 10, answer A"). Your choices save themselves to <code>answers.json</code>.</p>
+  </section>
+  <div id="cards"></div>
+</main>
+<div id="answers"><span>Your answers:</span><code id="ans">Nothing picked yet.</code><button id="copy">Copy</button></div>
+<dialog id="zoom"><img id="zoomImg" alt=""></dialog>
+
+<script>
+/* ===================== picture helpers ===================== */
+const img = (f, cap) => `<figure style="margin:0"><img src="img/${f}" alt="${cap.replace(/<[^>]+>/g, "").replace(/"/g, "&quot;")}" loading="lazy"><figcaption>${cap}</figcaption></figure>`;
+function lab(o) {
+  let s = `<p class="rebuilt">${o.cap || "rebuilt from the review report's words"}</p><div class="lab-screen">`;
+  if (o.key) s += `<div class="ls-key">${o.key}</div>`;
+  if (o.note) s += `<div class="ls-note">${o.note}</div>`;
+  if (o.label) s += `<div class="ls-label">${o.label}</div>`;
+  if (o.story) s += `<div class="ls-story">${o.story}</div>`;
+  if (o.pic) s += o.pic;
+  (o.steps || []).forEach(st => {
+    s += `<div class="ls-card ${st.done ? "done" : ""}"><div class="ls-q"><span class="ls-n">${st.done ? "✓" : st.n}</span><span>${st.q}</span></div>`;
+    if (st.ch) s += `<div class="ls-ch">${st.ch.map((c, i) => `<span class="${st.pick === i ? "pick" : ""}">${c}</span>`).join("")}</div>`;
+    if (st.row) s += st.row;
+    if (st.typed) s += `<div class="ls-typed">${st.typed}</div>`;
+    if (st.say) s += `<div class="ls-say">${st.say}</div>`;
+    if (st.bad) s += `<div class="ls-bad">${st.bad}</div>`;
+    if (st.hint) s += `<div class="ls-hint">💡 ${st.hint}</div>`;
+    s += "</div>";
+  });
+  if (o.extra) s += o.extra;
+  return s + "</div>";
+}
+// A typed line: parts are text or {b:"5", c:"bad"|"ok"|""}
+const row = (label, parts) => `<div class="ls-row">${label ? `<span class="lbl">${label}</span>` : ""}${parts.map(p => typeof p === "string" ? `<span>${p}</span>` : `<span class="b ${p.c || ""}">${p.b || ""}</span>`).join("")}</div>`;
+const B = (b, c) => ({ b, c });
+const DD = `<span class="pill dd">Dividing Bigger Numbers</span>`, MC = `<span class="pill mc">Multiplicative Comparison</span>`;
+
+/* ===================== Part 1: questions ===================== */
+const Q = [
+{ id:"Q1", lab:DD, chip:"Q1 Unit 1–4 Tests",
+  optLabels:["(a) Keep the written lines","(b) Answer boxes only","(c) Answer boxes + one-box in-between"],
+  title:"Unit 1–4 Tests: keep the written lines, or show answer boxes only (as the bracket Tests now do)?",
+  earlier:"Your card <b>10, answer A</b>: \"Tests show the full lines\". Today you changed the <b>bracket</b> Tests (Unit 5 and the Module Test's bracket questions) to answer boxes only: the answer on top, plus an R box only when something is left over. That answer named the bracket only, so Units 1–4 were left as they were.",
+  where:"Dividing Bigger Numbers → Unit 1 Left Over / Unit 2 Share Tens and Ones / Unit 3 Share Bigger Numbers / Unit 4 Groups You Know → Test; and the Module Test. Example: Unit 1 Test, \"19 ÷ 7. Fill in the written steps.\" (Biggest fact that fits, What is left, Answer, Check by multiplying).",
+  code:"<code>OneDigitDivisionLab/ddTest.tsx:33</code> (<code>factLinesQ</code>, Unit 1 lines), <code>:39</code> (<code>shareLinesQ</code>, Units 2–3), <code>:103</code> (<code>boxQ</code>, Unit 4), <code>:58</code> (<code>answerQ</code>, the answer-only form), <code>:70</code> (<code>bracketQ</code>); <code>units/LeftOverTest.tsx:11-13, :37</code>; <code>units/ShareTensOnesTest.tsx:17</code> (<code>breakQ</code>); <code>units/GroupsYouKnowTest.tsx:17</code> (<code>biggestTenQ</code>), <code>:51</code>; <code>units/ModuleTest.tsx</code>",
+  often:"Questions that show work lines today (every box graded): <b>Unit 1: 3 of 10</b> (4 lines, 9 boxes) · <b>Unit 2: 5 of 10</b> (break apart + 4 steps, 12 boxes) · <b>Unit 3: 6 of 10</b> (\"Are there enough hundreds?\" then the share lines) · <b>Unit 4: 4 of 10</b> (5 box lines, 11 boxes) · <b>Module Test: 5 of 12</b>. Unit 5: 0 of 10 (answer boxes only, your change today).",
+  found:"<code>MG8_OneDigitDivisionLab/round-4-curriculum.md</code> §4 \"Units 1–4 and the Module Test (open question 10A vs S-1)\" (table, \"Needs the user's decision\"); also <code>round-4-fixes.md</code> §6 and <code>round-4-review-fixes.md</code> §6",
+  beforeLab:"✓ Now: a Unit 1–4 Test (work lines)",
+  before: img("dd-u1-test-lines.png", "Now, Unit 1 Test: \"19 ÷ 7. Fill in the written steps.\" Step 1 Biggest fact that fits, Step 2 What is left, Step 3 Answer, Step 4 Check by multiplying."),
+  bnote:"Every box is graded, so these Tests check the in-between steps, not just the answer.",
+  nowLab:"✓ Now: the bracket Test (your change today)",
+  now: img("dd-u5-test-answer-boxes.png", "Now, Unit 5 Test: 313 ÷ 7 on the bracket, answer boxes on top and an R box. (The prompt has since been reworded to \"313 ÷ 7. Write the answer on top of the bracket and the remainder after R.\")"),
+  nnote:"Answer boxes only. With nothing left over there is no R box (420 ÷ 7, below).",
+  opts:[
+    ["a", "(a) Keep the written lines on the Unit 1–4 Tests (your card 10, answer A). Only the bracket Tests show answer boxes only.", true,
+      img("dd-u2-test-lines.png", "Unit 2 Test today: \"30 ÷ 2. Fill in the written steps.\" Break apart, then Steps 1–4."),
+      "No change. The Tests check the in-between steps each unit teaches (tens left over, ones to share, the biggest tens number)."],
+    ["b", "(b) Answer boxes only everywhere: every Unit 1–4 and Module Test question asks only \"19 ÷ 7 = ☐ R ☐\".", false,
+      lab({ cap:"option (b), rebuilt from the report's words", label:"Test", story:"19 ÷ 7. Write the answer.", steps:[{ n:1, q:"19 ÷ 7 = ☐ R ☐", row: row("", ["19 ÷ 7 =", B(""), "R", B("")]) }] }),
+      "Same look as the bracket Tests. Units 2–4 would no longer test the in-between steps."],
+    ["c", "(c) Answer boxes only, plus keep the one-box in-between questions (tens left over, ones to share, the biggest tens number).", false,
+      lab({ cap:"option (c), rebuilt from the report's words", label:"Test", steps:[
+        { n:1, q:"622 ÷ 7 = ☐ R ☐", row: row("", ["622 ÷ 7 =", B(""), "R", B("")]) },
+        { n:2, q:"Another question: 156 ÷ 4. Pick the biggest tens number that fits: 4 × ☐", row: row("", ["4 ×", B(""), "=", B("")]) }] }),
+      "Shorter questions, and the key in-between steps are still checked, one box each."],
+  ],
+  shots:[["dd-u4-test-box-lines.png", "Unit 4 Test today: \"622 ÷ 7 with the box. Use the biggest tens number that fits.\" 5 lines."], ["dd-module-test-bracket.png", "Module Test bracket question today: \"420 ÷ 7.\" Nothing left over, so no R box."]],
+  why:"Your 10A and today's bracket answer point different ways for Units 1–4. A first-timer alone on an iPad gets fewer boxes with (b); (a) keeps the Tests checking the steps each unit practiced (your \"Tests may need every practiced step\")." },
+
+{ id:"Q2", lab:MC, chip:"Q2 Turned ×",
+  optLabels:["Marked wrong everywhere","Accept in Read the equation","Accept everywhere"],
+  title:"A turned × equation (5 × 3 for 3 groups of 5): keep it marked wrong everywhere?",
+  earlier:"Your card <b>4, answer A</b> said a turned answer is accepted with \"That works. It is the same total.\" Then your note on Unit 3 said: <i>\"I appreciate that when I wrote the commutative property version of the multiplication equation, it marked it as wrong and then forced the user to write (groups) x (items/group).\"</i> The lab follows the note: a turned × is marked wrong in every unit, with a reason; a turned + (7 + 13) is right.",
+  where:"Multiplicative Comparison → Unit 1 Times As Many → Explore → Check → Q2 (\"Call Ben's shells n. Write the equation. Then find n.\"); also every written × equation in Practice and the Tests of Units 1–3, including Unit 1 Practice → Read the equation (step 3, \"Write it as an equation\").",
+  code:"<code>MultiplicativeComparisonAndWordProblemsLab/mcKit.tsx:149-154</code> (<code>eqDiagnose</code>: a turned ×, default reason \"Same total. Write the number of blocks first.\"); <code>units/TimesAsMany.tsx:81</code> (Check Q2), <code>:307-318</code> (Read the equation), <code>:469</code>; <code>units/TimesOrMore.tsx:272</code>; <code>units/MultistepStories.tsx:72-73, :330-334</code>",
+  often:"Whenever a student writes the two numbers of a × equation swapped. Every written × line in Units 1–3 (Checks, Practice, Tests) can get it.",
+  found:"<code>MG8_MultiplicativeComparisonAndWordProblemsLab/round-0-build.md</code> \"Decisions beyond the plan\" #1 (\"a turned × equation is marked wrong lab-wide with a named reason (note u3 over 4A's 'accepted')\"); <code>summary.md</code> \"Builder\"",
+  beforeLab:"Your card 4A said (rebuilt)",
+  before: lab({ cap:"card 4A's words, rebuilt", label:"Check Q2", story:"Kim has 5 shells. Ben has 3 times as many. Call Ben's shells n. Write the equation.", steps:[{ n:2, q:"Write the equation.", row: row("Equation.", [B("5","ok"), "×", B("3","ok"), "= n"]), say:"<span style='color:#166534;font-weight:700'>That works. It is the same total.</span>" }] }),
+  bnote:"A turned answer counted as right.",
+  now: img("mc-u1-check-q2-turned.png", "Now, Unit 1 Check Q2: \"5 × 3 = n\" typed → \"Same total. Write the number of blocks first.\" (3 blocks of 5 is 3 × 5)"),
+  nnote:"Marked wrong with a reason; the student writes 3 × 5. A turned + (7 + 13 = 20) is still right (your note u3).",
+  opts:[
+    ["wrong", "Keep it marked wrong everywhere, with the reason (your note u3)", true, "", ""],
+    ["readeq", "Accept it only in Unit 1 \"Read the equation\" (\"That works. It is the same total.\"); marked wrong everywhere else", false,
+      lab({ cap:"option, rebuilt", label:"Read the equation", story:"30 = 6 × 5. The = means the same as.", steps:[{ n:3, q:"30 is 5 times as many as 6. Write it as an equation.", row: row("Equation:", [B("30","ok"), "=", B("6","ok"), "×", B("5","ok")]), say:"<span style='color:#166534;font-weight:700'>That works. It is the same total.</span>" }] }),
+      "The \"Turn it\" kind is about both readings, so either order could count there."],
+    ["all", "Accept it everywhere (your card 4A): \"That works. It is the same total.\"", false, "", ""],
+  ],
+  shots:[["mc-u1-read-the-equation.png", "Unit 1 Practice → Read the equation: \"Which sentence matches 30 = 6 × 5?\" (step 3 asks the turned reading as an equation)"]],
+  why:"Card 4A and note u3 disagree. The lab went with the later note: \"groups × items in each group\" every time, which the Unit 1 Key Idea also says (\"Write the number of blocks first\")." },
+
+{ id:"Q3", lab:MC, chip:"Q3 \"every\" wording",
+  optLabels:["\"so every egg has a spot\"","\"for all the eggs\"","Your original"],
+  title:"Round-up questions: \"How many cartons do we need so every egg has a spot?\"",
+  earlier:"Your note <b>u4</b>: \"Can we bold and underline 'every' in the practice, but leave it as regular text in the test.\" The plan's wording was \"How many cartons do we need <b>for every</b> egg?\" The lab keeps your bold, underlined \"every\" in Practice and plain text in Tests.",
+  where:"Multiplicative Comparison → Unit 4 Remainders in Stories → Explore → Check (Q1 answer line \"Boxes we need so every book has a spot\", Q3 \"Ty says they need 7 boats so every person has a seat\", Q4 choices); Practice → Groups needed and Is it right?; Unit 4 Test and Module Test claims.",
+  code:"<code>remStories.tsx:34, :41-44</code>; <code>mcLogic.ts:221</code> (each holder's \"spot\" word); <code>mcWords.tsx:17</code> (<code>EVERY</code>, bold + underline); <code>units/RemaindersInStories.tsx:59, :132, :158, :185, :431</code>; <code>units/RemaindersInStoriesTest.tsx:56</code>",
+  often:"Every \"how many do we need\" question and claim in Unit 4. The claim kind is right half the time, so a misread flips a right answer.",
+  found:"<code>round-1-english.md</code> E1-01 (Blocker for claims, Major for questions, \"Needs Mr. Lee's decision\"); lead's call L1 in <code>round-1-merged.md</code>; <code>round-2-english.md</code> (fixed, reads cleanly in all 9 holders)",
+  before: lab({ cap:"before (first build), rebuilt from the review's words", label:"Is it right?", story:"Ty says we need 8 cartons <span class='bu'>for every</span> egg. Is Ty right?", steps:[{ n:1, q:"How many cartons do we need <span class='bu'>for every</span> egg?" }] }),
+  bnote:"After a number, \"8 cartons for every egg\" reads as 8 cartons <b>per</b> egg (like \"2 cookies for every kid\"). A student who knows the math taps No on a right claim.",
+  now: img("mc-u4-check-every.png", "Now, Unit 4 Check: \"Boxes we need so every book has a spot: 7\", \"Ty says they need 7 boats so every person has a seat\", \"How many bags do we need so every cookie has a spot?\""),
+  nnote:"\"every\" is still bold and underlined in Practice, plain in Tests (your note u4).",
+  opts:[
+    ["spot", "\"How many cartons do we need so <b>every</b> egg has a spot?\" (the lab today)", true,
+      img("mc-u4-practice-every-claim.png", "Now, Practice → Is it right?: \"Ty says we need 19 teams so every player has a team.\""), "Keeps your word \"every\". Can't be read as \"per egg\"."],
+    ["all", "\"How many cartons do we need for <b>all</b> the eggs?\" (\"all\" bold and underlined in Practice)", false,
+      lab({ cap:"option, rebuilt from the review's words", label:"Is it right?", story:"Ty says we need 8 cartons for all the eggs. Is Ty right?", steps:[{ n:1, q:"How many cartons do we need for <span class='bu'>all</span> the eggs?" }] }),
+      "Shortest. Moves your bold word to \"all\"."],
+    ["orig", "Your original: \"How many cartons do we need <b>for every</b> egg?\"", false, "", ""],
+  ],
+  shots:[],
+  why:"Also filed as a grade-4 English line (part 2). Rates and ratios later (MM1) use \"for every\" as a rate, so the wording here matters past this lab." },
+];
+
+/* ===================== Part 2: made these ===================== */
+const MADE = [
+{ id:"M1", lab:MC, chip:"Pick 2 true", kind:"Lead's call", title:"\"Pick the 2 true statements\": 5 statements, 2 true, kinds and order vary",
+  where:"Multiplicative Comparison → Unit 2 Times As Many or More Than? → Explore → Check → Q4 (\"The string is 6 inches long. The ribbon is 24 inches long. Pick the 2 true statements.\"); Practice → True statements; Unit 2 Test.",
+  code:"<code>mcKit.tsx:406</code> (<code>lengthStatements</code>); <code>units/TimesOrMore.tsx:169, :508-509</code>; <code>units/TimesOrMoreTest.tsx:93-99</code>",
+  found:"Your note u2 (5 options, 3 tricks, 2 right); <code>round-1-curriculum.md</code> C1-10; lead's call L2 in <code>round-1-merged.md</code>",
+  what:"Kept your 5 statements with 2 true. Each draw has one true \"times\" statement (\"times as long\" or \"k rugs fit along\") and one true \"how much longer/shorter\" statement, plus 3 of 5 traps, in shuffled order. Every prompt says \"Pick the 2 true statements.\" Before, it was always the same 5 shapes. (The reviewer also offered 1 or 3 true; I kept your 2.)",
+  now: img("mc-u2-true-statements.png", "Now, Practice → True statements: \"A rug is 3 feet long. A hall is 21 feet long.\" Step 1 \"The hall is ☐ times as long as the rug.\", then the 5 statements."),
+  why:"Your note u2, made harder to guess by pattern." },
+{ id:"M2", lab:MC, chip:"Into 8 bags", kind:"Lead's call", title:"\"Rosa shares the rest equally into 8 bags\" (not \"with 8 friends\")",
+  where:"Multiplicative Comparison → Unit 3 Multistep Word Problems → Explore → Check → Q2; Practice one-equation stories.",
+  code:"<code>msStories.tsx:105-106</code>; <code>units/MultistepStories.tsx:79, :104</code>",
+  found:"<code>round-1-english.md</code> E1-02 (Major); lead's call L3",
+  what:"\"Rosa has 96 stickers. Rosa keeps 16. Rosa shares the rest equally into 8 bags. How many stickers are in each bag? Call it s.\" Before: \"shares the rest equally with 8 friends\", which can mean 9 people (Rosa too).",
+  before: lab({ cap:"before, rebuilt from the review's words", story:"Rosa has 96 stickers. Rosa keeps 16. Rosa shares the rest equally <span class='hl'>with 8 friends</span>. How many stickers does each friend get?" }),
+  now: lab({ cap:"now, rebuilt from the fix report's words", story:"Rosa has 96 stickers. Rosa keeps 16. Rosa shares the rest equally <span class='hl'>into 8 bags</span>. How many stickers are in each bag? Call it s.", steps:[{ n:2, q:"Step 2.", row: row("", [B("80"), "÷", B("8"), "=", "s"]) }] }),
+  why:"\"Into 8 bags\" can only mean 8." },
+{ id:"M3", lab:MC, chip:"No \"fee\"", kind:"Lead's call", title:"No \"fee\": \"The trip costs $16 for each kid. They also pay $46 for the bus.\"",
+  where:"Multiplicative Comparison → Unit 3 Multistep Word Problems → Practice → Is it about right? (trip stories); Check Q3; Tests.",
+  code:"<code>msStories.tsx:151</code>; <code>units/MultistepStories.tsx:114</code>",
+  found:"<code>round-1-english.md</code> E1-04 (Major); lead's call L4",
+  what:"Before: \"A trip costs $18 for each of 4 kids. There is also a $12 fee.\" (\"fee\" is untaught, and the answer depends on it.) Now: \"5 kids go on a trip. The trip costs $16 for each kid. They also pay $46 for the bus.\"",
+  before: lab({ cap:"before, rebuilt from the review's words", story:"A trip costs $18 for each of 4 kids. There is also a $12 <span class='hl'>fee</span>." }),
+  now: img("mc-u3-trip-no-fee.png", "Now: \"3 kids go on a trip. The trip costs $16 for each kid. They also pay $46 for the bus. Pat says the total is $48. Is it about right?\""),
+  why:"A word the answer depends on must be taught or plain." },
+{ id:"M4", lab:MC, chip:"Who writes the sign", kind:"Builder's call", title:"Unit 1 prints the ×; in Units 2–3 the student taps the sign",
+  where:"Multiplicative Comparison → Unit 1 (× printed: \"☐ × ☐ = n\"); Units 2–3 (sign boxes + − × ÷ to tap); Unit 4 prints ÷.",
+  code:"<code>mcKit.tsx:19, :57</code> (<code>SignMode</code> \"print\" / \"tap\"); <code>units/TimesAsMany.tsx:316</code>; <code>units/MultistepStories.tsx:72</code>",
+  found:"<code>round-0-build.md</code> \"Decisions beyond the plan\" #5; your card 12 note (\"I want students to have to write the numbers and select the operations\")",
+  what:"Unit 1 teaches \"times as many\", so the × is given. From Unit 2 on, choosing × or + is the skill, so the student taps the sign. Unit 4 is all division, so ÷ is printed.",
+  before: img("mc-u1-check-q2-turned.png", "Unit 1 Check Q2: the × is printed (\"☐ × ☐ = n\")"),
+  beforeLab:"✓ Unit 1",
+  now: img("mc-u3-tap-signs.png", "Unit 3 Practice → One equation: \"Kai puts 90 cookies on 5 plates…\" The student taps + − × ÷ between the boxes."),
+  nowLab:"✓ Units 2–3",
+  why:"Your card 12 note asked for students to select the operations; Unit 1 is the one place the operation isn't the question." },
+{ id:"M5", lab:MC, chip:"Story's order", kind:"Builder's call", title:"3-number equations are right only in the story's order",
+  where:"Multiplicative Comparison → Unit 3 Multistep Word Problems → Practice → One equation (\"5 × 14 + 9 = n\"); Check; Test Equation lines.",
+  code:"<code>mcKit.tsx:109</code>, <code>:159</code> (\"Use the story's order. Read it again.\")",
+  found:"<code>round-0-build.md</code> \"Decisions beyond the plan\" #2",
+  what:"\"5 bags of 14, then 9 more\" is right only as 5 × 14 + 9 = n. \"9 + 5 × 14\" gets \"Use the story's order. Read it again.\" A 2-number addition turned around (7 + 13) is still right (your note u3).",
+  now: lab({ cap:"now, rebuilt from the code's words", story:"5 bags of 14. Then 9 more.", steps:[{ n:1, q:"Equation.", row: row("", [B("9","bad"), "+", B("5","bad"), "×", B("14","bad"), "= n"]), bad:"Use the story's order. Read it again." }] }),
+  why:"Keeps the equation matching the story's steps (and no ( ) needed, your card 7B)." },
+{ id:"M6", lab:MC, chip:"Check 44 ÷ 5", kind:"Fixer's call", title:"Unit 4 Check Q4 uses 44 cookies in bags of 5",
+  where:"Multiplicative Comparison → Unit 4 Remainders in Stories → Explore → Check → Q4 (\"There are 44 cookies. 5 cookies go in each bag. Which question has the answer 9?\")",
+  code:"<code>units/RemaindersInStories.tsx:50-52, :177</code>",
+  found:"<code>round-2-curriculum.md</code> C2-09; <code>round-2-fixes.md</code> (\"uses 44 ÷ 5, not 49 ÷ 5\")",
+  what:"44 ÷ 5: 8 full, 9 needed, 4 left over. None is a Q1 answer (6, 7, 2), and none matches the Watch. The reviewer suggested 49 ÷ 5, but its answer 10 is a skip-count label on the bags, so it would show on the picture. Practice and Tests never draw 44 ÷ 5.",
+  now: img("mc-u4-check-every.png", "Now: Unit 4 Check (Q4 at the bottom: 44 cookies, \"Which question has the answer 9?\")"),
+  why:"A Check whose answers repeat another question's can be answered from memory." },
+{ id:"M7", lab:DD, chip:"One box per number", kind:"Fixer's call", title:"Ladder work rows: one box per number (type \"28\" in one box), not one per digit",
+  where:"Dividing Bigger Numbers → Unit 5 The Short Way → Practice (Steps named and Bracket only) and the Check. The answer on top still has one box per digit.",
+  code:"<code>shared/diagrams/DivisionLadder.tsx:177</code> (<code>LadderBox</code>), <code>:203</code> (<code>ladderBoxes</code>), <code>:245</code> (<code>LadderBoard</code>); <code>OneDigitDivisionLab/ddKit.tsx:504, :569</code>",
+  found:"<code>round-4-fixes.md</code> §2 (\"One design choice to look at\")",
+  what:"Your round-4 answer moved Unit 5 onto the shared ladder with every product and subtraction typed and each box marked. I made each work-row box hold a whole number. Easier on an iPad, and a box's width never shows how many digits the answer has. Each digit on top is its own step, so it keeps its own box.",
+  now: img("dd-u5-ladder-ask.png", "Now: 313 ÷ 7, Steps named. One wide box per row under the bracket; one box per digit on top."),
+  shot:["dd-u5-ladder-done.png", "Now, finished: \"28\", \"33\", \"28\", \"5\" each typed in one box; \"313 ÷ 7 = 44 R 5\""],
+  why:"Fewer taps, and no hint from the box count." },
+{ id:"M8", lab:DD, chip:"Watch 2,346 ÷ 5", kind:"Fixer's call", title:"Unit 5 Watch's 4-digit example is now 2,346 ÷ 5 (was 2,345 ÷ 5)",
+  where:"Dividing Bigger Numbers → Unit 5 The Short Way → Explore → Watch, 3rd example (\"2,346 ÷ 5. Four digits, the same steps.\"); the R box's Look here opens it.",
+  code:"<code>OneDigitDivisionLab/units/ShortWay.tsx:25, :36, :42-43, :178</code>",
+  found:"<code>round-4-fixes.md</code> §2 (L7 row)",
+  what:"Your \"never write R 0\" answer meant 2,345 ÷ 5 = 469 (nothing left) had no R to show or point at. 2,346 ÷ 5 = 469 R 1 keeps the same steps and gives the R box's Look here something to show. After the review, its Look here starts at the last subtraction, where the remainder comes from.",
+  before: lab({ cap:"before, rebuilt", label:"Watch", story:"2,345 ÷ 5. Four digits, the same steps.", steps:[{ n:"▶", q:"2,345 ÷ 5 = 469 (nothing left over, so no R)" }] }),
+  now: lab({ cap:"now, rebuilt from the fix report's words", label:"Watch", story:"2,346 ÷ 5. Four digits, the same steps.", steps:[{ n:"▶", q:"2,346 ÷ 5 = 469 R 1", say:"Look here. The last number at the bottom is the remainder." }] }),
+  shot:["dd-u5-R-miss-picture.png", "Related, Practice: a miss on the R box rings the last number at the bottom (\"33 − 28 = 5\"), with no answer line."],
+  why:"The Watch should show the part the R box asks about." },
+{ id:"M9", lab:MC, chip:"English: \"for every\"", kind:"English line (grade-4.md)", pill:"e", title:"\"'for every' after a number reads as a rate\" (grade 3 up)",
+  where:"Filed in <code>.claude/reference/english-for-math/grade-4.md:72-75</code>. In this lab: Unit 4 round-up questions (Question 3 above).",
+  code:"<code>.claude/reference/english-for-math/grade-4.md:72</code>",
+  found:"<code>round-1-english.md</code> E1-01; lead's call L1",
+  helps:"rates and ratios in MM1 (where \"for every\" really is a rate).",
+  what:"\"8 cartons for every egg\" means 8 per egg. For round-up questions write \"so every egg has a spot\" (your bold, underlined \"every\" in Practice, plain in Tests). <i>If you pick a different wording in Question 3, I'll change this line.</i>",
+  now: img("mc-u4-practice-every-claim.png", "Now: \"Ty says we need 19 teams so every player has a team.\""),
+  why:"Later labs read this file, so the wording carries forward." },
+{ id:"M10", lab:MC, chip:"English: name the numbers", kind:"English line (grade-4.md)", pill:"e", title:"\"Rounding directions name the numbers\" (grades 3–5)",
+  where:"Filed in <code>.claude/reference/english-for-math/grade-4.md:76-78</code>. In this lab: Unit 3 → Practice → Is it about right?; Check Q3 and Q5; the Test and Module Test about-right follow-up.",
+  code:"<code>.claude/reference/english-for-math/grade-4.md:76</code>; lab: <code>units/MultistepStories.tsx:114, :152</code>, <code>units/MultistepStoriesTest.tsx</code>",
+  found:"<code>round-1-english.md</code> E1-03 (Major)",
+  what:"Write \"Round 21 and 32 to the nearest ten. Do not round the 4.\", never \"Round each number to the nearest ten\" when a 1-digit count is in the problem (a student would round the 4 kids too).",
+  before: lab({ cap:"before, rebuilt from the review's words", story:"4 kids … $18 for each kid … $12 for the bus.", steps:[{ n:1, q:"<span class='hl'>Round each number</span> to the nearest ten." }] }),
+  now: lab({ cap:"now, rebuilt from the lab's words", story:"4 kids go on a trip. The trip costs $18 for each kid. They also pay $12 for the bus.", steps:[{ n:1, q:"<span class='hl'>Round 18 and 12</span> to the nearest ten." }] }),
+  why:"\"Each number\" includes the count, which must not be rounded." },
+{ id:"M11", lab:MC, chip:"Strand: both questions", kind:"Strand rule (multiply-divide)", pill:"s", title:"\"Comparison teaches both questions\" (grades 1–5 comparison)",
+  where:"Filed in <code>.claude/reference/strands/multiply-divide.md:140-144</code>. In this lab: Unit 2 → Explore → Watch \"How many times as long?\" tab, its new last steps (\"How much longer? Take away: 40 − 8 = 32. The hose is 32 feet longer.\").",
+  code:"<code>.claude/reference/strands/multiply-divide.md:140</code>; lab: <code>diagrams/mcScenes.tsx</code> (<code>layAlongFrames</code>, <code>diff</code> frame)",
+  found:"<code>round-1-curriculum.md</code> C1-03 (Major)",
+  helps:"MG9 measurement comparisons and MM1 tape diagrams.",
+  what:"When a lab teaches \"times as many\", the \"how much more / how much longer\" question its Checks or Tests ask is also shown in a Watch step on the same bars (the extra piece, then the subtraction), and that question's Look here points there. Before, the Check, Practice and Test asked \"how much longer\", but its Look here opened the adding example.",
+  now: img("mc-u2-true-statements.png", "Now: rug 3 / hall 21 on bars. The \"how much longer\" step of True statements points at the new Watch steps."),
+  why:"A follow-up never asks a comparison the unit hasn't shown." },
+];
+
+/* ===================== Part 3: short lists ===================== */
+const LISTS = [
+{ id:"list-cur", chip:"Checklist: curriculum", title:"Reviewer checklist lines added: curriculum checker", n:9,
+  src:"<code>.claude/agents/math-lab-curriculum-design-checker.md:596</code> \"Review checklist, MG8 Multiplicative Comparison rounds 1–3\"",
+  items:["The ask frame is the frame before its answer appears. (C1-01)", "When the skill is choosing the operation or the question, Mixed/Test titles are neutral (\"Problem\"). (C1-04)", "Paired or twin stories change places about half the time. (C1-09)", "A follow-up added to stop a copy asks a skill the unit already taught. (C2-01)", "Picture choices carry no words that match the story. (C2-05)", "Pick the wrong-claim kind first, then the numbers; no look-only rule decides Yes/No above 60%. (C2-04, C2-08, C3-01)", "Wide pictures fit ~620 px. (C2-07)", "Removing a label can empty a frame. (C3-02)", "Yes/No buttons keep one order everywhere, Yes first. (C3-03)"] },
+{ id:"list-eng", chip:"Checklist: English", title:"Reviewer checklist lines added: English checklist", n:6,
+  src:"<code>.claude/reference/english-for-math/checklist.md:215</code> \"Also check (from the 2026-12-12 MG8 Multiplicative Comparison rounds 1–3)\"",
+  items:["Naming lines confirm answers. (all grades; E2-33)", "A pronoun after a count of 1 matches the thing. (all grades; E2-35)", "A number after a colon names the noun before it. (grades 2–5; E3-52)", "\"share with N friends\" can mean N + 1 people. (grades 3–5; E1-02)", "The voice drops \"→\" and \"…\". (read-aloud labs; E1-19, E2-44)", "Generated plurals of mass words. (all grades; E1-07)"] },
+{ id:"list-shared", chip:"Shared fixes", title:"Shared fixes (in shared code; logged, nothing to decide)", n:5,
+  src:"<code>_planning/reviews/SHARED_FIXES_LOG.md:8</code> and <code>:166</code> (2026-12-12 entries); ladder and MG7 kit from <code>MG8_OneDigitDivisionLab/round-4-fixes.md</code> §3",
+  items:["<b>A board Check moves the cursor to the next box</b> after a right step, as Practice does, so the iPad keyboard stays open. Every lab with a board Check: MG7 Multiplying Bigger Numbers (checked 5 of 5), MG8 Multiplicative Comparison, MG8 Dividing Bigger Numbers (checked 5 of 5). <code>shared/components/StepLines.tsx</code> (<code>BoardCheck</code>)", "<b>Sign boxes and extra right answers:</b> a student can tap the sign in a written equation, and an addition is right in either order. Only Multiplicative Comparison uses them. <code>shared/engine/types.ts</code>, <code>StepProblem.tsx</code>, <code>StepLines.tsx</code>", "<b>Compare-ways pick look</b> moved into <code>shared/styles/lab-base.css</code> with the same values (no lab looks different).", "<b>The long-division ladder's board form</b> (one box per number, each box marked): opt-in; MG9 Two-Digit Division and MG11 decimal division don't use it and are unchanged (screenshots checked). <code>shared/diagrams/DivisionLadder.tsx</code>", "<b>MG7 kit no-repeat rule reads \"2,419\" as one number</b> (it could only get stricter; MG7 Tests re-checked, 0 errors). <code>MG7/MultiplyByOneDigitLab/mbKit.tsx:419</code>"] },
+{ id:"list-noticed", chip:"Noticed, not fixed", title:"Noticed, not fixed", n:9,
+  src:"<code>MG8_OneDigitDivisionLab/summary.md</code> \"Round 4\" + <code>round-4-review-fixes.md</code> §6; <code>MG8_MultiplicativeComparisonAndWordProblemsLab/summary.md</code> \"Open / noticed, not fixed\"",
+  items:["<b>Dividing Bigger Numbers:</b> the shared board Check draws its help picture above the board; at 1180×500 (iPad landscape, keyboard open) it is off screen after a miss. Moving it changes every board Check.", "<b>Dividing Bigger Numbers:</b> a one-frame Show me on the ladder holds \"Got it\" for about 15 s at Slow (same as before).", "<b>Dividing Bigger Numbers:</b> the \"What is left\" box in Unit 1 lines still says \"Nothing left over? Type 0.\" (a subtraction result, not a remainder, so it stays).", "<b>Multiplicative Comparison:</b> the reply to \"How many paths fit along the road?\" reads a little oddly.", "<b>Multiplicative Comparison:</b> Unit 3 Check Q3 and Q5 still say \"First, estimate.\" (<code>units/MultistepStories.tsx:114, :152</code>).", "<b>Multiplicative Comparison:</b> a wrong \"9 times\" claim can show a number over 225.", "<b>Multiplicative Comparison:</b> Watch-pair pictures are drawn at about 75% size (numbers small on an iPad); dark mode not screenshotted.", "<b>Both labs:</b> a manual pass in the running app, then a real student on a real iPad.", "<b>Both labs:</b> nothing is committed."] },
+];
+
+/* ===================== render ===================== */
+const main = document.getElementById("cards"), toc = document.getElementById("toc");
+const add = h => main.insertAdjacentHTML("beforeend", h);
+const chip = (id, t) => toc.insertAdjacentHTML("beforeend", `<a href="#${id}" id="toc-${id}">${t}</a>`);
+const grp = t => toc.insertAdjacentHTML("beforeend", `<span class="grp">${t}</span>`);
+
+add(`<h2 class="lab-h" id="sec-q">1. Questions for you <small>${Q.length} cards · pick one option on each</small></h2>`);
+grp("Questions");
+Q.forEach((c, i) => {
+  chip(c.id, c.chip);
+  const withPane = c.opts.filter(o => o[3]);
+  const optPanes = withPane.length ? `<div class="optsh">The options, as students would see them</div><div class="trio" style="grid-template-columns:repeat(${withPane.length}, 1fr)">${withPane.map(o => `<div class="pane opt ${o[2] ? "rec" : ""}"><p class="lab">${c.optLabels[c.opts.indexOf(o)]}${o[2] ? " · Recommended" : ""}</p>${o[3]}<p class="note">${o[4] || ""}</p></div>`).join("")}</div>` : "";
+  const shots = (c.shots || []).map(([f, cap]) => img(f, cap)).join("");
+  add(`<section class="rule" id="${c.id}">
+    <div class="head"><div class="num">Q${i + 1}</div><div><h2>${c.title}</h2><div class="tags">${c.lab}<span class="pill q">Question</span><b>Your earlier answer:</b> <span class="earlier">${c.earlier}</span></div></div></div>
+    <dl class="meta"><dt>Where in the app</dt><dd>${c.where}</dd><dt>Code (file:line)</dt><dd>${c.code}</dd><dt>How often</dt><dd>${c.often}</dd><dt>Found in</dt><dd>${c.found}</dd></dl>
+    <div class="pair">
+      <div class="pane before"><p class="lab">${c.beforeLab || "✗ Before (what students saw)"}</p>${c.before || ""}<p class="note">${c.bnote || ""}</p></div>
+      <div class="pane after"><p class="lab">${c.nowLab || "✓ Now"}</p>${c.now}<p class="note">${c.nnote || ""}</p></div>
+    </div>
+    ${optPanes}
+    ${shots ? `<div class="shots">${shots}</div>` : ""}
+    <div class="why"><b>Why it matters:</b> ${c.why}</div>
+    <div class="decide" data-id="${c.id}" data-kind="question" data-title="${c.title.replace(/"/g, "&quot;")}" data-rec="${c.opts.find(o => o[2])[0]}"><b style="flex:none;padding-top:6px">Your call:</b>
+      <div class="opts">${c.opts.map(o => `<label><input type="radio" name="d_${c.id}" value="${o[0]}">${o[1]}${o[2] ? ' <span class="rec-tag">(Recommended)</span>' : ""}</label>`).join("")}</div>
+      <textarea placeholder="Notes (optional): anything to change, a different option, a different grade scope"></textarea></div>
+  </section>`);
+});
+
+add(`<h2 class="lab-h" id="sec-made">2. Made these, tell me if wrong <small>${MADE.length} cards · Keep / Undo / Change</small></h2>
+  <p class="secnote">These calls were made so the reviews could keep going. They're in the labs (or the rule files) now. <b>Undo</b> puts it back the way it was; <b>Change</b> means "do it differently" (say how in the note).</p>`);
+grp("Made these");
+MADE.forEach((c, i) => {
+  chip(c.id, c.chip);
+  const pill = `${c.lab}<span class="pill ${c.pill || "l"}">${c.kind}</span>`;
+  add(`<section class="rule" id="${c.id}">
+    <div class="head"><div class="num">${i + 1}</div><div><h2>${c.title}</h2><div class="tags">${pill}<b>Found in:</b> ${c.found}</div></div></div>
+    ${c.helps ? `<div class="helps"><b>Helps later:</b> ${c.helps}</div>` : ""}
+    <dl class="meta"><dt>Where in the app</dt><dd>${c.where}</dd><dt>Code (file:line)</dt><dd>${c.code}</dd><dt>What was done</dt><dd>${c.what}</dd></dl>
+    <div class="pair">
+      ${c.before ? `<div class="pane before"><p class="lab">${c.beforeLab || "✗ Before"}</p>${c.before}</div>` : ""}
+      <div class="pane after"><p class="lab">${c.nowLab || "✓ Now"}</p>${c.now}</div>
+      ${!c.before && c.shot ? `<div class="pane after"><p class="lab">✓ Now (another view)</p>${img(c.shot[0], c.shot[1])}</div>` : ""}
+    </div>
+    ${c.before && c.shot ? `<div class="shots">${img(c.shot[0], c.shot[1])}</div>` : ""}
+    <div class="why"><b>Why:</b> ${c.why}</div>
+    <div class="decide row3" data-id="${c.id}" data-kind="made" data-title="${c.title.replace(/"/g, "&quot;")}"><b style="flex:none;padding-top:6px">Your call:</b>
+      <div class="opts"><label><input type="radio" name="d_${c.id}" value="keep">Keep</label><label><input type="radio" name="d_${c.id}" value="undo">Undo</label><label><input type="radio" name="d_${c.id}" value="change">Change</label></div>
+      <textarea placeholder="Note (optional): change it how?"></textarea></div>
+  </section>`);
+});
+
+add(`<h2 class="lab-h" id="sec-lists">3. Short lists, nothing to decide <small>open any list</small></h2>
+  <p class="secnote">Checks for the reviewers (not teaching rules), fixes in shared code, and things noticed but not fixed. They're listed so you know they exist.</p>`);
+grp("Lists");
+LISTS.forEach(L => {
+  chip(L.id, L.chip);
+  add(`<details class="group" id="${L.id}"><summary>${L.title} <small>· ${L.n}</small></summary><p class="src">From ${L.src}</p><ol>${L.items.map(x => `<li>${x}</li>`).join("")}</ol></details>`);
+});
+add(`<div class="decide" data-id="lists" data-kind="lists" data-title="Part 3 lists (optional note)" style="background:#fff;border:1px solid var(--line);border-radius:14px"><b style="flex:none;padding-top:6px">Anything in part 3?</b><textarea placeholder="Optional note: for example &quot;move the Check's help picture now&quot; or &quot;drop 'First, estimate.'&quot;"></textarea></div>`);
+
+/* ===================== answers ===================== */
+const LABELS = { keep:"Keep", undo:"Undo", change:"Change" };
+function update() {
+  const parts = [];
+  document.querySelectorAll(".decide").forEach(d => {
+    const id = d.dataset.id, inp = d.querySelector("input:checked"), note = d.querySelector("textarea").value.trim();
+    const t = document.getElementById("toc-" + id);
+    if (t) t.className = !inp ? "" : inp.value === "undo" ? "undo" : inp.value === "change" ? "change" : "picked";
+    if (!inp && !note) return;
+    let s = id;
+    if (inp) s += d.dataset.kind === "question" ? `: ${inp.value}${inp.value === d.dataset.rec ? " (recommended)" : ""}` : `: ${LABELS[inp.value]}`;
+    if (note) s += ` (note: ${note})`;
+    parts.push(s);
+  });
+  document.getElementById("ans").textContent = parts.length ? parts.join(" · ") : "Nothing picked yet.";
+}
+document.addEventListener("input", update);
+document.addEventListener("change", update);
+document.getElementById("copy").onclick = () => navigator.clipboard.writeText(document.getElementById("ans").textContent);
+const dlg = document.getElementById("zoom");
+document.addEventListener("click", e => { if (e.target.matches(".pane img, .shots img")) { document.getElementById("zoomImg").src = e.target.src; dlg.showModal(); } });
+dlg.addEventListener("click", () => dlg.close());
+</script>
+<script src="/_kit/answers.js"></script>
+<script>
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: "MG8 Dividing Bigger Numbers + Multiplicative Comparison: rule proposals 2026-12-12 (3 questions, 11 made-these; nothing pre-picked)",
+  collect: () => {
+    const o = {};
+    document.querySelectorAll(".decide").forEach(d => {
+      const c = d.querySelector("input:checked");
+      o[d.dataset.id] = { title: d.dataset.title, kind: d.dataset.kind, choice: c ? c.value : null, chosen: c ? c.parentElement.textContent.trim() : null, recommended: d.dataset.rec || null, note: d.querySelector("textarea").value.trim() };
+    });
+    return o;
+  },
+  apply: a => {
+    document.querySelectorAll(".decide").forEach(d => {
+      const v = a[d.dataset.id]; if (!v) return;
+      const r = v.choice && d.querySelector(`input[value="${v.choice}"]`); if (r) r.checked = true;
+      d.querySelector("textarea").value = v.note || "";
+    });
+    update();
+  },
+  summary: () => document.getElementById("ans").textContent,
+});
+</script>
+</body>
+</html>

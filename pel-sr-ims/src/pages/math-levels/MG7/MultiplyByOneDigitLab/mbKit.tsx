@@ -416,7 +416,8 @@ export function tagQ(qs: TestQuestion[], o: { n?: number; m?: number; answers?: 
   qs.forEach((q) => QINFO.set(q, { fact, answers: o.answers ?? (o.n !== undefined && o.m !== undefined ? [o.n * o.m] : []) }));
   return qs;
 }
-const printedNums = (q: TestQuestion) => (`${nodeText(q.step.prompt)} ${q.followUp ? nodeText(q.followUp.prompt) : ""}`.match(/\d+/g) ?? []).map(Number);
+const printedNums = (q: TestQuestion) => (`${nodeText(q.step.prompt)} ${q.followUp ? nodeText(q.followUp.prompt) : ""}`.match(/\d{1,3}(?:,\d{3})+|\d+/g) ?? []).map((t) => Number(t.replace(/,/g, "")));
+// (MG8 round 4: "2,419" is one number, so a 4-digit answer printed with a comma counts as printed.)
 
 /**
  * Yes / No claims on a Test (round 1, C1-01): right half the time. The answer

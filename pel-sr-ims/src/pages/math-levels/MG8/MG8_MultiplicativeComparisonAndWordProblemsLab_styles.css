@@ -237,3 +237,122 @@
   --item-yellow-text: #f2d98a;
   --on-q: #0e1626;
 }
+
+/* ---- Rebuilt 2026-12-12 (plan.md; Mr. Lee's answers 2A, 7B, 12A, notes u2–u4) ----
+   Added is green (QH), taken away is red (with a red slash in the picture).
+   Sign boxes in written equations use the shared SignPick (lab-base.css). */
+.mcwp-lab {
+  --qh: #16a34a;
+  --qh-soft: #dcfce7;
+  --qh-text: #15803d;
+  --mc-red-text: #b91c1c;
+}
+@media (prefers-color-scheme: dark) {
+  .mcwp-lab:not([data-theme="light"]) {
+    --qh: #4ade80;
+    --qh-soft: #14361f;
+    --qh-text: #86efac;
+    --mc-red-text: #fca5a5;
+  }
+}
+.mcwp-lab[data-theme="dark"] {
+  --qh: #4ade80;
+  --qh-soft: #14361f;
+  --qh-text: #86efac;
+  --mc-red-text: #fca5a5;
+}
+.mcwp-lab .mc-red-text {
+  color: var(--mc-red-text);
+  font-weight: 800;
+}
+/* A written equation on its own line (one step's board). */
+.mcwp-lab .mc-one-line {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+/* A Step line's sign, not shown until the Equation line is done (7B / 9A). */
+.mcwp-lab .mc-sign-wait {
+  display: inline-block;
+  width: 1.2em;
+  height: 1.2em;
+  border-bottom: 2px dotted var(--line);
+  vertical-align: middle;
+}
+.mcwp-lab .mc-r {
+  font-weight: 800;
+}
+/* Select the true statements (note u2). */
+.mcwp-lab .mc-statements {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mcwp-lab .mc-statement {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 10px 14px;
+  min-height: 48px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.mcwp-lab .mc-statement.on {
+  border-color: var(--qc);
+  background: var(--qc-soft);
+}
+.mcwp-lab .mc-statement.right {
+  border-color: var(--good);
+}
+.mcwp-lab .mc-statement.wrong {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+}
+.mcwp-lab .mc-box {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+}
+.mcwp-lab .mc-statements-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 620px;
+}
+/* A picture used as a choice (twin stories). */
+.mcwp-lab .mc-pic-choice {
+  display: block;
+  max-width: 300px;
+}
+.mcwp-lab .mc-pic-choice svg {
+  max-width: 100%;
+  height: auto;
+}
+/* Compare ways (8A): both ways on one board, then the pick (MG7 mbKit ComparePick). */
+.mcwp-lab .mc-compare-board {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mcwp-lab .mc-compare-name {
+  margin: 0;
+  font-weight: 800;
+  color: var(--qc-text);
+}
+/* The Compare ways pick (.mb-compare-pick) is styled in shared/styles/lab-base.css (round 1, L6). */

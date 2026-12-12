@@ -2524,3 +2524,52 @@ input.align-slot.align-slot-input {
 .lab-base .board-slot .step-num {
   display: none;
 }
+
+/* ManualDivisionLadder's board form (shared/diagrams/DivisionLadder.tsx, MG8
+   round 4, 2026-12-12): a box fills the columns it spans (one box per number,
+   not per digit), its number set to the right like digits under the bracket. */
+.lab-base .ladder-board .lb-span {
+  display: inline-flex;
+}
+.lab-base .ladder-board .lb-span > input.answer.board-input,
+.lab-base .ladder-board .lb-span > .board-cell {
+  width: 100% !important;
+  font-size: 20px;
+}
+.lab-base .ladder-board .lb-span > input.answer.board-input {
+  text-align: right;
+  padding-right: 12px;
+}
+.lab-base .ladder-board .lb-span > .board-cell {
+  justify-content: flex-end;
+  padding-right: 12px;
+}
+.lab-base .ladder-board .ladder-R {
+  color: var(--qc-text);
+}
+.lab-base .ladder-board .lb-span[data-span="1"] > input.answer.board-input {
+  text-align: center;
+  padding-right: 2px;
+}
+.lab-base .ladder-board .lb-span[data-span="1"] > .board-cell {
+  justify-content: center;
+  padding-right: 0;
+}
+
+/* Compare ways pick (MG7 mbKit ComparePick; used by MG7 Multiplying Bigger Numbers,
+   MG8 Dividing Bigger Numbers, MG8 Comparison & Word Problems). Moved here from
+   the lab stylesheets (MG8 Comparison round 1, L6; same values, so no lab changes). */
+.lab-base .mb-compare-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lab-base .mb-compare-pick .choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lab-base .mb-compare-pick .choice.on {
+  background: var(--qc-soft);
+  border-color: var(--qc);
+}

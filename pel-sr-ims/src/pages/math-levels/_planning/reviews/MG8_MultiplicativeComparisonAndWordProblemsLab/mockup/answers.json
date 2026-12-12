@@ -1,0 +1,97 @@
+{
+  "mockup": "MG8 Multiplicative Comparison & Word Problems: plan mockup (Mr. Lee present; nothing pre-picked)",
+  "page": "/MG8_MultiplicativeComparisonAndWordProblemsLab/mockup/",
+  "answers": {
+    "decision 1": {
+      "title": "1. The main picture for \"times as many\"",
+      "choice": "A",
+      "chosen": "A: (Recommended) MG7's bags of dots turn into bars (each bag becomes one block), then bars alone for the rest of the lab (Unit 1 Watch, left side).",
+      "recommended": "A",
+      "note": ""
+    },
+    "decision 2": {
+      "title": "2. Colors",
+      "choice": "A",
+      "chosen": "A: (Recommended) MG7's colors: the one amount (one block) orange, \"how many times\" blue, the total violet, an added piece green, taken away a red slash, the unknown a dashed grey ? (as on this page).",
+      "recommended": "A",
+      "note": ""
+    },
+    "decision 3": {
+      "title": "3. Where the letter goes in an equation",
+      "choice": "A",
+      "chosen": "A: (Recommended) Stories: \"4 × 3 = n\" (MG7 Division's way). Reading questions use the standard's \"35 = 5 × 7\", with one Watch line: \"= means the same as.\"",
+      "recommended": "A",
+      "note": ""
+    },
+    "decision 4": {
+      "title": "4. Both readings of 35 = 5 × 7",
+      "choice": "A",
+      "chosen": "A: (Recommended) Yes, through \"Turn it\" (5 × 7 = 7 × 5): a Watch step and one Practice kind. Written equations keep \"how many times\" first; a turned answer is accepted with \"That works. It is the same total.\"",
+      "recommended": "A",
+      "note": ""
+    },
+    "decision 5": {
+      "title": "5. How big the numbers get (Units 1–2)",
+      "choice": "C",
+      "chosen": "C: Today's sizes (to 225 ÷ 9; add MG8 One-Digit Division as a need).",
+      "recommended": "A",
+      "note": ""
+    },
+    "decision 6": {
+      "title": "6. Remainders (Unit 4)",
+      "choice": "C",
+      "chosen": "C: The groups sentence in Watch and Check, then \"R\" and bigger numbers in Practice and Tests (MG8 One-Digit Division added as a need).",
+      "recommended": "A",
+      "note": ""
+    },
+    "decision 7": {
+      "title": "7. Add-first stories as one equation",
+      "choice": "B",
+      "chosen": "B: Two lines, one per step, no ( ) (\"12 + 9 = 21\", \"4 × 21 = n\").",
+      "recommended": "A",
+      "note": "The 2 ways that are presented in this mockup is good. No need to introduce ( ) or the word \"parentheses\". "
+    },
+    "decision 8": {
+      "title": "8. Compare ways in Unit 3",
+      "choice": "A",
+      "chosen": "A: (Recommended) A required Practice kind on add-first stories: one box first and each kind first, both graded, then pick a way and a true reason (never graded).",
+      "recommended": "A",
+      "note": ""
+    },
+    "decision 9": {
+      "title": "9. How a multistep problem is worked",
+      "choice": "A",
+      "chosen": "A: (Recommended) Written steps on screen (Equation, Step 1, Step 2, Answer), checked line by line; Tests show only the Equation and Answer lines.",
+      "recommended": "A",
+      "note": ""
+    },
+    "decision 10": {
+      "title": "10. \"Is it about right?\"",
+      "choice": "A",
+      "chosen": "A: (Recommended) Inside Unit 3: the Watch's right side, a required Practice kind and Check Q3–Q4, done MG7's way; wrong claims come from real slips (stopped after step 1, added instead of took away, a place slip), above and below the estimate.",
+      "recommended": "A",
+      "note": ""
+    },
+    "decision 11": {
+      "title": "11. Unit names",
+      "choice": "A",
+      "chosen": "A: (Recommended) \"Times As Many\", \"Times As Many or More Than?\", \"Multistep Word Problems\", \"Remainders in Stories\".",
+      "recommended": "A",
+      "note": ""
+    },
+    "decision 12": {
+      "title": "12. Twin stories (same numbers, one phrase different)",
+      "choice": "A",
+      "chosen": "A: (Recommended) Keep it. The student first taps the picture that fits each story (copies or an extra piece), then solves both; no \"key words\" advice.",
+      "recommended": "A",
+      "note": "I like what was built here in the mockup. \nI want students to have to write the numbers and select the operations. "
+    },
+    "note u1": "Put \"n\" on top of the bracket of the groups of 5.",
+    "note u2": "Make the student do a multi-selection. Select the correct statements: Include 5 options, 3 tricks and 2 correct answers (i.e. \"The ribbon is 4 times as long as the string\" OR \"The ribbon is 18 inches longer than the string\"). ",
+    "note u3": "I appreciate that when I wrote the commutative property version of the multiplication equation, it marked it as wrong and then forced the user to write (groups) x (items/group).\nDouble check that when the user writes 7+13 = 20, it's still marked as correct. Commutative Property of Addition is acceptable. \nOn \"Way 1.  4 boxes.\"  --> Can you add a little bracket that indicates 20, and then have the brackets on the other 3, but don't put 20 under each of the brackets until after the student writes the correct multiplication equation and answer. \nFor way 2, make sure that the diagram updates to match the steps as well (and in general)",
+    "note u4": "Can we bold and underline \"every\" in the practice, but leave it as regular text in the test.",
+    "note general": ""
+  },
+  "summary": "1A, 2A, 3A, 4A, 5C, 6C, 7B, 8A, 9A, 10A, 11A, 12A",
+  "savedAt": "2026-12-12T18:49:36.069Z"
+}

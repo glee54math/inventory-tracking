@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Angles &amp; Protractor (MG8): plan mockup</title>
+<style>
+  :root { --a:#3157D5; --b:#E39A1E; --c:#8A4FD8; --ink:#1B2540; --mute:#64748b; --line:#cbd5e1; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; color:var(--ink); background:#eef1f7; }
+  header.top { background:#1e293b; color:#fff; padding:18px 28px; }
+  header.top h1 { margin:0 0 8px; font-size:22px; }
+  header.top p, header.top li { color:#cbd5e1; font-size:14px; max-width:1150px; line-height:1.45; }
+  header.top b { color:#fff; }
+  .here { background:#dcfce7; color:#14532d; border-radius:10px; padding:10px 14px; margin:10px 0 0; max-width:1150px; font-size:14px; line-height:1.45; }
+  header.top .here b { color:#14532d; }
+  .settings { position:sticky; top:0; z-index:9; background:#fff; border-bottom:1px solid var(--line); padding:8px 28px; display:flex; gap:12px; align-items:center; font-size:14px; flex-wrap:wrap; }
+  .settings label { display:flex; gap:6px; align-items:center; }
+  .settings a { color:var(--a); text-decoration:none; font-size:13px; }
+  main { padding:16px 28px 110px; max-width:1320px; }
+  section.block { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin:0 0 22px; }
+  section.block > h2 { margin:0 0 4px; font-size:20px; }
+  h3.part { font-size:16px; margin:18px 0 6px; }
+  .sub { color:var(--mute); font-size:13.5px; margin:0 0 10px; line-height:1.45; }
+  .pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+  .single { max-width:660px; }
+  @media (max-width:980px){ .pair { grid-template-columns:1fr; } }
+  .wb { color:#1f4fc4; font-weight:700; } .wo { color:#b45309; font-weight:700; } .wv { color:#6d28d9; font-weight:700; }
+  .qbox { display:inline-block; min-width:26px; padding:0 5px; border:2px dashed #8A4FD8; border-radius:6px; text-align:center; color:#6d28d9; font-weight:800; }
+  /* stacked fraction */
+  .fr { display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle; line-height:1.05; font-size:.85em; margin:0 2px; }
+  .fr > span:last-child { border-top:2px solid currentColor; padding:0 2px; }
+  .tabs { display:flex; gap:6px; margin:6px 0 10px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:14px; font-weight:700; padding:6px 14px; border-radius:12px; border:2px solid var(--c); background:#fff; color:var(--c); cursor:pointer; }
+  .tabs button.on { background:var(--c); color:#fff; }
+  .pane { display:none; } .pane.on { display:block; }
+  /* player */
+  .player { border:2px solid #c7cde0; border-radius:14px; padding:10px; background:#f6f7fb; }
+  .player.flash { animation:flash 1.6s ease 2; }
+  .player.moving { border-color:var(--c); }
+  @keyframes flash { 50% { box-shadow:0 0 0 6px rgba(138,79,216,.45); } }
+  .ptitle { font-weight:700; font-size:16px; margin:0 0 6px; }
+  .eqbar { min-height:40px; font-size:20px; font-weight:700; text-align:center; padding:4px 6px; margin:0 0 6px; background:#fff; border:1px solid #dbe1ec; border-radius:10px; white-space:nowrap; overflow-x:auto; }
+  .stagebox { background:#fff; border:2px dashed #c7cde0; border-radius:12px; }
+  .stagebox svg, .picbox svg { display:block; width:100%; height:auto; font-family:"Segoe UI",system-ui,sans-serif; }
+  .controls { display:flex; gap:5px; align-items:center; margin:8px 0 6px; flex-wrap:wrap; }
+  .controls button { font:inherit; font-size:13.5px; font-weight:600; border:2px solid #c7cde0; background:#fff; border-radius:999px; padding:5px 11px; cursor:pointer; }
+  .controls button.primary { background:var(--a); color:#fff; border-color:var(--a); min-width:92px; }
+  .controls .count { font-size:12.5px; color:var(--mute); margin-left:auto; }
+  .dots { display:flex; gap:3px; margin:0 0 8px; }
+  .dots i { flex:1; height:7px; border-radius:4px; background:#dfe4ee; cursor:pointer; }
+  .dots i.on { background:#93b4ea; } .dots i.cur { background:var(--a); }
+  ol.steps { margin:0; padding:0; list-style:none; display:grid; gap:5px; }
+  ol.steps li { display:flex; gap:8px; align-items:flex-start; background:#fff; border:1px solid #dbe1ec; border-radius:9px; padding:6px 9px; font-size:15px; line-height:1.4; cursor:pointer; }
+  ol.steps li.cur { border:2px solid var(--c); background:#f5f3ff; animation:rise .6s ease; }
+  ol.steps li .k { flex:none; width:22px; height:22px; border-radius:50%; background:#94a3b8; color:#fff; font-size:12px; font-weight:700; display:grid; place-items:center; margin-top:1px; }
+  ol.steps li.cur .k { background:var(--c); }
+  @keyframes rise { from { opacity:0; transform:translateY(6px); } }
+  /* svg animation helpers (restart each time a frame is drawn) */
+  svg .fi { opacity:0; animation:fi .6s ease forwards; }
+  svg .fo { animation:fo .6s ease forwards; }
+  svg .mvf { animation:mvf 1.2s ease both; }
+  svg .turn { animation:turn 1.6s ease both; }
+  svg .grow { animation:grow 1.4s ease both; }
+  svg .pulse { animation:pulse 1.6s ease-in-out 3; }
+  @keyframes fi { to { opacity:1; } }
+  @keyframes fo { to { opacity:0; } }
+  @keyframes mvf { from { transform:translate(var(--dx),var(--dy)); } to { transform:none; } }
+  @keyframes turn { from { transform:rotate(var(--r)); } to { transform:none; } }
+  @keyframes grow { from { transform:scale(var(--s)); } to { transform:none; } }
+  @keyframes pulse { 50% { opacity:.4; } }
+  body.fast svg * { animation-duration:.01s !important; animation-delay:0s !important; }
+  /* check */
+  .cfu { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; align-items:start; }
+  @media (max-width:880px){ .cfu { grid-template-columns:1fr; } }
+  .picbox { background:#fff; border:2px dashed #c7cde0; border-radius:12px; }
+  .picbox.flash { animation:flash 1.2s ease 1; }
+  .qdone { font-size:14.5px; color:#475569; margin:0 0 6px; }
+  .qdone b { color:#166534; }
+  .qnow { background:#fff; border:2px solid var(--a); border-radius:12px; padding:10px 12px; }
+  .qnow .q { font-size:18px; font-weight:600; margin:0 0 8px; line-height:1.45; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .ans { width:96px; height:46px; font-size:22px; font-weight:700; text-align:center; border:2px solid #94a3b8; border-radius:10px; background:#fff; color:var(--ink); }
+  .btn { font:inherit; font-size:15px; font-weight:700; min-height:42px; padding:6px 16px; border-radius:12px; border:2px solid var(--c); background:#fff; color:var(--c); cursor:pointer; }
+  .btn.primary { background:var(--c); color:#fff; }
+  .btn.pressed { background:#ede9fe; }
+  .fb { margin-top:8px; font-size:15px; padding:7px 10px; border-radius:8px; }
+  .fb.ok { background:#f0fdf4; color:#166534; } .fb.bad { background:#fef2f2; color:#991b1b; }
+  .fb a { color:#6d28d9; font-weight:700; cursor:pointer; text-decoration:underline; }
+  .fb .btn { margin-left:6px; min-height:34px; padding:3px 12px; font-size:14px; }
+  .note { font-size:12.5px; color:#7c3aed; margin-top:6px; line-height:1.4; }
+  /* touch pads */
+  .pad { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:16px; align-items:start; }
+  @media (max-width:880px){ .pad { grid-template-columns:1fr; } }
+  .padsvg { background:#fff; border:2px dashed #c7cde0; border-radius:12px; }
+  .padsvg svg { display:block; width:100%; height:auto; font-family:"Segoe UI",system-ui,sans-serif; user-select:none; -webkit-user-select:none; }
+  .padsvg .grab { cursor:grab; touch-action:none; }
+  .status { font-size:14.5px; margin:4px 0; }
+  .status .ok { color:#15803d; font-weight:700; } .status .no { color:#94a3b8; }
+  .readout { font-size:30px; font-weight:800; color:var(--c); }
+  /* cards and tables */
+  table.ex { width:100%; border-collapse:collapse; font-size:13.5px; }
+  table.ex th, table.ex td { border-bottom:1px solid #e2e8f0; padding:5px 7px; text-align:left; vertical-align:top; }
+  table.ex th { background:#f8fafc; }
+  .path { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; margin:6px 0; }
+  @media (max-width:1100px){ .path { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  .path div { border:2px solid #c7cde0; border-radius:12px; padding:8px 10px; font-size:13.5px; background:#f8fafc; line-height:1.4; }
+  .path div b.n { display:block; font-size:12px; color:var(--mute); }
+  .path div.this { border-color:var(--c); background:#faf5ff; }
+  .path div.other { border-color:#0ea5e9; background:#f0f9ff; }
+  .ordrow { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:6px 0 4px; font-size:14px; }
+  .ordrow .chip { border:2px solid #c7cde0; border-radius:10px; padding:6px 10px; background:#f8fafc; }
+  .ordrow .chip.this { border-color:var(--c); background:#faf5ff; font-weight:700; }
+  .ordrow .chip.other { border-color:#0ea5e9; background:#f0f9ff; font-weight:700; }
+  .ordrow .ar { color:var(--mute); font-size:18px; }
+  .decision { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:0 0 12px; }
+  .decision.answered { border-color:#16a34a; box-shadow:0 0 0 2px #dcfce7; }
+  .decision h3 { margin:0 0 4px; font-size:16px; }
+  .decision p { margin:2px 0 6px; font-size:13.5px; color:#334155; line-height:1.45; }
+  .decision p.where { color:#475569; font-size:13px; }
+  .decision label { display:block; font-size:14.5px; margin:5px 0; cursor:pointer; line-height:1.4; }
+  .decision label .rec { font-weight:700; color:#15803d; }
+  .decision textarea, .unote textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:5px 8px; font:inherit; font-size:14px; margin-top:4px; min-height:34px; }
+  .unote { margin-top:12px; font-size:13.5px; color:#475569; }
+  details.also { margin-top:6px; } details.also summary { cursor:pointer; font-weight:700; font-size:14.5px; }
+  ul.owed { font-size:13.5px; color:#334155; margin:6px 0 0; padding-left:18px; } ul.owed li { margin:3px 0; }
+  .nowbox { background:#fff7ed; border:1px solid #fed7aa; border-radius:10px; padding:8px 12px; font-size:13.5px; color:#7c2d12; margin:0 0 10px; line-height:1.45; }
+  #answers { position:fixed; bottom:0; left:0; right:0; background:#1e293b; color:#fff; padding:9px 28px; font-size:13.5px; display:flex; gap:12px; align-items:center; z-index:10; }
+  #answers code { flex:1; background:#0f172a; padding:6px 10px; border-radius:6px; white-space:pre-wrap; color:#e2e8f0; max-height:60px; overflow:auto; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Angles &amp; Protractor (MG8): plan mockup, before the rebuild</h1>
+  <p>The lab is built (4 units, Tests, Module Test) but older than your current rules: no Watch animations, every Check shows all questions at once with dropdowns, Unit 3 has no Check, and the protractor is never placed by the student. This page shows what each unit would look like rebuilt, with working iPad samples, and asks the questions only you can answer.</p>
+  <ul>
+    <li><b>Every Watch below plays</b> (Play, or Next one step at a time; tap a step to jump back). Two Watches side by side: only one moves at a time. Voice uses the browser voice.</li>
+    <li><b>Try the finger tools</b> (they work by touch on an iPad, and by mouse): turn a ray (Unit 1), move and turn a protractor to measure (Unit 2), draw an angle from a slanted ray (Unit 3). The page still scrolls when you swipe anywhere except a handle.</li>
+    <li><b>Sample Checks:</b> one short question at a time, typed on the iPad keyboard. A wrong answer shows the help ladder: 1st miss hint + <b>Look here</b> (jumps to the Watch step), 2nd miss <b>Show me</b>.</li>
+  </ul>
+  <div class="here"><b>You're here, so nothing is pre-picked.</b> The decision cards at the bottom list the options with my recommendation first, marked <b>(Recommended)</b>. Each unit also has a note box. Everything saves itself to <code>answers.json</code>. The first card is the lab-order question (this lab before or after Lines, Angles &amp; Shape Classification).</div>
+</header>
+<div class="settings" data-nosave>
+  <label><input type="checkbox" id="voiceOn" checked> Voice</label>
+  <label><input type="checkbox" id="fastOn"> No animation</label>
+  <span style="color:#64748b">Jump to:</span>
+  <a href="#order">Lab order</a><a href="#u1">1 Angles Are Turns</a><a href="#u2">2 Measure</a><a href="#u3">3 Draw</a><a href="#u4">4 Add Angles</a><a href="#shared">Shared pictures</a><a href="#mt">Tests</a><a href="#qs">All Check questions</a><a href="#dec">Decisions</a>
+</div>
+<main>
+
+<!-- ======================= ORDER ======================= -->
+<section class="block" id="order">
+  <h2>Lab order: which MG8 geometry lab comes first? (decision 1)</h2>
+  <p class="sub">Today the two places disagree. The lab-order list ("needs", <code>src/utils/levelSubsections.ts:495-496</code>) says this lab needs Lines, Angles &amp; Shape Classification first. The MG8 level list (<code>levelSubsections.ts:263-277</code>) shows this lab first, and both old plans say this lab first. Needs only nudge (a student can open any lab), but the suggested next lab and the words each lab assumes depend on it. How often: once per student, for both labs.</p>
+  <h3 class="part">A. Lines first (what the needs list says now) (Recommended)</h3>
+  <div class="ordrow"><span class="chip">MG7 Quadrilaterals<br><small>square corner, corner checker</small></span><span class="ar">→</span><span class="chip other">Lines, Angles &amp; Shapes<br><small>ray, angle, vertex; right / acute / obtuse by the corner checker (no degrees)</small></span><span class="ar">→</span><span class="chip this">Angles &amp; Protractor<br><small>the same angle, now measured: right = 90°</small></span></div>
+  <ul class="owed"><li>This lab recalls ray, angle and vertex in one Watch step and adds degrees: "A right angle is 90°. Acute: less than 90°. Obtuse: more than 90° and less than 180°." New word here: <b>straight angle</b> (180°).</li>
+  <li>The Lines lab changes nothing: it never uses degrees (its almost-square 80° angle is judged on the grid, <code>PointsLinesRaysAngles.tsx:28</code>).</li>
+  <li>Fits the MG7 Quadrilaterals strand note ("reach: MG8 angles, right angle = square corner") and the usual grade 4 order (lines, rays and angle types, then measuring, then classifying shapes). The student never meets "ray" before it is defined.</li>
+  <li>Change: show Lines before this lab in the MG8 level list.</li></ul>
+  <h3 class="part">B. Angles &amp; Protractor first (the old plans)</h3>
+  <div class="ordrow"><span class="chip">MG7 Quadrilaterals</span><span class="ar">→</span><span class="chip this">Angles &amp; Protractor<br><small>teaches ray, angle, vertex, turn, degrees, acute / right / obtuse</small></span><span class="ar">→</span><span class="chip other">Lines, Angles &amp; Shapes<br><small>segments vs rays vs lines; angle types reviewed with degrees</small></span></div>
+  <ul class="owed"><li>Unit 1 here must teach ray (one endpoint, goes on forever), angle, vertex and the 3 angle types from the start: about 3 more Watch steps and 1 more Check question (2 new words a screen).</li>
+  <li>The Lines lab's angle section becomes a review, or can check 85° vs 90° with a protractor.</li>
+  <li>Changes: needs list flips (this lab needs MG7 Quadrilaterals; Lines needs this lab).</li></ul>
+  <h3 class="part">C. Neither needs the other</h3>
+  <ul class="owed"><li>Both need only MG7 Quadrilaterals; each lab defines angle and vertex itself with a one-line bridge. Simple, but both labs teach the same words twice.</li></ul>
+  <div class="unote">Note on lab order: <textarea data-unote="order"></textarea></div>
+</section>
+
+<!-- ======================= UNIT 1 ======================= -->
+<section class="block" id="u1">
+  <h2>Unit 1 · Angles Are Turns (4.MD.5a-b)</h2>
+  <p class="sub"><b>Goal:</b> "An angle is a turn. A full turn is 360°. A quarter turn is 90°." <b>Practice problem types:</b> quarter, half and three-quarter turns · between two of them · long rays, same turn · turned on the page · "n one-degree angles make n°". <b>Builds on:</b> the MG7 clock (turning the minute hand), fourths and halves (MG6).</p>
+  <div class="nowbox"><b>Now:</b> drag a blue ray around a dashed circle with a readout, steppers for ray length and "Turn the whole picture", and the angle words in a grey footnote (<code>WhatIsAnAngle.tsx:214-291</code>). Check: 4 questions at once, 6 dropdowns and one True/False (<code>:38-208</code>).</div>
+  <div>
+    <div class="tabs" data-tabs="u1"></div>
+    <div class="pane" data-tab="Watch: a turn, then 360 tiny turns"><div class="pair"><div id="u1a"></div><div id="u1b"></div></div></div>
+    <div class="pane" data-tab="Long rays, same turn"><div class="single" id="u1c"></div></div>
+  </div>
+  <h3 class="part">Now you try: turn the ray (iPad sample)</h3>
+  <p class="sub">Drag the big violet dot. Only the dot grabs your finger; swiping anywhere else scrolls the page. ±1° buttons for small moves. This is the same handle the protractor units use.</p>
+  <div id="turnpad" data-nosave></div>
+  <h3 class="part">Sample Check for Understanding (questions 1 and 3 of 4)</h3>
+  <div id="cfu1" data-nosave></div>
+  <div class="unote">Note on Unit 1: <textarea data-unote="u1"></textarea></div>
+</section>
+
+<!-- ======================= UNIT 2 ======================= -->
+<section class="block" id="u2">
+  <h2>Unit 2 · Measure with a Protractor (4.MD.6)</h2>
+  <p class="sub"><b>Goal:</b> "Put the center on the vertex. Line up the straight edge on one ray. Find the 0 on that ray and count up." <b>Practice problem types:</b> placed for you, 0 on the right · placed, 0 on the left · place it yourself · between the marks (any whole degree) · neither ray on 0 (Compare ways, decision 7). <b>Builds on:</b> reading a scale like a clock (MG7: skip count the labels, then count on the small marks).</p>
+  <div class="nowbox"><b>Now:</b> the protractor is always already on the vertex (<code>MeasuringWithAProtractor.tsx:277</code>); you drag anywhere on it to turn the ray, and the readout names the scale. The 130° of Check question 3 is one tap away in Explore (<code>:165</code> with <code>:115</code>).</div>
+  <div>
+    <div class="tabs" data-tabs="u2"></div>
+    <div class="pane" data-tab="Watch: 0 on the right, then 0 on the left"><div class="pair"><div id="u2a"></div><div id="u2b"></div></div></div>
+    <div class="pane" data-tab="Between the marks"><div class="single" id="u2c"></div></div>
+    <div class="pane" data-tab="Neither ray on 0 (two ways)"><div class="single" id="u2d"></div></div>
+  </div>
+  <h3 class="part">Place it yourself (iPad sample; Check question 3 and the "place it yourself" problems)</h3>
+  <p class="sub"><b>Move:</b> drag the protractor's body. It snaps when its center comes near the vertex. <b>Turn:</b> drag the round handle at its right end. It snaps onto a ray when it is within 4°. Then read and type.</p>
+  <div id="pad2" data-nosave></div>
+  <h3 class="part">Sample Check for Understanding (question 2 of 4)</h3>
+  <div id="cfu2" data-nosave></div>
+  <div class="unote">Note on Unit 2: <textarea data-unote="u2"></textarea></div>
+</section>
+
+<!-- ======================= UNIT 3 ======================= -->
+<section class="block" id="u3">
+  <h2>Unit 3 · Draw an Angle (4.MD.6)</h2>
+  <p class="sub"><b>Goal:</b> "Draw one ray. Line up the protractor. Count up to your number. Make a dot. Draw the second ray through it." <b>Practice problem types:</b> 90° and 180° by eye · protractor placed · place it yourself (slanted ray). <b>New:</b> a Check for Understanding (today there is none, <code>SketchingAngles.tsx:316-336</code>), and drawing on the Tests (decision 9).</p>
+  <div>
+    <div class="tabs" data-tabs="u3"></div>
+    <div class="pane" data-tab="Watch: draw 65°, then 120° from a slanted ray"><div class="pair"><div id="u3a"></div><div id="u3b"></div></div></div>
+    <div class="pane" data-tab="90° and 180° by eye"><div class="single" id="u3c"></div></div>
+  </div>
+  <h3 class="part">Sample Practice problem: draw a 112° angle from a slanted ray (iPad sample)</h3>
+  <p class="sub">Move and turn the protractor onto the black ray, then drag the violet dot until your ray makes 112°. No number readout: you read the scale. ±1° buttons for the last small turn.</p>
+  <div id="pad3" data-nosave></div>
+  <div class="unote">Note on Unit 3: <textarea data-unote="u3"></textarea></div>
+</section>
+
+<!-- ======================= UNIT 4 ======================= -->
+<section class="block" id="u4">
+  <h2>Unit 4 · Add Angles and Find Missing Angles (4.MD.7)</h2>
+  <p class="sub"><b>Goal:</b> "Side-by-side angles add up to the whole. To find a missing part, subtract or count up." <b>Practice problem types:</b> find the whole · missing part (Compare ways, decision 8) · three parts · hidden whole (square corner 90°, straight line 180°) · stories (no computation printed; the student writes the equation with the letter n). <b>Builds on:</b> missing addends (MG6), letters for unknowns (MG7).</p>
+  <div class="nowbox"><b>Now:</b> drag ray dots with a live equation; "mystery mode" prints the subtraction to do (<code>AngleAddition.tsx:228-235</code>); "Make a square corner" shows Check question 4's exact 35° + 55° (<code>:245</code>). Stories are on the Tests but not in Practice (<code>AngleAdditionTest.tsx:183-215</code>). Unknown letter is x.</div>
+  <div>
+    <div class="tabs" data-tabs="u4"></div>
+    <div class="pane" data-tab="Watch: parts add up, then a missing part"><div class="pair"><div id="u4a"></div><div id="u4b"></div></div></div>
+    <div class="pane" data-tab="Hidden wholes"><div class="single" id="u4c"></div></div>
+    <div class="pane" data-tab="A story"><div class="single" id="u4d"></div></div>
+  </div>
+  <h3 class="part">Sample Check for Understanding (question 2 of 4)</h3>
+  <div id="cfu4" data-nosave></div>
+  <h3 class="part">Sample Compare ways problem (Practice bucket, decision 8): solve it both ways, then pick</h3>
+  <div id="cmp4" data-nosave></div>
+  <div class="unote">Note on Unit 4: <textarea data-unote="u4"></textarea></div>
+</section>
+
+<!-- ======================= SHARED ======================= -->
+<section class="block" id="shared">
+  <h2>Pictures both MG8 geometry labs will share</h2>
+  <p class="sub">Lines, Angles &amp; Shape Classification is being looked at today too. These pieces should be made once in the shared picture kit and used by both labs (and MG11 Geometry later).</p>
+  <table class="ex">
+    <tr><th>Piece</th><th>Here now</th><th>Lines lab now</th><th>Plan</th></tr>
+    <tr><td>Ray with an arrowhead, vertex dot</td><td><code>AngleFigure.tsx:202-222</code> (drawn by direction)</td><td><code>Geo.tsx</code> ray (drawn on grid points)</td><td>One shared ray + vertex, both ways of placing it</td></tr>
+    <tr><td>Angle wedge / arc with a label ("40°", "n")</td><td><code>AngleFigure.tsx:169-201</code></td><td><code>Geo.tsx</code> angle marks</td><td>One shared wedge that can grow (the turn)</td></tr>
+    <tr><td>Square-corner mark</td><td>black square (<code>pictures.tsx:94</code>)</td><td>right-angle box</td><td>Violet corner mark from MG7 Quadrilaterals (<code>GeoNodes.tsx:383</code>) in both</td></tr>
+    <tr><td>Corner checker card</td><td>none</td><td>"corner tester"</td><td><code>GeoChecker</code> (<code>GeoNodes.tsx:458</code>) in both</td></tr>
+    <tr><td>Drag a ray by its tip</td><td>drag anywhere (page can't scroll there)</td><td>drag a dot</td><td>The big-dot handle in the samples above</td></tr>
+    <tr><td>Protractor you can move and turn</td><td><code>Protractor.tsx</code> (drawing only)</td><td>none</td><td>Shared, with the move + turn handles above</td></tr>
+    <tr><td>Clock minute hand</td><td>none</td><td>none</td><td>MG7's shared clock (<code>shared/anim/ClockNode.tsx</code>) for Unit 1's first Watch</td></tr>
+  </table>
+  <div class="unote">Note on shared pictures: <textarea data-unote="shared"></textarea></div>
+</section>
+
+<!-- ======================= TESTS ======================= -->
+<section class="block" id="mt">
+  <h2>Tests</h2>
+  <p class="sub">Unit Tests stay 10 questions (pass 9); Module Test 20 (5 per unit, pass 19). Changes: no Key Idea box, no colored words; every Yes / No gets a second part; every Test kind is practiced (with and without a picture); draw-it questions (decision 9) and typed equations (decision 10).</p>
+  <table class="ex">
+    <tr><th>Unit</th><th>Now</th><th>Rebuilt</th></tr>
+    <tr><td>1</td><td>Q8–Q10 have no picture and no Practice twin; Q3 and Q4 draw from one pool; Q10 two dropdowns</td><td>No-picture draws in Practice ("An angle turns through 125 one-degree angles…"); Q3 / Q4 separate pools; Q10 typed</td></tr>
+    <tr><td>2</td><td>Q7 "Is Jo right?" always No, no second part; all pre-placed</td><td>Jo right about half the time, second part "Measure it: ☐°"; 2 "place it yourself" questions</td></tr>
+    <tr><td>3</td><td>No drawing; Q8 "Did she?" carries its reasons</td><td>3 draw-it questions (graded once); Q8 Yes / No + "Her angle is ☐°"</td></tr>
+    <tr><td>4</td><td>Stories not practiced; equation picked; letter x</td><td>Stories practiced; equation typed "☐ + n = ☐"; letter n</td></tr>
+  </table>
+</section>
+
+<!-- ======================= ALL CHECK QUESTIONS ======================= -->
+<section class="block" id="qs">
+  <h2>All Check for Understanding questions (one at a time, typed on the iPad keyboard)</h2>
+  <p class="sub">Each Check unlocks that unit's Practice. Numbers in Watches are never Check numbers. A right tap replays the step quickly with "Go on ▶"; a right typed answer goes straight on. Every Yes / No has a typed follow-up.</p>
+  <table class="ex">
+    <tr><th>Unit</th><th>Q</th><th>Question and its steps (☐ = typed)</th><th>Answers</th></tr>
+    <tr><td rowspan="4">1</td><td>1</td><td>Minute hand 12 → 6. What part of a full turn? (stacked one fourth, one half, three fourths) → A half turn is ☐°</td><td>one half, 180</td></tr>
+    <tr><td>2</td><td>A quarter turn is ☐° → three quarter turns: 90 + 90 + 90 = ☐</td><td>90, 270</td></tr>
+    <tr><td>3</td><td>Angle A long rays, Angle B short rays: which has more turn? → "Angle A is 40°. Make its rays twice as long. Now Angle A is ☐°."</td><td>B, 40</td></tr>
+    <tr><td>4</td><td>An angle turns through 125 one-degree angles: ☐° → more than a quarter turn? Yes / No → 125 − 90 = ☐</td><td>125, Yes, 35</td></tr>
+    <tr><td rowspan="4">2</td><td>1</td><td>Black ray on the right, 60°: tap the 0 that sits on the black ray → ☐°</td><td>the blue 0, 60</td></tr>
+    <tr><td>2</td><td>Black ray on the left, 145°: smaller or bigger than a square corner? → ☐° (35 named: "35 counts from the other ray")</td><td>bigger, 145</td></tr>
+    <tr><td>3</td><td>Put the protractor on the angle (move + turn) → ☐°</td><td>(placed), 75</td></tr>
+    <tr><td>4</td><td>"Jo says: always read the inside numbers." Always right? Yes / No → this angle (black ray on the left) is ☐°</td><td>No, 110</td></tr>
+    <tr><td rowspan="4">3</td><td>1</td><td>Draw 35° (protractor placed) → the other scale shows ☐ at your dot</td><td>(drawn), 145</td></tr>
+    <tr><td>2</td><td>Which dot makes 150°? (A–D; one is the other scale's 150) → what does the other scale say at that dot? ☐</td><td>C, 30</td></tr>
+    <tr><td>3</td><td>Slanted ray: place the protractor, draw 100° → 100° is ☐° more than a square corner</td><td>(drawn), 10</td></tr>
+    <tr><td>4</td><td>Draw 90° on grid paper, no protractor → how many 90° angles fill a full turn? ☐</td><td>(drawn), 4</td></tr>
+    <tr><td rowspan="4">4</td><td>1</td><td>Parts 25° and 40°: the whole is ☐° → write it: ☐ + ☐ = ☐</td><td>65; 25 + 40 = 65</td></tr>
+    <tr><td>2</td><td>Whole 150°, part 60°: which equation? → n = ☐ (the sample above)</td><td>60 + n = 150, 90</td></tr>
+    <tr><td>3</td><td>"Sam says: to find a missing part, add the numbers you see." Always right? → whole 110°, part 45°: missing part ☐°</td><td>No, 65</td></tr>
+    <tr><td>4</td><td>Square corner (violet mark, no number), part 28°: n = ☐</td><td>62</td></tr>
+  </table>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="block" id="dec">
+  <h2>Decisions for you</h2>
+  <p class="sub">Pick one per card (my recommendation is first). Add a note if you like. A card with no pick and no note means "go with the recommendation".</p>
+  <div id="decisions"></div>
+  <details class="also"><summary>I'll also do these without asking (your saved rules). Tell me in a note if any is wrong.</summary>
+    <ul class="owed">
+      <li>A Watch in every unit: step-by-step pictures that speak each step; only one side moves at a time; skippable, and a miss before watching locks the Check and plays that Look here step.</li>
+      <li>A Check in every unit (Unit 3 gets one); one short question at a time; at least 40% typed; no dropdowns, no True / False; a passed Check stays open; "Try Practice Problems" glows.</li>
+      <li>Help ladder in every unit: 1st miss a hint + Look here, 2nd miss Show me, then "Try one like it" with different numbers. Named mistakes: "You read the other scale", "You added the whole and the part".</li>
+      <li>Every Yes / No gets a follow-up; "Right!" for a right No; Yes and No each right about half the time (fixes the always-the-same answers in Unit 1 and the Unit 2 Test).</li>
+      <li>Explore numbers never equal Check numbers (fixes the 130° in Unit 2 and 35° + 55° in Unit 4).</li>
+      <li>Every Test kind is practiced, with and without a picture; stories never print the computation; the unknown letter is n (x looks like ×).</li>
+      <li>Fractions of a turn are always stacked; color words match the picture (not on Tests); grade 4 English (18-word sentences, no dashes, no CAPS, passive voice rare); read-aloud on.</li>
+      <li>Drag areas take touch only on handles, so the page scrolls everywhere else on an iPad.</li>
+    </ul>
+  </details>
+  <div class="unote">Anything else for the plan: <textarea data-unote="general"></textarea></div>
+</section>
+</main>
+<div id="answers" data-nosave><b>Your answers:</b> <code id="ans">none yet</code></div>
+
+<script>
+// ===================================================================
+// Basics
+// ===================================================================
+const C = { a:'#3157D5', as:'#dbe4fb', b:'#E39A1E', bs:'#fdf0d9', bt:'#b45309', v:'#8A4FD8', vs:'#efe6fb', ink:'#1B2540', mute:'#64748b', ok:'#16a34a', bad:'#dc2626', line:'#94a3b8' };
+const rad = d => d * Math.PI / 180;
+const P = (cx, cy, r, d) => [cx + r * Math.cos(rad(d)), cy - r * Math.sin(rad(d))];
+const f1 = n => n.toFixed(1);
+const fi = (s, d = 0) => `<g class="fi" style="animation-delay:${d}s">${s}</g>`;
+const fo = (s, d = 0) => `<g class="fo" style="animation-delay:${d}s">${s}</g>`;
+const mvf = (s, dx, dy, d = 0) => `<g class="mvf" style="--dx:${dx}px;--dy:${dy}px;animation-delay:${d}s">${s}</g>`;
+// turn: drawn at its END position; starts rotated by r degrees (CSS: + is clockwise on screen)
+const turnG = (s, cx, cy, r, d = 0) => `<g class="turn" style="--r:${r}deg;transform-origin:${cx}px ${cy}px;animation-delay:${d}s">${s}</g>`;
+const growG = (s, cx, cy, sc, d = 0) => `<g class="grow" style="--s:${sc};transform-origin:${cx}px ${cy}px;animation-delay:${d}s">${s}</g>`;
+const T = (x, y, s, o = {}) => `<text x="${f1(x)}" y="${f1(y)}" font-size="${o.size || 16}" fill="${o.fill || C.ink}" font-weight="${o.w || 700}" text-anchor="${o.anchor || 'middle'}" ${o.op != null ? `opacity="${o.op}"` : ''}>${s}</text>`;
+const frac = (n, d, cls = '') => `<span class="fr ${cls}"><span>${n}</span><span>${d}</span></span>`;
+function fracSvg(x, y, n, d, o = {}) { const sz = o.size || 15, col = o.fill || C.ink, w = Math.max(String(n).length, String(d).length) * sz * 0.62 + 6; return T(x, y - 3, n, { size: sz, fill: col }) + `<line x1="${f1(x - w / 2)}" y1="${f1(y + 1)}" x2="${f1(x + w / 2)}" y2="${f1(y + 1)}" stroke="${col}" stroke-width="2"/>` + T(x, y + sz + 2, d, { size: sz, fill: col }); }
+function ray(cx, cy, d, len, col = C.ink, w = 3) {
+  const [x, y] = P(cx, cy, len, d), a = P(x, y, 11, d + 150), b = P(x, y, 11, d - 150);
+  return `<line x1="${f1(cx)}" y1="${f1(cy)}" x2="${f1(x)}" y2="${f1(y)}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/><path d="M${f1(a[0])} ${f1(a[1])} L${f1(x)} ${f1(y)} L${f1(b[0])} ${f1(b[1])}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+const vtx = (cx, cy) => `<circle cx="${cx}" cy="${cy}" r="5" fill="${C.ink}"/>`;
+function wedge(cx, cy, r, from, sweep, col, op = 0.22, dash = false) {
+  if (sweep >= 359.9) return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}" fill-opacity="${op}" stroke="${col}" stroke-width="2.5"/>`;
+  const a = P(cx, cy, r, from), b = P(cx, cy, r, from + sweep), L = sweep > 180 ? 1 : 0;
+  return `<path d="M${cx} ${cy} L${f1(a[0])} ${f1(a[1])} A${r} ${r} 0 ${L} 0 ${f1(b[0])} ${f1(b[1])} Z" fill="${col}" fill-opacity="${op}" stroke="none"/><path d="M${f1(a[0])} ${f1(a[1])} A${r} ${r} 0 ${L} 0 ${f1(b[0])} ${f1(b[1])}" fill="none" stroke="${col}" stroke-width="2.5" ${dash ? 'stroke-dasharray="6 4"' : ''}/>`;
+}
+function arcOnly(cx, cy, r, from, sweep, col, w = 2.5) { const a = P(cx, cy, r, from), b = P(cx, cy, r, from + sweep), L = sweep > 180 ? 1 : 0; return `<path d="M${f1(a[0])} ${f1(a[1])} A${r} ${r} 0 ${L} 0 ${f1(b[0])} ${f1(b[1])}" fill="none" stroke="${col}" stroke-width="${w}"/>`; }
+const labAt = (cx, cy, r, d, s, o = {}) => { const [x, y] = P(cx, cy, r, d); return T(x, y + 6, s, o); };
+function sqMark(cx, cy, s, from, col = C.v) { const a = P(cx, cy, s, from), b = P(cx, cy, s, from + 90); const m = [a[0] + b[0] - cx, a[1] + b[1] - cy]; return `<path d="M${f1(a[0])} ${f1(a[1])} L${f1(m[0])} ${f1(m[1])} L${f1(b[0])} ${f1(b[1])}" fill="none" stroke="${col}" stroke-width="3"/>`; }
+const say = t => t.replace(/<[^>]+>/g, ' ').replace(/×/g, ' times ').replace(/−/g, ' minus ').replace(/☐/g, ' blank ').replace(/°/g, ' degrees').replace(/\s+/g, ' ');
+function speak(t) { if (!document.getElementById('voiceOn').checked || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(say(t)); u.rate = 0.95; speechSynthesis.speak(u); }
+document.getElementById('fastOn').addEventListener('change', e => document.body.classList.toggle('fast', e.target.checked));
+
+// ===================================================================
+// Protractor drawing (inner scale blue, 0 at the right end; outer orange, 0 at the left end)
+// ===================================================================
+const posIn = v => v, posOut = v => 180 - v;   // local position (0 = right end) of a scale value
+function protSvg(cx, cy, R, rot, o = {}) {
+  const blue = o.mono ? C.ink : C.a, org = o.mono ? C.ink : C.bt;
+  const opIn = o.hi === 'outer' ? 0.28 : 1, opOut = o.hi === 'inner' ? 0.28 : 1;
+  const a = P(cx, cy, R, rot), b = P(cx, cy, R, rot + 180);
+  let s = `<path d="M${f1(a[0])} ${f1(a[1])} A${R} ${R} 0 0 0 ${f1(b[0])} ${f1(b[1])} Z" fill="${o.mono ? '#f1f5f9' : '#e0e9ff'}" fill-opacity=".8" stroke="#64748b" stroke-width="1.5"/>`;
+  if (o.edge) s += `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${C.v}" stroke-width="5" opacity=".5" class="pulse"/>`;
+  for (let L = 0; L <= 180; L++) { const len = L % 10 === 0 ? 12 : L % 5 === 0 ? 8 : 4; const p = P(cx, cy, R, rot + L), q = P(cx, cy, R - len, rot + L); s += `<line x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(q[0])}" y2="${f1(q[1])}" stroke="#475569" stroke-width="${L % 10 === 0 ? 1.3 : 0.6}"/>`; }
+  for (let L = 0; L <= 180; L += 10) {
+    const po = P(cx, cy, R - 21, rot + L), pi = P(cx, cy, R - 37, rot + L);
+    s += T(po[0], po[1] + 4, 180 - L, { size: 10.5, fill: org, op: opOut, w: o.hi === 'outer' ? 800 : 600 }) + T(pi[0], pi[1] + 4, L, { size: 10.5, fill: blue, op: opIn, w: o.hi === 'inner' ? 800 : 600 });
+  }
+  const c1 = P(cx, cy, 12, rot + 90);
+  s += `<line x1="${f1(cx)}" y1="${f1(cy)}" x2="${f1(c1[0])}" y2="${f1(c1[1])}" stroke="#475569" stroke-width="1.5"/>`;
+  return s;
+}
+// rings around scale labels (count along a scale)
+function ringAt(cx, cy, R, rot, scale, v, col = C.v, d = 0, r = 10) { const L = scale === 'inner' ? posIn(v) : posOut(v); const p = P(cx, cy, R - (scale === 'inner' ? 37 : 21), rot + L); return fi(`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r}" fill="none" stroke="${col}" stroke-width="2.5"/>`, d); }
+function countTens(cx, cy, R, rot, scale, to, d0 = 0.2, step = 0.45) { let s = ''; for (let v = 10, k = 0; v <= to; v += 10, k++) s += ringAt(cx, cy, R, rot, scale, v, C.v, d0 + k * step); return s; }
+function countOnes(cx, cy, R, rot, scale, from, to, d0 = 0.2, step = 0.5) { let s = ''; for (let v = from + 1, k = 0; v <= to; v++, k++) { const L = scale === 'inner' ? posIn(v) : posOut(v); const p = P(cx, cy, R + 6, rot + L); s += fi(`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="3.2" fill="${C.v}"/>`, d0 + k * step); } return s; }
+
+// ===================================================================
+// Step player (one moves at a time)
+// ===================================================================
+const players = {}; let moving = null;
+function stopOthers(p) { Object.values(players).forEach(q => { if (q !== p) q.pause(); }); }
+function Player(id, host, { title, frames, vb }) {
+  const el = document.createElement('div'); el.className = 'player'; el.id = 'pl-' + id;
+  el.innerHTML = `<p class="ptitle">${title}</p><div class="eqbar"></div><div class="stagebox"></div><div class="controls"><button data-a="restart">⟲ Start over</button><button data-a="back">◀ Back</button><button data-a="play" class="primary">▶ Play</button><button data-a="next">Next ▶</button><span class="count"></span></div><div class="dots"></div><ol class="steps"></ol>`;
+  document.getElementById(host).appendChild(el);
+  let i = 0, timer = null, started = false;
+  const P2 = {
+    id, el, frames,
+    show(k, talk = true) {
+      i = Math.max(0, Math.min(frames.length - 1, k)); const f = frames[i];
+      el.querySelector('.eqbar').innerHTML = f.eq || '&nbsp;';
+      el.querySelector('.stagebox').innerHTML = `<svg viewBox="0 0 ${vb[0]} ${vb[1]}">${f.svg}</svg>`;
+      el.querySelector('.dots').innerHTML = frames.map((_, j) => `<i class="${j < i ? 'on' : j === i ? 'cur' : ''}" data-j="${j}"></i>`).join('');
+      el.querySelector('.steps').innerHTML = started ? frames.slice(0, i + 1).map((g, j) => `<li class="${j === i ? 'cur' : ''}" data-j="${j}"><span class="k">${j + 1}</span><span>${g.say}</span></li>`).join('') : '';
+      el.querySelector('.count').textContent = `${i + 1} / ${frames.length}`;
+      if (talk && started) speak(f.say);
+    },
+    go(k) { stopOthers(P2); started = true; P2.show(k); },
+    play() { stopOthers(P2); started = true; if (i >= frames.length - 1) i = -1; moving = P2; el.classList.add('moving'); el.querySelector('[data-a=play]').textContent = '❚❚ Pause'; P2.tick(); },
+    tick() { P2.show(i + 1); const f = frames[i]; if (i >= frames.length - 1) { P2.pause(); return; } timer = setTimeout(P2.tick, Math.max(3200, say(f.say).length * 75) + (f.hold || 0)); },
+    pause() { clearTimeout(timer); timer = null; el.classList.remove('moving'); el.querySelector('[data-a=play]').textContent = '▶ Play'; if (moving === P2) moving = null; },
+    get playing() { return !!timer; },
+  };
+  el.querySelector('.controls').addEventListener('click', e => {
+    const a = e.target.dataset.a; if (!a) return;
+    if (a === 'play') { P2.playing ? P2.pause() : P2.play(); return; }
+    P2.pause();
+    if (a === 'restart') P2.go(0); if (a === 'back') P2.go(i - 1); if (a === 'next') P2.go(i + 1);
+  });
+  el.addEventListener('click', e => { const j = e.target.closest('[data-j]'); if (j && !e.target.closest('.controls')) { P2.pause(); P2.go(+j.dataset.j); } });
+  players[id] = P2; P2.show(0, false);
+  return P2;
+}
+function lookHere(id, k) {
+  const Pl = players[id]; const pane = Pl.el.closest('.pane');
+  if (pane && !pane.classList.contains('on')) { const host = pane.parentElement; const tabs = host.querySelector('[data-tabs]'); const idx = [...host.querySelectorAll(':scope > .pane')].indexOf(pane); tabs.children[idx].click(); }
+  Pl.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  Pl.pause(); setTimeout(() => Pl.go(k), 500); Pl.el.classList.remove('flash'); void Pl.el.offsetWidth; Pl.el.classList.add('flash');
+}
+
+// ===================================================================
+// Clock (MG7 Time colors: minute hand orange)
+// ===================================================================
+function clockFace(cx, cy, r, op = 1) {
+  let s = `<g opacity="${op}"><circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="${C.ink}" stroke-width="3"/>`;
+  for (let m = 0; m < 60; m++) { const d = 90 - m * 6, big = m % 5 === 0; const p = P(cx, cy, r - 3, d), q = P(cx, cy, r - (big ? 11 : 6), d); s += `<line x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(q[0])}" y2="${f1(q[1])}" stroke="#64748b" stroke-width="${big ? 2 : 1}"/>`; }
+  for (let h = 1; h <= 12; h++) { const p = P(cx, cy, r - 24, 90 - h * 30); s += T(p[0], p[1] + 6, h, { size: 16 }); }
+  return s + '</g>';
+}
+const hand = (cx, cy, len, d, col = C.b) => { const p = P(cx, cy, len, d); return `<line x1="${cx}" y1="${cy}" x2="${f1(p[0])}" y2="${f1(p[1])}" stroke="${col}" stroke-width="6" stroke-linecap="round"/>`; };
+
+// ===================================================================
+// UNIT 1
+// ===================================================================
+(function () {
+  const cx = 210, cy = 125, r = 92;
+  const faint = [12, 3, 6, 9].map(h => { const p = P(cx, cy, r + 16, 90 - h * 30); return T(p[0], p[1] + 6, h, { size: 15, fill: '#94a3b8' }); }).join('');
+  const frames = [
+    { say: 'The minute hand points to 12.', eq: 'Watch the minute hand turn.', svg: clockFace(cx, cy, r) + hand(cx, cy, r - 18, 90) + vtx(cx, cy) },
+    { say: 'It turns to 3. That is 15 minutes. It is a quarter turn.', eq: `12 to 3: a quarter turn, ${frac(1, 4)} of a full turn`, svg: clockFace(cx, cy, r) + fi(wedge(cx, cy, 40, 0, 90, C.v), 1.5) + turnG(hand(cx, cy, r - 18, 0), cx, cy, -90, 0.2) + vtx(cx, cy) },
+    { say: 'Look at where the hand started and where it stopped. Two rays from one point make an angle. The point is the vertex.', eq: 'two rays + one point = an <span class="wv">angle</span>', hold: 800,
+      svg: fo(clockFace(cx, cy, r), 0.2) + faint + wedge(cx, cy, 40, 0, 90, C.v) + fi(ray(cx, cy, 90, r + 2) + ray(cx, cy, 0, r + 2, C.v), 0.6) + vtx(cx, cy) + fi(T(cx - 38, cy + 26, 'vertex', { size: 14, fill: C.v }) + T(cx + 26, cy - 106, 'ray', { size: 14 }) + T(cx + 116, cy - 10, 'ray', { size: 14, fill: C.v }), 1.4) },
+    { say: 'Keep turning to 6. That is a half turn.', eq: `12 to 6: a half turn, ${frac(1, 2)} of a full turn`, svg: faint + fi(wedge(cx, cy, 40, 270, 180, C.v), 1.5) + ray(cx, cy, 90, r + 2) + turnG(ray(cx, cy, 270, r + 2, C.v), cx, cy, -180, 0.2) + vtx(cx, cy) },
+    { say: 'On to 9. That is a three-quarter turn.', eq: `12 to 9: a three-quarter turn, ${frac(3, 4)} of a full turn`, svg: faint + fi(wedge(cx, cy, 40, 180, 270, C.v), 1.5) + ray(cx, cy, 90, r + 2) + turnG(ray(cx, cy, 180, r + 2, C.v), cx, cy, -270, 0.2) + vtx(cx, cy) },
+    { say: 'All the way back to 12. That is a full turn.', eq: '12 back to 12: a full turn', svg: faint + fi(wedge(cx, cy, 40, 0, 360, C.v), 1.5) + turnG(ray(cx, cy, 90, r + 2, C.v), cx, cy, -360, 0.2) + vtx(cx, cy) },
+  ];
+  Player('u1a', 'u1a', { title: 'Watch: a turn makes an angle', frames, vb: [420, 245] });
+})();
+(function () {
+  const cx = 150, cy = 125, r = 90;
+  const circ = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${C.ink}" stroke-width="2"/>`;
+  const quarters = [0, 90, 180, 270].map((d, k) => wedge(cx, cy, r, d, 90, k % 2 ? C.v : '#c4b5fd', 0.18)).join('') + [0, 90, 180, 270].map(d => { const p = P(cx, cy, r, d); return `<line x1="${cx}" y1="${cy}" x2="${f1(p[0])}" y2="${f1(p[1])}" stroke="${C.ink}" stroke-width="1.5"/>`; }).join('');
+  let ticks = ''; for (let d = 0; d < 360; d++) { const p = P(cx, cy, r, d), q = P(cx, cy, r + (d % 10 === 0 ? 9 : 5), d); ticks += `<line x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(q[0])}" y2="${f1(q[1])}" stroke="${C.v}" stroke-width="${d % 10 === 0 ? 1.2 : 0.6}"/>`; }
+  const zoom = `<line x1="${cx + r + 4}" y1="${cy - 2}" x2="290" y2="${cy - 40}" stroke="${C.v}" stroke-dasharray="4 3"/>` + `<path d="M290 ${cy + 40} L410 ${cy + 40} L410 ${cy + 26} Z" fill="${C.v}" fill-opacity=".3" stroke="${C.v}" stroke-width="2"/>` + T(350, cy + 18, '1°', { size: 20, fill: C.v }) + T(350, cy + 66, 'one tiny turn', { size: 14, fill: C.v });
+  const qlab = [45, 135, 225, 315].map((d, k) => fi(labAt(cx, cy, 52, d, '90°', { size: 17, fill: C.v }), 0.4 + k * 0.8)).join('');
+  const frames = [
+    { say: 'A full turn goes all the way around the circle.', eq: 'a full turn', svg: circ + fi(wedge(cx, cy, r, 0, 360, C.v, 0.12), 0.3) + ray(cx, cy, 0, r + 10) + vtx(cx, cy) },
+    { say: 'Cut the full turn into 4 equal parts. Each part is a quarter turn.', eq: `4 equal parts: each is ${frac(1, 4)} of a full turn`, svg: circ + fi(quarters, 0.3) + vtx(cx, cy) },
+    { say: 'Now cut the full turn into 360 equal tiny turns. Each tiny turn is one degree.', eq: '360 tiny turns. Each is <span class="wv">1 degree</span>, written 1°.', svg: circ + fi(ticks, 0.3) + vtx(cx, cy) },
+    { say: 'One degree is one three-hundred-sixtieth of a full turn.', eq: `1° is ${frac(1, 360, 'wv')} of a full turn`, svg: circ + ticks + wedge(cx, cy, r, 0, 1, C.v, 0.6) + fi(zoom, 0.4) + vtx(cx, cy) },
+    { say: '4 equal quarters make 360. 90 + 90 + 90 + 90 = 360. So a quarter turn is 90°.', eq: '90 + 90 + 90 + 90 = 360, so a quarter turn is <span class="wv">90°</span>', hold: 1200, svg: circ + ticks + quarters + qlab + vtx(cx, cy) },
+    { say: 'A half turn is 180°. A three-quarter turn is 270°. A full turn is 360°.', eq: `${frac(1, 2)} turn = 180° · ${frac(3, 4)} turn = 270° · full turn = 360°`, svg: circ + ticks + wedge(cx, cy, 60, 0, 90, C.v, .3) + labAt(cx, cy, 72, 45, '90°', { size: 15, fill: C.v }) + fi(wedge(cx, cy, 44, 0, 180, C.v, .18) + labAt(cx, cy, 30, 135, '180°', { size: 13, fill: C.v }), 0.6) + fi(T(330, 60, 'quarter: 90°', { size: 15, fill: C.v }) + T(330, 90, 'half: 180°', { size: 15, fill: C.v }) + T(330, 120, 'three-quarter: 270°', { size: 15, fill: C.v }) + T(330, 150, 'full: 360°', { size: 15, fill: C.v }), 1.2) + ray(cx, cy, 0, r + 10) + vtx(cx, cy) },
+  ];
+  Player('u1b', 'u1b', { title: 'Watch: 360 tiny turns', frames, vb: [420, 245] });
+})();
+(function () {
+  const cx = 120, cy = 170;
+  const small = ray(cx, cy, 0, 70) + ray(cx, cy, 60, 70, C.v);
+  const big = ray(cx, cy, 0, 200) + ray(cx, cy, 60, 200, C.v);
+  const tip = (len) => { const a = P(cx, cy, len, 0), b = P(cx, cy, len, 60); return `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>`; };
+  const w = wedge(cx, cy, 34, 0, 60, C.v) + labAt(cx, cy, 52, 30, '60°', { size: 16, fill: C.v });
+  const frames = [
+    { say: 'This angle turns 60°.', eq: 'a 60° angle', svg: w + small + tip(70) + vtx(cx, cy) },
+    { say: 'Make the rays longer. The tips are farther apart now.', eq: 'longer rays, tips farther apart', svg: w + growG(big + tip(200), cx, cy, 0.35, 0.2) + vtx(cx, cy) },
+    { say: 'The turn did not change. It is still 60°. Only the turn makes an angle bigger.', eq: 'still <span class="wv">60°</span>', svg: big + tip(200) + `<g class="pulse">${w}</g>` + vtx(cx, cy) },
+    { say: 'Turn the whole picture on the page. It is still 60°.', eq: 'turned on the page: still <span class="wv">60°</span>', svg: turnG(w + big + vtx(cx, cy), cx, cy, 40, 0.2) },
+  ];
+  Player('u1c', 'u1c', { title: 'Watch: long rays, same turn', frames, vb: [420, 220] });
+})();
+
+// ---- Unit 1 Now you try: turn the ray ----
+function svgPoint(svg, e) { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); }
+const norm = d => ((d % 360) + 360) % 360;
+const between = (a, b) => { const d = Math.abs(norm(a) - norm(b)); return Math.round(d > 180 ? 360 - d : d); };
+(function () {
+  const host = document.getElementById('turnpad');
+  host.innerHTML = `<div class="pad"><div class="padsvg"><svg viewBox="0 0 320 300"></svg></div><div><p class="readout"></p><p class="status"></p><div class="row"><button class="btn" data-n="1">↺ 1°</button><button class="btn" data-n="-1">↻ 1°</button><button class="btn" data-len>Longer rays</button></div><p class="note">In the lab this sits under the Watch. Hitting a quarter, half or three-quarter turn says its name.</p></div></div>`;
+  const svg = host.querySelector('svg'); const cx = 160, cy = 150; let d = 50, len = 95, drag = false;
+  function draw() {
+    let ticks = ''; [0, 90, 180, 270].forEach(t => { const p = P(cx, cy, 104, t), q = P(cx, cy, 116, t); ticks += `<line x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(q[0])}" y2="${f1(q[1])}" stroke="#64748b" stroke-width="2"/>`; });
+    const tip = P(cx, cy, len, d);
+    svg.innerHTML = `<circle cx="${cx}" cy="${cy}" r="110" fill="none" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 4"/>` + ticks + (d > 0 ? wedge(cx, cy, 36, 0, d, C.v) : '') + ray(cx, cy, 0, len) + ray(cx, cy, d, len, C.v) + vtx(cx, cy) + `<circle class="grab" cx="${f1(tip[0])}" cy="${f1(tip[1])}" r="20" fill="${C.v}" fill-opacity=".35" stroke="${C.v}" stroke-width="2"/>`;
+    const name = d === 90 ? 'A quarter turn!' : d === 180 ? 'A half turn!' : d === 270 ? 'A three-quarter turn!' : '';
+    host.querySelector('.readout').innerHTML = `${d}°`;
+    host.querySelector('.status').innerHTML = `${d} one-degree turns: ${frac(d, 360, 'wv')} of a full turn. <b class="ok" style="color:#15803d">${name}</b>`;
+  }
+  svg.addEventListener('pointerdown', e => { if (!e.target.closest('.grab')) return; drag = true; svg.setPointerCapture(e.pointerId); e.preventDefault(); });
+  svg.addEventListener('pointermove', e => { if (!drag) return; const p = svgPoint(svg, e); const nd = Math.round(norm(Math.atan2(cy - p.y, p.x - cx) * 180 / Math.PI)); if (nd !== d) { d = nd; draw(); } });
+  svg.addEventListener('pointerup', () => { if (!drag) return; drag = false; const n2 = d === 90 ? 'A quarter turn' : d === 180 ? 'A half turn' : d === 270 ? 'A three-quarter turn' : ''; if (n2) speak(n2 + '.'); });
+  svg.addEventListener('pointercancel', () => { drag = false; });
+  host.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { d = norm(d + +b.dataset.n); draw(); });
+  host.querySelector('[data-len]').onclick = e => { len = len === 95 ? 60 : 95; e.target.textContent = len === 95 ? 'Shorter rays' : 'Longer rays'; draw(); };
+  draw();
+})();
+
+// ===================================================================
+// Check engine (one question at a time, help ladder)
+// ===================================================================
+function Check(host, { steps, pic, vb, label, doneNote = '(the real Check goes on to the next question)' }) {
+  const el = document.getElementById(host);
+  el.innerHTML = `<div class="cfu"><div><div class="picbox"></div><p class="note">${label || ''}</p></div><div class="qcol"></div></div>`;
+  let i = 0, miss = 0; const done = [];
+  const fill = (q, a) => q.replace('☐', `<b>${a}</b>`);
+  function next(mark) { const S = steps[i]; done.push(`<b>${mark}</b> ${fill(S.q, S.ah || S.a)}`); i++; miss = 0; draw(); }
+  function draw() {
+    el.querySelector('.picbox').innerHTML = `<svg viewBox="0 0 ${vb[0]} ${vb[1]}">${pic(i)}</svg>`;
+    const qc = el.querySelector('.qcol');
+    if (i >= steps.length) { qc.innerHTML = done.map(d => `<p class="qdone">${d}</p>`).join('') + `<div class="fb ok">All done! ✓ <span class="note">${doneNote}</span></div><button class="btn again" style="margin-top:8px">Start this sample over</button>`; qc.querySelector('.again').onclick = () => { i = 0; miss = 0; done.length = 0; draw(); }; return; }
+    const S = steps[i];
+    const ch = S.choices ? S.choices.map(c => typeof c === 'string' ? { v: c, h: c } : c) : null;
+    const ansUI = ch ? `<div class="row">${ch.map(c => `<button class="btn ch" data-c="${c.v}">${c.h}</button>`).join('')}</div>` : `<div class="row"><input class="ans" inputmode="numeric" autocomplete="off"><button class="btn primary go">Check</button></div>`;
+    qc.innerHTML = done.map(d => `<p class="qdone">${d}</p>`).join('') + `<div class="qnow"><p class="q">${S.q}</p>${ansUI}<div class="fbh"></div>${S.free ? '<p class="note">Not graded: any pick goes on.</p>' : ''}</div>`;
+    const inp = qc.querySelector('.ans');
+    if (inp) { inp.focus({ preventScroll: true }); inp.addEventListener('keydown', e => { if (e.key === 'Enter') test(inp.value.trim()); }); qc.querySelector('.go').onclick = () => test(inp.value.trim()); }
+    qc.querySelectorAll('.ch').forEach(b => b.onclick = () => { qc.querySelectorAll('.ch').forEach(x => x.classList.remove('pressed')); b.classList.add('pressed'); test(b.dataset.c, true); });
+    speak(S.q);
+  }
+  function test(v, tapped) {
+    const S = steps[i], fbh = el.querySelector('.fbh');
+    if (v === '') { fbh.innerHTML = `<div class="fb bad">Type an answer first.</div>`; return; }
+    if (S.free) { fbh.innerHTML = `<div class="fb ok">${S.ok || 'Thanks!'}</div>`; speak(S.ok || 'Thanks!'); setTimeout(() => { S.ah = v; next('✓'); }, 1300); return; }
+    if (String(v) === String(S.a)) {
+      const right = 'Right!';
+      if (tapped) {
+        const pb = el.querySelector('.picbox'); pb.classList.remove('flash'); void pb.offsetWidth; pb.classList.add('flash');
+        fbh.innerHTML = `<div class="fb ok">${right} ${S.ok || ''} <button class="btn gon">Go on ▶</button></div><p class="note">(A right tap replays the step's picture quickly, then "Go on".)</p>`; speak(right + ' ' + (S.ok || ''));
+        fbh.querySelector('.gon').onclick = () => next('✓');
+      } else { fbh.innerHTML = `<div class="fb ok">${right} ${S.ok || ''}</div>`; speak(right); setTimeout(() => next('✓'), 1100); }
+      return;
+    }
+    miss++;
+    const named = S.diag && S.diag[v] ? S.diag[v] + ' ' : '';
+    if (miss === 1) {
+      fbh.innerHTML = `<div class="fb bad">${named}${S.hint} ${S.look ? `<a data-look>👀 Look here</a>` : ''}</div>`; speak(named + S.hint);
+      const a = fbh.querySelector('[data-look]'); if (a) a.onclick = () => lookHere(S.look[0], S.look[1]);
+    } else {
+      fbh.innerHTML = `<div class="fb bad">${named}Not yet. <button class="btn showme">Show me</button></div>`;
+      fbh.querySelector('.showme').onclick = () => { fbh.innerHTML = `<div class="fb ok">${S.show} <button class="btn nx">Next ▶</button></div><p class="note">A "Try one like it" (different numbers) is now owed before this Check can pass.</p>`; speak(S.show); fbh.querySelector('.nx').onclick = () => next('↻'); };
+    }
+  }
+  draw();
+}
+
+// ---- Unit 1 sample Check ----
+(function () {
+  const cx = 120, cy = 110, r = 80;
+  const half = clockFace(cx, cy, r) + wedge(cx, cy, 34, 270, 180, C.v) + hand(cx, cy, r - 16, 270) + `<g opacity=".35">${hand(cx, cy, r - 16, 90, C.mute)}</g>` + vtx(cx, cy) + T(300, 80, 'from 12', { size: 15, fill: C.mute }) + T(300, 104, 'to 6', { size: 15, fill: C.bt });
+  const pairPic = (lab) => {
+    const ax = 50, ay = 170, bx = 270, by = 170;
+    return wedge(ax, ay, 26, 0, 40, C.v) + ray(ax, ay, 0, 150) + ray(ax, ay, 40, 150, C.v) + vtx(ax, ay) + T(110, 206, 'Angle A', { size: 15 }) + (lab ? labAt(ax, ay, 44, 20, '40°', { size: 14, fill: C.v }) : '')
+      + wedge(bx, by, 26, 0, 70, C.v) + ray(bx, by, 0, 70) + ray(bx, by, 70, 70, C.v) + vtx(bx, by) + T(310, 206, 'Angle B', { size: 15 });
+  };
+  Check('cfu1', {
+    vb: [420, 220], label: 'Question 1 (2 steps), then question 3 (2 steps). The fractions are stacked, never "1/2".',
+    pic: i => i < 2 ? half : pairPic(i >= 3),
+    steps: [
+      { q: 'The minute hand turns from 12 to 6. What part of a full turn is that?', choices: [{ v: '1/4', h: frac(1, 4) }, { v: '1/2', h: frac(1, 2) }, { v: '3/4', h: frac(3, 4) }], a: '1/2', ah: frac(1, 2), hint: 'Count the quarter turns. 12 to 3 is one.', look: ['u1a', 3], show: '12 to 3, then 3 to 6: 2 quarter turns. That is half a turn.', ok: '2 quarter turns make a half turn.' },
+      { q: 'A full turn is 360°. A half turn is ☐°.', a: 180, hint: 'Half of 360.', look: ['u1b', 5], show: 'Half of 360 is 180. A half turn is 180°.' },
+      { q: 'Which angle has more turn?', choices: ['Angle A', 'Angle B'], a: 'Angle B', hint: 'Look at the opening right at the vertex, not at the tips.', look: ['u1c', 2], show: 'Angle B is open wider at its vertex. Its rays are just shorter.', ok: 'Angle B is open wider at its vertex.' },
+      { q: 'Angle A is 40°. Make its rays twice as long. Now Angle A is ☐°.', a: 40, diag: { 80: 'Longer rays do not make more turn.' }, hint: 'Did the turn change?', look: ['u1c', 2], show: 'The turn did not change. Angle A is still 40°.' },
+    ],
+  });
+})();
+
+// ===================================================================
+// UNIT 2 Watches
+// ===================================================================
+function measureFrames({ cx, cy, R, base, rayDir, m, ones, other, len = 165 }) {
+  const scale = base === 0 ? 'inner' : 'outer';
+  const ang = wedge(cx, cy, 30, Math.min(base, rayDir), Math.abs(rayDir - base), C.v);
+  const rays = ray(cx, cy, base, len) + ray(cx, cy, rayDir, len, C.v);
+  const prot = (o = {}) => protSvg(cx, cy, R, 0, o);
+  const tens = Math.floor(m / 10) * 10;
+  const list = []; for (let v = 10; v <= tens; v += 10) list.push(v);
+  const say10 = list.length > 5 ? `${list.slice(0, 3).join(', ')} … ${tens}` : list.join(', ');
+  const fr = [
+    { say: 'We want to measure this angle.', eq: 'How many degrees?', svg: ang + rays + vtx(cx, cy) },
+    { say: 'Put the center of the protractor on the vertex.', eq: 'center on the vertex', svg: mvf(turnG(prot(), cx, cy, 18), -150, 30, 0.1) + ang + rays + vtx(cx, cy) },
+    { say: 'Turn it so the straight edge lies on the black ray.', eq: 'straight edge on the black ray', svg: prot({ edge: true }) + ang + rays + vtx(cx, cy) },
+    { say: 'Find the 0 that sits on the black ray.', eq: `the 0 on the black ray is on the <span class="${scale === 'inner' ? 'wb' : 'wo'}">${scale === 'inner' ? 'blue' : 'orange'}</span> numbers`, svg: prot({ hi: scale }) + ang + rays + vtx(cx, cy) + ringAt(cx, cy, R, 0, scale, 0, C.v, 0.3, 12) },
+    { say: `Count up from 0 by tens: ${say10}.`, eq: `0, ${say10}`, hold: list.length * 450, svg: prot({ hi: scale }) + ang + rays + vtx(cx, cy) + ringAt(cx, cy, R, 0, scale, 0, C.v, 0, 12) + countTens(cx, cy, R, 0, scale, tens) },
+  ];
+  if (ones) fr.push({ say: `Then count the small marks: ${tens + 1}, ${tens + 2} … ${m}.`, eq: `${tens}, then ${tens + 1} … ${m}`, hold: (m - tens) * 500, svg: prot({ hi: scale }) + ang + rays + vtx(cx, cy) + countTens(cx, cy, R, 0, scale, tens, 0, 0) + countOnes(cx, cy, R, 0, scale, tens, m) });
+  if (other) fr.push({ say: `The other number there is ${180 - m}. It counts from the other ray, not from ours.`, eq: `${180 - m} counts from the other ray`, svg: prot({ hi: scale }) + ang + rays + vtx(cx, cy) + ringAt(cx, cy, R, 0, scale === 'inner' ? 'outer' : 'inner', 180 - m, C.bad, 0.3, 12) });
+  const sq = m < 90 ? 'smaller' : 'bigger';
+  fr.push({ say: `The violet ray crosses at ${m}. The angle is ${m}°. It is ${sq} than a square corner, so ${m} makes sense.`, eq: `<span class="wv">${m}°</span> · ${sq} than a square corner ✓`, svg: prot({ hi: scale }) + ang + rays + vtx(cx, cy) + ringAt(cx, cy, R, 0, scale, m, C.v, 0, 12) + fi(`<g opacity=".55">${sqMark(cx, cy, 26, base === 0 ? 0 : 90)}</g>`, 0.6) + fi(labAt(cx, cy, 52, (base + rayDir) / 2, m + '°', { size: 17, fill: C.v }), 0.3) });
+  return fr;
+}
+Player('u2a', 'u2a', { title: 'Watch: measure a 40° angle (0 on the right)', vb: [440, 225], frames: measureFrames({ cx: 220, cy: 200, R: 140, base: 0, rayDir: 40, m: 40 }) });
+Player('u2b', 'u2b', { title: 'Watch: measure a 130° angle (0 on the left)', vb: [440, 225], frames: measureFrames({ cx: 220, cy: 200, R: 140, base: 180, rayDir: 50, m: 130, other: true }) });
+Player('u2c', 'u2c', { title: 'Watch: between the marks (67°)', vb: [440, 225], frames: measureFrames({ cx: 220, cy: 200, R: 140, base: 0, rayDir: 67, m: 67, ones: true }) });
+(function () {
+  const cx = 220, cy = 200, R = 140;
+  const ang = wedge(cx, cy, 30, 30, 75, C.v), rays = ray(cx, cy, 30, 165) + ray(cx, cy, 105, 165, C.v);
+  const frames = [
+    { say: 'Neither ray is on 0. There are two ways.', eq: 'neither ray on 0', svg: protSvg(cx, cy, R, 0) + ang + rays + vtx(cx, cy) },
+    { say: 'Way 1. Turn the protractor so its 0 sits on the black ray.', eq: 'Way 1: turn the protractor', svg: turnG(protSvg(cx, cy, R, 30, { hi: 'inner' }), cx, cy, 30, 0.2) + ang + rays + vtx(cx, cy) },
+    { say: 'Count up: 10, 20 … 70, then 71 to 75. The angle is 75°.', eq: 'Way 1: 10, 20 … 70, then 71 … 75 → <span class="wv">75°</span>', hold: 2500, svg: protSvg(cx, cy, R, 30, { hi: 'inner' }) + ang + rays + vtx(cx, cy) + countTens(cx, cy, R, 30, 'inner', 70, 0.2, 0.3) + countOnes(cx, cy, R, 30, 'inner', 70, 75, 2.4, 0.4) },
+    { say: 'Way 2. Leave the protractor. Read both rays on the same numbers: 30 and 105.', eq: 'Way 2: read both rays on the blue numbers: 30 and 105', svg: protSvg(cx, cy, R, 0, { hi: 'inner' }) + ang + rays + vtx(cx, cy) + ringAt(cx, cy, R, 0, 'inner', 30, C.v, 0.3, 12) + ringAt(cx, cy, R, 0, 'inner', 105, C.v, 1.0, 13) },
+    { say: 'Subtract: 105 − 30 = 75. Same answer.', eq: 'Way 2: 105 − 30 = <span class="wv">75</span> (same as Way 1)', svg: protSvg(cx, cy, R, 0, { hi: 'inner' }) + ang + rays + vtx(cx, cy) + ringAt(cx, cy, R, 0, 'inner', 30, C.v, 0, 12) + ringAt(cx, cy, R, 0, 'inner', 105, C.v, 0, 13) + fi(labAt(cx, cy, 52, 67, '75°', { size: 17, fill: C.v }), 0.3) },
+  ];
+  Player('u2d', 'u2d', { title: 'Watch: neither ray on 0 (two ways)', vb: [440, 225], frames });
+})();
+
+// ===================================================================
+// Protractor pad: move (drag body, snaps to vertex) + turn (round handle, snaps onto a ray)
+// ===================================================================
+function ProtractorPad(hostId, cfg) {
+  const host = document.getElementById(hostId);
+  const vb = [460, 360], R = 120, V = cfg.vertex;
+  host.innerHTML = `<div class="pad"><div class="padsvg"><svg viewBox="0 0 ${vb[0]} ${vb[1]}"></svg></div><div class="side"></div></div>`;
+  const svg = host.querySelector('svg'), side = host.querySelector('.side');
+  const st = { x: cfg.start.x, y: cfg.start.y, rot: cfg.start.rot, ray: cfg.drawStart, mode: null, off: null, done: false };
+  const onVertex = () => Math.hypot(st.x - V[0], st.y - V[1]) < 0.5;
+  const onRay = () => between(st.rot, cfg.base) === 0 || between(st.rot, cfg.base + 180) === 0;
+  function draw() {
+    const hp = P(st.x, st.y, R + 50, st.rot);
+    let s = `<g class="grab body">${protSvg(st.x, st.y, R, st.rot)}</g>`;
+    s += `<line x1="${f1(P(st.x, st.y, R, st.rot)[0])}" y1="${f1(P(st.x, st.y, R, st.rot)[1])}" x2="${f1(hp[0])}" y2="${f1(hp[1])}" stroke="#64748b" stroke-width="3"/>`;
+    s += `<circle class="grab turn" cx="${f1(hp[0])}" cy="${f1(hp[1])}" r="17" fill="#fff" stroke="#64748b" stroke-width="3"/>` + '<g style="pointer-events:none">' + T(hp[0], hp[1] + 5, '↻', { size: 17, fill: '#475569' }) + '</g>';
+    s += `<circle cx="${f1(st.x)}" cy="${f1(st.y)}" r="3" fill="#475569"/>`;
+    // the angle on top (pointer-events none so the protractor can be grabbed through it)
+    let a = `<g style="pointer-events:none">` + ray(V[0], V[1], cfg.base, 150);
+    if (cfg.mode === 'measure') a += ray(V[0], V[1], cfg.other, 150, C.v);
+    a += vtx(V[0], V[1]) + `</g>`;
+    if (cfg.mode === 'draw') { const tp = P(V[0], V[1], 150, st.ray); a += `<g style="pointer-events:none">${ray(V[0], V[1], st.ray, 150, C.v)}</g><circle class="grab rayh" cx="${f1(tp[0])}" cy="${f1(tp[1])}" r="20" fill="${C.v}" fill-opacity=".35" stroke="${C.v}" stroke-width="2"/>`; }
+    svg.innerHTML = s + a;
+    status();
+  }
+  function status() {
+    const sEl = side.querySelector('.status'); if (!sEl) return;
+    sEl.innerHTML = `<span class="${onVertex() ? 'ok' : 'no'}">${onVertex() ? '✓' : '○'} Center on the vertex</span><br><span class="${onRay() ? 'ok' : 'no'}">${onRay() ? '✓' : '○'} Straight edge on the black ray</span>`;
+  }
+  svg.addEventListener('pointerdown', e => {
+    const t = e.target.closest('.grab'); if (!t || st.done) return;
+    const p = svgPoint(svg, e);
+    st.mode = t.classList.contains('turn') ? 'turn' : t.classList.contains('rayh') ? 'ray' : 'move';
+    st.off = [p.x - st.x, p.y - st.y];
+    svg.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!st.mode) return; const p = svgPoint(svg, e);
+    if (st.mode === 'move') { st.x = p.x - st.off[0]; st.y = p.y - st.off[1]; if (Math.hypot(st.x - V[0], st.y - V[1]) < 16) { st.x = V[0]; st.y = V[1]; } }
+    if (st.mode === 'turn') { let r = norm(Math.atan2(st.y - p.y, p.x - st.x) * 180 / Math.PI); for (const t of [cfg.base, cfg.base + 180]) if (between(r, t) <= 4) r = norm(t); st.rot = Math.round(r); }
+    if (st.mode === 'ray') { st.ray = Math.round(norm(Math.atan2(V[1] - p.y, p.x - V[0]) * 180 / Math.PI)); }
+    draw();
+  });
+  const end = () => { st.mode = null; };
+  svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+  if (cfg.mode === 'measure') {
+    side.innerHTML = `<p style="font-size:17px;font-weight:600;margin:0 0 6px">${cfg.q}</p><p class="status"></p><div class="row" style="margin:6px 0"><button class="btn" data-r="1">Turn ↺ 1°</button><button class="btn" data-r="-1">Turn ↻ 1°</button><button class="btn" data-reset>Start over</button></div><div class="row"><span style="font-size:18px">The angle is</span><input class="ans" inputmode="numeric" autocomplete="off"><span style="font-size:18px">°</span><button class="btn primary go">Check</button></div><div class="fbh"></div><p class="note">${cfg.note || ''}</p>`;
+  } else {
+    side.innerHTML = `<p style="font-size:17px;font-weight:600;margin:0 0 6px">${cfg.q}</p><p class="status"></p><div class="row" style="margin:6px 0"><button class="btn" data-r="1">Turn protractor ↺ 1°</button><button class="btn" data-r="-1">↻ 1°</button></div><div class="row" style="margin:6px 0"><button class="btn" data-d="1">Ray ↺ 1°</button><button class="btn" data-d="-1">Ray ↻ 1°</button><button class="btn primary chk">Check my angle</button><button class="btn" data-reset>Start over</button></div><div class="fbh"></div><div class="follow"></div><p class="note">${cfg.note || ''}</p>`;
+  }
+  side.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { st.rot = norm(st.rot + +b.dataset.r); draw(); });
+  side.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { st.ray = norm(st.ray + +b.dataset.d); draw(); });
+  side.querySelector('[data-reset]').onclick = () => { Object.assign(st, { x: cfg.start.x, y: cfg.start.y, rot: cfg.start.rot, ray: cfg.drawStart, done: false }); side.querySelector('.fbh').innerHTML = ''; const fl = side.querySelector('.follow'); if (fl) fl.innerHTML = ''; draw(); };
+  const fb = (ok, t) => { side.querySelector('.fbh').innerHTML = `<div class="fb ${ok ? 'ok' : 'bad'}">${t}</div>`; speak(t); };
+  if (cfg.mode === 'measure') {
+    let miss = 0; const inp = side.querySelector('.ans');
+    const go = () => {
+      const v = +inp.value.trim(); if (!inp.value.trim()) { fb(false, 'Type an answer first.'); return; }
+      if (v === cfg.m) { fb(true, `Right! The angle is ${cfg.m}°.`); return; }
+      miss++;
+      if (v === 180 - cfg.m) fb(false, `${v} counts from the other ray. Find the 0 on the black ray and count up from it.`);
+      else if (!onVertex() || !onRay()) fb(false, 'Put the center on the vertex and the straight edge on the black ray first. The ✓ marks show when it fits.');
+      else fb(false, miss >= 2 ? `Count the tens from the 0 on the black ray, then the small marks. It is ${cfg.m}°.` : 'Count by tens from the 0 on the black ray, then count the small marks.');
+    };
+    side.querySelector('.go').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+  } else {
+    side.querySelector('.chk').onclick = () => {
+      const meas = between(st.ray, cfg.base);
+      if (meas === cfg.target) {
+        st.done = true; fb(true, `Right! That is a ${cfg.target}° angle.`);
+        const fl = side.querySelector('.follow');
+        fl.innerHTML = `<div class="qnow" style="margin-top:8px"><p class="q">At your ray, the other scale shows ☐.</p><div class="row"><input class="ans" inputmode="numeric" autocomplete="off"><button class="btn primary go2">Check</button></div><div class="fb2"></div></div>`;
+        const i2 = fl.querySelector('.ans'); i2.focus({ preventScroll: true });
+        const go2 = () => { const ok = +i2.value.trim() === 180 - cfg.target; fl.querySelector('.fb2').innerHTML = `<div class="fb ${ok ? 'ok' : 'bad'}">${ok ? `Right! ${180 - cfg.target}. Counting to ${180 - cfg.target} on the wrong numbers would draw the wrong angle.` : 'Read the other color at the spot where your ray crosses.'}</div>`; };
+        fl.querySelector('.go2').onclick = go2; i2.onkeydown = e => { if (e.key === 'Enter') go2(); };
+      } else if (meas === 180 - cfg.target) fb(false, `That is ${cfg.target} on the other numbers. It makes ${meas}°. Start from the 0 on the black ray.`);
+      else if (!onVertex() || !onRay()) fb(false, 'Line up the protractor first: center on the vertex, straight edge on the black ray.');
+      else fb(false, meas < cfg.target ? 'Not yet. Your angle is too narrow. Open it wider.' : 'Not yet. Your angle is too wide. Close it a little.');
+    };
+  }
+  draw();
+}
+ProtractorPad('pad2', { mode: 'measure', vertex: [250, 220], base: 25, other: 100, m: 75, start: { x: 110, y: 330, rot: 0 }, q: 'Put the protractor on the angle. Then type how many degrees it is.', note: 'Grading checks the typed number; the ✓ marks only help. "105" (the other numbers) gets its own named hint.' });
+ProtractorPad('pad3', { mode: 'draw', vertex: [250, 200], base: 150, target: 112, drawStart: 60, start: { x: 330, y: 320, rot: 0 }, q: 'Draw a 112° angle. Start from the black ray.', note: 'A Practice problem in the "place it yourself" group. The follow-up names the wrong-numbers mistake with this problem\'s numbers.' });
+
+// ---- Unit 2 sample Check (question 2) ----
+(function () {
+  const cx = 210, cy = 200, R = 140;
+  Check('cfu2', {
+    vb: [420, 220], label: 'Black ray on the left, 145°. The other numbers say 35 there (the named mistake).',
+    pic: i => protSvg(cx, cy, R, 0) + wedge(cx, cy, 30, 35, 145, C.v) + ray(cx, cy, 180, 165) + ray(cx, cy, 35, 165, C.v) + vtx(cx, cy) + (i >= 2 ? labAt(cx, cy, 50, 107, '145°', { size: 16, fill: C.v }) : ''),
+    steps: [
+      { q: 'Is this angle smaller or bigger than a square corner?', choices: ['smaller', 'bigger'], a: 'bigger', hint: 'A square corner is 90°. Is this opening wider?', look: ['u2b', 6], show: 'It opens wider than a square corner, so it is more than 90°.', ok: 'It opens wider than a square corner.' },
+      { q: 'The angle measures ☐°.', a: 145, diag: { 35: '35 counts from the other ray.' }, hint: 'Find the 0 on the black ray. Count up from it by tens.', look: ['u2b', 3], show: 'The 0 on the black ray is on the orange numbers. 10, 20 … 140, then 145. It is 145°.' },
+    ],
+  });
+})();
+
+// ===================================================================
+// UNIT 3 Watches
+// ===================================================================
+function drawFrames({ cx, cy, R, base, rot, t, slant }) {
+  const scale = between(rot, base) === 0 ? 'inner' : 'outer';
+  const L = scale === 'inner' ? posIn(t) : posOut(t), dir = norm(rot + L);
+  const tens = Math.floor(t / 10) * 10;
+  const dot = (() => { const p = P(cx, cy, R + 8, dir); return `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="6" fill="${C.v}"/>`; })();
+  const b = ray(cx, cy, base, 170) + vtx(cx, cy);
+  const pr = (o = {}) => protSvg(cx, cy, R, rot, o);
+  const lo = between(base, dir) === t ? (norm(dir - base) <= 180 ? base : dir) : base;
+  const ang = wedge(cx, cy, 30, lo, t, C.v);
+  const list = []; for (let v = 10; v <= tens; v += 10) list.push(v);
+  const say10 = list.length > 5 ? `${list.slice(0, 3).join(', ')} … ${tens}` : list.join(', ');
+  const fr = [
+    { say: slant ? 'This ray is slanted. Its endpoint is the vertex.' : 'Draw one ray. Its endpoint is the vertex.', eq: slant ? 'a slanted ray' : 'one ray', svg: slant ? b : `<g class="grow" style="--s:0.05;transform-origin:${cx}px ${cy}px">${ray(cx, cy, base, 170)}</g>` + vtx(cx, cy) },
+    { say: 'Put the center of the protractor on the vertex.', eq: 'center on the vertex', svg: mvf(slant ? turnG(protSvg(cx, cy, R, rot), cx, cy, rot - 360 === 0 ? 0 : (norm(rot) > 180 ? norm(rot) - 360 : norm(rot)), 0) : pr(), -140, 40, 0.1) + b },
+  ];
+  if (slant) {
+    fr[1].svg = mvf(protSvg(cx, cy, R, 0), -140, 40, 0.1) + b;
+    fr.push({ say: 'Turn the protractor until its straight edge lies on the ray.', eq: 'turn it onto the ray', svg: turnG(pr({ edge: true }), cx, cy, norm(rot) > 180 ? norm(rot) - 360 : norm(rot), 0.2) + b });
+  }
+  fr.push({ say: `Find the 0 that sits on the ray.${scale === 'outer' ? ' This time it is on the orange numbers.' : ''}`, eq: `the 0 on the ray: <span class="${scale === 'inner' ? 'wb' : 'wo'}">${scale === 'inner' ? 'blue' : 'orange'}</span> numbers`, svg: pr({ hi: scale }) + b + ringAt(cx, cy, R, rot, scale, 0, C.v, 0.3, 12) });
+  fr.push({ say: `Count up to ${t}: ${say10}${t > tens ? `, then ${tens + 1} … ${t}` : ''}.`, eq: `${say10}${t > tens ? `, then ${tens + 1} … ${t}` : ''}`, hold: list.length * 400 + (t - tens) * 450, svg: pr({ hi: scale }) + b + ringAt(cx, cy, R, rot, scale, 0, C.v, 0, 12) + countTens(cx, cy, R, rot, scale, tens, 0.2, 0.35) + (t > tens ? countOnes(cx, cy, R, rot, scale, tens, t, 0.3 + list.length * 0.35, 0.45) : '') });
+  fr.push({ say: `Make a dot at ${t}.`, eq: `a dot at ${t}`, svg: pr({ hi: scale }) + b + fi(dot, 0.3) });
+  fr.push({ say: 'Lift the protractor away. Draw a ray from the vertex through the dot.', eq: `a <span class="wv">${t}°</span> angle`, svg: fo(pr({ hi: scale }), 0.1) + b + dot + `<g class="grow" style="--s:0.05;transform-origin:${cx}px ${cy}px;animation-delay:.8s">${ray(cx, cy, dir, 170, C.v)}</g>` + fi(ang + labAt(cx, cy, 50, lo + t / 2, t + '°', { size: 17, fill: C.v }), 1.8) });
+  fr.push({ say: `Check: ${t < 90 ? 'smaller' : 'bigger'} than a square corner. Good.`, eq: `${t}° is ${t < 90 ? 'smaller' : 'bigger'} than a square corner ✓`, svg: b + dot + ray(cx, cy, dir, 170, C.v) + ang + labAt(cx, cy, 50, lo + t / 2, t + '°', { size: 17, fill: C.v }) + fi(`<g opacity=".55">${sqMark(cx, cy, 26, lo === base ? base : base - 90)}</g>`, 0.3) });
+  return fr;
+}
+Player('u3a', 'u3a', { title: 'Watch: draw a 65° angle', vb: [440, 230], frames: drawFrames({ cx: 220, cy: 205, R: 140, base: 0, rot: 0, t: 65 }) });
+Player('u3b', 'u3b', { title: 'Watch: draw 120° from a slanted ray', vb: [440, 260], frames: drawFrames({ cx: 220, cy: 175, R: 140, base: 160, rot: 340, t: 120, slant: true }) });
+(function () {
+  const cx = 150, cy = 180;
+  let grid = ''; for (let x = 10; x <= 430; x += 20) grid += `<line x1="${x}" y1="10" x2="${x}" y2="220" stroke="#e2e8f0"/>`; for (let y = 20; y <= 220; y += 20) grid += `<line x1="10" y1="${y}" x2="430" y2="${y}" stroke="#e2e8f0"/>`;
+  const card = `<rect x="${cx}" y="${cy - 40}" width="40" height="40" fill="${C.v}" fill-opacity=".25" stroke="${C.v}" stroke-width="2"/>`;
+  const frames = [
+    { say: 'A 90° angle is a square corner. Turn the ray up along a grid line.', eq: '90°: a square corner', svg: grid + ray(cx, cy, 0, 160) + turnG(ray(cx, cy, 90, 150, C.v), cx, cy, 90, 0.2) + vtx(cx, cy) },
+    { say: 'Lay the corner checker in the corner. It fits. A square corner is 90°.', eq: 'the corner checker fits: <span class="wv">90°</span>', svg: grid + ray(cx, cy, 0, 160) + ray(cx, cy, 90, 150, C.v) + mvf(card, 120, -60, 0.2) + fi(T(cx + 62, cy - 52, '✓', { size: 24, fill: C.ok }), 1.5) + vtx(cx, cy) },
+    { say: 'Keep turning to a straight line. That is 180°, two square corners.', eq: '180°: a straight line, two square corners', svg: grid + ray(cx, cy, 0, 160) + turnG(ray(cx, cy, 180, 130, C.v), cx, cy, 90, 0.2) + fi(sqMark(cx, cy, 22, 0) + sqMark(cx, cy, 22, 90) + `<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - 60}" stroke="${C.v}" stroke-dasharray="4 4"/>`, 1.7) + vtx(cx, cy) },
+  ];
+  Player('u3c', 'u3c', { title: 'Watch: 90° and 180° by eye', vb: [440, 230], frames });
+})();
+
+// ===================================================================
+// UNIT 4 Watches
+// ===================================================================
+(function () {
+  const cx = 150, cy = 200, R = 140;
+  const rays = (n) => ray(cx, cy, 0, 175) + ray(cx, cy, 30, 175) + (n > 1 ? ray(cx, cy, 75, 175) : '');
+  const p1 = wedge(cx, cy, 62, 0, 30, C.a) + labAt(cx, cy, 84, 15, '30°', { size: 15, fill: C.a });
+  const p2 = wedge(cx, cy, 62, 30, 45, C.b) + labAt(cx, cy, 84, 52, '45°', { size: 15, fill: C.bt });
+  const whole = (lab) => arcOnly(cx, cy, 118, 0, 75, C.v, 3) + labAt(cx, cy, 136, 37, lab, { size: 17, fill: C.v });
+  const frames = [
+    { say: 'This angle is 30°.', eq: '<span class="wb">30°</span>', svg: p1 + rays(1) + vtx(cx, cy) },
+    { say: 'Put a 45° angle right next to it. They share a ray. They do not overlap.', eq: '<span class="wb">30°</span> and <span class="wo">45°</span> side by side', svg: p1 + fi(p2 + ray(cx, cy, 75, 175), 0.3) + rays(1) + vtx(cx, cy) },
+    { say: 'The whole angle is the parts added. 30 + 45 = 75. The whole is 75°.', eq: '<span class="wb">30°</span> + <span class="wo">45°</span> = <span class="wv">75°</span>', svg: p1 + p2 + rays(2) + fi(whole('75°'), 0.4) + vtx(cx, cy) },
+    { say: 'Measure the whole to check: 10, 20 … 70, then 71 to 75. It is 75°.', eq: 'measure the whole: <span class="wv">75°</span> ✓', hold: 2500, svg: mvf(protSvg(cx, cy, R, 0, { hi: 'inner' }), -100, 40, 0) + p1 + p2 + rays(2) + whole('75°') + vtx(cx, cy) + countTens(cx, cy, R, 0, 'inner', 70, 1.2, 0.25) + countOnes(cx, cy, R, 0, 'inner', 70, 75, 3.0, 0.35) },
+  ];
+  Player('u4a', 'u4a', { title: 'Watch: parts add up', vb: [440, 225], frames });
+})();
+(function () {
+  const cx = 160, cy = 200;
+  const rays = ray(cx, cy, 0, 175) + ray(cx, cy, 50, 175) + ray(cx, cy, 120, 175);
+  const p1 = wedge(cx, cy, 62, 0, 50, C.a) + labAt(cx, cy, 84, 25, '50°', { size: 15, fill: C.a });
+  const n = (v) => wedge(cx, cy, 62, 50, 70, C.b, v ? 0.22 : 0.08, !v) + labAt(cx, cy, 86, 85, v ? '70°' : 'n', { size: 16, fill: C.bt });
+  const whole = arcOnly(cx, cy, 120, 0, 120, C.v, 3) + labAt(cx, cy, 138, 60, '120°', { size: 17, fill: C.v });
+  const frames = [
+    { say: 'The whole angle is 120°. One part is 50°. Call the other part n.', eq: '<span class="wb">50</span> + <span class="qbox" style="color:#b45309;border-color:#E39A1E">n</span> = <span class="wv">120</span>', svg: p1 + n(false) + whole + rays + vtx(cx, cy) },
+    { say: 'Count up from 50. 50 more makes 100. 20 more makes 120.', eq: '50 → 100 → 120: jumps of 50 and 20', hold: 600, svg: p1 + n(false) + whole + rays + vtx(cx, cy) + fi(T(360, 70, '50 + 50 = 100', { size: 16 }), 0.3) + fi(T(360, 100, '100 + 20 = 120', { size: 16 }), 1.3) },
+    { say: '50 + 20 = 70. So n = 70.', eq: 'n = 50 + 20 = <span class="wo">70</span>', svg: p1 + fi(n(true), 0.3) + whole + rays + vtx(cx, cy) + T(360, 70, '50 + 50 = 100', { size: 16 }) + T(360, 100, '100 + 20 = 120', { size: 16 }) + fi(T(360, 135, 'n = 50 + 20 = 70', { size: 17, fill: C.bt }), 0.3) },
+    { say: 'Or subtract: 120 − 50 = 70. Same answer.', eq: '120 − 50 = <span class="wo">70</span> (same answer)', svg: p1 + n(true) + whole + rays + vtx(cx, cy) + fi(T(360, 170, '120 − 50 = 70', { size: 17, fill: C.v }), 0.3) },
+  ];
+  Player('u4b', 'u4b', { title: 'Watch: find a missing part', vb: [440, 225], frames });
+})();
+(function () {
+  const cx = 170, cy = 190;
+  const sq = sqMark(cx, cy, 24, 0);
+  const fA = ray(cx, cy, 0, 160) + ray(cx, cy, 60, 160) + ray(cx, cy, 90, 160);
+  const fB = ray(cx, cy, 0, 160) + ray(cx, cy, 125, 160) + ray(cx, cy, 180, 160);
+  const frames = [
+    { say: 'A square corner is 90°, even with no number on it.', eq: '<span class="wb">60</span> + n = <span class="wv">90</span>', svg: wedge(cx, cy, 62, 0, 60, C.a) + labAt(cx, cy, 84, 30, '60°', { size: 15, fill: C.a }) + wedge(cx, cy, 62, 60, 30, C.b, .08, true) + labAt(cx, cy, 84, 76, 'n', { size: 15, fill: C.bt }) + fA + fi(sq, 0.4) + vtx(cx, cy) },
+    { say: '90 − 60 = 30. So n = 30.', eq: 'n = 90 − 60 = <span class="wo">30</span>', svg: wedge(cx, cy, 62, 0, 60, C.a) + labAt(cx, cy, 84, 30, '60°', { size: 15, fill: C.a }) + wedge(cx, cy, 62, 60, 30, C.b) + labAt(cx, cy, 84, 76, '30°', { size: 15, fill: C.bt }) + fA + sq + vtx(cx, cy) },
+    { say: 'A straight line is 180°, even with no number on it.', eq: '<span class="wb">125</span> + n = <span class="wv">180</span>', svg: wedge(cx, cy, 62, 0, 125, C.a) + labAt(cx, cy, 84, 62, '125°', { size: 15, fill: C.a }) + wedge(cx, cy, 62, 125, 55, C.b, .08, true) + labAt(cx, cy, 86, 152, 'n', { size: 15, fill: C.bt }) + fB + fi(T(cx, cy + 24, 'a straight line: 180°', { size: 14, fill: C.v }), 0.4) + vtx(cx, cy) },
+    { say: '180 − 125 = 55. So n = 55.', eq: 'n = 180 − 125 = <span class="wo">55</span>', svg: wedge(cx, cy, 62, 0, 125, C.a) + labAt(cx, cy, 84, 62, '125°', { size: 15, fill: C.a }) + wedge(cx, cy, 62, 125, 55, C.b) + labAt(cx, cy, 86, 152, '55°', { size: 15, fill: C.bt }) + fB + T(cx, cy + 24, 'a straight line: 180°', { size: 14, fill: C.v }) + vtx(cx, cy) },
+  ];
+  Player('u4c', 'u4c', { title: 'Watch: hidden wholes', vb: [440, 225], frames });
+})();
+(function () {
+  const cx = 120, cy = 190;
+  const wall = `<line x1="20" y1="${cy}" x2="${cx}" y2="${cy}" stroke="${C.ink}" stroke-width="7"/><line x1="${cx + 150}" y1="${cy}" x2="420" y2="${cy}" stroke="${C.ink}" stroke-width="7"/>` + T(360, cy + 26, 'wall', { size: 14, fill: C.mute });
+  const door = d => { const p = P(cx, cy, 150, d); return `<line x1="${cx}" y1="${cy}" x2="${f1(p[0])}" y2="${f1(p[1])}" stroke="#92400e" stroke-width="9" stroke-linecap="round"/>`; };
+  const frames = [
+    { say: 'A door is closed. We look down on it from above.', eq: 'a door, seen from above', svg: wall + door(0) + vtx(cx, cy) },
+    { say: 'It opens 35°.', eq: 'it opens <span class="wb">35°</span>', svg: wall + fi(wedge(cx, cy, 60, 0, 35, C.a) + labAt(cx, cy, 82, 17, '35°', { size: 15, fill: C.a }), 1.4) + turnG(door(35), cx, cy, 35, 0.2) + vtx(cx, cy) },
+    { say: 'Then it opens 50° more.', eq: 'then <span class="wo">50°</span> more', svg: wall + wedge(cx, cy, 60, 0, 35, C.a) + labAt(cx, cy, 82, 17, '35°', { size: 15, fill: C.a }) + fi(wedge(cx, cy, 60, 35, 50, C.b) + labAt(cx, cy, 82, 60, '50°', { size: 15, fill: C.bt }), 1.4) + turnG(door(85), cx, cy, 50, 0.2) + vtx(cx, cy) },
+    { say: 'How far is it open now? Call it n. The parts add up: 35 + 50 = n.', eq: '<span class="wb">35</span> + <span class="wo">50</span> = n', svg: wall + wedge(cx, cy, 60, 0, 35, C.a) + wedge(cx, cy, 60, 35, 50, C.b) + fi(arcOnly(cx, cy, 110, 0, 85, C.v, 3) + labAt(cx, cy, 128, 42, 'n', { size: 17, fill: C.v }), 0.3) + door(85) + vtx(cx, cy) },
+    { say: 'n = 85. The door is open 85°.', eq: 'n = <span class="wv">85</span>', svg: wall + wedge(cx, cy, 60, 0, 35, C.a) + wedge(cx, cy, 60, 35, 50, C.b) + arcOnly(cx, cy, 110, 0, 85, C.v, 3) + labAt(cx, cy, 128, 42, '85°', { size: 17, fill: C.v }) + door(85) + vtx(cx, cy) },
+  ];
+  Player('u4d', 'u4d', { title: 'Watch: a story (in Practice the student writes the equation)', vb: [440, 225], frames });
+})();
+
+// ---- Unit 4 sample Check (question 2) ----
+(function () {
+  const cx = 150, cy = 200;
+  Check('cfu4', {
+    vb: [420, 225], label: 'Whole 150°, one part 60°. The letter is n (from your list; x looks like ×).',
+    pic: i => wedge(cx, cy, 62, 0, 60, C.a) + labAt(cx, cy, 84, 30, '60°', { size: 15, fill: C.a }) + wedge(cx, cy, 62, 60, 90, C.b, i >= 2 ? 0.22 : 0.08, i < 2) + labAt(cx, cy, 86, 105, i >= 2 ? '90°' : 'n', { size: 16, fill: C.bt }) + arcOnly(cx, cy, 122, 0, 150, C.v, 3) + labAt(cx, cy, 140, 75, '150°', { size: 17, fill: C.v }) + ray(cx, cy, 0, 175) + ray(cx, cy, 60, 175) + ray(cx, cy, 150, 175) + vtx(cx, cy),
+    steps: [
+      { q: 'Which equation matches the picture?', choices: ['60 + n = 150', 'n = 150 + 60', '60 + 150 = n'], a: '60 + n = 150', hint: 'The two parts make the whole.', look: ['u4b', 0], show: 'The parts are 60 and n. The whole is 150. 60 + n = 150.', ok: 'The two parts make the whole.' },
+      { q: 'n = ☐', a: 90, diag: { 210: 'You added the whole and the part. A part is smaller than the whole.' }, hint: 'Count up from 60 to 150, or subtract 150 − 60.', look: ['u4b', 2], show: '60 + 40 = 100, 100 + 50 = 150. 40 + 50 = 90. So n = 90.' },
+    ],
+  });
+})();
+// ---- Unit 4 Compare ways sample ----
+(function () {
+  const cx = 150, cy = 200;
+  Check('cmp4', {
+    vb: [420, 225], label: 'Whole 140°, one part 65°. Both ways are graded; the pick and the reason are not.', doneNote: '(new numbers every time; counts toward stars)',
+    pic: i => wedge(cx, cy, 62, 0, 65, C.a) + labAt(cx, cy, 84, 32, '65°', { size: 15, fill: C.a }) + wedge(cx, cy, 62, 65, 75, C.b, i >= 4 ? 0.22 : 0.08, i < 4) + labAt(cx, cy, 86, 102, i >= 4 ? '75°' : 'n', { size: 16, fill: C.bt }) + arcOnly(cx, cy, 122, 0, 140, C.v, 3) + labAt(cx, cy, 140, 70, '140°', { size: 17, fill: C.v }) + ray(cx, cy, 0, 175) + ray(cx, cy, 65, 175) + ray(cx, cy, 140, 175) + vtx(cx, cy),
+    steps: [
+      { q: 'Way 1. Subtract: 140 − 65 = ☐', a: 75, hint: 'Take 60, then 5 more.', look: ['u4b', 3], show: '140 − 60 = 80, 80 − 5 = 75.' },
+      { q: 'Way 2. Count up from 65: 65 + ☐ = 100', a: 35, hint: 'How far from 65 to 100?', look: ['u4b', 1], show: '65 + 35 = 100.' },
+      { q: '100 + ☐ = 140', a: 40, hint: 'How far from 100 to 140?', look: ['u4b', 1], show: '100 + 40 = 140.' },
+      { q: '35 + 40 = ☐, so n = 75 both ways.', a: 75, hint: 'Add the two jumps.', look: ['u4b', 2], show: '35 + 40 = 75.' },
+      { q: 'Which way did you like here?', choices: ['Subtract', 'Count up'], free: true, ok: 'Good. Both ways give 75.' },
+      { q: 'Why? (pick a reason that is true for that way)', choices: ['Fewer steps', 'Easy jumps to 100', 'I can check by adding'], free: true, ok: 'Thanks! Both ways work.' },
+    ],
+  });
+})();
+
+// ---- tabs ----
+document.querySelectorAll('[data-tabs]').forEach(t => {
+  const host = t.parentElement; const panes = [...host.querySelectorAll(':scope > .pane')];
+  panes.forEach((p, k) => { const b = document.createElement('button'); b.textContent = p.dataset.tab; b.onclick = () => { stopOthers(null); [...t.children].forEach(x => x.classList.remove('on')); panes.forEach(x => x.classList.remove('on')); b.classList.add('on'); p.classList.add('on'); }; t.appendChild(b); });
+  t.children[0].click();
+});
+
+// ===================================================================
+// Decisions
+// ===================================================================
+const DECISIONS = [
+  { id: 1, t: 'Lab order: Lines, Angles & Shape Classification first, or this lab first?', why: 'It decides which lab teaches ray, angle, vertex and right / acute / obtuse, and which lab the app suggests next. The two places in the app disagree today.', where: 'All Levels → MG8 → suggested next lab. src/utils/levelSubsections.ts:495-496 (needs) and :263-277 (level list, this lab shown first). Details in "Lab order" at the top.', often: 'Once per student, for both MG8 geometry labs.',
+    opts: ['Lines first (keep the needs list; show Lines before this lab in the level list). This lab recalls the words and adds degrees.', 'This lab first (the old plans): Unit 1 teaches ray, angle, vertex and the 3 types; the needs list flips.', 'Neither needs the other: both need only MG7 Quadrilaterals; each defines angle and vertex itself.'] },
+  { id: 2, t: 'How Unit 1 opens', why: 'The first picture sets what "angle" means: a turn, not a length (the big mistake is judging by how far apart the tips are).', where: 'Unit 1 → Explore. Today: drag a ray, no Watch (WhatIsAnAngle.tsx:214-291).', often: 'Every student, first screen of the lab.',
+    opts: ['The MG7 clock: the minute hand turns a quarter, half, three-quarter and full turn; its start and end are two rays, an angle. Then 360 tiny turns (the Watch pair above).', 'A ray turning around a point (no clock), then 360 tiny turns.', 'The circle cut into 360 first, then turns.'] },
+  { id: 3, t: 'Turns of more than 180°', why: 'The standard measures any turn against a full circle, but a protractor only goes to 180°.', where: 'Unit 1 Practice "In between" (WhatIsAnAngle.tsx:340-378) draws turns up to 360° about half the time; Unit 1 Test Q3 and Q4.', often: 'About 1 in 8 Unit 1 problems today.',
+    opts: ['Keep them in Unit 1 only (three-quarter and full turns, "between" up to 360°); Units 2–4 stay 0° to 180°.', 'Stop at 180° everywhere.'] },
+  { id: 4, t: 'How the student moves the protractor on the iPad', why: 'Placing the center on the vertex and lining up the straight edge is the real skill; today it is always done for the student, and the big picture blocks scrolling.', where: 'Units 2 and 3 (Explore, Practice, Check question 3). Try the samples "Place it yourself" and "Draw a 112° angle". Today: Protractor.tsx:150-160 and SketchingAngles.tsx:89-97 (±15° buttons).', often: 'Every protractor problem: about half of the lab.',
+    opts: ['Drag the body to move it (snaps when the center is near the vertex); turn it with the round handle (snaps onto a ray within 4°); turn the ray by its big dot; ±1° buttons. Early problems come placed; later ones "place it yourself".', 'Always placed for the student; only the ray moves (today).', 'Like the first option but with no snapping (exact by hand).'] },
+  { id: 5, t: 'How the scale is read', why: 'Reading the wrong set of numbers (50 for 130) is the top protractor mistake.', where: 'Unit 2 Practice step 1 "Which scale has its 0 sitting on the black ray?" (MeasuringWithAProtractor.tsx:280-288) and every Unit 2–3 hint.', often: 'Every Unit 2 and 3 problem.',
+    opts: ['"Find the 0 on your ray. Count up from it": skip count the tens, then count the small marks (like reading a clock in MG7), then check against a square corner.', 'Name the scale by color and place ("the blue inner scale"), as today.'] },
+  { id: 6, t: 'Protractor colors', why: 'Two colors make "which numbers?" easy to talk about; a real protractor is usually one color.', where: 'Every protractor picture (Protractor.tsx:180-188).', often: 'Every protractor picture.',
+    opts: ['Blue and orange numbers everywhere, Tests too (they are part of the picture), plus one Watch step with a one-color protractor.', 'Colors fade to one color in later Practice and on Tests.', 'One color always.'] },
+  { id: 7, t: 'Neither ray on 0 (Unit 2): Compare ways?', why: 'Two natural ways: turn the protractor so 0 is on a ray, or read both rays and subtract. Your rule makes this a required Practice group where both are solved.', where: 'Unit 2 Practice "Neither ray on 0" (MeasuringWithAProtractor.tsx:300-323, subtract only); Unit 2 Test Q9–Q10. Watch: tab "Neither ray on 0 (two ways)".', often: '1 of 4 Unit 2 problem types; 2 Test questions.',
+    opts: ['Compare ways group: solve it both ways (both graded), then pick a way and a true reason (not graded).', 'Only "turn the protractor" (the standard way).', 'Only "read both and subtract" (today).'] },
+  { id: 8, t: 'Missing part (Unit 4): Compare ways?', why: 'Subtracting (120 − 50) and counting up (50 → 100 → 120) are both natural; counting up matches "50 + n = 120".', where: 'Unit 4 Practice "Missing part" (AngleAddition.tsx:286-306); sample "Compare ways" above.', often: '1 of 5 Unit 4 problem types.',
+    opts: ['Required Compare ways group: subtract and count up, both graded, then pick and give a reason.', 'Show both in the Watch only; Practice accepts either.', 'Subtract only.'] },
+  { id: 9, t: 'Drawing on the Tests', why: 'The standard says sketch; today no Test question has the student draw.', where: 'Unit 3 Test (SketchingAnglesTest.tsx:9, 194-206) and Module Test.', often: 'Unit 3 Test and Module Test.',
+    opts: ['3 of 10 Unit 3 Test questions and 1 Module Test question are draw-it, graded once, exact to the whole degree (the ±1° buttons help).', 'Tests only judge drawings (pick the right dot, "Did she?"), as today.'] },
+  { id: 10, t: 'Writing the equation (Unit 4)', why: '4.MD.7 says solve "by using an equation with a symbol for the unknown". Picking a finished equation is not writing one.', where: 'Unit 4 Practice "Equation" (AngleAddition.tsx:356-385); Unit 4 Test Q5 and Q10.', often: '1 of 5 Unit 4 types + every story.',
+    opts: ['The student types it ("☐ + n = ☐") in Practice and on Tests; letter n.', 'Pick from 3 equations (today, letter changed to n).'] },
+  { id: 11, t: 'Overlapping angles', why: 'Today Check question 3 shows two 70° angles that overlap and asks True / False about 140°. Not in the standard, but a real trap.', where: 'Unit 4 Check question 3 (AngleAddition.tsx:106-132).', often: 'Once, in the Check.',
+    opts: ['One Watch step ("These overlap. They do not add.") and no graded question.', 'A Practice group with a follow-up.', 'Drop it.'] },
+  { id: 12, t: 'Colors in angle pictures (shared with the Lines lab)', why: 'Both MG8 geometry labs and MG7 Quadrilaterals should mean the same thing by a color.', where: 'Every picture (pictures.tsx:84-96; WhatIsAnAngle.tsx:243 blue ray).', often: 'Every angle picture in both labs.',
+    opts: ['Start ray black; the turning ray and the turn wedge violet; square-corner marks violet (MG7); Unit 4 parts blue and orange, the whole violet.', 'Keep today\'s (turning ray blue in Unit 1, purple in Units 2–3; the whole black).'] },
+  { id: 13, t: 'Unit names', why: 'Short names a grade 4 reader can say.', where: 'Left rail and home page (units/*.tsx title).', often: 'Always on screen.',
+    opts: ['"Angles Are Turns", "Measure with a Protractor", "Draw an Angle", "Add Angles and Find Missing Angles".', 'Keep "What Is an Angle?", "Measuring with a Protractor", "Sketching Angles of a Given Measure", "Angle Addition & Unknown Angles".'] },
+];
+(function () {
+  document.getElementById('decisions').innerHTML = DECISIONS.map(d => `<div class="decision" data-id="${d.id}"><h3>${d.id}. ${d.t}</h3><p><b>Why it matters:</b> ${d.why}</p><p class="where"><b>Where it is now:</b> ${d.where}</p><p class="where"><b>How often:</b> ${d.often}</p>${d.opts.map((o, k) => `<label><input type="radio" name="dec${d.id}" value="${'ABC'[k]}"> <b>${'ABC'[k]}:</b> ${k === 0 ? '<span class="rec">(Recommended)</span> ' : ''}${o}</label>`).join('')}<textarea placeholder="Note (optional)"></textarea></div>`).join('');
+  const upd = () => { document.querySelectorAll('.decision').forEach(d => d.classList.toggle('answered', !!d.querySelector('input:checked'))); document.getElementById('ans').textContent = summary(); };
+  document.addEventListener('change', upd); document.addEventListener('input', upd);
+})();
+function summary() { const p = []; document.querySelectorAll('.decision').forEach(d => { const c = d.querySelector('input:checked'); if (c) p.push(d.dataset.id + c.value); }); return p.length ? p.join(', ') : 'none yet'; }
+</script>
+<script src="/_kit/answers.js"></script>
+<script>
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: 'MG8 Angles & Protractor: plan mockup (Mr. Lee present; nothing pre-picked)',
+  collect: () => {
+    const o = {};
+    document.querySelectorAll('.decision').forEach(d => { const c = d.querySelector('input:checked'); o['decision ' + d.dataset.id] = { title: d.querySelector('h3').textContent, choice: c ? c.value : null, chosen: c ? c.parentElement.textContent.trim() : null, note: d.querySelector('textarea').value }; });
+    document.querySelectorAll('[data-unote]').forEach(t => { o['note ' + t.dataset.unote] = t.value; });
+    return o;
+  },
+  apply: a => {
+    document.querySelectorAll('.decision').forEach(d => { const v = a['decision ' + d.dataset.id]; if (!v) return; const r = v.choice && d.querySelector(`input[value="${v.choice}"]`); if (r) r.checked = true; d.querySelector('textarea').value = v.note || ''; });
+    document.querySelectorAll('[data-unote]').forEach(t => { if (a['note ' + t.dataset.unote] != null) t.value = a['note ' + t.dataset.unote]; });
+    document.dispatchEvent(new Event('change'));
+  },
+  summary,
+});
+</script>
+</body>
+</html>

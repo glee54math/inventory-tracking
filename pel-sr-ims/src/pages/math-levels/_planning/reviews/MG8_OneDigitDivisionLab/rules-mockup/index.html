@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MG8 Dividing Bigger Numbers: 5 questions and the lead's calls (2026-12-11)</title>
+<style>
+  :root { --ink:#1e293b; --mute:#64748b; --line:#cbd5e1; --bad:#dc2626; --badbg:#fef2f2; --ok:#16a34a; --okbg:#f0fdf4;
+          --hu:#15803d; --te:#1d5fb8; --on:#c2410c; --rem:#7c3aed; --blue:#2f62d8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; color:var(--ink); background:#eef1f7; }
+  header.top { background:#1e293b; color:#fff; padding:18px 28px; }
+  header.top h1 { margin:0 0 6px; font-size:22px; }
+  header.top p { margin:4px 0; color:#cbd5e1; font-size:14px; max-width:1100px; }
+  nav.toc { display:flex; flex-wrap:wrap; gap:5px; padding:10px 28px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  nav.toc a { font-size:12.5px; text-decoration:none; color:var(--ink); border:1px solid var(--line); border-radius:999px; padding:2px 9px; background:#f8fafc; }
+  nav.toc a.picked { background:#dcfce7; border-color:#86efac; } nav.toc a.undo { background:#fee2e2; border-color:#fca5a5; } nav.toc a.change { background:#fef9c3; border-color:#fde047; }
+  nav.toc .grp { font-size:12px; color:var(--mute); align-self:center; margin:0 3px 0 10px; font-weight:600; }
+  main { padding:18px 28px 90px; max-width:1260px; }
+  .intro { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 20px; margin-bottom:18px; font-size:14.5px; line-height:1.5; }
+  .intro h2 { margin:0 0 8px; font-size:18px; }
+  table.sum { border-collapse:collapse; width:100%; font-size:13.5px; margin-top:6px; }
+  table.sum th, table.sum td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+  table.sum th { background:#f1f5f9; }
+  .lab-h { margin:30px 0 12px; font-size:21px; border-bottom:3px solid #334155; padding-bottom:4px; scroll-margin-top:110px; }
+  .lab-h small { font-size:13px; color:var(--mute); font-weight:400; }
+  .secnote { font-size:13.5px; color:#475569; margin:-4px 0 12px; line-height:1.45; }
+  .rule { background:#fff; border:1px solid var(--line); border-radius:14px; margin:0 0 22px; overflow:hidden; scroll-margin-top:110px; }
+  .rule > .head { display:flex; gap:14px; padding:12px 18px; border-bottom:1px solid var(--line); background:#f8fafc; }
+  .num { flex:none; min-width:44px; height:34px; border-radius:17px; padding:0 8px; background:#334155; color:#fff; display:grid; place-items:center; font-weight:700; font-size:14px; }
+  .head h2 { margin:0 0 4px; font-size:16.5px; line-height:1.35; }
+  .tags { font-size:12.5px; color:var(--mute); }
+  .tags b { color:var(--ink); font-weight:600; }
+  .pill { display:inline-block; font-size:11.5px; font-weight:700; border-radius:999px; padding:1px 8px; margin-right:6px; }
+  .pill.q { background:#fef3c7; color:#92400e; } .pill.l { background:#dbeafe; color:#1e3a8a; } .pill.e { background:#fce7f3; color:#9d174d; } .pill.s { background:#d1fae5; color:#065f46; }
+  .meta { display:grid; grid-template-columns:160px 1fr; gap:4px 12px; padding:10px 18px; font-size:13.5px; border-bottom:1px dashed var(--line); }
+  .meta dt { color:var(--mute); font-weight:600; } .meta dd { margin:0; }
+  code { background:#f1f5f9; padding:0 4px; border-radius:4px; font-size:12.5px; }
+  .earlier { background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:1px 6px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:14px 18px; }
+  .trio { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; padding:4px 18px 14px; }
+  @media (max-width:980px){ .pair, .trio { grid-template-columns:1fr; } .meta { grid-template-columns:1fr; } }
+  .pane > .lab { font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; margin:0 0 6px; }
+  .pane.before > .lab { color:var(--bad); } .pane.after > .lab { color:var(--ok); } .pane.opt > .lab { color:#7c2d12; }
+  .pane.opt.rec > .lab { color:#166534; }
+  .pane > .note { font-size:13px; margin:8px 2px 0; line-height:1.45; color:#334155; }
+  .pane img { width:100%; border:2px solid var(--line); border-radius:10px; display:block; cursor:zoom-in; background:#fff; }
+  .before img { border-color:#fca5a5; } .after img { border-color:#86efac; }
+  .rebuilt { font-size:11.5px; color:var(--mute); font-style:italic; margin:0 0 4px; }
+  .optsh { padding:10px 18px 0; font-size:13px; font-weight:700; color:#334155; text-transform:uppercase; letter-spacing:.04em; }
+  /* ---- the lab's look (rebuilt screens) ---- */
+  .lab-screen { border-radius:12px; padding:12px; border:2px solid var(--line); background-color:#f7f8fc;
+    background-image:linear-gradient(#e7eaf5 1px, transparent 1px), linear-gradient(90deg, #e7eaf5 1px, transparent 1px); background-size:28px 28px; }
+  .before .lab-screen { border-color:#fca5a5; } .after .lab-screen { border-color:#86efac; } .opt .lab-screen { border-color:#fdba74; } .opt.rec .lab-screen { border-color:#86efac; }
+  .ls-label { font-size:12px; color:var(--mute); font-weight:600; margin:0 0 2px 4px; }
+  .ls-story { font-size:15px; margin:0 4px 10px; }
+  .ls-card { background:#fff; border:2px solid var(--blue); border-radius:12px; padding:10px 12px; margin-bottom:8px; }
+  .ls-card.done { border-color:#bbf7d0; background:#dcf5e7; }
+  .ls-q { display:flex; gap:10px; align-items:flex-start; font-size:14.5px; font-weight:600; }
+  .ls-n { flex:none; width:26px; height:26px; border-radius:50%; background:var(--blue); color:#fff; font-size:13px; display:grid; place-items:center; font-weight:700; }
+  .ls-card.done .ls-n { background:#1f8a57; }
+  .ls-ch { margin:8px 0 0 36px; display:grid; gap:6px; }
+  .ls-ch span { border:2px solid #cbd5e1; border-radius:9px; padding:7px 12px; font-size:14px; background:#fff; }
+  .ls-ch span.pick { border-color:#111827; }
+  .ls-typed { margin:8px 0 0 36px; display:inline-block; border:2px solid #1f8a57; border-radius:999px; padding:3px 14px; font-weight:700; color:#166534; background:#fff; }
+  .ls-say { margin:6px 0 0 36px; font-size:13.5px; color:#334155; }
+  .ls-bad { margin:6px 0 0 36px; font-size:14px; color:var(--bad); font-weight:600; }
+  .ls-hint { margin:6px 0 0 36px; font-size:13.5px; background:#fbe5d6; border-radius:8px; padding:6px 10px; }
+  .ls-key { background:#fff; border-left:5px solid #8b5cf6; border-radius:8px; padding:8px 12px; font-size:14px; margin-bottom:8px; }
+  .ls-note { font-size:13px; color:#475569; margin:0 4px 8px; }
+  .hl { background:#fef08a; border-radius:3px; padding:0 2px; }
+  .gone { text-decoration:line-through; color:#94a3b8; }
+  .eq { font-weight:800; font-size:16px; margin:6px 4px; }
+  /* bracket drawing */
+  .brk { display:inline-grid; gap:4px 4px; align-items:center; margin:6px 0 4px 6px; }
+  .brk .c { width:40px; height:36px; display:grid; place-items:center; font-weight:800; font-size:20px; }
+  .brk .bx { border:2px dashed #c7cde0; border-radius:8px; background:#fff; width:36px; height:32px; margin:auto; }
+  .brk .bx.solid { border-style:solid; }
+  .brk .bx.g { outline:3px solid #22c55e; outline-offset:1px; } .brk .bx.ng { opacity:.45; }
+  .brk .bx.cur { border:2px solid var(--blue); background:#dbe5ff; }
+  .brk .ul { border-bottom:3px solid #1e293b; }
+  .brk .top { border-bottom:3px solid #1e293b; }
+  .brk .dv { border-right:3px solid #1e293b; border-top-right-radius:14px; }
+  .brk .h { color:var(--hu); } .brk .t { color:var(--te); } .brk .o { color:var(--on); }
+  .brk .R { color:var(--rem); font-size:22px; }
+  .legend { font-size:12px; color:#475569; margin:2px 4px; }
+  .shots { padding:0 18px 14px; display:flex; flex-wrap:wrap; gap:14px; }
+  .shots figure { margin:0; max-width:330px; }
+  .shots img { width:100%; border:1px solid var(--line); border-radius:8px; display:block; cursor:zoom-in; background:#fff; }
+  .shots figcaption, .pane figcaption { font-size:12px; color:var(--mute); margin-top:4px; }
+  .why { padding:9px 18px; font-size:14px; background:#fffbeb; border-top:1px solid #fde68a; line-height:1.45; }
+  .helps { padding:10px 18px; font-size:14px; background:#ecfdf5; border-bottom:1px solid #a7f3d0; }
+  .decide { display:flex; gap:10px; align-items:flex-start; padding:12px 18px; border-top:1px solid var(--line); font-size:14px; flex-wrap:wrap; background:#fafbff; }
+  .decide .opts { display:flex; flex-direction:column; gap:6px; flex:1 1 520px; }
+  .decide.row3 .opts { flex-direction:row; flex-wrap:wrap; flex:0 1 auto; }
+  .decide label { border:1px solid var(--line); border-radius:12px; padding:6px 12px; cursor:pointer; background:#fff; line-height:1.35; }
+  .decide label:has(input:checked) { border-color:#16a34a; background:#f0fdf4; }
+  .decide input[type=radio] { margin-right:6px; }
+  .decide textarea { flex:1 1 300px; min-height:58px; border:1px solid var(--line); border-radius:8px; padding:6px 8px; font:inherit; font-size:13.5px; }
+  .rec-tag { color:#166534; font-weight:700; }
+  .group { background:#fff; border:1px solid var(--line); border-radius:14px; padding:4px 16px; margin:0 0 12px; }
+  .group > summary { cursor:pointer; padding:10px 2px; font-size:15.5px; font-weight:700; }
+  .group > summary small { font-weight:400; color:var(--mute); font-size:13px; }
+  .group ol, .group ul { margin:4px 0 12px; padding-left:24px; font-size:14px; line-height:1.5; }
+  .group li { margin:4px 0; }
+  .group .src { font-size:12.5px; color:var(--mute); margin:0 0 10px; }
+  #answers { position:fixed; bottom:0; left:0; right:0; background:#1e293b; color:#fff; padding:9px 28px; font-size:13px; display:flex; gap:12px; align-items:center; z-index:6; }
+  #answers code { flex:1; background:#0f172a; padding:5px 10px; border-radius:6px; white-space:pre-wrap; color:#e2e8f0; max-height:64px; overflow:auto; }
+  #answers button { background:#22c55e; color:#06240f; border:0; border-radius:8px; padding:6px 14px; font-weight:700; cursor:pointer; }
+  dialog { border:0; padding:0; background:transparent; } dialog img { max-width:94vw; max-height:92vh; border-radius:8px; }
+  dialog::backdrop { background:rgba(15,23,42,.85); }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Dividing Bigger Numbers (MG8): 5 questions for you, and the calls I made while you were away</h1>
+  <p>From the build and 3 review rounds of the new grade 4 lab <b>Dividing Bigger Numbers</b> (was "One-Digit Division"), 2026-12-11. The lab is built and reviewed; nothing is committed. Every lead's call below is already in the lab and is easy to undo.</p>
+  <p><b style="color:#fca5a5">Before</b> = what students saw when the review found it. <b style="color:#86efac">Now</b> = the lab today. Boxes marked "rebuilt" are drawn from the reports' exact words; the rest are real screenshots. Click any picture to enlarge.</p>
+</header>
+<nav class="toc" id="toc"></nav>
+<main id="main">
+  <section class="intro">
+    <h2>What is on this page</h2>
+    <table class="sum">
+      <tr><th>Part</th><th>What it means</th><th>Count</th><th>What you do</th></tr>
+      <tr><td><a href="#sec-q"><b>1. Questions for you</b></a></td><td>Teaching choices only you can make. Each has a recommended pick, but nothing is picked for you.</td><td>5</td><td>Pick one option on each card. Add a note if you want.</td></tr>
+      <tr><td><a href="#sec-made"><b>2. Made these, tell me if wrong</b></a></td><td>Calls I made so the review could keep going (they're in the lab now), plus 2 English lines and 1 strand rule I filed.</td><td>9</td><td>Keep, Undo or Change each card.</td></tr>
+      <tr><td><a href="#sec-lists"><b>3. Short lists, nothing to decide</b></a></td><td>Reviewer checklist lines, shared fixes, and things noticed but not fixed.</td><td>3 lists</td><td>Open them if you want. One optional note box at the end.</td></tr>
+    </table>
+    <p style="margin:10px 0 0">Your earlier answers on the plan mockup are named where a card touches them (for example "your answer 13A"). Your choices save themselves to <code>answers.json</code>.</p>
+  </section>
+  <div id="cards"></div>
+</main>
+<div id="answers"><span>Your answers:</span><code id="ans">Nothing picked yet.</code><button id="copy">Copy</button></div>
+<dialog id="zoom"><img id="zoomImg" alt=""></dialog>
+
+<script>
+/* ===================== picture helpers ===================== */
+const img = (f, cap) => `<figure style="margin:0"><img src="img/${f}" alt="${cap.replace(/"/g, "&quot;")}" loading="lazy"><figcaption>${cap}</figcaption></figure>`;
+// A screen in the lab's look, rebuilt from the reports' words.
+function lab(o) {
+  let s = `<p class="rebuilt">${o.cap || "rebuilt from the review report's words"}</p><div class="lab-screen">`;
+  if (o.key) s += `<div class="ls-key">${o.key}</div>`;
+  if (o.note) s += `<div class="ls-note">${o.note}</div>`;
+  if (o.label) s += `<div class="ls-label">${o.label}</div>`;
+  if (o.story) s += `<div class="ls-story">${o.story}</div>`;
+  if (o.pic) s += o.pic;
+  (o.steps || []).forEach(st => {
+    s += `<div class="ls-card ${st.done ? "done" : ""}"><div class="ls-q"><span class="ls-n">${st.done ? "✓" : st.n}</span><span>${st.q}</span></div>`;
+    if (st.ch) s += `<div class="ls-ch">${st.ch.map((c, i) => `<span class="${st.pick === i ? "pick" : ""}">${c}</span>`).join("")}</div>`;
+    if (st.typed) s += `<div class="ls-typed">${st.typed}</div>`;
+    if (st.say) s += `<div class="ls-say">${st.say}</div>`;
+    if (st.bad) s += `<div class="ls-bad">${st.bad}</div>`;
+    if (st.hint) s += `<div class="ls-hint">💡 ${st.hint}</div>`;
+    s += "</div>";
+  });
+  if (o.extra) s += o.extra;
+  return s + "</div>";
+}
+/* Bracket drawing. digits: "196"; d: 5; top: per digit "bx" | "" | "g" (graded mark) ...;
+   rows: arrays of (cols+1) cells: "" | "-" | "bx" | "bx ul" | "ng" ...  (col 0 is the minus column under the divisor) */
+function brk(o) {
+  const cols = o.digits.length, P = ["h", "t", "o"].slice(3 - cols);
+  const cell = c => {
+    if (!c) return `<div class="c"></div>`;
+    if (c === "-") return `<div class="c">−</div>`;
+    if (c === "-ul") return `<div class="c ul">−</div>`;
+    const ul = c.includes("ul") ? " ul" : "", cls = c.replace("ul", "").trim();
+    return `<div class="c${ul}"><div class="bx ${cls === "bx" ? "" : cls.replace("bx", "")}"></div></div>`;
+  };
+  let s = `<div class="brk" style="grid-template-columns:repeat(${cols + 3}, 40px)">`;
+  // top row
+  s += `<div class="c"></div>` + o.top.map(t => `<div class="c top">${t ? `<div class="bx ${t === "bx" ? "" : t}"></div>` : ""}</div>`).join("") + `<div class="c R">R</div><div class="c"><div class="bx ${o.rTag || ""}"></div></div>`;
+  // number row
+  s += `<div class="c dv">${o.d}</div>` + [...o.digits].map((ch, i) => `<div class="c ${P[i]}">${ch}</div>`).join("") + `<div class="c"></div><div class="c"></div>`;
+  (o.rows || []).forEach(r => { s += r.map(cell).join("") + `<div class="c"></div><div class="c"></div>`; });
+  return s + "</div>";
+}
+
+/* ===================== Part 1: questions ===================== */
+const Q = [
+{ id:"Q1", optLabels:["Option (a)","Option (b)","Option (c): keep"], title:"Unit 4 word order: \"Lee picks 30 groups: 4 × 30 = 120\" puts the groups second",
+  earlier:"Your answer <b>13A</b>: \"6 × 7 + 5 = 47: 6 groups of 7, then the left over\" (the first number is the groups). Units 1–3 now follow it (\"7 jumps of 6: 7 × 6\").",
+  where:"Dividing Bigger Numbers → Unit 4 Groups You Know → Practice → Does it fit? (also Explore → Check → Q3, and the Unit 4 Test). The same words are in the box's Watch and Show me captions (\"Pick 30 groups. 4 × 30 = 120.\").",
+  code:"<code>units/GroupsYouKnow.tsx:371</code> (Practice), <code>:111</code> (Check Q3), <code>units/GroupsYouKnowTest.tsx:42</code> (Test), <code>diagrams/ddScenes.tsx</code> <code>boxFrames</code> captions, <code>ddKit.tsx:683</code> (\"Pick some groups of 4.\" over \"4 × ☐ = ☐\")",
+  often:"Every Unit 4 pick. \"Does it fit?\" is 1 of the 4 Unit 4 Practice kinds, Check Q3, and 2 of the 10 Unit 4 Test questions.",
+  found:"<code>round-3-english.md</code> E3-03 (Minor, \"Needs Mr. Lee's decision\"); <code>round-3-merged.md</code>",
+  now: img("r3-u4-fits-no-wrong-tap.png", "Now: \"Lee picks 50 groups: 8 × 50 = 400. Does 400 fit in 350?\" Yes tapped: \"Not that one. Look again.\" / hint \"Is 400 more than 350?\""),
+  nnote:"The words say 50 <b>groups</b>, but the fact puts the 50 second. The box is 8 tall (8 groups), and Units 1–3 share into 8 groups, so two units read the same × sentence two opposite ways.",
+  opts:[
+    ["a", "(a) Drop the group count: \"Lee picks 4 × 30 = 120. Does 120 fit in 136?\" · captions \"Pick 4 × 30 = 120.\" · keep \"Pick some groups of 4.\"", true,
+      lab({ cap:"option (a), rebuilt with the review's words", label:"Does it fit?", story:"136 ÷ 4 with the box.", steps:[{ n:1, q:"Lee picks 4 × 30 = 120. Does 120 fit in 136?", ch:["Yes","No"] }] }),
+      "Smallest change. Removes the clash without re-teaching the box."],
+    ["b", "(b) Use the sharing words: \"Lee gives each of the 4 groups 30: 4 × 30 = 120. Does 120 fit in 136?\"", false,
+      lab({ cap:"option (b), rebuilt with the review's words", label:"Does it fit?", story:"136 ÷ 4 with the box.", steps:[{ n:1, q:"Lee gives each of the 4 groups 30: 4 × 30 = 120. Does 120 fit in 136?", ch:["Yes","No"] }] }),
+      "Matches 13A and the box (4 tall = 4 groups). Longer to read aloud."],
+    ["c", "(c) Keep it as it is: \"Lee picks 30 groups: 4 × 30 = 120.\" (the box reads height × length, as in the MG7 area model)", false,
+      lab({ cap:"option (c), the lab today", label:"Does it fit?", story:"136 ÷ 4 with the box.", steps:[{ n:1, q:"Lee picks 30 groups: 4 × 30 = 120. Does 120 fit in 136?", ch:["Yes","No"] }] }),
+      "No change. Units 1–3 and Unit 4 keep opposite word orders."],
+  ],
+  shots:[["r3-u4-fits-no-wrong-tap-end.png", "Now, the No replay: \"3 × 90 = 270. 270 is more than 228. That is too many.\" over \"Lee picks 90 groups: 3 × 90 = 270.\""]],
+  why:"A grade 4 student will usually manage it (so it's Minor), but the lab teaches \"the first number is the groups\" in Units 1–3 and the opposite in Unit 4." },
+
+{ id:"Q2", title:"\"the biggest tens number that fits\" (I changed your wording \"the biggest ten that fits\")",
+  earlier:"Your answer <b>8A</b>: any pick that fits is right; after it, \"That works. Next time, try the biggest ten that fits.\" Your note: \"Yes, prompt them to try the biggest tens.\" The behavior is unchanged; only the words changed.",
+  where:"Dividing Bigger Numbers → Unit 4 Groups You Know → Practice → The box (pick a small fact, like 9 × 10 when 9 × 20 fits); the Key Idea; Unit 4 Test \"Pick the biggest tens number that fits: 4 × ☐\".",
+  code:"<code>ddKit.tsx:529</code> (<code>notBestLine</code>), <code>ddKit.tsx:725, :744</code> (box lines, miss message), <code>ddTest.tsx:101</code>, <code>units/GroupsYouKnowTest.tsx</code> (<code>biggestTenQ</code>), <code>diagrams/ddScenes.tsx:576</code>",
+  often:"Every time a student picks a smaller tens number than the biggest that fits; the Key Idea on every Unit 4 visit; 1 Test question kind.",
+  found:"<code>round-1-english.md</code> E1-23 (\"Needs Mr. Lee's decision\"), E1-22; lead's call L5 in <code>round-1-merged.md</code>",
+  before: img("r0-u4-practice-small-pick.png", "Before (first build): \"That works. Next time, try the biggest ten that fits.\" Key Idea: \"The biggest ten that fits is fastest.\""),
+  bnote:"The MG6 rule (grade 3 up): \"A ten\" is one stick (10). Call 30 \"a tens number\", never \"a ten\". Here \"the biggest ten\" means 30.",
+  now: lab({ cap:"now, rebuilt from the fix report's words", key:"Pick groups you know, like 4 × 10. … <b>A big tens number, like 30, is fastest.</b>", label:"The box", story:"216 ÷ 9 with the box.", steps:[{ n:1, q:"126 left. Pick more groups of 9.", say:"9 × 10 = 90 ✓", bad:"That works. Next time, try the biggest tens number that fits." }],
+    extra:`<div class="ls-card"><div class="ls-q"><span class="ls-n">Q</span><span>Test: 156 ÷ 4. Pick the biggest tens number that fits: 4 × ☐</span></div></div>` }),
+  nnote:"Same behavior as 8A: any pick that fits is right, only the biggest earns the star.",
+  opts:[
+    ["keep", "Keep my change: \"the biggest tens number that fits\"", true],
+    ["back", "Go back to your words: \"the biggest ten that fits\"", false],
+  ],
+  shots:[["r1f-box-tryit-156d4.png", "Now, the box Watch: \"4 × 30 = 120 fits. 4 × 40 = 160 is too many.\" then \"30 + 9 = 39 R 0\""], ["r1f-box-picks-next-pick.png", "Now: \"36 left. How many groups of 4? Use a fact you know.\""]],
+  why:"It keeps one meaning for \"a ten\" across MG6 → MG8. \"The biggest ten\" for 30 is the kind of word slip a grade 3–4 student copies." },
+
+{ id:"Q3", title:"R in stories: R only in bare equations, story answers in words",
+  earlier:"Your answer <b>4B</b>: teach \"R 5\" as the short way to write it. Your note: \"You can introduce the R notation in the same section as '__ left over'.\" Both are done: R is taught next to \"with 5 left over\".",
+  where:"Dividing Bigger Numbers → Unit 1 Left Over → Practice → Stories (\"How many cups can Max fill? How many pencils are left over?\"); story questions on every Unit Test and the Module Test. Bare equations (\"156 ÷ 4 = 39 R 0\") use R everywhere.",
+  code:"<code>ddKit.tsx:272</code> (<code>storyPair</code>), <code>units/LeftOver.tsx:305</code>, <code>ddTest.tsx</code> <code>storyQ</code>; R form: <code>ddKit.tsx:48, :262, :399</code>",
+  often:"Every story answer: about half of the Unit 1 Stories draws are \"how many groups\", the rest \"how many in each\"; story questions on each Test.",
+  found:"<code>round-1-english.md</code> E1-08 (Minor); lead's call L6 in <code>round-1-merged.md</code>",
+  before: lab({ cap:"before (first build), rebuilt from the review's words", label:"Story", story:"Ann has 23 apples. Ann puts 5 in each bag. How many bags can Ann fill? How many apples are left over?",
+    steps:[{ n:1, q:"Fill in: Bags filled: ☐ R ☐" }], extra:`<div class="ls-note">Said: "Fill in: Bags filled: blank remainder blank". Test: "Bags: ☐ with ☐ left over" (reads as if some bags are left over).</div>` }),
+  bnote:"The remainder in a \"how many bags\" story is apples, not bags. \"4 R 3 bags\" hides that.",
+  now: img("r3f-c3-01-story-groups-step2-ask.png", "Now: \"☐ cups filled. ☐ pencil left over.\" → \"2 cups filled. 1 pencil left over.\" then \"Check by multiplying: 2 × 5 = ☐\""),
+  nnote:"Bare equations still use R: \"So 156 ÷ 4 = 39 R 0.\"",
+  opts:[
+    ["words", "R only in bare equations; story answers in words with their nouns: \"7 bags filled. 5 apples left over.\"", true],
+    ["r", "R in stories too: \"Bags filled: ☐ R ☐\"", false],
+  ],
+  shots:[["r3f-e3-01-story-zero-done.png", "Now, a story with 0 left over: \"3 cups filled. 0 pencils left over.\""], ["r1f-box-tryit-156d4.png", "Now, a bare equation keeps R: \"30 + 9 = 39 R 0\""]],
+  why:"Also filed as a grade-4 English line (\"R for remainder\", in part 2). Later labs (MG9 Two-Digit Division, decimal division) will follow whatever you pick here." },
+
+{ id:"Q4", optLabels:["Grade every box","Grade only the top and R"], title:"Bracket Tests: grade every box, or only the top digits and R?",
+  earlier:"Your rule: <b>\"Tests may need every practiced step\"</b> (Tests have little or no help; Practice grades every bracket box too).",
+  where:"Dividing Bigger Numbers → Unit 5 The Short Way → Test (5 of 10 questions are brackets, two of them 4-digit like 9,773 ÷ 6) and Module Test q10 and q11.",
+  code:"<code>ddTest.tsx:67-86</code> (<code>bracketQ</code> grades <code>stages.flatMap(cells)</code>; a code comment marks the call)",
+  often:"7 Test questions in this lab (5 in the Unit 5 Test, 2 in the Module Test). Up to 13 boxes each. The Unit 5 Test passes at 9 of 10, so one slip in any box (a bring-down typed \"3\" instead of \"36\") loses the question.",
+  found:"<code>round-2-curriculum.md</code> C2-08 (Minor, \"Needs the user's decision\"); lead's call L10 in <code>round-2-merged.md</code>",
+  before: img("r3f-e3-02-test-bracket-prompt.png", "Now (the Test): \"735 ÷ 3. Use the bracket. Fill in the blanks.\" Every box shown, no names, no colors, no help."),
+  bnote:"<b>This is the lab today.</b> All boxes are graded; a box over a digit that doesn't share may stay empty.",
+  now: img("r2f-r2-test-lead-empty.png", "Now: 156 ÷ 4 with the empty top box over the 1 and the rest right → marked right, \"39 R 0\"."),
+  nnote:"An empty box over a first digit that doesn't share is never marked wrong.",
+  opts:[
+    ["all", "Grade every box (my call: your \"Tests may need every practiced step\")", true,
+      lab({ cap:"option: grade every box (green = graded)", label:"Test", story:"196 ÷ 5. Use the bracket. Fill in the blanks.",
+        pic: brk({ d:5, digits:"196", top:["bx g", "bx g", "bx g"], rTag:"g", rows:[["", "-", "bx g ul", ""], ["", "", "", "bx g"], ["", "", "-", "bx g ul"], ["", "", "", "bx g"]] }) }),
+      "The boxes are the method. A slip in a work box counts."],
+    ["top", "Grade only the top digits and R (the work boxes are shown but not graded)", false,
+      lab({ cap:"option: grade only the top and R (gray = shown, not graded)", label:"Test", story:"196 ÷ 5. Use the bracket. Fill in the blanks.",
+        pic: brk({ d:5, digits:"196", top:["bx g", "bx g", "bx g"], rTag:"g", rows:[["", "-", "bx ng ul", ""], ["", "", "", "bx ng"], ["", "", "-", "bx ng ul"], ["", "", "", "bx ng"]] }) }),
+      "Kinder to a careful first-timer. A student could leave the work blank and still pass. (The reviewer leaned this way for 4-digit questions only.)"],
+  ],
+  why:"Your self-learning rule says Tests may need every practiced step. The reviewer worried that 13 graded boxes with a 9-of-10 pass is strict for a first-timer alone on an iPad. A third option in the report (keep every box, pass at 8 of 10) can go in your note." },
+
+{ id:"Q5", optLabels:["Top boxes, rows as now","Also fixed work rows","Classic look"], title:"Bracket only layout: where the boxes go",
+  earlier:"Your answer <b>11A</b>: Stage A has step names beside the rows; Stage B (\"Bracket only\") has no names; stars 4–5 need Stage B. Your 10A: \"Tests show the full lines\".",
+  where:"Dividing Bigger Numbers → Unit 5 The Short Way → Practice → Bracket only (and the Unit 5 / Module Test bracket questions).",
+  code:"<code>ddKit.tsx:337-346</code> (<code>bracketStages</code>, <code>allTop</code>), <code>ddKit.tsx:411</code>, <code>ddTest.tsx:74</code>",
+  often:"Every Bracket only problem and every Test bracket. It matters when the first digit is smaller than the divisor (196 ÷ 5, 156 ÷ 4): Unit 5 Test q3, Module q10–q11 when the first digit doesn't share. The check found top boxes over every first digit in 15,138 of 15,138 Test bracket questions that need one.",
+  found:"<code>round-2-curriculum.md</code> C2-07 (lead's call L9); <code>round-3-curriculum.md</code> C3-06 (Polish, \"note for Mr. Lee; no fix needed\")",
+  before: img("r0-u5-practice-t2-stageB.png", "Before (first build): 256 ÷ 3, Bracket only. Top boxes only over the 5 and the 6, so the empty spot over the 2 says \"start with 25 tens\"."),
+  bnote:"Units 3–5 teach exactly this decision (\"Are there enough hundreds?\"), and the box layout made it for the student.",
+  now: img("r3-u5-stageB-lead-box.png", "Now: 196 ÷ 5, a top box over every digit. But the first work box still sits under the 9 (C3-06)."),
+  nnote:"The top row no longer tells where to start. The work rows still do: the first product box ends under the 9, and the number of row pairs gives the number of rounds.",
+  opts:[
+    ["top", "Top box over every digit, work rows as now (my call)", true,
+      lab({ cap:"option 1: the lab today (rebuilt)", label:"Bracket only", story:"196 ÷ 5 the short way. Bracket only.",
+        pic: brk({ d:5, digits:"196", top:["bx cur", "bx", "bx"], rows:[["", "-", "bx ul", ""], ["", "", "", "bx"], ["", "", "-", "bx ul"], ["", "", "", "bx"]] }),
+        extra:`<div class="legend">The box over the 1 may stay empty: "1 is less than 5. Each group gets 0 there. Write 0, or leave it empty."</div>` }),
+      "Small change; the work rows still hint where the first round ends."],
+    ["rows", "Also make the work rows not show where the first round ends: one row pair per digit at a fixed width, unused rows blank and never marked (as MG7's stack rows)", false,
+      lab({ cap:"option 2: fixed work rows (rebuilt from C3-06's fix)", label:"Bracket only", story:"196 ÷ 5 the short way. Bracket only.",
+        pic: brk({ d:5, digits:"196", top:["bx cur", "bx", "bx"], rows:[["-ul", "bx ul", "bx ul", "bx ul"], ["", "bx", "bx", "bx"], ["-ul", "bx ul", "bx ul", "bx ul"], ["", "bx", "bx", "bx"], ["-ul", "bx ul", "bx ul", "bx ul"], ["", "bx", "bx", "bx"]] }),
+        extra:`<div class="legend">More boxes on screen; some stay empty. Taller on the iPad.</div>` }),
+      "Nothing in the layout gives away the start or the number of rounds. Busier picture."],
+    ["classic", "Classic look: top boxes only over the digits that get an answer (as in the first build)", false,
+      lab({ cap:"option 3: classic (rebuilt)", label:"Bracket only", story:"196 ÷ 5 the short way. Bracket only.",
+        pic: brk({ d:5, digits:"196", top:["", "bx cur", "bx"], rows:[["", "-", "bx ul", ""], ["", "", "", "bx"], ["", "", "-", "bx ul"], ["", "", "", "bx"]] }),
+        extra:`<div class="legend">Looks like a textbook. The empty spot over the 1 says "start with 19 tens".</div>` }),
+      "Familiar look; the layout makes the \"where do I start?\" decision."],
+  ],
+  shots:[["r3f-e3-02-stageB-lead-typed.png", "Now: 3,918 ÷ 6, \"Start at the left. Fill in the blanks on top.\" A 1 typed over the 3 → \"3 is less than 6. Each group gets 0 there. Write 0, or leave it empty.\""], ["r2-u5-test-bracket-724d3.png", "Test bracket 724 ÷ 3 (every digit shares here, so all layouts look alike)"]],
+  why:"The bracket is where the \"where do I start?\" skill gets tested without help. Your MG7 rule \"answer rows don't show the answer's size\" is the same idea for the stack." },
+];
+
+/* ===================== Part 2: made these ===================== */
+const MADE = [
+{ id:"L1-L3", pill:"l", kind:"Lead's call", title:"Check numbers changed so the Check's answers differ from the Watch's",
+  where:"Unit 1 Left Over → Explore → Check → Q1 · Unit 2 Share Tens and Ones → Explore → Check → Q2 · Unit 4 Groups You Know → Explore → Check → Q1",
+  code:"<code>units/LeftOver.tsx:81-98</code> · <code>units/ShareTensOnes.tsx:71, :86</code> · <code>units/GroupsYouKnow.tsx:93, :105</code>",
+  found:"<code>round-1-curriculum.md</code> C1-02, C1-11, C1-19 (Major); <code>round-1-merged.md</code> L1–L3",
+  what:"<ul style='margin:4px 0;padding-left:20px'><li><b>Unit 1 Q1:</b> now 23 apples into 5 bags (4 in each, 3 left over). Before, it used the Watch's 14 stickers into 4 bags, and the picture printed \"the remainder\" and \"14 ÷ 4 = 3 with 2 left over\".</li><li><b>Unit 2 Q2:</b> now 91 ÷ 7 = 13 (9 tens ÷ 7 = 1 ten, 2 tens left, 21 ones). Before, it copied the Watch's lines.</li><li><b>Unit 4 Q1:</b> now 168 ÷ 7 = 24. Before, Look here showed Q1's exact first pick.</li></ul>",
+  before: img("r1-u1-cfu-q1-picture-prints-remainder.png", "Before: Unit 1 Check Q1 over the Watch's 14-stickers picture"),
+  now: img("r1f-bags-apples-23d5.png", "Now: 23 apples into 5 bags, \"23 ÷ 5 = 4 with 3 left over\" (Unit 1 Check Q1)"),
+  why:"A Check that repeats the Watch's numbers can be answered from memory." },
+{ id:"L4", pill:"l", kind:"Lead's call", title:"Unit 4 gets a \"Does it fit?\" Practice kind (Lee's pick)",
+  where:"Unit 4 Groups You Know → Practice → Does it fit?",
+  code:"<code>units/GroupsYouKnow.tsx:228</code> (4 kinds), <code>:371</code>, <code>:410</code>, <code>:472</code>; <code>units/GroupsYouKnowTest.tsx:42</code>; <code>ddLogic.ts:410-425</code> (<code>leePick</code>)",
+  found:"<code>round-1-curriculum.md</code> C1-17 (Major, \"Needs the user's decision\"); C2-05",
+  what:"The Unit 4 Test asked \"Does Lee's pick fit?\" in 2 of 10 questions, but no Practice kind had it. Now it's practiced: Lee's pick fits about half the time. Fits → \"What is left?\"; too many → \"the biggest tens number that fits\". A \"too many\" picture plays on a wrong Yes and on Show me. Unit 4 now has 4 star kinds. (The other option was to take Lee off the Test.)",
+  now: img("r2f-r2-fitsover.png", "Now: the \"too many\" frame: \"4 × 50 = 200. 200 is more than 156. That is too many.\""),
+  shot:["r3-u4-fits-no-wrong-tap-end.png", "Now: a wrong Yes on \"Lee picks 90 groups: 3 × 90 = 270. Does 270 fit in 228?\""],
+  why:"Every Test kind must be practiced first (your self-learning rule)." },
+{ id:"L8", pill:"l", kind:"Lead's call", title:"Unit 5 gets an \"Is it right?\" Practice kind (Zoe)",
+  where:"Unit 5 The Short Way → Practice → Is it right?",
+  code:"<code>units/ShortWay.tsx:196</code> (<code>U5_BUCKETS</code>), <code>:232-289</code> (<code>claimProblem</code>), <code>:314</code>; <code>units/ShortWayTest.tsx:28</code>",
+  found:"<code>round-2-curriculum.md</code> C2-04 (Major, \"Needs the user's decision, or a Lead's call like L4\")",
+  what:"Zoe's claim was 2 of 10 Unit 5 Test questions and never practiced, and \"has a 0 → Yes\" decided it in 98.8% of sittings. Now it's a Practice kind with mixed wrong claims (as L7). Step 2 asks a number the claim doesn't print: \"416 ÷ 4 on the bracket. After the tens, how many ones are there to share? ☐\". Step 3: \"Check by multiplying\". (The other option was to take Zoe off the Test.)",
+  now: img("r2f-r2-zoe.png", "Now: \"Zoe says 545 ÷ 5 = 19 R 0. Is Zoe right?\" over the bracket"),
+  why:"Same reason as L4: every Test kind is practiced first." },
+{ id:"L7", pill:"l", kind:"Lead's call", title:"Ben's claims include answers with no 0, so the 0 can't decide them",
+  where:"Unit 3 Share Bigger Numbers → Practice → Is it right? (Ben); Unit 3 Test q4 and q8; Module Test q8. The same pool feeds Zoe (Unit 5).",
+  code:"<code>ddLogic.ts:343, :352</code> (<code>drawClaimPool</code>), <code>:397</code> (<code>zeroClaim</code>); <code>units/ShareBigger.tsx:265</code>; <code>units/ShareBiggerTest.tsx:26</code>",
+  found:"<code>round-2-curriculum.md</code> C2-03 (Major; C1-13 partly fixed)",
+  what:"Before: \"has a 0 → Yes\" was right 80% of the time and \"a 0 in the tens → Yes\" 88–90%, so a student who never divided got about 9 in 10 right. Now half the answers have a 0 (408 ÷ 2 = 204) and half don't (856 ÷ 4 = 214, wrong claim adds a 0: 204). Both shortcuts land at 40–60%. \"Ben left out the 0\" stays the main wrong kind.",
+  now: img("r3f-e3-01-benZero-done.png", "Now: \"Ben says 972 ÷ 3 = 324. Is Ben right?\" (no 0, and right)"),
+  why:"A Yes/No that a look-only shortcut can answer doesn't check the division." },
+{ id:"L11", pill:"l", kind:"Lead's call", title:"Groups first in \"how many bags\" stories (your 13A)",
+  where:"Unit 1 Left Over → Practice → Stories (\"Kai puts 6 in each bag. How many bags can Kai fill?\"); the groups number line; right-claim checks in Units 1–3.",
+  code:"<code>units/LeftOver.tsx:294-337</code>; <code>units/ShareTensOnes.tsx:305</code>; <code>units/ShareBigger.tsx:271</code>; <code>diagrams/ddScenes.tsx:216</code>",
+  found:"<code>round-2-english.md</code> note on × order; <code>round-2-merged.md</code> L11",
+  what:"47 stickers, 6 in each bag: the bags are the groups, so the fact is \"7 × 6 = 42\" (\"7 bags of 6\"), the check \"7 × 6 + 5 = 47\", the number line \"7 jumps of 6\". Before, the bag size came first (\"6 × 7\").",
+  now: img("r2f-r2-jumps.png", "Now: \"Check: 7 × 6 + 5 = 47\" under 7 jumps of 6"),
+  shot:["r3f-c3-01-story-groups-step2-ask.png", "Now: \"Max puts 5 in each cup\" → \"2 groups of 5 = 2 × 5\""],
+  why:"Follows your 13A: the first number is the groups. (Question 1 is the one place this still clashes.)" },
+{ id:"L12", pill:"l", kind:"Lead's call", title:"Unit 5 stays at 3 stars until every Bracket only kind is done, with a note",
+  where:"Unit 5 The Short Way → Practice (the note sits under the Practice bar)",
+  code:"<code>MG8/MG8_OneDigitDivisionLab.tsx:60-65</code> (<code>stageBDone</code>, <code>SHORT_CAP</code>), <code>:78</code>, <code>:383-386</code> (note), <code>:472-481</code> (<code>onSolved</code>)",
+  found:"<code>round-2-fixes.md</code> section 7 (L12); <code>round-3-curriculum.md</code> C3-02; <code>round-3-english.md</code> E3-06",
+  what:"Your 11A says stars 4–5 need Stage B. With Zoe open from the start, a student could reach 4 stars without Bracket only, so the lab caps Unit 5 at 3 stars until all 3 Bracket only kinds have their 2 clean solves. While the cap holds, a note says: \"Stars 4 and 5 come from <b>Bracket only</b> problems.\" A star is announced only when one lights (checked over 20,000 random orders: 0 mismatches).",
+  now: img("r3f-e3-06-cap-note.png", "Now: 3 stars, note \"Stars 4 and 5 come from Bracket only problems.\""),
+  shot:["r3f-c3-02-cap-lifts-star.png", "Now: the solve that finishes Bracket only: \"Solved it! You got a ⭐!\", 3 → 4 stars, note gone"],
+  why:"Keeps 11A true and keeps stars honest." },
+{ id:"E-R", pill:"e", kind:"English line (grade-4.md)", title:"\"R for remainder\" (grade 4 up)",
+  where:"Filed in <code>.claude/reference/english-for-math/grade-4.md:66-70</code>. Used in this lab everywhere R appears.",
+  code:"<code>.claude/reference/english-for-math/grade-4.md:66</code>",
+  found:"Your answer 4B; <code>round-1-english.md</code> §6 (R in remainder); lead's call L6",
+  what:"Teach \"7 R 2\" next to \"7 with 2 left over\" (written with spaces, said \"7 remainder 2\"). Use R in bare equations only; a story answer keeps its nouns (\"7 bags filled. 5 apples left over.\"), because there the remainder is a count of things. <b>Helps later:</b> MG9 Two-Digit Division, decimal division. <i>If you pick \"R in stories too\" in Question 3, I'll change this line.</i>",
+  now: img("r1f-bracket-watch-156d4.png", "Now: \"The answer is on top. 156 ÷ 4 = 39 R 0.\" (the voice says \"39 remainder 0\")"),
+  why:"Later division labs read this file, so the choice carries forward." },
+{ id:"E-B", pill:"e", kind:"English line (grade-4.md)", title:"\"Name the bracket\" (grade 4 up)",
+  where:"Filed in <code>.claude/reference/english-for-math/grade-4.md:71-73</code>. In this lab: Unit 5 The Short Way → Explore → Watch, first frame.",
+  code:"<code>.claude/reference/english-for-math/grade-4.md:71</code>",
+  found:"<code>round-1-english.md</code> E1-26 (Minor)",
+  what:"One line before first use: \"This sign is the bracket. 156 goes inside. 4 goes outside.\" Grouping signs later are \"parentheses\". <b>Helps later:</b> 5th-grade grouping signs (so \"brackets\" don't mean two things).",
+  now: img("r1f-bracket-watch-156d4.png", "Now: \"156 ÷ 4 the short way. This sign is the bracket. 156 goes inside. 4 goes outside.\""),
+  why:"A math word is taught, not assumed." },
+{ id:"S-1", pill:"s", kind:"Strand rule (multiply-divide)", title:"\"A written-method Test gives the work boxes\" (grades 3–5)",
+  where:"Filed in <code>.claude/reference/strands/multiply-divide.md:112-115</code>. In this lab: Unit 5 The Short Way → Test; Module Test q10–q11.",
+  code:"<code>.claude/reference/strands/multiply-divide.md:112</code>; lab: <code>ddTest.tsx:67-86</code>",
+  found:"<code>round-1-curriculum.md</code> C1-21 (Major)",
+  helps:"MG9 Two-Digit Division (long division) and MG11 decimal division: their Tests would otherwise show a blank bracket.",
+  what:"A Test that asks for a written method's answer (the bracket, a stack) shows the method's boxes with no names, colors or help, never a blank picture with only an answer box. Before, 5 of 10 Unit 5 questions (two 4-digit, like 9,773 ÷ 6) gave only \"☐ R ☐\": long division in the head.",
+  before: img("r1-u5-test-q1-bracket.png", "Before: \"675 ÷ 3. Use the bracket. Write the answer and the remainder.\" Only \"☐ R ☐\"."),
+  now: img("r3f-e3-02-test-bracket-prompt.png", "Now: every work box, plain: \"735 ÷ 3. Use the bracket. Fill in the blanks.\""),
+  why:"Matches your 10A (\"Tests show the full lines\") and your MG7 written-method template." },
+];
+
+/* ===================== Part 3: short lists ===================== */
+const LISTS = [
+{ id:"list-cur", title:"Reviewer checklist lines added: curriculum checker", n:8,
+  src:"<code>.claude/agents/math-lab-curriculum-design-checker.md:572</code> \"Review checklist, MG8 Dividing Bigger Numbers rounds 1–3\"",
+  items:["\"Try a bigger one\" never prints the product. (C1-03; grades 3–5)", "Watch and Check differ in every in-between answer. (C1-02, C1-11, C1-19; all grades)", "A value the tool works out is not Test-only. (C1-16, C1-17, C2-04; all grades)", "Shortcuts on claims are measured. (C1-13, C2-03, C2-04; all grades)", "Answer spread by the answer, not the divisor. (C1-10; all grades)", "One picture, every story kind. (C1-06, E1-04; grades 3–5)", "Re-check ask and hint pictures after a fix adds or moves a typed box. (C2-01, C3-01; all grades)", "A lab-level star cap announces honestly both ways. (C3-02; all grades)"] },
+{ id:"list-eng", title:"Reviewer checklist lines added: English checklist", n:5,
+  src:"<code>.claude/reference/english-for-math/checklist.md:202</code> \"Also check (from the 2026-12-11 MG8 Dividing Bigger Numbers rounds 1–3)\"",
+  items:["Templates at 0 as well as 1. (all grades; E2-01, E3-01)", "\"Not enough\", never \"won't share\". (all grades; E2-02)", "\"The remainder\" is the noun. (grade 4 up; E1-07)", "A blank that may stay empty says so. (all grades; E3-02)", "One meaning for \"the short way\" and \"box\". (all grades; E1-15, E1-25)"] },
+{ id:"list-shared", title:"Shared fixes (in shared code; logged, nothing to decide)", n:2,
+  src:"<code>_planning/reviews/SHARED_FIXES_LOG.md:155</code> \"2026-12-11 — MG8 Dividing Bigger Numbers build\"",
+  items:["<b>Blank remainder box:</b> a blank remainder box shows \"Nothing left over means a remainder of 0.\" and costs no try (your note u2). Only MG8 sets it. <code>shared/engine/types.ts</code> (<code>BoardCell.blankSay</code>), <code>StepProblem.tsx</code>, <code>StepLines.tsx</code>", "<b>Voice:</b> \"R\" before a digit or ☐ is read \"remainder\" (\"7 R 2\" → \"7 remainder 2\"). Applies to every read-aloud lab; no other lab printed R + digit before. <code>shared/tts/mathSpeech.ts</code>"] },
+{ id:"list-noticed", title:"Noticed, not fixed", n:5,
+  src:"<code>MG8_OneDigitDivisionLab/summary.md</code> \"Open\"; details in <code>round-3-fixes.md</code> §6",
+  items:["<b>\"10 + 0 = 10 ones\"</b> in Units 2–3 when the ones digit is 0 (about 6% of Sam draws, 11% of Ben draws). Unit 3 → Practice → Is it right? → step 2 (<code>units/ShareBigger.tsx:292-294</code>); Unit 2 wrong claims \"Break them\" (<code>units/ShareTensOnes.tsx:294-296</code>).", "<b>Same number on the ask picture with a different meaning</b> in a few steps (0.5–3.6% of draws): Unit 3 Ben step 2 (~1.8%), Unit 5 Zoe step 2 (~3.6%), Unit 2 wrong claim (~1.2%), Unit 4 \"What is left?\" (~0.5%).", "<b>The read-aloud bar may cover step buttons</b> (seen only in the test harness at 820×1180, not checked in the real lab).", "<b>Outside this lab:</b> the shared long-division ladder (<code>ManualDivisionLadder</code>) lets students guess digits. MG9 Two-Digit Division and MG11 decimal division still use it.", "<b>Still to do:</b> a manual pass in the running app, then a real student on a real iPad. (No 4th review round ran: 3-round cap. Round 3's one Major was fixed and checked over 10,000 draws.)"] },
+];
+
+/* ===================== render ===================== */
+const main = document.getElementById("cards"), toc = document.getElementById("toc");
+const add = h => main.insertAdjacentHTML("beforeend", h);
+const chip = (id, t) => toc.insertAdjacentHTML("beforeend", `<a href="#${id}" id="toc-${id}">${t}</a>`);
+const grp = t => toc.insertAdjacentHTML("beforeend", `<span class="grp">${t}</span>`);
+
+add(`<h2 class="lab-h" id="sec-q">1. Questions for you <small>${Q.length} cards · pick one option on each</small></h2>`);
+grp("Questions");
+Q.forEach((c, i) => {
+  chip(c.id, `Q${i + 1}`);
+  const optPanes = c.opts.some(o => o[3]) ? `<div class="optsh">The options, as students would see them</div><div class="trio" style="${c.opts.length === 2 ? "grid-template-columns:1fr 1fr" : ""}">${c.opts.map(o => o[3] ? `<div class="pane opt ${o[2] ? "rec" : ""}"><p class="lab">${(c.optLabels || [])[c.opts.indexOf(o)] || o[0]}${o[2] ? " · Recommended" : ""}</p>${o[3]}<p class="note">${o[4] || ""}</p></div>` : "").join("")}</div>` : "";
+  const shots = (c.shots || []).map(([f, cap]) => img(f, cap)).join("");
+  add(`<section class="rule" id="${c.id}">
+    <div class="head"><div class="num">Q${i + 1}</div><div><h2>${c.title}</h2><div class="tags"><span class="pill q">Question</span><b>Your earlier answer:</b> <span class="earlier">${c.earlier}</span></div></div></div>
+    <dl class="meta"><dt>Where in the app</dt><dd>${c.where}</dd><dt>Code (file:line)</dt><dd>${c.code}</dd><dt>How often</dt><dd>${c.often}</dd><dt>Found in</dt><dd>${c.found}</dd></dl>
+    <div class="pair">
+      <div class="pane before"><p class="lab">${c.id === "Q4" ? "✓ Now: the Test" : "✗ Before (what students saw)"}</p>${c.before || ""}<p class="note">${c.bnote || ""}</p></div>
+      <div class="pane after"><p class="lab">✓ Now</p>${c.now}<p class="note">${c.nnote || ""}</p></div>
+    </div>
+    ${optPanes}
+    ${shots ? `<div class="shots">${shots}</div>` : ""}
+    <div class="why"><b>Why it matters:</b> ${c.why}</div>
+    <div class="decide" data-id="${c.id}" data-kind="question" data-title="${c.title.replace(/"/g, "&quot;")}" data-rec="${c.opts.find(o => o[2])[0]}"><b style="flex:none;padding-top:6px">Your call:</b>
+      <div class="opts">${c.opts.map(o => `<label><input type="radio" name="d_${c.id}" value="${o[0]}">${o[1]}${o[2] ? ' <span class="rec-tag">(Recommended)</span>' : ""}</label>`).join("")}</div>
+      <textarea placeholder="Notes (optional): anything to change, a different option, a different grade scope"></textarea></div>
+  </section>`);
+});
+
+add(`<h2 class="lab-h" id="sec-made">2. Made these, tell me if wrong <small>${MADE.length} cards · Keep / Undo / Change</small></h2>
+  <p class="secnote">I made these calls so the review could keep going while you were away. They're in the lab (or the rule files) now. <b>Undo</b> puts it back the way it was; <b>Change</b> means "do it differently" (say how in the note).</p>`);
+grp("Made these");
+MADE.forEach(c => {
+  chip(c.id, c.id);
+  const pill = `<span class="pill ${c.pill}">${c.kind}</span>`;
+  add(`<section class="rule" id="${c.id}">
+    <div class="head"><div class="num">${c.id}</div><div><h2>${c.title}</h2><div class="tags">${pill}<b>Found in:</b> ${c.found}</div></div></div>
+    ${c.helps ? `<div class="helps"><b>Helps later:</b> ${c.helps}</div>` : ""}
+    <dl class="meta"><dt>Where in the app</dt><dd>${c.where}</dd><dt>Code (file:line)</dt><dd>${c.code}</dd><dt>What I did</dt><dd>${c.what}</dd></dl>
+    <div class="pair" style="${c.before ? "" : "grid-template-columns:1fr 1fr"}">
+      ${c.before ? `<div class="pane before"><p class="lab">✗ Before</p>${c.before}</div>` : ""}
+      <div class="pane after"><p class="lab">✓ Now</p>${c.now}</div>
+      ${!c.before && c.shot ? `<div class="pane after"><p class="lab">✓ Now (another view)</p>${img(c.shot[0], c.shot[1])}</div>` : ""}
+    </div>
+    ${c.before && c.shot ? `<div class="shots">${img(c.shot[0], c.shot[1])}</div>` : ""}
+    <div class="why"><b>Why:</b> ${c.why}</div>
+    <div class="decide row3" data-id="${c.id}" data-kind="made" data-title="${c.title.replace(/"/g, "&quot;")}"><b style="flex:none;padding-top:6px">Your call:</b>
+      <div class="opts"><label><input type="radio" name="d_${c.id}" value="keep">Keep</label><label><input type="radio" name="d_${c.id}" value="undo">Undo</label><label><input type="radio" name="d_${c.id}" value="change">Change</label></div>
+      <textarea placeholder="Note (optional): change it how?"></textarea></div>
+  </section>`);
+});
+
+add(`<h2 class="lab-h" id="sec-lists">3. Short lists, nothing to decide <small>open any list</small></h2>
+  <p class="secnote">Checks for the reviewers (not teaching rules), fixes in shared code, and things noticed but not fixed. They're listed so you know they exist.</p>`);
+grp("Lists");
+LISTS.forEach(L => {
+  chip(L.id, L.title.split(":")[0].replace("Reviewer checklist lines added", L.id === "list-cur" ? "Checklist: curriculum" : "Checklist: English").replace(" (in shared code; logged, nothing to decide)", ""));
+  add(`<details class="group" id="${L.id}"><summary>${L.title} <small>· ${L.n}</small></summary><p class="src">From ${L.src}</p><ol>${L.items.map(x => `<li>${x}</li>`).join("")}</ol></details>`);
+});
+add(`<div class="decide" data-id="lists" data-kind="lists" data-title="Part 3 lists (optional note)" style="background:#fff;border:1px solid var(--line);border-radius:14px"><b style="flex:none;padding-top:6px">Anything in part 3?</b><textarea placeholder="Optional note: for example &quot;fix the 10 + 0 lines now&quot; or &quot;make the ladder fix a question&quot;"></textarea></div>`);
+
+/* ===================== answers ===================== */
+const LABELS = { keep:"Keep", undo:"Undo", change:"Change" };
+function update() {
+  const parts = [];
+  document.querySelectorAll(".decide").forEach(d => {
+    const id = d.dataset.id, inp = d.querySelector("input:checked"), note = d.querySelector("textarea").value.trim();
+    const t = document.getElementById("toc-" + id);
+    if (t) t.className = !inp ? "" : inp.value === "undo" ? "undo" : inp.value === "change" ? "change" : "picked";
+    if (!inp && !note) return;
+    let s = id;
+    if (inp) s += d.dataset.kind === "question" ? `: ${inp.value}${inp.value === d.dataset.rec ? " (recommended)" : ""}` : `: ${LABELS[inp.value]}`;
+    if (note) s += ` (note: ${note})`;
+    parts.push(s);
+  });
+  document.getElementById("ans").textContent = parts.length ? parts.join(" · ") : "Nothing picked yet.";
+}
+document.addEventListener("input", update);
+document.addEventListener("change", update);
+document.getElementById("copy").onclick = () => navigator.clipboard.writeText(document.getElementById("ans").textContent);
+const dlg = document.getElementById("zoom");
+document.addEventListener("click", e => { if (e.target.matches(".pane img, .shots img")) { document.getElementById("zoomImg").src = e.target.src; dlg.showModal(); } });
+dlg.addEventListener("click", () => dlg.close());
+</script>
+<script src="/_kit/answers.js"></script>
+<script>
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: "MG8 Dividing Bigger Numbers: rule proposals and lead's calls 2026-12-11 (5 questions, 9 made-these; nothing pre-picked)",
+  collect: () => {
+    const o = {};
+    document.querySelectorAll(".decide").forEach(d => {
+      const c = d.querySelector("input:checked");
+      o[d.dataset.id] = { title: d.dataset.title, kind: d.dataset.kind, choice: c ? c.value : null, chosen: c ? c.parentElement.textContent.trim() : null, recommended: d.dataset.rec || null, note: d.querySelector("textarea").value.trim() };
+    });
+    return o;
+  },
+  apply: a => {
+    document.querySelectorAll(".decide").forEach(d => {
+      const v = a[d.dataset.id]; if (!v) return;
+      const r = v.choice && d.querySelector(`input[value="${v.choice}"]`); if (r) r.checked = true;
+      d.querySelector("textarea").value = v.note || "";
+    });
+    update();
+  },
+  summary: () => document.getElementById("ans").textContent,
+});
+</script>
+</body>
+</html>

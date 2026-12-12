@@ -1,0 +1,112 @@
+{
+  "mockup": "MG8 One-Digit Division: plan mockup (Mr. Lee present; nothing pre-picked)",
+  "page": "/MG8_OneDigitDivisionLab/mockup/",
+  "answers": {
+    "decision 1": {
+      "title": "1. The main way to divide in Units 1–2",
+      "choice": null,
+      "recommended": "A",
+      "chosen": null,
+      "note": ""
+    },
+    "decision 2": {
+      "title": "2. Unit order",
+      "choice": null,
+      "recommended": "A",
+      "chosen": null,
+      "note": ""
+    },
+    "decision 3": {
+      "title": "3. Where the bracket (long division) lives",
+      "choice": null,
+      "recommended": "A",
+      "chosen": null,
+      "note": ""
+    },
+    "decision 4": {
+      "title": "4. How an answer with a left over is written",
+      "choice": null,
+      "recommended": "A",
+      "chosen": null,
+      "note": ""
+    },
+    "decision 5": {
+      "title": "5. The word \"remainder\"",
+      "choice": null,
+      "recommended": "A",
+      "chosen": null,
+      "note": ""
+    },
+    "decision 6": {
+      "title": "6. When left overs appear",
+      "choice": null,
+      "recommended": "A",
+      "chosen": null,
+      "note": ""
+    },
+    "decision 7": {
+      "title": "7. What a left over means in stories",
+      "choice": null,
+      "recommended": "A",
+      "chosen": null,
+      "note": ""
+    },
+    "decision 8": {
+      "title": "8. How box picks work (Unit 4)",
+      "choice": null,
+      "recommended": "A",
+      "chosen": null,
+      "note": ""
+    },
+    "decision 9": {
+      "title": "9. Compare ways (a required Practice type)",
+      "choice": null,
+      "recommended": "A",
+      "chosen": null,
+      "note": ""
+    },
+    "decision 10": {
+      "title": "10. Do the written steps fade, and what do Tests show? (Units 1–3)",
+      "choice": null,
+      "recommended": "A",
+      "chosen": null,
+      "note": ""
+    },
+    "decision 11": {
+      "title": "11. Help on the bracket (Unit 5)",
+      "choice": null,
+      "recommended": "A",
+      "chosen": null,
+      "note": ""
+    },
+    "decision 12": {
+      "title": "12. Sharing pictures",
+      "choice": null,
+      "recommended": "A",
+      "chosen": null,
+      "note": ""
+    },
+    "decision 13": {
+      "title": "13. How \"check with ×\" is written",
+      "choice": null,
+      "recommended": "A",
+      "chosen": null,
+      "note": ""
+    },
+    "decision 14": {
+      "title": "14. Lab and unit names",
+      "choice": null,
+      "recommended": "A",
+      "chosen": null,
+      "note": ""
+    },
+    "note u1": "This is confusing since it feels like we are trying to use multiplication as our work around for not having shown them division with remainders.\nStudents will already have learned 1 digit division (with no remainder). ",
+    "note u2": "",
+    "note u3": "This unit needs to come first. And we need to introduce the simple types of problems like 9÷2 = 4R1. \nHorizontal division needs to come first. ",
+    "note u4": "",
+    "note u5": "",
+    "note general": ""
+  },
+  "summary": "none yet",
+  "savedAt": "2026-12-12T18:49:12.824Z"
+}

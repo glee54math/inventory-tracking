@@ -530,3 +530,19 @@ package at this scale:
   keep one expression model per lab that drives both the picture and the
   graded answer (MG10 NumericalExpressionsAndPatternsLab lib/expr.ts). The
   "multiply before add" convention belongs to 6.EE.2c, not grade 5.
+
+- An optional box that the student may leave empty by mistake (a remainder,
+  a left-over count) sets BoardCell.blankSay: Check with it blank shows that
+  message and costs no try, instead of grading the empty box wrong (MG8
+  Dividing Bigger Numbers 2026-12-11; grades 3-5 written lines). Write
+  remainders as "17 R 2" in text; mathSpeech reads the R as "remainder".
+
+- A WRITTEN equation (the student types each number and taps each sign) uses a
+  sign box: BoardCell.signs (e.g. ["+", "−", "×", "÷"]; `answer` is the sign's
+  index). CellBox draws it with the shared SignPick in Practice boards,
+  BoardCheck and Tests. Another true filling (an addition turned around) is
+  graded right with CellsStep.accept / BoardCheckStep.accept /
+  SentenceStep.accept; a turned × stays wrong when the story fixes the groups
+  (MG8 Multiplicative Comparison 2026-12-12, Mr. Lee note u3; grades 3-5).
+  Builders: MG8 MultiplicativeComparisonAndWordProblemsLab/mcKit.tsx (eqStep,
+  eqBits, specSteps; Step lines' signs wait until the Equation line is done).

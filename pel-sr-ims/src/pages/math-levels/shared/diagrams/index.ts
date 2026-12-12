@@ -1,5 +1,5 @@
-export { DivisionLadder, ManualDivisionLadder, computeLongDivision } from "./DivisionLadder";
-export type { DivisionLadderProps } from "./DivisionLadder";
+export { DivisionLadder, ManualDivisionLadder, computeLongDivision, ladderBoxes, ladderRowOf } from "./DivisionLadder";
+export type { DivisionLadderProps, LadderBox, LadderBoardOptions } from "./DivisionLadder";
 export { FractionBar } from "./FractionBar";
 export type { FractionBarProps } from "./FractionBar";
 export { TwoTierBars } from "./TwoTierBars";

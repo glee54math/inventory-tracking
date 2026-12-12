@@ -784,8 +784,26 @@ ELEMENTARY
            placeWords thousands with opt-in `Digits thousands`).
            Promotion candidates: the stacked-algorithm board (MG9 multi-digit
            × will need it) and the place-mat carry picture.
-[x] MG8  — OneDigitDivisionLab (MG8/MG8_OneDigitDivisionLab.tsx) — wired earlier
-         (pre-existing; not previously logged here).
+[x] MG8  — OneDigitDivisionLab (MG8/MG8_OneDigitDivisionLab.tsx) — REBUILT 2026-12-11 as
+         "Dividing Bigger Numbers" (4.NBT.6), 5 units + Module Test: Left Over (R taught
+         here), Share Tens and Ones, Share Bigger Numbers (starts with "enough hundreds?"),
+         Groups You Know (box / partial quotients), The Short Way (bracket). Old
+         units/Divide.tsx kept on disk but unlisted (Mr. Lee: never delete old tools).
+         Local pieces (OneDigitDivisionLab/ddKit.tsx, diagrams/ddScenes.tsx):
+           BracketBoard — one box per digit, a q/p/r stage per cycle then an R stage;
+             step names beside the bracket in Stage A, gone in Stage B and brought
+             back on a miss. Deliberately NOT shared/diagrams/DivisionLadder (MG9/MG11
+             use it; it lets students guess digits). Promote if MG9 long division
+             wants the no-guess version.
+           BoxPicks — any pick that fits is accepted; a pick below the biggest ten
+             costs the clean solve ("That works. Next time, try the biggest ten
+             that fits."). Local: one user.
+           bags/jumps/plates/mat/box frames — division-only pictures, one user each.
+         Shared additions (additive, other labs unchanged): BoardCell.blankSay (a
+         blank box shows a message and costs no try; StepProblem + StepLines
+         BoardCheck) and mathSpeech reads "R" before a digit/box as "remainder".
+         Imported, not copied, from MG7 mbKit: checkPic, planVisual, hold, tagQ,
+         distinctQ, claimRight, ComparePick (one other user each, so not promoted).
          — MultiplicativeComparisonAndWordProblemsLab (MG8/MG8_MultiplicativeComparisonAndWordProblemsLab.tsx) —
            wired as a "standalone" skill. Grade 4, 4.OA.1-3, four units:
            Multiplicative Comparison as Equations, Times As Many vs. More
@@ -1564,3 +1582,15 @@ CFU "LOOK HERE" POINTER (pilot, 2026-11, MG10 WholeNumberAndDecimalOperationsLab
     "Go there" after 2, and its spot stays lit until that part is right.
     Several spots of one question can be lit at once; "Go there" in another
     question clears them. The question-level prop still works for one idea.
+
+MG8 Multiplicative Comparison & Word Problems (rebuilt 2026-12-12)
+  - Lab-local scenes in MG8/MultiplicativeComparisonAndWordProblemsLab/diagrams/
+    mcScenes.tsx, built on the shared DotScene: groups → bars, times / more bars,
+    lay-along (how many times), cut-in-parts (smaller amount), packs with a red
+    slash / green piece, boxes (one box first vs each kind first), three steps,
+    an "about right" number line, vans with remainders, write it with R.
+    Candidate for shared/ once a 2nd lab needs comparison bars (MG10/MM1 ratio?).
+  - Open: in the Watch pair the scenes (440 px stage) are shown at ~75%; block
+    numbers and labels read small on an iPad. Consider a 340 px stage for pair
+    scenes or bigger text.
+  - New shared engine piece: BoardCell.signs (sign box in a written line).

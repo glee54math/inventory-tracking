@@ -5,6 +5,13 @@ Fixes made once in shared code, so every lab already has them. They are **not ru
 again should look at the file listed, since something has bypassed or broken the shared fix.
 Newest first.
 
+## 2026-12-12 (MG8 Dividing Bigger Numbers, round 4 review fixes; every lab with a board Check)
+| Fix | Where it lives | From |
+|---|---|---|
+| A board Check (`BoardCheck`) moves the cursor to the next step's first box after a right step, as Practice does, so the iPad keyboard stays open (the rightmost box for an answer row typed ones first), and brings that line and its Check into view (`block: "nearest"`). | `shared/components/StepLines.tsx` (`BoardCheck`, the step-focus effect) | MG8 Dividing Bigger Numbers round 4 review, C4-04 |
+
+Labs with a board Check today: MG7 Multiplying Bigger Numbers (checked in the browser: 23 × 3, the cursor moved to the next line 5 of 5 times), MG8 Multiplicative Comparison and Word Problems, MG8 Dividing Bigger Numbers (84 ÷ 3, 5 of 5). Nothing else changes; tsc clean, vite build clean.
+
 ## 2026-12-11 (MG7 Multiplying Bigger Numbers, round 3 fixes; additive, only boards change, today only this lab)
 | Fix | Where it lives | From |
 |---|---|---|
@@ -151,3 +158,11 @@ Before/after: no existing lab imports the new pieces; tsc clean; MG5 Extending (
 - **Right-answer replay:** right typed answers go straight on; right taps replay at the quick pace with a "Go on ▶" button (`KCheck.tsx` useCompleteWhenSettled → {waiting, skip}, ReplayNext).
 - **Double Enter (bug):** Practice/Test `submit` ignores a 2nd submit within 400 ms, a resend of the same wrong answer, and blank boxes (CheckResult.blank; "Fill in …" without a miss). `shared/engine/StepProblem.tsx`.
 - **"3:3" accepted as 3:03 (bug):** Check time boxes send the minutes as typed (reason "Minutes always have 2 digits."); RatioStep `twoDigitB` for Practice/Test time steps (MG3, MG5, MG7 Time).
+
+## 2026-12-11 — MG8 Dividing Bigger Numbers build (opt-in, other labs unchanged)
+- **Blank remainder box:** `BoardCell.blankSay` (`shared/engine/types.ts`); `StepProblem.tsx` and `StepLines.tsx` show that message for a blank box and cost no try ("Nothing left over means a remainder of 0."; Mr. Lee's note u2). Only MG8 Division sets it.
+- **Voice:** `shared/tts/mathSpeech.ts` says "R" before a digit or ☐ as "remainder" ("7 R 2" → "7 remainder 2"). Applies to every read-aloud lab; no other lab printed "R" + digit before.
+
+## 2026-12-12 — MG8 Multiplicative Comparison build + fixes (opt-in, other labs unchanged)
+- **Sign boxes and extra right answers:** `BoardCell.signs`, `CellsStep.accept`, `SentenceStep.accept` (`shared/engine/types.ts`), drawn/checked in `StepProblem.tsx` and `StepLines.tsx` (`BoardCheckStep.accept`). Lets a student tap the sign in a written equation and accepts an addition in either order. Only MG8 Multiplicative Comparison sets them.
+- **Compare-ways pick CSS:** `.lab-base .mb-compare-pick` added to `shared/styles/lab-base.css` with the same values as the MG7/MG8 copies (no visual change).

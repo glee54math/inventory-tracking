@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lines, Angles &amp; Shapes (MG8): plan mockup</title>
+<style>
+  :root { --a:#3157D5; --b:#E39A1E; --c:#8A4FD8; --g:#16a34a; --ink:#1B2540; --mute:#64748b; --line:#cbd5e1; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; color:var(--ink); background:#eef1f7; }
+  header.top { background:#1e293b; color:#fff; padding:18px 28px; }
+  header.top h1 { margin:0 0 8px; font-size:22px; }
+  header.top p, header.top li { color:#cbd5e1; font-size:14px; max-width:1150px; line-height:1.45; }
+  header.top b { color:#fff; }
+  .here { background:#dcfce7; color:#14532d; border-radius:10px; padding:10px 14px; margin:10px 0 0; max-width:1150px; font-size:14px; line-height:1.45; }
+  header.top .here b { color:#14532d; }
+  .settings { position:sticky; top:0; z-index:9; background:#fff; border-bottom:1px solid var(--line); padding:8px 28px; display:flex; gap:12px; align-items:center; font-size:14px; flex-wrap:wrap; }
+  .settings label { display:flex; gap:6px; align-items:center; }
+  .settings a { color:var(--a); text-decoration:none; font-size:13px; }
+  main { padding:16px 28px 110px; max-width:1320px; }
+  section.block { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin:0 0 22px; }
+  section.block > h2 { margin:0 0 4px; font-size:20px; }
+  h3.part { font-size:16px; margin:18px 0 6px; }
+  .sub { color:var(--mute); font-size:13.5px; margin:0 0 10px; line-height:1.45; }
+  .pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+  .single { max-width:660px; }
+  @media (max-width:980px){ .pair { grid-template-columns:1fr; } }
+  .wv { color:#6d28d9; font-weight:700; } .wo { color:#b45309; font-weight:700; } .wt { color:#1f4fc4; font-weight:700; } .wg { color:#15803d; font-weight:700; }
+  .tabs { display:flex; gap:6px; margin:6px 0 10px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:14px; font-weight:700; padding:6px 14px; border-radius:12px; border:2px solid var(--c); background:#fff; color:var(--c); cursor:pointer; }
+  .tabs button.on { background:var(--c); color:#fff; }
+  .pane { display:none; } .pane.on { display:block; }
+  .player { border:2px solid #c7cde0; border-radius:14px; padding:10px; background:#f6f7fb; }
+  .player.flash { animation:flash 1.6s ease 2; }
+  .player.moving { border-color:var(--c); }
+  @keyframes flash { 50% { box-shadow:0 0 0 6px rgba(138,79,216,.45); } }
+  .ptitle { font-weight:700; font-size:16px; margin:0 0 6px; }
+  .eqbar { min-height:34px; font-size:18px; font-weight:700; text-align:center; padding:4px 6px; margin:0 0 6px; background:#fff; border:1px solid #dbe1ec; border-radius:10px; }
+  .stagebox { background:#fff; border:2px dashed #c7cde0; border-radius:12px; }
+  .stagebox svg, .picbox svg, .mini svg { display:block; width:100%; height:auto; font-family:"Segoe UI",system-ui,sans-serif; }
+  .controls { display:flex; gap:5px; align-items:center; margin:8px 0 6px; flex-wrap:wrap; }
+  .controls button { font:inherit; font-size:13.5px; font-weight:600; border:2px solid #c7cde0; background:#fff; border-radius:999px; padding:5px 11px; cursor:pointer; }
+  .controls button.primary { background:var(--a); color:#fff; border-color:var(--a); min-width:92px; }
+  .controls .count { font-size:12.5px; color:var(--mute); margin-left:auto; }
+  .dots { display:flex; gap:3px; margin:0 0 8px; }
+  .dots i { flex:1; height:7px; border-radius:4px; background:#dfe4ee; cursor:pointer; }
+  .dots i.on { background:#93b4ea; } .dots i.cur { background:var(--a); }
+  ol.steps { margin:0; padding:0; list-style:none; display:grid; gap:5px; }
+  ol.steps li { display:flex; gap:8px; align-items:flex-start; background:#fff; border:1px solid #dbe1ec; border-radius:9px; padding:6px 9px; font-size:15px; line-height:1.4; cursor:pointer; }
+  ol.steps li.cur { border:2px solid var(--c); background:#f5f3ff; animation:rise .6s ease; }
+  ol.steps li .k { flex:none; width:22px; height:22px; border-radius:50%; background:#94a3b8; color:#fff; font-size:12px; font-weight:700; display:grid; place-items:center; margin-top:1px; }
+  ol.steps li.cur .k { background:var(--c); }
+  @keyframes rise { from { opacity:0; transform:translateY(6px); } }
+  svg .fi { opacity:0; animation:fi .6s ease forwards; }
+  svg .draw { stroke-dasharray:1 1; stroke-dashoffset:1; animation:draw 1s ease forwards; }
+  svg .flip { transform-box:view-box; animation:flip 1.6s ease forwards; }
+  svg .pulse { animation:pulse 1.4s ease-in-out 3; }
+  @keyframes fi { to { opacity:1; } }
+  @keyframes draw { to { stroke-dashoffset:0; } }
+  @keyframes flip { from { transform:var(--from); } to { transform:var(--to); } }
+  @keyframes pulse { 50% { opacity:.35; } }
+  body.fast svg * { animation-duration:.01s !important; animation-delay:0s !important; }
+  .cfu { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; align-items:start; }
+  @media (max-width:880px){ .cfu { grid-template-columns:1fr; } }
+  .picbox { background:#fff; border:2px dashed #c7cde0; border-radius:12px; }
+  .qdone { font-size:14.5px; color:#475569; margin:0 0 6px; } .qdone b { color:#166534; }
+  .qnow { background:#fff; border:2px solid var(--a); border-radius:12px; padding:10px 12px; }
+  .qnow .q { font-size:18px; font-weight:600; margin:0 0 8px; line-height:1.4; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .ans { width:96px; height:46px; font-size:22px; font-weight:700; text-align:center; border:2px solid #94a3b8; border-radius:10px; background:#fff; color:var(--ink); }
+  .btn { font:inherit; font-size:15px; font-weight:700; min-height:42px; padding:6px 16px; border-radius:12px; border:2px solid var(--c); background:#fff; color:var(--c); cursor:pointer; }
+  .btn.primary { background:var(--c); color:#fff; } .btn.pressed { background:#ede9fe; }
+  .fb { margin-top:8px; font-size:15px; padding:7px 10px; border-radius:8px; }
+  .fb.ok { background:#f0fdf4; color:#166534; } .fb.bad { background:#fef2f2; color:#991b1b; }
+  .fb a { color:#6d28d9; font-weight:700; cursor:pointer; text-decoration:underline; }
+  .fb .btn { margin-left:6px; min-height:34px; padding:3px 12px; font-size:14px; }
+  .note { font-size:12.5px; color:#7c3aed; margin-top:6px; line-height:1.4; }
+  table.ex { width:100%; border-collapse:collapse; font-size:13.5px; }
+  table.ex th, table.ex td { border:1px solid #e2e8f0; padding:6px 8px; text-align:left; vertical-align:top; line-height:1.4; }
+  table.ex th { background:#f8fafc; }
+  table.ex td.rec { background:#f0fdf4; }
+  .path { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; }
+  @media (max-width:1100px){ .path { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  .path div { border:2px solid #c7cde0; border-radius:12px; padding:8px 10px; font-size:13.5px; background:#f8fafc; line-height:1.4; }
+  .path div b.n { display:block; font-size:12px; color:var(--mute); }
+  .path div.mt { border-color:var(--c); background:#faf5ff; }
+  .decision { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:0 0 12px; }
+  .decision.answered { border-color:#16a34a; box-shadow:0 0 0 2px #dcfce7; }
+  .decision h3 { margin:0 0 4px; font-size:16px; }
+  .decision p { margin:2px 0 6px; font-size:13.5px; color:#334155; line-height:1.45; }
+  .decision p.where { color:#475569; font-size:13px; }
+  .decision label { display:block; font-size:14.5px; margin:5px 0; cursor:pointer; line-height:1.4; }
+  .decision label .rec { font-weight:700; color:#15803d; }
+  .decision textarea, .unote textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:5px 8px; font:inherit; font-size:14px; margin-top:4px; min-height:34px; }
+  .unote { margin-top:12px; font-size:13.5px; color:#475569; }
+  details.now { margin:10px 0 0; } details.now summary { cursor:pointer; font-weight:700; font-size:14px; color:#475569; }
+  details.now img { max-width:420px; width:100%; border:1px solid var(--line); border-radius:8px; margin-top:6px; }
+  ul.owed { font-size:13.5px; color:#334155; margin:6px 0 0; padding-left:18px; } ul.owed li { margin:3px 0; }
+  #answers { position:fixed; bottom:0; left:0; right:0; background:#1e293b; color:#fff; padding:9px 28px; font-size:13.5px; display:flex; gap:12px; align-items:center; z-index:10; }
+  #answers code { flex:1; background:#0f172a; padding:6px 10px; border-radius:6px; white-space:pre-wrap; color:#e2e8f0; max-height:60px; overflow:auto; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Lines, Angles &amp; Shapes (MG8): plan mockup, before the rebuild</h1>
+  <p>The lab exists (5 units, 4.G.1–4.G.3) but was built before the current rules: nothing moves, every Check is dropdowns with no typed answers, and no student ever draws. It follows <b>Quadrilaterals &amp; Equal Parts</b> (MG7), which taught the <span class="wv">square corner</span> with a corner checker card, tick marks on equal sides, and rings where a square sits in both Rectangles and Rhombuses.</p>
+  <ul>
+    <li><b>First question: which MG8 lab comes first</b>, this one or <b>Angles &amp; Protractor</b>. Today's lab list says this one; the old plans say the other. The next section lays out both.</li>
+    <li><b>Every Watch below plays</b> (Play, or Next one step at a time; tap a step to jump back). Two Watches side by side: only one moves at a time. Voice uses the browser voice.</li>
+    <li><b>Sample Checks</b> in Units 1, 2 and 5. A wrong answer shows the help ladder: 1st miss hint + <b>Look here</b> (jumps the Watch to that step), 2nd miss <b>Show me</b>.</li>
+  </ul>
+  <div class="here"><b>You're here, so nothing is pre-picked.</b> Each decision card at the bottom lists the options with my recommendation first, marked <b>(Recommended)</b>. Each unit has a note box. Everything saves itself to <code>answers.json</code>.</div>
+</header>
+<div class="settings" data-nosave>
+  <label><input type="checkbox" id="voiceOn" checked> Voice</label>
+  <label><input type="checkbox" id="fastOn"> No animation</label>
+  <span style="color:#64748b">Jump to:</span>
+  <a href="#order">Which lab first</a><a href="#path">Lab path</a><a href="#u1">1 Lines and Angles</a><a href="#u2">2 Parallel, Perpendicular</a><a href="#u3">3 Triangles</a><a href="#u4">4 Quadrilaterals</a><a href="#u5">5 Symmetry</a><a href="#dec">Decisions</a>
+</div>
+<main>
+
+<section class="block" id="order">
+  <h2>Which MG8 lab comes first? (decision 1)</h2>
+  <p class="sub"><b>Where it is now:</b> the lab list (<code>src/utils/levelSubsections.ts:495-496</code>) says Angles &amp; Protractor needs this lab. Both old plans (<code>_planning/Grade-4/…/plan.md</code>) say the reverse. The code already fits "this lab first": this lab teaches acute, right and obtuse by comparing to a square corner (no numbers), and Angles &amp; Protractor's first Check asks "ray" and "vertex" as words the student knows. <b>How often it matters:</b> every student who reaches MG8 geometry; it decides which lab teaches rays, "vertex", and the three angle kinds.</p>
+  <table class="ex">
+    <tr><th></th><th>A. This lab first (today's list) <span class="wg">(Recommended)</span></th><th>B. Angles &amp; Protractor first (old plans)</th><th>C. Neither needs the other</th></tr>
+    <tr><th>This lab teaches</th><td class="rec">Point, segment, ray, line; angle = 2 rays + a vertex; acute / right / obtuse by laying MG7's checker card on the corner (no degrees). Then parallel, perpendicular, triangles, quadrilaterals, symmetry, all with the card.</td><td>Point, segment, line (ray and vertex are review). Angle kinds are review with numbers: "obtuse is more than 90°". Near-right angles can be checked with a measure ("it is 85°"). Units 2–5 the same.</td><td>Both labs teach ray and angle in one Watch step each. This lab teaches the kinds with the card; Angles &amp; Protractor names them with degrees. Some repeat.</td></tr>
+    <tr><th>Angles &amp; Protractor teaches</th><td class="rec">Angle as an amount of turn, degrees, 1 degree = 1/360 of a turn; "a right angle (the square corner you know) is 90°"; acute = less than 90°, obtuse = between 90° and 180°; protractor; adding angles (a square corner split in two = 90°).</td><td>Must teach ray, vertex and angle from scratch (its Unit 1 now assumes them), plus acute / right / obtuse as a practiced skill (today only one Explore sentence names them).</td><td>Same as A, with a short ray/vertex recap.</td></tr>
+    <tr><th>Why</th><td class="rec">Goes straight on from MG7's square corner and checker card; kinds before numbers (look, then measure); matches how many grade-4 books order it (lines and angle kinds → measuring → shapes and symmetry). MG11 Geometry already needs this lab.</td><td>"Amount of turn" first gives the angle kinds a reason. But the student meets degrees and the protractor before ever naming a ray, and loses MG7's card one lab later.</td><td>Students who skip around are fine either way, at the cost of repeated teaching.</td></tr>
+  </table>
+  <h3 class="part">Pictures both labs will share (whichever builds first adds them to the shared shape kit; the other uses them)</h3>
+  <div class="pair">
+    <div class="mini" style="background:#fff;border:1px solid #dbe1ec;border-radius:12px;padding:8px"><div id="sharedPic"></div></div>
+    <ul class="owed">
+      <li><b>Ray</b> with an arrowhead, <b>line</b> with two, <b>segment</b> with two endpoint dots, the <b>vertex</b> dot.</li>
+      <li><span class="wv">Violet angle arc</span> and the <span class="wv">violet right-angle mark</span> (MG7's square-corner mark).</li>
+      <li>MG7's <span class="wv">corner checker card</span>, laid on ONE angle made of two rays (today it walks a shape's corners).</li>
+      <li>"Straight line" = two rays going opposite ways (Angles &amp; Protractor's 180°; this lab's "a line has no endpoints").</li>
+      <li>Grid paper and the dot grid for drawing (MG5 → MG7 <code>DotGridDraw</code>), with a new 2-dot mode.</li>
+      <li>This lab only: gap strip for parallel lines, the fold (flip half over a line), the rings.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="block" id="path">
+  <h2>The lab path (5 units, unchanged)</h2>
+  <p class="sub">Needs first (a nudge, never a lock): Quadrilaterals &amp; Equal Parts (MG7). The units keep their order: angles first (Unit 2 needs "right angle"), then lines, then the shapes that use both, symmetry last.</p>
+  <div class="path">
+    <div><b class="n">Unit 1</b><b>Lines, Rays and Angles</b><br>Segment, ray, line. Acute, right, obtuse with the checker card. Angles inside a shape.</div>
+    <div><b class="n">Unit 2</b><b>Parallel and Perpendicular</b><br>Same gap, never meet. Cross at a right angle. Not touching yet is not parallel.</div>
+    <div><b class="n">Unit 3</b><b>Name a Triangle</b><br>By its sides, by its angles, both at once. The numbers decide, not the look.</div>
+    <div><b class="n">Unit 4</b><b>Name a Quadrilateral</b><br>Count parallel pairs. Parallelogram, trapezoid; MG7's rings grow.</div>
+    <div><b class="n">Unit 5</b><b>Lines of Symmetry</b><br>Fold and match. Through the middle is not enough. Draw one.</div>
+    <div class="mt"><b class="n">Module Test</b><b>25 questions, pass 23</b><br>5 from each unit. No Key Idea box.</div>
+  </div>
+</section>
+
+<section class="block" id="u1">
+  <h2>Unit 1 · Lines, Rays and Angles (4.G.1)</h2>
+  <p class="sub"><b>Goal:</b> "Look at the ends to name it. Lay the checker card on an angle to name it." <b>Practice problem types:</b> segment, ray or line (and draw one) · angle kind (acute / right / obtuse, any turn on the page) · almost a right angle · angles inside a shape. <b>Now:</b> arrow on/off buttons, a draggable ray, a dropdown Check with no typed answers.</p>
+  <div class="pair"><div id="u1a"></div><div id="u1b"></div></div>
+  <div class="tabs" data-tabs="u1t" style="margin-top:12px"></div>
+  <div class="pane" data-tab="Almost a right angle"><div class="single"><div id="u1c"></div></div></div>
+  <div class="pane" data-tab="Angles inside a shape"><div class="single"><div id="u1d"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 2 of 4)</h3>
+  <div id="cfu1" data-nosave></div>
+  <details class="now"><summary>What it looks like now (Explore + Check)</summary><img src="img/u1-explore.png" alt="Unit 1 now"><p class="note">The Check asks "Check it against the grid lines", but the grid is almost invisible on the peach background (questions 3 and 4).</p></details>
+  <div class="unote">Your note on Unit 1: <textarea data-unote="u1"></textarea></div>
+</section>
+
+<section class="block" id="u2">
+  <h2>Unit 2 · Parallel and Perpendicular (4.G.1)</h2>
+  <p class="sub"><b>Goal:</b> "Parallel lines keep the same gap and never meet. Perpendicular lines cross at a right angle." <b>Practice problem types:</b> parallel · perpendicular · not touching yet (they meet later) · crossing but not at a right angle · sides of a shape · draw a parallel or perpendicular line. <b>Now:</b> turn and slide steppers; 4 of 5 problem types have no typed step.</p>
+  <div class="pair"><div id="u2a"></div><div id="u2b"></div></div>
+  <div class="tabs" data-tabs="u2t" style="margin-top:12px"></div>
+  <div class="pane" data-tab="Not touching yet"><div class="single"><div id="u2c"></div></div></div>
+  <h3 class="part">Sample Check for Understanding (question 1 of 4)</h3>
+  <div id="cfu2" data-nosave></div>
+  <div class="unote">Your note on Unit 2: <textarea data-unote="u2"></textarea></div>
+</section>
+
+<section class="block" id="u3">
+  <h2>Unit 3 · Name a Triangle (4.G.2)</h2>
+  <p class="sub"><b>Goal:</b> "Every triangle gets a name from its sides and a name from its angles." <b>Practice problem types:</b> by sides · by angles · both names · looks equal but is not. Sides: equilateral, isosceles (decision 5 sets "at least 2" or "exactly 2"), scalene. Angles: acute, right, obtuse triangle. <b>Now:</b> side-length steppers and a 3 × 3 table.</p>
+  <div class="pair"><div id="u3a"></div><div id="u3b"></div></div>
+  <div class="unote">Your note on Unit 3: <textarea data-unote="u3"></textarea></div>
+</section>
+
+<section class="block" id="u4">
+  <h2>Unit 4 · Name a Quadrilateral (4.G.2)</h2>
+  <p class="sub"><b>Goal:</b> "Count the pairs of parallel sides and the right angles. A shape gets every name whose rule it follows." <b>New since MG7:</b> parallel sides, parallelogram, trapezoid (decision 6), a kite with no special name. <b>Now:</b> drag the corners of a shape, family boxes light up; a Practice title "More than one name" tells the answer.</p>
+  <div class="pair"><div id="u4a"></div><div id="u4b"></div></div>
+  <details class="now"><summary>What it looks like now (a Practice problem)</summary><img src="img/u4-practice.png" alt="Unit 4 Practice now"></details>
+  <div class="unote">Your note on Unit 4: <textarea data-unote="u4"></textarea></div>
+</section>
+
+<section class="block" id="u5">
+  <h2>Unit 5 · Lines of Symmetry (4.G.3)</h2>
+  <p class="sub"><b>Goal:</b> "Fold on the line. If the halves match, it is a line of symmetry." <b>Practice problem types:</b> one line · more than one · none · through the middle but not a line · draw a line of symmetry. <b>Now:</b> "Fold line 1–4" buttons and a "Fold it!" outline; nobody draws.</p>
+  <div class="pair"><div id="u5a"></div><div id="u5b"></div></div>
+  <h3 class="part">Sample Check for Understanding (question 2 of 4)</h3>
+  <div id="cfu5" data-nosave></div>
+  <details class="now"><summary>What it looks like now (Explore + Check)</summary><img src="img/u5-explore.png" alt="Unit 5 now"></details>
+  <div class="unote">Your note on Unit 5: <textarea data-unote="u5"></textarea></div>
+</section>
+
+<section class="block">
+  <h2>Owed in every unit (rules you already set; applied, not asked)</h2>
+  <ul class="owed">
+    <li>Read-aloud, Watch-first key and skip-then-miss, Try one like it with different shapes, right tap replays with "Go on ▶".</li>
+    <li>Checks one question at a time, at least 40% typed, Look here on every step, no dropdowns, no True/False (Yes/No + a follow-up instead).</li>
+    <li>No fixed answers (today 6 Practice steps and 4 Test items always have the same answer), no Practice title that answers the step under it.</li>
+    <li>Grade-4 English: 18 words or fewer, no CAPS, no em dashes (65 lines flagged today).</li>
+  </ul>
+</section>
+
+<section class="block" id="dec">
+  <h2>Decisions</h2>
+  <p class="sub">Each card: what to choose, why it matters, where it is now, how often it comes up.</p>
+  <div id="decisions"></div>
+  <div class="unote">Anything else for the plan: <textarea data-unote="general"></textarea></div>
+</section>
+</main>
+<div id="answers" data-nosave><b>Your answers:</b> <code id="ans">none yet</code></div>
+
+<script>
+// ===================================================================
+// Basics
+// ===================================================================
+const C = { v:'#8A4FD8', vs:'#efe6fb', o:'#E39A1E', b:'#3157D5', g:'#16a34a', gs:'#dcfce7', r:'#dc2626', ink:'#1B2540', mute:'#94a3b8', fill:'#dbe7fb' };
+const say = t => t.replace(/<[^>]+>/g, '').replace(/°/g, ' degrees');
+function speak(t) { if (!document.getElementById('voiceOn').checked || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(say(t)); u.rate = 0.95; speechSynthesis.speak(u); }
+document.getElementById('fastOn').addEventListener('change', e => document.body.classList.toggle('fast', e.target.checked));
+const fi = (s, d = 0) => `<g class="fi" style="animation-delay:${d}s">${s}</g>`;
+const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.size || 15}" fill="${o.fill || C.ink}" font-weight="${o.w || 700}" text-anchor="${o.anchor || 'middle'}">${s}</text>`;
+const rad = d => d * Math.PI / 180;
+const at = (v, deg, len) => [v[0] + len * Math.cos(rad(deg)), v[1] - len * Math.sin(rad(deg))];
+const P = p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+function grid(w, h, s = 20) { let g = ''; for (let x = 0; x <= w; x += s) g += `<line x1="${x}" y1="0" x2="${x}" y2="${h}" stroke="#e6ebf3"/>`; for (let y = 0; y <= h; y += s) g += `<line x1="0" y1="${y}" x2="${w}" y2="${y}" stroke="#e6ebf3"/>`; return g; }
+function head(tip, deg, col) { const a = at(tip, deg + 150, 12), b = at(tip, deg - 150, 12); return `<polygon points="${P(tip)} ${P(a)} ${P(b)}" fill="${col}"/>`; }
+function seg(a, b, o = {}) { const col = o.col || C.ink; return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${col}" stroke-width="${o.sw || 4}" stroke-linecap="round" ${o.dash ? 'stroke-dasharray="7 6"' : ''} ${o.draw ? 'pathLength="1" class="draw"' : ''}/>`; }
+const dot = (p, col = C.ink, r = 6) => `<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${col}"/>`;
+function ray(v, deg, len, col = C.ink, o = {}) { const tip = at(v, deg, len); return seg(v, tip, { col, ...o }) + head(tip, deg, col); }
+function line2(c, deg, half, col = C.ink, o = {}) { const a = at(c, deg, half), b = at(c, deg + 180, half); return seg(a, b, { col, ...o }) + head(a, deg, col) + head(b, deg + 180, col); }
+function arc(v, d0, d1, r = 30, col = C.v) { const a = at(v, d0, r), b = at(v, d1, r); const large = (d1 - d0) > 180 ? 1 : 0; return `<path d="M${P(v)} L${P(a)} A${r} ${r} 0 ${large} 0 ${P(b)} Z" fill="${col}" fill-opacity=".22" stroke="${col}" stroke-width="2"/>`; }
+function mark(v, d0, s = 14, col = C.v) { const a = at(v, d0, s), c = at(at(v, d0, s), d0 + 90, s), b = at(v, d0 + 90, s); return `<polyline points="${P(a)} ${P(c)} ${P(b)}" fill="none" stroke="${col}" stroke-width="3"/>`; }
+function card(v, d0, s = 70, cls = 'fi', d = 0) { const a = at(v, d0, s), c = at(a, d0 + 90, s), b = at(v, d0 + 90, s); return `<g class="${cls}" style="animation-delay:${d}s"><polygon points="${P(v)} ${P(a)} ${P(c)} ${P(b)}" fill="${C.v}" fill-opacity=".2" stroke="${C.v}" stroke-width="2.5"/></g>`; }
+const tick = (a, b, n = 1, col = C.o) => { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; const d = Math.atan2(b[1] - a[1], b[0] - a[0]); const nx = -Math.sin(d), ny = Math.cos(d); let s = ''; for (let k = 0; k < n; k++) { const off = (k - (n - 1) / 2) * 6; const cx = m[0] + Math.cos(d) * off, cy = m[1] + Math.sin(d) * off; s += `<line x1="${cx - nx * 8}" y1="${cy - ny * 8}" x2="${cx + nx * 8}" y2="${cy + ny * 8}" stroke="${col}" stroke-width="3"/>`; } return s; };
+const poly = (pts, o = {}) => `<polygon points="${pts.map(P).join(' ')}" fill="${o.fill || C.fill}" stroke="${o.col || C.ink}" stroke-width="${o.sw || 3}" ${o.dash ? 'stroke-dasharray="7 6"' : ''} fill-opacity="${o.op ?? 1}" stroke-linejoin="round"/>`;
+const verdict = (p, ok, d = 0) => fi(T(p[0], p[1], ok ? '✓' : '✗', { size: 24, fill: ok ? C.g : C.r }), d);
+
+// ===================================================================
+// Step player (one moves at a time)
+// ===================================================================
+const players = {}; let moving = null;
+function stopOthers(p) { Object.values(players).forEach(q => { if (q !== p) q.pause(); }); }
+function Player(id, host, { title, frames, vb = [360, 220] }) {
+  const el = document.createElement('div'); el.className = 'player'; el.id = 'pl-' + id;
+  el.innerHTML = `<p class="ptitle">${title}</p><div class="eqbar"></div><div class="stagebox"></div><div class="controls"><button data-a="restart">⟲ Start over</button><button data-a="back">◀ Back</button><button data-a="play" class="primary">▶ Play</button><button data-a="next">Next ▶</button><span class="count"></span></div><div class="dots"></div><ol class="steps"></ol>`;
+  document.getElementById(host).appendChild(el);
+  let i = 0, timer = null, started = false;
+  const Pl = {
+    id, el, frames,
+    show(k, talk = true) {
+      i = Math.max(0, Math.min(frames.length - 1, k)); const f = frames[i];
+      el.querySelector('.eqbar').innerHTML = f.eq || '&nbsp;';
+      el.querySelector('.stagebox').innerHTML = `<svg viewBox="0 0 ${vb[0]} ${vb[1]}">${f.svg}</svg>`;
+      el.querySelector('.dots').innerHTML = frames.map((_, j) => `<i class="${j < i ? 'on' : j === i ? 'cur' : ''}" data-j="${j}"></i>`).join('');
+      el.querySelector('.steps').innerHTML = started ? frames.slice(0, i + 1).map((g, j) => `<li class="${j === i ? 'cur' : ''}" data-j="${j}"><span class="k">${j + 1}</span><span>${g.say}</span></li>`).join('') : '';
+      el.querySelector('.count').textContent = `${i + 1} / ${frames.length}`;
+      if (talk && started) speak(f.say);
+    },
+    go(k) { stopOthers(Pl); started = true; Pl.show(k); },
+    play() { stopOthers(Pl); started = true; if (i >= frames.length - 1) i = -1; moving = Pl; el.classList.add('moving'); el.querySelector('[data-a=play]').textContent = '❚❚ Pause'; Pl.tick(); },
+    tick() { Pl.show(i + 1); const f = frames[i]; if (i >= frames.length - 1) { Pl.pause(); return; } timer = setTimeout(Pl.tick, Math.max(3000, say(f.say).length * 75) + (f.hold || 0)); },
+    pause() { clearTimeout(timer); timer = null; el.classList.remove('moving'); el.querySelector('[data-a=play]').textContent = '▶ Play'; if (moving === Pl) moving = null; },
+    get playing() { return !!timer; },
+  };
+  el.querySelector('.controls').addEventListener('click', e => {
+    const a = e.target.dataset.a; if (!a) return;
+    if (a === 'play') { Pl.playing ? Pl.pause() : Pl.play(); return; }
+    Pl.pause();
+    if (a === 'restart') Pl.go(0); if (a === 'back') Pl.go(i - 1); if (a === 'next') Pl.go(i + 1);
+  });
+  el.addEventListener('click', e => { const j = e.target.closest('[data-j]'); if (j && !e.target.closest('.controls')) { Pl.pause(); Pl.go(+j.dataset.j); } });
+  players[id] = Pl; Pl.show(0, false);
+  return Pl;
+}
+function lookHere(id, k) {
+  const Pl = players[id]; const pane = Pl.el.closest('.pane');
+  if (pane && !pane.classList.contains('on')) { const host = pane.parentElement; const tabs = host.querySelector('[data-tabs]'); const panes = [...host.querySelectorAll(':scope > .pane')]; tabs.children[panes.indexOf(pane)].click(); }
+  Pl.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  Pl.pause(); Pl.go(k); Pl.el.classList.remove('flash'); void Pl.el.offsetWidth; Pl.el.classList.add('flash');
+}
+
+// ===================================================================
+// Check engine (one question at a time, help ladder, Yes/No follow-ups)
+// ===================================================================
+function Check(host, { steps, pic, vb = [360, 220], label, doneNote = '(the real Check goes on to the next question)' }) {
+  const el = document.getElementById(host);
+  el.innerHTML = `<div class="cfu"><div><div class="picbox"></div><p class="note">${label || ''}</p></div><div class="qcol"></div></div>`;
+  let i = 0, miss = 0; const done = [];
+  function draw() {
+    el.querySelector('.picbox').innerHTML = `<svg viewBox="0 0 ${vb[0]} ${vb[1]}">${pic(i)}</svg>`;
+    const qc = el.querySelector('.qcol');
+    if (i >= steps.length) { qc.innerHTML = done.map(d => `<p class="qdone">${d}</p>`).join('') + `<div class="fb ok">All done! ✓ <span class="note">${doneNote}</span></div><button class="btn" style="margin-top:8px">Start this sample over</button>`; qc.querySelector('button').onclick = () => { i = 0; miss = 0; done.length = 0; draw(); }; return; }
+    const S = steps[i];
+    const ansUI = S.choices ? `<div class="row">${S.choices.map(c => `<button class="btn ch" data-c="${c}">${c}</button>`).join('')}</div>` : `<div class="row"><input class="ans" inputmode="${S.text ? 'text' : 'numeric'}" autocomplete="off"><button class="btn primary go">Check</button></div>`;
+    qc.innerHTML = done.map(d => `<p class="qdone">${d}</p>`).join('') + `<div class="qnow"><p class="q">${S.q}</p>${ansUI}<div class="fbh"></div></div>`;
+    const inp = qc.querySelector('.ans');
+    if (inp) { inp.focus({ preventScroll: true }); inp.addEventListener('keydown', e => { if (e.key === 'Enter') test(inp.value.trim()); }); qc.querySelector('.go').onclick = () => test(inp.value.trim()); }
+    qc.querySelectorAll('.ch').forEach(b => b.onclick = () => { qc.querySelectorAll('.ch').forEach(x => x.classList.remove('pressed')); b.classList.add('pressed'); test(b.dataset.c); });
+    speak(S.q);
+  }
+  function test(v) {
+    const S = steps[i], fbh = el.querySelector('.fbh');
+    if (v === '') { fbh.innerHTML = `<div class="fb bad">Type an answer first.</div>`; return; }
+    if (String(v).toUpperCase() === String(S.a).toUpperCase()) {
+      const right = 'Right!';
+      fbh.innerHTML = `<div class="fb ok">${right} ${S.ok || ''}</div>`; speak(right + ' ' + (S.ok || ''));
+      done.push(`<b>✓</b> ${S.q} <b>${S.a}</b>`);
+      if (S.choices) { fbh.innerHTML += `<p class="note">A right tap replays its picture quickly, then "Go on ▶".</p><button class="btn">Go on ▶</button>`; fbh.querySelector('button').onclick = () => { i++; miss = 0; draw(); }; }
+      else setTimeout(() => { i++; miss = 0; draw(); }, 1300);
+      return;
+    }
+    miss++;
+    if (S.choices && S.choices.length === 2) { fbh.innerHTML = `<div class="fb bad">✗ ${S.hint} ${S.look ? `<a data-look>Look here</a>` : ''}</div><p class="note">Two-button rule: the same question stays; answer again.</p>`; speak(S.hint); }
+    else if (miss === 1) { fbh.innerHTML = `<div class="fb bad">${S.hint} ${S.look ? `<a data-look>Look here</a>` : ''}</div>`; speak(S.hint); }
+    else {
+      fbh.innerHTML = `<div class="fb bad">Not yet. <button class="btn showme">Show me</button></div>`;
+      fbh.querySelector('.showme').onclick = () => { fbh.innerHTML = `<div class="fb ok">${S.show} <button class="btn nx">Next ▶</button></div><p class="note">A "Try one like it" (a different shape) is now owed before this Check can pass.</p>`; speak(S.show); fbh.querySelector('.nx').onclick = () => { done.push(`<b>↻</b> ${S.q} <b>${S.a}</b>`); i++; miss = 0; draw(); }; };
+      return;
+    }
+    const a = fbh.querySelector('[data-look]'); if (a) a.onclick = () => lookHere(S.look[0], S.look[1]);
+  }
+  draw();
+}
+
+// ===================================================================
+// Shared pictures strip (the order section)
+// ===================================================================
+(function () {
+  const W = 620, H = 130; let s = '';
+  s += seg([20, 60], [110, 60]) + dot([20, 60]) + dot([110, 60]) + T(65, 100, 'segment', { size: 13, fill: C.mute });
+  s += dot([140, 60]) + ray([140, 60], 0, 95) + T(190, 100, 'ray', { size: 13, fill: C.mute });
+  s += line2([300, 60], 0, 55) + T(300, 100, 'line', { size: 13, fill: C.mute });
+  const v = [390, 95]; s += arc(v, 0, 55) + ray(v, 0, 80) + ray(v, 55, 75) + dot(v) + T(410, 122, 'angle, vertex', { size: 13, fill: C.mute });
+  const w = [510, 95]; s += card(w, 0, 46, '') + ray(w, 0, 90) + ray(w, 90, 80) + mark(w, 0) + dot(w) + T(555, 122, 'checker card', { size: 13, fill: C.mute });
+  document.getElementById('sharedPic').innerHTML = `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+})();
+
+// ===================================================================
+// Unit 1
+// ===================================================================
+(function () {
+  const A = [80, 110], B = [240, 110], bg = grid(360, 220);
+  const lab = (p, s) => T(p[0], p[1] + 30, s, { size: 16 });
+  Player('u1a', 'u1a', { title: 'Segment, ray, line: look at the ends', frames: [
+    { svg: bg + dot(A) + dot(B) + lab(A, 'P') + lab(B, 'Q'), say: 'Here are two points, P and Q. A point is one exact spot.' },
+    { svg: bg + seg(A, B, { draw: true }) + dot(A) + dot(B) + lab(A, 'P') + lab(B, 'Q'), eq: 'line segment PQ', say: 'Join them. This is a <b>line segment</b>. It stops at both ends.' },
+    { svg: bg + seg(A, B) + `<g class="pulse">${dot(A, C.v, 9)}${dot(B, C.v, 9)}</g>` + lab(A, 'P') + lab(B, 'Q'), eq: '2 endpoints', say: 'Each end is an <span class="wv">endpoint</span>. A segment has 2 endpoints.' },
+    { svg: bg + seg(A, B) + fi(seg(B, [330, 110]) + head([330, 110], 0, C.ink)) + dot(A) + dot(B) + lab(A, 'P') + lab(B, 'Q'), eq: 'ray PQ · 1 endpoint', say: 'Add an arrow past Q. Now it goes on forever that way. This is a <b>ray</b>. It has 1 endpoint, P.' },
+    { svg: bg + seg([30, 110], [330, 110]) + head([330, 110], 0, C.ink) + fi(head([30, 110], 180, C.ink)) + dot(A) + dot(B) + lab(A, 'P') + lab(B, 'Q'), eq: 'line PQ · 0 endpoints', say: 'Add an arrow past P too. It goes on forever both ways. This is a <b>line</b>. It has no endpoints.' },
+  ] });
+  const V = [110, 170], bg2 = grid(360, 220);
+  const ang = (d, extra = '') => bg2 + extra + arc(V, 0, d) + ray(V, 0, 200) + ray(V, d, 150) + dot(V);
+  Player('u1b', 'u1b', { title: 'What makes an angle', frames: [
+    { svg: bg2 + dot(V) + T(V[0] - 14, V[1] + 26, 'B'), say: 'Start at one point, B.' },
+    { svg: bg2 + `<g>${ray(V, 0, 200, C.ink, { draw: true })}</g>` + fi(ray(V, 60, 150), .6) + dot(V) + T(V[0] - 14, V[1] + 26, 'B'), say: 'Two rays start at B. Two rays with the same endpoint make an <b>angle</b>.' },
+    { svg: ang(60) + T(V[0] - 14, V[1] + 26, 'B'), eq: '<span class="wv">vertex B</span>', say: 'The shared endpoint is the <span class="wv">vertex</span>. The violet arc shows the opening.' },
+    { svg: ang(90, card(V, 0, 70)) + fi(mark(V, 0), .8) , eq: '<span class="wv">right angle</span>', say: 'Lay the checker card in the corner. The ray lands on its edge. This is a <span class="wv">right angle</span>, a square corner.' },
+    { svg: ang(55, card(V, 0, 70, '')), eq: 'acute', say: 'This ray lands inside the card. The opening is smaller than a right angle. It is <b>acute</b>.' },
+    { svg: ang(125, card(V, 0, 70, '')), eq: 'obtuse', say: 'This ray lands outside the card. The opening is bigger than a right angle. It is <b>obtuse</b>.' },
+  ] });
+  Player('u1c', 'u1c', { title: 'Almost a right angle (the trap)', frames: [
+    { svg: ang(80), say: 'This angle looks like a square corner.' },
+    { svg: ang(80, card(V, 0, 70)), say: 'Lay the checker card on it.' },
+    { svg: ang(80, card(V, 0, 70, '')) + `<g class="pulse">${arc(V, 80, 90, 120, C.r)}</g>`, eq: 'acute', say: 'See the gap? The ray lands just inside the card. It is acute. Close is not a right angle. Check it.' },
+  ] });
+  const Q = [[60, 180], [250, 180], [190, 50], [60, 50]];
+  const qp = (extra = '') => grid(360, 220) + poly(Q) + extra + ['A', 'B', 'C', 'D'].map((l, k) => T(Q[k][0] + (k === 0 || k === 3 ? -16 : 16), Q[k][1] + (k < 2 ? 22 : -8), l)).join('');
+  Player('u1d', 'u1d', { title: 'Angles inside a shape', frames: [
+    { svg: qp(), say: 'Each corner of a shape is an angle. Check them one at a time.' },
+    { svg: qp(card(Q[0], 0, 40) + verdict([30, 200], true, .6)), say: 'Corner A: the card fits. A right angle.' },
+    { svg: qp(mark(Q[0], 0) + card(Q[1], 90, 40) + `<g class="fi" style="animation-delay:.6s">${T(285, 200, 'acute', { size: 13, fill: C.v })}</g>`), say: 'Corner B: the side lands inside the card. Acute.' },
+    { svg: qp(mark(Q[0], 0) + card(Q[2], 180, 40) + `<g class="fi" style="animation-delay:.6s">${T(225, 40, 'obtuse', { size: 13, fill: C.v })}</g>`), say: 'Corner C: the side lands outside the card. Obtuse.' },
+    { svg: qp(mark(Q[0], 0) + mark(Q[3], 270) + card(Q[3], 270, 40, '')), eq: '2 right angles', say: 'Corner D: a right angle. This shape has 2 right angles.' },
+  ] });
+  // Check Q2: 100° angle
+  const V2 = [120, 175];
+  const pic = k => grid(360, 220) + (k >= 1 ? card(V2, 0, 70) : '') + arc(V2, 0, 100) + ray(V2, 0, 190) + ray(V2, 100, 145) + dot(V2);
+  Check('cfu1', { pic, label: 'Question 1 (done): how many endpoints, then "so it is a ray". This is question 2.', steps: [
+    { q: 'Is this a right angle?', choices: ['Yes', 'No'], a: 'No', ok: 'It is not a right angle.', hint: 'Lay the checker card in the corner in your mind. Does the ray land on its edge?', look: ['u1b', 3], show: 'The card fits the bottom ray. The other ray lands outside it, so it is not a right angle.' },
+    { q: 'The card is on the angle now. The ray lands outside it. So the angle is…', choices: ['acute', 'obtuse'], a: 'obtuse', ok: 'Bigger than a right angle.', hint: 'Outside the card means the opening is bigger.', look: ['u1b', 5], show: 'Outside the card: bigger than a right angle. Obtuse.' },
+  ] });
+})();
+
+// ===================================================================
+// Unit 2
+// ===================================================================
+(function () {
+  const bg = grid(360, 220);
+  const L1 = [[30, 150], [330, 90]], L2 = [[30, 210 - 20], [330, 130]];
+  const par = (extra = '') => bg + line2([180, 120], 11.3, 150, C.b) + line2([180, 160], 11.3, 150, C.g) + extra;
+  const gap = (x, d = 0) => { const y1 = 120 - (x - 180) * 0.2, y2 = y1 + 40; return fi(`<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${C.v}" stroke-width="7" opacity=".7"/>` + T(x + 16, y1 + 25, '2', { size: 14, fill: C.v }), d); };
+  Player('u2a', 'u2a', { title: 'Parallel: the same gap, never meet', frames: [
+    { svg: par(), say: 'Here are two lines. The arrows mean they keep going.' },
+    { svg: par(gap(70)), say: 'Lay a strip between them here. The gap is 2 squares.' },
+    { svg: par(gap(70, 0) + gap(180, .3) + gap(290, .6)), eq: 'gap 2, 2, 2', say: 'Here, and here. The gap is the same everywhere.' },
+    { svg: par(gap(70, 0) + gap(180, 0) + gap(290, 0)) + fi(T(180, 30, 'parallel', { size: 20, fill: C.v })), eq: '<b>parallel</b>', say: 'The same gap all the way. They never meet. These lines are <b>parallel</b>.' },
+  ] });
+  const X = [180, 120];
+  const cross = (d, extra = '') => bg + line2(X, 0, 150, C.b) + line2(X, d, 100, C.g) + extra + dot(X, C.ink, 5);
+  Player('u2b', 'u2b', { title: 'Perpendicular: cross at a right angle', frames: [
+    { svg: cross(90), say: 'These two lines cross.' },
+    { svg: cross(90, card(X, 0, 50)), say: 'Lay the checker card where they cross. It fits.' },
+    { svg: cross(90, mark(X, 0) + fi(mark(X, 90) + mark(X, 180) + mark(X, 270), .4)), eq: '<b>perpendicular</b>', say: 'All 4 corners are right angles. The lines are <b>perpendicular</b>.' },
+    { svg: cross(65, card(X, 0, 50)) + `<g class="pulse">${arc(X, 65, 90, 80, C.r)}</g>`, eq: 'not perpendicular', say: 'Now one line tilts. They still cross, but the card shows a gap. Crossing is not enough.' },
+  ] });
+  const nt = (ext) => bg + seg([30, 60], [170, 90], { col: C.b }) + head([170, 90], -12, C.b) + seg([30, 170], [170, 140], { col: C.g }) + head([170, 140], 12, C.g) + (ext ? fi(seg([170, 90], [330, 124], { col: C.b, dash: true }) + seg([170, 140], [330, 106], { col: C.g, dash: true }) + `<g class="fi" style="animation-delay:.9s">${dot([283, 114], C.r, 7)}</g>`) : '');
+  Player('u2c', 'u2c', { title: 'Not touching yet', frames: [
+    { svg: nt(false), say: 'These lines do not touch in the picture. Are they parallel?' },
+    { svg: nt(false) + fi(`<line x1="60" y1="66" x2="60" y2="164" stroke="${C.v}" stroke-width="7" opacity=".7"/><line x1="160" y1="88" x2="160" y2="142" stroke="${C.v}" stroke-width="7" opacity=".7"/>`), eq: 'gap 5, then 3', say: 'Check the gap. It gets smaller.' },
+    { svg: nt(true), eq: 'they meet', say: 'Make the lines longer. They meet. These lines are not parallel.' },
+  ] });
+  const pic = k => nt(false) + (k >= 1 ? `<line x1="60" y1="66" x2="60" y2="164" stroke="${C.v}" stroke-width="7" opacity=".7"/>` : '') + (k >= 2 ? `<line x1="160" y1="88" x2="160" y2="142" stroke="${C.v}" stroke-width="7" opacity=".7"/>` : '');
+  Check('cfu2', { pic, label: 'Each square on the grid is 1. The gap strip appears as each step asks for it.', steps: [
+    { q: 'The strip is on the left. How many squares is the gap?', a: 5, ok: '', hint: 'Count the grid squares along the violet strip.', look: ['u2a', 1], show: 'Count up the strip: 1, 2, 3, 4, 5. The gap is 5.' },
+    { q: 'Now the strip is on the right. How many squares is the gap?', a: 3, ok: '', hint: 'Count the squares along the second strip.', look: ['u2c', 1], show: 'Count: 1, 2, 3. The gap is 3.' },
+    { q: 'Are the lines parallel?', choices: ['Yes', 'No'], a: 'No', ok: 'They are not parallel.', hint: 'Parallel lines keep the same gap. Is the gap the same?', look: ['u2c', 2], show: 'The gap gets smaller, so the lines meet later. Not parallel.' },
+  ] });
+})();
+
+// ===================================================================
+// Unit 3
+// ===================================================================
+(function () {
+  const bg = grid(360, 220);
+  const tri = (pts, ticks, lbl, nm, d = 0) => { let s = poly(pts); ticks.forEach(([i, n]) => { s += tick(pts[i], pts[(i + 1) % 3], n); }); s += T((pts[0][0] + pts[1][0]) / 2, 205, nm, { size: 14, fill: C.v }); return fi(s, d); };
+  const eq = [[20, 170], [110, 170], [65, 92]], iso = [[130, 170], [230, 170], [180, 60]], sca = [[250, 170], [345, 170], [270, 100]];
+  Player('u3a', 'u3a', { title: 'Name it by its sides', frames: [
+    { svg: bg + poly(eq) + poly(iso) + poly(sca), say: 'Three triangles. Check the sides of each one.' },
+    { svg: bg + poly(eq) + poly(iso) + poly(sca) + tri(eq, [[0, 1], [1, 1], [2, 1]], '', 'equilateral'), say: 'Lay the side strip on each side. All 3 sides match. It is <b>equilateral</b>.' },
+    { svg: bg + tri(eq, [[0, 1], [1, 1], [2, 1]], '', 'equilateral', 0) + poly(sca) + tri(iso, [[1, 2], [2, 2]], '', 'isosceles'), say: 'Here 2 sides match. It is <b>isosceles</b>.' },
+    { svg: bg + tri(eq, [[0, 1], [1, 1], [2, 1]], '', 'equilateral', 0) + tri(iso, [[1, 2], [2, 2]], '', 'isosceles', 0) + tri(sca, [], '', 'scalene'), say: 'No sides match. It is <b>scalene</b>.' },
+  ] });
+  const R = [[60, 180], [260, 180], [60, 50]];
+  const rt = (extra = '') => bg + poly(R) + extra;
+  Player('u3b', 'u3b', { title: 'Name it by its angles', frames: [
+    { svg: rt(), say: 'Now check the angles of this triangle, one corner at a time.' },
+    { svg: rt(card(R[1], 180, 45) + verdict([290, 200], false, .6)), say: 'This corner is smaller than the card. Acute.' },
+    { svg: rt(card(R[0], 0, 45) + verdict([36, 200], true, .6)), say: 'This corner fits the card. A right angle.' },
+    { svg: rt(mark(R[0], 0) + fi(T(200, 40, 'right triangle', { size: 18, fill: C.v }))), eq: '<b>right triangle</b>', say: 'One right angle makes it a <b>right triangle</b>. A triangle never has 2.' },
+    { svg: rt(mark(R[0], 0) + tick(R[0], R[1], 0) + T(200, 40, 'right triangle', { size: 18, fill: C.v }) + fi(T(200, 64, 'and scalene', { size: 16, fill: C.o }), .3)), eq: 'right <b>and</b> scalene', say: 'Its sides are all different, so it is scalene too. Every triangle gets two names.' },
+  ] });
+})();
+
+// ===================================================================
+// Unit 4 (rings grow)
+// ===================================================================
+(function () {
+  const W = 380, H = 230;
+  const ring = (cx, cy, rx, ry, col, lbl, lx, ly, d = 0, dash = false) => fi(`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${col}" fill-opacity=".07" stroke="${col}" stroke-width="3" ${dash ? 'stroke-dasharray="8 6"' : ''}/>` + T(lx, ly, lbl, { size: 13, fill: col }), d);
+  const sq = (x, y) => `<rect x="${x - 12}" y="${y - 12}" width="24" height="24" fill="${C.fill}" stroke="${C.ink}" stroke-width="2"/>`;
+  const base = ring(190, 118, 180, 108, C.ink, 'Quadrilaterals', 190, 24) + ring(150, 125, 62, 40, C.b, 'Rectangles', 120, 100) + ring(230, 125, 62, 40, C.o, 'Rhombuses', 262, 100) + sq(190, 128);
+  const para = ring(190, 125, 138, 66, C.g, 'Parallelograms', 190, 72, 0);
+  Player('u4a', 'u4a', { vb: [W, H], title: "MG7's rings grow", frames: [
+    { svg: base, say: 'You know these rings. A square sits in Rectangles and in Rhombuses.' },
+    { svg: base + fi(`<polygon points="60,200 130,200 145,170 75,170" fill="${C.fill}" stroke="${C.ink}" stroke-width="2"/>`), say: 'This shape has 2 pairs of parallel sides, but no right angles and sides that do not all match.' },
+    { svg: base + para + `<polygon points="160,184 214,184 226,168 172,168" fill="${C.fill}" stroke="${C.ink}" stroke-width="2"/>`, eq: '<b>parallelogram</b>: 2 pairs of parallel sides', say: 'Any shape with 2 pairs of parallel sides is a <b>parallelogram</b>. The new ring goes around Rectangles and Rhombuses too.' },
+    { svg: base + para + `<polygon points="160,184 214,184 226,168 172,168" fill="${C.fill}" stroke="${C.ink}" stroke-width="2"/>` + fi(`<ellipse cx="190" cy="128" rx="166" ry="88" fill="none" stroke="#be185d" stroke-width="3" stroke-dasharray="8 6"/>` + T(70, 210, 'Trapezoids (decision 6)', { size: 13, fill: '#be185d' })), eq: '<b>trapezoid</b>: decision 6 sets where its ring goes', say: 'A <b>trapezoid</b> has a pair of parallel sides. Decision 6 picks at least 1 pair, or exactly 1.' },
+  ] });
+  const Z = [[70, 170], [290, 170], [240, 70], [120, 70]];
+  const tz = (extra = '') => grid(360, 220) + poly(Z) + extra;
+  const arrows = (a, b, n) => { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; const d = Math.atan2(-(b[1] - a[1]), b[0] - a[0]) * 180 / Math.PI; let s = ''; for (let k = 0; k < n; k++) s += head(at(m, d, k * 10), d, C.o); return s; };
+  Player('u4b', 'u4b', { title: 'Count the pairs of parallel sides', frames: [
+    { svg: tz(), say: 'Count the pairs of parallel sides. Check each pair of sides across from each other.' },
+    { svg: tz(fi(`<line x1="160" y1="72" x2="160" y2="168" stroke="${C.v}" stroke-width="7" opacity=".7"/><line x1="230" y1="72" x2="230" y2="168" stroke="${C.v}" stroke-width="7" opacity=".7"/>`)), say: 'Top and bottom: the gap is the same. Parallel.' },
+    { svg: tz(arrows(Z[0], Z[1], 1) + arrows(Z[3], Z[2], 1)), eq: '1 pair', say: 'Mark them with orange arrows. That is 1 pair.' },
+    { svg: tz(arrows(Z[0], Z[1], 1) + arrows(Z[3], Z[2], 1) + fi(seg([120, 70], [40, 230], { col: C.r, dash: true, sw: 2 }) + seg([240, 70], [320, 230], { col: C.r, dash: true, sw: 2 }))), eq: '1 pair → trapezoid', say: 'The slanted sides lean apart. They would meet above. So only 1 pair. This is a <b>trapezoid</b>.' },
+  ] });
+})();
+
+// ===================================================================
+// Unit 5 (fold)
+// ===================================================================
+(function () {
+  const bg = grid(360, 220);
+  const T1 = [[100, 190], [260, 190], [180, 30]];
+  const leftHalf = `<polygon points="100,190 180,190 180,30" fill="${C.fill}" stroke="${C.ink}" stroke-width="3"/>`;
+  const rightHalf = (cls = '') => `<g ${cls}><polygon points="180,190 260,190 180,30" fill="#c7d7f5" stroke="${C.ink}" stroke-width="3"/></g>`;
+  const foldLine = seg([180, 15], [180, 205], { col: C.v, dash: true, sw: 3 });
+  Player('u5a', 'u5a', { title: 'Fold and match', frames: [
+    { svg: bg + poly(T1) + foldLine, say: 'Here is a dashed line on a triangle. Fold the shape on the line.' },
+    { svg: bg + leftHalf + rightHalf(`class="flip" style="--from:none;--to:translate(360px,0) scale(-1,1);"`) + foldLine, say: 'The right half flips over the line.' },
+    { svg: bg + leftHalf + `<polygon points="100,190 180,190 180,30" fill="none" stroke="${C.g}" stroke-width="5"/>` + foldLine + verdict([300, 60], true), eq: '<b>line of symmetry</b>', say: 'It lands exactly on the left half. The halves match. The dashed line is a <b>line of symmetry</b>.' },
+  ] });
+  const Rc = [[60, 60], [300, 60], [300, 160], [60, 160]];
+  // reflect across the diagonal (60,60)-(300,160)
+  const refl = (p) => { const a = [60, 60], d = [240, 100]; const L = Math.hypot(...d); const u = [d[0] / L, d[1] / L]; const w = [p[0] - a[0], p[1] - a[1]]; const t = w[0] * u[0] + w[1] * u[1]; const f = [a[0] + u[0] * t, a[1] + u[1] * t]; return [2 * f[0] - p[0], 2 * f[1] - p[1]]; };
+  const diag = seg([40, 52], [320, 168], { col: C.v, dash: true, sw: 3 });
+  const rect = (x = '') => bg + poly(Rc) + x;
+  const flipped = `<polygon points="${[Rc[0], refl(Rc[1]), Rc[2]].map(P).join(' ')}" fill="${C.r}" fill-opacity=".12" stroke="${C.r}" stroke-width="3" stroke-dasharray="6 5"/>`;
+  Player('u5b', 'u5b', { title: 'Through the middle is not enough', frames: [
+    { svg: rect(diag), say: 'This line goes corner to corner, right through the middle.' },
+    { svg: rect(diag + fi(flipped)), say: 'Fold on it. The top half lands here, in red. Its corners stick out.' },
+    { svg: rect(diag + flipped) + verdict([330, 40], false), eq: 'not a line of symmetry', say: 'The halves do not match. Through the middle is not enough.' },
+    { svg: rect(seg([180, 40], [180, 180], { col: C.v, dash: true, sw: 3 }) + verdict([200, 34], true, .5)), say: 'Fold up and down instead. The halves match.' },
+    { svg: rect(seg([180, 40], [180, 180], { col: C.g, sw: 3 }) + seg([40, 110], [320, 110], { col: C.g, sw: 3 }) + fi(verdict([335, 110], true))), eq: '2 lines of symmetry', say: 'Fold across. They match too. A rectangle has 2 lines of symmetry.' },
+  ] });
+  const pic = k => rect(diag + (k >= 1 ? '' : ''));
+  Check('cfu5', { pic: k => k === 0 ? rect(diag) : rect(''), label: 'Question 1 (done): the triangle folds into matching halves, how many lines? 1.', steps: [
+    { q: 'Is the dashed line a line of symmetry?', choices: ['Yes', 'No'], a: 'No', ok: 'It is not a line of symmetry.', hint: 'Fold it in your mind. Do the corners land on corners?', look: ['u5b', 1], show: 'Fold on the line: the corners stick out past the rectangle. Not a line of symmetry.' },
+    { q: 'How many lines of symmetry does this rectangle have?', a: 2, ok: '', hint: 'Try a fold up and down, then a fold across.', look: ['u5b', 3], show: 'Up and down: the halves match. Across: they match. 2 lines.' },
+  ] });
+})();
+
+// tabs (after players exist)
+document.querySelectorAll('[data-tabs]').forEach(t => {
+  const panes = [...t.parentElement.querySelectorAll(':scope > .pane')];
+  panes.forEach((p, k) => { const b = document.createElement('button'); b.textContent = p.dataset.tab; b.onclick = () => { stopOthers(null); [...t.children].forEach(x => x.classList.remove('on')); panes.forEach(x => x.classList.remove('on')); b.classList.add('on'); p.classList.add('on'); }; t.appendChild(b); });
+  t.children[0].click();
+});
+
+// ===================================================================
+// Decisions
+// ===================================================================
+const DECISIONS = [
+  { id: 1, t: 'Which MG8 geometry lab comes first', why: 'It decides which lab teaches "ray", "vertex" and acute / right / obtuse, and whether the angle kinds are met by the checker card (no numbers) or with degrees. The other MG8 agent (Angles &amp; Protractor) needs this answer too.', where: 'Lab list: src/utils/levelSubsections.ts:495-496 (this lab first). Old plans: _planning/Grade-4/LinesAnglesAndShapeClassificationLab/plan.md and AnglesAndProtractorLab/plan.md (the reverse). Table at the top of this page.', often: 'Every student who reaches MG8 geometry; it shapes Unit 1 here and Unit 1 there.', opts: ['This lab first (today\'s list). Angles &amp; Protractor then says "a right angle, the square corner you know, is 90°" and puts numbers on the kinds.', 'Angles &amp; Protractor first (the old plans). It must then teach ray, vertex and the three kinds as practiced skills; this lab reviews them with degrees.', 'Neither needs the other. Each teaches ray and angle in one Watch step; some repeat.'] },
+  { id: 2, t: '"Square corner" or "right angle"', why: 'MG7 said "square corner" and named "right angle" once. Grade 4 owns the word "right angle"; "right" also means "correct", so it needs a picture each time.', where: 'Every unit. Now: "square corner" in hints and readouts (e.g. PointsLinesRaysAngles.tsx:193, ParallelPerpendicular.tsx:230).', often: 'Hundreds of lines; every angle question.', opts: ['"Right angle" from Unit 1 on. Unit 1\'s Watch says once: "A right angle is a square corner." The checker card keeps its MG7 look.', 'Say both all lab long ("a right angle, a square corner").', '"Right angle" only, never "square corner".'] },
+  { id: 3, t: 'How students check an angle, and how close a "near miss" is', why: 'A tool lets the student check, not guess (your MG7 rule). How close a trap angle is decides whether it is fair on an iPad.', where: 'Unit 1 Explore "Show paper corner" (PointsLinesRaysAngles.tsx:202), Check Q3 80.5° (:28), Unit 2 near-perpendicular 70–84° (ParallelPerpendicular.tsx:198). Sample: Unit 1 Watch steps 4–6 and the "Almost a right angle" tab.', often: 'Every angle kind question (Units 1–4), about 1 in 3 of them near a right angle.', opts: ['MG7\'s violet checker card in every Watch, help and Show me; near-right angles at least 10° off (80°, 100°), so the gap is easy to see.', 'Grid lines only (today).', 'Checker card, and near-right angles as close as 5°.'] },
+  { id: 4, t: 'Drawing (4.G.1 and 4.G.3 say "draw")', why: 'The standards ask students to draw rays, lines, parallel and perpendicular lines and lines of symmetry. Today nobody draws.', where: 'Nowhere in the lab (code search). Tool to reuse: the dot grid from MG5 / MG7 (shared/anim/DotGridDraw.tsx), with a new tap-2-dots mode.', often: 'One Practice type each in Units 1, 2 and 5; one Test question each.', opts: ['Tap 2 dots to draw a segment, ray or line (Unit 1), a parallel or perpendicular line (Unit 2) and a line of symmetry (Unit 5); any right drawing counts; in Practice and one Test question each.', 'Drawing only in an Explore "Now you try".', 'No drawing; name and find only.'] },
+  { id: 5, t: 'What "isosceles" means', why: 'With "exactly 2", an equilateral triangle is not isosceles, which breaks the lab\'s own rule "a shape gets every name whose rule it follows". With "at least 2", it is both.', where: 'Unit 3 Check Q1 and Key Idea (ClassifyingTriangles.tsx:52-53, :345).', often: 'Every "by sides" question (about 1 in 3 of Unit 3), and every equilateral draw.', opts: ['"At least 2 sides the same length"; an equilateral triangle is also isosceles (one rule for the whole lab).', '"Exactly 2" (today).'] },
+  { id: 6, t: 'What "trapezoid" means', why: 'The same question for quadrilaterals. "At least 1 pair" keeps every ring nested (parallelograms are trapezoids too); "exactly 1 pair" makes trapezoid its own ring, which many textbooks use.', where: 'Unit 4 Check Q1, Practice hint, Key Idea (ClassifyingQuadrilaterals.tsx:39, :150, :232). Unit 4 Watch "rings grow", step 4.', often: 'Every trapezoid and parallelogram question in Unit 4 (about half).', opts: ['"At least 1 pair of parallel sides" (parallelograms are trapezoids too; the rings stay nested).', '"Exactly 1 pair" (today; a trapezoid ring beside Parallelograms, not around it).'] },
+  { id: 7, t: 'Unit 4\'s main picture', why: 'MG7 taught the rings; reusing them shows that the new names add to what the student knows.', where: 'Unit 4 Explore now: drag corners, family boxes light up (diagrams/QuadSorter.tsx). Sample: Unit 4 Watch "MG7\'s rings grow".', often: 'The Unit 4 Watch, the Check and every "every … is a …" question.', opts: ['Grow MG7\'s rings: a Parallelograms ring around Rectangles and Rhombuses, and a Trapezoids ring (placed by decision 6).', 'The drag-corners sorter with family boxes (today).', 'A family tree chart.'] },
+  { id: 8, t: 'How triangle sides are shown', why: 'The plan wants the numbers to decide (8, 9, 8 cm looks equilateral). MG7 checked sides with a strip and tick marks.', where: 'Unit 3 now: every triangle has cm labels (diagrams/Unit3Figures.tsx). Sample: Unit 3 Watch "Name it by its sides".', often: 'Every Unit 3 question.', opts: ['Lengths in cm on most draws; tick marks and the side strip come with help and Show me; some draws on a grid with no labels.', 'Labels only (today).', 'Tick marks only, no numbers.'] },
+  { id: 9, t: 'Units 1 and 2: keep apart or merge', why: 'Both are 4.G.1. The plan kept them apart because each has its own trap (almost a right angle; not touching yet). Merging makes the lab shorter.', where: 'Unit list: LinesAnglesAndShapeClassificationLab/units/index.ts.', often: 'The whole lab path; the Module Test (25 or 20 questions).', opts: ['Keep 5 units.', 'Merge into one "Lines and Angles" unit (4 units, Module Test 20, pass 19).'] },
+  { id: 10, t: 'Colors', why: 'Colors should mean the same thing as in MG5 and MG7 and in Angles &amp; Protractor.', where: 'Today: lines blue and orange, the right-angle mark green (diagrams/Geo.tsx RightMark tone "good"). Sample: every Watch above.', often: 'Every picture.', opts: ['Angle arcs, right-angle marks and the checker card violet; sides and tick marks orange (MG7); Unit 2\'s two lines blue and green; parallel marks orange arrows.', 'Keep today\'s blue / orange lines and green right-angle mark.'] },
+  { id: 11, t: '"Now you try" in Explore', why: 'Each unit\'s idea is an action (turn, fold, sort). Your "do the action in Explore" rule was set for K–3.', where: 'Today\'s Explores are sandboxes with no goal; the rebuild puts the Watch first.', often: 'Once per unit, before the Check.', opts: ['One per unit: drag a ray to make each kind; turn a line until it is parallel, then perpendicular; build a triangle with two given names; sort into the rings; fold a shape.', 'None (Watch and Check only).'] },
+  { id: 12, t: 'Shapes for symmetry', why: '4.G.3 work often uses capital letters and real objects; a circle has more lines than you can count, so it can\'t be asked as a number.', where: 'Unit 5 pool: lib/unit5Gen.ts SYM_POOL (grid shapes only); circle in one Explore sentence (LinesOfSymmetry.tsx:124).', often: 'Every Unit 5 question.', opts: ['Grid shapes plus capital letters (A, H, M, T, …); the circle only in one Watch line, never asked.', 'Grid shapes only (today).'] },
+];
+(function () {
+  document.getElementById('decisions').innerHTML = DECISIONS.map(d => `<div class="decision" data-id="${d.id}"><h3>${d.id}. ${d.t}</h3><p><b>Why it matters:</b> ${d.why}</p><p class="where"><b>Where:</b> ${d.where}</p><p class="where"><b>How often:</b> ${d.often}</p>${d.opts.map((o, k) => `<label><input type="radio" name="dec${d.id}" value="${'ABC'[k]}"> <b>${'ABC'[k]}:</b> ${k === 0 ? '<span class="rec">(Recommended)</span> ' : ''}${o}</label>`).join('')}<textarea placeholder="Note (optional)"></textarea></div>`).join('');
+  const upd = () => { document.querySelectorAll('.decision').forEach(d => d.classList.toggle('answered', !!d.querySelector('input:checked'))); document.getElementById('ans').textContent = summary(); };
+  document.addEventListener('change', upd); document.addEventListener('input', upd);
+})();
+function summary() { const p = []; document.querySelectorAll('.decision').forEach(d => { const c = d.querySelector('input:checked'); if (c) p.push(d.dataset.id + c.value); }); return p.length ? p.join(', ') : 'none yet'; }
+</script>
+<script src="/_kit/answers.js"></script>
+<script>
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: 'MG8 Lines, Angles & Shapes: plan mockup (Mr. Lee present; nothing pre-picked)',
+  collect: () => {
+    const o = {};
+    document.querySelectorAll('.decision').forEach(d => { const c = d.querySelector('input:checked'); o['decision ' + d.dataset.id] = { title: d.querySelector('h3').textContent, choice: c ? c.value : null, chosen: c ? c.parentElement.textContent.trim() : null, note: d.querySelector('textarea').value }; });
+    document.querySelectorAll('[data-unote]').forEach(t => { o['note ' + t.dataset.unote] = t.value; });
+    return o;
+  },
+  apply: a => {
+    document.querySelectorAll('.decision').forEach(d => { const v = a['decision ' + d.dataset.id]; if (!v) return; const r = v.choice && d.querySelector(`input[value="${v.choice}"]`); if (r) r.checked = true; d.querySelector('textarea').value = v.note || ''; });
+    document.querySelectorAll('[data-unote]').forEach(t => { if (a['note ' + t.dataset.unote] != null) t.value = a['note ' + t.dataset.unote]; });
+    document.dispatchEvent(new Event('change'));
+  },
+  summary,
+});
+</script>
+</body>
+</html>

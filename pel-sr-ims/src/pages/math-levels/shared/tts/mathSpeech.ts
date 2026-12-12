@@ -268,7 +268,9 @@ export function tokenizeForSpeech(text: string, opts?: { glued?: boolean }): Spe
       tok = {
         start,
         end,
-        spoken: raw === "A" && isLetterA(text, end) ? LETTER_A : letterName ? LETTER_NAMES[raw] : normalizeWord(raw),
+        // "7 R 2" is said "7 remainder 2" (MG8 Dividing Bigger Numbers, 2026-12-11; all grades): a capital R
+        // before a number or a blank. Written with spaces; the R may start its own colored span.
+        spoken: raw === "R" && /^\s+(\d|☐)/.test(text.slice(end)) ? "remainder" : raw === "A" && isLetterA(text, end) ? LETTER_A : letterName ? LETTER_NAMES[raw] : normalizeWord(raw),
       };
     }
     else if (g.blank !== undefined) tok = { start, end, spoken: "blank" };

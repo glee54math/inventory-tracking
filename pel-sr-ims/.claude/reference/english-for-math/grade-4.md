@@ -63,6 +63,22 @@
 - **Decimal reading.** Say "four tenths," not "point four," so the words
   teach the place value (4.NF.6). The voice needs the same rule.
 - **Remainder words:** *left over, extra, remaining.* Pick one per unit.
+- **R for remainder** (lead 2026-12-11, from MG8 Dividing Bigger Numbers, Mr. Lee's answer 4B;
+  grade 4 up; helps later: MG9 Two-Digit Division, decimal division). Teach "7 R 2" next to "7
+  with 2 left over" (written with spaces, said "7 remainder 2"). Use R in bare equations only; a
+  story answer keeps its nouns ("7 bags filled. 5 apples left over."), because there the remainder
+  is a count of things. Never write "R 0" (Mr. Lee 2026-12-12): with nothing left over the
+  answer is just the number ("972 ÷ 3 = 324").
+- **"for every" after a number reads as a rate** (lead 2026-12-12, from MG8 Multiplicative
+  Comparison E1-01; grade 3 up; helps later: rates and ratios in MM1). "8 cartons for every egg"
+  means 8 per egg. For round-up questions write "so every egg has a spot" (Mr. Lee's bold, underlined
+  "every" in Practice, plain in Tests).
+- **Rounding directions name the numbers** (lead 2026-12-12, MG8 E1-03; grades 3–5): "Round 21 and
+  32 to the nearest ten. Do not round the 4." never "Round each number" when a 1-digit count is in
+  the problem.
+- **Name the bracket** (lead 2026-12-11, from MG8 E1-26; grade 4 up; helps later: 5th-grade
+  grouping signs). One line before first use: "This sign is the bracket. 156 goes inside. 4 goes
+  outside." Grouping signs later are "parentheses".
 - **Unit names with prefixes:** *kilo-, centi-, milli-* are morphology this
   grade is learning. Show the meaning ("kilo means 1,000").
 

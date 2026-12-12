@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { palette } from "../lib/palette";
 
 interface Cycle {
@@ -169,6 +169,149 @@ function buildCycleSlots(dividendDigits: number[], cycles: ReturnType<typeof com
   });
 }
 
+// ============================================================================
+// Board form (opt-in, MG8 Dividing Bigger Numbers round 4, Mr. Lee 2026-12-12)
+// ============================================================================
+
+/**
+ * One box of the ladder's board form: one box per NUMBER written (not per
+ * digit), in the classic layout. Ids: `q{i}` the digit on top of cycle i,
+ * `p{i}` what is used (the product), `r{i}` what is left with the next digit
+ * brought down (the last cycle: what is left), `R` the remainder after R.
+ * `col` is the dividend digit index the box starts under; `span` how many
+ * digit columns it covers.
+ */
+export interface LadderBox {
+  id: string;
+  kind: "quotient" | "product" | "result" | "remainder";
+  cycle: number;
+  answer: number;
+  col: number;
+  span: number;
+}
+
+/**
+ * The boxes of the classic ladder, in the order they are written: for each
+ * cycle the digit on top (only over a digit that gets an answer: 196 ÷ 5 has
+ * no box over the 1), the product under the number being shared (as wide as
+ * that number, so the width never tells the product), and what is left with
+ * the next digit brought down (one column wider); then the remainder after
+ * R, only when it is not 0 (never "R 0"). Computed from computeLongDivision,
+ * the same cycles the ladder draws, so the boxes and the answers can't drift
+ * apart.
+ */
+export function ladderBoxes(dividend: number, divisor: number): LadderBox[] {
+  const { cycles, remainder } = computeLongDivision(dividend, divisor);
+  const out: LadderBox[] = [];
+  cycles.forEach((c, i) => {
+    const last = i === cycles.length - 1;
+    const w = String(c.current).length;
+    const start = c.atIndex - w + 1;
+    const next = last ? c.remainder : c.remainder * 10 + Number(String(Math.trunc(dividend))[c.atIndex + 1]);
+    out.push({ id: `q${i}`, kind: "quotient", cycle: i, answer: c.qDigit, col: c.atIndex, span: 1 });
+    out.push({ id: `p${i}`, kind: "product", cycle: i, answer: c.product, col: start, span: w });
+    out.push({ id: `r${i}`, kind: "result", cycle: i, answer: next, col: start, span: last ? w : w + 1 });
+  });
+  if (remainder !== 0) out.push({ id: "R", kind: "remainder", cycle: cycles.length - 1, answer: remainder, col: String(Math.trunc(dividend)).length, span: 1 });
+  return out;
+}
+
+/** The grid row of a box in the board form: 0 the top row (digits on top, R), 1 the bracket, then 2 rows per cycle. */
+export const ladderRowOf = (b: Pick<LadderBox, "kind" | "cycle">) => (b.kind === "quotient" || b.kind === "remainder" ? 0 : b.kind === "product" ? 2 + b.cycle * 2 : 3 + b.cycle * 2);
+
+/** The board form's options (see ManualDivisionLadder `board`). */
+export interface LadderBoardOptions {
+  /** Draws a box by its id (the shared engine's BoardCellFn: live, filled or empty). The engine checks it. */
+  cell: (id: string) => ReactNode;
+  /** Only the top row: the digits on top and R (a Test that asks only the answer; Mr. Lee S-1). */
+  answerOnly?: boolean;
+  /** Something beside a row (a step name), by grid row (ladderRowOf). */
+  aside?: (row: number) => ReactNode;
+  /** The color of dividend digit i (from the left); plain without it. */
+  digitColor?: (i: number) => string | undefined;
+  /** Drawn under the ladder (e.g. the engine's BoardSlot, where the Check button goes). */
+  below?: ReactNode;
+}
+
+const BOARD_COL = 54;
+const BOARD_ROW = 46;
+
+/**
+ * The board form: the classic ladder with the shared engine's boxes in it.
+ * The engine (StepProblem / BoardCheck, CellsStep) owns the boxes, so each
+ * box is marked right or wrong on Check and a wrong box is a miss, with the
+ * usual help ladder (no box turns green on its own while typing).
+ */
+function LadderBoard({ dividend, divisor, cell, answerOnly, aside, digitColor, below }: { dividend: number; divisor: number } & LadderBoardOptions) {
+  const ds = String(Math.trunc(dividend)).split("").map(Number);
+  const N = ds.length;
+  const boxes = ladderBoxes(dividend, divisor).filter((b) => !answerOnly || b.kind === "quotient" || b.kind === "remainder");
+  const cyclesShown = answerOnly ? 0 : Math.max(0, ...boxes.map((b) => b.cycle + 1));
+  const rows = 2 + cyclesShown * 2;
+  const items: ReactNode[] = [];
+  // Grid columns: 1 the divisor, 2..N+1 the dividend digits, N+2 the R, N+3 the names.
+  const place = (key: string, row: number, col: number, span: number, node: ReactNode, style: CSSProperties = {}) =>
+    items.push(
+      <div key={key} style={{ gridRow: row + 1, gridColumn: `${col + 2} / span ${span}`, display: "flex", alignItems: "center", justifyContent: "center", ...style }}>
+        {node}
+      </div>
+    );
+  items.push(
+    <div key="dv" style={{ gridRow: 2, gridColumn: 1, display: "flex", alignItems: "center", justifyContent: "flex-end", paddingRight: 6, fontWeight: 800 }}>
+      {divisor}
+    </div>
+  );
+  ds.forEach((v, i) =>
+    place(`n${i}`, 1, i, 1, <span style={{ color: digitColor?.(i) }}>{v}</span>, {
+      borderTop: "3px solid var(--ink)",
+      ...(i === 0 ? { borderLeft: "3px solid var(--ink)", borderTopLeftRadius: 10 } : {}),
+    })
+  );
+  boxes.forEach((b) => {
+    const row = ladderRowOf(b);
+    if (b.kind === "remainder")
+      items.push(
+        <div key={b.id} className="ladder-R" style={{ gridRow: 1, gridColumn: N + 2, display: "flex", alignItems: "center", gap: 4, paddingLeft: 8, whiteSpace: "nowrap" }}>
+          R <span className="lb-span" data-span={1} style={{ width: BOARD_COL - 4 }}>{cell(b.id)}</span>
+        </div>
+      );
+    else if (b.kind === "product")
+      place(
+        b.id,
+        row,
+        b.col,
+        b.span,
+        <span className="lb-span" data-span={b.span} style={{ position: "relative", width: "100%" }}>
+          {/* The minus sits outside the box, so the box keeps its full width (an iPad tap). */}
+          <span aria-hidden="true" style={{ position: "absolute", right: "100%", marginRight: 2, top: "50%", transform: "translateY(-50%)", fontSize: 22 }}>
+            −
+          </span>
+          {cell(b.id)}
+        </span>,
+        { borderBottom: "3px solid var(--ink)", padding: "0 2px" }
+      );
+    else place(b.id, row, b.col, b.span, <span className="lb-span" data-span={b.span} style={{ width: "100%" }}>{cell(b.id)}</span>, { padding: "0 2px" });
+  });
+  if (aside)
+    for (let row = 0; row < rows; row++) {
+      const node = aside(row);
+      if (node) items.push(<div key={`as${row}`} style={{ gridRow: row + 1, gridColumn: N + 3, display: "flex", alignItems: "center", paddingLeft: 14 }}>{node}</div>);
+    }
+  return (
+    <div className="ladder-board-wrap" style={{ display: "flex", flexDirection: "column", gap: 8, overflowX: "auto" }}>
+      <div
+        className="ladder-board"
+        role="group"
+        aria-label={`${dividend} divided by ${divisor} on the bracket`}
+        style={{ display: "grid", gridTemplateColumns: `auto repeat(${N}, ${BOARD_COL}px) auto auto`, gridTemplateRows: `repeat(${rows}, ${BOARD_ROW}px)`, fontSize: 24, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: "var(--ink)", justifyContent: "start" }}
+      >
+        {items}
+      </div>
+      {below}
+    </div>
+  );
+}
+
 /**
  * The fully manual counterpart to DivisionLadder — every digit a student
  * would write by hand (the quotient digit, the subtraction product, the
@@ -182,8 +325,27 @@ function buildCycleSlots(dividendDigits: number[], cycles: ReturnType<typeof com
  * cycle's quotient digit — same order as solving it on paper. Always starts
  * blank: this step's whole point is the student doing the work by hand, so
  * unlike a gated concept-check step, it never opens pre-solved.
+ *
+ * `board` (opt-in, MG8 round 4, 2026-12-12): the board form instead. One box
+ * per number, in the classic layout (ladderBoxes), drawn by the shared
+ * engine's cells (a CellsStep per row in Practice, BoardCheck in a Check, one
+ * CellsStep in a Test), so every box is marked right or wrong on Check and a
+ * wrong box counts as a miss. Without `board` (MG9 Two-Digit Division, MG11
+ * decimal division, the old MG8 Divide unit) nothing changes.
  */
-export function ManualDivisionLadder({
+export function ManualDivisionLadder(props: {
+  dividend: number;
+  divisor: number;
+  cycles: ReturnType<typeof computeLongDivision>["cycles"];
+  onComplete?: () => void;
+  showBracketStage?: boolean;
+  board?: LadderBoardOptions;
+}) {
+  if (props.board) return <LadderBoard dividend={props.dividend} divisor={props.divisor} {...props.board} />;
+  return <SelfCheckLadder {...props} />;
+}
+
+function SelfCheckLadder({
   dividend,
   divisor,
   cycles,

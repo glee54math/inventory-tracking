@@ -396,6 +396,12 @@ export interface SentenceStep extends BaseStep {
    * Division round 6 (E6-64); steps without it show exactly as before.
    */
   answerLabel?: string;
+  /**
+   * Optional (MG8 Multiplicative Comparison, 2026-12-12; additive): another true filling that counts as
+   * right (every blank's raw value in order, a select blank's value is its choice index), e.g. an addition
+   * written in the other order. Steps without it grade exactly as before.
+   */
+  accept?: (inputs: string[]) => boolean;
 }
 
 /** Every blank of a SentenceStep, in order: the two fixed blanks, then any `more` blanks. */
@@ -582,6 +588,19 @@ export interface BoardCell {
    * the row stays tappable. Cells without it are unchanged.
    */
   rightToLeft?: boolean;
+  /**
+   * Optional (MG8 Dividing Bigger Numbers, 2026-12-11; additive): a box the student may Check while it
+   * is empty, e.g. a "left over" box when nothing is left. Checked empty, it is not graded and costs no
+   * try: this message shows instead ("Nothing left over means a remainder of 0: type 0."). Practice and
+   * Check only (a Test question leaves it out). Cells without it are unchanged.
+   */
+  blankSay?: string;
+  /**
+   * Optional (MG8 Multiplicative Comparison, 2026-12-12; additive): a SIGN box in a written line. The
+   * student taps one of these signs (the shared SignPick); `answer` is the right sign's index in this
+   * list. Filled and Show me boxes show the sign. Cells without it are typed number boxes, as before.
+   */
+  signs?: string[];
 }
 
 /** Draws one box of a board by its id (a live input, a filled box or an empty box). */
@@ -624,6 +643,12 @@ export interface CellsStep extends BaseStep {
   inputText?: (inputs: string[]) => string;
   /** Named feedback for a wrong Check, given each box's value (null = blank or not a number). */
   diagnose?: (vals: (number | null)[]) => string | null;
+  /**
+   * Optional (MG8 Multiplicative Comparison, 2026-12-12; additive): another true filling that counts as
+   * right, e.g. an addition turned around ("13 + 7 = 20" for "7 + 13 = 20"; Mr. Lee's note). Given each
+   * box's value (a sign box: its index). Steps without it grade exactly as before.
+   */
+  accept?: (vals: (number | null)[]) => boolean;
 }
 
 export type Step = NumberStep | RatioStep | CoordinateStep | ChoiceStep | TapCountStep | SentenceStep | FracMultiplyStep | VerticalMultiplyStep | CustomStep | FractionStep | FactorsStep | PlotStep | BuildExprStep | CellsStep;

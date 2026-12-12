@@ -199,6 +199,34 @@ reach them.
   the line itself, not its label a second time, and the name shows once; a note after a line
   gets a sentence break.
 
+### Also check (from the 2026-12-11 MG8 Dividing Bigger Numbers rounds 1–3; filed by the lead at Stage 6)
+- **Templates at 0 as well as 1** (all grades; E2-01, E3-01): print every generated template at 0
+  ("The 0 hundreds are 0 tens.", "Add the 0 left over: 28 + 0") and at 1; at 0 say "Nothing is
+  left over." and drop the empty step.
+- **"Not enough", never "won't share"** (all grades; E2-02): a place or amount "is not enough for 4
+  groups"; things don't refuse.
+- **"The remainder" is the noun** (grade 4 up; E1-07): once "remainder" is taught, "left over" goes
+  only after a number ("5 left over"); never "the left over".
+- **A blank that may stay empty says so** (all grades; E3-02): "Write 0, or leave it empty." The
+  prompt never says "Fill in every blank" when one may stay empty.
+- **One meaning for "the short way" and "box"** (all grades; E1-15, E1-25): a lab name ("The Short
+  Way", "the box") isn't reused for another idea or for a blank.
+
+### Also check (from the 2026-12-12 MG8 Multiplicative Comparison rounds 1–3; filed by the lead at Stage 6)
+- **Naming lines confirm answers** (all grades; E2-33): "12 tells how much more", "That is the total",
+  "3 is the number left over" tell the next box's answer; say what this box asks ("This asks how
+  many times.").
+- **A pronoun after a count of 1 matches the thing** (all grades; E2-35): a child is never "it";
+  repeat the noun.
+- **A number after a colon names the noun before it** (grades 2–5; E3-52): otherwise write the number
+  with its noun ("24 full cups + 1 more = 25 cups.").
+- **"share with N friends" can mean N + 1 people** (grades 3–5; E1-02): "shares the rest equally
+  into 8 bags" / "gives the rest to 8 friends".
+- **The voice drops "→" and "…"** (read-aloud labs; E1-19, E2-44): write "is about", "then", "and so
+  on." or a period.
+- **Generated plurals of mass words** (all grades; E1-07): no "+s" on weights or mass nouns ("bag of
+  rice", "boxes", "puppies"); print every pool item at 1 and at 2.
+
 ## 4. Check each word problem against the standards
 - In a compare story with fixed names, does the child named as having more
   **really have more at every generated value**?

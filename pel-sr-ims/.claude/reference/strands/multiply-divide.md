@@ -109,6 +109,13 @@ For 2-digit × 1-digit (Mr. Lee's own template):
   read once.
 - **Source:** MG7_MultiplyByOneDigitLab (Multiplying Bigger Numbers) plan mockup, Mr. Lee's note
   on Unit 1, 2026-12-11. Scope: grades 3–5.
+- **Division answers and Tests** (Mr. Lee 2026-12-12, from MG8 Dividing Bigger Numbers rule page
+  S-1/L7/Q4; all division labs; helps later: MG9 Two-Digit Division, MG11 decimal division). Never
+  write a remainder of 0 (972 ÷ 3 = 324, no "R 0", no R box); "nothing is left over" in an
+  explanation is fine. A written-method Test shows only answer boxes (the quotient, and an R box
+  only if R ≠ 0), no work boxes. Long division uses the shared `ManualDivisionLadder`, classic
+  layout (no box over a leading digit that doesn't share), every product and subtraction written
+  and each box marked right/wrong.
 
 ## Fading a written support is tied to stars (Mr. Lee's note, 2026-12-11; grades 3–5)
 When a support must go away before the Test (the carry written on a stack, side facts, the head
@@ -129,3 +136,9 @@ In MG7 Multiplying Bigger Numbers: Unit 2 the box way vs written steps, Unit 3 b
 stack. Both ways are graded work with new numbers each time; the pick and the reason never count.
 While way 2 is worked, every number way 1 made is hidden ("✓"). Full rule in
 `agents/math-lab-builder.md` → "Compare ways". Source: MG7_MultiplyByOneDigitLab round 1, A1.
+
+## Comparison teaches both questions (lead 2026-12-12, from MG8 Multiplicative Comparison C1-03; grades 1–5 comparison; helps later: MG9 measurement comparisons, MM1 tape diagrams)
+When a lab teaches "times as many", the additive question ("how much more / how much longer") that
+its Checks or Tests ask is also shown in a Watch step on the same bars (the extra piece, then the
+subtraction), and that question's Look here points there. A follow-up never asks a comparison the
+unit hasn't shown yet.

@@ -1,41 +1,40 @@
-/* Scoped under .div1-lab (the wrapper div in MG8_OneDigitDivisionLab.tsx) instead of
-   :root/html/body, since this file is imported into one page of a much larger app, not
-   a standalone site — same reasoning as MG11_MultDivFractionLab_styles.css and
-   MM1_RatioLab_styles.css. This lab reuses the SAME shared engine chrome those two do
-   (shared/styles/lab-base.css), so this file only holds: this lab's own color palette
-   (light + dark), and anything genuinely unique to this lab's own content — which, for
-   a lab built entirely on the shared ManualDivisionLadder component, is nothing yet.
-   Import BOTH stylesheets, and add "lab-base" alongside "div1-lab" on the wrapper div. */
+/* Scoped under .div1-lab (the wrapper div in MG8_OneDigitDivisionLab.tsx), like
+   every lab. Rewritten 2026-12-11 for Dividing Bigger Numbers: the palette and
+   module-test / compare rules are copied from MG7 Multiplying Bigger Numbers
+   (place colors: ones orange, tens blue, hundreds green, thousands pink, left
+   over violet). Shared lab chrome comes from shared/styles/lab-base.css (also
+   the written-steps lines and the typed boxes of a board); this file holds the
+   bracket board, the box and its picks. Import BOTH stylesheets, and add
+   "lab-base" alongside "div1-lab". */
 
 .div1-lab {
-  --bg: #f4f8f6;
+  --bg: #f7f8fc;
   --card: #ffffff;
-  --ink: #1b2540;
-  --muted: #5d6782;
-  --line: #c9d0e2;
-  --grid: #e9f0ec;
-  --qa: #1f8a7a;
-  --qa-soft: #dcf0ec;
-  --qa-text: #166b5f;
-  --qb: #c9821e;
-  --qb-soft: #fbebcf;
-  --qb-text: #9a5d0f;
-  --qc: #5b4fd8;
-  --qc-soft: #e2e0fa;
-  --qc-text: #4534b8;
+  --ink: #1d2340;
+  --muted: #5e6684;
+  --line: #cbd1e4;
+  --grid: #e7eaf5;
+  --qa: #2f62d6;
+  --qa-soft: #dce5fb;
+  --qa-text: #2149a8;
+  --qb: #e0782a;
+  --qb-soft: #fbe5d3;
+  --qb-text: #b0561a;
+  --qc: #8a4fd8;
+  --qc-soft: #eadffa;
+  --qc-text: #6a35b0;
+  /* Hundreds are green, tone "h" (Unit 6 Multiplying by Tens, moved from MG6 Place Value 2026-12-05). */
+  --qh: #16a34a;
+  --qh-soft: #dcfce7;
+  --qh-text: #15803d;
+  /* Thousands are pink, tone "k" (2026-12-11, shared/anim/placeColors.ts). */
+  --qk: #be185d;
+  --qk-soft: #fce7f3;
+  --qk-text: #be185d;
   --good: #1f8f5f;
   --good-soft: #d7f2e4;
   --bad: #c93848;
   --bad-soft: #fbe1e4;
-  --item-red: #c4432e;
-  --item-red-soft: #f6ddd6;
-  --item-red-text: #9a3420;
-  --item-green: #4c8c2b;
-  --item-green-soft: #e1edd4;
-  --item-green-text: #386b1f;
-  --item-yellow: #d4a72c;
-  --item-yellow-soft: #fbf1d1;
-  --item-yellow-text: #8c6b14;
   --on-q: #ffffff;
   --radius-lg: 18px;
   --radius-sm: 10px;
@@ -52,65 +51,338 @@
 }
 @media (prefers-color-scheme: dark) {
   .div1-lab:not([data-theme="light"]) {
-    --bg: #11201d;
-    --card: #182a26;
-    --ink: #e8f5f1;
-    --muted: #9bb4ac;
-    --line: #345450;
-    --grid: #203c36;
-    --qa: #5fd4bd;
-    --qa-soft: #1f453d;
-    --qa-text: #8fe6d2;
-    --qb: #f2b15a;
-    --qb-soft: #4a3718;
-    --qb-text: #f5c88a;
-    --qc: #a79af5;
-    --qc-soft: #332a5c;
-    --qc-text: #c0b4fa;
+    --bg: #11152a;
+    --card: #1b2140;
+    --ink: #eceffa;
+    --muted: #a8b0cc;
+    --line: #3a4266;
+    --grid: #20274a;
+    --qa: #7fa2f5;
+    --qa-soft: #22325e;
+    --qa-text: #aac2fa;
+    --qb: #f5a05e;
+    --qb-soft: #4a2e1a;
+    --qb-text: #f8bf91;
+    --qc: #b48cf0;
+    --qc-soft: #352a55;
+    --qc-text: #cfb4f7;
+    --qh: #4ade80;
+    --qh-soft: #14361f;
+    --qh-text: #86efac;
+    --qk: #f472b6;
+    --qk-soft: #4a1d33;
+    --qk-text: #f9a8d4;
     --good: #4cc98f;
     --good-soft: #173d2e;
     --bad: #ff6b7a;
     --bad-soft: #45202a;
-    --item-red: #e8775e;
-    --item-red-soft: #4a2a22;
-    --item-red-text: #f2a68f;
-    --item-green: #7fc44b;
-    --item-green-soft: #243318;
-    --item-green-text: #a3db7a;
-    --item-yellow: #e8c455;
-    --item-yellow-soft: #4a3c14;
-    --item-yellow-text: #f2d98a;
-    --on-q: #0e1a17;
+    --on-q: #11152a;
   }
 }
 .div1-lab[data-theme="dark"] {
-  --bg: #11201d;
-  --card: #182a26;
-  --ink: #e8f5f1;
-  --muted: #9bb4ac;
-  --line: #345450;
-  --grid: #203c36;
-  --qa: #5fd4bd;
-  --qa-soft: #1f453d;
-  --qa-text: #8fe6d2;
-  --qb: #f2b15a;
-  --qb-soft: #4a3718;
-  --qb-text: #f5c88a;
-  --qc: #a79af5;
-  --qc-soft: #332a5c;
-  --qc-text: #c0b4fa;
+  --bg: #11152a;
+  --card: #1b2140;
+  --ink: #eceffa;
+  --muted: #a8b0cc;
+  --line: #3a4266;
+  --grid: #20274a;
+  --qa: #7fa2f5;
+  --qa-soft: #22325e;
+  --qa-text: #aac2fa;
+  --qb: #f5a05e;
+  --qb-soft: #4a2e1a;
+  --qb-text: #f8bf91;
+  --qc: #b48cf0;
+  --qc-soft: #352a55;
+  --qc-text: #cfb4f7;
+  --qh: #4ade80;
+  --qh-soft: #14361f;
+  --qh-text: #86efac;
+  --qk: #f472b6;
+  --qk-soft: #4a1d33;
+  --qk-text: #f9a8d4;
   --good: #4cc98f;
   --good-soft: #173d2e;
   --bad: #ff6b7a;
   --bad-soft: #45202a;
-  --item-red: #e8775e;
-  --item-red-soft: #4a2a22;
-  --item-red-text: #f2a68f;
-  --item-green: #7fc44b;
-  --item-green-soft: #243318;
-  --item-green-text: #a3db7a;
-  --item-yellow: #e8c455;
-  --item-yellow-soft: #4a3c14;
-  --item-yellow-text: #f2d98a;
-  --on-q: #0e1a17;
+  --on-q: #11152a;
+}
+
+/* Gated Check-for-Understanding block — same small set every gated lab
+   defines locally (not in lab-base.css yet). */
+.div1-lab .feedback.good {
+  color: var(--good);
+}
+.div1-lab .align-drill {
+  padding: 16px 18px;
+  border-radius: var(--radius-sm);
+  background: var(--qb-soft);
+}
+.div1-lab .align-drill .intro-gate-title {
+  margin: 0 0 8px;
+  font-weight: 700;
+}
+.div1-lab .align-drill button {
+  color: var(--ink);
+}
+/* Module test nav/card — same rules as every other Lab's own module test chrome. */
+.div1-lab .module-test-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.div1-lab .module-test-nav:hover {
+  background: var(--grid);
+}
+.div1-lab .module-test-nav.on {
+  background: var(--qa-soft);
+  color: var(--qa-text);
+}
+.div1-lab .module-test-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+.div1-lab .module-test-check {
+  color: var(--good);
+  font-weight: 700;
+}
+.div1-lab .module-test-card {
+  grid-template-columns: 1fr auto;
+}
+.div1-lab .module-test-back {
+  margin-bottom: 20px;
+}
+
+
+/* Words-first Practice problems hold the picture back until a miss: no empty box meanwhile. */
+.div1-lab .problem-visual:empty {
+  display: none;
+}
+
+
+.div1-lab .mb-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: var(--radius-sm);
+  background: var(--grid);
+}
+.div1-lab .mb-compare-way {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.div1-lab .mb-compare-name {
+  margin: 0;
+  font-weight: 800;
+  color: var(--qc-text);
+}
+.div1-lab .mb-compare-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.div1-lab .mb-compare-pick .choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.div1-lab .mb-compare-pick .choice.on {
+  background: var(--qc-soft);
+  border-color: var(--qc);
+}
+.div1-lab .stage-note {
+  margin: 0;
+}
+
+/* ---------- The bracket (Unit 5): one 44px column per digit ---------- */
+.div1-lab .brk-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-x: auto;
+}
+.div1-lab .brk {
+  display: grid;
+  align-items: center;
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.div1-lab .brk-c {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+}
+.div1-lab .brk-d {
+  justify-content: flex-end;
+  padding-right: 6px;
+}
+.div1-lab .brk-top {
+  border-top: 3px solid var(--ink);
+}
+.div1-lab .brk-left {
+  border-left: 3px solid var(--ink);
+  border-top-left-radius: 10px;
+}
+.div1-lab .brk-p,
+.div1-lab .brk-r {
+  justify-content: flex-end;
+  gap: 4px;
+}
+.div1-lab .brk-pc {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.div1-lab .brk-p {
+  border-bottom: 3px solid var(--ink);
+}
+/* The minus sits outside the box, so a one-digit box keeps its full width (iPad tap). */
+.div1-lab .brk-minus {
+  position: absolute;
+  left: -16px;
+  font-size: 22px;
+}
+.div1-lab .brk-R {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 8px;
+  color: var(--qc-text);
+  white-space: nowrap;
+}
+.div1-lab .brk .board-input,
+.div1-lab .brk .board-cell {
+  font-size: 20px;
+}
+.div1-lab .brk-name {
+  margin-left: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.div1-lab .brk-name.now {
+  color: var(--ink);
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--qc-soft);
+}
+
+/* ---------- The box (Unit 4) and its picks ---------- */
+.div1-lab .dd-box {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 6px 10px;
+  max-width: 480px;
+}
+.div1-lab .dd-box-side {
+  font-size: 22px;
+  font-weight: 800;
+}
+.div1-lab .dd-box-row {
+  display: flex;
+  height: 96px;
+  margin-top: 26px;
+}
+.div1-lab .dd-box-part {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--line);
+  font-size: 17px;
+  font-weight: 800;
+  box-sizing: border-box;
+}
+.div1-lab .dd-box-top {
+  position: absolute;
+  top: -26px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 17px;
+}
+.div1-lab .dd-box-left {
+  border: 2px dashed var(--muted);
+  color: var(--muted);
+  font-size: 14px;
+  background: transparent;
+}
+.div1-lab .dd-box-sum {
+  grid-column: 2;
+  margin: 4px 0 0;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--qc-text);
+}
+.div1-lab .dd-picks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.div1-lab .dd-picks-done {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 700;
+  color: var(--good);
+}
+.div1-lab .dd-picks-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+/* Unit 5 ladder (round 4 review, C4-05 / C4-06; ddKit LadderBracket): the Check card sits beside the
+   box being filled (level with its row); on a narrow screen it wraps under the bracket. */
+.div1-lab .dd-ladder-split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 18px;
+}
+.div1-lab .dd-ladder-main {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.div1-lab .dd-ladder-side {
+  flex: 1 1 220px;
+  min-width: 220px;
+  max-width: 440px;
+}
+.div1-lab .dd-ladder-side .board-slot {
+  margin: 0;
+}
+/* The step names may take two lines, so the card fits beside them. */
+.div1-lab .ladder-board .brk-name {
+  white-space: normal;
+  max-width: 160px;
+  line-height: 1.2;
+}
+/* The help picture of a ladder problem goes under the work, so a first miss never pushes the bracket
+   down or off screen (round 4 review, C4-06); the engine's scroll to the card keeps the box in view. */
+.div1-lab .problem.has-board:has(.dd-ladder-split) > .problem-visual {
+  order: 2;
 }

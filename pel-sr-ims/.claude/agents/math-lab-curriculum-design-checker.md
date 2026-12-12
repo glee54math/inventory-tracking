@@ -569,6 +569,49 @@ Each line gives its source finding and grade scope.
   estimate, and a wrong claim has the answer's number of digits most of the time, so counting
   digits can't decide. (C1-08, C2-07; grades 3–5 estimation.)
 
+### Review checklist, MG8 Dividing Bigger Numbers rounds 1–3 (2026-12-11; filed by the lead at Stage 6)
+From the review of MG8_OneDigitDivisionLab (sharing by place, the box, the bracket, remainders).
+- **"Try a bigger one" never prints the product.** A miss message for one-too-few names the move
+  ("There is room for another group of 4. Try a bigger fact."), never "4 × 7 = 28 fits too",
+  which is the answer. The full fact waits for Show me. (C1-03; grades 3–5.)
+- **Watch and Check differ in every in-between answer.** Not only the problem: each fact, each left
+  over, each first pick, each line of the Check differs from the Watch, and Look-here lines name
+  the idea with no number. (C1-02, C1-11, C1-19; all grades.)
+- **A value the tool works out is not Test-only.** If Practice shows a running value for the
+  student (what is left after a pick), the Test may not ask the student to work it out unless a
+  Practice bucket does. Every Test kind and every Check idea has a Practice bucket. (C1-16, C1-17,
+  C2-04; all grades.)
+- **Shortcuts on claims are measured.** For each claim kind, brute-force the look-only shortcuts
+  ("has a 0 → Yes", "a 0 in the tens → Yes") and keep each at 40–60%; vary how wrong claims are
+  wrong. (C1-13, C2-03, C2-04; all grades.)
+- **Answer spread by the answer, not the divisor.** Draw so no typed box has one value above 40%
+  (e.g. "1 ten in each group") and no one problem above ~2%. (C1-10; all grades.)
+- **One picture, every story kind.** A picture or caption made for "how many in each" is checked
+  against "how many groups" stories that reuse it. (C1-06, E1-04; grades 3–5.)
+- **Re-check ask and hint pictures after a fix adds or moves a typed box.** A new box ("3 × 6 = ☐")
+  can sit over a picture that already shows its answer ("18 used"). (C2-01, C3-01; all grades.)
+- **A lab-level star cap announces honestly both ways.** A cap that hides a star says "progress",
+  and the solve that lifts the cap and lights a star says "star". (C3-02; all grades.)
+
+### Review checklist, MG8 Multiplicative Comparison rounds 1–3 (2026-12-12; filed by the lead at Stage 6)
+All grades unless noted.
+- **The ask frame is the frame before its answer appears** (C1-01): no tag, skip count, bracket
+  label or total that is the step's answer; brute-force ask and hint frames, target 0.
+- **When the skill is choosing the operation or the question, Mixed/Test titles are neutral**
+  ("Problem"), never "Times as many" / "Groups needed" (C1-04).
+- **Paired or twin stories change places** about half the time (C1-09).
+- **A follow-up added to stop a copy asks a skill the unit already taught**, with its own Watch
+  step and Show me frame (C2-01).
+- **Picture choices carry no words that match the story** ("4 more", "4 blocks"); the tag returns
+  on the solved picture (C2-05).
+- **Pick the wrong-claim kind first, then the numbers**: each slip kind 15–35%; no look-only rule
+  (digit count, "a multiple", "about 100 away" where not the skill) decides Yes/No above 60%; right
+  and wrong claims use the same number range (C2-04, C2-08, C3-01).
+- **Wide pictures fit ~620 px**: repeated pieces shrink with their count at 820×1180 with the rail
+  (C2-07).
+- **Removing a label can empty a frame**: re-check every ask/hint use of that frame (C3-02).
+- **Yes/No buttons keep one order everywhere, Yes first**; never shuffled (C3-03).
+
 ## Step 3: Rate and rank findings
 
 Every finding has:

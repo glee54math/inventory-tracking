@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One-Digit Division (MG8): plan mockup</title>
+<style>
+  :root { --a:#3157D5; --b:#E39A1E; --c:#8A4FD8; --h:#16a34a; --th:#be185d; --ink:#1B2540; --mute:#64748b; --line:#cbd5e1; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; color:var(--ink); background:#eef1f7; }
+  header.top { background:#1e293b; color:#fff; padding:18px 28px; }
+  header.top h1 { margin:0 0 8px; font-size:22px; }
+  header.top p, header.top li { color:#cbd5e1; font-size:14px; max-width:1150px; line-height:1.45; }
+  header.top b { color:#fff; }
+  .here { background:#dcfce7; color:#14532d; border-radius:10px; padding:10px 14px; margin:10px 0 0; max-width:1150px; font-size:14px; line-height:1.45; }
+  header.top .here b { color:#14532d; }
+  .settings { position:sticky; top:0; z-index:9; background:#fff; border-bottom:1px solid var(--line); padding:8px 28px; display:flex; gap:12px; align-items:center; font-size:14px; flex-wrap:wrap; }
+  .settings label { display:flex; gap:6px; align-items:center; }
+  .settings a { color:var(--a); text-decoration:none; font-size:13px; }
+  main { padding:16px 28px 110px; max-width:1320px; }
+  section.block { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin:0 0 22px; }
+  section.block > h2 { margin:0 0 4px; font-size:20px; }
+  h3.part { font-size:16px; margin:18px 0 6px; }
+  .sub { color:var(--mute); font-size:13.5px; margin:0 0 10px; line-height:1.45; }
+  .pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+  .single { max-width:660px; }
+  @media (max-width:980px){ .pair { grid-template-columns:1fr; } }
+  .wo { color:#b45309; font-weight:700; } .wt { color:#1f4fc4; font-weight:700; } .wh { color:#15803d; font-weight:700; }
+  .wv { color:#6d28d9; font-weight:700; } .wth { color:#be185d; font-weight:700; }
+  .tabs { display:flex; gap:6px; margin:6px 0 10px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:14px; font-weight:700; padding:6px 14px; border-radius:12px; border:2px solid var(--c); background:#fff; color:var(--c); cursor:pointer; }
+  .tabs button.on { background:var(--c); color:#fff; }
+  .pane { display:none; } .pane.on { display:block; }
+  .player { border:2px solid #c7cde0; border-radius:14px; padding:10px; background:#f6f7fb; }
+  .player.flash { animation:flash 1.6s ease 2; }
+  .player.moving { border-color:var(--c); }
+  @keyframes flash { 50% { box-shadow:0 0 0 6px rgba(138,79,216,.45); } }
+  .ptitle { font-weight:700; font-size:16px; margin:0 0 6px; }
+  .eqbar { min-height:36px; font-size:18px; font-weight:700; text-align:center; padding:4px 6px; margin:0 0 6px; background:#fff; border:1px solid #dbe1ec; border-radius:10px; white-space:nowrap; overflow-x:auto; }
+  .stagebox { background:#fff; border:2px dashed #c7cde0; border-radius:12px; }
+  .stagebox svg { display:block; width:100%; height:auto; font-family:"Segoe UI",system-ui,sans-serif; }
+  .controls { display:flex; gap:5px; align-items:center; margin:8px 0 6px; flex-wrap:wrap; }
+  .controls button { font:inherit; font-size:13.5px; font-weight:600; border:2px solid #c7cde0; background:#fff; border-radius:999px; padding:5px 11px; cursor:pointer; }
+  .controls button.primary { background:var(--a); color:#fff; border-color:var(--a); min-width:92px; }
+  .controls .count { font-size:12.5px; color:var(--mute); margin-left:auto; }
+  .dots { display:flex; gap:3px; margin:0 0 8px; }
+  .dots i { flex:1; height:7px; border-radius:4px; background:#dfe4ee; cursor:pointer; }
+  .dots i.on { background:#93b4ea; } .dots i.cur { background:var(--a); }
+  ol.steps { margin:0; padding:0; list-style:none; display:grid; gap:5px; }
+  ol.steps li { display:flex; gap:8px; align-items:flex-start; background:#fff; border:1px solid #dbe1ec; border-radius:9px; padding:6px 9px; font-size:15px; line-height:1.4; cursor:pointer; }
+  ol.steps li.cur { border:2px solid var(--c); background:#f5f3ff; animation:rise .6s ease; }
+  ol.steps li .k { flex:none; width:22px; height:22px; border-radius:50%; background:#94a3b8; color:#fff; font-size:12px; font-weight:700; display:grid; place-items:center; margin-top:1px; }
+  ol.steps li.cur .k { background:var(--c); }
+  @keyframes rise { from { opacity:0; transform:translateY(6px); } }
+  svg .fi { opacity:0; animation:fi .6s ease forwards; }
+  svg .fo { animation:fo .6s ease forwards; }
+  svg .mvf { animation:mvf 1.1s ease both; }
+  svg .drop { animation:drop .7s ease both; }
+  svg .pulse { animation:pulse 1.6s ease-in-out 3; }
+  @keyframes fi { to { opacity:1; } }
+  @keyframes fo { to { opacity:0; } }
+  @keyframes mvf { from { transform:translate(var(--dx),var(--dy)); } to { transform:none; } }
+  @keyframes drop { from { transform:translateY(-26px); opacity:0; } to { transform:none; opacity:1; } }
+  @keyframes pulse { 50% { opacity:.45; } }
+  body.fast svg * { animation-duration:.01s !important; animation-delay:0s !important; }
+  .cfu { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; align-items:start; }
+  @media (max-width:880px){ .cfu { grid-template-columns:1fr; } }
+  .cfu .picbox { background:#fff; border:2px dashed #c7cde0; border-radius:12px; }
+  .cfu .picbox svg, .tpic svg { display:block; width:100%; height:auto; font-family:"Segoe UI",system-ui,sans-serif; }
+  .qdone { font-size:14.5px; color:#475569; margin:0 0 6px; }
+  .qdone b { color:#166534; }
+  .qnow { background:#fff; border:2px solid var(--a); border-radius:12px; padding:10px 12px; }
+  .qnow .q { font-size:18px; font-weight:600; margin:0 0 8px; line-height:1.4; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .ans { width:96px; height:46px; font-size:22px; font-weight:700; text-align:center; border:2px solid #94a3b8; border-radius:10px; background:#fff; color:var(--ink); }
+  .btn { font:inherit; font-size:15px; font-weight:700; min-height:42px; padding:6px 16px; border-radius:12px; border:2px solid var(--c); background:#fff; color:var(--c); cursor:pointer; }
+  .btn.primary { background:var(--c); color:#fff; }
+  .btn.pressed { background:#ede9fe; }
+  .fb { margin-top:8px; font-size:15px; padding:7px 10px; border-radius:8px; }
+  .fb.ok { background:#f0fdf4; color:#166534; } .fb.bad { background:#fef2f2; color:#991b1b; }
+  .fb a { color:#6d28d9; font-weight:700; cursor:pointer; text-decoration:underline; }
+  .fb .btn { margin-left:6px; min-height:34px; padding:3px 12px; font-size:14px; }
+  .note { font-size:12.5px; color:#7c3aed; margin-top:6px; line-height:1.4; }
+  /* written steps */
+  .tmpl .tpic { max-width:560px; margin:0 auto; background:#fff; border:2px dashed #c7cde0; border-radius:12px; }
+  .tbox { background:#fff; border:2px solid var(--a); border-radius:12px; padding:10px 12px; margin-top:8px; overflow-x:auto; }
+  .tbox .ttl { font-size:20px; font-weight:800; margin:0 0 6px; }
+  .tl { display:flex; gap:10px; align-items:center; white-space:nowrap; padding:5px 8px; border-radius:9px; border:2px solid transparent; font-size:18px; margin:2px 0; }
+  .tl .lab { min-width:250px; font-weight:700; font-size:15px; color:#334155; }
+  .tl .aft { font-size:13.5px; color:#6d28d9; }
+  .tl.now { border-color:var(--c); background:#f5f3ff; }
+  .tl.later { opacity:.5; }
+  .tl .tick { color:#16a34a; font-weight:800; }
+  .tl .filled { font-size:19px; }
+  .tin { height:38px; font:inherit; font-size:19px; font-weight:700; text-align:center; border:2px dashed #94a3b8; border-radius:8px; background:#fff; padding:0 4px; }
+  .tl.now .tin { border-style:solid; border-color:#8A4FD8; }
+  .tin.bad { border-color:#dc2626 !important; background:#fef2f2; }
+  .tl .btn { min-height:36px; padding:3px 12px; font-size:14px; }
+  /* bracket board */
+  .brk { display:grid; gap:2px 0; font-size:28px; font-weight:800; align-items:center; justify-content:start; padding:10px 6px; }
+  .brk .c { width:44px; height:44px; display:grid; place-items:center; }
+  .brk .c.top { border-top:4px solid var(--ink); }
+  .brk .c.lft { border-left:4px solid var(--ink); border-top-left-radius:14px; }
+  .brk .c.ul { border-bottom:3px solid var(--ink); }
+  .brk .nm { font-size:15px; font-weight:600; color:#475569; padding-left:16px; white-space:nowrap; display:flex; gap:8px; align-items:center; }
+  .brk .nm.now { color:#5b21b6; }
+  .brk input { width:40px; height:40px; font:inherit; font-size:26px; text-align:center; border:2px dashed #cbd5e1; border-radius:8px; background:#fff; padding:0; color:inherit; }
+  .brk input.live { border:3px solid var(--c); background:#f5f3ff; }
+  .brk input.bad { border-color:#dc2626; background:#fef2f2; }
+  .brk .nm .btn { min-height:34px; padding:2px 12px; font-size:14px; }
+  .brk .dn { color:#6d28d9; }
+  /* box */
+  .boxwrap { overflow-x:auto; }
+  /* cards and tables */
+  table.ex { width:100%; border-collapse:collapse; font-size:13.5px; }
+  table.ex th, table.ex td { border-bottom:1px solid #e2e8f0; padding:5px 7px; text-align:left; vertical-align:top; }
+  table.ex th { background:#f8fafc; }
+  .path { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; }
+  @media (max-width:1100px){ .path { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  .path div { border:2px solid #c7cde0; border-radius:12px; padding:8px 10px; font-size:13.5px; background:#f8fafc; line-height:1.4; }
+  .path div b.n { display:block; font-size:12px; color:var(--mute); }
+  .path div.mt { border-color:var(--c); background:#faf5ff; }
+  .decision { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:0 0 12px; }
+  .decision.answered { border-color:#16a34a; box-shadow:0 0 0 2px #dcfce7; }
+  .decision h3 { margin:0 0 4px; font-size:16px; }
+  .decision p { margin:2px 0 6px; font-size:13.5px; color:#334155; line-height:1.45; }
+  .decision p.where { color:#475569; font-size:13px; }
+  .decision label { display:block; font-size:14.5px; margin:5px 0; cursor:pointer; line-height:1.4; }
+  .decision label .rec { font-weight:700; color:#15803d; }
+  .decision textarea, .unote textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:5px 8px; font:inherit; font-size:14px; margin-top:4px; min-height:34px; }
+  .unote { margin-top:12px; font-size:13.5px; color:#475569; }
+  .card2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:880px){ .card2 { grid-template-columns:1fr; } }
+  .mini { background:#fff; border:1px solid #dbe1ec; border-radius:12px; padding:10px 12px; }
+  .mini h4 { margin:0 0 6px; font-size:15px; }
+  .mini img { width:100%; border:1px solid #dbe1ec; border-radius:8px; }
+  .pick { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0; }
+  .pick button { font:inherit; font-size:14.5px; font-weight:600; padding:7px 12px; border-radius:12px; border:2px solid #c4b5fd; background:#fff; cursor:pointer; text-align:left; }
+  .pick button.on { background:#ede9fe; border-color:var(--c); }
+  .testq { background:#fff; border:2px solid #94a3b8; border-radius:12px; padding:12px 14px; }
+  .testq .q { font-size:18px; font-weight:600; margin:0 0 8px; }
+  details.also { margin-top:6px; } details.also summary { cursor:pointer; font-weight:700; font-size:14.5px; }
+  ul.owed { font-size:13.5px; color:#334155; margin:6px 0 0; padding-left:18px; } ul.owed li { margin:3px 0; }
+  #answers { position:fixed; bottom:0; left:0; right:0; background:#1e293b; color:#fff; padding:9px 28px; font-size:13.5px; display:flex; gap:12px; align-items:center; z-index:10; }
+  #answers code { flex:1; background:#0f172a; padding:6px 10px; border-radius:6px; white-space:pre-wrap; color:#e2e8f0; max-height:60px; overflow:auto; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>One-Digit Division (MG8): plan mockup, before the rebuild</h1>
+  <p>The lab today is <b>one unit</b>: two number steppers over a blank long-division bracket, no Watch, no Check, no Tests (screens below). It teaches only the bracket. The standard (4.NBT.6) asks for <b>place value, the link to ×, equations and area models</b>; the bracket itself is grade 6 (6.NS.2). Remainders appear here for the <b>first time</b> (Division &amp; Word Problems left them out on purpose), but nothing teaches them.</p>
+  <ul>
+    <li><b>The idea of this plan:</b> make it the mirror of <b>Multiplying Bigger Numbers</b>. There you break a number into places, multiply each place, and carry. Here you break it into places and <b>share each place, biggest first</b>. A place that won't share <b>breaks into the next place</b> ("1 ten = 10 ones"). The written-steps lines are the long-division steps in place words, so the bracket in Unit 5 is just a short way to write lines the student already knows.</li>
+    <li>It also continues <b>Division &amp; Word Problems</b>: share equally onto plates in rounds, "a fact you know", and the groups sentence (56 = 5 groups of 7 + 3 groups of 7), which becomes the box in Unit 4.</li>
+    <li><b>Every Watch below plays</b> (Play, or Next one step at a time; tap a step to jump back). Two Watches side by side: only one moves at a time. The voice is the browser voice.</li>
+    <li><b>Samples you can try:</b> a Unit 1 Check with all the written lines, a Unit 2 Practice (10 lines), the Unit 3 Check question with a left over, a Unit 4 box where you pick your own groups, a Compare-ways pick, and a Unit 5 bracket checked row by row (Stage A, with step names) and without names (Stage B). A wrong answer shows the help ladder: on the 1st miss a hint and <b>Look here</b> (jumps the Watch to that step), and on the 2nd miss <b>Show me</b>.</li>
+  </ul>
+  <div class="here"><b>You're here, so nothing is pre-picked.</b> The decision cards at the bottom list the options with my recommendation first, marked <b>(Recommended)</b>. Each card says why it matters, where it is now and how often it comes up. Each unit also has a note box. Everything saves itself to <code>answers.json</code>.</div>
+</header>
+<div class="settings" data-nosave>
+  <label><input type="checkbox" id="voiceOn" checked> Voice</label>
+  <label><input type="checkbox" id="fastOn"> No animation</label>
+  <span style="color:#64748b">Jump to:</span>
+  <a href="#now">The lab now</a><a href="#path">New path</a><a href="#u1">1 Tens and Ones</a><a href="#u2">2 Bigger Numbers</a><a href="#u3">3 Left Over</a><a href="#u4">4 The Box</a><a href="#u5">5 The Short Way</a><a href="#mt">Module Test</a><a href="#qs">All Check questions</a><a href="#dec">Decisions</a>
+</div>
+<main>
+
+<section class="block" id="now">
+  <h2>The lab now (one unit)</h2>
+  <p class="sub">Click path: Student portal → MG8 → <b>One-Digit Division</b> → Unit 1 "Dividing by a One-Digit Number". Code: <code>MG8/OneDigitDivisionLab/units/Divide.tsx</code> (131 lines). Left: Explore after typing one wrong digit (the box turns red and nothing else happens; type 1, 2, 3 … until it sticks, and the solve still counts as clean). Right: Practice is open with no Check; every problem is "Divide N ÷ d." on the same bracket.</p>
+  <div class="card2">
+    <div class="mini"><h4>Explore now (Divide.tsx:18-35)</h4><img src="img/now-explore.png" alt="Explore now"></div>
+    <div class="mini"><h4>Practice now (Divide.tsx:80-104)</h4><img src="img/now-practice.png" alt="Practice now"></div>
+  </div>
+</section>
+
+<section class="block" id="path">
+  <h2>The new lab path</h2>
+  <p class="sub">Needs first (a nudge, never a lock): Division &amp; Word Problems, Place Value &amp; Fluency to 1000, and (to add) <b>Multiplying Bigger Numbers</b>, for its written steps, place words, the box and "check with ×". MG9 Two-Digit Division already needs this lab.</p>
+  <div class="path">
+    <div><b class="n">Unit 1</b><b>Share Tens and Ones</b><br>72 ÷ 3: share the tens, break the ten that is left into 10 ones, share the ones. Check with ×. Nothing left over yet.</div>
+    <div><b class="n">Unit 2</b><b>Share Bigger Numbers</b><br>The same lines grown to hundreds. 156 ÷ 4 (1 hundred won't share: 0 hundreds). 412 ÷ 4 (a 0 in the answer).</div>
+    <div><b class="n">Unit 3</b><b>Left Over</b><br>The first remainders. 14 stickers into 4 bags: 3 each, 2 left over. 4 × 3 + 2 = 14. "Remainder" is named once.</div>
+    <div><b class="n">Unit 4</b><b>Groups You Know (the box)</b><br>156 ÷ 4 on the box: 4 × 30 = 120, 36 left, 4 × 9 = 36, so 30 + 9 = 39. Compare ways.</div>
+    <div><b class="n">Unit 5</b><b>The Short Way</b><br>The bracket: the same steps written short. Stage A has step names beside each row; Stage B is the bracket only. 4-digit numbers.</div>
+    <div class="mt"><b class="n">Module Test</b><b>All units mixed</b><br>12 questions. No Key Idea box, no hints, no names beside the bracket.</div>
+  </div>
+</section>
+
+<!-- ======================= UNIT 1 ======================= -->
+<section class="block" id="u1">
+  <h2>Unit 1 · Share Tens and Ones (2-digit ÷ 1-digit)</h2>
+  <p class="sub"><b>Goal:</b> "Share the tens first. Break a ten that won't share into 10 ones. Then share the ones." <b>Practice problem types:</b> no ten to break (86 ÷ 2) · break a ten (92 ÷ 4) · "Is it right?" (Sam says 75 ÷ 5 = 11; Yes / No, then a follow-up). <b>Colors:</b> tens <span class="wt">blue</span>, ones <span class="wo">orange</span>, a broken ten's ones <span class="wv">violet</span> (pieces that move, as in MG5–MG7).</p>
+  <div class="pair"><div id="u1a"></div><div id="u1b"></div></div>
+  <h3 class="part">Sample Check for Understanding (question 2 of 4: 92 ÷ 4, the written steps)</h3>
+  <div id="cfu1" data-nosave></div>
+  <div class="unote">Your note on Unit 1: <textarea data-unote="u1"></textarea></div>
+</section>
+
+<!-- ======================= UNIT 2 ======================= -->
+<section class="block" id="u2">
+  <h2>Unit 2 · Share Bigger Numbers (3-digit ÷ 1-digit)</h2>
+  <p class="sub"><b>Goal:</b> "Share the hundreds, then the tens, then the ones. Write 0 when a place won't share." The lines are the same as in Unit 1, grown to hundreds (10 lines). The picture is a place mat with one row per group. <b>Practice problem types:</b> 3 digits (693 ÷ 3) · the first place is too small (268 ÷ 4) · a 0 in the answer (618 ÷ 3) · "Is it right?" (forgot the 0: "832 ÷ 4 = 28").</p>
+  <div class="pair"><div id="u2a"></div><div id="u2b"></div></div>
+  <h3 class="part">Sample Practice: 268 ÷ 4, all 10 lines (the first place is too small)</h3>
+  <div id="prac2" data-nosave></div>
+  <div class="unote">Your note on Unit 2: <textarea data-unote="u2"></textarea></div>
+</section>
+
+<!-- ======================= UNIT 3 ======================= -->
+<section class="block" id="u3">
+  <h2>Unit 3 · Left Over (the first remainders)</h2>
+  <p class="sub"><b>Goal:</b> "Share as much as you can. What is left over is less than the number of groups." <b>Practice problem types:</b> 2 digits with a left over (58 ÷ 4) · 3 digits with a left over (287 ÷ 3) · too many left over ("Mia says 50 ÷ 4 = 11 with 6 left over"; Yes / No, then a follow-up) · stories (each and left over, groups and left over). The left over is written in words and as an equation: <b>47 ÷ 3 = 15 with 2 left over</b> and <b>3 × 15 + 2 = 47</b> (decision 4).</p>
+  <div class="pair"><div id="u3a"></div><div id="u3b"></div></div>
+  <h3 class="part">Sample Check (question 3 of 4: Mia's claim, then the follow-up)</h3>
+  <div id="cfu3" data-nosave></div>
+  <div class="unote">Your note on Unit 3: <textarea data-unote="u3"></textarea></div>
+</section>
+
+<!-- ======================= UNIT 4 ======================= -->
+<section class="block" id="u4">
+  <h2>Unit 4 · Groups You Know (the box)</h2>
+  <p class="sub"><b>Goal:</b> "Use × facts you know to fill the box. Add the parts to find the answer." This is the area model in the standard. It is the box from Multiplying Bigger Numbers run backwards: the inside (156) and one side (4) are known, and the other side is the answer. It is also Division's groups sentence: 156 = 4 × 30 + 4 × 9. <b>Practice problem types:</b> the box · the box with a left over · <b>Compare ways</b> (required; the box, then the share lines, then pick a way).</p>
+  <div class="pair"><div id="u4a"></div><div id="u4b"></div></div>
+  <h3 class="part">Sample Practice: 128 ÷ 4 on the box. Pick your own groups (any pick that fits is right).</h3>
+  <div id="prac4" data-nosave></div>
+  <h3 class="part">Compare ways (a required Practice type): after solving 132 ÷ 4 both ways (33 each time), pick one</h3>
+  <div class="mini" data-nosave>
+    <h4>"You found 33 both ways. Which way do you like? Why?" (Not graded; only reasons that are true for the way picked are offered.)</h4>
+    <div class="pick" id="cmpWay"><button data-w="box">The box</button><button data-w="lines">Share each place</button></div>
+    <div class="pick" id="cmpWhy"></div>
+    <div class="fb" id="cmpFb" style="display:none"></div>
+  </div>
+  <div class="unote">Your note on Unit 4: <textarea data-unote="u4"></textarea></div>
+</section>
+
+<!-- ======================= UNIT 5 ======================= -->
+<section class="block" id="u5">
+  <h2>Unit 5 · The Short Way (the bracket)</h2>
+  <p class="sub"><b>Goal:</b> "Write the same steps in short: share, multiply, subtract, bring down." Every bracket row is one of the Unit 2 lines. <b>Stage A</b> (stars 1–3): the step name sits beside each row, and each row has its own Check. <b>Stage B</b> (stars 4–5): the bracket only, and a miss brings the names back. 4-digit numbers are bracket only. <b>Practice problem types:</b> Stage A: 3 digits · the first place too small · a 0 in the answer · a left over. Stage B: 3 digits · 4 digits · a left over.</p>
+  <div class="tabs" data-tabs="u5"></div>
+  <div class="pane" data-tab="156 ÷ 4 and 412 ÷ 4: the lines become the bracket"><div class="pair"><div id="u5a"></div><div id="u5b"></div></div></div>
+  <div class="pane" data-tab="2,345 ÷ 5: four digits"><div class="single"><div id="u5c"></div></div></div>
+  <h3 class="part">Stage A sample Practice: 745 ÷ 5 (names beside each row; one Check per row, never per keystroke)</h3>
+  <div id="prac5a" data-nosave></div>
+  <h3 class="part">Stage B sample Practice: 2,347 ÷ 4 (no names; the left over goes in its own box)</h3>
+  <div id="prac5b" data-nosave></div>
+  <div class="unote">Your note on Unit 5: <textarea data-unote="u5"></textarea></div>
+</section>
+
+<!-- ======================= MODULE TEST ======================= -->
+<section class="block" id="mt">
+  <h2>Module Test: what the end looks like</h2>
+  <p class="sub">12 questions mixed from every unit. No Key Idea box, no hints, no names beside the bracket, no colors. About half have a left over. The written-steps questions show the full lines with their names (as in Multiplying Bigger Numbers).</p>
+  <div class="card2">
+    <div class="testq"><p class="q">Question 7 of 12</p><p style="font-size:18px;margin:0 0 6px">A farmer packs 75 eggs into cartons of 6. How many full cartons? How many eggs are left over?</p><div class="row"><input class="ans" disabled> <span>full cartons,</span> <input class="ans" disabled> <span>eggs left over</span></div><p class="note">No "75 ÷ 6" printed (your grade 3+ rule).</p></div>
+    <div class="testq"><p class="q">Question 11 of 12</p><div id="mtBrk"></div></div>
+  </div>
+</section>
+
+<!-- ======================= ALL CHECK QUESTIONS ======================= -->
+<section class="block" id="qs">
+  <h2>All Check for Understanding questions (one question at a time; written steps as whole templates)</h2>
+  <p class="sub">Each Check unlocks that unit's Practice. Watch numbers (72 ÷ 3, 156 ÷ 4, 412 ÷ 4, 14 ÷ 4, 47 ÷ 3, 2,345 ÷ 5) are never Check numbers. Every answer is typed except the 5 Yes / No claims (2 right "Yes", 3 right "No"), each with typed follow-ups and the same number of steps either way. In Practice the claims are right about half the time.</p>
+  <table class="ex">
+    <tr><th>Unit</th><th>Q</th><th>Question and its steps (☐ = typed)</th><th>Answers</th></tr>
+    <tr><td rowspan="4">1</td><td>1</td><td>86 ÷ 2, written steps (no ten to break: Step 3 is "0 tens + 6 ones = 6 ones")</td><td>8, 6 · 2, 4, 8 · 8, 8, 0 · 0, 6, 6 · 2, 3, 6 · 6, 6, 0 · 4, 3, 43</td></tr>
+    <tr><td>2</td><td>92 ÷ 4, written steps (the sample above)</td><td>9, 2 · 4, 2, 8 · 9, 8, 1 · 1, 2, 12 · 4, 3, 12 · 12, 12, 0 · 2, 3, 23</td></tr>
+    <tr><td>3</td><td>Is 96 ÷ 4 = 24? Check with ×: 4 × 20 = ☐ → 4 × 4 = ☐ → 80 + 16 = ☐</td><td>80, 16, 96</td></tr>
+    <tr><td>4</td><td>Sam says 75 ÷ 5 = 11. Is he right? (Yes / No) → 7 tens − 5 tens = ☐ tens left → 75 ÷ 5 = ☐</td><td>No ("Right! Sam forgot the tens left."), 2, 15</td></tr>
+    <tr><td rowspan="4">2</td><td>1</td><td>693 ÷ 3, written steps (10 lines; nothing left in any place)</td><td>231</td></tr>
+    <tr><td>2</td><td>268 ÷ 4, written steps (0 hundreds; the sample above)</td><td>67</td></tr>
+    <tr><td>3</td><td>618 ÷ 3, written steps (1 ten won't share: 0 tens)</td><td>206</td></tr>
+    <tr><td>4</td><td>Ben says 832 ÷ 4 = 208. Is he right? (Yes / No) → 3 tens shared into 4 groups: ☐ tens in each group → 32 ones shared into 4 groups: ☐ in each group (a right claim's follow-up never asks 208)</td><td>Yes, 0, 8</td></tr>
+    <tr><td rowspan="4">3</td><td>1</td><td>17 apples into 5 bags (picture). In each bag? ☐ → Left over? ☐ → 5 × 3 + 2 = ☐</td><td>3, 2, 17</td></tr>
+    <tr><td>2</td><td>58 ÷ 4, written steps, ending "☐ in each group, ☐ left over"</td><td>14, 2</td></tr>
+    <tr><td>3</td><td>Mia says 50 ÷ 4 = 11 with 6 left over. (Yes / No) → 6 − 4 = ☐ → 50 ÷ 4 = ☐ with ☐ left over</td><td>No, 2, 12 and 2</td></tr>
+    <tr><td>4</td><td>287 ÷ 3, written steps (0 hundreds; left over)</td><td>95, 2</td></tr>
+    <tr><td rowspan="4">4</td><td>1</td><td>128 ÷ 4 on the box: 4 × ☐ = ☐ (any pick that fits) → left → … → add the parts</td><td>32 (e.g. 30 + 2)</td></tr>
+    <tr><td>2</td><td>174 ÷ 6 on the box</td><td>29 (20 + 9)</td></tr>
+    <tr><td>3</td><td>Lee picks 4 × 30 = 120 for 136 ÷ 4. Does it fit? (Yes / No) → 136 − 120 = ☐ left → 136 ÷ 4 = ☐</td><td>Yes, 16, 34</td></tr>
+    <tr><td>4</td><td>159 ÷ 7 on the box, with a left over</td><td>22 with 5 left over</td></tr>
+    <tr><td rowspan="4">5</td><td>1</td><td>84 ÷ 3 on the bracket, names beside the rows (Stage A)</td><td>28</td></tr>
+    <tr><td>2</td><td>745 ÷ 5 on the bracket (Stage A; the sample above)</td><td>149</td></tr>
+    <tr><td>3</td><td>Is 624 ÷ 6 = 14? (Yes / No) → 2 tens shared into 6 groups: ☐ tens in each group → 624 ÷ 6 = ☐</td><td>No, 0, 104</td></tr>
+    <tr><td>4</td><td>2,347 ÷ 4 on the bracket, no names (Stage B), with the answer and left over boxes</td><td>586 with 3 left over</td></tr>
+  </table>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="block" id="dec">
+  <h2>Decisions for you</h2>
+  <p class="sub">Pick one per card (my recommendation is first). Add a note if you like.</p>
+  <div id="decisions"></div>
+  <details class="also"><summary>I'll also do these without asking (your saved rules). Tell me in a note if any is wrong.</summary>
+    <ul class="owed">
+      <li>Every unit gets a Watch that speaks each step and can be skipped. A miss before watching locks the Check and plays that Look here step.</li>
+      <li>The Check gates Practice for everyone and stays open after passing. "Try Practice Problems" glows until it is opened.</li>
+      <li>Help ladder: 1st miss a hint + Look here, 2nd miss Show me, and a used hint owes "Try one like it" with different numbers.</li>
+      <li>Written steps: all lines on screen, every number typed, checked line by line. Lines never change shape (0 shows when nothing is left or nothing shares). A step note stays neutral until its line is checked.</li>
+      <li>Every Yes / No gets a typed follow-up. Claims are right about half the time, right and wrong claims have the same number of steps, and it says "Right!" for a right No.</li>
+      <li>Grammar wins next to blanks ("☐ ten" when the answer is 1). Sentences and equations stay on one line. ☐ is "the blank".</li>
+      <li>Place colors: thousands pink, hundreds green, tens blue, ones orange, pieces that move violet. Part words match the picture colors in Watch, Check and Practice, but not on Tests.</li>
+      <li>Stories never print "75 ÷ 6"; the student decides. Key Ideas state the method, never an answer, and are hidden on Tests. Stars are only shown when earned. Unit Tests have 10 questions (pass 9).</li>
+      <li>The bracket is a new board checked a row at a time. The old per-keystroke ladder stays in MG9 Two-Digit Division and MG11 until their own reviews, with this problem noted for them.</li>
+      <li>Level list: this lab also needs Multiplying Bigger Numbers. A new plan.md and vocabulary.md, and the glossary is updated.</li>
+    </ul>
+  </details>
+  <div class="unote">Anything else for the plan: <textarea data-unote="general"></textarea></div>
+</section>
+</main>
+<div id="answers" data-nosave><b>Your answers:</b> <code id="ans">none yet</code></div>
+
+<script>
+// ===================================================================
+// Basics
+// ===================================================================
+const C = { h:'#16a34a', hs:'#dcfce7', t:'#3157D5', ts:'#dbe4fb', o:'#E39A1E', os:'#fdf0d9', v:'#8A4FD8', vs:'#efe6fb', th:'#be185d', ths:'#fce7f3', ink:'#1B2540', mute:'#64748b', red:'#dc2626' };
+const PCOL = [C.o, C.t, C.h, C.th];
+const PSOFT = [C.os, C.ts, C.hs, C.ths];
+const PLACES = ['ones','tens','hundreds','thousands'];
+const PLACE1 = ['one','ten','hundred','thousand'];
+const pw = (n, k) => n === 1 ? PLACE1[k] : PLACES[k];
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const fi = (s, d = 0) => `<g class="fi" style="animation-delay:${d}s">${s}</g>`;
+const fo = (s, d = 0) => `<g class="fo" style="animation-delay:${d}s">${s}</g>`;
+const mvf = (s, dx, dy, d = 0) => `<g class="mvf" style="--dx:${dx}px;--dy:${dy}px;animation-delay:${d}s">${s}</g>`;
+const drop = (s, d = 0) => `<g class="drop" style="animation-delay:${d}s">${s}</g>`;
+const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.size || 16}" fill="${o.fill || C.ink}" font-weight="${o.w || 700}" text-anchor="${o.anchor || 'middle'}">${s}</text>`;
+const R = (x, y, w, h, fill, o = {}) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.rx ?? 6}" fill="${fill}" ${o.stroke ? `stroke="${o.stroke}" stroke-width="${o.sw || 2}"` : ''} ${o.dash ? `stroke-dasharray="${o.dash}"` : ''} ${o.cls ? `class="${o.cls}"` : ''}/>`;
+function vrod(x, y, col = C.t) { let s = R(x, y, 12, 60, col, { rx: 2 }); for (let i = 1; i < 10; i++) s += `<line x1="${x}" y1="${y + i * 6}" x2="${x + 12}" y2="${y + i * 6}" stroke="#fff" stroke-opacity=".55"/>`; return s; }
+function hrod(x, y, col = C.t) { let s = R(x, y, 60, 12, col, { rx: 2 }); for (let i = 1; i < 10; i++) s += `<line x1="${x + i * 6}" y1="${y}" x2="${x + i * 6}" y2="${y + 12}" stroke="#fff" stroke-opacity=".55"/>`; return s; }
+const cube = (x, y, col = C.o) => R(x, y, 11, 11, col, { rx: 2 });
+const plate = (cx, y, w) => `<ellipse cx="${cx}" cy="${y}" rx="${w}" ry="13" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2"/>`;
+const say = t => t.replace(/<[^>]+>/g, '').replace(/×/g, ' times ').replace(/÷/g, ' divided by ').replace(/−/g, ' minus ').replace(/☐/g, ' blank ');
+function speak(t) { if (!document.getElementById('voiceOn').checked || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(say(t)); u.rate = 0.95; speechSynthesis.speak(u); }
+document.getElementById('fastOn').addEventListener('change', e => document.body.classList.toggle('fast', e.target.checked));
+const col = (k, s) => `<span class="${['wo','wt','wh','wth'][k]}">${s}</span>`;
+const vio = s => `<span class="wv">${s}</span>`;
+
+// ===================================================================
+// Step player (one moves at a time)
+// ===================================================================
+const players = {}; let moving = null;
+function stopOthers(p) { Object.values(players).forEach(q => { if (q !== p) q.pause(); }); }
+function Player(id, host, { title, frames, vb }) {
+  const el = document.createElement('div'); el.className = 'player'; el.id = 'pl-' + id;
+  el.innerHTML = `<p class="ptitle">${title}</p><div class="eqbar"></div><div class="stagebox"></div><div class="controls"><button data-a="restart">⟲ Start over</button><button data-a="back">◀ Back</button><button data-a="play" class="primary">▶ Play</button><button data-a="next">Next ▶</button><span class="count"></span></div><div class="dots"></div><ol class="steps"></ol>`;
+  document.getElementById(host).appendChild(el);
+  let i = 0, timer = null, started = false;
+  const P = {
+    id, el, frames,
+    show(k, talk = true) {
+      i = Math.max(0, Math.min(frames.length - 1, k)); const f = frames[i];
+      el.querySelector('.eqbar').innerHTML = f.eq || '&nbsp;';
+      el.querySelector('.stagebox').innerHTML = `<svg viewBox="0 0 ${vb[0]} ${vb[1]}">${f.svg}</svg>`;
+      el.querySelector('.dots').innerHTML = frames.map((_, j) => `<i class="${j < i ? 'on' : j === i ? 'cur' : ''}" data-j="${j}"></i>`).join('');
+      el.querySelector('.steps').innerHTML = started ? frames.slice(0, i + 1).map((g, j) => `<li class="${j === i ? 'cur' : ''}" data-j="${j}"><span class="k">${j + 1}</span><span>${g.say}</span></li>`).join('') : '';
+      el.querySelector('.count').textContent = `${i + 1} / ${frames.length}`;
+      if (talk && started) speak(f.say);
+    },
+    go(k) { stopOthers(P); started = true; P.show(k); },
+    play() { stopOthers(P); started = true; if (i >= frames.length - 1) i = -1; moving = P; el.classList.add('moving'); el.querySelector('[data-a=play]').textContent = '❚❚ Pause'; P.tick(); },
+    tick() { P.show(i + 1); const f = frames[i]; if (i >= frames.length - 1) { P.pause(); return; } timer = setTimeout(P.tick, Math.max(3000, say(f.say).length * 75) + (f.hold || 0)); },
+    pause() { clearTimeout(timer); timer = null; el.classList.remove('moving'); el.querySelector('[data-a=play]').textContent = '▶ Play'; if (moving === P) moving = null; },
+    get playing() { return !!timer; },
+  };
+  el.querySelector('.controls').addEventListener('click', e => {
+    const a = e.target.dataset.a; if (!a) return;
+    if (a === 'play') { P.playing ? P.pause() : P.play(); return; }
+    P.pause();
+    if (a === 'restart') P.go(0); if (a === 'back') P.go(i - 1); if (a === 'next') P.go(i + 1);
+  });
+  el.addEventListener('click', e => { const j = e.target.closest('[data-j]'); if (j && !e.target.closest('.controls')) { P.pause(); P.go(+j.dataset.j); } });
+  players[id] = P; P.show(0, false);
+  return P;
+}
+function lookHere(id, k) {
+  const P = players[id]; const pane = P.el.closest('.pane');
+  if (pane && !pane.classList.contains('on')) { const host = pane.parentElement; const tabs = host.querySelector('[data-tabs]'); [...tabs.children][[...host.querySelectorAll('.pane')].indexOf(pane)].click(); }
+  P.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  P.pause(); P.go(k); P.el.classList.remove('flash'); void P.el.offsetWidth; P.el.classList.add('flash');
+}
+document.querySelectorAll('[data-tabs]').forEach(t => {
+  const panes = [...t.parentElement.querySelectorAll('.pane')];
+  panes.forEach((p, k) => { const b = document.createElement('button'); b.textContent = p.dataset.tab; b.onclick = () => { stopOthers(null); [...t.children].forEach(x => x.classList.remove('on')); panes.forEach(x => x.classList.remove('on')); b.classList.add('on'); p.classList.add('on'); }; t.appendChild(b); });
+  t.children[0].click();
+});
+
+// ===================================================================
+// The division written lines (Share / Left / Break / Combine), any digits
+// ===================================================================
+const B = (a, c) => ({ a: String(a), c });
+function divLines(n, d, { withLeft = false } = {}) {
+  const ds = String(n).split('').map(Number), N = ds.length;
+  const L = [], q = [];
+  const bp = [`${n} = `];
+  ds.forEach((v, i) => { const k = N - 1 - i; bp.push(B(v, k), ` ${col(k, pw(v, k))}`); if (i < N - 1) bp.push(' + '); });
+  L.push({ lab: 'Break apart.', parts: bp, hint: 'Read each digit by its place.', show: `${n} = ${ds.map((v, i) => `${v} ${pw(v, N - 1 - i)}`).join(' + ')}.`, meta: { kind: 'bp' } });
+  let cur = ds[0], s = 1, left = 0;
+  for (let i = 0; i < N; i++) {
+    const k = N - 1 - i, P = PLACES[k], qd = Math.floor(cur / d), used = qd * d; left = cur - used;
+    L.push({ lab: `Step ${s++}. Share the ${P}.`, parts: [B(d), ' × ', B(qd, k), ` ${col(k, pw(qd, k))} = `, B(used, k), ` ${col(k, pw(used, k))}`], after: '(As many as fit.)', hint: `${d} groups. Which × fact with ${d} comes closest to ${cur} without going over?`, show: `${d} × ${qd} = ${used}. ${d} × ${qd + 1} = ${d * (qd + 1)} is too many.`, meta: { kind: 'share', k, cur, qd, used } });
+    L.push({ lab: `Step ${s++}. ${cap(P)} left.`, parts: [B(cur, k), ` ${col(k, pw(cur, k))} − `, B(used, k), ` ${col(k, pw(used, k))} = `, B(left, k), ` ${col(k, pw(left, k))}`], hint: `Take the shared ${P} away from the ${P} you had.`, show: `${cur} − ${used} = ${left}.`, meta: { kind: 'left', k, left } });
+    q.push(qd);
+    if (i < N - 1) {
+      const k2 = k - 1, nx = left * 10 + ds[i + 1];
+      L.push({ lab: `Step ${s++}. Break the ${P} left.`, parts: [B(left, k), ` ${col(k, pw(left, k))} + `, B(ds[i + 1], k2), ` ${col(k2, pw(ds[i + 1], k2))} = `, B(nx, k2), ` ${col(k2, pw(nx, k2))}`], after: `(1 ${PLACE1[k]} = 10 ${PLACES[k2]}.)`, hint: `1 ${PLACE1[k]} = 10 ${PLACES[k2]}. Then add the ${PLACES[k2]} you already have.`, show: `${left} ${pw(left, k)} = ${left * 10} ${PLACES[k2]}. ${left * 10} + ${ds[i + 1]} = ${nx} ${PLACES[k2]}.`, meta: { kind: 'break', k, nx } });
+      cur = nx;
+    }
+  }
+  const quo = Number(q.join(''));
+  const cp = [];
+  q.forEach((v, i) => { const k = N - 1 - i; cp.push(B(v, k), ` ${col(k, pw(v, k))}`); if (i < N - 1) cp.push(' + '); });
+  cp.push(' = ', B(quo), ' in each group');
+  if (withLeft) cp.push(', ', B(left), ' left over');
+  L.push({ lab: `Step ${s++}. Combine.`, parts: cp, hint: 'Copy what each group got in each place.', show: `Each group gets ${quo}${withLeft ? `, and ${left} ${left === 1 ? 'is' : 'are'} left over` : ''}.`, meta: { kind: 'comb', quo, left } });
+  return { lines: L, quo, left };
+}
+const lineText = Lx => Lx.parts.map(p => typeof p === 'string' ? p : `<b style="color:${p.c != null ? PCOL[p.c] : C.ink}">${p.a}</b>`).join('');
+
+// ===================================================================
+// Written-steps template (all lines on screen, checked line by line)
+// ===================================================================
+function Template(host, { title, lines, pic, vb, label, doneNote = '' }) {
+  const el = document.getElementById(host);
+  el.innerHTML = `<div class="tmpl"><div class="tpic"></div><p class="note">${label || ''}</p><div class="tbox"><p class="ttl">${title}</p><div class="tlines"></div><div class="fbh"></div></div></div>`;
+  let i = 0, miss = 0;
+  const blankW = a => Math.max(46, 18 + String(a).length * 15);
+  function sentence(Lx, j) {
+    let k = 0;
+    return Lx.parts.map(p => {
+      if (typeof p === 'string') return p;
+      const idx = k++;
+      if (j < i || Lx.shown) return `<b class="filled" style="color:${p.c != null ? PCOL[p.c] : C.ink}">${p.a}</b>`;
+      return `<input class="tin" data-k="${idx}" inputmode="numeric" autocomplete="off" ${j === i ? '' : 'disabled'} style="width:${blankW(p.a)}px;${p.c != null ? `color:${PCOL[p.c]}` : ''}">`;
+    }).join('');
+  }
+  function draw() {
+    if (pic) el.querySelector('.tpic').innerHTML = `<svg viewBox="0 0 ${vb[0]} ${vb[1]}">${pic(i)}</svg>`;
+    el.querySelector('.tlines').innerHTML = lines.map((Lx, j) => `<div class="tl ${j < i ? 'done' : j === i ? 'now' : 'later'}"><span class="lab">${Lx.lab}</span><span class="sent">${sentence(Lx, j)}</span>${Lx.after ? `<span class="aft">${Lx.after}</span>` : ''}${j === i ? '<button class="btn primary go">Check</button>' : j < i ? '<span class="tick">✓</span>' : ''}</div>`).join('');
+    const fbh = el.querySelector('.fbh');
+    if (i >= lines.length) { fbh.innerHTML = `<div class="fb ok">All steps done! ✓ <span class="note">${doneNote}</span> <button class="btn again">Start this sample over</button></div>`; fbh.querySelector('.again').onclick = () => { i = 0; miss = 0; lines.forEach(Lx => delete Lx.shown); draw(); }; return; }
+    fbh.innerHTML = '';
+    const now = el.querySelector('.tl.now');
+    now.querySelector('.go').onclick = test;
+    now.querySelectorAll('.tin').forEach(x => x.onkeydown = e => { if (e.key === 'Enter') test(); });
+    const first = now.querySelector('.tin'); if (first) first.focus({ preventScroll: true });
+    speak(lines[i].lab + ' ' + lines[i].parts.map(p => typeof p === 'string' ? p : ' blank ').join(''));
+  }
+  function test() {
+    const Lx = lines[i], fbh = el.querySelector('.fbh');
+    const blanks = Lx.parts.filter(p => typeof p !== 'string');
+    const ins = [...el.querySelectorAll('.tl.now .tin')];
+    if (ins.some(x => x.value.trim() === '')) { fbh.innerHTML = `<div class="fb bad">Fill every blank on this line first.</div>`; return; }
+    let ok = true;
+    ins.forEach((x, k) => { const r = x.value.trim() === String(blanks[k].a); x.classList.toggle('bad', !r); if (!r) ok = false; });
+    if (ok) { fbh.innerHTML = `<div class="fb ok">Right!</div>`; setTimeout(() => { i++; miss = 0; draw(); }, 900); return; }
+    miss++;
+    if (miss === 1) {
+      fbh.innerHTML = `<div class="fb bad">${Lx.hint} ${Lx.look ? '<a data-look>Look here</a>' : ''}</div>`; speak(Lx.hint);
+      const a = fbh.querySelector('[data-look]'); if (a) a.onclick = () => lookHere(Lx.look[0], Lx.look[1]);
+    } else {
+      fbh.innerHTML = `<div class="fb bad">Not yet. <button class="btn showme">Show me</button></div>`;
+      fbh.querySelector('.showme').onclick = () => { Lx.shown = true; draw(); el.querySelector('.fbh').innerHTML = `<div class="fb ok">${Lx.show} <button class="btn nx">Next line ▶</button></div><p class="note">A "Try one like it" (different numbers) is now owed.</p>`; speak(Lx.show); el.querySelector('.nx').onclick = () => { i++; miss = 0; draw(); }; };
+    }
+  }
+  draw();
+}
+
+// ===================================================================
+// Check engine (one question at a time, help ladder)
+// ===================================================================
+function Check(host, { steps, pic, vb, label, doneNote = '' }) {
+  const el = document.getElementById(host);
+  el.innerHTML = `<div class="cfu"><div><div class="picbox"></div><p class="note">${label || ''}</p></div><div class="qcol"></div></div>`;
+  let i = 0, miss = 0; const done = [];
+  function draw() {
+    el.querySelector('.picbox').innerHTML = `<svg viewBox="0 0 ${vb[0]} ${vb[1]}">${pic(i)}</svg>`;
+    const qc = el.querySelector('.qcol');
+    if (i >= steps.length) { qc.innerHTML = done.map(d => `<p class="qdone">${d}</p>`).join('') + `<div class="fb ok">All done! ✓ <span class="note">${doneNote}</span></div><button class="btn" style="margin-top:8px">Start this sample over</button>`; qc.querySelector('button').onclick = () => { i = 0; miss = 0; done.length = 0; draw(); }; return; }
+    const S = steps[i];
+    const nb = S.a2 != null;
+    const ansUI = S.choices ? `<div class="row">${S.choices.map(c => `<button class="btn ch" data-c="${c}">${c}</button>`).join('')}</div>` : `<div class="row"><input class="ans" inputmode="numeric" autocomplete="off">${nb ? ' <span>with</span> <input class="ans a2" inputmode="numeric" autocomplete="off"> <span>left over</span>' : ''}<button class="btn primary go">Check</button></div>`;
+    qc.innerHTML = done.map(d => `<p class="qdone">${d}</p>`).join('') + `<div class="qnow"><p class="q">${S.q}</p>${ansUI}<div class="fbh"></div></div>`;
+    const inp = qc.querySelector('.ans');
+    const val = () => nb ? [inp.value.trim(), qc.querySelector('.a2').value.trim()] : inp.value.trim();
+    if (inp) { inp.focus({ preventScroll: true }); qc.querySelectorAll('.ans').forEach(x => x.addEventListener('keydown', e => { if (e.key === 'Enter') test(val()); })); qc.querySelector('.go').onclick = () => test(val()); }
+    qc.querySelectorAll('.ch').forEach(b => b.onclick = () => { qc.querySelectorAll('.ch').forEach(x => x.classList.remove('pressed')); b.classList.add('pressed'); test(b.dataset.c); });
+    speak(S.q);
+  }
+  function test(v) {
+    const S = steps[i], fbh = el.querySelector('.fbh');
+    const empty = Array.isArray(v) ? v.some(x => x === '') : v === '';
+    if (empty) { fbh.innerHTML = `<div class="fb bad">Type an answer first.</div>`; return; }
+    const right = Array.isArray(v) ? (v[0] === String(S.a) && v[1] === String(S.a2)) : String(v) === String(S.a);
+    if (right) {
+      fbh.innerHTML = `<div class="fb ok">Right! ${S.ok || ''}</div>`; speak('Right! ' + (S.ok || ''));
+      done.push(`<b>✓</b> ${S.q.replace('☐', `<b>${S.a}</b>`).replace('☐', `<b>${S.a2 ?? ''}</b>`)}`);
+      setTimeout(() => { i++; miss = 0; draw(); }, S.choices ? 1800 : 1200); return;
+    }
+    miss++;
+    if (miss === 1 || S.choices) {
+      fbh.innerHTML = `<div class="fb bad">${S.hint} ${S.look ? `<a data-look>Look here</a>` : ''}</div>`; speak(S.hint);
+      const a = fbh.querySelector('[data-look]'); if (a) a.onclick = () => lookHere(S.look[0], S.look[1]);
+    } else {
+      fbh.innerHTML = `<div class="fb bad">Not yet. <button class="btn showme">Show me</button></div>`;
+      fbh.querySelector('.showme').onclick = () => { fbh.innerHTML = `<div class="fb ok">${S.show} <button class="btn nx">Next ▶</button></div><p class="note">A "Try one like it" (different numbers) is now owed before this Check can pass.</p>`; speak(S.show); fbh.querySelector('.nx').onclick = () => { done.push(`<b>↻</b> ${S.q.replace('☐', `<b>${S.a}</b>`).replace('☐', `<b>${S.a2 ?? ''}</b>`)}`); i++; miss = 0; draw(); }; };
+    }
+  }
+  draw();
+}
+
+// ===================================================================
+// Picture 1: rods and cubes shared onto plates (2-digit, Unit 1 and 3)
+// Returns one picture per written line (+ a start picture).
+// ===================================================================
+function shareBlocks(n, d, { W = 460 } = {}) {
+  const tens = Math.floor(n / 10), ones = n % 10;
+  const qt = Math.floor(tens / d), lt = tens - qt * d, pool = lt * 10 + ones, qo = Math.floor(pool / d), lo = pool - qo * d;
+  const gap = W / d, cx = p => gap / 2 + p * gap;
+  const pileRod = i => ({ x: 24 + i * 17, y: 14 });
+  const plateRod = (p, r) => ({ x: cx(p) - 44 + r * 15, y: 124 });
+  const plateCube = (p, j) => ({ x: cx(p) - 44 + qt * 15 + 4 + (j % 2) * 13, y: 132 + Math.floor(j / 2) * 13 });
+  // pool of ones after breaking: broken (violet) first, then the old ones
+  const poolCube = k => ({ x: 24 + (k % 10) * 14 + (k % 10 >= 5 ? 6 : 0), y: 20 + Math.floor(k / 10) * 14 });
+  const oneCube = j => ({ x: 24 + tens * 17 + 10 + j * 14, y: 62 });
+  const plates = () => { let s = ''; for (let p = 0; p < d; p++) s += plate(cx(p), 200, Math.min(62, gap / 2 - 6)); return s; };
+  const rodsOnPlates = (anim) => { let s = ''; for (let r = 0; r < qt; r++) for (let p = 0; p < d; p++) { const a = pileRod(r * d + p), b = plateRod(p, r); const g = vrod(b.x, b.y); s += anim ? mvf(g, a.x - b.x, a.y - b.y, 0.2 + r * 1.0 + p * 0.15) : g; } return s; };
+  const pileRods = (from, hi) => { let s = ''; for (let i = from; i < tens; i++) { const a = pileRod(i); s += vrod(a.x, a.y); } if (hi && tens > from) s = `<g class="pulse">${s}</g>`; return s; };
+  const pileOnes = () => { let s = ''; for (let j = 0; j < ones; j++) { const a = oneCube(j); s += cube(a.x, a.y); } return s; };
+  const poolCubes = (from, anim) => { let s = ''; for (let k = from; k < pool; k++) { const a = poolCube(k); const colr = k < lt * 10 ? C.v : C.o; s += cube(a.x, a.y, colr); } return s; };
+  const cubesOnPlates = (anim) => { let s = ''; for (let r = 0; r < qo; r++) for (let p = 0; p < d; p++) { const k = r * d + p, a = poolCube(k), b = plateCube(p, r); const g = cube(b.x, b.y); s += anim ? mvf(g, a.x - b.x, a.y - b.y, 0.2 + r * 0.7 + p * 0.1) : g; } return s; };
+  const lbl = (t, x = W - 10, y = 30, fill = C.v) => fi(T(x, y, t, { anchor: 'end', size: 15, fill }), 0.3);
+  const each = () => { let s = ''; for (let p = 0; p < d; p++) s += fi(T(cx(p), 236, `${qt * 10 + qo}`, { size: 20, fill: C.v }), 0.2); return s; };
+  const pics = [];
+  pics.push(plates() + pileRods(0) + pileOnes());                                         // start
+  pics.push(plates() + `<g class="pulse">${pileRods(0)}</g>` + `<g class="pulse">${pileOnes()}</g>` + lbl(`${tens} tens + ${ones} ones`)); // break apart
+  pics.push(plates() + rodsOnPlates(true) + pileRods(qt * d) + pileOnes() + lbl(`${d} × ${qt} tens`, W - 10, 30, C.t));   // share tens
+  pics.push(plates() + rodsOnPlates(false) + pileRods(qt * d, true) + pileOnes() + lbl(lt ? `${lt} ${pw(lt, 1)} left` : '0 tens left', W - 10, 30, C.t)); // tens left
+  // break: the left rods turn into violet cubes
+  let brk = plates() + rodsOnPlates(false);
+  if (lt) { brk += fo(pileRods(qt * d), 0.1) + fo(pileOnes(), 0.1) + fi(poolCubes(0), 0.6) + lbl(`${lt} ${pw(lt, 1)} = ${lt * 10} ones`); }
+  else brk += fo(pileOnes(), 0.1) + fi(poolCubes(0), 0.4) + lbl('Nothing to break', W - 10, 30, C.mute);
+  pics.push(brk);
+  pics.push(plates() + rodsOnPlates(false) + cubesOnPlates(true) + poolCubes(qo * d) + lbl(`${d} × ${qo} ones`, W - 10, 30, C.o)); // share ones
+  const leftRing = lo ? fi(R(18, 14, 18 + lo * 14, 26, 'none', { stroke: C.v, dash: '5 4', rx: 8 }) + T(30 + lo * 14 + 12, 33, `${lo} left over`, { anchor: 'start', size: 15, fill: C.v }), 0.3) : lbl('0 ones left', W - 10, 30, C.o);
+  pics.push(plates() + rodsOnPlates(false) + cubesOnPlates(false) + poolCubes(qo * d) + leftRing);            // ones left
+  pics.push(plates() + rodsOnPlates(false) + cubesOnPlates(false) + poolCubes(qo * d) + (lo ? T(30 + lo * 14 + 12, 33, `${lo} left over`, { anchor: 'start', size: 15, fill: C.v }) : '') + each()); // combine
+  return { pics, qt, lt, qo, lo, quo: qt * 10 + qo };
+}
+
+// ---- Unit 1 Watch A: 72 ÷ 3 ----
+(function () {
+  const n = 72, d = 3, sb = shareBlocks(n, d), { lines } = divLines(n, d);
+  const frames = [{ say: '72 ÷ 3. Share 72 blocks equally onto 3 plates.', eq: '72 ÷ 3', svg: sb.pics[0] }];
+  const says = [
+    'Break apart. 72 = 7 tens + 2 ones.',
+    'Step 1. Share the tens. Give 1 ten to each plate. One round uses 3 tens. Two rounds: 3 × 2 tens = 6 tens.',
+    'Step 2. Tens left. 7 tens − 6 tens = 1 ten. 1 ten won\'t share into 3.',
+    'Step 3. Break the ten left. 1 ten = 10 ones. 10 ones + 2 ones = 12 ones.',
+    'Step 4. Share the ones. 3 × 4 ones = 12 ones.',
+    'Step 5. Ones left. 12 ones − 12 ones = 0 ones.',
+    'Step 6. Combine. 2 tens + 4 ones = 24 in each group. 72 ÷ 3 = 24.',
+  ];
+  lines.forEach((Lx, j) => frames.push({ say: says[j], eq: `${Lx.lab} ${lineText(Lx)}`, svg: sb.pics[j + 1], hold: j === 1 ? 1500 : 400 }));
+  Player('u1a', 'u1a', { title: 'Watch: 72 ÷ 3, share the tens, then the ones', frames, vb: [460, 245] });
+})();
+
+// ---- Unit 1 Watch B: check with × (3 × 24) ----
+(function () {
+  const rowY = r => 40 + r * 34;
+  function rows(o = {}) {
+    let s = '';
+    for (let r = 0; r < 3; r++) {
+      let g = hrod(30, rowY(r)) + hrod(94, rowY(r));
+      for (let j = 0; j < 4; j++) g += cube(164 + j * 14, rowY(r) + 1, o.violetOnes ? C.v : C.o);
+      g += T(250, rowY(r) + 11, '24', { size: 15 });
+      s += o.slide ? mvf(g, r * 140 - 130, 120 - r * 20, r * 0.3) : g;
+    }
+    return s;
+  }
+  const hiT = R(24, 32, 134, 104, C.ts, { cls: 'pulse' }), hiO = R(158, 32, 64, 104, C.os, { cls: 'pulse' });
+  const frames = [
+    { say: 'Check with ×. The 3 plates of 24 slide into 3 rows of 24.', eq: '3 groups of 24 = 3 × 24', svg: rows({ slide: true }) + fi(T(230, 170, '3 groups of 24', { fill: C.v, size: 18 }), 1.2) },
+    { say: 'Multiply the tens. 3 × 2 tens = 6 tens.', eq: col(1, '3 × 2 tens = 6 tens'), svg: hiT + rows() + T(90, 170, '6 tens', { fill: C.t, size: 18 }) },
+    { say: 'Multiply the ones. 3 × 4 ones = 12 ones. That is 1 ten + 2 ones.', eq: `${col(0, '3 × 4 ones = 12 ones')} = ${col(1, '1 ten')} + ${col(0, '2 ones')}`, svg: hiO + rows() + T(90, 170, '6 tens', { fill: C.t, size: 18 }) + fi(T(300, 170, '12 ones = 1 ten + 2 ones', { fill: C.o, size: 16 }), 0.3) },
+    { say: '6 tens + 1 ten = 7 tens. 7 tens + 2 ones = 72.', eq: `${col(1, '7 tens')} + ${col(0, '2 ones')} = 72`, svg: rows() + fi(T(230, 170, '7 tens + 2 ones = 72', { fill: C.ink, size: 20 }), 0.2) },
+    { say: 'Same total as before. So 72 ÷ 3 = 24 is right.', eq: '3 × 24 = 72, so 72 ÷ 3 = 24 ✓', svg: rows() + T(230, 170, '3 × 24 = 72', { fill: C.v, size: 22 }) + fi(T(230, 196, '72 ÷ 3 = 24 ✓', { fill: '#166534', size: 18 }), 0.4) },
+  ];
+  Player('u1b', 'u1b', { title: 'Watch: check it with ×', frames, vb: [460, 210] });
+})();
+
+// ---- Unit 1 Check: 92 ÷ 4, written steps ----
+(function () {
+  const n = 92, d = 4, sb = shareBlocks(n, d), { lines } = divLines(n, d);
+  lines.forEach((Lx, j) => { Lx.look = ['u1a', j + 1]; });
+  Template('cfu1', { title: '92 ÷ 4', vb: [460, 245], lines, pic: i => sb.pics[Math.min(i + 1, sb.pics.length - 1)],
+    label: 'All the lines show from the start. The student fills them top to bottom, and Check checks only the line they are on. The picture follows the line. Look here jumps to the same step of the 72 ÷ 3 Watch.',
+    doneNote: '(the real Check goes on to question 3: check with ×)' });
+})();
+
+// ===================================================================
+// Picture 2: place mat with one row per group (Unit 2)
+// ===================================================================
+function matShare(n, d) {
+  const { lines } = divLines(n, d);
+  const ds = String(n).split('').map(Number), N = ds.length;
+  const colX = k => 120 + (N - 1 - k) * 110;
+  const st = { share: {}, each: {}, left: {}, cross: {} };
+  ds.forEach((v, i) => st.share[N - 1 - i] = v);
+  const out = [];
+  function svg(s, M, fresh) {
+    let g = '';
+    for (let k = N - 1; k >= 0; k--) {
+      const x = colX(k), hi = M && M.k === k && M.kind !== 'comb';
+      g += R(x - 48, 26, 96, 46 + d * 30 + 40, hi ? PSOFT[k] : '#fff', { stroke: PCOL[k], rx: 10 });
+      g += T(x, 18, PLACES[k], { fill: PCOL[k], size: 14 });
+      if (s.share[k] != null) { const t = T(x, 58, s.share[k], { size: 26, fill: s.cross[k] ? '#94a3b8' : PCOL[k] }); g += fresh.share === k ? drop(t, 0.6) : t; if (s.cross[k]) g += `<line x1="${x - 16}" y1="50" x2="${x + 16}" y2="50" stroke="${C.red}" stroke-width="3"/>`; }
+      for (let p = 0; p < d; p++) { if (s.each[k] != null) { const t = T(x, 98 + p * 30, s.each[k], { size: 20, fill: PCOL[k] }); g += fresh.each === k ? drop(t, 0.2 + p * 0.2) : t; } }
+      if (s.left[k] != null) { const t = T(x, 98 + d * 30 + 4, `${s.left[k]} left`, { size: 14, fill: C.v }); g += fresh.left === k ? fi(t, 0.3) : t; }
+    }
+    for (let p = 0; p < d; p++) g += T(42, 98 + p * 30, `group ${p + 1}`, { size: 13, fill: C.mute });
+    g += T(42, 58, 'to share', { size: 13, fill: C.mute });
+    g += `<line x1="60" y1="72" x2="${colX(0) + 50}" y2="72" stroke="#cbd5e1"/>`;
+    if (fresh.move != null) { const k = fresh.move; const chip = R(colX(k) - 26, 98 + d * 30 - 10, 52, 22, C.vs, { rx: 11, stroke: C.v }) + T(colX(k), 98 + d * 30 + 6, `×10`, { size: 13, fill: C.v }); g += mvf(fi(chip), -0, 0) + fi(`<path d="M ${colX(k) + 30} ${98 + d * 30 + 2} C ${colX(k) + 70} ${98 + d * 30 + 30}, ${colX(k - 1) - 70} ${98 + d * 30 + 30}, ${colX(k - 1) - 34} ${70}" fill="none" stroke="${C.v}" stroke-width="3" stroke-dasharray="6 4" marker-end="url(#ah)"/>`, 0.3); }
+    if (M && M.kind === 'comb') g += fi(T(colX(N - 1) + (colX(0) - colX(N - 1)) / 2, 98 + d * 30 + 40, `${n} ÷ ${d} = ${M.quo}${M.left ? ` with ${M.left} left over` : ''}`, { size: 22, fill: C.v }), 0.2);
+    return `<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="${C.v}"/></marker></defs>` + g;
+  }
+  out.push(svg(st, null, {}));
+  lines.forEach(Lx => {
+    const M = Lx.meta, fresh = {};
+    if (M.kind === 'share') { st.each[M.k] = M.qd; fresh.each = M.k; }
+    if (M.kind === 'left') { st.left[M.k] = M.left; fresh.left = M.k; }
+    if (M.kind === 'break') { st.cross[M.k] = true; st.share[M.k - 1] = M.nx; fresh.share = M.k - 1; fresh.move = M.k; delete st.left[M.k]; }
+    out.push(svg({ share: { ...st.share }, each: { ...st.each }, left: { ...st.left }, cross: { ...st.cross } }, M, fresh));
+  });
+  return { lines, pics: out, vb: [120 + (N - 1) * 110 + 70, 98 + d * 30 + 56] };
+}
+function matPlayer(id, n, d, title, sayFix = {}) {
+  const m = matShare(n, d);
+  const frames = [{ say: `${n} ÷ ${d}. Share ${n} into ${d} equal groups, one place at a time.`, eq: `${n} ÷ ${d}`, svg: m.pics[0] }];
+  m.lines.forEach((Lx, j) => frames.push({ say: sayFix[j] || `${Lx.lab} ${lineText(Lx).replace(/<[^>]+>/g, '')}${Lx.after ? ' ' + Lx.after : ''}`, eq: `${Lx.lab} ${lineText(Lx)}`, svg: m.pics[j + 1], hold: 400 }));
+  Player(id, id, { title, frames, vb: m.vb });
+}
+matPlayer('u2a', 156, 4, 'Watch: 156 ÷ 4, the first place is too small', {
+  1: 'Step 1. Share the hundreds. 1 hundred won\'t share into 4 groups. 4 × 0 hundreds = 0 hundreds.',
+  3: 'Step 3. Break the hundred left. 1 hundred = 10 tens. 10 tens + 5 tens = 15 tens.',
+  9: 'Step 9. Combine. 0 hundreds + 3 tens + 9 ones = 39 in each group. 156 ÷ 4 = 39.',
+});
+matPlayer('u2b', 412, 4, 'Watch: 412 ÷ 4, a 0 in the answer', {
+  4: 'Step 4. Share the tens. 1 ten won\'t share into 4 groups. 4 × 0 tens = 0 tens. Keep the 0.',
+  9: 'Step 9. Combine. 1 hundred + 0 tens + 3 ones = 103. The 0 keeps the tens place. 412 ÷ 4 = 103, not 13.',
+});
+
+// ---- Unit 2 sample Practice: 268 ÷ 4, 10 lines ----
+(function () {
+  const m = matShare(268, 4);
+  const look = { bp: 1, share: [2, 5, 8], left: [3, 6, 9], brk: [4, 7], comb: 10 };
+  m.lines.forEach((Lx, j) => { Lx.look = ['u2a', Math.min(j + 1, 10)]; });
+  Template('prac2', { title: '268 ÷ 4', vb: m.vb, lines: m.lines, pic: i => m.pics[Math.min(i + 1, m.pics.length - 1)],
+    label: '10 lines on screen at once. The mat follows each line: 2 hundreds won\'t share into 4 groups, so the student writes 0 hundreds and breaks them into 20 tens. After 3 clean problems in a row, Practice joins each Share and Left line into one (decision 10).',
+    doneNote: '268 ÷ 4 = 67' });
+})();
+
+// ===================================================================
+// Unit 3 Watches
+// ===================================================================
+(function () {
+  // 14 stickers into 4 bags, dealt in rounds
+  const bagX = b => 70 + b * 105;
+  const pileXY = k => ({ x: 40 + (k % 7) * 22 + (k % 7 >= 5 ? 8 : 0), y: 30 + Math.floor(k / 7) * 22 });
+  const inBag = (b, r) => ({ x: bagX(b) - 8 + 0, y: 150 - r * 22 });
+  const star = (x, y, c = C.o) => `<circle cx="${x + 8}" cy="${y + 8}" r="8" fill="${c}"/>`;
+  const bags = () => { let s = ''; for (let b = 0; b < 4; b++) s += R(bagX(b) - 34, 92, 68, 84, '#fff', { stroke: '#94a3b8', rx: 12 }) + T(bagX(b), 192, `bag ${b + 1}`, { size: 12, fill: C.mute }); return s; };
+  function scene(rounds, animRound, extra = '') {
+    let s = bags();
+    for (let k = rounds * 4; k < 14; k++) { const a = pileXY(k); s += star(a.x, a.y, k >= 12 && rounds === 3 ? C.v : C.o); }
+    for (let r = 0; r < rounds; r++) for (let b = 0; b < 4; b++) { const k = r * 4 + b, a = pileXY(k), z = inBag(b, r); const g = star(z.x, z.y); s += r === animRound ? mvf(g, a.x - z.x, a.y - z.y, b * 0.25) : g; }
+    return s + extra;
+  }
+  const frames = [
+    { say: '14 stickers. Share them equally into 4 bags.', eq: '14 ÷ 4', svg: scene(0, -1) },
+    { say: 'Give 1 to each bag. One round uses 4.', eq: '1 round: 4 used', svg: scene(1, 0) },
+    { say: 'Round 2. 8 used.', eq: '2 rounds: 8 used', svg: scene(2, 1) },
+    { say: 'Round 3. 12 used.', eq: '3 rounds: 12 used', svg: scene(3, 2) },
+    { say: '2 are left. 2 is not enough to give every bag one more.', eq: `14 − 12 = ${vio('2 left')}`, hold: 600, svg: scene(3, -1, fi(R(150, 46, 58, 28, 'none', { stroke: C.v, dash: '5 4', rx: 10 }) + T(218, 66, '2 is less than 4 bags', { anchor: 'start', size: 15, fill: C.v }), 0.2)) },
+    { say: 'Each bag gets 3. 2 are left over. 4 × 3 + 2 = 14.', eq: `14 ÷ 4 = 3 with ${vio('2 left over')} · 4 × 3 + 2 = 14`, svg: scene(3, -1, T(218, 66, '2 left over', { anchor: 'start', size: 15, fill: C.v })) },
+  ];
+  Player('u3a', 'u3a', { title: 'Watch: 14 stickers into 4 bags', frames, vb: [460, 205] });
+})();
+(function () {
+  const n = 47, d = 3, sb = shareBlocks(n, d), { lines } = divLines(n, d, { withLeft: true });
+  const frames = [{ say: '47 ÷ 3. Share 47 onto 3 plates.', eq: '47 ÷ 3', svg: sb.pics[0] }];
+  lines.forEach((Lx, j) => frames.push({ say: `${Lx.lab} ${lineText(Lx).replace(/<[^>]+>/g, '')}`, eq: `${Lx.lab} ${lineText(Lx)}`, svg: sb.pics[j + 1] }));
+  frames.push({ say: 'Check: 3 × 15 + 2 = 47. The number left over is called the remainder.', eq: `47 ÷ 3 = 15 with ${vio('2 left over')} · 3 × 15 + 2 = 47`, svg: sb.pics[sb.pics.length - 1] + fi(T(440, 30, 'the remainder', { anchor: 'end', size: 15, fill: C.v }), 0.4) });
+  Player('u3b', 'u3b', { title: 'Watch: 47 ÷ 3, with the lines', frames, vb: [460, 245] });
+})();
+
+// ---- Unit 3 sample Check: Mia's claim ----
+(function () {
+  const plates = (each, left, lc = C.v) => { let s = ''; for (let p = 0; p < 4; p++) { const cx = 65 + p * 110; s += plate(cx, 120, 48) + T(cx, 108, each, { size: 26, fill: C.ink }); } return s + R(160, 20, 140, 46, '#fff', { stroke: lc, dash: '5 4', rx: 10 }) + T(230, 50, `${left} left over`, { size: 18, fill: lc }); };
+  const steps = [
+    { q: 'Mia says 50 ÷ 4 = 11 with 6 left over. Is she right?', choices: ['Yes', 'No'], a: 'No', ok: '6 left over is too many.', hint: 'Look at the left over. Can each of the 4 groups get 1 more?', look: ['u3a', 4] },
+    { q: '6 left over. Each of the 4 groups can get 1 more. 6 − 4 = ☐', a: '2', hint: '4 go out, one to each group. How many are still left?', show: '6 − 4 = 2.', look: ['u3a', 4] },
+    { q: '50 ÷ 4 = ☐ with ☐ left over', a: '12', a2: '2', hint: 'Each group had 11 and got 1 more. Check: 4 × 12 + 2 = 50.', show: '50 ÷ 4 = 12 with 2 left over. 4 × 12 + 2 = 50.', look: ['u3b', 8] },
+  ];
+  Check('cfu3', { steps, vb: [460, 150], label: 'Mia\'s claim. The Yes/No has a typed follow-up, and the right No says "Right!". In Practice about half of the claims are right, and both kinds have the same number of steps.',
+    pic: i => i === 0 ? plates(11, 6, C.red) : i === 1 ? plates('11 + 1', '6 − 4') : plates(12, 2), doneNote: '(the real Check goes on to question 4: 287 ÷ 3 with the lines)' });
+})();
+
+// ===================================================================
+// Unit 4: the box (partial quotients)
+// ===================================================================
+function boxSVG({ n, d, parts, leftAfter, showSide = false, sumText = '', hiLast = false, W = 460 }) {
+  const x0 = 60, y0 = 50, H = 90, tot = parts.reduce((a, b) => a + b, 0);
+  const full = Math.floor(n / d) || 1, scale = (W - x0 - 30) / full;
+  let s = T(x0 - 18, y0 + H / 2 + 6, d, { size: 20 });
+  let x = x0;
+  parts.forEach((p, k) => {
+    const w = Math.max(30, p * scale), last = hiLast && k === parts.length - 1, on = p < 10;
+    const g = R(x, y0, w, H, on ? C.os : C.ts, { rx: 2, stroke: on ? C.o : C.t }) + T(x + w / 2, y0 - 10, p, { fill: on ? C.o : C.t }) + T(x + w / 2, y0 + H / 2 + 7, d * p, { size: w < 50 ? 14 : 18, fill: on ? '#b45309' : '#1f4fc4' });
+    s += last ? fi(g, 0.2) : g; x += w;
+  });
+  const rem = W - 30 - x;
+  if (leftAfter != null && rem > 6) s += R(x, y0, rem, H, '#fff', { rx: 2, stroke: '#94a3b8', dash: '6 4' }) + T(x + rem / 2, y0 + H / 2 + 6, rem > 60 ? `${leftAfter} left` : leftAfter, { size: 15, fill: C.mute }) + T(x + rem / 2, y0 - 10, '?', { fill: C.mute });
+  s += T(W / 2, 24, `inside: ${n}`, { size: 14, fill: C.mute });
+  if (sumText) s += fi(T(W / 2, y0 + H + 34, sumText, { size: 20, fill: C.v }), 0.2);
+  return s;
+}
+(function () {
+  const f = (o, say, eq, hold) => ({ say, eq, hold, svg: boxSVG({ n: 156, d: 4, ...o }) });
+  const frames = [
+    f({ parts: [], leftAfter: 156 }, '156 ÷ 4. A box 4 tall with 156 inside. How long is the top?', '4 × ? = 156'),
+    f({ parts: [], leftAfter: 156, sumText: '4 × 10 = 40 fits.   4 × 40 = 160 is too much.' }, 'Use a fact you know. 4 × 10 = 40 fits. 4 × 40 = 160 is too much.', '4 × 40 = 160 > 156'),
+    f({ parts: [30], leftAfter: 36, hiLast: true }, 'Pick 30 groups. 4 × 30 = 120.', col(1, '4 × 30 = 120')),
+    f({ parts: [30], leftAfter: 36, sumText: '156 − 120 = 36 left' }, '156 − 120 = 36 left.', '156 − 120 = 36'),
+    f({ parts: [30, 9], hiLast: true }, '4 × 9 = 36. Nothing left.', col(0, '4 × 9 = 36')),
+    f({ parts: [30, 9], sumText: '30 + 9 = 39' }, 'Add the parts on top. 30 + 9 = 39. So 156 ÷ 4 = 39.', `156 = ${col(1, '4 × 30')} + ${col(0, '4 × 9')} = 4 × 39`),
+  ];
+  Player('u4a', 'u4a', { title: 'Watch: 156 ÷ 4 on the box', frames, vb: [460, 190] });
+  const g = (parts, left, say, eq, sum) => ({ say, eq, svg: boxSVG({ n: 156, d: 4, parts, leftAfter: left, hiLast: true, sumText: sum }) });
+  const frames2 = [
+    g([10], 116, 'Small picks work too. 4 × 10 = 40. 116 left.', '4 × 10 = 40'),
+    g([10, 10], 76, '4 × 10 = 40 again. 76 left.', '4 × 10 = 40'),
+    g([10, 10, 10], 36, 'And again. 36 left.', '4 × 10 = 40'),
+    g([10, 10, 10, 9], null, '4 × 9 = 36. Nothing left.', '4 × 9 = 36'),
+    { say: '10 + 10 + 10 + 9 = 39. Same answer. The biggest ten that fits makes fewer parts.', eq: '10 + 10 + 10 + 9 = 39', svg: boxSVG({ n: 156, d: 4, parts: [10, 10, 10, 9], sumText: '10 + 10 + 10 + 9 = 39' }) },
+  ];
+  Player('u4b', 'u4b', { title: 'Watch: small picks work too', frames: frames2, vb: [460, 190] });
+})();
+
+// ---- Unit 4 sample Practice: 128 ÷ 4, your own picks ----
+(function () {
+  const n = 128, d = 4, el = document.getElementById('prac4');
+  el.innerHTML = `<div class="cfu"><div><div class="picbox"></div><p class="note">Any pick that fits is right (decision 8). The box grows a part for every pick. When less than 4 is left, the student adds the parts.</p></div><div class="qcol"></div></div>`;
+  let parts = [], left = n, miss = 0, phase = 'pick';
+  function draw(msg = '') {
+    el.querySelector('.picbox').innerHTML = `<svg viewBox="0 0 460 190">${boxSVG({ n, d, parts, leftAfter: phase === 'pick' ? left : null, hiLast: true, sumText: phase === 'done' ? `${parts.join(' + ')} = ${n / d}` : '' })}</svg>`;
+    const qc = el.querySelector('.qcol');
+    const past = parts.map((p, k) => `<p class="qdone"><b>✓</b> ${d} × ${p} = ${d * p}</p>`).join('');
+    if (phase === 'pick') {
+      qc.innerHTML = past + `<div class="qnow"><p class="q">${left} left. Pick groups of ${d} you know: ${d} × ☐ = ☐</p><div class="row"><span style="font-size:20px">${d} ×</span><input class="ans p1" inputmode="numeric"><span style="font-size:20px">=</span><input class="ans p2" inputmode="numeric"><button class="btn primary go">Check</button></div><div class="fbh">${msg}</div></div>`;
+      qc.querySelector('.p1').focus({ preventScroll: true });
+      qc.querySelector('.go').onclick = () => {
+        const a = +qc.querySelector('.p1').value, b = +qc.querySelector('.p2').value, fbh = qc.querySelector('.fbh');
+        if (!a || !qc.querySelector('.p2').value) { fbh.innerHTML = '<div class="fb bad">Fill both blanks first.</div>'; return; }
+        if (d * a !== b) { miss++; fbh.innerHTML = `<div class="fb bad">${d} × ${a} is not ${b}. ${miss > 1 ? `<button class="btn showme">Show me</button>` : `Use a fact you know: ${d} × ${a} = ${d} × ${a % 10 === 0 && a >= 10 ? `${a / 10} tens` : a}. <a data-look>Look here</a>`}</div>`; const lk = fbh.querySelector('[data-look]'); if (lk) lk.onclick = () => lookHere('u4a', 2); const sm = fbh.querySelector('.showme'); if (sm) sm.onclick = () => { fbh.innerHTML = `<div class="fb ok">${d} × ${a} = ${d * a}. Type it in.</div>`; }; return; }
+        if (b > left) { miss++; fbh.innerHTML = `<div class="fb bad">${b} is more than the ${left} left. Pick fewer groups. <a data-look>Look here</a></div>`; fbh.querySelector('[data-look]').onclick = () => lookHere('u4a', 1); return; }
+        parts.push(a); left -= b; miss = 0;
+        if (left < d) phase = 'sum';
+        draw(`<div class="fb ok">Right! ${left} left.</div>`);
+      };
+    } else if (phase === 'sum') {
+      qc.innerHTML = past + `<div class="qnow"><p class="q">${left} left. Add the parts on top: ${parts.join(' + ')} = ☐</p><div class="row"><input class="ans s" inputmode="numeric"><button class="btn primary go">Check</button></div><div class="fbh">${msg}</div></div>`;
+      qc.querySelector('.s').focus({ preventScroll: true });
+      qc.querySelector('.go').onclick = () => {
+        const v = +qc.querySelector('.s').value, fbh = qc.querySelector('.fbh');
+        if (v === n / d) { phase = 'done'; const best = 2; draw(); qc.insertAdjacentHTML('beforeend', `<div class="fb ok">Right! 128 ÷ 4 = 32. ${parts.length > best ? 'That works. Next time, try the biggest ten that fits: 4 × 30 = 120. It makes fewer parts.' : 'You used the fewest parts.'} <button class="btn again">Start this sample over</button></div>`); qc.querySelector('.again').onclick = () => { parts = []; left = n; phase = 'pick'; draw(); }; }
+        else fbh.innerHTML = '<div class="fb bad">Add the numbers on top of the box. <a data-look>Look here</a></div>', fbh.querySelector('[data-look]').onclick = () => lookHere('u4a', 5);
+      };
+    }
+  }
+  draw();
+})();
+
+// ---- Compare ways pick ----
+(function () {
+  const why = { box: ['I can use × facts I know.', 'I can pick any groups that fit.', 'I never have to subtract.'], lines: ['Each place shares on its own.', 'It leads to the short way.', 'I never have to subtract.'] };
+  const truth = r => r !== 'I never have to subtract.';
+  let way = null;
+  document.querySelectorAll('#cmpWay button').forEach(b => b.onclick = () => {
+    way = b.dataset.w; document.querySelectorAll('#cmpWay button').forEach(x => x.classList.toggle('on', x === b));
+    document.getElementById('cmpWhy').innerHTML = why[way].filter(truth).map(r => `<button>${r}</button>`).join('');
+    document.getElementById('cmpFb').style.display = 'none';
+    document.querySelectorAll('#cmpWhy button').forEach(r => r.onclick = () => { document.querySelectorAll('#cmpWhy button').forEach(x => x.classList.toggle('on', x === r)); const fb = document.getElementById('cmpFb'); fb.style.display = 'block'; fb.className = 'fb ok'; fb.textContent = `Good choice. ${r.textContent} Both ways give 33.`; });
+  });
+  document.getElementById('cmpWhy').innerHTML = '<span class="note">Pick a way first. Only true reasons are shown. "I never have to subtract." is never offered: both ways subtract.</span>';
+})();
+
+// ===================================================================
+// Unit 5: the bracket
+// ===================================================================
+function longDiv(n, d) {
+  const ds = String(n).split('').map(Number), cyc = [];
+  let cur = 0, idx = 0;
+  while (idx < ds.length) { cur = cur * 10 + ds[idx]; idx++; if (cur >= d || idx === ds.length) break; }
+  let q = Math.floor(cur / d); cyc.push({ at: idx - 1, cur, q, prod: q * d, rem: cur - q * d }); cur -= q * d;
+  while (idx < ds.length) { cur = cur * 10 + ds[idx]; q = Math.floor(cur / d); cyc.push({ at: idx, cur, q, prod: q * d, rem: cur - q * d }); cur -= q * d; idx++; }
+  cyc.forEach((c, i) => { c.next = i < cyc.length - 1 ? c.rem * 10 + ds[c.at + 1] : c.rem; c.k = ds.length - 1 - c.at; });
+  return { ds, cyc, quo: Number(cyc.map(c => c.q).join('')), rem: cur };
+}
+function bracketSVG(n, d, upto, { names = true } = {}) {
+  const { ds, cyc } = longDiv(n, d), N = ds.length, w = 34, x0 = 74, y0 = 78;
+  const cx = i => x0 + i * w + w / 2;
+  let s = T(48, y0, d, { size: 26 });
+  s += `<path d="M ${x0 - 4} ${y0 + 10} C ${x0 + 4} ${y0 - 8}, ${x0 + 4} ${y0 - 22}, ${x0 - 2} ${y0 - 30} L ${x0 + N * w + 8} ${y0 - 30}" fill="none" stroke="${C.ink}" stroke-width="3"/>`;
+  ds.forEach((v, i) => s += T(cx(i), y0, v, { size: 26, fill: PCOL[N - 1 - i] }));
+  const nameX = x0 + N * w + 30;
+  let row = 0; const hiY = [];
+  for (let c = 0; c < cyc.length; c++) {
+    const C0 = cyc[c], base = c * 3;
+    const yP = y0 + 36 + c * 64, yR = yP + 32;
+    if (upto >= base) { const t = T(cx(C0.at), y0 - 40, C0.q, { size: 26, fill: PCOL[C0.k] }); s += upto === base ? drop(t, 0.1) : t; if (upto === base && names) s += fi(T(nameX, y0 - 40, `Share ${C0.cur} ${PLACES[C0.k]} into ${d} groups: ${C0.q} each`, { anchor: 'start', size: 14, fill: C.v }), 0.2); }
+    if (upto >= base + 1) {
+      const pd = String(C0.prod).padStart(String(C0.cur).length, ' ').split('');
+      let g = T(cx(C0.at - pd.length + 1) - 22, yP, '−', { size: 22 });
+      pd.forEach((v, j) => { if (v !== ' ') g += T(cx(C0.at - pd.length + 1 + j), yP, v, { size: 24 }); });
+      g += `<line x1="${cx(C0.at - pd.length + 1) - 16}" y1="${yP + 8}" x2="${cx(C0.at) + 16}" y2="${yP + 8}" stroke="${C.ink}" stroke-width="2.5"/>`;
+      s += upto === base + 1 ? fi(g, 0.1) : g;
+      if (upto === base + 1 && names) s += fi(T(nameX, yP, `${d} × ${C0.q} ${pw(C0.q, C0.k)} = ${C0.prod} ${pw(C0.prod, C0.k)} used`, { anchor: 'start', size: 14, fill: C.v }), 0.2);
+    }
+    if (upto >= base + 2) {
+      const last = c === cyc.length - 1, txt = String(C0.next), endCol = last ? C0.at : C0.at + 1;
+      let g = '';
+      txt.split('').forEach((v, j) => g += T(cx(endCol - txt.length + 1 + j), yR, v, { size: 24, fill: !last && j === txt.length - 1 ? C.v : C.ink }));
+      if (!last) g += fi(`<path d="M ${cx(C0.at + 1)} ${y0 + 8} L ${cx(C0.at + 1)} ${yR - 22}" stroke="${C.v}" stroke-width="2.5" stroke-dasharray="5 4" marker-end="url(#ah5)"/>`, 0.3);
+      s += upto === base + 2 ? fi(g, 0.1) : g;
+      if (upto === base + 2 && names) s += fi(T(nameX, yR, last ? `${C0.cur} − ${C0.prod} = ${C0.rem} left${C0.rem ? ' over' : ''}` : `${C0.cur} − ${C0.prod} = ${C0.rem} left. Bring down the ${ds[C0.at + 1]}: ${C0.next} ${PLACES[C0.k - 1]}`, { anchor: 'start', size: 14, fill: C.v }), 0.2);
+    }
+  }
+  return `<defs><marker id="ah5" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="${C.v}"/></marker></defs>` + s;
+}
+function bracketPlayer(id, n, d, title, intro, extra = {}) {
+  const { cyc, quo, rem } = longDiv(n, d), N = String(n).length;
+  const frames = [{ say: intro, eq: `${n} ÷ ${d}`, svg: bracketSVG(n, d, -1) }];
+  cyc.forEach((c, i) => {
+    const P = PLACES[c.k], last = i === cyc.length - 1;
+    frames.push({ say: extra[`q${i}`] || `Share ${c.cur} ${P} into ${d} groups. ${c.q} each. Write ${c.q} above the ${String(n)[c.at]}.`, eq: col(c.k, `Share the ${P}: ${d} × ${c.q}`), svg: bracketSVG(n, d, i * 3) });
+    frames.push({ say: `${d} × ${c.q} = ${c.prod}. Write it under ${c.cur}.`, eq: col(c.k, `${d} × ${c.q} ${pw(c.q, c.k)} = ${c.prod} ${pw(c.prod, c.k)}`), svg: bracketSVG(n, d, i * 3 + 1) });
+    frames.push({ say: last ? `${c.cur} − ${c.prod} = ${c.rem}. ${c.rem ? `${c.rem} left over.` : 'Nothing left.'} ${n} ÷ ${d} = ${quo}${rem ? ` with ${rem} left over` : ''}.` : `${c.cur} − ${c.prod} = ${c.rem} ${pw(c.rem, c.k)} left. Bring down the ${String(n)[c.at + 1]}. That is breaking the ${P} left: ${c.next} ${PLACES[c.k - 1]}.`, eq: last ? `${n} ÷ ${d} = ${quo}${rem ? ` with ${vio(rem + ' left over')}` : ''}` : `${c.cur} − ${c.prod} = ${c.rem} · bring down → ${vio(c.next)}`, svg: bracketSVG(n, d, i * 3 + 2), hold: 400 });
+  });
+  Player(id, id, { title, frames, vb: [640, 90 + cyc.length * 64 + 20] });
+}
+bracketPlayer('u5a', 156, 4, 'Watch: 156 ÷ 4, the same steps written short', '156 ÷ 4 on the bracket. 1 hundred won\'t share into 4 groups, so start with 15 tens.');
+bracketPlayer('u5b', 412, 4, 'Watch: 412 ÷ 4, the 0 is written', '412 ÷ 4 on the bracket.', { q1: 'Share 1 ten into 4 groups. It won\'t share: 0 tens each. Write the 0 above the 1.' });
+bracketPlayer('u5c', 2345, 5, 'Watch: 2,345 ÷ 5, four digits', '2,345 ÷ 5. 2 thousands won\'t share into 5 groups, so start with 23 hundreds.');
+
+// ---- Unit 5 interactive bracket (Stage A: names; Stage B: none) ----
+function BracketBoard(host, n, d, { names = true, look = 'u5a' } = {}) {
+  const { ds, cyc, quo, rem } = longDiv(n, d), N = ds.length, el = document.getElementById(host);
+  // stages: for each cycle, q (quotient box), p (product boxes), r (difference + brought-down boxes)
+  const stages = [];
+  cyc.forEach((c, i) => { stages.push({ c: i, kind: 'q' }); stages.push({ c: i, kind: 'p' }); stages.push({ c: i, kind: 'r' }); });
+  if (!names) stages.push({ kind: 'ans' });
+  let s = 0, miss = 0, shown = {};
+  const nameOf = (st) => { const c = cyc[st.c]; if (!c) return ''; const P = PLACES[c.k];
+    if (st.kind === 'q') return `Share ${c.cur} ${P} into ${d} groups: ☐ ${pw(c.q, c.k)} each`;
+    if (st.kind === 'p') return `Used: ${d} × ${c.q} = ☐`;
+    return st.c === cyc.length - 1 ? `Left: ${c.cur} − ${c.prod} = ☐` : `Left, then bring down the ${ds[c.at + 1]}: ☐ ${PLACES[c.k - 1]}`; };
+  function cellsFor(st) { const c = cyc[st.c];
+    if (st.kind === 'q') return [{ row: 0, col: c.at, v: c.q }];
+    if (st.kind === 'p') { const t = String(c.prod); return t.split('').map((v, j) => ({ row: 2 + st.c * 2, col: c.at - t.length + 1 + j, v: +v })); }
+    const last = st.c === cyc.length - 1, t = String(c.next), end = last ? c.at : c.at + 1; return t.split('').map((v, j) => ({ row: 3 + st.c * 2, col: end - t.length + 1 + j, v: +v })); }
+  function draw(msg = '') {
+    const rows = 2 + cyc.length * 2;
+    const grid = Array.from({ length: rows }, () => Array(N + 1).fill(''));
+    grid[1][0] = `<div class="c">${d}</div>`;
+    ds.forEach((v, i) => grid[1][i + 1] = `<div class="c top ${i === 0 ? 'lft' : ''}" style="color:${PCOL[N - 1 - i]}">${v}</div>`);
+    stages.forEach((st, j) => {
+      if (st.kind === 'ans') return;
+      cellsFor(st).forEach((cell, m) => {
+        const r = cell.row, k = cell.col + 1;
+        const ul = st.kind === 'p' ? ' ul' : '';
+        if (j < s || shown[j]) grid[r][k] = `<div class="c${ul}" ${st.kind === 'q' ? `style="color:${PCOL[cyc[st.c].k]}"` : ''}>${cell.v}</div>`;
+        else grid[r][k] = `<div class="c${ul}"><input data-st="${j}" data-m="${m}" maxlength="1" inputmode="numeric" autocomplete="off" class="${j === s ? 'live' : ''}" ${j === s ? '' : 'disabled'}></div>`;
+      });
+      if (st.kind === 'p' && (j < s || j === s || true)) { const c = cyc[st.c]; const t = String(c.prod); const k0 = c.at - t.length + 1; if (!grid[2 + st.c * 2][k0]) grid[2 + st.c * 2][k0] = '<div class="c" style="font-size:22px">−</div>'; else grid[2 + st.c * 2][k0] = grid[2 + st.c * 2][k0].replace('<div class="c ul">', '<div class="c ul" style="position:relative">'); }
+    });
+    // names column
+    const nameRow = st => st.kind === 'q' ? 0 : st.kind === 'p' ? 2 + st.c * 2 : 3 + st.c * 2;
+    const nm = Array(rows).fill('');
+    if (s < stages.length && stages[s].kind !== 'ans') {
+      const st = stages[s];
+      nm[nameRow(st)] = `<div class="nm now">${names ? nameOf(st) : ''}<button class="btn primary go">Check</button></div>`;
+    }
+    if (names) stages.forEach((st, j) => { if (j < s && st.kind !== 'q' && !nm[nameRow(st)]) nm[nameRow(st)] = `<div class="nm">${nameOf(st).replace('☐', st.kind === 'p' ? cyc[st.c].prod : cyc[st.c].next)} ✓</div>`; });
+    let html = `<div class="brk" style="grid-template-columns:repeat(${N + 1},44px) auto">`;
+    for (let r = 0; r < rows; r++) { for (let k = 0; k <= N; k++) html += grid[r][k] || '<div class="c"></div>'; html += nm[r] || '<div></div>'; }
+    html += '</div>';
+    if (s < stages.length && stages[s].kind === 'ans') html += `<div class="row" style="font-size:20px;margin:6px 0 0 8px">${n} ÷ ${d} = <input class="ans a1" inputmode="numeric"> with <input class="ans a2" inputmode="numeric"> left over <button class="btn primary go">Check</button></div>`;
+    if (s >= stages.length) html += `<div class="fb ok">${n} ÷ ${d} = ${quo}${rem ? ` with ${rem} left over` : ''} ✓ <button class="btn again">Start this sample over</button></div>`;
+    html += `<div class="fbh">${msg}</div>`;
+    el.innerHTML = html;
+    const again = el.querySelector('.again'); if (again) again.onclick = () => { s = 0; shown = {}; draw(); };
+    const go = el.querySelector('.go'); if (!go) return;
+    go.onclick = test;
+    el.querySelectorAll('input').forEach(x => x.onkeydown = e => { if (e.key === 'Enter') test(); });
+    const first = el.querySelector('input:not([disabled])'); if (first) first.focus({ preventScroll: true });
+  }
+  function test() {
+    const st = stages[s], fbh = el.querySelector('.fbh');
+    if (st.kind === 'ans') {
+      const a1 = el.querySelector('.a1').value.trim(), a2 = el.querySelector('.a2').value.trim();
+      if (!a1 || !a2) { fbh.innerHTML = '<div class="fb bad">Fill both blanks first.</div>'; return; }
+      if (+a1 === quo && +a2 === rem) { s++; draw(); return; }
+      fbh.innerHTML = '<div class="fb bad">The answer is the number on top. The left over is the last number at the bottom.</div>'; return;
+    }
+    const ins = [...el.querySelectorAll(`input[data-st="${s}"]`)], cells = cellsFor(st);
+    if (ins.some(x => x.value.trim() === '')) { fbh.innerHTML = '<div class="fb bad">Fill every blank in this row first.</div>'; return; }
+    let ok = true; ins.forEach(x => { const r = +x.value === cells[+x.dataset.m].v; x.classList.toggle('bad', !r); if (!r) ok = false; });
+    if (ok) { s++; miss = 0; draw('<div class="fb ok">Right!</div>'); return; }
+    miss++;
+    const c = cyc[st.c], P = PLACES[c.k];
+    const hint = st.kind === 'q' ? `${d} groups. Which × fact with ${d} comes closest to ${c.cur} without going over?` : st.kind === 'p' ? `Multiply the number you wrote on top by ${d}.` : `Subtract. ${st.c < cyc.length - 1 ? 'Then bring the next digit down next to it.' : ''}`;
+    const frame = 1 + Math.min(st.c, 1) * 3 + (st.kind === 'q' ? 0 : st.kind === 'p' ? 1 : 2);
+    if (miss === 1) { const wasB = !names; if (wasB) { names = true; draw(); } const f2 = el.querySelector('.fbh'); f2.innerHTML = `<div class="fb bad">${hint} <a data-look>Look here</a>${wasB ? ' <span class="note">(Stage B: a miss brings the step names back for this problem; it no longer counts as clean.)</span>' : ''}</div>`; f2.querySelector('[data-look]').onclick = () => lookHere(look, frame); }
+    else { fbh.innerHTML = `<div class="fb bad">Not yet. <button class="btn showme">Show me</button></div>`; fbh.querySelector('.showme').onclick = () => { shown[s] = true; s++; miss = 0; draw('<div class="fb ok">Watch it: the row is filled. <span class="note">A "Try one like it" is now owed.</span></div>'); }; }
+  }
+  draw();
+}
+BracketBoard('prac5a', 745, 5, { names: true });
+BracketBoard('prac5b', 2347, 4, { names: false });
+document.getElementById('mtBrk').innerHTML = `<svg viewBox="0 0 300 110" style="width:100%;max-width:340px">${bracketSVG(6052, 7, -1, { names: false }).replace(/fill="#(be185d|16a34a|3157D5|E39A1E)"/g, 'fill="#1B2540"')}</svg><div class="row" style="font-size:18px">6,052 ÷ 7 = <input class="ans" disabled> with <input class="ans" disabled> left over</div><p class="note">Bracket only, no names, no colors. The rows are the student's own work space; only the answer and the left over are graded on Tests.</p>`;
+
+// ===================================================================
+// Decisions
+// ===================================================================
+const DECISIONS = [
+  { id: 1, t: 'The main way to divide in Units 1–2', why: 'Everything later (left overs, the box, the bracket, MG9 Two-Digit Division) is built on it.', where: 'Now: every Practice problem is the bracket (Student portal → MG8 → One-Digit Division → Practice; Divide.tsx:99). Explore is a blank bracket with two steppers (Divide.tsx:18-35).', often: 'Every problem in the lab.', opts: ['Share by place value with the written steps (Share the tens, Tens left, Break the tens left, Share the ones …), the mirror of Multiplying Bigger Numbers. The bracket comes in Unit 5 as the short way to write the same steps.', 'The box (groups you know) first, continuing the groups sentence from Division & Word Problems; sharing by place second.', 'The bracket from the start (today), with Watch, Check and help added.'] },
+  { id: 2, t: 'Unit order', why: 'It decides when left overs first appear and which way Compare ways can use.', where: 'The new lab path above (today there is one unit: units/index.ts:4).', often: 'Once (the lab path).', opts: ['1 Share Tens and Ones · 2 Share Bigger Numbers · 3 Left Over · 4 Groups You Know (the box) · 5 The Short Way.', 'The box as Unit 3, Left Over as Unit 4 (left overs only on the box and the bracket).', 'Left Over last, after the bracket.'] },
+  { id: 3, t: 'Where the bracket (long division) lives', why: 'The standard (4.NBT.6) does not need the bracket; it becomes required in grade 6. But MG9 Two-Digit Division and MG11 decimal division use it from their first screen (MG9/TwoDigitDivisionLab/units/Divide.tsx:25).', where: 'Now: the only thing in the lab (Divide.tsx:31, :99).', often: 'Now 100% of problems; planned Unit 5 only.', opts: ['Unit 5 only: Stage A (step names beside each row) then Stage B (bracket only). 4-digit numbers only here. MG9 starts from it.', 'Not in this lab. MG9 Two-Digit Division teaches the bracket.', 'The bracket beside the written lines in every unit.'] },
+  { id: 4, t: 'How an answer with a left over is written', why: 'This is the students\' first remainder. "15 R 2" is not a number, and "47 ÷ 3 = 15 R 2" and "62 ÷ 4 = 15 R 2" look equal when they aren\'t. The standard asks for equations.', where: 'Now: "R" shows only in the wrap-up, never typed (Divide.tsx:78, :89, :103).', often: 'Now 1 of 4 problem kinds (about 25% of Mixed); planned about half of the problems from Unit 3 on.', opts: ['In words, "47 ÷ 3 = 15 with 2 left over", plus the equation "3 × 15 + 2 = 47". Never "R".', 'The same, plus "R 2" taught as the short way to write it on the bracket (Unit 5 only).', '"15 R 2" everywhere (today).'] },
+  { id: 5, t: 'The word "remainder"', why: '"Remainder" is a new grade 4 word. The grade 4 file says to pick one of "left over / extra / remaining" per unit.', where: 'Now: never said; the lab says "R" and "remainder" nowhere on screen (Divide.tsx).', often: 'Every left-over problem (planned about half from Unit 3 on).', opts: ['"Left over" in Unit 3. Its Watch ends "The number left over is called the remainder." Units 4–5 say "remainder".', '"Left over" only, never "remainder".', '"Remainder" from the first Watch.'] },
+  { id: 6, t: 'When left overs appear', why: 'A Units 1–2 problem with a left over would teach two new things at once. If the "Ones left" line always shows 0 first, it is already waiting for Unit 3.', where: 'Now: mixed into the one unit from the start (remainder bucket, Divide.tsx:12, :61).', often: 'Units 1–2: never. Unit 3: always. Units 4–5 and Tests: about half.', opts: ['Units 1–2 always end with 0 left. Unit 3 is the first left over. Later units and Tests are about half and half.', 'Left overs from Unit 1 on.'] },
+  { id: 7, t: 'What a left over means in stories', why: 'Grade 4 (4.OA.3) asks what to do with a left over: "How many vans?" rounds up, "How many full boxes?" drops it. Multiplicative Comparison & Word Problems plans a whole unit on this (its plan, Unit 4), but it does not need this lab first.', where: 'Now: no stories in this lab (story is always "Divide N ÷ d.", Divide.tsx:83).', often: 'Planned: 1 of 4 Unit 3 Practice types, plus 2–3 Module Test questions.', opts: ['Here: only "how many in each / how many groups, and how many left over". The round-up / drop stories stay in Multiplicative Comparison Unit 4, and that lab then needs this one first.', 'Teach all three story kinds here too (round up, drop it, the left over is the answer).', 'No stories in this lab.'] },
+  { id: 8, t: 'How box picks work (Unit 4)', why: 'Your grades 3–5 rule says the student chooses the split. The box can grow as many parts as the student needs, so lines are not fixed here.', where: 'New (no box today). Try the Unit 4 sample above.', often: 'Every Unit 4 problem.', opts: ['Any number of groups that fits is right. The box grows a part per pick. After: "That works. Next time, try the biggest ten that fits."', 'Always the biggest ten first, then the ones (2 or 3 parts, fixed lines).', 'Only tens of groups (10, 20, 30 …), then the ones.'] },
+  { id: 9, t: 'Compare ways (a required Practice type)', why: 'Division has two natural ways of similar difficulty. Your rule makes Compare ways a required type: solve both ways, then pick one (not graded).', where: 'New. Sample pick card in Unit 4 above.', often: '1 required type in the unit it lives in (about 1 in 3 Mixed draws).', opts: ['Unit 4: the box vs the share lines.', 'Unit 5: the box vs the bracket.', 'Both units.'] },
+  { id: 10, t: 'Do the written steps fade, and what do Tests show? (Units 1–3)', why: '3 digits take 10 lines. Multiplying Bigger Numbers joined lines after 3 clean problems in a row, and its Tests show the full lines with names.', where: 'New. Unit 2 sample above (268 ÷ 4 is 10 lines).', often: 'Every Units 1–3 problem.', opts: ['Like Multiplying Bigger Numbers: all lines in the Check and early Practice. After 3 clean problems in a row, Practice joins Share + Left into one line ("4 × ☐ tens = ☐ tens, ☐ tens left"): 10 → 7 lines. A miss brings the full lines back. Unit 1–3 Tests show the full lines with names, no hints.', 'Every line, always.', 'Tests show only "156 ÷ 4 = ☐".'] },
+  { id: 11, t: 'Help on the bracket (Unit 5)', why: 'Your fading rule ties stars to the support going away: Stage A tops out at 3 stars.', where: 'Now: the bracket confirms each digit as it is typed, and guessing still counts as clean (shared/diagrams/DivisionLadder.tsx:233-240).', often: 'Every Unit 5 problem.', opts: ['Stage A: step names beside the rows, one Check per row. Stage B (opens when Stage A is done): bracket only, and a miss brings the names back (not clean). Stars 4–5 need Stage B.', 'Names always shown in Practice; none on Tests.', 'Stage B only (names appear only after a miss).'] },
+  { id: 12, t: 'Sharing pictures', why: 'Blocks show why a ten breaks into 10 ones. They get too big past 2 digits.', where: 'New (the lab has no picture today).', often: 'Every Watch and every Check / Practice picture in Units 1–3.', opts: ['Unit 1: rods and cubes dealt onto plates (Multiplying Bigger Numbers\' blocks + Division\'s plates). From Unit 2: a place mat with one row per group (numbers).', 'Blocks in Units 1–3.', 'The place mat only, from Unit 1.'] },
+  { id: 13, t: 'How "check with ×" is written', why: 'It links ÷ to × (the standard). The order decides what the first number means: your rule says the first number is the groups.', where: 'New: Unit 1 right Watch, Unit 1 Check Q3, and every left-over answer.', often: 'Every left-over answer (Units 3–5) and 1 Check question.', opts: ['"3 × 24 = 72": 3 groups (the plates) of 24, the same order as the Share lines ("3 × 2 tens"). With a left over: "3 × 15 + 2 = 47".', '"24 × 3 = 72": Multiplying Bigger Numbers\' main way ("turn it").'] },
+  { id: 14, t: 'Lab and unit names', why: 'The names show the student how this lab mirrors Multiplying Bigger Numbers.', where: 'Now: lab "One-Digit Division", one unit "Dividing by a One-Digit Number" (levelSubsections.ts:246; Divide.tsx:114).', often: 'Every screen header and the level list.', opts: ['Lab "Dividing Bigger Numbers". Units: Share Tens and Ones · Share Bigger Numbers · Left Over · Groups You Know · The Short Way.', 'Keep the lab name "One-Digit Division", with the same unit names.', 'Other (note).'] },
+];
+(function () {
+  document.getElementById('decisions').innerHTML = DECISIONS.map(d => `<div class="decision" data-id="${d.id}"><h3>${d.id}. ${d.t}</h3><p><b>Why it matters:</b> ${d.why}</p><p class="where"><b>Where it is now:</b> ${d.where}</p><p class="where"><b>How often:</b> ${d.often}</p>${d.opts.map((o, k) => `<label><input type="radio" name="dec${d.id}" value="${'ABCD'[k]}"> <b>${'ABCD'[k]}:</b> ${k === 0 ? '<span class="rec">(Recommended)</span> ' : ''}${o}</label>`).join('')}<textarea placeholder="Note (optional)"></textarea></div>`).join('');
+  const upd = () => { document.querySelectorAll('.decision').forEach(d => d.classList.toggle('answered', !!d.querySelector('input:checked'))); document.getElementById('ans').textContent = summary(); };
+  document.addEventListener('change', upd); document.addEventListener('input', upd);
+})();
+function summary() { const p = []; document.querySelectorAll('.decision').forEach(d => { const c = d.querySelector('input:checked'); if (c) p.push(d.dataset.id + c.value); }); return p.length ? p.join(', ') : 'none yet'; }
+</script>
+<script src="/_kit/answers.js"></script>
+<script>
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: 'MG8 One-Digit Division: plan mockup (Mr. Lee present; nothing pre-picked)',
+  collect: () => {
+    const o = {};
+    document.querySelectorAll('.decision').forEach(d => { const c = d.querySelector('input:checked'); o['decision ' + d.dataset.id] = { title: d.querySelector('h3').textContent, choice: c ? c.value : null, recommended: 'A', chosen: c ? c.parentElement.textContent.trim() : null, note: d.querySelector('textarea').value }; });
+    document.querySelectorAll('[data-unote]').forEach(t => { o['note ' + t.dataset.unote] = t.value; });
+    return o;
+  },
+  apply: a => {
+    document.querySelectorAll('.decision').forEach(d => { const v = a['decision ' + d.dataset.id]; if (!v) return; const r = v.choice && d.querySelector(`input[value="${v.choice}"]`); if (r) r.checked = true; d.querySelector('textarea').value = v.note || ''; });
+    document.querySelectorAll('[data-unote]').forEach(t => { if (a['note ' + t.dataset.unote] != null) t.value = a['note ' + t.dataset.unote]; });
+    document.dispatchEvent(new Event('change'));
+  },
+  summary,
+});
+</script>
+</body>
+</html>
