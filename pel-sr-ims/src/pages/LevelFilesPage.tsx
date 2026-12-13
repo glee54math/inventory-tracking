@@ -1,7 +1,14 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { MATH_LEVELS } from "../utils/types";
+import { MATH_LEVELS, type Student } from "../utils/types";
 import { LEVEL_SKILLS } from "../utils/levelSubsections";
+import { BUILT_LAB_IDS, LABS, loadLabStatuses, type LabInfo, type LabStatusMap } from "../utils/labOrder";
+import { loadStudentsFromDB } from "../utils/inventoryService";
+import { loadFreshStudentProgress } from "../utils/progressService";
+import LabMap from "../components/lab_map/LabMap";
+import LockedLabDialog from "../components/lab_map/LockedLabDialog";
+import { getLabMapLayout, sectionForLevel } from "../components/lab_map/labMapData";
+import { TeacherLabPanel } from "../components/student_portal/LabOrder";
 import { previewableFilesForLevel } from "./levelFileHelpers";
 import { UnitPreviewCarousel } from "./math-levels/shared/components/UnitPreviewCarousel";
 import { StackedFractions } from "./math-levels/shared/components/MathText";
@@ -60,6 +67,148 @@ interface LevelLab {
 }
 
 export default function LevelFilesPage() {
+    const { levelId } = useParams<{ levelId: string }>();
+    const isMath = levelId ? MATH_LEVELS.includes(levelId) : false;
+    // Math levels with built labs show the lab map (Mr. Lee 2026-12-13). English
+    // levels, and math levels with no built labs, keep the file list below.
+    const hasBuiltLabs = !!levelId && LABS.some((l) => l.level === levelId && BUILT_LAB_IDS.has(l.id));
+    if (levelId && isMath && hasBuiltLabs) return <LevelLabMapPage key={levelId} levelId={levelId} />;
+    return <LevelFileList />;
+}
+
+/** "Viewing as": no student, or one student with their finished labs and current level. */
+interface ViewingAs {
+    student: Student;
+    level: string | null;
+    statuses: LabStatusMap;
+}
+
+function LevelLabMapPage({ levelId }: { levelId: string }) {
+    const navigate = useNavigate();
+    const [students, setStudents] = useState<Student[] | null>(null);
+    const [pickedId, setPickedId] = useState("");
+    const [viewing, setViewing] = useState<ViewingAs | null>(null);
+    const [loading, setLoading] = useState(false);
+    const [loadError, setLoadError] = useState("");
+    const [locked, setLocked] = useState<{ lab: LabInfo; unmet: LabInfo[] } | null>(null);
+    const [panelOpen, setPanelOpen] = useState(false);
+
+    useEffect(() => {
+        let cancelled = false;
+        loadStudentsFromDB("san-ramon")
+            .then((list) => !cancelled && setStudents(list))
+            .catch(() => !cancelled && setStudents([]));
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    const loadFor = useCallback(async (student: Student) => {
+        const progress = await loadFreshStudentProgress(student).catch(() => null);
+        const level = progress?.mathProgress?.currentLevel ?? null;
+        const layout = getLabMapLayout();
+        const last = sectionForLevel(layout, level);
+        const ids = layout.order.filter((id) => layout.secOf[id] <= last);
+        const statuses = student.location && student.id ? await loadLabStatuses(student.location, student.id, ids) : {};
+        return { student, level, statuses };
+    }, []);
+
+    const pick = async (id: string) => {
+        setPickedId(id);
+        setLoadError("");
+        const student = students?.find((s) => s.id === id);
+        if (!student) {
+            setViewing(null);
+            return;
+        }
+        setLoading(true);
+        try {
+            const v = await loadFor(student);
+            setViewing((prev) => (id === v.student.id ? v : prev));
+        } catch {
+            setLoadError("Couldn't load this student's labs.");
+            setViewing(null);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const refresh = async () => {
+        if (viewing) setViewing(await loadFor(viewing.student));
+    };
+
+    const name = (s: Student) => `${s.firstName} ${s.lastName}`.trim();
+    const viewingAs = (
+        <label className="lmap-viewas">
+            Viewing as
+            <select value={pickedId} onChange={(e) => pick(e.target.value)} disabled={students === null}>
+                <option value="">No student (all levels, all open)</option>
+                {(students ?? []).map((s) => (
+                    <option key={s.id} value={s.id}>
+                        {name(s)}
+                    </option>
+                ))}
+            </select>
+        </label>
+    );
+    const status = loading ? "Loading…" : loadError || (viewing ? `Current level: ${viewing.level ?? "none yet"}` : "");
+
+    return (
+        <div className="level-files-page lab-map-page lab-base">
+            <LabMap
+                statuses={viewing?.statuses ?? null}
+                upToLevel={viewing?.level ?? undefined}
+                currentLevel={viewing?.level}
+                openAt={levelId}
+                showStats
+                onOpen={(lab) => navigate(`/levels/${lab.level}/${lab.id}`)}
+                onLocked={(lab, unmet) => setLocked({ lab, unmet })}
+                barStart={
+                    <Link to="/levels/LevelsPage" className="level-back-btn">
+                        <span aria-hidden="true">←</span> All Levels
+                    </Link>
+                }
+                barEnd={
+                    <>
+                        {status && <span className="lmap-band-s">{status}</span>}
+                        {viewing && (
+                            <button type="button" className="lmap-teacher-btn" onClick={() => setPanelOpen(true)}>
+                                Finished &amp; opened labs
+                            </button>
+                        )}
+                        {viewingAs}
+                    </>
+                }
+            />
+            {locked && viewing && (
+                <LockedLabDialog
+                    lab={locked.lab}
+                    unmet={locked.unmet}
+                    location={viewing.student.location}
+                    studentId={viewing.student.id}
+                    studentName={viewing.student.firstName}
+                    startAtPin
+                    onChanged={refresh}
+                    onClose={() => setLocked(null)}
+                />
+            )}
+            {panelOpen && viewing?.student.location && viewing.student.id && (
+                <TeacherLabPanel
+                    location={viewing.student.location}
+                    studentId={viewing.student.id}
+                    studentName={name(viewing.student)}
+                    labIds={Object.keys(viewing.statuses)}
+                    statuses={viewing.statuses}
+                    onChanged={refresh}
+                    onClose={() => setPanelOpen(false)}
+                />
+            )}
+        </div>
+    );
+}
+
+/** English levels, and math levels with no built labs: today's page, unchanged. */
+function LevelFileList() {
     const { levelId } = useParams<{ levelId: string }>();
     const navigate = useNavigate();
     const [labs, setLabs] = useState<LevelLab[] | null>(null);

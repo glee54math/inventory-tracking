@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab map: all levels, scrolling (v2)</title>
+<style>
+  :root{
+    --bg:#fff6ec; --grid:#fbeee0; --card:#fff; --ink:#2a2440; --muted:#746a90; --line:#e6d5c3;
+    --qa:#2f8fd1; --qa-soft:#dcf0fb; --qa-text:#1f6a9e; --qb:#e8972d; --qb-soft:#fdecd0; --qc:#9452d6; --qc-soft:#ecdcfb;
+    --done:#2e9e5b; --done-soft:#dff5e7; --lock:#9a90b3; --lock-soft:#f1eef7;
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif; color:var(--ink);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#f4ede4}
+  .wrap{max-width:1240px;margin:0 auto;padding:18px 18px 110px}
+  h1{margin:0 0 4px;font-size:25px}
+  .intro{color:var(--muted);margin:0 0 12px;line-height:1.45;max-width:980px}
+  .decided{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:14px;font-size:14px;line-height:1.5}
+  .decided b{color:var(--qc)}
+  /* app frame */
+  .app{border:3px solid #d9c7b4;border-radius:22px;overflow:hidden;background:var(--bg)}
+  .bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px;background:#fff;border-bottom:2px solid var(--line);position:relative;z-index:5}
+  .back{border:2px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px}
+  .here{font-size:22px;font-weight:800}
+  .here small{display:block;font-size:12px;font-weight:600;color:var(--muted)}
+  .jump{display:flex;gap:4px;flex-wrap:wrap}
+  .jump button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:700;cursor:pointer;color:var(--ink)}
+  .jump button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .viewas{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+  .viewas select{font:inherit;font-size:14px;border:2px solid var(--qa);border-radius:999px;padding:5px 10px;background:var(--qa-soft);color:var(--qa-text);font-weight:700}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);padding:6px 16px;background:#fffaf4;border-bottom:1px solid var(--line)}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .dot{width:11px;height:11px;border-radius:50%;display:inline-block}
+  .scroller{height:min(78vh,820px);overflow-y:auto;overflow-x:hidden;position:relative;background:var(--bg) radial-gradient(var(--grid) 1.5px,transparent 1.5px) 0 0/22px 22px}
+  .scroller.snap{scroll-snap-type:y mandatory}
+  .canvas{position:relative;transform-origin:0 0}
+  .canvas svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+  .band{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;padding:0 18px;scroll-snap-align:start}
+  .band .t{font-size:20px;font-weight:800;background:#fff;border:2px solid var(--line);border-radius:14px;padding:4px 14px}
+  .band .s{font-size:13px;color:var(--muted);font-weight:600}
+  .band hr{flex:1;border:none;border-top:2px dashed #e2cdb6}
+  .sectionbg{position:absolute;left:8px;right:8px;border-radius:24px}
+  .sectionbg.alt{background:rgba(255,255,255,.45)}
+  /* cards */
+  .lab{position:absolute;background:#fff;border:2px solid var(--line);border-radius:18px;padding:9px 11px;cursor:pointer;transition:box-shadow .12s, transform .12s;display:flex;flex-direction:column;gap:5px}
+  .lab:hover{box-shadow:0 6px 16px rgba(60,40,20,.14);transform:translateY(-2px)}
+  .lab .lv{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.04em}
+  .lab h4{margin:0;font-size:14.5px;line-height:1.22}
+  .badge{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 9px}
+  .b-done{background:var(--done-soft);color:var(--done)}
+  .b-ready{background:var(--qa-soft);color:var(--qa-text)}
+  .b-next{background:var(--qa);color:#fff}
+  .b-lock{background:var(--lock-soft);color:#6a5f86}
+  .b-once{background:var(--qc-soft);color:var(--qc)}
+  .lab.done{border-color:#bfe6cd}
+  .lab.next{border-color:var(--qa);box-shadow:0 0 0 4px var(--qa-soft)}
+  .lab.locked{background:#faf8fd;border-style:dashed;border-color:#cfc6e0}
+  .lab.locked h4{color:#6a5f86}
+  .lab.once{border-color:var(--qc)}
+  .needs{font-size:11.5px;color:#5b5175;line-height:1.3}
+  .chips{display:flex;flex-wrap:wrap;gap:3px}
+  .chip{font-size:10.5px;font-weight:700;border-radius:8px;padding:1px 6px;border:1.5px solid}
+  .chip.ok{background:var(--done-soft);border-color:#bfe6cd;color:var(--done)}
+  .chip.no{background:var(--qb-soft);border-color:#f1c88f;color:#a5600d}
+  .lab.dim{opacity:.35}
+  .stat{font-size:12.5px;color:var(--muted);padding:6px 16px;background:#fffaf4;border-top:1px solid var(--line);display:flex;gap:16px;flex-wrap:wrap}
+  .stat b{color:var(--ink)}
+  /* decisions */
+  .q{background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px 16px;margin:14px 0}
+  .q h3{margin:0 0 4px;font-size:17px}
+  .q .why{color:var(--muted);font-size:14px;margin:0 0 8px;line-height:1.4}
+  .opts{display:flex;flex-wrap:wrap;gap:8px}
+  .opt{border:2px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;cursor:pointer;color:var(--ink)}
+  .opt.on{border-color:var(--qc);background:var(--qc-soft)}
+  .opt .rec{font-weight:500;color:var(--qc);font-size:12px;margin-left:4px}
+  .q textarea{width:100%;margin-top:8px;border:2px solid var(--line);border-radius:10px;padding:6px 8px;font:inherit;font-size:14px;min-height:34px}
+  /* dialog */
+  .dlg-back{position:fixed;inset:0;background:rgba(30,20,50,.45);display:none;align-items:center;justify-content:center;z-index:50}
+  .dlg-back.show{display:flex}
+  .dlg{background:#fff;border-radius:22px;padding:22px;width:min(470px,92vw);box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .dlg h3{margin:0 0 6px}
+  .dlg p{margin:0 0 12px;color:var(--muted);line-height:1.4}
+  .choice{display:block;width:100%;text-align:left;border:2px solid var(--line);background:#fff;border-radius:14px;padding:10px 14px;margin:8px 0;cursor:pointer;font:inherit}
+  .choice b{display:block;font-size:15px}
+  .choice span{font-size:13px;color:var(--muted)}
+  .choice:hover{border-color:var(--qc)}
+  .btn{border:none;border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px;cursor:pointer}
+  .btn.ghost{background:#fff;border:2px solid var(--line);color:var(--ink)}
+  #answers{position:fixed;bottom:0;left:0;right:0;background:#2a2440;color:#fff;padding:10px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;z-index:40;font-size:14px}
+  #answers b{color:#c69af5}
+  #toast{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:8px 16px;font-size:14px;font-weight:600;display:none;z-index:60}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Lab map: every level on one page, scrolling down (v2)</h1>
+  <p class="intro">Kindergarten (MK1–MK4) is at the top. Scroll down for MG1–MG4, then MG5, MG6 and on, one level at a time. A student sees only the levels they can use: every level up to their current math level, the same rule as the student portal's level list today. These are your real built labs and needs. The order inside each level was picked by a layout step that keeps line crossings as low as it can (the count is under the map). Hover a lab to light up its lines; tap a locked lab for the PIN.</p>
+  <div class="decided"><b>Kept from yesterday:</b> lock until the needed labs are finished · PIN offers <i>Open this lab only</i> or <i>Mark ___ finished</i> · needs from earlier levels lock too · built labs only · the same map on your page ("Viewing as") and in the student portal. <b>New:</b> one scrolling page, and labs from earlier levels are now real cards above, so the "From earlier levels" strip is gone.</div>
+
+  <div class="app">
+    <div class="bar">
+      <span class="back">← All Levels</span>
+      <div class="here" id="here">MK1–MK4<small>Math · scroll for more levels</small></div>
+      <div class="jump" id="jump"></div>
+      <label class="viewas" data-nosave>Viewing as
+        <select id="viewAs">
+          <option value="none">No student (all levels, all open)</option>
+          <option value="ava" selected>Ava (current level MG8)</option>
+          <option value="ben">Ben (current level MG5)</option>
+        </select>
+      </label>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--done)"></i>Finished</span>
+      <span><i class="dot" style="background:var(--qa)"></i>Ready: tap goes straight in</span>
+      <span><i class="dot" style="background:var(--lock)"></i>Locked</span>
+      <span><i class="dot" style="background:var(--qc)"></i>Opened by Mr. Lee</span>
+      <span>Green line = that need is done · lilac line = not yet</span>
+    </div>
+    <div class="scroller" id="scroller"><div id="sizer" style="margin:0 auto;overflow:hidden"><div class="canvas" id="canvas"></div></div></div>
+    <div class="stat" id="stat"></div>
+  </div>
+
+  <div class="q" data-q="far">
+    <h3>1. Needs from levels further up: a line or a tag?</h3>
+    <p class="why">Most needs come from the level just above. Some reach 2+ levels up (MG9 Fractions needs MG6 Fractions Foundations). Long lines run past whole levels and add crossings. Switch and compare the crossing count under the map.</p>
+    <div class="opts">
+      <button class="opt" data-v="A">A. Lines for every need, even long ones</button>
+      <button class="opt" data-v="B">B. Lines to the level just above; older needs become small tags on the card (✓ / ✗) <span class="rec">(recommended)</span></button>
+    </div>
+    <textarea placeholder="Notes (optional)"></textarea>
+  </div>
+
+  <div class="q" data-q="scroll">
+    <h3>2. How does scrolling move between levels?</h3>
+    <p class="why">The top bar always names the level you're in, and the level buttons jump straight to one.</p>
+    <div class="opts">
+      <button class="opt" data-v="A">A. Free scroll <span class="rec">(recommended: MG9 is taller than one screen)</span></button>
+      <button class="opt" data-v="B">B. Snap: each scroll lands on the next level's heading</button>
+    </div>
+    <textarea placeholder="Notes (optional)"></textarea>
+  </div>
+
+  <div class="q" data-q="start">
+    <h3>3. Where does the page open?</h3>
+    <p class="why">A student at MG8 would otherwise scroll past 7 sections each time. On your page, picking MG8 on All Levels would open at MG8.</p>
+    <div class="opts">
+      <button class="opt" data-v="A">A. At the student's current level (your page: the level you picked) <span class="rec">(recommended)</span></button>
+      <button class="opt" data-v="B">B. Always at the top (MK1–MK4)</button>
+    </div>
+    <textarea placeholder="Notes (optional)"></textarea>
+  </div>
+
+  <div class="q" data-q="once">
+    <h3>4. "Open this lab only": how long does it stay open?</h3>
+    <p class="why">Carried over from yesterday's page (not answered yet). Try it on Ava's locked <i>Lines, Angles &amp; Shape Classification</i> in MG8.</p>
+    <div class="opts">
+      <button class="opt" data-v="A">A. Until you take it back <span class="rec">(recommended)</span></button>
+      <button class="opt" data-v="B">B. Today only</button>
+    </div>
+    <textarea placeholder="Notes (optional)"></textarea>
+  </div>
+
+  <div class="q" data-q="other">
+    <h3>Anything else?</h3>
+    <textarea placeholder="e.g. card size, colors, what the level headings say"></textarea>
+  </div>
+</div>
+
+<div class="dlg-back" id="dlg"><div class="dlg">
+  <h3 id="pickTitle"></h3><p id="pickWhy"></p><div id="pickBtns"></div>
+  <p style="font-size:12px;margin-top:8px">(Mockup: the PIN step comes first; it is skipped here.)</p>
+  <div style="text-align:right"><button class="btn ghost" onclick="closeDlg()">Cancel</button></div>
+</div></div>
+<div id="toast"></div>
+<div id="answers"><span>Your picks: <b id="sum">none yet</b></span></div>
+
+<script src="/_kit/answers.js"></script>
+<script>
+// ---------- real data: built labs + LAB_NEEDS (levelSubsections.ts, 2026-12-13) ----------
+const DATA = {"MG6":[{"id":"MG6_PlaceValueAndFluencyTo1000Lab","label":"Round, Add, and Subtract within 1,000","needs":["MG5_PlaceValueTo1000Lab","MG5_ExtendingAdditionAndSubtractionLab"]},{"id":"MG6_FractionsFoundationsLab","label":"Fractions Foundations","needs":["MG5_ShapesAndEqualSharesLab"]},{"id":"MG6_AreaAndPerimeterLab","label":"Area & Perimeter","needs":["MG5_EvenOddAndArraysLab","MG5_MeasurementMoneyAndDataLab"]}],"MG7":[{"id":"MG7_MultiplicationFoundationsLab","label":"Multiplication Foundations","needs":["MG5_EvenOddAndArraysLab","MG6_PlaceValueAndFluencyTo1000Lab","MG5_MeasurementMoneyAndDataLab"]},{"id":"MG7_DivisionAndWordProblemsLab","label":"Division & Word Problems","needs":["MG7_MultiplicationFoundationsLab"]},{"id":"MG7_QuadrilateralsAndPartitioningLab","label":"Quadrilaterals & Equal Parts","needs":["MG5_ShapesAndEqualSharesLab","MG6_FractionsFoundationsLab","MG6_AreaAndPerimeterLab"]},{"id":"MG7_TimeMeasurementAndDataLab","label":"Time, Measurement & Data","needs":["MG5_MeasurementMoneyAndDataLab","MG7_MultiplicationFoundationsLab","MG6_FractionsFoundationsLab"]},{"id":"MG7_MultiplyByOneDigitLab","label":"Multiplying Bigger Numbers","needs":["MG7_MultiplicationFoundationsLab","MG6_PlaceValueAndFluencyTo1000Lab","MG6_AreaAndPerimeterLab"]}],"MG10":[{"id":"MG10_AddingAndSubtractingFractionsLab","label":"Adding & Subtracting Fractions","needs":["MG9_FractionOperationsLab"]},{"id":"MG10_NumericalExpressionsAndPatternsLab","label":"Expressions & Patterns","needs":["MG8_FactorsMultiplesAndPatternsLab","MG9_MultiDigitMultiplicationLab"]},{"id":"MG10_WholeNumberAndDecimalOperationsLab","label":"Decimal Place Value & Rounding","needs":["MG9_DecimalsLab","MG9_MultiDigitMultiplicationLab","MG9_TwoDigitDivisionLab"]}],"MG11":[{"id":"MG11_MultDivFractionLab","label":"Fractions, Decimals & Factors","needs":["MG10_AddingAndSubtractingFractionsLab"]}],"MM1":[{"id":"MM1_RatioLab","label":"Ratio","needs":["MG11_MultDivFractionLab"]},{"id":"MM1_NegativeNumbersLab","label":"Negative Numbers","needs":["MG11_GeometryLab"]},{"id":"MM1_ExponentsAndExpressionsLab","label":"Exponents & Expressions","needs":["MG10_NumericalExpressionsAndPatternsLab","MG11_PowersOfTen"]}],"MG8":[{"id":"MG8_OneDigitDivisionLab","label":"Dividing Bigger Numbers","needs":["MG7_DivisionAndWordProblemsLab","MG6_PlaceValueAndFluencyTo1000Lab","MG7_MultiplyByOneDigitLab"]},{"id":"MG8_MultiplicativeComparisonAndWordProblemsLab","label":"Multiplicative Comparison & Word Problems","needs":["MG7_DivisionAndWordProblemsLab","MG8_OneDigitDivisionLab"]},{"id":"MG8_FactorsMultiplesAndPatternsLab","label":"Factors, Multiples & Patterns","needs":["MG7_MultiplicationFoundationsLab","MG7_DivisionAndWordProblemsLab"]},{"id":"MG8_AnglesAndProtractorLab","label":"Angles & Protractor","needs":["MG8_LinesAnglesAndShapeClassificationLab"]},{"id":"MG8_LinesAnglesAndShapeClassificationLab","label":"Lines, Angles & Shape Classification","needs":["MG7_QuadrilateralsAndPartitioningLab"]}],"MG9":[{"id":"MG9_TwoDigitDivisionLab","label":"Two-Digit Division","needs":["MG8_OneDigitDivisionLab"]},{"id":"MG9_MultiDigitMultiplicationLab","label":"Multi-Digit Multiplication","needs":["MG7_MultiplicationFoundationsLab","MG6_PlaceValueAndFluencyTo1000Lab","MG7_MultiplyByOneDigitLab"]},{"id":"MG9_IntroToFractionsLab","label":"Introduction To Fractions","needs":["MG6_FractionsFoundationsLab","MG8_FactorsMultiplesAndPatternsLab"]},{"id":"MG9_FractionOperationsLab","label":"Fraction Operations","needs":["MG9_IntroToFractionsLab"]},{"id":"MG9_DecimalsLab","label":"Decimals","needs":["MG9_IntroToFractionsLab"]},{"id":"MG9_MeasurementConversionAndWordProblemsLab","label":"Measurement Conversion & Word Problems","needs":["MG7_TimeMeasurementAndDataLab","MG8_MultiplicativeComparisonAndWordProblemsLab"]}],"MK1":[{"id":"MK1_CountingAndCardinalityLab","label":"Counting & Cardinality","needs":[]}],"MK2":[{"id":"MK2_AdditionSubtractionAndTeenNumbersLab","label":"Addition, Subtraction & Teen Numbers","needs":["MK1_CountingAndCardinalityLab"]}],"MG1":[{"id":"MG1_PlaceValueTo120Lab","label":"Place Value to 120","needs":["MK2_AdditionSubtractionAndTeenNumbersLab"]}],"MK3":[{"id":"MK3_MeasurementAndClassifyingLab","label":"Measurement & Classifying","needs":["MK1_CountingAndCardinalityLab"]}],"MG3":[{"id":"MG3_MeasurementTimeAndDataLab","label":"Measurement, Time & Data","needs":["MK3_MeasurementAndClassifyingLab","MG2_AdditionAndSubtractionWithin20Lab"]}],"MK4":[{"id":"MK4_ShapesLab","label":"Shapes Lab","needs":["MK1_CountingAndCardinalityLab"]}],"MG2":[{"id":"MG2_AdditionAndSubtractionWithin20Lab","label":"Add, Take Away, and Make 10","needs":["MG1_PlaceValueTo120Lab"]}],"MG4":[{"id":"MG4_ShapesAndFractionsIntroLab","label":"Shapes & Fractions","needs":["MK4_ShapesLab"]}],"MG5":[{"id":"MG5_EvenOddAndArraysLab","label":"Even/Odd & Arrays","needs":["MG2_AdditionAndSubtractionWithin20Lab"]},{"id":"MG5_ShapesAndEqualSharesLab","label":"Shapes & Equal Shares","needs":["MG4_ShapesAndFractionsIntroLab"]},{"id":"MG5_PlaceValueTo1000Lab","label":"Place Value to 1000","needs":["MG1_PlaceValueTo120Lab","MG2_AdditionAndSubtractionWithin20Lab"]},{"id":"MG5_ExtendingAdditionAndSubtractionLab","label":"Extending Addition & Subtraction","needs":["MG5_PlaceValueTo1000Lab","MG2_AdditionAndSubtractionWithin20Lab"]},{"id":"MG5_MeasurementMoneyAndDataLab","label":"Measurement, Money & Data","needs":["MG3_MeasurementTimeAndDataLab","MG5_ExtendingAdditionAndSubtractionLab"]}]};
+const ORDER = ["MK1","MK2","MK3","MK4","MG1","MG2","MG3","MG4","MG5","MG6","MG7","MG8","MG9","MG10","MG11","MM1","MM2","MM3"];
+const SECTIONS = [
+  {key:"K", title:"MK1–MK4", sub:"Kindergarten", levels:["MK1","MK2","MK3","MK4"]},
+  {key:"G14", title:"MG1–MG4", sub:"Elementary", levels:["MG1","MG2","MG3","MG4"]},
+  ...["MG5","MG6","MG7","MG8","MG9","MG10","MG11","MM1"].map(l=>({key:l,title:l,sub:/^MM/.test(l)?"Middle School":"Elementary",levels:[l]})),
+];
+const LAB = {}; for (const [lv, labs] of Object.entries(DATA)) for (const l of labs) LAB[l.id] = {...l, level:lv};
+const short = id => LAB[id].label;
+
+// ---------- students ----------
+const CUR = {none:"MM1", ava:"MG8", ben:"MG5"};
+const upTo = lv => ORDER.slice(0, ORDER.indexOf(lv)+1);
+const DONE = {
+  ava: new Set(Object.values(LAB).filter(l => ORDER.indexOf(l.level) <= ORDER.indexOf("MG7") && l.id !== "MG7_QuadrilateralsAndPartitioningLab").map(l=>l.id).concat(["MG8_FactorsMultiplesAndPatternsLab"])),
+  ben: new Set(Object.values(LAB).filter(l => ORDER.indexOf(l.level) <= ORDER.indexOf("MG4")).map(l=>l.id).concat(["MG5_EvenOddAndArraysLab"])),
+};
+const opened = {ava:new Set(), ben:new Set()}, marked = {ava:new Set(), ben:new Set()};
+const state = {far:"B", scroll:"A", start:"A", once:"A"};
+let who = "ava";
+
+const done = id => who!=="none" && (DONE[who].has(id) || marked[who].has(id));
+const unmet = id => LAB[id].needs.filter(n => LAB[n] && !done(n));
+function labState(id){
+  if (who==="none") return "ready";
+  if (done(id)) return "done";
+  if (!unmet(id).length) return "ready";
+  if (opened[who].has(id)) return "once";
+  return "locked";
+}
+
+// ---------- layout: layered graph, crossing minimization (Sugiyama-style) ----------
+const W = 212, H = 112, DUMMY = 10, GAP = 22, ROWGAP = 74, BAND = 64, PAD = 30;
+function layout(){
+  const vis = new Set(ORDER);
+  const secs = SECTIONS.map(s => ({...s, levels:s.levels.filter(l=>vis.has(l))})).filter(s=>s.levels.length && s.levels.some(l=>(DATA[l]||[]).length));
+  const secOf = {}; secs.forEach((s,i)=>s.levels.forEach(l=>{ for (const lab of DATA[l]||[]) secOf[lab.id]=i; }));
+  const ids = Object.keys(secOf);
+  // row inside a section = longest path from needs in the same section
+  const depth = {};
+  const d = id => depth[id] ?? (depth[id] = Math.max(0, ...LAB[id].needs.filter(n=>secOf[n]===secOf[id]).map(n=>d(n)+1)));
+  ids.forEach(d);
+  const secRows = secs.map((_,i)=>1+Math.max(0,...ids.filter(id=>secOf[id]===i).map(id=>depth[id])));
+  const secStart = []; secRows.reduce((a,r,i)=>(secStart[i]=a, a+r), 0);
+  const nLayers = secStart[secs.length-1] + secRows[secs.length-1];
+  const layerOf = id => secStart[secOf[id]] + depth[id];
+  // edges; far ones become tags in option B
+  const edges = [], tags = {};
+  for (const id of ids) for (const n of LAB[id].needs) {
+    if (secOf[n] === undefined) continue;
+    const far = secOf[id] - secOf[n] >= 2;
+    if (far && state.far === "B") { (tags[id] ||= []).push(n); continue; }
+    edges.push({from:n, to:id});
+  }
+  // nodes per layer, with dummy nodes on long edges
+  const layers = Array.from({length:nLayers}, () => []);
+  const node = {}; // name -> {name, layer, w, dummy, up:[], down:[]}
+  const add = (name, layer, dummy) => (node[name] = {name, layer, w: dummy?DUMMY:W, dummy, up:[], down:[]}, layers[layer].push(name));
+  // initial order: level order, then lab list order
+  ids.sort((a,b)=>ORDER.indexOf(LAB[a].level)-ORDER.indexOf(LAB[b].level)).forEach(id=>add(id, layerOf(id), false));
+  edges.forEach((e,k)=>{
+    let prev = e.from; e.path = [e.from];
+    for (let L = layerOf(e.from)+1; L < layerOf(e.to); L++) { const dn = `d${k}_${L}`; add(dn, L, true); node[prev].down.push(dn); node[dn].up.push(prev); e.path.push(dn); prev = dn; }
+    node[prev].down.push(e.to); node[e.to].up.push(prev); e.path.push(e.to);
+  });
+  const pos = () => { const p={}; layers.forEach(ly=>ly.forEach((n,i)=>p[n]=i)); return p; };
+  function crossings(){
+    const p = pos(); let c = 0;
+    for (let L=0; L<nLayers-1; L++){
+      const segs = []; for (const n of layers[L]) for (const m of node[n].down) segs.push([p[n], p[m]]);
+      for (let i=0;i<segs.length;i++) for (let j=i+1;j<segs.length;j++){ const [a,b]=segs[i],[x,y]=segs[j]; if ((a-x)*(b-y)<0) c++; }
+    }
+    return c;
+  }
+  const before = crossings();
+  let best = layers.map(l=>[...l]), bestC = before;
+  const bary = (n, dir, p) => { const nb = dir==="down" ? node[n].up : node[n].down; return nb.length ? nb.reduce((s,m)=>s+p[m],0)/nb.length : p[n]; };
+  for (let it=0; it<40; it++){
+    const dir = it%2 ? "up" : "down";
+    const range = dir==="down" ? [...Array(nLayers).keys()].slice(1) : [...Array(nLayers).keys()].reverse().slice(1);
+    for (const L of range){ const p = pos(); layers[L].sort((a,b)=>bary(a,dir,p)-bary(b,dir,p) || p[a]-p[b]); }
+    // transpose: swap neighbours while it helps
+    for (let L=0; L<nLayers; L++) for (let i=0;i<layers[L].length-1;i++){
+      const c0 = crossings(); [layers[L][i],layers[L][i+1]]=[layers[L][i+1],layers[L][i]];
+      if (crossings() >= c0) [layers[L][i],layers[L][i+1]]=[layers[L][i+1],layers[L][i]];
+    }
+    const c = crossings(); if (c < bestC) { bestC = c; best = layers.map(l=>[...l]); }
+  }
+  best.forEach((l,i)=>layers[i]=l);
+  // x: start packed and centered, then pull each node toward its neighbours, keeping order and spacing
+  const x = {};
+  const widthOf = ly => ly.reduce((s,n)=>s+node[n].w,0) + GAP*(ly.length-1);
+  const maxW = Math.max(...layers.map(widthOf));
+  layers.forEach(ly=>{ let cx = (maxW-widthOf(ly))/2; for (const n of ly){ x[n]=cx+node[n].w/2; cx+=node[n].w+GAP; } });
+  const sep = (a,b) => (node[a].w+node[b].w)/2 + GAP;
+  for (let it=0; it<30; it++){
+    const order = it%2 ? [...layers.keys()].reverse() : [...layers.keys()];
+    for (const L of order){
+      const ly = layers[L];
+      const want = ly.map(n=>{ const nb=[...node[n].up, ...node[n].down]; return nb.length ? nb.reduce((s,m)=>s+x[m],0)/nb.length : x[n]; });
+      // place left to right at desired x, pushing right on overlap; then right to left pushing left
+      const a = want.slice(); for (let i=1;i<ly.length;i++) a[i]=Math.max(a[i], a[i-1]+sep(ly[i-1],ly[i]));
+      const b = want.slice(); for (let i=ly.length-2;i>=0;i--) b[i]=Math.min(b[i], b[i+1]-sep(ly[i],ly[i+1]));
+      ly.forEach((n,i)=>x[n]=(a[i]+b[i])/2);
+      for (let i=1;i<ly.length;i++) x[ly[i]]=Math.max(x[ly[i]], x[ly[i-1]]+sep(ly[i-1],ly[i]));
+    }
+  }
+  const minX = Math.min(...Object.keys(x).map(n=>x[n]-node[n].w/2));
+  Object.keys(x).forEach(n=>x[n]+=PAD-minX);
+  const width = Math.max(...Object.keys(x).map(n=>x[n]+node[n].w/2)) + PAD;
+  // y: section band, then its rows
+  const y = {}, bandY = [];
+  let cy = 10;
+  secs.forEach((s,i)=>{ bandY[i]=cy; cy += BAND; for (let r=0;r<secRows[i];r++){ y[secStart[i]+r]=cy; cy += H + ROWGAP; } cy += 6; });
+  return {secs, bandY, layers, node, x, y, width, height:cy, edges, tags, before, after:bestC, secOf};
+}
+
+// ---------- draw ----------
+let LAY;
+function render(keepScroll){
+  const sc = document.getElementById("scroller"), cv = document.getElementById("canvas");
+  const prevTop = sc.scrollTop;
+  LAY = layout(); const lastSec = LAY.secs.findIndex(s=>s.levels.includes(CUR[who]));
+  const {bandY, layers, node, x, y, width, edges, tags} = LAY; const secs = LAY.secs.slice(0,lastSec+1); const height = lastSec+1<LAY.secs.length ? bandY[lastSec+1] : LAY.height; const shown = n => LAY.secOf[n] <= lastSec;
+  const scale = Math.min(1, (sc.clientWidth-4)/width);
+  cv.style.width = width+"px"; cv.style.height = height+"px"; cv.style.transform = `scale(${scale})`;
+  const sz=document.getElementById("sizer"); sz.style.height=height*scale+"px"; sz.style.width=width*scale+"px";
+  let html = "";
+  secs.forEach((s,i)=>{ const top=bandY[i], bottom = i+1<secs.length ? bandY[i+1] : height;
+    html += `<div class="sectionbg ${i%2?"alt":""}" style="top:${top}px;height:${bottom-top-4}px"></div>`;
+    html += `<div class="band" data-sec="${i}" style="top:${top}px;height:${BAND}px"><span class="t">${s.title}</span><span class="s">${s.sub} · ${s.levels.reduce((a,l)=>a+(DATA[l]||[]).length,0)} labs</span><hr></div>`; });
+  const nxt = nextUp(secs);
+  for (const L of layers.keys()) for (const n of layers[L]) if (!node[n].dummy && shown(n)){
+    const st = labState(n), isNext = n===nxt;
+    const badge = {done:'<span class="badge b-done">✓ Finished</span>', ready: isNext?'<span class="badge b-next">★ Next up</span>':(who==="none"?"":'<span class="badge b-ready">Ready</span>'),
+      locked:'<span class="badge b-lock">🔒 Locked</span>', once:'<span class="badge b-once">🔓 Opened by Mr. Lee</span>'}[st];
+    const need = st==="locked" ? `<div class="needs">Finish <b>${unmet(n).map(m=>(LAB[m].level!==LAB[n].level?LAB[m].level+" ":"")+short(m)).join("</b>, <b>")}</b> first.</div>` : "";
+    const tg = (tags[n]||[]).length ? `<div class="chips">${tags[n].map(m=>`<span class="chip ${who==="none"||done(m)?"ok":"no"}">${LAB[m].level} ${short(m)}${who==="none"?"":done(m)?" ✓":" ✗"}</span>`).join("")}</div>` : "";
+    html += `<div class="lab ${st} ${isNext?"next":""}" data-id="${n}" style="left:${x[n]-W/2}px;top:${y[L]}px;width:${W}px;min-height:${H}px"
+      onclick="tap('${n}')" onmouseenter="hi('${n}')" onmouseleave="hi(null)"><span class="lv">${LAB[n].level}</span><h4>${short(n)}</h4>${badge}${need}${tg}</div>`;
+  }
+  // lines
+  let svg = `<svg width="${width}" height="${height}">`;
+  edges.forEach(e=>{ if (!shown(e.to)) return;
+    const pts = e.path.map((n,i)=>{ const L=node[n].layer; if (i===0) return [x[n], y[L]+H]; if (i===e.path.length-1) return [x[n], y[L]]; return [x[n], y[L]+H/2]; });
+    // pass through dummy layers as straight verticals
+    let d = `M${pts[0][0]},${pts[0][1]}`;
+    for (let i=1;i<pts.length;i++){
+      const [x0,y0]=pts[i-1], [x1,y1]=pts[i];
+      const isD = i<pts.length-1; const yy1 = isD ? y1-H/2 : y1;
+      const m = (y0+yy1)/2; d += ` C${x0},${m} ${x1},${m} ${x1},${yy1}`; if (isD) d += ` L${x1},${y1+H/2}`;
+      pts[i] = [x1, isD ? y1+H/2 : y1];
+    }
+    const met = who==="none" || done(e.from);
+    svg += `<path data-e="${e.from}|${e.to}" d="${d}" fill="none" stroke="${met?"#4fb57a":"#b7abd0"}" stroke-width="3.5" stroke-linecap="round" opacity=".85"/>`;
+    const [ex,ey]=pts[pts.length-1]; svg += `<path data-e="${e.from}|${e.to}" d="M${ex-6},${ey-8} L${ex},${ey} L${ex+6},${ey-8}" fill="none" stroke="${met?"#4fb57a":"#b7abd0"}" stroke-width="3.5" stroke-linecap="round"/>`;
+  });
+  cv.innerHTML = svg + "</svg>" + html;
+  sc.classList.toggle("snap", state.scroll==="B");
+  document.getElementById("jump").innerHTML = secs.map((s,i)=>`<button data-sec="${i}" onclick="go(${i})">${s.title}</button>`).join("");
+  document.getElementById("stat").innerHTML = `Showing <b>${secs.length}</b> sections (levels up to <b>${CUR[who]}</b>) · <b>${Object.keys(node).filter(n=>!node[n].dummy&&shown(n)).length}</b> labs · line crossings on the full map: <b>${LAY.after}</b> after the layout step (<b>${LAY.before}</b> in plain list order)` + (state.far==="B" ? ` · <b>${Object.entries(tags).filter(([n])=>shown(n)).flatMap(([,v])=>v).length}</b> older needs shown as tags` : "");
+  document.querySelectorAll(".q").forEach(q=>{const k=q.dataset.q;q.querySelectorAll(".opt").forEach(o=>o.classList.toggle("on",o.dataset.v===state[k]));});
+  if (keepScroll) sc.scrollTop = prevTop; else if (state.start==="A") go(secs.findIndex(s=>s.levels.includes(CUR[who])), true); else sc.scrollTop = 0;
+  onScroll();
+}
+function nextUp(secs){ if (who==="none") return null; const cur = LAY.secs.findIndex(s=>s.levels.includes(CUR[who]));
+  const order = [...LAY.layers.flat()].filter(n=>!LAY.node[n].dummy && LAY.secOf[n] <= cur);
+  return order.find(n=>LAY.secOf[n]===cur && labState(n)==="ready") ?? order.find(n=>labState(n)==="ready"); }
+function go(i, instant){ const sc=document.getElementById("scroller"); const scale = sc.clientWidth/LAY.width < 1 ? (sc.clientWidth-4)/LAY.width : 1;
+  sc.scrollTo({top: LAY.bandY[i]*scale - 4, behavior: instant?"auto":"smooth"}); }
+function onScroll(){ if(!LAY) return; const sc=document.getElementById("scroller"); const scale = Math.min(1,(sc.clientWidth-4)/LAY.width);
+  let cur = 0; LAY.bandY.forEach((b,i)=>{ if (b*scale <= sc.scrollTop + 120) cur = i; });
+  const s = LAY.secs[cur]; document.getElementById("here").innerHTML = `${s.title}<small>Math · ${s.sub}</small>`;
+  document.querySelectorAll("#jump button").forEach(b=>b.classList.toggle("on", +b.dataset.sec===cur)); }
+document.getElementById("scroller").addEventListener("scroll", onScroll);
+function hi(id){
+  document.querySelectorAll(".canvas path").forEach(p=>{ const [a,b]=p.dataset.e.split("|"); p.style.opacity = !id ? ".85" : (a===id||b===id) ? "1" : ".12"; p.style.strokeWidth = id&&(a===id||b===id) ? "5" : ""; });
+  if (!id) return document.querySelectorAll(".lab").forEach(l=>l.classList.remove("dim"));
+  const near = new Set([id, ...LAB[id].needs, ...Object.values(LAB).filter(l=>l.needs.includes(id)).map(l=>l.id)]);
+  document.querySelectorAll(".lab").forEach(l=>l.classList.toggle("dim", !near.has(l.dataset.id)));
+}
+// ---------- taps + PIN ----------
+function toast(t){ const el=document.getElementById("toast"); el.textContent=t; el.style.display="block"; clearTimeout(toast.t); toast.t=setTimeout(()=>el.style.display="none",1800); }
+function tap(id){
+  if (labState(id)!=="locked") return toast(`Opens ${short(id)} straight away.`);
+  const miss = unmet(id);
+  document.getElementById("pickTitle").textContent = `Open ${short(id)} for ${who==="ava"?"Ava":"Ben"}?`;
+  document.getElementById("pickWhy").innerHTML = `Not finished yet: <b>${miss.map(m=>LAB[m].level+" "+short(m)).join("</b>, <b>")}</b>.`;
+  document.getElementById("pickBtns").innerHTML = `<button class="choice" onclick="doOnce('${id}')"><b>Open this lab only</b><span>${state.once==="B"?"Open today only.":"Open until you take it back."} The earlier labs stay not finished.</span></button>`
+    + miss.map(m=>`<button class="choice" onclick="doMark('${m}')"><b>Mark ${LAB[m].level} ${short(m)} finished</b><span>Labs that only needed it open too.</span></button>`).join("");
+  document.getElementById("dlg").classList.add("show");
+}
+function closeDlg(){ document.getElementById("dlg").classList.remove("show"); }
+function doOnce(id){ opened[who].add(id); closeDlg(); render(true); }
+function doMark(m){ marked[who].add(m); closeDlg(); render(true); }
+// ---------- decisions ----------
+document.querySelectorAll(".q .opt").forEach(o=>o.addEventListener("click",()=>{ const k=o.closest(".q").dataset.q; state[k]=o.dataset.v; render(k!=="start"); document.getElementById("sum").textContent=summary(); MockupAnswers.save(); }));
+document.getElementById("viewAs").addEventListener("change",e=>{ who=e.target.value; render(false); });
+let rt; window.addEventListener("resize",()=>{ clearTimeout(rt); rt=setTimeout(()=>render(true),150); });
+function summary(){ return ["far","scroll","start","once"].map((k,i)=>`${i+1}${state[k]}`).join(" "); }
+MockupAnswers.init({
+  mockup:"Lab map v2 (scrolling levels)",
+  collect:()=>{ const notes={}; document.querySelectorAll(".q").forEach(q=>{const t=q.querySelector("textarea"); if(t&&t.value.trim()) notes[q.dataset.q]=t.value.trim();}); return {...state, notes}; },
+  apply:(a)=>{ for(const k of Object.keys(state)) if(a[k]) state[k]=a[k]; document.querySelectorAll(".q").forEach(q=>{const t=q.querySelector("textarea"); if(t&&a.notes&&a.notes[q.dataset.q]) t.value=a.notes[q.dataset.q];}); render(false); },
+  summary,
+});
+render(false);
+</script>
+</body>
+</html>

@@ -92,9 +92,10 @@ function LabOrderView({ onShowWords }: { onShowWords: (labId: string) => void })
         <div className="lm-order">
             <p className="lm-note">
                 <b>Needs are a draft (2026-11-18)</b>, written from the standards each lab covers. Edit them in{" "}
-                <code>src/utils/levelSubsections.ts</code> → <code>LAB_NEEDS</code>. Students only get a nudge ("This lab is
-                easier after …"); no lab is locked. A lab is finished when its Module Test is passed, or when you mark it with
-                your PIN.
+                <code>src/utils/levelSubsections.ts</code> → <code>LAB_NEEDS</code>. Since 2026-12-13 a lab is locked until the
+                labs it needs are finished; students pick labs on the scrolling lab map. A lab is finished when its Module Test
+                is passed, or when you mark it with your PIN. Tapping a locked lab offers your PIN, then "Open this lab only"
+                (stays open until you take it back) or "Mark … finished".
             </p>
 
             <div className="lm-legend">

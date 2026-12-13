@@ -1,9 +1,11 @@
 // LabOrder.tsx
 // Student-portal pieces for lab order (see utils/labOrder.ts):
 //   - useLabStatuses: which labs this student has finished.
-//   - LabNudge: "This lab is easier after …" shown before a lab whose needs
-//     aren't finished. It never blocks: "Start this lab" always works.
-//   - TeacherLabPanel: Mr. Lee's PIN, then mark labs finished / not finished.
+//   - LabNudge: "This lab is easier after …" with "Start this lab". NOT USED since
+//     2026-12-13: labs now lock, and students pick labs on the lab map
+//     (components/lab_map/). Kept (Mr. Lee: don't delete older tools).
+//   - TeacherLabPanel: Mr. Lee's PIN, then mark labs finished / not finished, and
+//     take back a lab he opened ("Open this lab only" on the lab map).
 
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -12,11 +14,12 @@ import {
   hasModuleTest,
   loadLabStatuses,
   setTeacherFinished,
+  setTeacherOpened,
   type LabInfo,
   type LabStatusMap,
 } from "../../utils/labOrder";
 
-/** null while loading. On a load error every lab counts as not finished (nudges only, so that's safe). */
+/** null while loading. On a load error every lab counts as not finished (a locked lab can still be opened with the PIN). */
 export function useLabStatuses(location: string | null | undefined, studentId: string | null | undefined, labIds: string[]) {
   const [statuses, setStatuses] = useState<LabStatusMap | null>(null);
   const key = labIds.join("|");
@@ -121,11 +124,14 @@ export function TeacherLabPanel({
     }
   };
 
-  const toggle = async (id: string, finished: boolean) => {
-    setBusy(id);
+  const toggle = (id: string, finished: boolean) => save(id, () => setTeacherFinished(location, studentId, id, finished));
+  const takeBack = (id: string) => save(`${id}:opened`, () => setTeacherOpened(location, studentId, id, false));
+
+  const save = async (key: string, write: () => Promise<void>) => {
+    setBusy(key);
     setError("");
     try {
-      await setTeacherFinished(location, studentId, id, finished);
+      await write();
       await onChanged();
     } catch {
       setError("Couldn't save. Check the connection and try again.");
@@ -146,7 +152,7 @@ export function TeacherLabPanel({
 
         {!unlocked ? (
           <form onSubmit={submit} className="space-y-3">
-            <p className="text-sm text-gray-500">Enter your PIN to mark labs finished for this student.</p>
+            <p className="text-sm text-gray-500">Enter your PIN to mark labs finished, or take back a lab you opened, for this student.</p>
             <input
               type="password"
               inputMode="numeric"
@@ -173,7 +179,8 @@ export function TeacherLabPanel({
           <div className="space-y-2">
             <p className="text-xs text-gray-500">
               A lab is finished when its Module Test is passed. You can also mark it finished here (e.g. the student already
-              knows it). This only changes the "try this first" tips; no lab is ever locked.
+              knows it). A lab stays locked until the labs it needs are finished, unless you opened it ("Open this lab
+              only"); take that back here.
             </p>
             {error && <p className="text-danger-500 text-sm">{error}</p>}
             <ul className="divide-y divide-gray-100">
@@ -198,8 +205,18 @@ export function TeacherLabPanel({
                               : s?.testScore != null
                                 ? `Module Test best: ${s.testScore} (needs ${s.passScore})`
                                 : "Not finished"}
+                        {s?.opened && !s.finished && " · Opened by you"}
                       </div>
                     </div>
+                    {s?.opened && (
+                      <button
+                        disabled={busy === `${id}:opened`}
+                        onClick={() => takeBack(id)}
+                        className="text-xs font-semibold px-3 py-1.5 rounded-full border !bg-white border-purple-300 text-purple-700 hover:border-purple-500 disabled:opacity-50"
+                      >
+                        {busy === `${id}:opened` ? "Saving…" : "Take back opened"}
+                      </button>
+                    )}
                     {byTest ? (
                       <span className="text-xs font-semibold text-success-700 bg-success-50 px-3 py-1 rounded-full">Finished</span>
                     ) : (

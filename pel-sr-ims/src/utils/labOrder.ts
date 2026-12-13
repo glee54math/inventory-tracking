@@ -1,13 +1,21 @@
 // labOrder.ts
 // Lab order for the student portal: which labs a lab "needs" first, which labs a
-// student has finished, and Mr. Lee's PIN override. The needs themselves live in
-// levelSubsections.ts (LAB_NEEDS).
+// student has finished, and Mr. Lee's PIN overrides. The needs themselves live in
+// levelSubsections.ts (LAB_NEEDS). Students pick labs on the lab map
+// (components/lab_map/LabMap.tsx).
 //
-// Rules (user decisions 2026-11-18):
-//   - Needs only NUDGE. A student can always open any lab.
+// Rules (Mr. Lee 2026-12-13, lab map; replaces "needs only nudge" of 2026-11-18):
+//   - Needs LOCK. A lab is locked while any of its needs (at any level) is not
+//     finished, unless Mr. Lee opened it for that student. Only built labs count
+//     as needs (a lab with a units folder; see BUILT_LAB_IDS).
 //   - A lab is finished when its Module Test is passed (testScore on the "module"
 //     key of that lab's moduleProgress doc >= the Module Test's passScore), or when
-//     Mr. Lee marks it finished with his PIN.
+//     Mr. Lee marks it finished with his PIN. A finished lab is never locked.
+//   - Tapping a locked lab offers Mr. Lee's PIN, then:
+//       "Open this lab only": labs[labId].opened = true (+ openedAt) in the
+//         student's _labOverrides doc. It stays open until Mr. Lee takes it back
+//         (TeacherLabPanel). The labs it needs stay not finished.
+//       "Mark [need] finished": labs[needId].finished = true (setTeacherFinished).
 //
 // Student-safe: no planning files or review data are imported here.
 
@@ -59,6 +67,16 @@ export const LABS: LabInfo[] = Object.entries(LEVEL_SKILLS)
   );
 
 export const LAB_BY_ID: Record<string, LabInfo> = Object.fromEntries(LABS.map((l) => [l.id, l]));
+
+// Built labs: a standalone LEVEL_SKILLS entry whose folder has units/index.ts.
+// Only these show on the lab map and count as needs. Keys only: nothing is loaded.
+const unitIndexFiles = import.meta.glob("../pages/math-levels/*/*/units/index.ts");
+const unitsPath = (lab: LabInfo) => `../pages/math-levels/${lab.level}/${lab.id.slice(lab.level.length + 1)}/units/index.ts`;
+
+/** Ids of the built labs (see above), in LABS order. */
+export const BUILT_LAB_IDS: Set<string> = new Set(LABS.filter((l) => unitsPath(l) in unitIndexFiles).map((l) => l.id));
+
+export const isBuiltLab = (id: string) => BUILT_LAB_IDS.has(id);
 
 /** Every lab this lab needs, directly or through its needs (nearest first). */
 export function allNeeds(id: string): string[] {
@@ -130,7 +148,12 @@ export interface LabStatus {
   passScore?: number | null;
   /** Mr. Lee marked it finished. */
   teacherMarked: boolean;
+  /** Mr. Lee opened it for this student ("Open this lab only"), though its needs aren't finished. */
+  opened?: boolean;
+  openedAt?: Date;
 }
+
+type OverrideEntry = { finished?: boolean; opened?: boolean; openedAt?: { toDate?: () => Date } | Date };
 
 export type LabStatusMap = Record<string, LabStatus>;
 
@@ -181,8 +204,8 @@ export async function loadLabStatuses(location: string, studentId: string, labId
   const ids = Array.from(new Set(labIds)).filter((id) => LAB_BY_ID[id]);
   const [overrides, ...rest] = await Promise.all([
     getDoc(overridesRef(location, studentId))
-      .then((s) => (s.exists() ? ((s.data().labs ?? {}) as Record<string, { finished?: boolean }>) : {}))
-      .catch(() => ({}) as Record<string, { finished?: boolean }>),
+      .then((s) => (s.exists() ? ((s.data().labs ?? {}) as Record<string, OverrideEntry>) : {}))
+      .catch(() => ({}) as Record<string, OverrideEntry>),
     ...ids.map(async (id) => {
       const [remote, passScore] = await Promise.all([remoteModuleScore(location, studentId, id), modulePassScore(id)]);
       const local = cachedModuleScore(location, studentId, id);
@@ -193,15 +216,19 @@ export async function loadLabStatuses(location: string, studentId: string, labId
   const out: LabStatusMap = {};
   for (const r of rest as { id: string; testScore?: number; passScore: number | null }[]) {
     const passed = r.passScore != null && r.testScore != null && r.testScore >= r.passScore;
-    const marks = overrides as Record<string, { finished?: boolean }>;
+    const marks = overrides as Record<string, OverrideEntry>;
     // A renamed lab (utils/labRenames.ts) keeps Mr. Lee's mark from its old id.
     const teacherMarked = [r.id, ...legacyModuleIds(r.id)].some((labId) => !!marks[labId]?.finished);
+    const opened = !!marks[r.id]?.opened;
+    const at = marks[r.id]?.openedAt;
     out[r.id] = {
       finished: passed || teacherMarked,
       by: passed ? "test" : teacherMarked ? "teacher" : undefined,
       testScore: r.testScore,
       passScore: r.passScore,
       teacherMarked,
+      opened,
+      openedAt: opened && at ? (at instanceof Date ? at : at.toDate?.()) : undefined,
     };
   }
   return out;
@@ -211,9 +238,29 @@ export async function loadLabStatuses(location: string, studentId: string, labId
 export async function setTeacherFinished(location: string, studentId: string, labId: string, finished: boolean) {
   // Taking the mark away also clears it under a renamed lab's old id (utils/labRenames.ts).
   const cleared = finished ? {} : Object.fromEntries(legacyModuleIds(labId).map((old) => [old, deleteField()]));
+  // Only the finished mark's own fields change, so an "opened" on the same lab stays.
   await setDoc(
     overridesRef(location, studentId),
-    { labs: { ...cleared, [labId]: finished ? { finished: true, at: new Date() } : deleteField() }, lastUpdated: new Date() },
+    {
+      labs: { ...cleared, [labId]: finished ? { finished: true, at: new Date() } : { finished: deleteField(), at: deleteField() } },
+      lastUpdated: new Date(),
+    },
+    { merge: true }
+  );
+}
+
+/**
+ * Mr. Lee's "Open this lab only": the student can open this lab though its needs
+ * aren't finished. It stays open until he takes it back (opened = false). The
+ * needs stay not finished. Kept in the same _labOverrides doc as the finished marks.
+ */
+export async function setTeacherOpened(location: string, studentId: string, labId: string, opened: boolean) {
+  await setDoc(
+    overridesRef(location, studentId),
+    {
+      labs: { [labId]: opened ? { opened: true, openedAt: new Date() } : { opened: deleteField(), openedAt: deleteField() } },
+      lastUpdated: new Date(),
+    },
     { merge: true }
   );
 }
@@ -221,6 +268,28 @@ export async function setTeacherFinished(location: string, studentId: string, la
 /** Direct needs of this lab that aren't finished yet. */
 export function unmetNeeds(id: string, statuses: LabStatusMap): LabInfo[] {
   return (LAB_BY_ID[id]?.needs ?? []).filter((n) => !statuses[n]?.finished).map((n) => LAB_BY_ID[n]).filter(Boolean);
+}
+
+/** Needs that lock this lab: built labs among its direct needs that aren't finished. */
+export function lockingNeeds(id: string, statuses: LabStatusMap): LabInfo[] {
+  return unmetNeeds(id, statuses).filter((n) => isBuiltLab(n.id));
+}
+
+/** Locked: not finished, not opened by Mr. Lee, and a needed built lab isn't finished. */
+export function isLabLocked(id: string, statuses: LabStatusMap): boolean {
+  const s = statuses[id];
+  if (s?.finished || s?.opened) return false;
+  return lockingNeeds(id, statuses).length > 0;
+}
+
+export type LabMapState = "finished" | "ready" | "opened" | "locked";
+
+/** A lab's state on the lab map for one student. */
+export function labMapState(id: string, statuses: LabStatusMap): LabMapState {
+  const s = statuses[id];
+  if (s?.finished) return "finished";
+  if (lockingNeeds(id, statuses).length === 0) return "ready";
+  return s?.opened ? "opened" : "locked";
 }
 
 /** The lab to suggest next among these: the first one not finished whose needs are all finished. */

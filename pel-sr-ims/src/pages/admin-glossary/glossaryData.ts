@@ -26,7 +26,7 @@ export interface GlossaryTerm {
     updated: string;
 }
 
-export const GLOSSARY_UPDATED = "2026-12-12";
+export const GLOSSARY_UPDATED = "2026-12-13";
 
 const D = GLOSSARY_UPDATED;
 
@@ -43,12 +43,22 @@ export const GLOSSARY: GlossaryTerm[] = [
     },
     {
         term: "Lab order (needs)",
-        aka: ["LAB_NEEDS", "prerequisites"],
+        aka: ["LAB_NEEDS", "prerequisites", "locked lab"],
         group: "Lab parts",
-        meaning: "Each lab lists the labs it needs first. Labs are listed by level, and the suggested next lab is the first one not finished whose needs are all finished. Needs only nudge: a student can open any lab. A lab is finished when its Module Test is passed or Mr. Lee marks it with his PIN. Since 2026-11-28 Place Value to 120 (MG1) comes before Add, Take Away, and Make 10 (MG2; shown as Addition and Subtraction Within 20 until 2026-11-29).",
-        studentSees: "A suggested next lab, and a note when a lab's needs aren't finished yet.",
+        meaning: "Each lab lists the labs it needs first. Since 2026-12-13 needs LOCK (before, they only nudged): a lab is locked until every lab it needs, at any level, is finished. A lab is finished when its Module Test is passed or Mr. Lee marks it with his PIN. Tapping a locked lab shows \"Finish … first\" and a Teacher button. After the PIN, Mr. Lee picks \"Open this lab only\" (it stays open for that student until he takes it back; the earlier labs stay not finished) or \"Mark … finished\" for a lab it needs. He takes an opened lab back in \"Finished & opened labs\" (the Teacher list). Only built labs (with a units folder) count as needs. Since 2026-11-28 Place Value to 120 (MG1) comes before Add, Take Away, and Make 10 (MG2; shown as Addition and Subtraction Within 20 until 2026-11-29).",
+        studentSees: "On the lab map: locked labs are dashed with \"🔒 Locked\" and \"Finish A, B first.\"; ready labs are blue and open straight away; \"★ Next up\" marks the suggested lab.",
         levels: "All math labs",
-        code: "utils/levelSubsections.ts (LAB_NEEDS), utils/labOrder.ts; map on All Levels (admin-lab-map/)",
+        code: "utils/levelSubsections.ts (LAB_NEEDS), utils/labOrder.ts (isLabLocked, setTeacherOpened, setTeacherFinished); lab map in components/lab_map/; needs board on All Levels (admin-lab-map/)",
+        updated: D,
+    },
+    {
+        term: "Lab map",
+        aka: ["lab tree", "LabMap"],
+        group: "Lab parts",
+        meaning: "One scrolling page of every level's built labs: MK1–MK4 at the top, then MG1–MG4, then one section per level from MG5 on. Inside a section, labs sit in rows by what they need; lines come from labs in the same section or the one just above (green when that lab is finished, lilac when not). Needs from 2+ levels up are small tags on the card (✓ / ✗). The top bar names the section you're in and has a button for each section. Every lab keeps the same place for every student. A student sees the levels up to their current math level, and the page opens at their level. Practice tools that aren't labs are listed under the map as \"Other practice\".",
+        studentSees: "The map, when they pick Labs in Practice Problems. Finished labs are green, ready labs blue, locked labs dashed lilac, labs Mr. Lee opened purple.",
+        levels: "All math labs",
+        code: "components/lab_map/ (LabMap.tsx, labMapLayout.ts, LockedLabDialog.tsx); used by PracticeSessionPage.tsx and LevelFilesPage.tsx (\"Viewing as\" on your level page)",
         updated: D,
     },
     {

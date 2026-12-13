@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab tree: level Labs page redesign</title>
+<style>
+  :root{
+    --bg:#fff6ec; --grid:#fbeee0; --card:#fff; --ink:#2a2440; --muted:#746a90; --line:#e6d5c3;
+    --qa:#2f8fd1; --qa-soft:#dcf0fb; --qa-text:#1f6a9e; --qb:#e8972d; --qb-soft:#fdecd0; --qc:#9452d6; --qc-soft:#ecdcfb;
+    --done:#2e9e5b; --done-soft:#dff5e7; --lock:#9a90b3; --lock-soft:#f1eef7;
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif; color:var(--ink);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg) radial-gradient(var(--grid) 1.5px,transparent 1.5px) 0 0/22px 22px}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 20px 120px}
+  h1{margin:0 0 4px;font-size:26px}
+  .intro{color:var(--muted);margin:0 0 14px;max-width:900px;line-height:1.45}
+  .decided{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:18px;font-size:14px;line-height:1.5}
+  .decided b{color:var(--qc)}
+  /* decision cards */
+  .q{background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px 16px;margin:14px 0}
+  .q h3{margin:0 0 4px;font-size:17px}
+  .q .why{color:var(--muted);font-size:14px;margin:0 0 8px}
+  .opts{display:flex;flex-wrap:wrap;gap:8px}
+  .opt{border:2px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;cursor:pointer;color:var(--ink)}
+  .opt.on{border-color:var(--qc);background:var(--qc-soft)}
+  .opt .rec{font-weight:500;color:var(--qc);font-size:12px;margin-left:4px}
+  .q textarea{width:100%;margin-top:8px;border:2px solid var(--line);border-radius:10px;padding:6px 8px;font:inherit;font-size:14px;min-height:34px}
+  /* the app frame */
+  .frame{background:var(--bg) radial-gradient(var(--grid) 1.5px,transparent 1.5px) 0 0/22px 22px;border:3px solid #d9c7b4;border-radius:22px;padding:16px;margin:10px 0 6px;position:relative}
+  .frame-tag{position:absolute;top:-12px;left:16px;background:var(--ink);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px}
+  .head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+  .back{border:2px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px}
+  .head h2{margin:0;font-size:24px}
+  .band{color:var(--muted);font-size:13px}
+  .viewas{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+  .viewas select{font:inherit;font-size:14px;border:2px solid var(--qa);border-radius:999px;padding:5px 10px;background:var(--qa-soft);color:var(--qa-text);font-weight:700}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:2px 0 12px}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+  /* tree */
+  .tree{position:relative}
+  .tree svg.links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+  .from{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:34px;position:relative;z-index:1}
+  .from .lbl{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-right:4px}
+  .chip{border:2px dashed var(--line);background:#fff;border-radius:12px;padding:5px 10px;font-size:13px;font-weight:600;display:inline-flex;gap:6px;align-items:center}
+  .chip small{color:var(--muted);font-weight:700}
+  .chip.done{border-style:solid;border-color:#bfe6cd;background:var(--done-soft)}
+  .chip.miss{border-style:solid;border-color:#f1c88f;background:var(--qb-soft)}
+  .rows{display:flex;flex-direction:column;gap:40px;position:relative;z-index:1}
+  .row{display:flex;gap:22px;justify-content:center;flex-wrap:wrap}
+  .rowlbl{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;text-align:center;margin-bottom:-28px}
+  .lanes{display:flex;flex-direction:column;gap:26px;position:relative;z-index:1}
+  .lane{display:flex;gap:56px;align-items:stretch}
+  .cols{display:flex;gap:26px;align-items:flex-start;justify-content:center;position:relative;z-index:1}
+  .col{display:flex;flex-direction:column;gap:40px;align-items:center}
+  .col .colname{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:-24px}
+  /* lab card */
+  .lab{width:300px;background:#fff;border:2px solid var(--line);border-radius:20px;padding:12px 14px;position:relative;cursor:pointer;transition:transform .12s,box-shadow .12s}
+  .lab:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(60,40,20,.12)}
+  .lab .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+  .lab h4{margin:0;font-size:17px;line-height:1.25}
+  .lab .units{font-size:12px;color:var(--muted);white-space:nowrap;font-weight:600}
+  .badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;margin-top:8px}
+  .b-done{background:var(--done-soft);color:var(--done)}
+  .b-ready{background:var(--qa-soft);color:var(--qa-text)}
+  .b-next{background:var(--qa);color:#fff}
+  .b-lock{background:var(--lock-soft);color:#6a5f86}
+  .b-once{background:var(--qc-soft);color:var(--qc)}
+  .lab.done{border-color:#bfe6cd}
+  .lab.next{border-color:var(--qa);box-shadow:0 0 0 4px var(--qa-soft)}
+  .lab.locked{background:#faf8fd;border-style:dashed;border-color:#cfc6e0;cursor:default}
+  .lab.locked:hover{transform:none;box-shadow:none}
+  .lab.locked h4{color:#6a5f86}
+  .lab.once{border-color:var(--qc)}
+  .strip{display:flex;gap:6px;margin-top:10px}
+  .strip i{flex:1;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--qa-soft),var(--qc-soft));display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;font-weight:700;color:var(--qa-text)}
+  .lab.locked .strip i{filter:grayscale(1);opacity:.45}
+  .needs{font-size:13px;margin-top:8px;color:#5b5175;line-height:1.35}
+  .needs b{color:var(--ink)}
+  .actions{display:flex;gap:8px;margin-top:10px;align-items:center}
+  .btn{border:none;border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px;cursor:pointer}
+  .btn.go{background:var(--qa);color:#fff}
+  .btn.ghost{background:#fff;border:2px solid var(--line);color:var(--ink)}
+  .btn.teach{background:#fff;border:2px solid var(--qc);color:var(--qc);font-size:13px;padding:6px 12px}
+  .lab.compact{width:240px;padding:10px 12px}
+  .lab.compact .strip{display:none}
+  .lockicon{font-size:15px}
+  /* student portal frame */
+  .sp{background:#f7f8fb;border-radius:18px;padding:18px}
+  .sp h3{margin:0 0 4px;text-align:center}
+  .sp p{margin:0 0 14px;text-align:center;color:#8a8fa3;font-size:14px}
+  /* dialog */
+  .dlg-back{position:fixed;inset:0;background:rgba(30,20,50,.45);display:none;align-items:center;justify-content:center;z-index:50}
+  .dlg-back.show{display:flex}
+  .dlg{background:#fff;border-radius:22px;padding:22px;width:min(460px,92vw);box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .dlg h3{margin:0 0 6px}
+  .dlg p{margin:0 0 12px;color:var(--muted);line-height:1.4}
+  .pin{display:flex;gap:8px;justify-content:center;margin:8px 0 14px}
+  .pin input{width:46px;height:52px;text-align:center;font-size:24px;border:2px solid var(--line);border-radius:12px}
+  .choice{display:block;width:100%;text-align:left;border:2px solid var(--line);background:#fff;border-radius:14px;padding:10px 14px;margin:8px 0;cursor:pointer;font:inherit}
+  .choice b{display:block;font-size:15px}
+  .choice span{font-size:13px;color:var(--muted)}
+  .choice:hover{border-color:var(--qc)}
+  .note{font-size:12px;color:var(--muted);margin-top:4px}
+  #answers{position:fixed;bottom:0;left:0;right:0;background:#2a2440;color:#fff;padding:10px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;z-index:40;font-size:14px}
+  #answers b{color:#c69af5}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Level Labs page as a lab tree (MG8 example)</h1>
+  <p class="intro">This is the MG8 Labs page drawn as a tree. A line runs from each lab to the labs that need it. Pick the options below and the picture changes. The student "Ava" is made up: she finished all of MG7 except <i>Quadrilaterals &amp; Equal Parts</i>, so every state shows. Tap a card to see what happens.</p>
+
+  <div class="decided"><b>Already decided (your answers today):</b> the tree is on both pages (yours has a "Viewing as" picker; students see theirs in the student portal) · the PIN offers <i>Open this lab only</i> or <i>Mark the earlier lab finished</i> · labs from earlier levels show as boxes at the top and lock too · only built labs show.</div>
+
+  <!-- ===================== Mr. Lee's page ===================== -->
+  <div class="frame" id="frameAdmin">
+    <span class="frame-tag">Your page: /levels/MG8/files</span>
+    <div class="head">
+      <span class="back">← All Levels</span>
+      <div><h2>MG8</h2><div class="band">Math · Elementary School · 5 labs</div></div>
+      <label class="viewas" data-nosave>Viewing as
+        <select id="viewAs"><option value="none">No student (all open)</option><option value="ava" selected>Ava (sample)</option></select>
+      </label>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--done)"></i>Finished</span>
+      <span><i class="dot" style="background:var(--qa)"></i>Ready (taps straight into the lab)</span>
+      <span><i class="dot" style="background:var(--lock)"></i>Locked (finish the labs it needs, or your PIN)</span>
+      <span><i class="dot" style="background:var(--qc)"></i>Opened by you</span>
+    </div>
+    <div class="tree" id="treeAdmin"></div>
+  </div>
+
+  <!-- ===================== Student portal ===================== -->
+  <div class="frame" id="frameStudent" style="margin-top:30px">
+    <span class="frame-tag">Student portal (Ava picks a lab in MG8)</span>
+    <div class="sp">
+      <h3>What do you want to practice?</h3>
+      <p>Tap a lab to start. 🔒 labs open after the labs above them.</p>
+      <div class="tree" id="treeStudent"></div>
+      <div style="text-align:center;margin-top:14px"><button class="btn ghost" style="font-size:12px" onclick="openPin(null)">Teacher</button></div>
+    </div>
+  </div>
+
+  <!-- ===================== Decisions ===================== -->
+  <div class="q" data-q="layout">
+    <h3>1. How should the tree be laid out?</h3>
+    <p class="why">The order should be obvious at a glance on an iPad (landscape and portrait).</p>
+    <div class="opts">
+      <button class="opt" data-v="A">A. Steps down: row 1 = labs to do first, row 2 = labs after them <span class="rec">(recommended)</span></button>
+      <button class="opt" data-v="B">B. Paths across: each path is a lane, left to right</button>
+      <button class="opt" data-v="C">C. Paths down: each path is a column, top to bottom</button>
+    </div>
+    <textarea placeholder="Notes (optional)"></textarea>
+  </div>
+
+  <div class="q" data-q="locked">
+    <h3>2. What does a locked card show?</h3>
+    <p class="why">On a locked card the student can't start the lab, but they should still see what it is and what opens it.</p>
+    <div class="opts">
+      <button class="opt" data-v="A">A. Full card, faded, with "🔒 Finish ___ first" <span class="rec">(recommended)</span></button>
+      <button class="opt" data-v="B">B. Small card: name + "🔒 Finish ___ first" only</button>
+    </div>
+    <textarea placeholder="Notes (optional)"></textarea>
+  </div>
+
+  <div class="q" data-q="earlier">
+    <h3>3. Which earlier-level boxes show at the top?</h3>
+    <p class="why">MG8 has 5 needs from MG6/MG7. Showing all of them adds lines; showing only unfinished ones keeps the tree clean once a student is caught up. Your page with no student picked always shows all of them.</p>
+    <div class="opts">
+      <button class="opt" data-v="A">A. All, finished ones in green ✓ <span class="rec">(recommended)</span></button>
+      <button class="opt" data-v="B">B. Only the ones the student hasn't finished</button>
+    </div>
+    <textarea placeholder="Notes (optional)"></textarea>
+  </div>
+
+  <div class="q" data-q="once">
+    <h3>4. "Open this lab only": how long does it stay open?</h3>
+    <p class="why">After your PIN, "Open this lab only" lets Ava into <i>Lines, Angles &amp; Shape Classification</i> without finishing MG7 Quadrilaterals. Tap the locked card above to try it.</p>
+    <div class="opts">
+      <button class="opt" data-v="A">A. Stays open for that student until you take it back <span class="rec">(recommended)</span></button>
+      <button class="opt" data-v="B">B. Today only, then it locks again</button>
+    </div>
+    <textarea placeholder="Notes (optional)"></textarea>
+  </div>
+
+  <div class="q" data-q="student">
+    <h3>5. In the student portal, do the cards show the unit pictures?</h3>
+    <p class="why">Your page shows each lab's unit pictures (the strip of small boxes). Students may need less on screen.</p>
+    <div class="opts">
+      <button class="opt" data-v="A">A. Same cards as your page</button>
+      <button class="opt" data-v="B">B. Smaller cards: name, units count and state <span class="rec">(recommended)</span></button>
+    </div>
+    <textarea placeholder="Notes (optional)"></textarea>
+  </div>
+
+  <div class="q" data-q="other">
+    <h3>Anything else?</h3>
+    <textarea placeholder="e.g. colors, words on the cards, what 'Next up' should mean"></textarea>
+  </div>
+</div>
+
+<!-- PIN dialog -->
+<div class="dlg-back" id="dlg">
+  <div class="dlg">
+    <div id="dlgPin">
+      <h3>Teacher PIN</h3>
+      <p id="dlgWhy">Enter your PIN.</p>
+      <div class="pin" data-nosave><input maxlength="1" value="3"><input maxlength="1" value="1"><input maxlength="1" value="8"><input maxlength="1" value="8"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn ghost" onclick="closeDlg()">Cancel</button><button class="btn go" onclick="pinOk()">OK</button></div>
+      <div class="note">(Mockup: the PIN is filled in.)</div>
+    </div>
+    <div id="dlgPick" style="display:none">
+      <h3 id="pickTitle">Open this lab for Ava?</h3>
+      <p id="pickWhy"></p>
+      <div id="pickBtns"></div>
+      <div style="text-align:right;margin-top:6px"><button class="btn ghost" onclick="closeDlg()">Cancel</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="answers"><span>Your picks: <b id="sum">none yet</b></span></div>
+
+<script src="/_kit/answers.js"></script>
+<script>
+// ---------- real MG8 data (levelSubsections.ts LAB_NEEDS, 2026-12-12) ----------
+const EARLIER = {
+  "MG7_Div":  {name:"Division & Word Problems", level:"MG7"},
+  "MG7_MultB":{name:"Multiplying Bigger Numbers", level:"MG7"},
+  "MG7_MultF":{name:"Multiplication Foundations", level:"MG7"},
+  "MG7_Quad": {name:"Quadrilaterals & Equal Parts", level:"MG7"},
+  "MG6_PV":   {name:"Place Value & Fluency to 1000", level:"MG6"},
+};
+const LABS = {
+  div:  {name:"Dividing Bigger Numbers", units:6, needs:["MG7_Div","MG6_PV","MG7_MultB"], strip:["Left Over","Tens & Ones","Bigger","Groups","Short Way"]},
+  fac:  {name:"Factors, Multiples & Patterns", units:5, needs:["MG7_MultF","MG7_Div"], strip:["Factors","Multiples","Prime","Patterns"]},
+  lines:{name:"Lines, Angles & Shape Classification", units:6, needs:["MG7_Quad"], strip:["Lines","Rays","Angles","Shapes"]},
+  mc:   {name:"Multiplicative Comparison & Word Problems", units:5, needs:["MG7_Div","div"], strip:["Times as Many","Or More","Multistep","Remainders"]},
+  ang:  {name:"Angles & Protractor", units:4, needs:["lines"], strip:["Turns","Degrees","Protractor"]},
+};
+// Ava: all MG7 + MG6 finished except Quadrilaterals; nothing in MG8 yet... except she finished Factors.
+const AVA_DONE = new Set(["MG7_Div","MG7_MultB","MG7_MultF","MG6_PV","fac"]);
+let opened = new Set(); // "Open this lab only"
+let marked = new Set(); // "Mark finished"
+
+const state = { layout:"A", locked:"A", earlier:"A", once:"A", student:"B" };
+const isDone = (id, who) => who!=="none" && (AVA_DONE.has(id) || marked.has(id));
+const unmet = (id, who) => LABS[id].needs.filter(n => !isDone(n, who));
+function labState(id, who){
+  if (who==="none") return "ready";
+  if (isDone(id, who)) return "done";
+  if (unmet(id, who).length===0) return "ready";
+  if (opened.has(id)) return "once";
+  return "locked";
+}
+const nameOf = n => LABS[n] ? LABS[n].name : `${EARLIER[n].level} ${EARLIER[n].name}`;
+function nextUp(who){ return ["div","fac","lines","mc","ang"].find(id => labState(id,who)==="ready"); }
+
+function card(id, who, compact){
+  const s = labState(id, who), L = LABS[id];
+  const next = s==="ready" && who!=="none" && id===nextUp(who);
+  const small = compact || (s==="locked" && state.locked==="B");
+  const badge = { done:'<span class="badge b-done">✓ Finished</span>',
+    ready: next ? '<span class="badge b-next">★ Next up</span>' : (who==="none" ? "" : '<span class="badge b-ready">Ready</span>'),
+    locked:'<span class="badge b-lock"><span class="lockicon">🔒</span>Locked</span>',
+    once:'<span class="badge b-once">🔓 Opened by Mr. Lee</span>' }[s];
+  const need = s==="locked" ? `<div class="needs">Finish <b>${unmet(id,who).map(nameOf).join("</b> and <b>")}</b> first.</div>` : "";
+  const strip = small ? "" : `<div class="strip">${L.strip.map(t=>`<i>${t}</i>`).join("")}</div>`;
+  const act = s==="locked"
+    ? (compact ? "" : `<div class="actions"><button class="btn teach" onclick="event.stopPropagation();openPin('${id}')">Teacher: open it</button></div>`)
+    : (compact ? "" : `<div class="actions"><button class="btn go">${s==="done"?"Practice again":"Open lab"}</button></div>`);
+  return `<div class="lab ${s} ${next?"next":""} ${small?"compact":""}" data-id="${id}" onclick="tap('${id}','${who}')">
+    <div class="top"><h4>${L.name}</h4><span class="units">${L.units} units</span></div>${badge}${need}${strip}${act}</div>`;
+}
+function chips(who){
+  let ids = Object.keys(EARLIER);
+  if (who!=="none" && state.earlier==="B") ids = ids.filter(n=>!isDone(n,who));
+  if (!ids.length) return "";
+  return `<div class="from"><span class="lbl">From earlier levels</span>${ids.map(n=>{
+    const d = isDone(n,who), cls = who==="none" ? "" : d ? "done" : "miss";
+    return `<span class="chip ${cls}" data-id="${n}"><small>${EARLIER[n].level}</small>${EARLIER[n].name}${who==="none"?"":d?" ✓":" ✗"}</span>`;}).join("")}</div>`;
+}
+function body(who, compact){
+  const c = id => card(id, who, compact);
+  if (state.layout==="A") return `<div class="rows">
+      <div class="rowlbl">Do these first</div><div class="row">${c("div")}${c("fac")}${c("lines")}</div>
+      <div class="rowlbl">Then</div><div class="row">${c("mc")}<div style="width:${compact?240:300}px"></div>${c("ang")}</div></div>`;
+  if (state.layout==="B") return `<div class="lanes">
+      <div class="lane">${c("div")}${c("mc")}</div><div class="lane">${c("lines")}${c("ang")}</div><div class="lane">${c("fac")}</div></div>`;
+  return `<div class="cols"><div class="col"><div class="colname">Division path</div>${c("div")}${c("mc")}</div>
+      <div class="col"><div class="colname">Shapes path</div>${c("lines")}${c("ang")}</div>
+      <div class="col"><div class="colname">Factors</div>${c("fac")}</div></div>`;
+}
+function render(){
+  const who = document.getElementById("viewAs").value;
+  draw("treeAdmin", who, false);
+  draw("treeStudent", "ava", state.student==="B");
+  document.querySelectorAll(".q").forEach(q=>{const k=q.dataset.q;q.querySelectorAll(".opt").forEach(o=>o.classList.toggle("on",o.dataset.v===state[k]));});
+}
+function draw(elId, who, compact){
+  const el = document.getElementById(elId);
+  el.innerHTML = `<svg class="links"></svg>${chips(who)}${body(who, compact)}`;
+  requestAnimationFrame(()=>links(el, who));
+}
+function links(el, who){
+  const svg = el.querySelector("svg"), box = el.getBoundingClientRect(); let out = "";
+  const pos = id => { const n = el.querySelector(`[data-id="${id}"]`); if(!n) return null; const r=n.getBoundingClientRect(); return {x:r.left-box.left, y:r.top-box.top, w:r.width, h:r.height}; };
+  for (const [id, L] of Object.entries(LABS)) for (const n of L.needs){
+    const a = pos(n), b = pos(id); if(!a||!b) continue;
+    const met = isDone(n, who) || who==="none";
+    const color = LABS[n] ? (met ? "#2e9e5b" : "#b7abd0") : (met ? "#9fd4b2" : "#e8b46a");
+    const dash = LABS[n] ? "" : 'stroke-dasharray="5 5"';
+    const sw = LABS[n] ? 4 : 2;
+    let d;
+    if (state.layout==="B" && LABS[n]) { const x1=a.x+a.w, y1=a.y+a.h/2, x2=b.x, y2=b.y+b.h/2; d=`M${x1},${y1} C${x1+30},${y1} ${x2-30},${y2} ${x2},${y2}`; }
+    else { const x1=a.x+a.w/2, y1=a.y+a.h, x2=b.x+b.w/2, y2=b.y; const m=(y1+y2)/2; d=`M${x1},${y1} C${x1},${m} ${x2},${m} ${x2},${y2}`; }
+    out += `<path d="${d}" fill="none" stroke="${color}" stroke-width="${sw}" ${dash} stroke-linecap="round"/>`;
+    if (LABS[n]) { const ex = state.layout==="B" ? b.x : b.x+b.w/2, ey = state.layout==="B" ? b.y+b.h/2 : b.y;
+      out += state.layout==="B" ? `<path d="M${ex-9},${ey-6} L${ex},${ey} L${ex-9},${ey+6}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round"/>`
+                                : `<path d="M${ex-7},${ey-9} L${ex},${ey} L${ex+7},${ey-9}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round"/>`; }
+  }
+  svg.innerHTML = out;
+}
+// ---------- taps ----------
+let pinFor = null;
+function tap(id, who){
+  const s = labState(id, who);
+  if (s==="locked") return openPin(id);
+  flash(`Opens ${LABS[id].name} straight away.`);
+}
+function flash(t){ const s=document.getElementById("sum"); const old=s.textContent; s.textContent="▶ "+t; setTimeout(()=>{s.textContent=summary();},1600); }
+function openPin(id){ pinFor=id; document.getElementById("dlgPin").style.display=""; document.getElementById("dlgPick").style.display="none";
+  document.getElementById("dlgWhy").textContent = id ? `${LABS[id].name} is locked for Ava. Enter your PIN to open it.` : "Enter your PIN to mark labs finished or open a lab.";
+  document.getElementById("dlg").classList.add("show"); }
+function closeDlg(){ document.getElementById("dlg").classList.remove("show"); }
+function pinOk(){
+  if(!pinFor){ closeDlg(); flash("Opens today's teacher panel (mark labs finished)."); return; }
+  const id=pinFor, miss = unmet(id,"ava");
+  document.getElementById("dlgPin").style.display="none"; document.getElementById("dlgPick").style.display="";
+  document.getElementById("pickTitle").textContent = `Open ${LABS[id].name} for Ava?`;
+  document.getElementById("pickWhy").innerHTML = `She hasn't finished <b>${miss.map(nameOf).join("</b> and <b>")}</b>.`;
+  document.getElementById("pickBtns").innerHTML =
+    `<button class="choice" onclick="doOnce('${id}')"><b>Open this lab only</b><span>${state.once==="B"?"Open today only.":"Open until you take it back."} The earlier lab stays not finished.</span></button>` +
+    miss.map(n=>`<button class="choice" onclick="doMark('${n}')"><b>Mark ${nameOf(n)} finished</b><span>Everything that only needed it opens too.</span></button>`).join("");
+}
+function doOnce(id){ opened.add(id); closeDlg(); render(); }
+function doMark(n){ marked.add(n); closeDlg(); render(); }
+// ---------- decisions ----------
+document.querySelectorAll(".q .opt").forEach(o=>o.addEventListener("click",()=>{state[o.closest(".q").dataset.q]=o.dataset.v;render();document.getElementById("sum").textContent=summary();MockupAnswers.save();}));
+document.getElementById("viewAs").addEventListener("change",render);
+window.addEventListener("resize",render);
+function summary(){ return ["layout","locked","earlier","once","student"].map((k,i)=>`${i+1}${state[k]}`).join(" "); }
+MockupAnswers.init({
+  mockup:"Lab tree (level Labs page redesign)",
+  collect:()=>{ const notes={}; document.querySelectorAll(".q").forEach(q=>{const t=q.querySelector("textarea"); if(t&&t.value.trim()) notes[q.dataset.q]=t.value.trim();}); return {...state, notes}; },
+  apply:(a)=>{ for(const k of Object.keys(state)) if(a[k]) state[k]=a[k]; document.querySelectorAll(".q").forEach(q=>{const t=q.querySelector("textarea"); if(t&&a.notes&&a.notes[q.dataset.q]) t.value=a.notes[q.dataset.q];}); render(); },
+  summary,
+});
+document.querySelectorAll("textarea").forEach(t=>t.addEventListener("input",()=>document.getElementById("sum").textContent=summary()));
+render();
+</script>
+</body>
+</html>

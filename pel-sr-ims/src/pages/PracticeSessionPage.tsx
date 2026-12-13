@@ -1,15 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useStudentContext } from "../components/student_portal/StudentContext";
-import { buildHwkHistoryFromAssignments, getLevelIndex } from "../utils/progressService";
+import { buildHwkHistoryFromAssignments, getLevelIndex, loadFreshStudentProgress } from "../utils/progressService";
 import { getSkillsForLevel } from "../utils/levelSubsections";
 import type { LevelSkill } from "../utils/levelSubsections";
 import PracticeModeSelector from "../components/student_portal/PracticeModeSelector";
 import type { PracticeMode } from "../components/student_portal/PracticeModeSelector";
 import ProblemRenderer from "../components/student_portal/ProblemRenderer";
 import SkillPicker from "../components/student_portal/SkillPicker";
-import { LabNudge, TeacherLabPanel, useLabStatuses } from "../components/student_portal/LabOrder";
-import { LAB_BY_ID, nextUp, unmetNeeds } from "../utils/labOrder";
+import { TeacherLabPanel, useLabStatuses } from "../components/student_portal/LabOrder";
+import LabMap from "../components/lab_map/LabMap";
+import LockedLabDialog from "../components/lab_map/LockedLabDialog";
+import { getLabMapLayout, sectionForLevel } from "../components/lab_map/labMapData";
+import { isBuiltLab, type LabInfo } from "../utils/labOrder";
+import { MATH_LEVELS } from "../utils/types";
 
 import "./LevelFilesPage_styles.css";
 
@@ -48,42 +52,49 @@ export default function PracticeSessionPage() {
 
   const [mode, setMode] = useState<PracticeMode | null>(null);
   const [selectedSkill, setSelectedSkill] = useState<LevelSkill | null>(null);
+  // A lab picked on the lab map can be from an earlier level than this page's.
+  const [selectedLevel, setSelectedLevel] = useState<string | null>(null);
 
-  // Lab order (utils/labOrder.ts): this level's labs plus the labs they need.
-  // Needs only nudge ("This lab is easier after …"); every lab stays open.
-  const levelLabIds = useMemo(
-    () => poolsByMode.standalone.map((s) => ("componentFile" in s ? s.componentFile : "")).filter((id) => LAB_BY_ID[id]),
-    [poolsByMode]
-  );
-  const labIds = useMemo(
-    () => Array.from(new Set([...levelLabIds, ...levelLabIds.flatMap((id) => LAB_BY_ID[id].needs)])),
-    [levelLabIds]
-  );
+  // Labs: the lab map (components/lab_map/, Mr. Lee 2026-12-13). It shows every
+  // level up to the student's current math level (the same rule as the
+  // dashboard's Supplemental Practice list) and opens at this page's level.
+  // A lab is locked until the labs it needs are finished (utils/labOrder.ts).
+  // Practice tools that aren't built labs are listed under the map.
+  const [mathLevel, setMathLevel] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (!currentStudent) return;
+    let cancelled = false;
+    setMathLevel(undefined);
+    loadFreshStudentProgress(currentStudent)
+      .then((p) => !cancelled && setMathLevel(p?.mathProgress?.currentLevel ?? null))
+      .catch(() => !cancelled && setMathLevel(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [currentStudent]);
+  // Show up to the student's current level, and at least this page's level.
+  const mapUpTo = useMemo(() => {
+    if (mathLevel === undefined || !level) return null;
+    if (!mathLevel) return level;
+    return MATH_LEVELS.indexOf(mathLevel) >= MATH_LEVELS.indexOf(level) ? mathLevel : level;
+  }, [mathLevel, level]);
+  const labIds = useMemo(() => {
+    if (!mapUpTo) return [];
+    const layout = getLabMapLayout();
+    const last = sectionForLevel(layout, mapUpTo);
+    return layout.order.filter((id) => layout.secOf[id] <= last);
+  }, [mapUpTo]);
   const { statuses: labStatuses, refresh: refreshLabStatuses } = useLabStatuses(
     currentStudent?.location,
     currentStudent?.id,
     labIds
   );
-  const nextUpId = labStatuses ? nextUp(levelLabIds, labStatuses) : null;
+  const otherPractice = useMemo(
+    () => poolsByMode.standalone.filter((s) => !("componentFile" in s && isBuiltLab(s.componentFile))),
+    [poolsByMode]
+  );
   const [teacherOpen, setTeacherOpen] = useState(false);
-  // Labs the student chose to start anyway this session (so the tip shows once).
-  const ackKey = `lab-order-ack:${currentStudent?.id ?? "guest"}`;
-  const [acked, setAcked] = useState<string[]>(() => {
-    try {
-      return JSON.parse(sessionStorage.getItem(ackKey) ?? "[]");
-    } catch {
-      return [];
-    }
-  });
-  const ackLab = (id: string) => {
-    const next = [...acked, id];
-    setAcked(next);
-    try {
-      sessionStorage.setItem(ackKey, JSON.stringify(next));
-    } catch {
-      /* the tip may show again next time; that's fine */
-    }
-  };
+  const [locked, setLocked] = useState<{ lab: LabInfo; unmet: LabInfo[] } | null>(null);
 
   // Auto-pick the mode when only one type is available for this level.
   useEffect(() => {
@@ -91,11 +102,13 @@ export default function PracticeSessionPage() {
   }, [availableModes]);
 
   // Auto-pick only when the mode has exactly one skill — with more than one
-  // (e.g. MG11's PowersOfTen + MultDivFractionLab, both "standalone"), leave
-  // selectedSkill unset so the SkillPicker below renders instead of silently
-  // locking the student into whichever skill happened to load first.
+  // (e.g. MG6's two visual tools), leave selectedSkill unset so the SkillPicker
+  // below renders instead of silently locking the student into whichever skill
+  // happened to load first. Labs ("standalone") always go through the lab map,
+  // where locks apply, so they're never auto-picked.
   useEffect(() => {
-    if (!mode) {
+    setSelectedLevel(null);
+    if (!mode || mode === "standalone") {
       setSelectedSkill(null);
       return;
     }
@@ -129,14 +142,7 @@ export default function PracticeSessionPage() {
   // StandaloneProblem. Skip our own header/max-w wrapper so they aren't squeezed
   // into the narrower column used by the visual/wordProblem card modes.
   const isStandalone = mode === "standalone" && selectedSkill?.type === "standalone";
-  const selectedLabId = isStandalone && selectedSkill && "componentFile" in selectedSkill ? selectedSkill.componentFile : null;
-  const selectedLab = selectedLabId ? LAB_BY_ID[selectedLabId] : undefined;
-  const selectedUnmet =
-    selectedLab && labStatuses && !labStatuses[selectedLab.id]?.finished ? unmetNeeds(selectedLab.id, labStatuses) : [];
-  // Wait for the finished check before opening a lab that has needs, so the tip
-  // doesn't pop up over a lab that already started.
-  const waitingForLabOrder = !!selectedLab && selectedLab.needs.length > 0 && labStatuses === null;
-  const showNudge = !!selectedLab && selectedUnmet.length > 0 && !acked.includes(selectedLab.id);
+  const skillLevel = selectedLevel ?? level;
 
   const teacherPanel =
     teacherOpen && labStatuses && currentStudent?.location && currentStudent?.id ? (
@@ -151,29 +157,95 @@ export default function PracticeSessionPage() {
       />
     ) : null;
 
-  if (isStandalone && selectedSkill && hasHomeworkInLevel && !waitingForLabOrder && !showNudge) {
+  if (isStandalone && selectedSkill && hasHomeworkInLevel) {
     return (
       <>
         {/* Always give the student a way out of a full-bleed lab: back to the
-            lab list if this level has several, else the mode picker, else the
-            dashboard (single-lab levels like MG1). Same in-flow bar as
-            LevelsPage, so it sits above the lab instead of covering its title. */}
+            lab map. Same in-flow bar as LevelsPage, so it sits above the lab
+            instead of covering its title. */}
         <div className="level-back-bar">
           <button
             type="button"
             className="level-back-btn"
             onClick={() => {
-              if (multipleSkillsInMode) setSelectedSkill(null);
-              else if (multipleModesAvailable) setMode(null);
-              else navigate("/student-portal");
+              setSelectedSkill(null);
+              setSelectedLevel(null);
+              refreshLabStatuses();
             }}
           >
-            <span aria-hidden="true">←</span>{" "}
-            {multipleSkillsInMode || multipleModesAvailable ? "Choose something else to practice" : "Back to my dashboard"}
+            <span aria-hidden="true">←</span> Choose something else to practice
           </button>
         </div>
-        <ProblemRenderer level={level} skill={selectedSkill} />
+        <ProblemRenderer level={skillLevel} skill={selectedSkill} />
       </>
+    );
+  }
+
+  // Labs: the lab map, full width, with its own top bar.
+  if (mode === "standalone" && !selectedSkill && hasHomeworkInLevel && skills.length > 0) {
+    const back = multipleModesAvailable ? (
+      <button type="button" className="level-back-btn" onClick={() => setMode(null)}>
+        <span aria-hidden="true">←</span> Change practice mode
+      </button>
+    ) : (
+      <button type="button" className="level-back-btn" onClick={() => navigate("/student-portal")}>
+        <span aria-hidden="true">←</span> Dashboard
+      </button>
+    );
+    const openSkill = (skill: LevelSkill, skillLvl: string) => {
+      setSelectedLevel(skillLvl);
+      setSelectedSkill(skill);
+    };
+    return (
+      <div className="level-files-page lab-map-page">
+        {mapUpTo === null || labStatuses === null ? (
+          <>
+            <div className="level-back-bar">{back}</div>
+            <p className="level-files-empty">Loading…</p>
+          </>
+        ) : (
+          <LabMap
+            statuses={labStatuses}
+            upToLevel={mapUpTo}
+            currentLevel={mathLevel ?? level}
+            openAt={level}
+            onOpen={(lab) => openSkill(lab.skill, lab.level)}
+            onLocked={(lab, unmet) => setLocked({ lab, unmet })}
+            barStart={back}
+            barEnd={
+              <button type="button" className="lmap-teacher-btn" onClick={() => setTeacherOpen(true)}>
+                Teacher
+              </button>
+            }
+            footer={
+              otherPractice.length > 0 ? (
+                <section className="lmap-other">
+                  <h3>Other practice for {level}</h3>
+                  <div className="lmap-other-list">
+                    {otherPractice.map((skill) => (
+                      <button key={skill.skillId} type="button" onClick={() => openSkill(skill, level)}>
+                        {skill.label ?? skill.skillId.replace(/([a-z\d])([A-Z])/g, "$1 $2")}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              ) : null
+            }
+          />
+        )}
+        {locked && (
+          <LockedLabDialog
+            lab={locked.lab}
+            unmet={locked.unmet}
+            location={currentStudent.location}
+            studentId={currentStudent.id}
+            studentName={currentStudent.firstName}
+            onChanged={refreshLabStatuses}
+            onClose={() => setLocked(null)}
+          />
+        )}
+        {teacherPanel}
+      </div>
     );
   }
 
@@ -226,30 +298,12 @@ export default function PracticeSessionPage() {
 
             {!mode && <PracticeModeSelector availableModes={availableModes} onSelect={setMode} />}
 
-            {mode && !selectedSkill && multipleSkillsInMode && (
-              <SkillPicker
-                skills={skillPool}
-                onSelect={setSelectedSkill}
-                statuses={mode === "standalone" ? labStatuses : null}
-                nextUpId={nextUpId}
-                onTeacher={mode === "standalone" && labStatuses ? () => setTeacherOpen(true) : undefined}
-              />
+            {/* Practice tools (visual, word problems). Labs use the lab map above. */}
+            {mode && mode !== "standalone" && !selectedSkill && multipleSkillsInMode && (
+              <SkillPicker skills={skillPool} onSelect={setSelectedSkill} />
             )}
 
-            {mode && selectedSkill && waitingForLabOrder && (
-              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 text-center text-sm text-gray-400">Loading…</div>
-            )}
-
-            {mode && selectedSkill && selectedLab && showNudge && (
-              <LabNudge
-                lab={selectedLab}
-                unmet={selectedUnmet}
-                onStart={() => ackLab(selectedLab.id)}
-                onTeacher={() => setTeacherOpen(true)}
-              />
-            )}
-
-            {mode && selectedSkill && !waitingForLabOrder && !showNudge && <ProblemRenderer level={level} skill={selectedSkill} />}
+            {mode && selectedSkill && <ProblemRenderer level={skillLevel} skill={selectedSkill} />}
           </div>
         )}
       </main>

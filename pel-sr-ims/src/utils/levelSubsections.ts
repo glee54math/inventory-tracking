@@ -276,20 +276,22 @@ export const LEVEL_SKILLS: Record<string, LevelSkill[]> = {
       componentExport: "LinesAnglesAndShapeClassificationLab",
     },
   ],
+  // Order = intended order (the lab map's in-row stagger reads it): Mr. Lee 2026-12-13,
+  // Multi-Digit Multiplication before Two-Digit Division.
   MG9: [
-    {
-      type: "standalone",
-      skillId: "TwoDigitDivisionLab",
-      label: "Two-Digit Division",
-      componentFile: "MG9_TwoDigitDivisionLab",
-      componentExport: "TwoDigitDivisionLab",
-    },
     {
       type: "standalone",
       skillId: "MultiDigitMultiplicationLab",
       label: "Multi-Digit Multiplication",
       componentFile: "MG9_MultiDigitMultiplicationLab",
       componentExport: "MultiDigitMultiplicationLab",
+    },
+    {
+      type: "standalone",
+      skillId: "TwoDigitDivisionLab",
+      label: "Two-Digit Division",
+      componentFile: "MG9_TwoDigitDivisionLab",
+      componentExport: "TwoDigitDivisionLab",
     },
     {
       type: "standalone",
@@ -489,7 +491,7 @@ export const LAB_NEEDS: Record<string, string[]> = {
   MG7_TimeMeasurementAndDataLab: ["MG5_MeasurementMoneyAndDataLab", "MG7_MultiplicationFoundationsLab", "MG6_FractionsFoundationsLab"],
   MG7_MultiplyByOneDigitLab: ["MG7_MultiplicationFoundationsLab", "MG6_PlaceValueAndFluencyTo1000Lab", "MG6_AreaAndPerimeterLab"],
   // 4th grade
-  MG8_FactorsMultiplesAndPatternsLab: ["MG7_MultiplicationFoundationsLab", "MG7_DivisionAndWordProblemsLab"],
+  MG8_FactorsMultiplesAndPatternsLab: ["MG7_MultiplicationFoundationsLab", "MG7_DivisionAndWordProblemsLab", "MG8_OneDigitDivisionLab"],
   MG8_MultiplicativeComparisonAndWordProblemsLab: ["MG7_DivisionAndWordProblemsLab", "MG8_OneDigitDivisionLab"],
   MG8_OneDigitDivisionLab: ["MG7_DivisionAndWordProblemsLab", "MG6_PlaceValueAndFluencyTo1000Lab", "MG7_MultiplyByOneDigitLab"],
   MG8_LinesAnglesAndShapeClassificationLab: ["MG7_QuadrilateralsAndPartitioningLab"],
