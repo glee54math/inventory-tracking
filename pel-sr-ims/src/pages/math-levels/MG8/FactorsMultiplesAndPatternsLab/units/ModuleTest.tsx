@@ -1,48 +1,50 @@
 import { moduleStars } from "../../../shared/engine/moduleStars";
 import type { Unit } from "../../../shared/units/types";
-import { countPairsQuestion, foundAllQuestion, missingFactorQuestion, NEAR_TOP, squareCountQuestion, stopCheckingQuestion } from "./FactorPairsTest";
-import { factorOrMultipleQuestion, hardMultipleChoiceQuestion, multipleOfEachFactorQuestion, nearMissChoiceQuestion, whichMultipleQuestion } from "./MultiplesTest";
-import { countPrimesTo20Question, largePairQuestion, looksPrimeQuestion, oneQuestion, twoQuestion } from "./PrimeCompositeTest";
-import { addNextQuestion, allEvenQuestion, multipleFeatureQuestion, shapeFarQuestion, twoStepNextQuestion } from "./NumberShapePatternsTest";
+import { distinctQ } from "../../../MG7/MultiplyByOneDigitLab/mbKit";
+import { claimQ, isMultQ, nearQ, nextQ, pastQ } from "./MultiplesTest";
+import { countQ, mayaQ, partnerQ, wholeListQ, wordsQ } from "./FactorPairsTest";
+import { benQ, oneTwoQ, pcQ, sortQ } from "./PrimeCompositeTest";
+import { doubleQ, featureQ, parityQ, shapeQ, sumsQ } from "./NumberShapePatternsTest";
 
 // ---------- cumulative end-of-module test: Factors, Multiples & Patterns ----------
-// 20 questions, 5 reused from each unit's own *Test.tsx generators (same reuse
-// pattern as every other lab's ModuleTest.tsx). Every generator is its own
-// random draw, so retakes differ.
+// 20 questions, 5 from each unit, drawn from the units' own Test generators
+// (every kind practiced; no picture, no hints, no Key Idea). One whole list (8A).
 
-// Hand-maintained — keep in sync with `questions` below.
+// Hand-maintained: keep in sync with the `questions` array below.
 export const MODULE_TEST_TOTAL = 20;
 
 /** 0–5 stars. The rule for every lab is in shared/engine/moduleStars.ts. */
 export const moduleTestStars = (score: number): number => moduleStars(score, MODULE_TEST_TOTAL);
 
 export const moduleTest: NonNullable<Unit["test"]> = {
-  questions: [
-    // Factor Pairs
-    missingFactorQuestion,
-    foundAllQuestion,
-    squareCountQuestion,
-    stopCheckingQuestion,
-    countPairsQuestion(NEAR_TOP), // the near-100 pool, not the unit test's default
+  questions: distinctQ([
     // Multiples
-    whichMultipleQuestion,
-    nearMissChoiceQuestion,
-    factorOrMultipleQuestion,
-    hardMultipleChoiceQuestion,
-    multipleOfEachFactorQuestion,
+    nextQ("medium"),
+    isMultQ,
+    pastQ,
+    nearQ,
+    claimQ,
+    // Factor Pairs
+    wholeListQ("many", "hard"),
+    countQ,
+    mayaQ,
+    partnerQ,
+    wordsQ,
     // Prime or Composite
-    oneQuestion,
-    twoQuestion,
-    looksPrimeQuestion,
-    largePairQuestion,
-    countPrimesTo20Question,
+    pcQ,
+    benQ,
+    oneTwoQ,
+    sortQ,
+    // Round 1 (English §5): 5 per unit. A second prime-or-composite here; "continue" (the easiest
+    // Unit 4 kind, the same skill as "double") comes off Unit 4.
+    pcQ,
     // Number and Shape Patterns
-    addNextQuestion,
-    twoStepNextQuestion,
-    shapeFarQuestion,
-    allEvenQuestion,
-    multipleFeatureQuestion,
-  ],
-  // Passes at 5 stars.
+    doubleQ,
+    featureQ,
+    shapeQ,
+    parityQ,
+    sumsQ,
+  ]),
+  // Passes at 5 stars (19 of 20 is over 90%).
   passScore: 19,
 };

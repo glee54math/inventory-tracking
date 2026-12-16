@@ -14,6 +14,8 @@ export function SignPick({
   onChange,
   style,
   locked,
+  says,
+  clearable,
   "aria-label": ariaLabel,
 }: {
   choices: string[];
@@ -21,6 +23,18 @@ export function SignPick({
   onChange: (v: string) => void;
   style?: CSSProperties;
   locked?: boolean;
+  /**
+   * Optional (MG8 Factors, Multiples & Patterns, 2026-12-13; additive): the spoken words for each
+   * choice (["yes, a factor", "no, not a factor"] for ✓ / ✗), and says[choices.length] for the empty
+   * picker (default "sign,"). Pickers without it read as before.
+   */
+  says?: string[];
+  /**
+   * Optional (MG8 Factors round 2, C2-01; additive): a picked sign can be taken back. Tapping the
+   * picked sign clears it (the empty picker comes back), for a box that may stay empty (a Test line
+   * past the stop). Pickers without it reopen the choices on a tap, as before.
+   */
+  clearable?: boolean;
   "aria-label"?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -31,9 +45,10 @@ export function SignPick({
         type="button"
         className={`sign-pick-done${locked ? " given" : ""}`}
         style={style}
-        aria-label={`${ariaLabel ?? "Sign"}: ${choices[Number(value)]}${locked ? "" : ". Tap to change."}`}
+        aria-label={`${ariaLabel ?? "Sign"}: ${says?.[Number(value)] ?? choices[Number(value)]}${locked ? "" : clearable ? ". Tap to clear." : ". Tap to change."}`}
+        data-tts-say={says?.[Number(value)]}
         disabled={locked}
-        onClick={() => setOpen(true)}
+        onClick={() => (clearable ? onChange("") : setOpen(true))}
       >
         <MathText>{choices[Number(value)]}</MathText>
       </button>
@@ -42,13 +57,14 @@ export function SignPick({
   // Round 4 (E4-51, MG7 Division): an empty picker is read as one short word, so the row reads
   // "blank, sign, blank, sign, blank equals n", not every sign's name. The buttons show the choices.
   return (
-    <span className="sign-pick" role="radiogroup" aria-label={ariaLabel} data-tts-say="sign,">
+    <span className="sign-pick" role="radiogroup" aria-label={ariaLabel} data-tts-say={says?.[choices.length] ? `${says[choices.length]},` : "sign,"}>
       {choices.map((c, k) => (
         <span
           key={k}
           role="radio"
           tabIndex={0}
           aria-checked={String(k) === value}
+          aria-label={says?.[k]}
           className={`sign-pick-option${String(k) === value ? " on" : ""}`}
           onClick={() => {
             onChange(String(k));

@@ -546,3 +546,12 @@ package at this scale:
   (MG8 Multiplicative Comparison 2026-12-12, Mr. Lee note u3; grades 3-5).
   Builders: MG8 MultiplicativeComparisonAndWordProblemsLab/mcKit.tsx (eqStep,
   eqBits, specSteps; Step lines' signs wait until the Equation line is done).
+
+- A pick that is not a math sign (✓ / ✗ / 🛑 in a list, P / C / N in a sort)
+  is still a BoardCell.signs box; give it BoardCell.signSay (the spoken words
+  for each choice, then one for the empty picker) so the voice says "check, a
+  new pair", not the symbol (MG8 Factors, Multiples & Patterns 2026-12-13;
+  grades 3-5). When a line's form depends on the pick, draw the line's boxes
+  only once its pick step is done, and draw the next line only when it is
+  reached (the board's view.step), so the board never shows the answer
+  (fmKit.tsx buildList). A Test version gives every line the same shape.

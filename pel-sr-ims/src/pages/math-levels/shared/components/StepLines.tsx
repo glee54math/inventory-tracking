@@ -11,6 +11,8 @@ import { sayText } from "../tts/speechEngine";
 import { useTtsEnabled } from "../tts/ttsContext";
 import { PictureBox, QuestionHead, type CheckMode } from "./KCheck";
 import type { ExploreTarget } from "./CfuPointers";
+import { useCheckScratch } from "./scratch/scratchScope";
+import type { ScratchKindFlag } from "./scratch/scratchTypes";
 
 /*
  * Written steps (Mr. Lee 2026-12-11, MG7 Multiplying Bigger Numbers; new rule
@@ -114,6 +116,12 @@ export interface BoardCheckStep {
    * right (an addition turned around). Given each box's value. Steps without it grade as before.
    */
   accept?: (vals: (number | null)[]) => boolean;
+  /**
+   * Optional (MG8 Factors round 4, Mr. Lee's own test 2026-12-15, item 4; additive): taps answer on tap.
+   * A sign box is checked the moment it is tapped; typed boxes are checked by Enter (Enter in a box while
+   * another box of the step is empty moves there). No Check button for this step. Steps without it are unchanged.
+   */
+  tapCheck?: boolean;
 }
 
 /**
@@ -128,6 +136,7 @@ export function BoardCheck({
   board,
   steps,
   picture,
+  scratch,
   onComplete,
 }: {
   n: number;
@@ -135,8 +144,11 @@ export function BoardCheck({
   board: (cell: BoardCellFn, view: BoardView) => ReactNode;
   steps: BoardCheckStep[];
   picture?: (step: number, mode: CheckMode) => ReactNode;
+  /** Optional (2026-12-15, scratch paper pilot): as PickCheck's `scratch` (KCheck.tsx). */
+  scratch?: ScratchKindFlag;
   onComplete?: () => void;
 }) {
+  const pad = useCheckScratch(`q${n}`, scratch, prompt);
   const [at, setAt] = useState(0);
   const [inputs, setInputs] = useState<string[]>([]);
   const [wrong, setWrong] = useState(0);
@@ -172,16 +184,21 @@ export function BoardCheck({
     lookHere(t.target);
   };
 
-  const okAt = (k: number) => {
+  const inputsNow = inputs;
+  const okAt = (k: number) => okAtIn(inputs, k);
+  const okAtIn = (inputs: string[], k: number) => {
     const raw = (inputs[k] ?? "").trim();
     // BoardCell.blankOk (a leading box): left empty, it counts as 0.
-    const v = raw === "" && step?.cells[k].blankOk ? 0 : parseAnswer(raw);
+    const v = raw === "" && step?.cells[k].blankOk ? (step.cells[k].blankAs ?? 0) : parseAnswer(raw);
     return v !== null && !!step && numbersMatch(v, step.cells[k].answer);
   };
   const filled = !!step && step.cells.every((c, k) => c.blankOk || !!c.blankSay || (inputs[k] ?? "").trim() !== "");
 
-  const check = () => {
+  const check = (given?: string[]) => {
+    const inputs = given ?? inputsNow;
+    const filled = !!step && step.cells.every((c, k) => c.blankOk || !!c.blankSay || (inputs[k] ?? "").trim() !== "");
     if (!step || !filled) return;
+    const okAt = (k: number) => okAtIn(inputs, k);
     const say = step.cells.find((c, k) => c.blankSay && (inputs[k] ?? "").trim() === "");
     if (say) {
       setBlankMsg(say.blankSay!);
@@ -191,9 +208,10 @@ export function BoardCheck({
     const sent = inputs.join("|");
     if (checked && sent === lastSent) return;
     setLastSent(sent);
-    const typedVals = step.cells.map((c, k) => ((inputs[k] ?? "").trim() === "" && c.blankOk ? 0 : parseAnswer((inputs[k] ?? "").trim())));
+    const typedVals = step.cells.map((c, k) => ((inputs[k] ?? "").trim() === "" && c.blankOk ? (c.blankAs ?? 0) : parseAnswer((inputs[k] ?? "").trim())));
     // BoardCheckStep.accept (MG8 Multiplicative Comparison): another true filling counts as right.
     const ok = step.cells.every((_, k) => okAt(k)) || !!step.accept?.(typedVals);
+    pad?.mark({ step: at + 1, right: ok });
     if (ok) {
       clearLit();
       const next = at + 1;
@@ -209,7 +227,7 @@ export function BoardCheck({
     }
     setWrong((w) => w + 1);
     setChecked(true);
-    setWhy(step.diagnose?.(step.cells.map((c, k) => ((inputs[k] ?? "").trim() === "" && c.blankOk ? 0 : parseAnswer((inputs[k] ?? "").trim())))) ?? null);
+    setWhy(step.diagnose?.(step.cells.map((c, k) => ((inputs[k] ?? "").trim() === "" && c.blankOk ? (c.blankAs ?? 0) : parseAnswer((inputs[k] ?? "").trim())))) ?? null);
     // Skipped the Watch and missed: grey the Check and play this step's Look here (2026-12-08).
     if (step.look && missLock()) goThere(step.look);
   };
@@ -237,8 +255,20 @@ export function BoardCheck({
           setBlankMsg(null);
           // Changing a box clears the last Check's colors (multi-box rule).
           setChecked(false);
+          // BoardCheckStep.tapCheck (MG8 Factors round 4): a tapped sign is checked at once.
+          if (steps[si].tapCheck && c.signs && v !== "") check(next);
         }}
-        onEnter={check}
+        onEnter={() => {
+          // BoardCheckStep.tapCheck: Enter in a box while another box of this step is empty moves there.
+          if (steps[si].tapCheck) {
+            const empty = steps[si].cells.findIndex((x, j) => !x.signs && !x.blankOk && !x.blankSay && (inputs[j] ?? "").trim() === "");
+            if (empty >= 0) {
+              wrapRef.current?.querySelector<HTMLInputElement>(`input[data-cell="${steps[si].cells[empty].id}"]`)?.focus();
+              return;
+            }
+          }
+          check();
+        }}
       />
     );
   };
@@ -280,9 +310,11 @@ export function BoardCheck({
         {step.name ?? "Fill in this line."}
       </ReadAloud>
       <div className="board-tools" data-readaloud-part>
-        <button className="btn primary" type="button" disabled={!filled} onClick={check}>
-          Check
-        </button>
+        {!step.tapCheck && (
+          <button className="btn primary" type="button" disabled={!filled} onClick={() => check()}>
+            Check
+          </button>
+        )}
         {wrong >= 1 && step.look && (
           <button
             type="button"
@@ -296,7 +328,14 @@ export function BoardCheck({
           </button>
         )}
         {wrong >= 2 && !showOpen && (
-          <button type="button" className="btn primary show-me-btn" onClick={() => setShowOpen(true)}>
+          <button
+            type="button"
+            className="btn primary show-me-btn"
+            onClick={() => {
+              pad?.mark({ step: at + 1, right: false, note: "Show me" });
+              setShowOpen(true);
+            }}
+          >
             🙋 Show me
           </button>
         )}
@@ -326,10 +365,10 @@ export function BoardCheck({
   );
 
   return (
-    <div className="align-stack-wrap board-check" ref={wrapRef}>
+    <div className="align-stack-wrap board-check" ref={wrapRef} data-scr-q={pad?.tag}>
       <QuestionHead n={n}>{prompt}</QuestionHead>
       {picture && (
-        <PictureBox boxRef={boxRef} ring={!finished && wrong > 0 && !showOpen} ringKey={at * 100 + wrong}>
+        <PictureBox scratch={pad} boxRef={boxRef} ring={!finished && wrong > 0 && !showOpen} ringKey={at * 100 + wrong}>
           {picture(Math.min(at, steps.length - 1), mode)}
         </PictureBox>
       )}

@@ -621,6 +621,74 @@ All grades unless noted.
 - **Removing a label can empty a frame**: re-check every ask/hint use of that frame (C3-02).
 - **Yes/No buttons keep one order everywhere, Yes first**; never shuffled (C3-03).
 
+### Review checklist, MG8 Factors, Multiples & Patterns rounds 1–3 (2026-12-13; filed by the lead at Stage 6)
+All grades unless noted.
+- **Pattern captions come from the numbers drawn** ("odd, even, odd…", "every one is even"); render
+  every value the generator can pass (C1-01).
+- **Hop / skip-count lines on an ask frame run a random amount past the asked number** and label
+  only 0 and the hop size until a hop lands (C1-04).
+- **Practice Yes/No explains state only the decision**; numbers go in the follow-up's own explain
+  (C1-02).
+- **Repeated-object scenes cap their width** (≈ 96 px a column, ≈ 620 px a scene) at 820×1180 (C1-13).
+- **Compare ways: `hideDoneUntil` is the first step that may see way 1** (the pick), checked in the
+  browser with way 2's last step open (C1-11, failed twice).
+- **A two-sentence pick's right key word (factor / multiple, more / less) is each word 40–60%** (C2-02).
+- **Count the distinct problems per Yes/No branch**: fewer than ~15, or one problem above ~5%, is a
+  finding; follow-up answers also spread (no value > ~35%) (C2-03).
+- **Test tags carry every typed answer and the claim itself**, follow-ups included; each item inside a
+  multi-item question (sorts, lists) counts for no-repeat (C2-05, C2-11, C3-02, C3-04).
+- **A Test board reused in Practice is measured like a Problem board** at the 6 sizes with the rail
+  and picture column: no line scrolls sideways, every box hit-testable where drawn (C3-01).
+- **Sign or tap cells on a Test set `inputText`**, so the review shows ✓ ✗ 🛑 / P C N, never index
+  numbers (C3-03).
+
+### Mr. Lee's own-test checks (from his MG8 Factors test, 2026-12-15; he found 26 problems after 3 review rounds)
+Rules 1–4 are Mr. Lee's (2026-12-15, with the grade ranges he approved). Checks 5–12 are how the lead
+keeps the same kinds of misses from coming back. Builders do them in Verification, checkers in their
+review, and the fixer on everything it touched.
+1. **Wrong-answer walk (rule; all grades).** On every step, enter the 2–3 most likely wrong answers (an
+   off-by-one, the number from the line above, a repeat, the reversed pair) plus one other. Screenshot
+   the 1st miss, the 2nd miss, Show me and Try one like it, and look at each one: does the feedback
+   name this mistake and help fix it? A generic "Not yet." where a common wrong answer could get its
+   own line is a finding (example: "1, 7, 7, 49" got "Write both numbers of each check ✓ line"; it
+   needed "7 × 7 uses 7 twice. Write 7 only once.").
+2. **Vocab gets easy examples (rule; all grades).** Every new word (factor pair, prime, term…) gets a
+   Check question with an easy example that shows its meaning (the factor pairs of 6, listed and
+   counted) before a harder question uses it. A "How many factor pairs?" question needs a Watch frame
+   that counts the pairs one by one.
+3. **Ask the reasons (rule; grades 2–5).** When an explanation uses a number fact ("a double is even",
+   "even − 1 is odd", "odd + odd is even"), the problem asks it as a fill-in, even though the answer is
+   always the same.
+4. **Step-up before a far jump (rule; grades 3–5).** Before a far term or stage (Stage 10, the 6th term)
+   that follows a few near ones, add an in-between question or an animation that shows the shortcut.
+   Also check that the taught form is the one a student would see first (start = step → "10 × 4",
+   not "4 + 9 × 4").
+5. **Cold-student pass.** Read only what is on screen (the Watch frames plus the question), with no plan
+   and no code, and try to answer every Check and Practice question. Any question you can't answer from
+   the screens is a finding. So is any wording a teacher would have to reread ("At which number do we
+   stop?" with no picture).
+6. **A teacher shortcut must work for every number in the pool.** A stop rule, pattern or shortcut is
+   tried on every pool value (primes, squares, the biggest). If it fails or needs a different reason
+   for some values, that's an Ask user item, not a builder choice.
+7. **Look here audit, in a browser, on every step.** After a miss: the outline wraps only its target,
+   inside the picture column (no line across the page, no badge at the top of the page), and the target
+   has visible content (no empty box). "Look at the diagram" only shows when a picture with content is
+   on screen.
+8. **No layout jump.** Measure the question column's x and the picture column's content in every state
+   (right, 1st miss, Look here, Show me, Try one like it, next problem). The column doesn't move
+   (> 4 px), and a picture the later steps need (the sieve chart, the factor list) stays for the whole
+   problem.
+9. **No clipped text.** No line in a picture, Watch frame or card has `scrollWidth > clientWidth` at the
+   6 sizes (1366×1024, 1180×820, 1133×744, 1024×768, 820×1180, 768×1024).
+10. **The Check matches its Watch, part by part.** Every Check part's typed boxes are blanks (no quotient
+    filled in when the remainder is asked too, unless the plan says so), and each part has a Watch frame
+    that shows the same step.
+11. **Taps answer on tap.** In Practice and the Check, a tap-only answer (✓ ✗ 🛑, Yes/No, a pick) gives
+    feedback when tapped. A separate Check button is only for typed boxes or a whole board. Tests are
+    unchanged.
+12. **Pictures for a far term show where it is.** Term/stage pictures label each place (1st, 2nd…), and
+    an asked far term shows the in-between term(s) blurred, plus a "?" box and arrows.
+
 ## Step 3: Rate and rank findings
 
 Every finding has:

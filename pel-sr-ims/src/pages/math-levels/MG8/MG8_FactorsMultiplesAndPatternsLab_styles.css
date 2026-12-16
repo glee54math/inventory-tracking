@@ -1,10 +1,10 @@
-/* Scoped under .fmp-lab (the wrapper div in MG8_FactorsMultiplesAndPatternsLab.tsx)
-   instead of :root/html/body, since this file is imported into one page of a much
-   larger app — same reasoning as MG9_IntroToFractionsLab_styles.css. Shared lab
-   chrome comes from shared/styles/lab-base.css; this file only holds this lab's
-   palette (light + dark) and the small gated-drill classes lab-base.css doesn't
-   have yet. Import BOTH stylesheets, and add "lab-base" alongside "fmp-lab". */
-
+/* Scoped under .fmp-lab (the wrapper div in MG8_FactorsMultiplesAndPatternsLab.tsx), like
+   every lab. Rewritten 2026-12-13 for the rebuild: the palette and module-test /
+   compare rules are copied from MG8 Dividing Bigger Numbers (rows blue, in each
+   row orange, a total violet). Shared lab chrome comes from
+   shared/styles/lab-base.css (the written-steps lines, the typed boxes, the sign
+   pickers and every button). No button rules here (Mr. Lee: button CSS only in
+   lab-base.css). Import BOTH stylesheets, and add "lab-base" alongside "fmp-lab". */
 .fmp-lab {
   --bg: #f7f8fc;
   --card: #ffffff;
@@ -21,6 +21,14 @@
   --qc: #8a4fd8;
   --qc-soft: #eadffa;
   --qc-text: #6a35b0;
+  /* Hundreds are green, tone "h" (Unit 6 Multiplying by Tens, moved from MG6 Place Value 2026-12-05). */
+  --qh: #16a34a;
+  --qh-soft: #dcfce7;
+  --qh-text: #15803d;
+  /* Thousands are pink, tone "k" (2026-12-11, shared/anim/placeColors.ts). */
+  --qk: #be185d;
+  --qk-soft: #fce7f3;
+  --qk-text: #be185d;
   --good: #1f8f5f;
   --good-soft: #d7f2e4;
   --bad: #c93848;
@@ -56,6 +64,12 @@
     --qc: #b48cf0;
     --qc-soft: #352a55;
     --qc-text: #cfb4f7;
+    --qh: #4ade80;
+    --qh-soft: #14361f;
+    --qh-text: #86efac;
+    --qk: #f472b6;
+    --qk-soft: #4a1d33;
+    --qk-text: #f9a8d4;
     --good: #4cc98f;
     --good-soft: #173d2e;
     --bad: #ff6b7a;
@@ -79,6 +93,12 @@
   --qc: #b48cf0;
   --qc-soft: #352a55;
   --qc-text: #cfb4f7;
+  --qh: #4ade80;
+  --qh-soft: #14361f;
+  --qh-text: #86efac;
+  --qk: #f472b6;
+  --qk-soft: #4a1d33;
+  --qk-text: #f9a8d4;
   --good: #4cc98f;
   --good-soft: #173d2e;
   --bad: #ff6b7a;
@@ -99,9 +119,6 @@
 .fmp-lab .align-drill .intro-gate-title {
   margin: 0 0 8px;
   font-weight: 700;
-}
-.fmp-lab .align-drill button {
-  color: var(--ink);
 }
 /* Module test nav/card — same rules as every other Lab's own module test chrome. */
 .fmp-lab .module-test-nav {
@@ -144,79 +161,136 @@
   margin-bottom: 20px;
 }
 
-/* Dropdown answer boxes (CFU blanks, factor-pair finder) — same block as
-   MG9_IntroToFractionsLab_styles.css's .itf-lab select.answer. */
-.fmp-lab select.answer {
-  padding: 9px 12px;
-  font-size: 16px;
-  font-weight: 600;
-  border: 2px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--card);
-  color: var(--ink);
+
+/* Words-first Practice problems hold the picture back until a miss. Round 4 (Mr. Lee, items 2, 10,
+   25): on two columns the empty box keeps its column (hidden), so the question column never jumps
+   left or right when the picture comes in. Where the picture sits above the steps (one column),
+   it takes no room until it comes in (only the height changes there, never the column's x). */
+.fmp-lab .problem-visual:empty {
+  display: none;
 }
-.fmp-lab select.answer:focus {
-  border-color: var(--qa);
-  outline: none;
-  box-shadow: 0 0 0 3px var(--qa-soft);
-}
-.fmp-lab .fmp-cfu-q {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  margin-top: 16px;
-}
-.fmp-lab .fmp-cfu-q:first-of-type {
-  margin-top: 4px;
-}
-/* Primes-to-20 tap grid. */
-.fmp-lab .fmp-prime-grid {
-  display: grid;
-  grid-template-columns: repeat(10, 44px);
-  gap: 6px;
-}
-.fmp-lab .fmp-prime-grid button {
-  height: 44px;
-  border: 2px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--card);
-  color: var(--ink);
-  font-weight: 700;
-  font-size: 16px;
-  cursor: pointer;
-}
-.fmp-lab .fmp-prime-grid button.on {
-  background: var(--qc-soft);
-  color: var(--qc-text);
-}
-@media (max-width: 560px) {
-  .fmp-lab .fmp-prime-grid {
-    grid-template-columns: repeat(5, 44px);
+@media (min-width: 1041px) {
+  .fmp-lab .problem:not(.has-eq-step):not(.has-board) > .problem-visual:empty {
+    display: grid;
+    visibility: hidden;
   }
 }
-/* Factor-pair finder worksheet (Practice custom step). */
-.fmp-lab .fmp-finder table {
-  border-collapse: collapse;
-  margin-bottom: 8px;
+/* Round 4 (items 2, 25): the picture box (and its Look here outline and badge) wraps the picture,
+   not the whole column or page width. The track never grows past its column (minmax(0, …)), so a
+   wide picture scales down inside the box instead of pushing the page sideways. */
+.fmp-lab .problem {
+  grid-template-columns: minmax(0, 1.1fr) minmax(320px, 1fr);
 }
-.fmp-lab .fmp-finder td {
-  padding: 4px 10px 4px 0;
-  vertical-align: middle;
+@media (max-width: 1040px) {
+  .fmp-lab .problem {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
-.fmp-lab .fmp-finder input.answer {
-  font-size: 16px;
-  padding: 6px 8px;
+.fmp-lab .problem.has-eq-step,
+.fmp-lab .problem.has-board {
+  grid-template-columns: minmax(0, 1fr);
 }
-/* Explore: list of numbers tried so far. */
-.fmp-lab .fmp-tried {
+.fmp-lab .problem-visual {
+  justify-self: start;
+  width: max-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  /* Round 4 addendum (Unit 1 Past the times table, a No draw on two columns): the box's one grid
+     track may shrink below the stage's width, so the picture's FitWidth stage (and the Show me
+     player's Pause / Next row) shrinks to the column instead of being cut off at the right. */
+  grid-template-columns: minmax(0, 1fr);
+}
+
+
+.fmp-lab .mb-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: var(--radius-sm);
+  background: var(--grid);
+}
+.fmp-lab .mb-compare-way {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fmp-lab .mb-compare-name {
   margin: 0;
-  padding-left: 20px;
-  font-size: 15px;
+  font-weight: 800;
+  color: var(--qc-text);
 }
-.fmp-lab .fmp-tried li.yes {
-  color: var(--qa-text);
+.fmp-lab .mb-compare-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fmp-lab .mb-compare-pick .choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fmp-lab .mb-compare-pick .choice.on {
+  background: var(--qc-soft);
+  border-color: var(--qc);
+}
+.fmp-lab .intro-gate-title {
+  margin: 0;
   font-weight: 700;
 }
-.fmp-lab .fmp-tried li.no {
-  color: var(--muted);
+
+/* ---------- Tap grids (the primes to 20, the sieve): 5 to a row, 48px+ cells ---------- */
+.fmp-lab .fmp-tap-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(52px, 64px));
+  gap: 8px;
+}
+
+/* The ✓ / ✗ / 🛑 and P / C / N pickers in a written line: one row of three (lab-base has 2 × 2). */
+.fmp-lab .wl-line .sign-pick {
+  grid-template-columns: repeat(3, 44px);
+}
+
+/*
+ * Round 2, C1-21: under 900 px wide the Watch pair stacks into one full-width column (the left
+ * example, then the right one under it), so the 520 px scenes are not shrunk to about 60%. The
+ * shared StepCarousel already wraps its pair; this only makes each side take the whole row, in
+ * this lab only. Only one side moves at a time, as before.
+ */
+@media (max-width: 900px) {
+  .fmp-lab [data-anim-pair] > [data-watch-ex] {
+    flex-basis: 100% !important;
+  }
+}
+
+/*
+ * Round 2 (C2-01 / C2-06 follow-on): the whole-list board in Practice sits in the narrower step
+ * column, and the All factors line (8 to 12 factors + 1 to 4 spare blanks) squeezed its boxes to
+ * slivers. In this lab the line labels ("Try 7.", "Count.") get a narrower column, and a line with a
+ * note (the All factors line) wraps instead; no box or word shrinks.
+ */
+.fmp-lab .wl-row {
+  grid-template-columns: 110px minmax(0, 1fr);
+}
+@media (max-width: 900px) {
+  .fmp-lab .wl-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.fmp-lab .wl-line:has(.wl-note) {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.fmp-lab .wl-line > * {
+  flex-shrink: 0;
+}
+/*
+ * Round 3, C3-01: a written line that does not fit wraps ("7 × ☐ = 96" goes under the signs) instead of
+ * running past the edge into a hidden sideways scroll. The whole-list board is also on the problem now
+ * (full-width work column), so at iPad sizes it fits on one line; this is the safety net.
+ */
+.fmp-lab .wl-line {
+  flex-wrap: wrap;
+  row-gap: 6px;
+  overflow-x: visible;
 }

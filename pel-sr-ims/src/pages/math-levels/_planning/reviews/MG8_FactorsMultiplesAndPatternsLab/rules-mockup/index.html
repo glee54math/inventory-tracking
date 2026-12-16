@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MG8 Factors, Multiples &amp; Patterns: 1 rule and 4 calls made while you were away (2026-12-13)</title>
+<style>
+  :root { --ink:#1e293b; --mute:#64748b; --line:#cbd5e1; --bad:#dc2626; --badbg:#fef2f2; --ok:#16a34a; --okbg:#f0fdf4; --blue:#2f62d8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; color:var(--ink); background:#eef1f7; }
+  header.top { background:#1e293b; color:#fff; padding:18px 28px; }
+  header.top h1 { margin:0 0 6px; font-size:22px; }
+  header.top p { margin:4px 0; color:#cbd5e1; font-size:14px; max-width:1100px; }
+  nav.toc { display:flex; flex-wrap:wrap; gap:5px; padding:10px 28px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  nav.toc a { font-size:12.5px; text-decoration:none; color:var(--ink); border:1px solid var(--line); border-radius:999px; padding:2px 9px; background:#f8fafc; }
+  nav.toc a.picked { background:#dcfce7; border-color:#86efac; } nav.toc a.undo { background:#fee2e2; border-color:#fca5a5; } nav.toc a.change { background:#fef9c3; border-color:#fde047; }
+  nav.toc .grp { font-size:12px; color:var(--mute); align-self:center; margin:0 3px 0 10px; font-weight:600; }
+  main { padding:18px 28px 90px; max-width:1260px; }
+  .intro { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 20px; margin-bottom:18px; font-size:14.5px; line-height:1.5; }
+  .intro h2 { margin:0 0 8px; font-size:18px; }
+  table.sum { border-collapse:collapse; width:100%; font-size:13.5px; margin-top:6px; }
+  table.sum th, table.sum td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+  table.sum th { background:#f1f5f9; }
+  .lab-h { margin:30px 0 12px; font-size:21px; border-bottom:3px solid #334155; padding-bottom:4px; scroll-margin-top:110px; }
+  .lab-h small { font-size:13px; color:var(--mute); font-weight:400; }
+  .secnote { font-size:13.5px; color:#475569; margin:-4px 0 12px; line-height:1.45; }
+  .rule { background:#fff; border:1px solid var(--line); border-radius:14px; margin:0 0 22px; overflow:hidden; scroll-margin-top:110px; }
+  .rule > .head { display:flex; gap:14px; padding:12px 18px; border-bottom:1px solid var(--line); background:#f8fafc; }
+  .num { flex:none; min-width:44px; height:34px; border-radius:17px; padding:0 8px; background:#334155; color:#fff; display:grid; place-items:center; font-weight:700; font-size:14px; }
+  .head h2 { margin:0 0 4px; font-size:16.5px; line-height:1.35; }
+  .tags { font-size:12.5px; color:var(--mute); line-height:1.6; }
+  .tags b { color:var(--ink); font-weight:600; }
+  .pill { display:inline-block; font-size:11.5px; font-weight:700; border-radius:999px; padding:1px 8px; margin-right:6px; }
+  .pill.q { background:#fef3c7; color:#92400e; } .pill.l { background:#dbeafe; color:#1e3a8a; } .pill.g { background:#ede9fe; color:#5b21b6; } .pill.s { background:#d1fae5; color:#065f46; }
+  .meta { display:grid; grid-template-columns:170px 1fr; gap:5px 12px; padding:10px 18px; font-size:13.5px; border-bottom:1px dashed var(--line); line-height:1.45; }
+  .meta dt { color:var(--mute); font-weight:600; } .meta dd { margin:0; }
+  code { background:#f1f5f9; padding:0 4px; border-radius:4px; font-size:12.5px; }
+  .earlier { background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:1px 6px; }
+  .ruletext { margin:12px 18px 4px; padding:10px 14px; border-left:5px solid #8b5cf6; background:#f5f3ff; border-radius:8px; font-size:14.5px; line-height:1.5; }
+  .ruletext small { display:block; color:var(--mute); font-size:12.5px; margin-top:4px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:14px 18px; }
+  .trio { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; padding:4px 18px 14px; }
+  @media (max-width:980px){ .pair, .trio { grid-template-columns:1fr; } .meta { grid-template-columns:1fr; } }
+  .pane > .lab { font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; margin:0 0 6px; }
+  .pane.before > .lab { color:var(--bad); } .pane.after > .lab { color:var(--ok); } .pane.opt > .lab { color:#7c2d12; }
+  .pane > .note { font-size:13px; margin:8px 2px 0; line-height:1.45; color:#334155; }
+  .pane img { display:block; width:auto; max-width:100%; max-height:620px; margin:0 auto; border:2px solid var(--line); border-radius:10px; cursor:zoom-in; background:#fff; }
+  .before img { border-color:#fca5a5; } .after img { border-color:#86efac; }
+  .pane figure + figure { margin-top:12px !important; }
+  .rebuilt { font-size:11.5px; color:var(--mute); font-style:italic; margin:0 0 4px; }
+  .optsh { padding:10px 18px 0; font-size:13px; font-weight:700; color:#334155; text-transform:uppercase; letter-spacing:.04em; }
+  /* ---- the lab's look (rebuilt screens) ---- */
+  .lab-screen { border-radius:12px; padding:12px; border:2px solid var(--line); background-color:#f7f8fc;
+    background-image:linear-gradient(#e7eaf5 1px, transparent 1px), linear-gradient(90deg, #e7eaf5 1px, transparent 1px); background-size:28px 28px; }
+  .before .lab-screen { border-color:#fca5a5; } .after .lab-screen { border-color:#86efac; }
+  .ls-sheet { background:#fff; border:1px solid #dfe3ee; border-radius:14px; padding:12px 14px; }
+  .ls-label { font-size:12px; color:var(--mute); font-weight:600; margin:0 0 2px; }
+  .ls-story { font-size:14.5px; margin:0 0 10px; line-height:1.45; }
+  .ls-story.bold { font-weight:600; }
+  .ls-card { background:#fff; border:2px solid var(--blue); border-radius:12px; padding:10px 12px; margin-top:10px; }
+  .ls-q { display:flex; gap:10px; align-items:flex-start; font-size:14.5px; font-weight:600; }
+  .ls-n { flex:none; width:26px; height:26px; border-radius:50%; background:var(--blue); color:#fff; font-size:13px; display:grid; place-items:center; font-weight:700; }
+  .ls-bad { margin:6px 0 0 36px; font-size:14px; color:var(--bad); font-weight:600; }
+  .ls-good { margin:6px 0 0 36px; font-size:14px; color:#166534; font-weight:700; }
+  .ls-hint { margin:6px 0 0 36px; font-size:13.5px; background:#fbe5d6; border-radius:8px; padding:6px 10px; }
+  .ls-btns { margin:8px 0 0 36px; display:flex; gap:8px; }
+  .ls-btn { border-radius:999px; padding:5px 14px; font-weight:700; font-size:13px; background:var(--blue); color:#fff; }
+  .ls-btn.ghost { background:#fff; color:var(--ink); border:2px solid #d5d9e4; }
+  .ls-btn.off { opacity:.45; }
+  .ls-result { margin-top:10px; border-radius:10px; padding:8px 12px; font-size:13.5px; font-weight:600; }
+  .ls-result.bad { background:#fde2e2; border:2px solid #f19999; color:#991b1b; }
+  .ls-result.ok { background:#d7f0e3; border:2px solid #3aa56f; color:#14532d; }
+  .hl { background:#fef08a; border-radius:3px; padding:0 2px; }
+  /* written-lines board */
+  .wlb { display:grid; grid-template-columns:64px 1fr; gap:5px 8px; align-items:center; font-size:14px; }
+  .wlb .lb { font-size:12px; font-weight:700; color:#475569; }
+  .wlb .ln { display:flex; align-items:center; gap:4px; flex-wrap:wrap; }
+  .wlb .row-hl { background:#fef9c3; border-radius:6px; }
+  .sg { display:inline-grid; place-items:center; width:28px; height:28px; border:2px solid #c7cde0; border-radius:7px; background:#fff; font-size:14px; line-height:1; }
+  .sg.small { width:24px; height:24px; font-size:12px; opacity:.85; }
+  .sg.ok { border-color:#1f8a57; } .sg.bad { border-color:#dc2626; background:#fff5f5; }
+  .bx { display:inline-grid; place-items:center; min-width:32px; height:28px; padding:0 4px; border:2px solid #c7cde0; border-radius:7px; background:#fff; font-weight:800; font-size:13.5px; }
+  .bx.ok { border-color:#1f8a57; } .bx.bad { border-color:#dc2626; color:#b91c1c; }
+  .wl-note { font-size:11.5px; color:#7c3aed; margin-left:4px; }
+  .tapnote { font-size:11.5px; font-weight:700; color:#b91c1c; margin-left:6px; }
+  .oknote { font-size:11.5px; font-weight:700; color:#15803d; margin-left:6px; }
+  .shots { padding:0 18px 14px; display:flex; flex-wrap:wrap; gap:14px; }
+  .shots figure { margin:0; max-width:340px; }
+  .shots img { width:100%; border:1px solid var(--line); border-radius:8px; display:block; cursor:zoom-in; background:#fff; }
+  .shots figcaption, .pane figcaption { font-size:12px; color:var(--mute); margin-top:4px; line-height:1.4; }
+  .why { padding:9px 18px; font-size:14px; background:#fffbeb; border-top:1px solid #fde68a; line-height:1.45; }
+  .limit { padding:9px 18px; font-size:14px; background:#fef2f2; border-top:1px solid #fecaca; line-height:1.45; }
+  .helps { padding:10px 18px; font-size:14px; background:#ecfdf5; border-bottom:1px solid #a7f3d0; }
+  .decide { display:flex; gap:10px; align-items:flex-start; padding:12px 18px; border-top:1px solid var(--line); font-size:14px; flex-wrap:wrap; background:#fafbff; }
+  .decide .opts { display:flex; flex-direction:column; gap:6px; flex:1 1 520px; }
+  .decide.row3 .opts { flex-direction:row; flex-wrap:wrap; flex:0 1 auto; }
+  .decide label { border:1px solid var(--line); border-radius:12px; padding:6px 12px; cursor:pointer; background:#fff; line-height:1.35; }
+  .decide label:has(input:checked) { border-color:#16a34a; background:#f0fdf4; }
+  .decide label.skip:has(input:checked) { border-color:#dc2626; background:#fef2f2; }
+  .decide label.chg:has(input:checked) { border-color:#ca8a04; background:#fefce8; }
+  .decide input[type=radio] { margin-right:6px; }
+  .decide textarea { flex:1 1 300px; min-height:58px; border:1px solid var(--line); border-radius:8px; padding:6px 8px; font:inherit; font-size:13.5px; }
+  .group { background:#fff; border:1px solid var(--line); border-radius:14px; padding:4px 16px; margin:0 0 12px; scroll-margin-top:110px; }
+  .group > summary { cursor:pointer; padding:10px 2px; font-size:15.5px; font-weight:700; }
+  .group > summary small { font-weight:400; color:var(--mute); font-size:13px; }
+  .group ol, .group ul { margin:4px 0 12px; padding-left:24px; font-size:14px; line-height:1.5; }
+  .group li { margin:4px 0; }
+  .group .src { font-size:12.5px; color:var(--mute); margin:0 0 10px; }
+  .group h4 { margin:10px 0 2px; font-size:14px; }
+  #answers { position:fixed; bottom:0; left:0; right:0; background:#1e293b; color:#fff; padding:9px 28px; font-size:13px; display:flex; gap:12px; align-items:center; z-index:6; }
+  #answers code { flex:1; background:#0f172a; padding:5px 10px; border-radius:6px; white-space:pre-wrap; color:#e2e8f0; max-height:64px; overflow:auto; }
+  #answers button { background:#22c55e; color:#06240f; border:0; border-radius:8px; padding:6px 14px; font-weight:700; cursor:pointer; }
+  dialog { border:0; padding:0; background:transparent; } dialog img { max-width:94vw; max-height:92vh; border-radius:8px; }
+  dialog::backdrop { background:rgba(15,23,42,.85); }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>MG8 Factors, Multiples &amp; Patterns: 1 rule for you, and 4 calls made while you were away</h1>
+  <p>The lab was built from your mockup answers (2026-12-11), then reviewed 3 rounds (2026-12-13). You were away for rounds 2 and 3, so the lead made the calls in part 2. They are in the lab now and easy to undo. Nothing is committed.</p>
+  <p><b style="color:#fca5a5">Before</b> = what students saw. <b style="color:#86efac">Now</b> = the lab today. Boxes marked "rebuilt" are drawn in the lab's look from the reports' exact words; the rest are real screenshots. Click a picture to enlarge it.</p>
+</header>
+<nav class="toc" id="toc"></nav>
+<main id="main">
+  <section class="intro">
+    <h2>What is on this page</h2>
+    <table class="sum">
+      <tr><th>Part</th><th>What it means</th><th>Count</th><th>What you do</th></tr>
+      <tr><td><a href="#sec-rule"><b>1. A rule to decide</b></a></td><td>A teaching rule that reaches past this lab (GCF and LCM, simplifying fractions, long-division Tests). It would go in the rule files later labs read.</td><td>1</td><td>Add, Skip or Change. Add a note if you want.</td></tr>
+      <tr><td><a href="#sec-made"><b>2. Decided while you were away</b></a></td><td>Calls the lead made so the review could keep going. All four are about the <b>factor list (check, cross, stop)</b>: the Test board and the Practice <b>whole board</b>.</td><td>4</td><td>Keep, pick the other way, or Change each card.</td></tr>
+      <tr><td><a href="#sec-lists"><b>3. Short lists, nothing to decide</b></a></td><td>Notes filed, smaller calls, reviewer checklist lines, shared fixes, and what is still open.</td><td>5 lists</td><td>Open them if you want. One optional note box at the end.</td></tr>
+    </table>
+    <p style="margin:10px 0 0"><b>Words used here</b> (glossary names): the <b>factor list (check, cross, stop)</b> is the way the lab finds factor pairs: Try 1, 2, 3… one line each, tap check ✓ and type the other factor, cross ✗, or stop 🛑. The <b>whole board</b> is that list with every line on screen from the start (the Test's board; Practice uses it on about half the "Factor pairs" lists). Your choices save themselves to <code>answers.json</code>.</p>
+  </section>
+  <div id="cards"></div>
+</main>
+<div id="answers"><span>Your answers:</span><code id="ans">Nothing picked yet.</code><button id="copy" type="button">Copy</button></div>
+<dialog id="zoom"><img id="zoomImg" alt=""></dialog>
+
+<script>
+/* ===================== helpers ===================== */
+const img = (f, cap) => `<figure style="margin:0"><img src="img/${f}" alt="${cap.replace(/<[^>]+>/g, "").replace(/"/g, "&quot;")}" loading="lazy"><figcaption>${cap}</figcaption></figure>`;
+const SIGNS = { c: "✓", x: "✗", s: "🛑" };
+// One board line: {d, s: null|"c"|"x"|"s", v: typed value, sc/vc: "ok"|"bad", tag, tagc, hl}
+function line(n, L) {
+  const sign = L.s ? `<span class="sg ${L.sc || ""}">${SIGNS[L.s]}</span>` : `<span class="sg small">✓</span><span class="sg small">✗</span><span class="sg small">🛑</span>`;
+  const box = `<span class="bx ${L.vc || ""}">${L.v ?? ""}</span>`;
+  const tag = L.tag ? `<span class="${L.tagc || "tapnote"}">${L.tag}</span>` : "";
+  return `<span class="lb ${L.hl ? "row-hl" : ""}">Try ${L.d}.</span><span class="ln ${L.hl ? "row-hl" : ""}">${sign} ${L.d} × ${box} = ${n}${tag}</span>`;
+}
+function board(o) {
+  let s = `<p class="rebuilt">${o.cap}</p><div class="lab-screen"><div class="ls-sheet">`;
+  if (o.label) s += `<div class="ls-label">${o.label}</div>`;
+  s += `<div class="ls-story ${o.bold ? "bold" : ""}">${o.prompt}</div><div class="wlb">`;
+  s += o.lines.map(L => line(o.n, L)).join("");
+  if (o.count !== undefined) s += `<span class="lb">Count.</span><span class="ln">${o.n} has <span class="bx ${o.countc || ""}">${o.count}</span> factor pairs.</span>`;
+  if (o.factors) s += `<span class="lb">All factors.</span><span class="ln">${o.factors.map(f => `<span class="bx ${o.factc || ""}">${f}</span>`).join(", ")}${", <span class='bx'></span>".repeat(o.spare || 1)}<span class="wl-note">Leave any extra blanks empty.</span></span>`;
+  s += `</div>`;
+  if (o.card) s += o.card;
+  if (o.result) s += `<div class="ls-result ${o.result[0]}">${o.result[1]}</div>`;
+  return s + `</div></div>`;
+}
+const card = (q, more = "", btns = true) => `<div class="ls-card"><div class="ls-q"><span class="ls-n">1</span><span>${q}</span></div>${more}${btns ? `<div class="ls-btns"><span class="ls-btn">Check</span><span class="ls-btn ghost">Show hint</span></div>` : ""}</div>`;
+const finish = (off) => `<div class="ls-btns" style="margin-left:0"><span class="ls-btn ${off ? "off" : ""}">Finish test</span></div>`;
+
+const PROMPT_NOW = n => `Find every factor pair of ${n}. Go in order. Tap check ✓, cross ✗ or stop 🛑. Type the other factor only on a check ✓ line. After stop 🛑, leave the next lines empty.`;
+const PROMPT_R2 = n => `Find every factor pair of ${n}. Go in order. Tap check ✓, cross ✗ or stop 🛑. Type the other factor only on a check ✓ line. After stop 🛑, leave the lines empty.`;
+const L70 = (extra) => [
+  { d:1, s:"c", v:70 }, { d:2, s:"c", v:35 }, { d:3, s:"x" }, { d:4, s:"x" }, { d:5, s:"c", v:14 },
+  { d:6, s:"x" }, { d:7, s:"c", v:10 }, { d:8, s:"x" }, { d:9, s:"s", hl:true }, ...extra ];
+const F70 = [1, 2, 5, 7, 10, 14, 35, 70];
+const L42 = (seven, after) => [
+  { d:1, s:"c", v:42 }, { d:2, s:"c", v:21 }, { d:3, s:"c", v:14 }, { d:4, s:"x" }, { d:5, s:"x" }, { d:6, s:"c", v:7 },
+  seven, ...after ];
+const F42 = [1, 2, 3, 6, 7, 14, 21, 42];
+
+/* ===================== Part 1: the rule ===================== */
+const R = {
+  id:"R1", chip:"R1 Test board runs past the stop",
+  title:"A whole-method Test board doesn't show where to stop",
+  grade:"Grades 3–5",
+  rule:"A whole-method Test board doesn't show where to stop. It runs 1–2 lines past the stop, and those lines are right when left empty (or stop 🛑). A tapped sign clears when tapped again, and Practice uses the same board.",
+  file:"Would be filed in <code>.claude/reference/strands/multiply-divide.md</code> under \"Written steps for a procedure\" (line 87), with a line in <code>.claude/agents/math-lab-builder.md:542</code>. The \"Finding factors\" note (<code>multiply-divide.md:152-155</code>) already describes it as \"pending Mr. Lee, rules page card R1\".",
+  extends:"Your <b>Written steps</b> rule (2026-12-11, grades 3–5): \"Tests show the full lines with their names, all blanks, no hints.\" (<code>strands/multiply-divide.md:87-93</code>). This adds: when knowing <b>where to stop</b> is part of the method, the full lines must not end at the stop.",
+  helps:"<b>GCF and LCM</b> (grade 6: the factor list is how students find common factors), <b>simplifying fractions</b> (finding a common factor), and <b>long-division Tests</b> (a ladder board must not show how many steps there are).",
+  where:"Student → Labs → MG8 → Factors, Multiples &amp; Patterns → Unit 2 Factor Pairs → Test (questions 3 and 7, \"Find every factor pair of 70…\"); also → Module Test (question 6 of 20); and → Unit 2 Factor Pairs → Practice → Factor pairs (about half the lists are the whole board, titled \"Factor pairs: the whole list\").",
+  code:"<code>MG8/FactorsMultiplesAndPatternsLab/fmKit.tsx:210-211</code> (prompt), <code>:236</code> (<code>listTestStep</code>), <code>:248-257</code> (1–2 lines past the stop), <code>:271</code> (empty or 🛑 is right there), <code>:284-297</code> (grading); <code>units/FactorPairsTest.tsx:24-26, :108</code>; <code>units/ModuleTest.tsx:28</code>; <code>units/FactorPairs.tsx:312, :330-350</code> (Practice); <code>shared/components/SignPick.tsx:37, :48, :51</code> (tap again to clear)",
+  often:"Every whole list: <b>2 of 10</b> Unit 2 Test questions (pass is 9 of 10), <b>1 of 20</b> Module Test questions (pass is 19), and about <b>half</b> of the Practice \"Factor pairs\" lists. Today only this lab has a whole-method board with a stop; the rule is for the next one.",
+  found:"<code>round-1-curriculum.md</code> C1-07 (Major) and rule idea 5 (line 194); <code>round-2-curriculum.md</code> C2-01 and rule idea 2 (line 221); <code>round-2-english.md</code> E2-01 (Blocker); <code>summary.md</code> \"For Mr. Lee (rule R1)\"",
+  before1: img("r0-test-board-ends-at-stop.png", "Round 0 (first build), Unit 2 Test: \"Find every factor pair of 54. On each line tap ✓, ✗ or 🛑. On a ✓ line, type the partner.\" The board stops at Try 8, which is the stop line."),
+  before1note:"The last line drawn was always the stop line, so the Test never checked \"when to stop\", your decision 6A's main idea (C1-07).",
+  before2: board({ cap:"Round 2 (the Blocker), rebuilt from round-2-curriculum.md's first-timer and round-2-english.md E2-01", label:"Unit 2 Test", n:22, bold:true,
+    prompt:"Find every factor pair of 22. <span class='hl'>On each line</span>, tap check ✓, cross ✗ or stop 🛑. On a check ✓ line, type the other factor. Leave the other blanks empty.",
+    lines:[{ d:1, s:"c", v:22 }, { d:2, s:"c", v:11 }, { d:3, s:"x" }, { d:4, s:"x" }, { d:5, s:"s" },
+      { d:6, s:"s", sc:"bad", tag:"tapped, can't undo" }, { d:7, s:"s", sc:"bad", tag:"tapped, can't undo" }],
+    count:2, factors:[1, 2, 11, 22], spare:2, result:["bad", "Marked wrong. She stopped at the right line, but \"On each line\" made her tap Try 6 and Try 7 too."] }),
+  before2note:"Round 1 added lines past the stop, but those lines were right only when untapped, a tapped sign could not be cleared, and Practice never asked for it. One stray touch failed the question (C2-01 + E2-01).",
+  now: board({ cap:"Now, rebuilt from the lab's words (fmKit.tsx:211)", label:"Unit 2 Test", n:70, bold:true, prompt: PROMPT_NOW(70),
+    lines: L70([{ d:10, tag:"empty is right; 🛑 is right too", tagc:"oknote" }]), count:4, factors:F70, spare:1,
+    result:["ok", "Right. Try 10 may stay empty or get 🛑. A tapped sign clears when tapped again."] }),
+  nownote:"The stop is no longer always the last line. The prompt names the empty lines. The same board, with a hint, Show me and a named mistake, is a Practice kind.",
+  shots:[
+    ["now-test-stop-then-empty.png", "Now (round 2 fixes): 70, stop on Try 9, Try 10 left empty. (Round 3 then added \"next\": \"…leave the next lines empty.\")"],
+    ["now-test-sign-tapped.png", "A ✓ tapped by mistake on Try 9 and Try 10, past the stop on Try 8 (54)…"],
+    ["now-test-sign-cleared.png", "…tapped again: the line is back to ✓ ✗ 🛑, empty."],
+    ["now-test-review-56.png", "The Test review today shows the signs as words (\"Try 9. Stop 🛑.\"), never index numbers."],
+  ],
+  why:"\"When to stop\" is the hard part of the factor list, and of every later method built on it. A board that ends at the stop gives that away; a board that runs past it but punishes a tap there fails students who did the method right."
+};
+
+/* ===================== Part 2: decided while away ===================== */
+const MADE = [
+{ id:"A", chip:"A ✓ on the other-half line", grade:"Grade 4 (factor lists, grade 4 up)",
+  title:"A. ✓ on the \"other half\" line (42, 56, 90) also counts",
+  found:"<code>round-3-curriculum.md</code> C3-06 (Minor, \"Needs Mr. Lee's decision\", line 154); lead's call in <code>round-3-merged.md</code> (option B); <code>round-3-fixes.md</code> C3-06; your note on decision 6: \"8? Yes. 9? Yes. You can stop there since 8 and 9 are the factor pairs. You've reached the other half.\"",
+  where:"Student → Labs → MG8 → Factors, Multiples &amp; Patterns → Unit 2 Factor Pairs → Test (question 7, the \"many pairs\" list) or → Module Test (question 6), when the number is 42, 56 or 90; and → Unit 2 Factor Pairs → Practice → Factor pairs (\"Factor pairs: the whole list\").",
+  code:"<code>fmKit.tsx:278-282</code> (<code>stoppedOn</code>: ✓ plus the other factor on the stop line counts when the next line is a tapped 🛑), <code>:284-297</code> (<code>accept</code>), <code>:308-310</code> and <code>:321</code> (Practice feedback)",
+  often:"42, 56 and 90 are 3 of the 13 numbers in the \"many pairs\" pool: about <b>1 in 4</b> of the Unit 2 Test's second whole list and of the Module Test's whole list; about <b>1 in 10</b> Practice whole boards (90 is also in the near-100 pool).",
+  what:"Example: on Try 7 for 42, the student taps ✓ and types 6 (7 × 6 = 42 is the pair 6 × 7 again), then 🛑 on Try 8. This also counts. 🛑 on Try 7 is still right, and the hint and Show me still teach 🛑 there. The count (4) and all factors don't change. If the student uses ✓ but leaves Try 8 empty, Practice says: \"7 × 6 is 6 × 7. You've reached the other half. Tap stop 🛑 on the Try 8 line.\" If they count the repeat pair: \"7 × 6 is a pair you already have. Count it once.\"",
+  before: board({ cap:"Before (round 3 review), rebuilt from round-3-curriculum.md C3-06, with that round's prompt", label:"Unit 2 Test", n:42, prompt: PROMPT_R2(42),
+    lines: L42({ d:7, s:"c", v:6, hl:true }, [{ d:8, s:"s" }, { d:9 }]), count:4, factors:F42, spare:2,
+    result:["bad", "Marked wrong: only 🛑 on Try 7 counted, though 7 × 6 = 42 is true and matches your note."] }),
+  now: board({ cap:"Now, rebuilt from fmKit.tsx (same board)", label:"Unit 2 Test", n:42, prompt: PROMPT_NOW(42),
+    lines: L42({ d:7, s:"c", v:6, hl:true, tag:"✓ + the other factor", tagc:"oknote" }, [{ d:8, s:"s", tag:"then a tapped 🛑", tagc:"oknote" }, { d:9 }]), count:4, factors:F42, spare:2,
+    result:["ok", "Right. 🛑 on Try 7 (and nothing after) is right too."] }),
+  shots:[
+    ["now-b-42-filled.png", "Real screenshot, taken today: Practice whole board for 42, the ✓ way (Try 7 ✓ 6, Try 8 🛑, Try 9 empty). Taken in a temporary page that shows the lab's own board (now deleted), so there is no unit menu."],
+    ["now-b-42-solved.png", "…after Check: \"Solved it!\". Note: the finished board then shows the stored answer (🛑 on Try 7, and 🛑 on the lines past it), not the student's ✓ 7 × 6."],
+    ["now-b-42-red-check.png", "Known limit: the same ✓ way plus one other mistake (Try 2 typed 20). The feedback names the real mistake, \"Look again at the Try 2 line. 2 × what = 42?\", but the ✓ and 6 on Try 7 are painted red too."],
+    ["now-test-review-56.png", "Test review for 56: the ✓ way on Try 8, but the count says 5 (the repeat pair counted), so it is wrong. The review prints the student's lines as words."],
+  ],
+  limit:"<b>Known limit (shared code):</b> with this way, a mistake anywhere else still paints the ✓ and its box red in Practice, because the per-box marks compare to the stored answer (🛑). The written feedback points at the real mistake. Fixing it needs a shared \"marks follow what is accepted\" option in <code>shared/engine/StepProblem.tsx</code>. Also seen today: after a right Check, the finished board shows the 🛑 way instead of the student's ✓.",
+  opts:[["keep","Keep (accept both ways)"],["only","Only 🛑 on that line (✓ 7 × 6 is wrong again)"],["change","Change"]] },
+
+{ id:"B", chip:"B Lines past the stop", grade:"Grade 4 (proposed for 3–5 as rule R1)",
+  title:"B. Lines past the stop: right when empty or 🛑; a sign clears when tapped again",
+  found:"<code>round-2-curriculum.md</code> C2-01 and <code>round-2-english.md</code> E2-01 (the round 2 <b>Blocker</b>), from round 1's C1-07 / E1-10; lead's call in <code>round-2-merged.md</code>; wording E3-07 in <code>round-3-english.md</code>",
+  where:"Student → Labs → MG8 → Factors, Multiples &amp; Patterns → Unit 2 Factor Pairs → Test (questions 3 and 7) and → Module Test (question 6); the same board in → Unit 2 Factor Pairs → Practice → Factor pairs.",
+  code:"<code>fmKit.tsx:210-211</code> (prompt, one <code>AFTER_STOP</code> sentence), <code>:248-257</code> (the 1–2 extra lines), <code>:271</code> (<code>pastOk</code>: empty or 🛑); <code>shared/components/SignPick.tsx:37, :48, :51</code> (<code>clearable</code>); <code>shared/engine/StepProblem.tsx:1579</code> (sign boxes that may stay empty can be cleared)",
+  often:"Every whole list: 2 of 10 Unit 2 Test questions, 1 of 20 Module Test questions, and about half of the Practice \"Factor pairs\" lists. Each board has 1 or 2 lines past the stop (random).",
+  what:"The prompt now reads: \"Find every factor pair of 70. Go in order. Tap check ✓, cross ✗ or stop 🛑. Type the other factor only on a check ✓ line. After stop 🛑, leave the <b>next</b> lines empty.\" (Round 2 wrote \"leave the lines empty\"; round 3 added \"next\", E3-07, so it is clear which lines.) Lines past the stop are right when empty or 🛑; ✓ or ✗ there is wrong. Any tapped sign on the board clears when tapped again.",
+  before: img("r2-test-on-each-line.png", "Before (round 2), Unit 2 Test for 22: \"On each line, tap check ✓, cross ✗ or stop 🛑. On a check ✓ line, type the other factor. Leave the other blanks empty.\" The stop is Try 5; Try 6 and Try 7 had to stay untapped, and a tap could not be undone."),
+  now: board({ cap:"Now, rebuilt from fmKit.tsx:211", label:"Unit 2 Test", n:70, bold:true, prompt: PROMPT_NOW(70).replace("leave the next lines empty", "<span class='hl'>leave the next lines empty</span>"),
+    lines: L70([{ d:10, s:"s", tag:"🛑 here is right", tagc:"oknote" }]), count:4, factors:F70, spare:1,
+    result:["ok", "Right (Try 10 empty would be right too)."] }),
+  shots:[
+    ["now-test-stop-then-empty.png", "Now: stop on Try 9, Try 10 left empty: graded right."],
+    ["now-test-sign-tapped.png", "A ✓ tapped past the stop (Try 9 and Try 10 for 54)…"],
+    ["now-test-sign-cleared.png", "…tapped again: cleared, back to ✓ ✗ 🛑."],
+    ["now-test-graded-right.png", "\"1/1 Passed\" for the 70 board. (This review still printed index numbers; round 3 changed it to words.)"],
+  ],
+  opts:[["keep","Keep"],["reviewer","Use the reviewer's prompt instead: \"Tap 🛑 on the line where you stop.\" (round-2-curriculum.md line 81)"],["change","Change"]] },
+
+{ id:"C", chip:"C Real lines left empty", grade:"Grade 4",
+  title:"C. A real line left empty counts as wrong, but doesn't block Finish",
+  found:"Lead's call with C2-01 in <code>round-2-merged.md</code>; <code>round-2-fixes.md</code> \"Decided while Mr. Lee was away\" #1",
+  where:"Student → Labs → MG8 → Factors, Multiples &amp; Patterns → Unit 2 Factor Pairs → Test (questions 3 and 7) and → Module Test (question 6). In → Practice → Factor pairs (whole board), Check says which line is empty.",
+  code:"<code>fmKit.tsx:227-228</code> (<code>NO_SIGN</code>: an empty real line counts as no sign), <code>:243</code> (every sign box may stay empty), <code>:306</code> (Practice: \"Tap a sign on the Try 9 line…\"); <code>shared/engine/UnitTest.tsx:82</code> (a box that may stay empty doesn't hold up the question)",
+  often:"Only when a student stops too early (or skips a line). Every whole list on the Unit 2 Test and Module Test can get it.",
+  what:"Before, every real line's sign had to be filled before the question counted as answered (<code>UnitTest.tsx:82</code>), so a student who stopped too early was pushed to tap the later lines, which tells them the stop is later. Now an empty real line is simply wrong. In Practice the feedback names it: \"Tap a sign on the Try 9 line. Is 9 a factor of 70? Is 9 × 9 past 70?\"",
+  before: board({ cap:"Before (round 1), rebuilt from round-2-fixes.md", label:"Unit 2 Test", n:70, prompt:"Find every factor pair of 70. On each line, tap check ✓, cross ✗ or stop 🛑. On a check ✓ line, type the other factor. Leave the other blanks empty.",
+    lines:[{ d:1, s:"c", v:70 }, { d:2, s:"c", v:35 }, { d:3, s:"x" }, { d:4, s:"x" }, { d:5, s:"c", v:14 }, { d:6, s:"s" },
+      { d:7, hl:true, tag:"empty: question not finished" }, { d:8, hl:true, tag:"empty" }, { d:9, hl:true, tag:"empty" }, { d:10 }],
+    count:3, factors:[1, 2, 5, 14, 35, 70], spare:2, card: finish(true) + "<div class='ls-hint' style='margin:6px 0 0'>The empty real lines (Try 7–9) held the question open, so the student learns the stop is later than Try 6.</div>" }),
+  now: board({ cap:"Now, rebuilt from fmKit.tsx", label:"Unit 2 Test", n:70, prompt: PROMPT_NOW(70),
+    lines:[{ d:1, s:"c", v:70 }, { d:2, s:"c", v:35 }, { d:3, s:"x" }, { d:4, s:"x" }, { d:5, s:"c", v:14 }, { d:6, s:"s" },
+      { d:7, tag:"empty: counts as wrong" }, { d:8 }, { d:9 }, { d:10 }],
+    count:3, factors:[1, 2, 5, 14, 35, 70], spare:2, card: finish(false),
+    result:["bad", "Finish works. The question is wrong (Try 7 is a factor line), and the board never hints where the stop is."] }),
+  shots:[["now-practice-card-under-board.png", "Practice whole board after a wrong Check: one named line (\"Look again at the Try 2 line. 2 × what = 96?\"); an empty line gets \"Tap a sign on the Try … line.\""]],
+  opts:[["keep","Keep"],["require","Require a sign on every real line before the question counts (gives away that the stop is later)"],["change","Change"]] },
+
+{ id:"D", chip:"D Practice whole board directions", grade:"Grade 4",
+  title:"D. Practice whole board: the directions are the story above the board; the card under it says \"When the board is done, tap Check.\"",
+  found:"<code>round-3-curriculum.md</code> C3-01 (Major: the board was cut off in landscape); <code>round-3-english.md</code> E3-11; <code>round-3-fixes.md</code> \"Decided while Mr. Lee was away\" #2 and #3",
+  where:"Student → Labs → MG8 → Factors, Multiples &amp; Patterns → Unit 2 Factor Pairs → Practice → Factor pairs (or Mixed), when the title is \"Factor pairs: the whole list\".",
+  code:"<code>units/FactorPairs.tsx:333</code> (card text), <code>:343</code> (story = the Test's prompt), <code>:347</code> (board on the problem, full width); <code>MG8_FactorsMultiplesAndPatternsLab_styles.css:246-262</code> (a line that doesn't fit wraps)",
+  often:"About half of the Practice \"Factor pairs\" lists (the other half are the step-by-step list).",
+  what:"The board now gets the full-width work column, so the step card sits under the 13–14 lines. Directions in that card would be read after the board, so they moved into the story above it (the same words as the Test prompt). Measured at 6 iPad sizes with the unit menu: nothing past the edge, no line scrolls sideways, every box and sign can be tapped. As a safety net, lines in this lab wrap if they ever don't fit.",
+  before: img("r3-practice-board-narrow.png", "Before (round 3 review, 1133×744): story \"You decide when to stop.\", the directions in the step card, and the board squeezed into the narrow column: \"1 × ☐ = 96\" is cut off and can't be typed."),
+  now: board({ cap:"Now, rebuilt from FactorPairs.tsx:333-347", label:"Factor pairs: the whole list", n:96, prompt: PROMPT_NOW(96),
+    lines:[{ d:1, s:"c", v:96 }, { d:2, s:"c", v:48 }, { d:3 }, { d:4 }, { d:5 }],
+    card: card("When the board is done, tap Check.") }),
+  shots:[
+    ["now-practice-board-full.png", "Now (1133×744): the directions above the board; the board is full width."],
+    ["now-practice-card-under-board.png", "The card under the board: \"When the board is done, tap Check.\", with feedback and the hint after a wrong Check."],
+    ["r2-practice-wholeboard-old.png", "For reference, round 2 before the fix: Practice ended the list for the student when 🛑 was tapped, so \"leave the rest empty\" was never practiced."],
+  ],
+  opts:[["keep","Keep"],["undo","Undo (put the directions back in the card under the board)"],["change","Change"]] },
+];
+
+/* ===================== Part 3: lists ===================== */
+const LISTS = [
+{ id:"list-noted", chip:"Added and noted", title:"Added and noted: 2 strand notes and 2 grade-4 English notes", n:4,
+  src:"<code>summary.md</code> \"Rule ideas, sorted\" → \"Added and noted\"",
+  items:[
+    "<b>Strand note:</b> \"Hints past the times table share by place\" (your answer to Q1, 2026-12-13; grades 3–5; helps later: MG9 two-digit division, simplifying fractions). <code>.claude/reference/strands/multiply-divide.md:146-150</code>",
+    "<b>Strand note:</b> \"Finding factors: in order, stop at the other half\" (your decision 2026-12-11; grade 4 up; helps later: GCF/LCM, simplifying fractions). Its last sentence points at rule R1 above. <code>multiply-divide.md:152-155</code>",
+    "<b>Grade-4 note:</b> factor-list words: \"the other factor\" (not \"partner\", which stays for dot pictures); \"You've reached the other half.\"; one prime definition that leaves out 1. <code>.claude/reference/english-for-math/grade-4.md:41-45</code>",
+    "<b>Grade-4 note:</b> \"term\" is taught with \"Each number we get is a term.\" before any \"the 6th term\" question (E1-06). <code>grade-4.md:46-47</code>",
+  ] },
+{ id:"list-made", chip:"Made these", title:"Made these, tell me if wrong (your 2 answers, then the smaller calls)", n:18,
+  src:"<code>round-1-merged.md</code> Q2 and Q3; <code>round-2-fixes.md</code> and <code>round-3-fixes.md</code> \"Decided while Mr. Lee was away\" (the ones not already in part 2)",
+  html:`<h4>Your answers, applied</h4><ol>
+    <li><b>"The other factor"</b> in Units 2–3 and the Tests (your Q2): "9 is already the other factor of 8. You've reached the other half." / "What is the other factor? 6 × ☐ = 48". "Partner" stays only for dots (Unit 4).</li>
+    <li><b>One prime definition</b> (your Q3): "A prime has just one factor pair: 1 and itself. They are different numbers." For 1: "1 = 1 × 1. The numbers are the same, so 1 is not prime." "A prime has 2 factors" is gone.</li></ol>
+    <h4>Round 2 smaller calls (round-2-fixes.md)</h4><ol>
+    <li><b>Spare blanks are random, 1 to 4</b>, on the All factors line, so the number of boxes never tells the factor count (C2-06).</li>
+    <li><b>Unit 2 Check Q4:</b> "30 is a multiple of 6" is now the right sentence; step 2 "5 is a ☐ of 30."; step 3 "3 × ☐ = 30" with skip count by 3 (C2-02, C2-13).</li>
+    <li><b>Watch pairs stack under 900 px</b> (lab CSS; the shared player is unchanged) (C1-21).</li>
+    <li><b>"Is Ben right?"</b> uses "n = f × ☐" with the share-by-place hint when Ben's number needs more than 6 extra groups (57, 63, 69, 81, 87, 93, 99); the groups sentence stays for 1 to 6 (C2-04).</li>
+    <li><b>Wrong-tap replays</b> end at a new "decide" frame in Unit 3, and at the term before the one asked in Unit 4 (C2-12).</li>
+    <li><b>The left-over is asked twice</b> on "Past the times table" No (groups sentence, then the R box), kept on purpose: the R box is the only Practice of "n ÷ k = ☐ R ☐" past the table, and the Test asks exactly that (C2-15).</li>
+    <li><b>Number-only stories</b> are dropped or turned into a short phrase ("Multiples of 6.", "A shape grows.") (E2-15).</li>
+    <li><b>Unit 4 Test:</b> the two feature questions draw different claims (odd/even, then "a multiple of").</li>
+    <li><b>"1 and 2":</b> the "1 is not prime and not composite" follow-up asks "Which is the smallest composite? ☐" (4), to spread the answers.</li>
+    <li><b>Practice whole list:</b> a narrower label column (110 px); the All factors line wraps (this lab only).</li></ol>
+    <h4>Round 3 smaller calls (round-3-fixes.md)</h4><ol>
+    <li><b>Test Sorts use numbers 11–59</b> (plus one prime past 60, and 1 in the first Sort only), so the no-repeat check works and "Stage 10" in Unit 4 doesn't clash. Practice Sort still draws small numbers (C3-04).</li>
+    <li><b>Unit 4 tiles questions</b> add 2–3 and 4–5 per stage (C2-11).</li>
+    <li><b>The Test review fix stays in the lab</b> (it sets its own review text), not in shared code: MG8 Multiplicative Comparison already has its own, so a shared change would have changed nothing there (C3-03).</li>
+    <li><b>The loose pile is a heap</b> (a sunflower spiral), not rows of 5: the pile is not counted (the words give the number), so the chunk-by-5 rule doesn't apply (C3-08).</li>
+    <li><b>Lines in this lab wrap</b> when they don't fit (part of card D).</li></ol>` },
+{ id:"list-check", chip:"Reviewer checklist", title:"Reviewer checklist lines added (not teaching rules)", n:18,
+  src:"<code>.claude/agents/math-lab-curriculum-design-checker.md:615</code> (10 lines) and <code>.claude/reference/english-for-math/checklist.md:230</code> (8 lines)",
+  html:`<h4>Curriculum checker (10)</h4><ol>
+    <li>Pattern captions come from the numbers drawn; render every value the generator can pass (C1-01).</li>
+    <li>Hop and skip-count lines on an ask frame run a random amount past the asked number, labeling only 0 and the hop size until a hop lands (C1-04).</li>
+    <li>Practice Yes/No explains state only the decision; numbers go in the follow-up's own explain (C1-02).</li>
+    <li>Repeated-object scenes cap their width (about 96 px a column, 620 px a scene) at 820×1180 (C1-13).</li>
+    <li>Compare ways: the "hide way 1" setting is the first step that may see way 1 (the pick), checked in the browser with way 2's last step open (C1-11, failed twice).</li>
+    <li>A two-sentence pick's right key word (factor / multiple, more / less) is each word 40–60% (C2-02).</li>
+    <li>Count the distinct problems per Yes/No branch: fewer than about 15, or one problem above about 5%, is a finding; follow-up answers spread too (no value over about 35%) (C2-03).</li>
+    <li>Test no-repeat tags carry every typed answer and the claim itself; each item inside a sort or list counts (C2-05, C2-11, C3-02, C3-04).</li>
+    <li>A Test board reused in Practice is measured like a Practice board at the 6 sizes with the unit menu and picture column (C3-01).</li>
+    <li>Sign or tap boxes on a Test set their own review text, so the review shows ✓ ✗ 🛑 / P C N, never index numbers (C3-03).</li></ol>
+    <h4>English checklist (8)</h4><ol>
+    <li>Signs used as answers are silent when read aloud; a prompt, hint or Show me that names ✓ ✗ 🛑 ○ also says the word ("check ✓") (all grades; E1-03).</li>
+    <li>"Which number" about a stopping point says "first"; "which factor" rules out 1 (E1-01, E1-02).</li>
+    <li>A direction never says "on each line" when some lines stay empty; name the empty lines (all grades; E2-01).</li>
+    <li>A taught cross-out keeps its words: "Keep 3. Cross out the other multiples of 3." (grade 4 up; E2-03).</li>
+    <li>Templates at 0 and 1 include place-by-place hints: "There are no ones to share.", "1 one" (grade 3 up; E2-05).</li>
+    <li>A Test review reads sign boxes as words (all grades; E3-01).</li>
+    <li>Blanks for both neighbours say "just before and just after 60", or every true pair counts (grade 3 up; E3-06).</li>
+    <li>A step that may have nothing to do gets a hint whose honest answer is the right action: "Is every multiple of 7 here crossed out already?" (all grades; E3-04).</li></ol>` },
+{ id:"list-shared", chip:"Shared fixes", title:"Shared fixes: none new this round", n:0,
+  src:"<code>_planning/reviews/SHARED_FIXES_LOG.md:170</code> and <code>:173</code> (rounds 1–2); <code>round-3-fixes.md</code> §1",
+  items:[
+    "<b>Round 3 changed no shared code</b>; every change is in this lab.",
+    "Logged earlier (rounds 0–2, already in the log, opt-in, other labs unchanged): sign boxes can say their words (<code>BoardCell.signSay</code>); an empty box may count as a value (<code>BoardCell.blankAs</code>); a sign can be cleared by tapping it again (SignPick <code>clearable</code>); the hundred chart moved to shared; the groups sentence moved to shared.",
+  ] },
+{ id:"list-open", chip:"Still open", title:"Still open (noticed, not fixed)", n:6,
+  src:"<code>summary.md</code> \"Still open\"; <code>round-3-fixes.md</code> \"Noticed, not fixed\"; plus one thing seen while taking today's screenshot",
+  items:[
+    "<b>The step meter's length shows how long the list is</b> (Polish, shared step meter; skipped as agreed, C2-14).",
+    "<b>Practice marks with the ✓ way (card A):</b> with another mistake, the ✓ and its box are painted red, though the written feedback names the real mistake. Needs a shared \"marks follow what is accepted\" option.",
+    "<b>New, seen today:</b> after a right Check on the whole board, the finished board shows the stored answer (🛑 on the stop line and on the lines past it), not what the student entered (screenshot on card A). Harmless for the 🛑 way; for the ✓ way the student's own ✓ 7 × 6 disappears.",
+    "<b>\"You crossed out 9 and 15.\"</b> also shows after Show me, where the student only watched. \"These are crossed out: …\" would fit both.",
+    "<b>The Module Test</b> shows a sorted number in another question in 0.03% of sittings (6 of 20,000).",
+    "<b>Not run:</b> the help ladder with sound on, dark mode, real iPad Safari speech, and real students.",
+  ] },
+];
+
+/* ===================== render ===================== */
+const main = document.getElementById("cards"), toc = document.getElementById("toc");
+const add = h => main.insertAdjacentHTML("beforeend", h);
+const chip = (id, t) => toc.insertAdjacentHTML("beforeend", `<a href="#${id}" id="toc-${id}">${t}</a>`);
+const grp = t => toc.insertAdjacentHTML("beforeend", `<span class="grp">${t}</span>`);
+const esc = s => s.replace(/<[^>]+>/g, "").replace(/"/g, "&quot;");
+const decideHtml = (id, kind, title, opts, ph) => `<div class="decide ${opts.length <= 3 && opts.every(o => o[1].length < 30) ? "row3" : ""}" data-id="${id}" data-kind="${kind}" data-title="${esc(title)}"><b style="flex:none;padding-top:6px">Your call:</b>
+  <div class="opts">${opts.map(([v, t]) => `<label class="${v === "skip" || v === "only" || v === "undo" || v === "reviewer" || v === "require" ? "skip" : v === "change" ? "chg" : ""}"><input type="radio" name="d_${id}" value="${v}">${t}</label>`).join("")}</div>
+  <textarea placeholder="${ph}"></textarea></div>`;
+
+add(`<h2 class="lab-h" id="sec-rule">1. A rule to decide <small>1 card · Add / Skip / Change</small></h2>
+  <p class="secnote">If you add it, it goes in the rule files every later lab reads, so it applies past this lab.</p>`);
+grp("Rule");
+chip(R.id, R.chip);
+add(`<section class="rule" id="${R.id}">
+  <div class="head"><div class="num">R1</div><div><h2>${R.title}</h2><div class="tags"><span class="pill q">Rule to decide</span><span class="pill g">${R.grade}</span><b>Extends:</b> <span class="earlier">${R.extends}</span></div></div></div>
+  <div class="ruletext"><b>The rule:</b> ${R.rule}<small>${R.file}</small></div>
+  <div class="helps"><b>Helps later:</b> ${R.helps}</div>
+  <dl class="meta"><dt>Where in the app</dt><dd>${R.where}</dd><dt>Code (file:line)</dt><dd>${R.code}</dd><dt>How often</dt><dd>${R.often}</dd><dt>Found in</dt><dd>${R.found}</dd></dl>
+  <div class="pair">
+    <div class="pane before"><p class="lab">✗ Before, round 0: the last line is the stop</p>${R.before1}<p class="note">${R.before1note}</p></div>
+    <div class="pane before"><p class="lab">✗ Before, round 2: the Blocker</p>${R.before2}<p class="note">${R.before2note}</p></div>
+  </div>
+  <div class="pair">
+    <div class="pane after"><p class="lab">✓ Now: the Test board and prompt</p>${R.now}<p class="note">${R.nownote}</p></div>
+    <div class="pane after"><p class="lab">✓ Now: real screenshots</p>${R.shots.map(([f, c]) => img(f, c)).join("")}</div>
+  </div>
+  <div class="why"><b>Why it matters:</b> ${R.why}</div>
+  ${decideHtml(R.id, "rule", R.title, [["add","Add"],["skip","Skip"],["change","Change"]], "Note (optional): a different grade range, different wording, where to file it")}
+</section>`);
+
+add(`<h2 class="lab-h" id="sec-made">2. Decided while you were away <small>${MADE.length} cards · Keep, the other way, or Change</small></h2>
+  <p class="secnote">These calls are in the lab now. Picking the other way means "change it back" (I'll make the change); <b>Change</b> means "do it differently" (say how in the note).</p>`);
+grp("Decided");
+MADE.forEach(c => {
+  chip(c.id, c.chip);
+  add(`<section class="rule" id="${c.id}">
+    <div class="head"><div class="num">${c.id}</div><div><h2>${c.title}</h2><div class="tags"><span class="pill l">Lead's call</span><span class="pill g">${c.grade}</span><b>Found in:</b> ${c.found}</div></div></div>
+    <dl class="meta"><dt>Where in the app</dt><dd>${c.where}</dd><dt>Code (file:line)</dt><dd>${c.code}</dd><dt>How often</dt><dd>${c.often}</dd><dt>What was done</dt><dd>${c.what}</dd></dl>
+    <div class="pair">
+      <div class="pane before"><p class="lab">✗ What students saw</p>${c.before}</div>
+      <div class="pane after"><p class="lab">✓ What they see now</p>${c.now}</div>
+    </div>
+    <div class="optsh">Real screenshots</div>
+    <div class="shots" style="padding-top:8px">${c.shots.map(([f, cap]) => img(f, cap)).join("")}</div>
+    ${c.limit ? `<div class="limit">${c.limit}</div>` : ""}
+    ${decideHtml(c.id, "made", c.title, c.opts, "Note (optional): change it how?")}
+  </section>`);
+});
+
+add(`<h2 class="lab-h" id="sec-lists">3. Short lists, nothing to decide <small>open any list</small></h2>
+  <p class="secnote">Listed so you know they exist. Use the note box at the end if anything should change.</p>`);
+grp("Lists");
+LISTS.forEach(L => {
+  chip(L.id, L.chip);
+  add(`<details class="group" id="${L.id}"><summary>${L.title} <small>· ${L.n}</small></summary><p class="src">From ${L.src}</p>${L.html || `<ol>${L.items.map(x => `<li>${x}</li>`).join("")}</ol>`}</details>`);
+});
+add(`<div class="decide" data-id="lists" data-kind="lists" data-title="Part 3 lists (optional note)" style="background:#fff;border:1px solid var(--line);border-radius:14px"><b style="flex:none;padding-top:6px">Anything in part 3?</b><textarea placeholder="Optional note: for example &quot;undo the sunflower heap&quot; or &quot;fix the finished board to show the student's ✓&quot;"></textarea></div>`);
+
+/* ===================== answers ===================== */
+function update() {
+  const parts = [];
+  document.querySelectorAll(".decide").forEach(d => {
+    const id = d.dataset.id, inp = d.querySelector("input:checked"), note = d.querySelector("textarea").value.trim();
+    const t = document.getElementById("toc-" + id);
+    if (t) t.className = !inp ? "" : inp.value === "change" ? "change" : (inp.value === "add" || inp.value === "keep") ? "picked" : "undo";
+    if (!inp && !note) return;
+    let s = id;
+    if (inp) s += `: ${inp.parentElement.textContent.trim()}`;
+    if (note) s += ` (note: ${note})`;
+    parts.push(s);
+  });
+  document.getElementById("ans").textContent = parts.length ? parts.join(" · ") : "Nothing picked yet.";
+}
+document.addEventListener("input", update);
+document.addEventListener("change", update);
+document.getElementById("copy").onclick = () => navigator.clipboard.writeText(document.getElementById("ans").textContent);
+const dlg = document.getElementById("zoom");
+document.addEventListener("click", e => { if (e.target.matches(".pane img, .shots img")) { document.getElementById("zoomImg").src = e.target.src; dlg.showModal(); } });
+dlg.addEventListener("click", () => dlg.close());
+</script>
+<script src="/_kit/answers.js"></script>
+<script>
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: "MG8 Factors, Multiples & Patterns: rule R1 + 4 calls made while Mr. Lee was away (2026-12-13; nothing pre-picked)",
+  collect: () => {
+    const o = {};
+    document.querySelectorAll(".decide").forEach(d => {
+      const c = d.querySelector("input:checked");
+      o[d.dataset.id] = { title: d.dataset.title, kind: d.dataset.kind, choice: c ? c.value : null, chosen: c ? c.parentElement.textContent.trim() : null, note: d.querySelector("textarea").value.trim() };
+    });
+    return o;
+  },
+  apply: a => {
+    document.querySelectorAll(".decide").forEach(d => {
+      const v = a[d.dataset.id]; if (!v) return;
+      const r = v.choice && d.querySelector(`input[value="${v.choice}"]`); if (r) r.checked = true;
+      d.querySelector("textarea").value = v.note || "";
+    });
+    update();
+  },
+  summary: () => document.getElementById("ans").textContent,
+});
+</script>
+</body>
+</html>

@@ -20,6 +20,9 @@ import { builtFilled, builtText, checkBuilt } from "../lib/buildExpr";
 import { ExprBuilder } from "../components/ExprBuilder";
 import { useBoardSlot } from "../components/boardSlot";
 import type { StarOutcome } from "../../../../hooks/useModuleProgress";
+import { PictureWithScratch } from "../components/scratch/PictureWithScratch";
+import { scopeAllows, scopeConfig, scratchText, useScratchScope } from "../components/scratch/scratchScope";
+import { markCheckpoint } from "../components/scratch/scratchSession";
 
 /** Exported so the end-of-unit test (engine/UnitTest.tsx) can type its own
  *  per-question answer state the same shape StepInput expects. */
@@ -54,6 +57,9 @@ export interface StepState {
 }
 
 export const fresh = (): StepState => ({ inputs: ["", ""], wrong: 0, hint: false, revealed: false, feedback: null, showMe: false, tried: [] });
+
+/** The generic miss line; shown as "Not yet. Try again." when no picture is on screen (MG8 Factors round 4, item 14). */
+const LOOK_AT_DIAGRAM = "Not yet. Look at the diagram and try again.";
 
 /** Plain-language messages for early learners (K–1): no decimals, fractions or "factor of 10". */
 const EARLY_WRONG = "Not yet. Look at the picture and try again.";
@@ -239,7 +245,7 @@ export const check = (s: Step, inputs: string[], opts: { early?: boolean; tries?
     return Number(inputs[0]) === s.correct
       ? { ok: true, msg: "" }
       : // Plain wording for every grade (MG7 Multiplication round 3, E3-49; all labs).
-        { ok: false, msg: opts.early ? EARLY_WRONG_CHOICE : "Not that one. Look again." };
+        { ok: false, msg: s.why?.[Number(inputs[0])] ?? (opts.early ? EARLY_WRONG_CHOICE : "Not that one. Look again.") };
   }
   if (s.kind === "tapCount") {
     const n = tappedList(inputs[0]).length;
@@ -266,12 +272,12 @@ export const check = (s: Step, inputs: string[], opts: { early?: boolean; tries?
       if (s.answer % 1 === 0) {
         const v = parseAnswer(raw);
         if (v === null) return { ok: false, msg: "Type a number, like 12." };
-        return numbersMatch(v, s.answer) ? { ok: true, msg: "" } : { ok: false, msg: "Not yet. Look at the diagram and try again." };
+        return numbersMatch(v, s.answer) ? { ok: true, msg: "" } : { ok: false, msg: LOOK_AT_DIAGRAM };
       }
       const typed = rawFraction(raw.trim());
       if (!typed) return { ok: false, msg: "Write this as a fraction (like 1/3), not a decimal." };
       const v = typed[0] / typed[1];
-      if (!numbersMatch(v, s.answer)) return { ok: false, msg: "Not yet. Look at the diagram and try again." };
+      if (!numbersMatch(v, s.answer)) return { ok: false, msg: LOOK_AT_DIAGRAM };
       if (gcd(typed[0], typed[1]) !== 1) {
         return { ok: false, msg: `That's the right value, but it needs to be in lowest terms — try ${fracText(typed[0], typed[1])}.` };
       }
@@ -303,7 +309,7 @@ export const check = (s: Step, inputs: string[], opts: { early?: boolean; tries?
     if (named) return { ok: false, msg: named };
     if (!s.exact && s.answer !== 0 && numbersMatch(v, 1 / s.answer)) return { ok: false, msg: "That's the flip of the answer. Check which quantity you divided by which." };
     if (same(v * 10, s.answer) || same(v / 10, s.answer)) return { ok: false, msg: "Close: the digits are right but the size is off by a factor of 10." };
-    return { ok: false, msg: "Not yet. Look at the diagram and try again." };
+    return { ok: false, msg: LOOK_AT_DIAGRAM };
   }
   if (s.kind === "coordinate") {
     const normalized = (inputs[0] ?? "").replace(/\s+/g, "");
@@ -345,7 +351,7 @@ export const check = (s: Step, inputs: string[], opts: { early?: boolean; tries?
   if (s.kind === "cells") {
     // CellsStep (MG7 Multiplying Bigger Numbers, 2026-12-11): every box of this step, each graded on its own.
     // BoardCell.blankOk (round 2, C2-08): an empty leading box counts as 0.
-    const vals = s.cells.map((c, k) => (inputs[k] ?? "").trim() || (c.blankOk ? "0" : ""));
+    const vals = s.cells.map((c, k) => (inputs[k] ?? "").trim() || (c.blankOk ? String(c.blankAs ?? 0) : ""));
     // BoardCell.blankSay (MG8 Dividing Bigger Numbers, 2026-12-11): an empty box with its own message (no try).
     const say = s.cells.find((c, k) => c.blankSay && vals[k] === "");
     if (say) return { ok: false, blank: true, msg: say.blankSay! };
@@ -448,6 +454,11 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
   const readerId = useId();
   const finished = current >= problem.steps.length;
   const cur = finished ? null : states[current];
+  // Scratch paper (2026-12-15, pilot MG8 Factors Units 2–3): only where the lab wraps Practice in a
+  // ScratchScope and the kind isn't mental math. The pad's key is the shell's problem key, so it is
+  // kept for every step and cleared only on New / Next problem. No scope: exactly as before.
+  const scratchScope = useScratchScope();
+  const scratchOn = scopeAllows(scratchScope, problem.scratch);
   // Optional pause before "Show me"'s "Got it" works (see Step.showMeHoldMs).
   const showMeHoldMs = cur?.showMe ? problem.steps[current].showMeHoldMs : undefined;
   const [showMeReady, setShowMeReady] = useState<number | null>(null);
@@ -561,6 +572,7 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
   // (MK4 round 2: "Not yet. There is a gap." then "Not a match." was two messages).
   const wrongTry = (i: number, reason?: string) => {
     const wrong = states[i].wrong + 1;
+    if (scratchOn) markCheckpoint({ step: i + 1, right: false }, scratchScope!.key);
     update(i, { wrong, feedback: reason || "Not a match. Try again.", hint: true, inputs: withHintFill(problem.steps[i], states[i].inputs) });
   };
   // A custom step's student changed their work: clear the old wrong-try line,
@@ -572,9 +584,10 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
   // 2026-12-08, all labs): a 2nd submit within 400 ms is ignored, the same wrong answer sent
   // again (nothing changed) is ignored, and an empty box only gets "Fill in …", not a miss.
   const lastSubmit = useRef(0);
-  const submit = (i: number, inputs = states[i].inputs) => {
+  const submit = (i: number, inputs = states[i].inputs, tap = false) => {
     const now = Date.now();
-    if (now - lastSubmit.current < 400) return;
+    // A tap (CellsStep.tapCheck) is one deliberate touch, so the double-Enter guard does not apply.
+    if (!tap && now - lastSubmit.current < 400) return;
     lastSubmit.current = now;
     const step = problem.steps[i];
     const st = states[i];
@@ -584,6 +597,7 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
       update(i, { inputs, feedback: res.msg });
       return;
     }
+    if (scratchOn) markCheckpoint({ step: i + 1, right: res.ok }, scratchScope!.key);
     if (res.ok) {
       update(i, { inputs, feedback: null, formMark: undefined });
       setCurrent(i + 1);
@@ -595,7 +609,10 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
     }
   };
 
-  const openShowMe = (i: number) => update(i, { revealed: true, showMe: true, feedback: null });
+  const openShowMe = (i: number) => {
+    if (scratchOn) markCheckpoint({ step: i + 1, right: false, note: "Show me" }, scratchScope!.key);
+    update(i, { revealed: true, showMe: true, feedback: null });
+  };
 
   const clean = aloneNow;
   const help: VisualHelp | undefined = cur
@@ -603,7 +620,12 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
     : undefined;
   // While "Show me" is open the picture shows this step already done.
   const visualDone = cur?.showMe ? current + 1 : current;
-  const lookHere = !!cur && (cur.showMe || (cur.wrong > 0 && cur.feedback !== null));
+  // MG8 Factors round 4 (Mr. Lee's own test, items 2, 14, 25; all labs): the picture is drawn once per
+  // render. With no picture on screen there is no "Look here" ring (it outlined an empty box), and the
+  // generic "Look at the diagram" line becomes "Not yet. Try again." (see LOOK_AT_DIAGRAM).
+  const vis = problem.visual(visualDone, help);
+  const hasVis = vis !== null && vis !== undefined && vis !== false;
+  const lookHere = hasVis && !!cur && (cur.showMe || (cur.wrong > 0 && cur.feedback !== null));
   // Round 5 (C5-10, MG7 Division; all labs): a problem with a one-line equation step keeps one
   // layout from start to end (lab-base.css `.problem.has-eq-step`), so nothing jumps after that step.
   // A "terms" groups sentence too (MG7 Division, Mr. Lee 2026-12-10: one horizontal line, never stacked;
@@ -626,7 +648,7 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
     const val = st.inputs[k] ?? "";
     // Round 3, C3-06: an empty leading box (blankOk) is never marked (a mark would tell the answer's size).
     const marked = st.wrong > 0 && st.feedback !== null && val.trim() !== "";
-    const typed = val.trim() === "" && c.blankOk ? "0" : val;
+    const typed = val.trim() === "" && c.blankOk ? String(c.blankAs ?? 0) : val;
     return (
       <CellBox
         key={id}
@@ -635,11 +657,25 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
         value={val}
         mark={marked ? parseAnswer(typed) !== null && numbersMatch(parseAnswer(typed) as number, c.answer) : undefined}
         onChange={(v) => {
-          const next = (problem.steps[si] as CellsStep).cells.map((_, j) => st.inputs[j] ?? "");
+          const step = problem.steps[si] as CellsStep;
+          const next = step.cells.map((_, j) => st.inputs[j] ?? "");
           next[k] = v;
           update(si, { inputs: next, feedback: null });
+          // CellsStep.tapCheck (MG8 Factors round 4): a tapped sign is checked at once.
+          if (step.tapCheck && c.signs && v !== "" && step.cells.every((x, j) => x.blankOk || !!x.blankSay || (next[j] ?? "").trim() !== "")) submit(si, next, true);
         }}
-        onEnter={() => submit(si)}
+        onEnter={() => {
+          const step = problem.steps[si] as CellsStep;
+          // CellsStep.tapCheck: Enter in a box while another box of this step is empty moves there.
+          if (step.tapCheck) {
+            const empty = step.cells.findIndex((x, j) => !x.signs && !x.blankOk && !x.blankSay && (st.inputs[j] ?? "").trim() === "");
+            if (empty >= 0) {
+              rootRef.current?.querySelector<HTMLInputElement>(`input[data-cell="${step.cells[empty].id}"]`)?.focus();
+              return;
+            }
+          }
+          submit(si);
+        }}
       />
     );
   };
@@ -648,7 +684,17 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
   return (
     <div className={`problem${hasEqStep ? " has-eq-step" : ""}${problem.board ? " has-board" : ""}`} ref={rootRef}>
       <div className={`problem-visual${lookHere ? " look-here" : ""}`} aria-live="polite">
-        <MathText>{problem.visual(visualDone, help)}</MathText>
+        {scratchOn ? (
+          <PictureWithScratch
+            scratch={scopeConfig(scratchScope!, scratchScope!.key, problem.scratch?.kind ?? scratchScope!.flag?.kind ?? problem.bucket ?? problem.title, scratchText(problem.title, problem.story, problem.steps[0]?.prompt))}
+            lookHereKey={lookHere ? `${current}-${cur!.wrong}-${cur!.showMe}` : null}
+            rememberPlace={`${scratchScope!.labId}|${scratchScope!.unit}|${scratchScope!.part}`}
+          >
+            {hasVis ? <MathText>{vis}</MathText> : null}
+          </PictureWithScratch>
+        ) : (
+          <MathText>{vis}</MathText>
+        )}
         {lookHere && (
           // Keyed on the try count so the pulse replays on every wrong try.
           <span key={`${current}-${cur!.wrong}-${cur!.showMe}`} className="look-here-ring" aria-hidden>
@@ -753,7 +799,7 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
                     </div>
                     {st.feedback && (
                       <ReadAloud as="p" className="feedback bad" role="alert" autoPlay={false}>
-                        <MathText>{st.feedback}</MathText>
+                        <MathText>{!hasVis && st.feedback === LOOK_AT_DIAGRAM ? "Not yet. Try again." : st.feedback}</MathText>
                       </ReadAloud>
                     )}
                     {st.hint && (
@@ -762,7 +808,7 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
                       </ReadAloud>
                     )}
                     <div className="step-tools" ref={toolsRef} data-readaloud-part>
-                      {step.kind !== "choice" && step.kind !== "custom" && (
+                      {step.kind !== "choice" && step.kind !== "custom" && !(step.kind === "cells" && step.tapCheck && problem.board) && (
                         <button
                           className="btn primary"
                           disabled={
@@ -1582,14 +1628,17 @@ export function CellBox({ c, mode, value = "", mark, onChange, onEnter }: { c: B
   const width = cellWidth(c);
   // BoardCell.signs (MG8 Multiplicative Comparison, 2026-12-12): a sign box. Tap a sign (SignPick); done, it shows the sign.
   if (c.signs) {
-    if (mode === "empty") return <span className="board-cell empty sign-cell" style={{ width: "1.8em" }} data-tts-say="sign" aria-label="sign" />;
+    // BoardCell.signSay (MG8 Factors, 2026-12-13): spoken words for the signs and the empty picker.
+    const emptySay = c.signSay?.[c.signs.length] ?? "sign";
+    if (mode === "empty") return <span className="board-cell empty sign-cell" style={{ width: "1.8em" }} data-tts-say={emptySay} aria-label={emptySay} />;
     if (mode !== "live")
       return (
-        <span className={`board-cell filled sign-cell${mode === "revealed" ? " revealed" : ""}`} style={{ width: "1.8em" }}>
+        <span className={`board-cell filled sign-cell${mode === "revealed" ? " revealed" : ""}`} style={{ width: "1.8em" }} data-tts-say={c.signSay?.[c.answer]}>
           {c.signs[c.answer] ?? ""}
         </span>
       );
-    return <SignPick aria-label="sign" choices={c.signs} value={value} style={mark !== undefined ? answerBorder(mark, true) : undefined} onChange={(v) => onChange?.(v)} />;
+    // MG8 Factors round 2, C2-01: a sign box that may stay empty (blankOk) can be cleared by tapping it again.
+    return <SignPick aria-label={emptySay} choices={c.signs} says={c.signSay} clearable={!!c.blankOk} value={value} style={mark !== undefined ? answerBorder(mark, true) : undefined} onChange={(v) => onChange?.(v)} />;
   }
   if (mode === "empty") return <span className="board-cell empty" style={{ width }} data-tts-say="blank" aria-label="blank" />;
   if (mode !== "live")

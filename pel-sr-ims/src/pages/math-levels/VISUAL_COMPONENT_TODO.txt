@@ -1594,3 +1594,23 @@ MG8 Multiplicative Comparison & Word Problems (rebuilt 2026-12-12)
     numbers and labels read small on an iPad. Consider a 340 px stage for pair
     scenes or bigger text.
   - New shared engine piece: BoardCell.signs (sign box in a written line).
+
+MG8 Factors, Multiples & Patterns (rebuilt 2026-12-13)
+  - HundredChart moved to shared/anim/HundredChart.tsx (2nd user). New optional
+    props soft / crossed / circled / rings / maxWidth / label (skip counting,
+    the sieve). MG1 Place Value re-exports it from its old path and passes none
+    of them, so it looks the same.
+  - groupsSentence.ts (fillIn / frameText) moved to shared/components from MG7
+    Division's dwKit.tsx (2nd user); dwKit re-exports it. New optional `accept`.
+  - BoardCell.signSay + SignPick `says`: spoken words for sign picks.
+  - Lab-local scenes in FactorsMultiplesAndPatternsLab/diagrams/fmScenes.tsx:
+    chart skip count, hops on a number line ("between"), groups bar past the
+    times table, arrays of squares (rows of 5, labeled box past 48), the
+    written list as a step picture, the sieve, the pairs picture (odd / even,
+    sums), tiles with a table. Candidates for shared/ when a 2nd lab needs
+    them (the pairs picture: MG10 patterns? arrays: MG7 Mult Foundations?).
+  - Lab-local TapGrid / TapSetCheck / sieveStep (fmKit.tsx): tap number cells to
+    pick or cross out, with the Check help ladder. A shared tap-grid would
+    also fit MG1 counting and MG5 data; promote on a 2nd user.
+  - Open: Watch pair pictures (520 px stage) show at ~70% in the pair layout;
+    the number line and list text read small on an iPad.

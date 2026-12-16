@@ -1,210 +1,123 @@
-import { pick, shuffle } from "../../../shared/lib/math";
-import { choice, type TestQuestion } from "../../../shared/engine/types";
+import type { Step, TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
-import { PRIMES_TO_20, smallestFactor } from "../lib/numberTheory";
+import { claimRight, distinctQ, num, tagQ } from "../../../MG7/MultiplyByOneDigitLab/mbKit";
+import { linesStep, sortLines, sortText } from "../fmKit";
+import { CHECKER, COMPOSITES, LOOKS_PRIME, MENTAL, PRIMES, SCRATCH, coin, padQ, drawBenPrime, pick, primeKind, primeStopAt, randInt, shuffled, smallFactor } from "../lib/fmLogic";
 
-// Self-contained: never imports from PrimeComposite.tsx (see FactorPairsTest.tsx).
+// ---------- end-of-unit test: Prime or Composite ----------
+// 10 questions over every Practice kind that has a no-picture form: prime or
+// composite (Yes / No, then a factor or the pair count), Ben's claims, 1 and
+// 2, the sort. (The sieve is done on the chart in Practice; the Test asks
+// what it teaches: which numbers are prime.) Plain: no colors, no hints.
+// Round 1: one prime definition (Mr. Lee Q3); the stop question has one answer (E1-02); follow-up
+// answers spread out (C1-18, E1-01); "not prime and not composite" (E1-15).
 
-/** Odd composites that don't end in 5 — they "look" prime. */
-export const LOOKS_PRIME = [21, 27, 33, 39, 49, 51, 57, 63, 69, 77, 81, 87, 91, 93];
-/** A large prime next to a similar-looking large composite. */
-export const LARGE_PAIRS: [number, number][] = [
-  [89, 91],
-  [97, 91],
-  [53, 51],
-  [59, 57],
-  [67, 69],
-  [71, 69],
-  [79, 77],
-  [73, 77],
-  [83, 87],
-  [89, 87],
-  [97, 93],
+const yn = (prompt: string, yes: boolean): Step => ({ kind: "choice", prompt, choices: ["Yes", "No"], correct: yes ? 0 : 1, hint: "", explain: yes ? "Yes." : "No." });
+const numQ = (prompt: string, answer: number, explain: string): Step => ({ kind: "number", prompt, answer, hint: "", explain });
+
+/* Practice and Test share the 1 and 2 claims (kept here so the unit file can import them without a cycle). */
+/** 1 and 2 (claims, right about half the time; the follow-up checks the reason). */
+// Round 2, E2-13: each claim has its own hint (Practice); C2-05: each has an index, so a Test sitting
+// never asks the same claim twice.
+const DEF_HINT = "A prime has just one factor pair: 1 and itself. They are different numbers. Now look at 1 = 1 × 1.";
+// Round 3, C3-07 (C2-09 / C2-12 follow-on): `upTo` is the last line of the Watch's "1 and 2" text a wrong
+// tap replays in Practice: the claim's reason, never the follow-up's answer ("2 is the only even prime"
+// stays out of the replay before "Which prime is even? ☐").
+const ONE_TWO: { claim: string; right: boolean; hint: string; upTo: number; follow: () => Step }[] = [
+  { claim: "1 is prime", right: false, hint: DEF_HINT, upTo: 1, follow: () => num("How many factors does 1 have?", 1, { hint: "1 = 1 × 1. Count the different factors.", explain: "Just 1. 1 = 1 × 1. The numbers are the same, so 1 is not prime." }) },
+  {
+    claim: "1 is composite",
+    right: false,
+    upTo: 1,
+    hint: "A composite has more than one factor pair. How many factor pairs does 1 have?",
+    // C1-18: what composite means, on a drawn number (the answer changes).
+    follow: () => {
+      const [n, f] = pick([[12, 3], [15, 3], [20, 4], [21, 3], [28, 4], [35, 5], [18, 3], [27, 3], [30, 5], [42, 6]] as [number, number][]);
+      return num(`A composite has more than one factor pair. ${n} = 1 × ${n} = ${f} × ☐`, n / f, { hint: `How many groups of ${f} make ${n}?`, explain: `${n} = ${f} × ${n / f}. 1 has just 1 × 1.` });
+    },
+  },
+  { claim: "every prime is odd", right: false, hint: "Is 2 prime? Is 2 odd?", upTo: 2, follow: () => num("Which prime is even? ☐", 2, { hint: "2 = 1 × 2. Is 2 prime? Is it even?", explain: "2 is prime, and 2 is even." }) },
+  {
+    claim: "every even number bigger than 2 is composite", // round 4: no "past" (D1 wording)
+    right: true,
+    upTo: 3,
+    hint: "An even number = 2 × another number. Is 2 a factor?",
+    // E1-01: one answer, real work on a drawn even number.
+    follow: () => {
+      const n = 2 * randInt(6, 49);
+      return num(`${n} is even. ${n} = 2 × ☐`, n / 2, { hint: `Find half of ${n}.`, explain: `${n} = 2 × ${n / 2}. 2 is a factor, so ${n} is composite.` });
+    },
+  },
+  { claim: "2 is prime", right: true, hint: "2 = 1 × 2. Are the numbers different?", upTo: 2, follow: () => num("Which is the next prime after 2? ☐", 3, { hint: "Try 3. 3 = 1 × 3. Is there another pair?", explain: "3 is prime. 3 = 1 × 3." }) },
+  // Round 2 brute force: a different answer from "1 is prime" (the answer 1 was 38% of the Module slot).
+  // Round 3, E3-08: the follow-up does not state the claim's answer (a Test gives no feedback).
+  { claim: "1 is not prime and not composite", right: true, hint: DEF_HINT, upTo: 1, follow: () => num("Which is the smallest composite? ☐", 4, { hint: "Try 2, 3, 4 and so on. Which one has more than one factor pair?", explain: "4. 4 = 1 × 4 = 2 × 2." }) },
 ];
-const SMALL_PRIMES = [3, 5, 7, 11, 13, 17, 19];
+let oneTwoTurn = randInt(0, ONE_TWO.length - 1);
+export const nextOneTwo = () => ONE_TWO[(oneTwoTurn += 1 + 2 * randInt(0, 2)) % ONE_TWO.length];
 
-// Q1 — easy, choice: the special case of 1
-export function oneQuestion(): TestQuestion[] {
-  return [
-    {
-      visual: null,
-      difficulty: "easy",
-      step: choice(
-        { prompt: "Is 1 prime, composite, or neither?", hint: "How many different factors does 1 have? A prime needs exactly two.", explain: "Neither — 1 has only one factor (itself). A prime has exactly two factors; a composite has more than two." },
-        "Neither",
-        [
-          "Prime", // MISCONCEPTION: "1 can only be divided by 1 and itself, so it's prime"
-          "Composite",
-        ]
-      ),
-    },
-  ];
-}
+/** E1-02: the stop question has one answer (kept here, not imported from the unit file, to avoid a cycle). */
+// Round 4 (D1): Mr. Lee's stop, in the same words as Practice.
+const stopQ = (n: number) => `To check ${n}, try 2, 3, 4 and so on. Stop when the other number is one you already tried. Which number do you stop at? ☐`;
+const stopWhy = (n: number, s: number) => `${n} ÷ ${s} = ${Math.floor(n / s)} R ${n % s}. ${Math.floor(n / s)} was already tried.`;
 
-// Q2 — easy, choice: the special case of 2
-export function twoQuestion(): TestQuestion[] {
-  return [
-    {
-      visual: null,
-      difficulty: "easy",
-      step: choice(
-        { prompt: "Is 2 prime, composite, or neither?", hint: "List 2's factors.", explain: "Prime — 2's only factors are 1 and 2. It's the only even prime." },
-        "Prime — its only factors are 1 and 2",
-        [
-          "Composite — it's even", // MISCONCEPTION: even = composite
-          "Neither — it's too small",
-        ]
-      ),
-    },
-  ];
-}
+export const pcQ = (): TestQuestion[] => {
+  const prime = claimRight();
+  const n = pick(prime ? PRIMES.filter((v) => v > 10) : COMPOSITES.filter((v) => v > 10));
+  const f = smallFactor(n);
+  const s = primeStopAt(n);
+  const follow = prime ? numQ(stopQ(n), s, stopWhy(n, s)) : numQ(`${n} = ${f} × ☐`, n / f, `${n} = ${f} × ${n / f}.`);
+  return padQ(tagQ([{ visual: null, difficulty: "medium", step: yn(`Is ${n} prime?`, prime), followUp: follow }], { n, m: f, answers: [n, prime ? s : n / f] }), SCRATCH("pc"));
+};
 
-// Q3 — easy, choice: spot a small prime
-export function whichSmallPrimeQuestion(): TestQuestion[] {
-  const p = pick(SMALL_PRIMES);
-  const oddComp = pick([9, 15, 21]);
-  const even = pick([4, 6, 8, 10]);
-  return [
-    {
-      visual: null,
-      difficulty: "easy",
-      step: choice(
-        { prompt: "Which number is prime?", hint: "A prime has exactly one factor pair: 1 × itself.", explain: `${p} has only 1 × ${p}. ${oddComp} and ${even} have more pairs, and 1 is neither prime nor composite.` },
-        String(p),
-        [
-          "1", // MISCONCEPTION: 1 is prime
-          String(oddComp), // MISCONCEPTION: odd = prime
-          String(even),
-        ]
-      ),
-    },
-  ];
-}
+export const benQ = (): TestQuestion[] => {
+  const right = claimRight();
+  const n = right ? drawBenPrime() : pick(LOOKS_PRIME.filter((v) => v > 20));
+  const f = smallFactor(n);
+  const who = CHECKER.u3;
+  const s = primeStopAt(n);
+  const follow = right
+    ? numQ(stopQ(n), s, stopWhy(n, s))
+    : numQ(`${n} = ${f} × ☐`, n / f, `${n} = ${f} × ${n / f}.`);
+  return padQ(tagQ([{ visual: null, difficulty: "hard", step: yn(`${who} says ${n} is prime. Is ${who} right?`, right), followUp: follow }], { n, m: f, answers: [n, right ? s : n / f] }), SCRATCH("ben"));
+};
 
-// Q4 — medium: the missing factor that proves a "prime-looking" number composite
-export function proveCompositeQuestion(): TestQuestion[] {
-  const n = pick(LOOKS_PRIME);
-  const a = smallestFactor(n);
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: { kind: "number", prompt: `${n} looks prime, but ${n} = ${a} × ___. Fill in the missing factor.`, hint: `${n} ÷ ${a} = ?`, explain: `${n} = ${a} × ${n / a}, so ${n} has a second factor pair — it's composite.`, answer: n / a },
-    },
-  ];
-}
+export const oneTwoQ = (): TestQuestion[] => {
+  // Round 1 brute force: on a Test the claim's truth takes turns with the sitting's other claims.
+  const want = claimRight();
+  const c = pick(ONE_TWO.filter((x) => x.right === want));
+  const who = CHECKER.u3;
+  const f = c.follow();
+  // Round 2, C2-05: keyed by the claim (its own fact), so distinctQ never asks it twice in a sitting.
+  const ans = f.kind === "number" && typeof f.answer === "number" ? [f.answer] : [];
+  return padQ(tagQ([{ visual: null, difficulty: "easy", step: yn(`${who} says ${c.claim}. Is ${who} right?`, c.right), followUp: { ...f, hint: "" } }], { n: 1000 + ONE_TWO.indexOf(c), m: 0, answers: ans }), MENTAL("oneTwo"));
+};
 
-// Q5 — medium, choice: a composite that looks prime
-export function looksPrimeQuestion(): TestQuestion[] {
-  const n = pick(LOOKS_PRIME);
-  const a = smallestFactor(n);
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: choice(
-        { prompt: `Is ${n} prime or composite?`, hint: `Try dividing ${n} by 3, then by 7.`, explain: `Composite — ${n} = ${a} × ${n / a}. Being odd doesn't make a number prime.` },
-        `Composite — ${n} = ${a} × ${n / a}`,
-        [
-          "Prime — it's odd and doesn't end in 5", // MISCONCEPTION: odd = prime
-          "Prime — it isn't even, so it can't be split into a pair", // MISCONCEPTION: only even numbers have pairs
-        ]
-      ),
-    },
-  ];
-}
+/**
+ * The sort (11A). Round 3, C3-04: the two Sorts of a Unit Test draw from numbers the other did not use
+ * (sort "b" leaves out sort "a"'s last draw), only sort "a" may hold 1, and every sorted number is 10 or
+ * more (past 10: "Stage 10" is printed in Unit 4) and listed in `answers`, so no other question of the sitting asks or prints it (distinctQ only
+ * checks numbers of 10 or more). C3-03 + E3-01: the review prints "17: P, prime." per line.
+ */
+let lastSortA: number[] = [];
+const sortOf = (which: "a" | "b") => (): TestQuestion[] => {
+  const keep = (v: number) => v > 10 && v < 60 && (which === "a" || !lastSortA.includes(v));
+  const big = PRIMES.filter((v) => v > 60 && (which === "a" || !lastSortA.includes(v)));
+  const nums = shuffled([...shuffled(PRIMES.filter(keep)).slice(0, 2), ...shuffled(COMPOSITES.filter((v) => keep(v) && v % 2 === 1)).slice(0, 2), ...shuffled(COMPOSITES.filter(keep)).slice(0, 1), which === "a" && coin() ? 1 : pick(big)]);
+  const unique = [...new Set(nums)];
+  if (which === "a") lastSortA = unique;
+  const kinds = unique.map(primeKind);
+  const idx = kinds.map((k) => (k === "prime" ? 0 : k === "composite" ? 1 : 2));
+  const base = linesStep("Sort the numbers. Tap P for prime, C for composite, N for neither.", sortLines(unique, kinds), { hint: "", explain: unique.map((v, i) => `${v} ${kinds[i]}`).join(", ") });
+  const step = { ...base, answerLabel: sortText(unique, idx), inputText: (inp: string[]) => sortText(unique, inp) };
+  // Round 2 brute force: keyed by its numbers (the two Sort questions have the same words, so the
+  // words fallback always redrew the 2nd one to the limit).
+  return padQ(tagQ([{ visual: null, difficulty: "medium", step }], { n: 3000, m: Number([...unique].sort((a, b) => a - b).join("")), answers: unique.filter((v) => v >= 10) }), SCRATCH("sort"));
+};
+export const sortQ = sortOf("a");
+const sortQ2 = sortOf("b");
 
-// Q6 — medium, choice: which of these (from 1-20) is NOT prime?
-export function notPrimeTo20Question(): TestQuestion[] {
-  const odd = pick([1, 9, 15]);
-  const primes = shuffle(PRIMES_TO_20).slice(0, 3);
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: choice(
-        { prompt: "Which of these is NOT a prime number?", hint: "The primes up to 20 are 2, 3, 5, 7, 11, 13, 17, 19.", explain: odd === 1 ? "1 is not prime — it's neither prime nor composite." : `${odd} = 3 × ${odd / 3}, so it's composite.` },
-        String(odd),
-        // Distractors are real primes — tempting ones: 2 (even), 11-19 (two digits)
-        primes.map(String)
-      ),
-    },
-  ];
-}
-
-// Q7 — hard, choice: a large prime next to a large composite
-export function largePairQuestion(): TestQuestion[] {
-  const [p, c] = pick(LARGE_PAIRS);
-  const a = smallestFactor(c);
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: choice(
-        { prompt: `Which of these numbers is prime: ${Math.min(p, c)} or ${Math.max(p, c)}?`, hint: "Try dividing each one by 2, 3, 5, and 7.", explain: `${p} is prime (none of 2, 3, 5, 7 go in evenly). ${c} = ${a} × ${c / a}, so it's composite.` },
-        String(p),
-        [
-          String(c),
-          "Both — they're big odd numbers", // MISCONCEPTION: big odd number = prime
-          "Neither — big numbers are always composite", // MISCONCEPTION: big = composite
-        ]
-      ),
-    },
-  ];
-}
-
-// Q8 — hard, choice: how to check a number up to 100
-export function howToCheckQuestion(): TestQuestion[] {
-  const [p] = pick(LARGE_PAIRS);
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: choice(
-        { prompt: `What is a good way to check whether ${p} is prime?`, hint: "Every number up to 100 that has a second factor pair can be divided by 2, 3, 5, or 7.", explain: `Try 2, 3, 5, and 7. None go into ${p} evenly, so ${p} is prime. (11 × 11 = 121 is already past 100, so for numbers up to 100 those four checks are enough.)` },
-        "Try dividing by 2, 3, 5, and 7 — if none go in evenly, it's prime",
-        [
-          "Check if it's odd — odd numbers are prime", // MISCONCEPTION: odd = prime
-          "Check if it ends in 1, 3, 7, or 9 — those are prime", // MISCONCEPTION: last digit decides
-          "Try dividing by 2 and 5 only", // MISCONCEPTION: only the "easy" divisors matter
-        ]
-      ),
-    },
-  ];
-}
-
-// Q9 — hard, choice: a multiple of a prime is composite
-export function multipleOfPrimeQuestion(): TestQuestion[] {
-  const k = pick([2, 3]);
-  const p = pick([5, 7, 11, 13, 17, 19, 23, 29, 31].filter((x) => k * x <= 100));
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: choice(
-        { prompt: `${p} is prime. Is ${k} × ${p} = ${k * p} prime or composite?`, hint: `Does ${k * p} have a factor pair besides 1 × ${k * p}?`, explain: `Composite — ${k * p} has the factor pair ${k} × ${p}, so it has more than one pair.` },
-        `Composite — it has the factor pair ${k} × ${p}`,
-        [
-          `Prime — it's made from the prime ${p}`, // MISCONCEPTION: a multiple of a prime is prime
-          "Neither",
-        ]
-      ),
-    },
-  ];
-}
-
-// Q10 — hard: the memorized list — how many primes up to 20?
-export function countPrimesTo20Question(): TestQuestion[] {
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: { kind: "number", prompt: "How many prime numbers are there from 1 to 20?", hint: "List them: 2, 3, 5, ... Remember 1 is not prime.", explain: "8: 2, 3, 5, 7, 11, 13, 17, 19. (1 doesn't count — it's neither.)", answer: 8 },
-    },
-  ];
-}
-
-export const primeCompositeTest: Unit["test"] = {
-  questions: [oneQuestion, twoQuestion, whichSmallPrimeQuestion, proveCompositeQuestion, looksPrimeQuestion, notPrimeTo20Question, largePairQuestion, howToCheckQuestion, multipleOfPrimeQuestion, countPrimesTo20Question],
+export const primeCompositeTest: NonNullable<Unit["test"]> = {
+  questions: distinctQ([oneTwoQ, pcQ, sortQ, benQ, pcQ, oneTwoQ, benQ, pcQ, sortQ2, pcQ]),
   passScore: 9,
 };

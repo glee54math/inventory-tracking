@@ -1,223 +1,110 @@
-import { pick, shuffle } from "../../../shared/lib/math";
-import { choice, type TestQuestion } from "../../../shared/engine/types";
+import type { ReactNode } from "react";
+import type { Step, TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
-import { factorPairs, factorsOf, lastCheck } from "../lib/numberTheory";
+import { fillIn } from "../../../shared/components/groupsSentence";
+import { claimRight, distinctQ, tagQ } from "../../../MG7/MultiplyByOneDigitLab/mbKit";
+import { listTestStep, mayaPrompt, wholeListPrompt } from "../fmKit";
+import { CHECKER, COUNT_KINDS, LIST_POOLS, MENTAL, SCRATCH, isFactorPad, padQ, drawFrom, factorCount, factorList, factorPairs, mayaN, pairCount, pick, randInt, shuffled } from "../lib/fmLogic";
 
-// Self-contained: never imports from FactorPairs.tsx (that file imports this
-// one's test object, so the reverse import would be a module-eval cycle).
-// Shared math comes from ../lib/numberTheory, which is not the paired unit.
+// ---------- end-of-unit test: Factor Pairs ----------
+// 10 questions. 8A: two questions are the whole list (line names, every
+// blank, no hints); the rest ask the count, the other factor, Maya's list
+// and the words. Plain: no colors, no pictures, no hints, no Key Idea.
+// Round 1: "the other factor" (Mr. Lee Q2); the whole list runs past the stop (C1-07);
+// Maya's list on its own lines (E1-23); wordsQ's follow-up is real work (C1-06).
+// Round 2: the whole list's prompt says the lines past the stop stay empty, and those lines take
+// empty or 🛑 (C2-01, E2-01); "Which is true?" varies its right word (C2-02); 3-pair numbers in Maya
+// and the count (C2-08); every typed answer is in the tag, so no other question prints it (C2-11).
 
-/** Non-square numbers under 80 with 4+ factor pairs (easy to miss one). */
-export const MANY_PAIRS = [24, 30, 40, 42, 48, 54, 56, 60, 66, 70, 72, 78];
-export const SQUARES = [16, 36, 49, 64, 81, 100];
-export const NEAR_TOP = [80, 84, 88, 90, 96];
-export const BIG_PRIMES = [23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97];
-/** Odd composites that don't end in 5 — they "look" like they have one pair. */
-export const LOOKS_PRIME = [21, 27, 33, 39, 49, 51, 57, 63, 69, 77, 81, 87, 91, 93];
+type Diff = TestQuestion["difficulty"];
+const yn = (prompt: ReactNode, yes: boolean): Step => ({ kind: "choice", prompt, choices: ["Yes", "No"], correct: yes ? 0 : 1, hint: "", explain: yes ? "Yes." : "No." });
+const numQ = (prompt: string, answer: number, explain: string): Step => ({ kind: "number", prompt, answer, hint: "", explain });
 
-const pairText = ([a, b]: [number, number]) => `${a} × ${b}`;
+/** The whole list (8A). `kind`: the number's pool. */
+export const wholeListQ = (kind: keyof typeof LIST_POOLS, diff: Diff) => (): TestQuestion[] => {
+  const n = pick(LIST_POOLS[kind]);
+  const step = listTestStep(n, wholeListPrompt(n));
+  return padQ(tagQ([{ visual: null, difficulty: diff, step }], { n, m: 0, answers: factorList(n) }), SCRATCH("wholeList"));
+};
 
-// Q1 — easy: the missing partner in a factor pair
-export function missingFactorQuestion(): TestQuestion[] {
-  const n = pick(MANY_PAIRS);
+export const countQ = (): TestQuestion[] => {
+  const n = drawFrom(COUNT_KINDS);
+  return padQ(tagQ(
+    [{ visual: null, difficulty: "medium", step: numQ(`How many factor pairs does ${n} have?`, pairCount(n), `${pairCount(n)}.`), followUp: numQ(`How many factors does ${n} have?`, factorCount(n), `${factorCount(n)}.`) }],
+    { n, m: 1, answers: [n, factorCount(n)] }
+  ), SCRATCH("count"));
+};
+
+export const partnerQ = (): TestQuestion[] => {
+  const n = pick(LIST_POOLS.many);
   const [a, b] = pick(factorPairs(n).slice(1));
-  return [
-    {
-      visual: null,
-      difficulty: "easy",
-      step: { kind: "number", prompt: `${a} × ___ = ${n}. What number makes a factor pair with ${a}?`, hint: `${n} ÷ ${a} = ?`, explain: `${a} × ${b} = ${n}, so ${a} and ${b} are a factor pair of ${n}.`, answer: b },
-    },
-  ];
-}
+  return padQ(tagQ([{ visual: null, difficulty: "easy", step: numQ(`${a} is a factor of ${n}. What is the other factor? ${a} × ☐ = ${n}`, b, `${a} × ${b} = ${n}.`) }], { n: a, m: b, answers: [b, n] }), SCRATCH("partner"));
+};
 
-// Q2 — easy, choice: spot a real factor pair.
-export function whichPairQuestion(): TestQuestion[] {
-  const n = pick(MANY_PAIRS);
-  const [a, b] = pick(factorPairs(n).slice(1));
-  // MISCONCEPTION: two numbers that ADD to n (factor pair confused with addends).
-  let s = 2;
-  while (s * (n - s) === n || n - s === s) s++;
-  const sumTrap = `${s} × ${n - s}`;
-  // MISCONCEPTION: one group too many/few — product is n ± a, not n.
-  const offByGroup = `${a} × ${b + 1}`;
-  const offByGroup2 = `${a + 1} × ${b}`;
-  return [
-    {
-      visual: null,
-      difficulty: "easy",
-      step: choice(
-        { prompt: `Which is a factor pair of ${n}?`, hint: "Multiply each pair. Which one makes exactly the number?", explain: `${a} × ${b} = ${n}. (${s} + ${n - s} = ${n}, but factor pairs MULTIPLY to the number.)` },
-        `${a} × ${b}`,
-        [sumTrap, offByGroup, offByGroup2]
-      ),
-    },
-  ];
-}
+export const mayaQ = (): TestQuestion[] => {
+  const n = mayaN();
+  const pairs = factorPairs(n);
+  const right = claimRight();
+  const missing = right ? null : pick(pairs.slice(1));
+  const shown = pairs.filter((p) => p !== missing);
+  const who = CHECKER.u2;
+  const follow: Step = right
+    ? numQ(`How many factors does ${n} have?`, factorCount(n), `${factorCount(n)}.`)
+    : { ...fillIn("Find the missing pair.", [{ blank: missing![0] }, " × ", { blank: missing![1] }, ` = ${n}`], { hint: "", explain: `${missing![0]} × ${missing![1]} = ${n}.`, accept: (t) => t[0] === missing![1] && t[1] === missing![0] }), prompt: `Find the missing pair: ☐ × ☐ = ${n}` };
+  return padQ(tagQ([{ visual: null, difficulty: "hard", step: yn(mayaPrompt(who, n, shown), right), followUp: follow }], { n, m: 2, answers: right ? [n, factorCount(n)] : [n, ...missing!] }), SCRATCH("maya"));
+};
 
-// Q3 — medium: count the pairs of a number with many
-export function countPairsQuestion(pool: number[] = MANY_PAIRS): () => TestQuestion[] {
-  return () => {
-    const n = pick(pool);
-    const pairs = factorPairs(n);
-    return [
+/** "Which is true?" (round 2, C2-02): the right word is "factor" or "multiple" about equally often (as in Practice). */
+const whichTrue = (n: number, b: number) => {
+  const [right, wrong] = pick([
+    [`${b} is a factor of ${n}`, `${b} is a multiple of ${n}`],
+    [`${n} is a multiple of ${b}`, `${n} is a factor of ${b}`],
+    [`${b} is a factor of ${n}`, `${n} is a factor of ${b}`],
+    [`${n} is a multiple of ${b}`, `${b} is a multiple of ${n}`],
+  ]);
+  const choices = shuffled([right, wrong]);
+  return { choices, correct: choices.indexOf(right), right };
+};
+
+export const wordsQ = (): TestQuestion[] => {
+  let a = 0;
+  let b = 0;
+  let n = 0;
+  let others: number[] = [];
+  do {
+    a = randInt(3, 9);
+    b = randInt(3, 9);
+    n = a * b;
+    others = factorList(n).filter((c) => c !== 1 && c !== n && c !== a && c !== b);
+  } while (!others.length);
+  const c = pick(others);
+  const wt = whichTrue(n, b);
+  return padQ(tagQ(
+    [
       {
         visual: null,
         difficulty: "medium",
-        step: { kind: "number", prompt: `How many factor pairs does ${n} have?`, hint: `Try 1, 2, 3, ... in order. Stop once the number you try, times itself, is bigger than ${n}.`, explain: `${pairs.map(pairText).join(", ")}: ${pairs.length} pairs.`, answer: pairs.length },
+        step: { kind: "choice", prompt: `${a} × ${b} = ${n}. Which is true?`, choices: wt.choices, correct: wt.correct, hint: "", explain: `${wt.right}.` },
+        followUp: numQ(`${n} is also a multiple of ${c}. ${c} × ☐ = ${n}`, n / c, `${c} × ${n / c} = ${n}.`),
       },
-    ];
-  };
-}
+    ],
+    { n: a, m: b, answers: [n, n / c] }
+  ), MENTAL("words"));
+};
 
-// Q4 — medium, choice: "did they find them all?" (an easily-missed middle pair)
-export function foundAllQuestion(): TestQuestion[] {
-  const n = pick(MANY_PAIRS);
-  const pairs = factorPairs(n);
-  const missIdx = 1 + Math.floor(Math.random() * (pairs.length - 1));
-  const missed = pairs[missIdx];
-  const listed = pairs.filter((_, i) => i !== missIdx);
-  const flipped = pick(listed.slice(1)); // a pair already listed, written backwards
-  // near-miss product (n + 1 or n - 1) that sounds like a pair
-  let near: [number, number] = [3, Math.floor(n / 3) + 1];
-  for (const m of [n + 1, n - 1, n + 2, n - 2]) {
-    const p = factorPairs(m).find(([x]) => x > 1 && x !== missed[0]);
-    if (p) {
-      near = p;
-      break;
-    }
-  }
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: choice(
-        { prompt: `Sam wrote these factor pairs of ${n}: ${listed.map(pairText).join(", ")}. Did Sam find every pair?`, hint: `Check 1, 2, 3, 4, ... in order — does each one go into ${n} evenly?`, explain: `Sam missed ${pairText(missed)}. Checking every number in order is how you make sure none get skipped.` },
-        `No — Sam missed ${pairText(missed)}`,
-        [
-          "Yes — that's every pair", // MISCONCEPTION: stopping without a systematic check
-          `No — Sam missed ${flipped[1]} × ${flipped[0]}`, // MISCONCEPTION: a flipped pair counts as new
-          `No — Sam missed ${pairText(near)}`, // MISCONCEPTION: a near-miss pair whose product is n ± 1 or 2, not n
-        ]
-      ),
-    },
-  ];
-}
+/** "Is d a factor of n?" (about half), then the other factor or the left over. */
+export const isFactorQ = (): TestQuestion[] => {
+  const yes = claimRight();
+  const n = pick(LIST_POOLS.many);
+  const fs = factorPairs(n).flatMap(([a, b]) => [a, b]).filter((v) => v > 2 && v < 10);
+  const nots = [3, 4, 5, 6, 7, 8, 9].filter((v) => n % v !== 0);
+  const d = yes || !nots.length ? pick(fs.length ? fs : [2]) : pick(nots);
+  const isF = n % d === 0;
+  const follow: Step = isF ? numQ(`${d} × ☐ = ${n}`, n / d, `${d} × ${n / d} = ${n}.`) : numQ(`${n} ÷ ${d} = ${Math.floor(n / d)} R ☐`, n % d, `${n} ÷ ${d} = ${Math.floor(n / d)} R ${n % d}.`);
+  return padQ(tagQ([{ visual: null, difficulty: "medium", step: yn(`Is ${d} a factor of ${n}?`, isF), followUp: follow }], { n: d, m: Math.floor(n / d), answers: [n, isF ? n / d : n % d] }), isFactorPad(n, d));
+};
 
-// Q5 — medium: count the pairs of a perfect square (middle pair counted once)
-export function squareCountQuestion(): TestQuestion[] {
-  const n = pick(SQUARES);
-  const pairs = factorPairs(n);
-  const r = Math.sqrt(n);
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: {
-        kind: "number",
-        prompt: `How many factor pairs does ${n} have?`,
-        hint: `Don't forget ${r} × ${r} — a number times itself is a pair too.`,
-        explain: `${pairs.map(pairText).join(", ")}: ${pairs.length} pairs. ${r} × ${r} is one pair, even though it only uses one number.`,
-        answer: pairs.length,
-      },
-    },
-  ];
-}
-
-// Q6 — hard, choice: the full factor list of a perfect square
-export function allFactorsSquareQuestion(): TestQuestion[] {
-  const n = pick([16, 36, 64, 100]);
-  const r = Math.sqrt(n);
-  const f = factorsOf(n);
-  const nonFactor = [3, 6, 7, 8, 9, 12, 15].find((x) => n % x !== 0 && x < n / 2 && !f.includes(x)) ?? 7;
-  const withExtra = [...f, nonFactor].sort((x, y) => x - y);
-  const doubled = [...f.slice(0, f.indexOf(r) + 1), r, ...f.slice(f.indexOf(r) + 1)];
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: choice(
-        { prompt: `Which list shows ALL the factors of ${n}, with none repeated?`, hint: `Find every factor pair first. ${r} × ${r} = ${n} — how many times should ${r} be listed?`, explain: `${f.join(", ")}. ${r} pairs with itself, so it's listed once.` },
-        f.join(", "),
-        [
-          doubled.join(", "), // MISCONCEPTION: double-counting the square's middle factor
-          f.filter((x) => x !== r).join(", "), // MISCONCEPTION: forgetting r × r is a pair
-          withExtra.join(", "), // MISCONCEPTION: a non-factor slipped in (no systematic check)
-        ]
-      ),
-    },
-  ];
-}
-
-// Q7 — medium, choice: when can you stop checking?
-export function stopCheckingQuestion(): TestQuestion[] {
-  let n = 80 + Math.floor(Math.random() * 20);
-  if (Number.isInteger(Math.sqrt(n))) n += 1;
-  const r = lastCheck(n);
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: choice(
-        {
-          prompt: `You check 1, 2, 3, 4, ... in order to find every factor pair of ${n}. What is the biggest number you need to try?`,
-          hint: `Stop once the number you try, times itself, is bigger than ${n}.`,
-          explain: `${r} × ${r} = ${r * r} is not more than ${n}, but ${r + 1} × ${r + 1} = ${(r + 1) * (r + 1)} is. Any pair past ${r} would just be a flipped pair you already found.`,
-        },
-        String(r),
-        [
-          String(Math.floor(n / 2)), // MISCONCEPTION: "check up to half"
-          String(n), // MISCONCEPTION: "check every number up to n"
-          String(r + 1), // MISCONCEPTION: one past the stopping point
-        ]
-      ),
-    },
-  ];
-}
-
-// Q8 — hard: count pairs near the top of 1-100
-export function nearTopCountQuestion(): TestQuestion[] {
-  return countPairsQuestion(NEAR_TOP)().map((q) => ({ ...q, difficulty: "hard" as const }));
-}
-
-// Q9 — hard, choice: which number has exactly one factor pair?
-export function onePairQuestion(): TestQuestion[] {
-  const p = pick(BIG_PRIMES);
-  const others = shuffle(LOOKS_PRIME).slice(0, 3);
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: choice(
-        { prompt: "Which number has only ONE factor pair (1 × itself)?", hint: "Try dividing each one by 3 and by 7.", explain: `${p} has only 1 × ${p}. ${others.map((o) => `${o} = ${factorPairs(o)[1][0]} × ${factorPairs(o)[1][1]}`).join(", ")}.` },
-        String(p),
-        // MISCONCEPTION: odd numbers that don't end in 5 "must" have only one pair
-        others.map(String)
-      ),
-    },
-  ];
-}
-
-// Q10 — hard, choice: bigger number ≠ more factor pairs
-export function biggerMoreQuestion(): TestQuestion[] {
-  const p = pick([83, 89, 97]);
-  const c = pick([24, 30, 36, 40, 42, 48]);
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: choice(
-        { prompt: `Which number has MORE factor pairs: ${p} or ${c}?`, hint: `Find the pairs of each. Does ${p} have any besides 1 × ${p}?`, explain: `${c} has ${factorPairs(c).length} pairs; ${p} has only 1 × ${p}. A bigger number does NOT always have more factor pairs.` },
-        String(c),
-        [
-          String(p), // MISCONCEPTION: bigger number = more factor pairs
-          "They have the same number of pairs",
-        ]
-      ),
-    },
-  ];
-}
-
-export const factorPairsTest: Unit["test"] = {
-  questions: [missingFactorQuestion, whichPairQuestion, countPairsQuestion(), foundAllQuestion, squareCountQuestion, allFactorsSquareQuestion, stopCheckingQuestion, nearTopCountQuestion, onePairQuestion, biggerMoreQuestion],
+export const factorPairsTest: NonNullable<Unit["test"]> = {
+  questions: distinctQ([partnerQ, wordsQ, wholeListQ("few", "medium"), isFactorQ, countQ, mayaQ, wholeListQ("many", "hard"), wordsQ, mayaQ, countQ]),
   passScore: 9,
 };

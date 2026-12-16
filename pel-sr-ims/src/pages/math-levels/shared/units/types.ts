@@ -72,6 +72,12 @@ export interface Unit {
    * because a few questions share a scenario's randomized numbers (a "cluster"
    * generator returns more than one TestQuestion); flattened, it must total 10.
    */
+  /**
+   * Optional (2026-12-15, Mr. Lee; pilot MG8 Factors Units 2–3; additive): true = this unit's
+   * Practice, Check and Test get scratch paper (the lab shell wraps them in a ScratchScope). Kinds
+   * mark themselves `{ mentalMath: true }` to keep it off. Unset = no scratch paper.
+   */
+  scratch?: boolean;
   test?: {
     questions: (() => TestQuestion[])[];
     passScore: number;

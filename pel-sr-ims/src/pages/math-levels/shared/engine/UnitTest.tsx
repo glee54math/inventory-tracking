@@ -10,6 +10,12 @@ import { parsePoints, pointsText, splitFactorBoxes, timesText } from "../lib/fac
 import { builtFilled, builtInputText } from "../lib/buildExpr";
 import { useEarlyLearner } from "./audience";
 import { drawDistinct } from "./noRepeat";
+import { PictureWithScratch } from "../components/scratch/PictureWithScratch";
+import { scopeAllows, scopeConfig, scratchText, useScratchScope } from "../components/scratch/scratchScope";
+import { markCheckpoint } from "../components/scratch/scratchSession";
+
+/** A number per Test sitting on screen, so a pad key is never reused by a later visit. */
+let sittings = 0;
 
 export interface UnitTestViewProps {
   /** A unit's `test` field — or any other `{questions, passScore}` config, e.g. a cross-unit module test. */
@@ -111,6 +117,16 @@ export function UnitTestView({ test, onComplete }: UnitTestViewProps) {
   );
   const [current, setCurrent] = useState(0);
   const [states, setStates] = useState<StepState[]>(() => questions.map(fresh));
+  // Scratch paper (2026-12-15, pilot MG8 Factors Units 2–3): only where the lab wraps the Test in a
+  // ScratchScope and the question isn't mental math. One pad per question (attempt + index), so
+  // "← Previous question" brings its drawing back. No scope: exactly as before.
+  const scratchScope = useScratchScope();
+  const [sitting] = useState(() => ++sittings);
+  const padKey = `${scratchScope?.key ?? "test"}-s${sitting}-a${attempt}-q${current}`;
+  const padOn = current < questions.length && scopeAllows(scratchScope, questions[current].scratch);
+  const markPad = (step: Step, inputs: string[], part2: boolean) => {
+    if (padOn) markCheckpoint({ step: current + 1, right: check(step, inputs).ok, note: part2 ? "part 2" : undefined }, padKey);
+  };
   // A question's follow-up part (TestQuestion.followUp; Q4 2026-12-05): its answers.
   const [fstates, setFstates] = useState<StepState[]>(() => questions.map(fresh));
   // Once a question's follow-up has been shown, part 1 is locked (MG7 Multiplication round 2, C2-01;
@@ -197,6 +213,7 @@ export function UnitTestView({ test, onComplete }: UnitTestViewProps) {
 
   const next = (inputs: string[]) => {
     update(current, { inputs });
+    if (!questions[current].followUp || part === 1 || partFilled(questions[current].step, inputs)) markPad(questions[current].step, inputs, false);
     if (questions[current].followUp && part === 0) {
       // C3-03: an empty part 1 is never sent on (it would lock blank).
       if (!partFilled(questions[current].step, inputs)) {
@@ -210,6 +227,7 @@ export function UnitTestView({ test, onComplete }: UnitTestViewProps) {
   };
   const nextF = (inputs: string[]) => {
     updateF(current, { inputs });
+    if (questions[current].followUp) markPad(questions[current].followUp!, inputs, true);
     advance(states[current].inputs, inputs, null);
   };
   /** Go on to the next question (or grade). `main`/`fol`: this question's answers; `latest`: a just-picked main answer. */
@@ -328,7 +346,28 @@ export function UnitTestView({ test, onComplete }: UnitTestViewProps) {
         ))}
       </div>
       <div className="test-question" ref={questionRef}>
-        {q.visual && <div className="problem-visual"><MathText>{q.visual}</MathText></div>}
+        {padOn ? (
+          (() => {
+            const cfg = scopeConfig(scratchScope!, padKey, q.scratch?.kind ?? q.step.kind, scratchText(q.step.prompt, q.followUp?.prompt));
+            const remember = `${scratchScope!.labId}|${scratchScope!.unit}|${scratchScope!.part}`;
+            // No picture: only the Scratch tab, which opens the paper in place (or the bottom sheet on one column).
+            return q.visual ? (
+              <div className="problem-visual">
+                <PictureWithScratch scratch={cfg} fitPicture rememberPlace={remember}>
+                  <MathText>{q.visual}</MathText>
+                </PictureWithScratch>
+              </div>
+            ) : (
+              <div className="test-scratch">
+                <PictureWithScratch scratch={cfg} fitPicture rememberPlace={remember} avoid=".test-question > :not(.test-scratch):not(.problem-visual)">
+                  {null}
+                </PictureWithScratch>
+              </div>
+            );
+          })()
+        ) : (
+          q.visual && <div className="problem-visual"><MathText>{q.visual}</MathText></div>
+        )}
         {onF && (
           <div className="test-part-done" style={{ marginBottom: 10 }}>
             <ReadAloud className="test-prompt">

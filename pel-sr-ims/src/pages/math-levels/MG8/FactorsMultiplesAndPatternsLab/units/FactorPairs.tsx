@@ -1,321 +1,578 @@
-import { useEffect, useState } from "react";
-import { FactorRectangle } from "../../../shared/diagrams";
-import { pick } from "../../../shared/lib/math";
-import { allFilled, answerBorder } from "../../../shared/lib/answerChecks";
-import { choice, customStep, type Problem } from "../../../shared/engine/types";
-import { Slider, Stepper } from "../../../shared/engine/controls";
+import { useState } from "react";
+import { StepCarousel } from "../../../shared/anim/StepFramePlayer";
+import { idStarts, Still, type PicPlan } from "../../../shared/anim/StepCheck";
+import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
+import { BoardCheck } from "../../../shared/components/StepLines";
+import { fillIn } from "../../../shared/components/groupsSentence";
+import type { Problem, Step } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
-import { FactorRainbow } from "../diagrams";
-import { factorPairs, factorsOf, isSquare, lastCheck } from "../lib/numberTheory";
-import { CfuToggle, FixedCheck, type CfuQuestion } from "./cfu";
+import { YN, checkPic, claimRight, hold, num, planVisual, yesNo } from "../../../MG7/MultiplyByOneDigitLab/mbKit";
+import { arrayFrames, listFrames, middleFrames, multEachFrames, pairsArrays } from "../diagrams/fmScenes";
+import { STOP_RULE, buildList, listTestStep, mayaPrompt, pickStep, rPair, wholeListPrompt, type ListStepKind } from "../fmKit";
+import { CHECKER, COUNT_KINDS, LIST_POOLS, MENTAL, isFactorPad, coin, drawFrom, factorCount, factorList, factorPairs, mayaN, pairCount, pick, placeHint, randInt, shuffled, type ListKind, type ListLine } from "../lib/fmLogic";
 import { factorPairsTest } from "./FactorPairsTest";
 
-const pairText = ([a, b]: [number, number]) => `${a} × ${b}`;
-const pairsText = (n: number) => factorPairs(n).map(pairText).join(", ");
+// ============================================================================
+// Unit 2: Factor Pairs (4.OA.4). Rebuilt 2026-12-13 from Mr. Lee's mockup
+// answers: 4B (factor, factor pair, product taught with 3 rows of 4 and asked
+// in the Check), 5A (arrays of squares up to 48, a labeled box past that, no
+// rainbow), 6A + 7A (the list: 1, 2, 3, … in order, one line each, ✓ / ✗ /
+// 🛑, the other half), 8A (the Test's whole list).
+// Watch numbers: 12, 36, 24, 72. Check numbers: 18, 20, 40, 30.
+// Round 1 (2026-12-13): the middle (6 rows of 6) explains the stop (C1-08); "the other factor"
+// (Mr. Lee Q2); every list ends with all the factors (C1-20); near 100 half as often (Q1);
+// some lists show the whole board so the student stops on their own (C1-07); "Factor or multiple?"
+// varies its words and asks real work (C1-06, C1-28); decision-only explains (C1-02).
+// ============================================================================
+
+export const UNIT_ID = "factorPairs";
+
+export const LOOK = {
+  rect: { target: "u2-rect", label: "Explore: 3 rows of 4", say: "Look here. Equal rows show a factor pair." },
+  words: { target: "u2-words", label: "Explore: 3 rows of 4", say: "Look here. Which numbers do we multiply? What do we get?" },
+  list: { target: "u2-list", label: "Explore: the factor pairs of 36", say: "Look here. Try 1, 2, 3 and so on, in order. Write one line for each number." },
+  // Round 4 (D1, Mr. Lee 2026-12-15): the stop is "the other number is one you already tried".
+  stop: { target: "u2-stop", label: "Explore: why we stop (6 rows of 6)", say: "Look here. Find the other number. Stop when it is one you already tried." },
+  count: { target: "u2-count", label: "Explore: the factor pairs of 36", say: "Look here. Count the check ✓ lines one by one. Each one is a factor pair." },
+  each: { target: "u2-each", label: "Explore: 24 is a multiple of each factor", say: "Look here. A number is a multiple of each of its factors." },
+  half: { target: "u2-half", label: "Explore: when to stop (72)", say: "Look here. 72 ÷ 9 = 8, and 8 was already tried. So we stop." },
+};
+
+// Watch A: 3 rows of 4 (the words), then every rectangle for 12.
+const exArr = arrayFrames(3, 4, { teach: true });
+const exRects = pairsArrays(12, [
+  [1, 12],
+  [2, 6],
+  [3, 4],
+]);
+const exA = { frames: [...exArr.frames, ...exRects.frames], words: exArr.at.words![0], rects: exArr.frames.length + exRects.at.pair[0] };
+// Round 4, item 6: the 36 list counts its pairs one by one before "36 has 5 factor pairs".
+const ex36 = listFrames(36, "pairs", { all: true, countUp: true });
+// C1-08 (round 4, D1): after the list, 6 rows of 6 show why the stop works (6 meets itself; the pairs turn around).
+const mid36 = middleFrames(6);
+const ex36All = { frames: [...ex36.frames, ...mid36.frames], stop: ex36.frames.length + mid36.at.start };
+const ex24 = multEachFrames(24);
+const ex72 = listFrames(72, "pairs");
+
+function Watch() {
+  return (
+    <StepCarousel
+      label="Watch"
+      layout="pair"
+      pairLabel="3 rows of 4, then the factor pairs of 36"
+      examples={[
+        { id: "rows", label: "3 rows of 4", spot: LOOK.rect.target, lookFrom: exArr.at.total, frames: exA.frames, moreSpots: [{ spot: LOOK.words.target, lookFrom: exA.words }] },
+        {
+          id: "list36",
+          label: "The factor pairs of 36",
+          spot: LOOK.list.target,
+          lookFrom: ex36.at.lines[0],
+          frames: ex36All.frames,
+          moreSpots: [
+            { spot: LOOK.stop.target, lookFrom: ex36All.stop },
+            { spot: LOOK.count.target, lookFrom: ex36.at.countUp![0] },
+          ],
+        },
+        { id: "each24", label: "24 is a multiple of each factor", spot: LOOK.each.target, lookFrom: ex24.at.lines[0], frames: ex24.frames },
+        { id: "half72", label: "When to stop (72)", spot: LOOK.half.target, lookFrom: ex72.at.lines[ex72.at.lines.length - 1], frames: ex72.frames },
+      ]}
+    />
+  );
+}
+
+/** Which Look here a list step points at. */
+const listLook = (s: ListStepKind, l?: ListLine) => (s === "count" || s === "all" ? LOOK.count : l?.form === "stop" ? (l.partnerOf !== undefined ? LOOK.half : LOOK.stop) : l?.sq ? LOOK.stop : LOOK.list);
 
 // ============================================================================
 // CHECK FOR UNDERSTANDING
 // ============================================================================
 
-/**
- * Q1 vocabulary (factor vs product — both terms in one sentence); Q2 the
- * plan's "did you get them all?" trap with an easily-missed MIDDLE pair
- * (36's 6 × 6); Q3 when to stop (a flipped pair is not new); Q4 the
- * generalization trap "bigger numbers always have more factor pairs"
- * (counterexample 97 vs 24).
- */
-const CHECK: CfuQuestion[] = [
-  {
-    kind: "blanks",
-    parts: ["In 4 × 6 = 24, the numbers 4 and 6 are ", " of 24, and 24 is the ", "."],
-    blanks: [
-      { kind: "select", choices: ["factors", "products", "sums"], correct: "factors" },
-      { kind: "select", choices: ["factor", "product", "sum"], correct: "product" },
-    ],
-    right: "Right — the numbers you multiply are factors; the answer is the product. 4 × 6 is one factor pair of 24.",
-    wrong: "Not quite — the numbers you MULTIPLY are called factors, and the answer you get is called the product.",
-  },
-  {
-    kind: "choice",
-    prompt: "Maya says the factor pairs of 36 are 1 × 36, 2 × 18, 3 × 12, and 4 × 9. Did she find them all?",
-    choices: ["Yes, that's all of them", "No — she missed 5 × 7", "No — she missed 6 × 6", "No — she missed 9 × 4"],
-    correct: "No — she missed 6 × 6",
-    right: "Right — after 4 comes 5 (doesn't work), then 6: 6 × 6 = 36. A number times itself counts as a pair too.",
-    wrong: "Check in order: 1, 2, 3, 4, 5, 6 ... Does 6 go into 36? (5 × 7 = 35, not 36, and 9 × 4 is just 4 × 9 flipped.)",
-  },
-  {
-    kind: "choice",
-    prompt: "Checking 24 in order: 1 × 24, 2 × 12, 3 × 8, 4 × 6. Then 5 doesn't work. Then 6 gives 6 × 4. What should you do now?",
-    choices: ["Write 6 × 4 as a new pair", "Stop — 6 × 4 is just 4 × 6 flipped, so every pair is found", "Keep checking every number up to 24"],
-    correct: "Stop — 6 × 4 is just 4 × 6 flipped, so every pair is found",
-    right: "Right — once the pairs start flipping around, you've found them all. 24 has 4 factor pairs.",
-    wrong: "Look at 6 × 4 — have you seen those two numbers together already?",
-  },
-  {
-    kind: "blanks",
-    parts: ["“A bigger number always has more factor pairs.” This is ", ". For example, 97 has ", " factor pair(s), but 24 has 4."],
-    blanks: [
-      { kind: "select", choices: ["true", "false"], correct: "false" },
-      { kind: "number", answer: 1 },
-    ],
-    right: "Right — 97's only pair is 1 × 97. Size doesn't decide how many factor pairs a number has.",
-    wrong: "Not quite — try to find a pair for 97 besides 1 × 97. Does 2, 3, 5, or 7 go in evenly?",
-  },
-];
-
-// ============================================================================
-// FACTOR PAIR FINDER — Practice-only custom step (never used in a Test)
-// ============================================================================
-
-/**
- * The systematic check as a worksheet: one row per number from 1 up to the
- * stopping point (the last d with d × d ≤ n). For each row the student
- * decides "goes in evenly?" and, if yes, types the partner. One checked box
- * per decision/partner — the written procedure, not just a final count.
- */
-function FactorPairFinder({ n, onDone }: { n: number; onDone: () => void }) {
-  const stop = lastCheck(n);
-  const rows = Array.from({ length: stop }, (_, i) => i + 1);
-  const [verdict, setVerdict] = useState<string[]>(() => rows.map(() => ""));
-  const [partner, setPartner] = useState<string[]>(() => rows.map(() => ""));
-  const [checked, setChecked] = useState(false);
-  const needs = rows.flatMap((d, i) => (verdict[i] === "yes" ? [verdict[i], partner[i]] : [verdict[i]]));
-  const filled = allFilled(...needs);
-  const verdictOk = (d: number, i: number) => verdict[i] === (n % d === 0 ? "yes" : "no");
-  const partnerOk = (d: number, i: number) => Number(partner[i]) === n / d;
-  const ok = rows.every((d, i) => verdictOk(d, i) && (verdict[i] !== "yes" || partnerOk(d, i)));
-  const done = checked && filled && ok;
-  useEffect(() => {
-    if (done) onDone();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [done]);
-  const setV = (i: number, v: string) => {
-    setChecked(false);
-    setVerdict((all) => all.map((x, k) => (k === i ? v : x)));
-  };
-  const setP = (i: number, v: string) => {
-    if (v !== "" && !/^\d+$/.test(v)) return;
-    setChecked(false);
-    setPartner((all) => all.map((x, k) => (k === i ? v : x)));
-  };
+function Check({ onComplete }: { onComplete?: () => void }) {
+  const a18 = arrayFrames(3, 6, { teach: true });
+  const b18 = arrayFrames(2, 9);
+  // Round 4, item 5 (rule D4): the pairs of 6, shown and counted, before a harder count.
+  const p6 = pairsArrays(6, [
+    [1, 6],
+    [2, 3],
+  ]);
+  // C1-20: the Check's list ends with every factor, smallest to biggest.
+  const list20 = buildList(20, "pairs", { count: true, all: true, look: listLook });
+  const f20 = listFrames(20, "pairs", { all: true, countUp: true });
+  const f40 = listFrames(40, "pairs", { all: true });
+  const a30 = arrayFrames(5, 6, { teach: true });
+  // Each list step's picture: the line before it while asked; that line on Show me.
+  const plan20 = listPlan(list20, f20.at);
   return (
-    <div className="fmp-finder">
-      <table>
-        <tbody>
-          {rows.map((d, i) => (
-            <tr key={d}>
-              <td>
-                Does <b>{d}</b> go into {n} evenly?
-              </td>
-              <td>
-                <select className="answer" aria-label={`Does ${d} go into ${n} evenly?`} value={verdict[i]} disabled={done} style={answerBorder(verdictOk(d, i), checked)} onChange={(e) => setV(i, e.target.value)}>
-                  <option value="" disabled>
-                    choose
-                  </option>
-                  <option value="yes">yes</option>
-                  <option value="no">no</option>
-                </select>
-              </td>
-              <td>
-                {verdict[i] === "yes" && (
-                  <span>
-                    {n} = {d} ×{" "}
-                    <input
-                      className="answer"
-                      aria-label={`partner of ${d}`}
-                      inputMode="numeric"
-                      autoComplete="off"
-                      disabled={done}
-                      value={partner[i]}
-                      style={{ width: 64, ...answerBorder(partnerOk(d, i), checked) }}
-                      onChange={(e) => setP(i, e.target.value)}
-                    />
-                  </span>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="muted small">
-        Stop after {stop}: the next number is {stop + 1}, and {stop + 1} × {stop + 1} = {(stop + 1) * (stop + 1)} is bigger than {n}, so any more pairs would just be flipped ones you already have.
-      </p>
-      <div className="control-row">
-        <button className="btn primary" type="button" disabled={!filled || done} onClick={() => setChecked(true)}>
-          Check Answer
-        </button>
-      </div>
-      {checked && filled && (
-        <p className={`feedback ${ok ? "good" : "bad"}`} role="alert">
-          {ok ? `Every pair found: ${pairsText(n)}.` : "Not quite — red boxes need another look. Try dividing: is there a remainder?"}
-        </p>
-      )}
-    </div>
+    <CheckSequence
+      onComplete={onComplete}
+      items={[
+        (done) => (
+          <TypeCheck
+            n={1}
+            // Scratch paper (2026-12-15): a times fact and the words, so mental math (no pad).
+            scratch={MENTAL("cfuWords")}
+            prompt="18 squares in 3 equal rows. 3 rows of ☐"
+            answer={6}
+            tone="b"
+            picture={checkPic(a18.frames, { ask: a18.at.start, from: a18.at.rows[0], to: a18.at.total, ring: idStarts("arr") }, { label: "18 squares in 3 rows" })}
+            nudge="Share 18 into 3 equal rows. How many in each row?"
+            why={{ 15: "3 × 5 = 15. That is not 18.", 9: "That would be 2 rows." }}
+            showText="Watch: 3 rows of 6 make 18."
+            praise="Yes! 3 × 6 = 18."
+            look={LOOK.rect}
+            then={[
+              {
+                prompt: "3 × 6 = 18. What is 18 called?",
+                answer: "product",
+                options: [
+                  { id: "product", label: "the product" },
+                  { id: "factor", label: "a factor" },
+                ],
+                picture: checkPic(a18.frames, { ask: a18.at.total, from: a18.at.words![1], to: a18.at.words![1] }),
+                nudge: "Factors are the numbers we multiply. What is the answer called?",
+                why: { factor: "3 and 6 are what we multiply. 18 is the answer." },
+                showText: "Watch: 18 is the answer. It is the product.",
+                praise: "Yes! 18 is the product.",
+                look: LOOK.words,
+              },
+              {
+                prompt: "What are 3 and 6?",
+                answer: "factors",
+                options: [
+                  { id: "factors", label: "factors of 18" },
+                  { id: "products", label: "products of 18" },
+                ],
+                picture: checkPic(a18.frames, { ask: a18.at.words![1], from: a18.at.words![0], to: a18.at.words![2] }),
+                nudge: "3 and 6 are the numbers we multiply.",
+                why: { products: "The product is 18, the answer. What do we call 3 and 6?" },
+                showText: "Watch: 3 and 6 are factors of 18. They are a factor pair.",
+                praise: "Yes! 3 and 6 are a factor pair of 18.",
+                look: LOOK.words,
+              },
+              {
+                // Round 4, item 5 (Mr. Lee): the word is the point: "factor pair" or "multiple".
+                prompt: "2 × 9 = 18. 2 and 9 are a ☐ of 18.",
+                answer: "pair",
+                options: [
+                  { id: "pair", label: "factor pair" },
+                  { id: "multiple", label: "multiple" },
+                ],
+                picture: checkPic(b18.frames, { ask: b18.at.total, from: b18.at.rows[0], to: b18.at.total }),
+                nudge: "2 and 9 are two numbers we multiply to get 18. What are two factors like that called?",
+                why: { multiple: "A multiple is what skip counting lands on, like 18. 2 and 9 are the numbers we multiply." },
+                showText: "Watch: 2 rows of 9 make 18. 2 and 9 are a factor pair of 18.",
+                praise: "Yes! 2 and 9 are a factor pair of 18.",
+                look: LOOK.words,
+              },
+              {
+                // Round 4, item 5 (rule D4): an easy count with the pairs on screen.
+                prompt: "6 = 1 × 6 and 6 = 2 × 3. 6 has ☐ factor pairs.",
+                answer: 2,
+                tone: "c",
+                picture: checkPic(p6.frames, { ask: p6.at.pair[1], from: p6.at.pair[0], to: p6.at.end }),
+                nudge: "Count the ways to make 6: 1 × 6 is one pair. 2 × 3 is another.",
+                why: { 4: "4 is the number of factors: 1, 2, 3 and 6. Count the pairs.", 1: "Look again. 2 × 3 = 6 is a pair too.", 3: "Count again: 1 and 6, then 2 and 3." },
+                showText: "Watch: 1 and 6 is 1 pair. 2 and 3 is 2 pairs. 6 has 2 factor pairs.",
+                praise: "Yes! 6 has 2 factor pairs: 1 and 6, 2 and 3.",
+                look: LOOK.count,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <BoardCheck
+            n={2}
+            prompt="Find every factor pair of 20. Try 1, 2, 3 and so on, one line at a time."
+            board={list20.board()}
+            steps={list20.steps.map((s) => s.check)}
+            picture={(i, mode) => checkPic(f20.frames, plan20[Math.min(i, plan20.length - 1)], { words: true, label: "The list for 20" })(mode)}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <PickCheck
+            n={3}
+            prompt={mayaPrompt(CHECKER.u2, 40, [
+              [1, 40],
+              [2, 20],
+              [4, 10],
+              [5, 8],
+            ])}
+            showPicture={checkPic(f40.frames, { ask: f40.at.start, from: f40.at.lines[0], to: f40.at.lines[5] })("show")}
+            options={YN}
+            answer="yes"
+            why={{ no: "Make the list. Try 1, 2, 3 and so on. Is there a pair she does not have?" }}
+            showText={`Watch: 3 is not a factor. 6 is not a factor. At 7 we stop. ${CHECKER.u2} has every pair.`}
+            praise={`Yes! ${CHECKER.u2} found every pair.`}
+            look={LOOK.list}
+            then={[
+              {
+                // Round 4 (D1): why stop at 7? Find the other number first.
+                prompt: "Why stop at 7? Find the other number. 40 ÷ 7 = ☐ R ☐",
+                answer: "5 R 5",
+                pair: " R ",
+                tone: "c",
+                picture: checkPic(f40.frames, { ask: f40.at.lines[5], from: f40.at.lines[6], to: f40.at.lines[6] }),
+                nudge: "7 × 5 = 35. How many more to get to 40?",
+                why: {
+                  "6 R 2": "7 × 6 = 42. That is more than 40.",
+                  "4 R 12": "The remainder must be less than 7. One more group of 7 still fits.",
+                  "5 R 3": "7 × 5 = 35. Count on from 35 to 40.",
+                  "5 R 7": "The remainder must be less than 7.",
+                  "5 R 0": "7 × 5 = 35, not 40. Something is left over.",
+                },
+                showText: "Watch: 7 × 5 = 35. 5 more make 40. 40 ÷ 7 = 5 R 5.",
+                praise: "Yes! 40 ÷ 7 = 5 R 5. The other number is 5.",
+                look: LOOK.stop,
+              },
+              {
+                prompt: "Is 5 a number we already tried?",
+                answer: "yes",
+                options: YN,
+                picture: checkPic(f40.frames, { ask: f40.at.lines[6], from: f40.at.lines[4], to: f40.at.lines[6] }),
+                nudge: "Look at the list. We tried 1, 2, 3, 4, 5 and 6.",
+                why: { no: "Look at the Try 5 line. 5 × 8 = 40 is on the list." },
+                showText: "Watch: the Try 5 line is on the list. 5 was already tried, so we stop.",
+                praise: "Yes! 5 was already tried. So we stop.",
+                look: LOOK.stop,
+              },
+              {
+                prompt: "How many factors does 40 have?",
+                answer: 8,
+                tone: "c",
+                picture: checkPic(f40.frames, { ask: f40.at.count, from: f40.at.all!, to: f40.at.all! }),
+                nudge: "Each pair gives 2 factors. Count them: 1, 40, 2, 20, and so on.",
+                why: { 4: "4 is the number of pairs. Each pair has 2 factors." },
+                showText: "Watch: 1, 2, 4, 5, 8, 10, 20, 40. That is 8 factors.",
+                praise: "Yes! 40 has 8 factors.",
+                look: LOOK.count,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <PickCheck
+            n={4}
+            scratch={MENTAL("cfuFactorOrMultiple")}
+            prompt="5 × 6 = 30. Which is true?"
+            picture={<Still frames={a30.frames} k={a30.at.total} label="5 rows of 6" />}
+            showPicture={checkPic(a30.frames, { ask: a30.at.total, from: a30.at.rows[0], to: a30.at.total })("show")}
+            // Round 2, C2-02: here the right sentence is the "multiple" one (Practice and the Test take
+            // turns), and its wrong twin uses the same numbers the other way round.
+            options={[
+              { id: "multiple", label: "30 is a multiple of 6" },
+              { id: "factor", label: "30 is a factor of 6" },
+            ]}
+            answer="multiple"
+            why={{ factor: "30 is the product, the answer. Skip count by 6. Do you land on 30?" }}
+            showText="Watch: 6, 12, 18, 24, 30. We land on 30."
+            praise="Yes! 30 is a multiple of 6."
+            look={LOOK.each}
+            then={[
+              {
+                // E2-02: the next step asks about the other factor, a new fact.
+                prompt: "5 is a ☐ of 30.",
+                answer: "factor",
+                options: [
+                  { id: "multiple", label: "multiple" },
+                  { id: "factor", label: "factor" },
+                ],
+                picture: checkPic(a30.frames, { ask: a30.at.total, from: a30.at.words![0], to: a30.at.words![0] }),
+                nudge: "Is 5 one of the numbers we multiply to get 30?",
+                why: { multiple: "5 is one of the numbers we multiply. 30 is the product." },
+                showText: "Watch: 5 and 6 are factors of 30.",
+                praise: "Yes! 5 is a factor of 30.",
+                look: LOOK.words,
+              },
+              {
+                // C1-06: real work, not a printed number. C2-13: the nudge fits the picture (skip count by 3).
+                prompt: "30 is also a multiple of 3. 3 × ☐ = 30",
+                answer: 10,
+                tone: "b",
+                picture: checkPic(a30.frames, { ask: a30.at.total, from: a30.at.rows[0], to: a30.at.total }),
+                nudge: "Skip count by 3: 3, 6, 9 and so on, up to 30. How many 3s?",
+                why: { 6: "3 × 6 = 18. That is not 30.", 5: "3 × 5 = 15. That is not 30.", 9: "3 × 9 = 27. Try one more." },
+                showText: "Watch: 3, 6, 9, 12, 15, 18, 21, 24, 27, 30. That is 10 threes.",
+                praise: "Yes! 3 × 10 = 30.",
+                look: LOOK.each,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+      ]}
+    />
   );
 }
-
-// ============================================================================
-// EXPLORE
-// ============================================================================
 
 function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
-  const [n, setN] = useState(36);
-  const [tried, setTried] = useState(0);
-  const stop = lastCheck(n);
-  const finished = tried >= stop;
-  const triedRows = Array.from({ length: tried }, (_, i) => i + 1);
-  const found = factorPairs(n).filter(([a]) => a <= tried);
-  const latest = found[found.length - 1];
-  const changeN = (v: number) => {
-    setN(v);
-    setTried(0);
-  };
-
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      {!introActive && <CfuToggle open={showCheck} onToggle={() => setShowCheck((v) => !v)} />}
-
-      <div className="control-row">
-        <Slider label="Number" value={n} min={1} max={100} onChange={changeN} />
-        <Stepper label="Fine-tune" value={n} min={1} max={100} onChange={changeN} tone="a" />
-      </div>
-      <div className="control-row">
-        <button className="btn primary" type="button" disabled={finished} onClick={() => setTried((t) => t + 1)}>
-          {tried === 0 ? "Try 1" : finished ? "All pairs found" : `Try ${tried + 1}`}
-        </button>
-        <button className="btn ghost" type="button" disabled={finished} onClick={() => setTried(stop)}>
-          Show all
-        </button>
-        <button className="btn ghost" type="button" disabled={tried === 0} onClick={() => setTried(0)}>
-          Start over
-        </button>
-      </div>
-
-      <FactorRainbow n={n} pairsShown={found.length} highlight={found.length - 1} />
-
-      {triedRows.length > 0 && (
-        <ul className="fmp-tried">
-          {triedRows.map((d) => (
-            <li key={d} className={n % d === 0 ? "yes" : "no"}>
-              {n % d === 0 ? `${d} goes in evenly: ${n} = ${d} × ${n / d}` : `${d} doesn't go in evenly (${n} ÷ ${d} leaves ${n % d} left over)`}
-            </li>
-          ))}
-        </ul>
-      )}
-      {finished && (
-        <p className="says">
-          Stop! The next number is {stop + 1}, and {stop + 1} × {stop + 1} = {(stop + 1) * (stop + 1)} is bigger than {n}. {n} has {found.length} factor pair{found.length === 1 ? "" : "s"}
-          {isSquare(n) && n > 1 ? ` — including ${Math.sqrt(n)} × ${Math.sqrt(n)}, a number paired with itself` : ""}.
-        </p>
-      )}
-      {latest && latest[1] <= 40 && (
-        <div>
-          <p className="muted small">
-            The newest pair as an array: {latest[0]} row{latest[0] === 1 ? "" : "s"} of {latest[1]}.
-          </p>
-          <FactorRectangle rows={latest[0]} cols={latest[1]} width={300} height={Math.max(30, Math.min(160, (300 / latest[1]) * latest[0]))} />
+      <Watch />
+      {!introActive && (
+        <div className="control-row">
+          <button type="button" className="btn ghost" style={showCheck ? { background: "var(--good-soft)", borderColor: "var(--good)" } : undefined} onClick={() => setShowCheck((v) => !v)}>
+            Check for Understanding
+          </button>
         </div>
       )}
-      {/* Below the picture, so students explore first, then check. */}
-      {(introActive || showCheck) && <FixedCheck title="Check for Understanding: factor pairs" questions={CHECK} onComplete={onIntroDone} />}
+      {(introActive || showCheck) && <Check onComplete={onIntroDone} />}
     </div>
   );
 }
 
 // ============================================================================
-// PRACTICE — one type, four buckets
+// PRACTICE
 // ============================================================================
 
-type FactorBucket = "fewPairs" | "manyPairs" | "square" | "nearTop";
+export const U2_BUCKETS = ["list", "allFound", "words", "count"];
+// Round 1, C1-09 (Mr. Lee Q1): near-100 lists come half as often (1 turn in 8, not 1 in 4).
+const LIST_KINDS: ListKind[] = ["few", "many", "square", "near100", "few", "many", "square", "many"];
+let listTurn = randInt(0, LIST_KINDS.length - 1);
+/** The list kinds take turns: few pairs, many pairs, a square; near 100 one turn in 8. */
+export const drawListN = () => pick(LIST_POOLS[LIST_KINDS[listTurn++ % LIST_KINDS.length]]);
 
-const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
-const FEW = range(3, 79).filter((n) => !isSquare(n) && factorPairs(n).length <= 2);
-const MANY = [24, 30, 40, 42, 48, 54, 56, 60, 66, 70, 72, 78];
-const SQUARES = [4, 9, 16, 25, 36, 49, 64, 81, 100];
-const TOP = range(80, 99).filter((n) => !isSquare(n));
+/** The list's picture plan: help only (the list problem starts with no picture). */
+function listPlan(build: ReturnType<typeof buildList>, at: ReturnType<typeof listFrames>["at"]): PicPlan[] {
+  return build.steps.map((s) =>
+    s.kind === "count"
+      ? // Round 4, item 6: Show me counts the pairs one by one.
+        { ask: at.lines[at.lines.length - 1], from: at.countUp?.[0] ?? at.count, to: at.count }
+      : s.kind === "all"
+        ? { ask: at.count, from: at.all!, to: at.all! }
+        : { ask: s.line ? at.lines[s.line - 1] : at.start, from: at.lines[s.line], to: at.lines[s.line] }
+  );
+}
 
-const POOLS: Record<FactorBucket, number[]> = { fewPairs: FEW, manyPairs: MANY, square: SQUARES, nearTop: TOP };
-const BUCKETS: FactorBucket[] = ["fewPairs", "manyPairs", "square", "nearTop"];
-
-function factorPairProblem(target?: string): Problem {
-  const bucket: FactorBucket = BUCKETS.includes(target as FactorBucket) ? (target as FactorBucket) : pick(BUCKETS);
-  const n = pick(POOLS[bucket]);
-  const pairs = factorPairs(n);
-  const factors = factorsOf(n);
-  const stop = lastCheck(n);
-  // Follow-up: is a BIG number (above the stopping point) a factor? Half the
-  // time a real partner, half a non-factor — answered by reading the pairs.
-  const bigPartners = pairs.map(([, b]) => b).filter((b) => b > stop && b < n);
-  const nonFactors = range(stop + 1, n - 1).filter((m) => n % m !== 0);
-  const askYes = bigPartners.length > 0 && (nonFactors.length === 0 || Math.random() < 0.5);
-  const m = askYes ? pick(bigPartners) : pick(nonFactors.length ? nonFactors : [n + 1]);
-  const mPair = pairs.find(([, b]) => b === m);
-
+/**
+ * The whole list (6A): pairs, the stop, the count, then every factor (round 1, C1-20: always).
+ * Round 2, C2-01: about half the lists are the Test's own board (`listTestStep`): every line on
+ * screen, 1 or 2 lines past the stop that stay empty (or 🛑), graded the same way, with help.
+ */
+function listProblem(): Problem {
+  const n = drawListN();
+  if (coin()) return wholeListProblem(n);
+  const build = buildList(n, "pairs", { count: true, all: true });
+  const steps: Step[] = build.steps.map((s) => s.step);
+  const { frames, at } = listFrames(n, "pairs", { all: true, countUp: true });
+  const plan = listPlan(build, at);
+  hold(steps, frames, plan);
   return {
-    title: "Find every factor pair",
-    bucket,
-    story: (
-      <>
-        Find every factor pair of <b>{n}</b>. Check 1, 2, 3, ... in order so you don't skip one.
-      </>
-    ),
-    visual: (done) => <FactorRainbow n={n} pairsShown={done >= 1 ? pairs.length : 0} />,
-    steps: [
-      customStep(
-        {
-          prompt: `Check each number from 1 to ${stop}. Does it go into ${n} evenly? If yes, what is its partner?`,
-          hint: `Divide ${n} by each number. No remainder means it's a factor, and the answer is its partner.`,
-          explain: `${n}'s factor pairs: ${pairsText(n)}.`,
-        },
-        (onDone) => <FactorPairFinder n={n} onDone={onDone} />,
-        pairsText(n)
-      ),
-      {
-        kind: "number",
-        prompt: `How many different factors does ${n} have in all?`,
-        hint: isSquare(n) ? `Count every number in your pairs — ${Math.sqrt(n)} is paired with itself, so count it only once.` : "Count every number in your pairs. Each pair gives two factors.",
-        explain: `${factors.join(", ")}: ${factors.length} factors${isSquare(n) ? ` (${Math.sqrt(n)} counted once)` : ""}.`,
-        answer: factors.length,
-      },
-      choice(
-        {
-          prompt: `Is ${m} a factor of ${n}?`,
-          hint: `Look at your pairs. Is ${m} in one of them?`,
-          explain: mPair ? `Yes — ${mPair[0]} × ${m} = ${n}. Big factors are the partners of small ones.` : `No — ${m} isn't in any of ${n}'s factor pairs.`,
-        },
-        mPair ? `Yes — ${mPair[0]} × ${m} = ${n}` : `No — ${m} isn't in any factor pair of ${n}`,
-        mPair
-          ? [`No — we only checked up to ${stop}`, `No — ${m} isn't in any factor pair of ${n}`] // MISCONCEPTION: big factors were "never checked"
-          : [`Yes — ${m} is less than ${n}`, `Yes — ${m} is close to ${n}`] // MISCONCEPTION: smaller/close = factor
-      ),
-    ],
-    wrapUp: `${n} has ${pairs.length} factor pair${pairs.length === 1 ? "" : "s"}: ${pairsText(n)}.`,
+    title: "Factor pairs",
+    bucket: "list",
+    story: `Find every factor pair of ${n}. Try 1, 2, 3 and so on, one line at a time.`,
+    steps,
+    board: build.board(0),
+    visual: planVisual(frames, plan, { words: true, label: `The list for ${n}` }),
+    wrapUp: `${n}: ${factorPairs(n).map(([a, b]) => `${a} × ${b}`).join(", ")}. All factors: ${factorList(n).join(", ")}.`,
   };
 }
 
-function Preview() {
-  return <FactorRainbow n={36} width={300} />;
+/** The Test's whole list as a Practice problem (round 2, C2-01): the same board, prompt and grading. */
+function wholeListProblem(n: number): Problem {
+  // Round 3, C3-01: with the board on the problem, the step card sits under the board, so the directions
+  // (the Test's own prompt) are the story, above the board; the card only says when to Check.
+  const st = listTestStep(n, "When the board is done, tap Check.", { practice: true });
+  const steps: Step[] = [st];
+  const { frames, at } = listFrames(n, "pairs", { all: true });
+  // No picture while asked (as on the Test); Show me plays the list.
+  const plan: PicPlan[] = [{ ask: at.start, from: at.lines[0], to: at.all! }];
+  hold(steps, frames, plan);
+  return {
+    title: "Factor pairs: the whole list",
+    bucket: "list",
+    // Round 3, E3-11 + C3-01: the story is the whole-list directions, read before the board.
+    story: wholeListPrompt(n),
+    steps,
+    // Round 3, C3-01: the board belongs to the problem (as in the step-by-step list), so it gets the full
+    // width work column, not the narrow step column beside the picture column.
+    board: st.board,
+    visual: planVisual(frames, plan, { words: true, label: `The list for ${n}` }),
+    wrapUp: `${n}: ${factorPairs(n).map(([a, b]) => `${a} × ${b}`).join(", ")}. All factors: ${factorList(n).join(", ")}.`,
+  };
+}
+
+/** Did Maya find them all? (Right about half the time; a wrong list misses one pair, never 1 and n.) */
+function allFoundProblem(): Problem {
+  // Round 2, C2-08: 3-pair numbers too, the pool drawn first, so "How many factors?" is not 8 most of the time.
+  const n = mayaN();
+  const pairs = factorPairs(n);
+  const right = coin();
+  const missing = right ? null : pick(pairs.slice(1));
+  const shown = pairs.filter((p) => p !== missing);
+  const who = CHECKER.u2;
+  const { frames, at } = listFrames(n, "pairs", { all: true });
+  const steps: Step[] = [
+    // Round 1, C1-02: the explain says only the decision; the follow-up's numbers stay in its own explain.
+    yesNo(`Did ${who} find them all?`, right, {
+      hint: `Make the list. Try 1, 2, 3 and so on, in order. ${STOP_RULE} Is any pair missing?`,
+      explain: right ? `Yes! ${who} found every pair.` : "Right! One pair is missing.",
+    }),
+    right
+      ? num(`How many factors does ${n} have?`, factorCount(n), {
+          hint: "Each pair gives 2 factors. A pair like 6 and 6 uses the same number twice, so it gives just 1.",
+          explain: `${factorList(n).join(", ")}. That is ${factorCount(n)} factors.`,
+          diagnose: (v) => (v === pairs.length ? "That is the number of pairs. Count the factors." : null),
+        })
+      : fillIn("Find the missing pair.", [{ blank: missing![0] }, " × ", { blank: missing![1] }, ` = ${n}`], {
+          hint: `Try ${missing![0] > 2 ? `the numbers from 2 to ${missing![0]}` : "each number in order"}. Which one is a factor, but not on the list?`,
+          explain: `${missing![0]} × ${missing![1]} = ${n}.`,
+          accept: (t) => t[0] === missing![1] && t[1] === missing![0],
+        }),
+  ];
+  const plan: PicPlan[] = [
+    { ask: at.start, from: at.lines[0], to: at.lines[at.lines.length - 1], playOnMiss: true },
+    right ? { ask: at.count, from: at.all!, to: at.all! } : { ask: at.start, from: at.lines[0], to: at.lines[at.lines.length - 1] },
+  ];
+  hold(steps, frames, plan);
+  // E1-23: her list on its own lines, so no sentence runs long.
+  return { title: `Did ${who} find them all?`, bucket: "allFound", story: mayaPrompt(who, n, shown, false), steps, visual: planVisual(frames, plan, { words: coin(), label: `The list for ${n}` }), wrapUp: `${n}: ${pairs.map(([a, b]) => `${a} × ${b}`).join(", ")}.` };
+}
+
+/** The factors of n other than 1, a, b and n (round 1, C1-06: "n is also a multiple of c"). */
+const otherFactors = (n: number, a: number, b: number) => factorList(n).filter((c) => c !== 1 && c !== n && c !== a && c !== b);
+
+/**
+ * "Which is true?" (round 2, C2-02): the right sentence says "factor" or "multiple" about equally
+ * often. The pair is one of: b factor / b multiple of n; n multiple / n factor of b; the same word
+ * both ways round ("n is a factor of b" / "b is a factor of n", and with "multiple"). Shared with the
+ * Test (kept here, no import cycle: the Test has its own copy).
+ */
+export function whichTrue(n: number, b: number): { choices: string[]; correct: number; right: string; bigFirst: boolean } {
+  const [right, wrong] = pick([
+    [`${b} is a factor of ${n}`, `${b} is a multiple of ${n}`],
+    [`${n} is a multiple of ${b}`, `${n} is a factor of ${b}`],
+    [`${b} is a factor of ${n}`, `${n} is a factor of ${b}`],
+    [`${n} is a multiple of ${b}`, `${b} is a multiple of ${n}`],
+  ]);
+  const choices = shuffled([right, wrong]);
+  return { choices, correct: choices.indexOf(right), right, bigFirst: right.startsWith(`${n} is `) };
+}
+
+/**
+ * The words (4B): factor, multiple, product. Round 1: step 2 asks either way round, buttons shuffled
+ * (C1-06); step 3 is work the story does not print ("n is also a multiple of c. c × ☐ = n"). About a
+ * third of the draws are the Test's plain "Is d a factor of n?" (C1-28), with no picture (as on the Test).
+ * Round 2: step 1's right sentence varies (C2-02); step 2 asks about the OTHER factor, a (E2-02), so
+ * step 1's chip never answers it (a ≠ b).
+ */
+function wordsProblem(): Problem {
+  if (coin(1 / 3)) return isFactorProblem();
+  let a = 0;
+  let b = 0;
+  let n = 0;
+  do {
+    a = randInt(3, 9);
+    b = randInt(3, 9);
+    n = a * b;
+  } while (a === b || !otherFactors(n, a, b).length);
+  const c = pick(otherFactors(n, a, b));
+  const { frames, at } = arrayFrames(a, b, { teach: true });
+  const wt = whichTrue(n, b);
+  // Round 3 (English out-of-lane): step 2 asks the OTHER relation from step 1's right sentence ("9 is a
+  // factor of 63" → "63 is a ☐ of 7"), so copying step 1's word order never answers it.
+  const bigFirst = !wt.bigFirst;
+  const words = shuffled(["factor", "multiple"]);
+  const word = bigFirst ? "multiple" : "factor";
+  const q = n / c;
+  const steps: Step[] = [
+    pickStep(`${a} × ${b} = ${n}. Which is true?`, wt.choices, wt.correct, { hint: "Factors are the numbers we multiply. Multiples are what skip counting lands on.", explain: "Yes! That one is true." }),
+    pickStep(bigFirst ? `${n} is a ☐ of ${a}.` : `${a} is a ☐ of ${n}.`, words, words.indexOf(word), {
+      hint: bigFirst ? `Skip count by ${a}. Do you land on ${n}?` : `Is ${a} one of the numbers we multiply to get ${n}?`,
+      explain: bigFirst ? `${n} is a multiple of ${a}.` : `${a} is a factor of ${n}.`,
+    }),
+    num(`${n} is also a multiple of ${c}. ${c} × ☐ = ${n}`, q, {
+      hint: q > 10 ? `How many groups of ${c} make ${n}? ${placeHint(n, c)}` : `Skip count by ${c} to ${n}. How many skips?`,
+      explain: `${c} × ${q} = ${n}.`,
+      diagnose: (v) => (v === a || v === b ? `${c} × ${v} = ${c * v}. That is not ${n}.` : null),
+    }),
+  ];
+  const plan: PicPlan[] = [
+    { ask: at.total, from: at.words![0], to: at.words![0] },
+    { ask: at.total, from: at.rows[0], to: at.total },
+    { ask: at.total, from: at.rows[0], to: at.total },
+  ];
+  hold(steps, frames, plan);
+  return { title: "Factor or multiple?", bucket: "words", story: `${a} rows of ${b} make ${n}.`, steps, visual: planVisual(frames, plan, { words: coin(), label: `${a} rows of ${b}` }), wrapUp: a === b ? `${a} and ${c} are factors of ${n}. ${n} is a multiple of each one.` : `${a}, ${b} and ${c} are factors of ${n}. ${n} is a multiple of each one.` };
+}
+
+/** "Is d a factor of n?" (C1-28: the Test's isFactorQ practiced): Yes about half; then the other factor, or what is left over. */
+function isFactorProblem(): Problem {
+  const yes = claimRight();
+  const n = pick(LIST_POOLS.many);
+  const fs = factorList(n).filter((v) => v > 2 && v < 10);
+  const nots = [3, 4, 5, 6, 7, 8, 9].filter((v) => n % v !== 0);
+  const d = yes || !nots.length ? pick(fs.length ? fs : [2]) : pick(nots);
+  const isF = n % d === 0;
+  const q = Math.floor(n / d);
+  const share = q > 10 ? ` ${placeHint(n, d)}` : "";
+  const steps: Step[] = [
+    yesNo(`Is ${d} a factor of ${n}?`, isF, {
+      hint: `Share ${n} into groups of ${d}.${share} Is anything left over?`,
+      explain: isF ? "Yes! Nothing is left over." : "Right! Something is left over.",
+    }),
+    isF
+      ? num(`${d} × ☐ = ${n}`, q, { hint: `How many groups of ${d} make ${n}?${share}`, explain: `${d} × ${q} = ${n}.` })
+      : rPair(n, d, { hint: `How many full groups of ${d}?${share} What is left over?` }),
+  ];
+  // E2-15: no story (it only repeated the question).
+  return { title: "Is it a factor?", bucket: "words", scratch: isFactorPad(n, d), story: "", steps, visual: () => null, wrapUp: isF ? `${d} × ${q} = ${n}. ${d} is a factor of ${n}.` : `${n} ÷ ${d} = ${q} R ${n % d}. ${d} is not a factor of ${n}.` };
+}
+
+/** How many factor pairs, then how many factors (no list on the screen; the list comes as help). */
+function countProblem(): Problem {
+  // Round 2, C2-08: the pool first (few, 3 pairs, many, many, square), so 2 pairs is not most draws.
+  const n = drawFrom(COUNT_KINDS);
+  const { frames, at } = listFrames(n, "pairs", { all: true });
+  const pc = pairCount(n);
+  const steps: Step[] = [
+    num(`How many factor pairs does ${n} have?`, pc, {
+      hint: `Make the list on paper. Try 1, 2, 3 and so on, in order. ${STOP_RULE}`,
+      explain: `${factorPairs(n).map(([a, b]) => `${a} × ${b}`).join(", ")}. That is ${pc}.`,
+      // Round 4, item 26: the common slips get their own line.
+      diagnose: (v) => (v === factorCount(n) ? "That is the number of factors. Count the pairs." : v === pc + 1 ? "One pair too many. Is one pair written twice, like 4 × 9 and 9 × 4?" : v === pc - 1 ? "One pair is missing. Did you try every number up to the stop?" : null),
+    }),
+    num(`How many factors does ${n} have?`, factorCount(n), {
+      hint: "Each pair gives 2 factors. A pair like 4 and 4 uses the same number twice, so it gives just 1.",
+      explain: `${factorList(n).join(", ")}. That is ${factorCount(n)} factors.`,
+      diagnose: (v) => (v === pc ? "That is the number of pairs. Count the factors." : v === 2 * pc && factorCount(n) !== v ? "One pair uses the same number twice. Count that number once." : null),
+    }),
+  ];
+  const plan: PicPlan[] = [
+    { ask: at.start, from: at.lines[0], to: at.count },
+    { ask: at.count, from: at.all!, to: at.all! },
+  ];
+  hold(steps, frames, plan);
+  return { title: "How many?", bucket: "count", story: `The factors of ${n}.`, steps, visual: planVisual(frames, plan, { words: true, label: `The list for ${n}` }), wrapUp: `${n} has ${pc} factor ${pc === 1 ? "pair" : "pairs"} and ${factorCount(n)} factors.` };
 }
 
 export const factorPairsUnit: Unit = {
-  id: "factorPairs",
+  id: UNIT_ID,
   title: "Factor Pairs",
-  goal: "Find every factor pair of a number from 1 to 100 by checking in order, so none get missed.",
+  goal: "Find every factor pair of a number up to 100. Try 1, 2, 3 and so on, in order. Know when to stop.",
   standard: "4.OA.4",
   keyIdea: (
     <>
-      <p>
-        A <b>factor pair</b> is two whole numbers that multiply to make a number: 4 × 6 = 24, so 4 and 6 are a factor pair of 24. The numbers you multiply are <b>factors</b>; the answer is the <b>product</b>.
-      </p>
-      <p>To find them all, try 1, 2, 3, ... in order. Stop once the number you're trying, times itself, is bigger than your number — after that, the pairs just flip around.</p>
+      <p>3 × 4 = 12. 3 and 4 are factors. They are a factor pair. 12 is the product.</p>
+      <p>Try 1, 2, 3 in order. For each number, find the other number. Stop when the other number is one you already tried.</p>
     </>
   ),
+  preview: () => <Still frames={exArr.frames} k={exArr.at.total} label="3 rows of 4 squares" />,
   Explore,
   requiresIntro: true,
-  preview: Preview,
-  problems: [{ label: "Factor Pairs", make: factorPairProblem, buckets: [...BUCKETS] }],
-  requiredBuckets: [...BUCKETS],
+  // Scratch paper pilot (Mr. Lee 2026-12-15): Practice, the Check and the Test.
+  scratch: true,
+  problems: [
+    { label: "Factor pairs", make: () => listProblem(), buckets: ["list"] },
+    { label: `Did ${CHECKER.u2} find them all?`, make: () => allFoundProblem(), buckets: ["allFound"] },
+    // Scratch paper: the words are mental math; its "Is d a factor of n?" draws set their own flag.
+    { label: "Factor or multiple?", make: () => wordsProblem(), buckets: ["words"], scratch: MENTAL("words") },
+    { label: "How many?", make: () => countProblem(), buckets: ["count"] },
+  ],
+  requiredBuckets: [...U2_BUCKETS],
   test: factorPairsTest,
 };

@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scratch paper: where should it go? (mockup 2026-12-15)</title>
+<style>
+  :root { --blue:#2f5fd8; --purple:#7c3aed; --orange:#e07a2c; --ink:#1f2937; --muted:#6b7280; --line:#d8dcef; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", system-ui, sans-serif; color:var(--ink); background:#f1f3fa; }
+  header { background:#1e293b; color:#fff; padding:14px 22px; display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:19px; margin:0; font-weight:600; }
+  header .sub { font-size:13px; color:#cbd5e1; }
+  #answers { margin-left:auto; }
+  main { display:grid; grid-template-columns: minmax(0,1fr) 380px; gap:22px; padding:20px; align-items:start; }
+  @media (max-width: 1200px) { main { grid-template-columns: 1fr; } }
+  .tabs { display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap; }
+  .tabs button { border:1px solid var(--line); background:#fff; border-radius:999px; padding:8px 16px; font-size:14px; cursor:pointer; }
+  .tabs button.on { background:var(--blue); color:#fff; border-color:var(--blue); }
+  .tabs .gap { width:14px; }
+  .why { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 16px; margin-bottom:12px; font-size:14px; line-height:1.45; }
+  .why b { color:var(--blue); }
+  /* device */
+  .deviceWrap { overflow:hidden; }
+  .device { position:relative; background:#fff; border:10px solid #111827; border-radius:26px; overflow:hidden; transform-origin: top left; }
+  .lab { position:absolute; inset:0; display:grid; grid-template-columns: 170px 1fr; background:#f7f8fd;
+         background-image: linear-gradient(#eceffa 1px, transparent 1px), linear-gradient(90deg, #eceffa 1px, transparent 1px); background-size: 26px 26px; }
+  .rail { background:#fff; border-right:1px solid var(--line); padding:14px 10px; font-size:13px; }
+  .rail h3 { font-size:15px; margin:4px 4px 12px; }
+  .rail .u { padding:8px; border-radius:10px; margin-bottom:4px; }
+  .rail .u.on { background:#dfe6fb; font-weight:600; }
+  .page { padding:14px 18px; overflow:hidden; position:relative; }
+  .top { display:flex; gap:8px; align-items:center; margin-bottom:10px; flex-wrap:wrap; }
+  .pill { border:1px solid #b9a6f5; color:#4b2bb3; background:#fff; border-radius:999px; padding:6px 14px; font-size:13px; }
+  .pill.scr { border-color:var(--orange); color:#9a4a0e; font-weight:600; cursor:pointer; }
+  .pill.scr.on { background:#fde8d6; }
+  .kinds { background:#e7e9f5; border-radius:999px; padding:3px; display:flex; gap:2px; font-size:12px; }
+  .kinds span { padding:5px 10px; border-radius:999px; color:#4b5563; }
+  .kinds span.on { background:#fff; color:#111; }
+  .cols { display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
+  .portrait .cols { grid-template-columns: 1fr; }
+  .portrait .lab { grid-template-columns: 0 1fr; }
+  .portrait .rail { display:none; }
+  .picCol { border:1px dashed #c9cde3; border-radius:16px; background:#fff; min-height:250px; position:relative; overflow:hidden; display:flex; flex-direction:column; }
+  .picTabs { display:none; gap:4px; padding:6px; border-bottom:1px solid var(--line); background:#fafbff; }
+  .picTabs button { flex:1; border:1px solid var(--line); background:#fff; border-radius:8px; padding:6px; font-size:13px; cursor:pointer; }
+  .picTabs button.on { background:#fde8d6; border-color:var(--orange); font-weight:600; }
+  .pic { padding:16px; font-size:15px; }
+  .pic table { border-collapse:collapse; font-weight:700; }
+  .pic td { padding:3px 10px; }
+  .pic .muted { color:var(--muted); font-weight:500; font-size:13px; }
+  .q .story { font-size:13px; color:var(--muted); }
+  .q .story b { display:block; color:var(--ink); font-size:18px; font-weight:500; margin-top:2px; }
+  .card { margin-top:12px; border:1px solid var(--blue); border-radius:12px; background:#fff; padding:12px 14px; font-size:14px; }
+  .card .n { display:inline-grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--blue); color:#fff; font-size:13px; margin-right:6px; }
+  .box { display:inline-block; width:70px; height:40px; border:2px solid #b9a6f5; background:#efe9ff; border-radius:9px; vertical-align:middle; margin:10px 0 6px 30px; }
+  .btn { display:inline-block; background:var(--blue); color:#fff; border-radius:999px; padding:8px 18px; font-size:14px; margin-left:30px; }
+  /* scratch surface */
+  .scratch { position:relative; flex:1; display:flex; flex-direction:column; min-height:0; background:#fffdf8; }
+  .scratch.grid { background-color:#fffdf8; background-image: linear-gradient(#f1e6d6 1px, transparent 1px), linear-gradient(90deg, #f1e6d6 1px, transparent 1px); background-size: 28px 28px; }
+  .tools { display:flex; gap:6px; padding:6px; align-items:center; border-bottom:1px solid #f0dfc8; background:#fff8ef; flex-wrap:wrap; }
+  .tools button { border:1px solid #e9cfae; background:#fff; border-radius:8px; padding:5px 10px; font-size:13px; cursor:pointer; min-width:40px; }
+  .tools button.on { background:#fde8d6; border-color:var(--orange); }
+  .tools .x { margin-left:auto; }
+  .tools .swatch { width:22px; height:22px; border-radius:50%; padding:0; min-width:0; }
+  canvas { flex:1; width:100%; touch-action:none; display:block; cursor:crosshair; }
+  /* placements */
+  .sheet { position:absolute; left:0; right:0; bottom:0; height:42%; background:#fffdf8; border-top:3px solid var(--orange); box-shadow:0 -8px 24px rgba(0,0,0,.15); transform:translateY(105%); transition:transform .3s ease; display:flex; flex-direction:column; z-index:5; border-radius:16px 16px 0 0; }
+  .sheet.open { transform:none; }
+  .handle { width:60px; height:6px; border-radius:3px; background:#e9cfae; margin:6px auto 0; cursor:ns-resize; }
+  .float { position:absolute; width:380px; height:300px; right:24px; top:150px; background:#fffdf8; border:2px solid var(--orange); border-radius:14px; box-shadow:0 12px 30px rgba(0,0,0,.2); display:none; flex-direction:column; z-index:6; overflow:hidden; resize:both; }
+  .float.open { display:flex; }
+  .float .tools { cursor:move; }
+  .note { font-size:12px; color:#9a4a0e; padding:4px 8px; }
+  /* side panel */
+  aside { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; position:sticky; top:12px; }
+  aside h2 { font-size:16px; margin:0 0 10px; }
+  .qb { border-top:1px solid #eef0f7; padding:12px 0; }
+  .qb h3 { font-size:14px; margin:0 0 6px; }
+  .qb label { display:block; font-size:13.5px; padding:3px 0; cursor:pointer; }
+  .qb .rec { color:#15803d; font-weight:600; font-size:12px; }
+  textarea { width:100%; min-height:60px; font:inherit; font-size:13px; border:1px solid var(--line); border-radius:8px; padding:6px; }
+  #ans { font-size:12px; color:var(--muted); margin-top:8px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Scratch paper: where should it go?</h1>
+    <div class="sub">Working mockup: draw on it with the mouse, or with a finger on the iPad. The screen is MG8 Factors → Unit 2 Factor Pairs → Practice, "How many factor pairs does 84 have?"</div>
+  </div>
+  <div id="answers"></div>
+</header>
+
+<main>
+<section>
+  <div class="tabs" id="placeTabs">
+    <button data-p="A" class="on">A · Sheet from the bottom</button>
+    <button data-p="B">B · In the picture column (my pick)</button>
+    <button data-p="C">C · Floating card</button>
+    <span class="gap"></span>
+    <button data-d="land" class="on">iPad landscape 1180×820</button>
+    <button data-d="port">iPad portrait 820×1180</button>
+  </div>
+  <div class="why" id="why"></div>
+  <div class="deviceWrap" id="deviceWrap">
+    <div class="device" id="device">
+      <div class="lab">
+        <div class="rail">
+          <h3>Factors, Multiples &amp; Patterns</h3>
+          <div class="u">1 · Multiples</div>
+          <div class="u on">2 · Factor Pairs</div>
+          <div class="u">3 · Prime or Composite</div>
+          <div class="u">4 · Number and Shape Patterns</div>
+        </div>
+        <div class="page" id="page">
+          <div class="top">
+            <span class="pill">🔊 Read all</span>
+            <span class="pill scr" id="scrBtn">✏️ Scratch paper</span>
+            <div class="kinds"><span class="on">Mixed</span><span>The list</span><span>Count pairs</span><span>Factor or multiple?</span></div>
+            <span class="pill" style="margin-left:auto">New problem</span>
+          </div>
+          <div class="cols">
+            <div class="picCol" id="picCol">
+              <div class="picTabs" id="picTabs"><button data-v="pic">🖼 Picture</button><button data-v="scr" class="on">✏️ Scratch paper</button></div>
+              <div class="pic" id="picView">
+                <div class="muted">Try 1, 2, 3… Stop when the other number is one you already tried.</div>
+                <table style="margin-top:8px">
+                  <tr><td>Try 1.</td><td>✓ 1 × 84</td></tr>
+                  <tr><td>Try 2.</td><td>✓ 2 × 42</td></tr>
+                  <tr><td>Try 3.</td><td>✓ 3 × 28</td></tr>
+                  <tr><td>Try 4.</td><td style="color:#aaa">?</td></tr>
+                </table>
+              </div>
+              <div class="scratch" id="colScratch" style="display:none"></div>
+            </div>
+            <div class="q">
+              <div class="story">Count pairs<b>Factor pairs of 84.</b></div>
+              <div class="card">
+                <span class="n">1</span> How many factor pairs does 84 have?<br>
+                <span class="box"></span><br>
+                <span class="btn">Check</span>
+              </div>
+            </div>
+          </div>
+          <div class="sheet" id="sheet"><div class="handle" id="handle"></div></div>
+          <div class="float" id="float"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<aside>
+  <h2>Your choices (they save themselves)</h2>
+  <div class="qb decide" data-id="place">
+    <h3>1. Where does the scratch paper go?</h3>
+    <label><input type="radio" name="place" value="A"> A · A sheet slides up from the bottom (about 40%)</label>
+    <label><input type="radio" name="place" value="B"> B · It takes the picture column, with Picture / Scratch tabs <span class="rec">my pick</span></label>
+    <label><input type="radio" name="place" value="C"> C · A floating card the student can move and resize</label>
+  </div>
+  <div class="qb decide" data-id="tools">
+    <h3>2. Tools on it (pick all you want)</h3>
+    <label><input type="checkbox" value="pen" checked> Pen (one dark color)</label>
+    <label><input type="checkbox" value="eraser" checked> Eraser</label>
+    <label><input type="checkbox" value="undo" checked> Undo</label>
+    <label><input type="checkbox" value="clear" checked> Clear all</label>
+    <label><input type="checkbox" value="colors"> A 2nd color (blue)</label>
+    <label><input type="checkbox" value="grid"> Grid paper (squares to line up digits)</label>
+  </div>
+  <div class="qb decide" data-id="clears">
+    <h3>3. When is it wiped?</h3>
+    <label><input type="radio" name="clears" value="problem"> On New problem / Next problem (saved first) <span class="rec">my pick</span></label>
+    <label><input type="radio" name="clears" value="close"> When the student closes it</label>
+    <label><input type="radio" name="clears" value="never"> Only with Clear all</label>
+  </div>
+  <div class="qb decide" data-id="where">
+    <h3>4. Where is the button? (pick all)</h3>
+    <label><input type="checkbox" value="practice" checked> Practice</label>
+    <label><input type="checkbox" value="check"> Check for Understanding</label>
+    <label><input type="checkbox" value="tests"> Unit and Module Tests</label>
+  </div>
+  <div class="qb decide" data-id="pilot">
+    <h3>5. First pilot</h3>
+    <label><input type="radio" name="pilot" value="factors"> MG8 Factors Units 2–3 only, then all labs grade 3 up <span class="rec">my pick</span></label>
+    <label><input type="radio" name="pilot" value="all3"> Every lab grade 3 up at once</label>
+  </div>
+  <div class="qb decide" data-id="note">
+    <h3>Notes</h3>
+    <textarea placeholder="Anything else: size, colors, what you'd change…"></textarea>
+  </div>
+  <div id="ans"></div>
+</aside>
+</main>
+
+<script src="/_kit/answers.js"></script>
+<script>
+const WHY = {
+  A: "<b>A · Sheet from the bottom.</b> + Big space; the question stays visible above it. − It covers the lower part of the screen, which is where the number pad pops up next to the answer box, and on portrait it can cover the Check button. The student has to keep opening and closing it.",
+  B: "<b>B · In the picture column (my pick).</b> + Never covers the question, the boxes or the number pad, so the number pad rule still holds. + When there's no picture, that column is empty space anyway. + The Picture tab is one tap away, and Look here switches back to Picture on its own after a miss. − A smaller drawing area (about half the screen). In portrait the column sits above the question.",
+  C: "<b>C · Floating card.</b> + The student puts it wherever they want. − Easy to drop on top of the boxes or the picture. Dragging with a finger fights with drawing. Young students lose it off-screen. Most distracting.",
+};
+let place = "A", dev = "land", scrOpen = false;
+
+/* ---------- drawing pad (pointer events; finger, mouse, pencil) ---------- */
+function makePad(host, extraNote) {
+  host.innerHTML = "";
+  const tools = document.createElement("div"); tools.className = "tools";
+  tools.innerHTML = `<button data-t="pen" class="on">✏️ Pen</button><button data-t="eraser">🧽 Eraser</button>
+    <button data-t="blue" class="swatch" style="background:#2f5fd8" title="Blue"></button>
+    <button data-t="undo">↶ Undo</button><button data-t="clear">Clear all</button><button data-t="grid">Grid</button>
+    <button data-t="close" class="x">✕ Close</button>`;
+  host.appendChild(tools);
+  if (extraNote) { const n = document.createElement("div"); n.className = "note"; n.textContent = extraNote; host.appendChild(n); }
+  const cv = document.createElement("canvas"); host.appendChild(cv);
+  const ctx = cv.getContext("2d");
+  let strokes = [], cur = null, mode = "pen", color = "#1f2937";
+  function size() {
+    const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    cv.width = Math.max(1, r.width * dpr); cv.height = Math.max(1, r.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); redraw();
+  }
+  function redraw() {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    for (const s of strokes) {
+      ctx.globalCompositeOperation = s.erase ? "destination-out" : "source-over";
+      ctx.strokeStyle = s.color; ctx.lineWidth = s.erase ? 22 : 3.2; ctx.lineCap = ctx.lineJoin = "round";
+      ctx.beginPath(); s.pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+    }
+    ctx.globalCompositeOperation = "source-over";
+  }
+  const pt = e => { const r = cv.getBoundingClientRect(); const z = r.width / cv.offsetWidth || 1; return [(e.clientX - r.left) / z, (e.clientY - r.top) / z]; };
+  cv.addEventListener("pointerdown", e => { if (cur) return; cv.setPointerCapture(e.pointerId); cur = { id: e.pointerId, erase: mode === "eraser", color, pts: [pt(e)] }; strokes.push(cur); redraw(); });
+  cv.addEventListener("pointermove", e => { if (!cur || e.pointerId !== cur.id) return; const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; evs.forEach(ev => cur.pts.push(pt(ev))); redraw(); });
+  const end = e => { if (cur && e.pointerId === cur.id) cur = null; };
+  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  tools.addEventListener("click", e => {
+    const t = e.target.closest("button"); if (!t) return;
+    const k = t.dataset.t;
+    if (k === "pen" || k === "eraser") { mode = k; color = "#1f2937"; tools.querySelectorAll("[data-t=pen],[data-t=eraser],[data-t=blue]").forEach(b => b.classList.toggle("on", b === t)); }
+    if (k === "blue") { mode = "pen"; color = "#2f5fd8"; tools.querySelectorAll("[data-t=pen],[data-t=eraser],[data-t=blue]").forEach(b => b.classList.toggle("on", b === t)); }
+    if (k === "undo") { strokes.pop(); redraw(); }
+    if (k === "clear") { strokes = []; redraw(); }
+    if (k === "grid") { host.classList.toggle("grid"); t.classList.toggle("on"); }
+    if (k === "close") setScr(false);
+  });
+  new ResizeObserver(size).observe(cv);
+  setTimeout(size, 0);
+  return tools;
+}
+
+/* ---------- placements ---------- */
+const sheet = document.getElementById("sheet"), flt = document.getElementById("float");
+const colScratch = document.getElementById("colScratch"), picView = document.getElementById("picView"), picTabs = document.getElementById("picTabs");
+const sheetHost = document.createElement("div"); sheetHost.className = "scratch"; sheet.appendChild(sheetHost);
+makePad(sheetHost, "");
+const fltTools = makePad(flt, "");
+flt.classList.add("scratch");
+makePad(colScratch, "");
+
+// drag the float card by its toolbar
+(function () {
+  let d = null;
+  fltTools.addEventListener("pointerdown", e => { if (e.target.closest("button")) return; d = { x: e.clientX, y: e.clientY, l: flt.offsetLeft, t: flt.offsetTop }; fltTools.setPointerCapture(e.pointerId); });
+  fltTools.addEventListener("pointermove", e => { if (!d) return; const z = scale(); flt.style.left = d.l + (e.clientX - d.x) / z + "px"; flt.style.top = d.t + (e.clientY - d.y) / z + "px"; flt.style.right = "auto"; });
+  fltTools.addEventListener("pointerup", () => d = null);
+})();
+// resize the sheet by its handle
+(function () {
+  const h = document.getElementById("handle"); let d = null;
+  h.addEventListener("pointerdown", e => { d = { y: e.clientY, h: sheet.offsetHeight }; h.setPointerCapture(e.pointerId); });
+  h.addEventListener("pointermove", e => { if (!d) return; const page = document.getElementById("page"); const nh = Math.min(page.offsetHeight * 0.8, Math.max(160, d.h - (e.clientY - d.y) / scale())); sheet.style.height = nh + "px"; });
+  h.addEventListener("pointerup", () => d = null);
+})();
+picTabs.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; showCol(b.dataset.v); });
+function showCol(v) {
+  picTabs.querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.v === v));
+  picView.style.display = v === "pic" ? "" : "none";
+  colScratch.style.display = v === "scr" ? "flex" : "none";
+}
+function setScr(open) {
+  scrOpen = open;
+  document.getElementById("scrBtn").classList.toggle("on", open);
+  sheet.classList.toggle("open", open && place === "A");
+  flt.classList.toggle("open", open && place === "C");
+  picTabs.style.display = open && place === "B" ? "flex" : "none";
+  if (place === "B") showCol(open ? "scr" : "pic"); else showCol("pic");
+}
+document.getElementById("scrBtn").addEventListener("click", () => setScr(!scrOpen));
+
+/* ---------- device size + scaling ---------- */
+function scale() { const d = document.getElementById("device"); const m = /scale\(([\d.]+)\)/.exec(d.style.transform); return m ? +m[1] : 1; }
+function layout() {
+  const d = document.getElementById("device"), wrap = document.getElementById("deviceWrap");
+  const [w, h] = dev === "land" ? [1180, 820] : [820, 1180];
+  d.style.width = w + "px"; d.style.height = h + "px";
+  d.classList.toggle("portrait", dev === "port");
+  const avail = wrap.clientWidth - 4; const z = Math.min(1, avail / (w + 20));
+  d.style.transform = `scale(${z})`;
+  wrap.style.height = (h + 20) * z + 4 + "px";
+}
+document.getElementById("placeTabs").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.p) { place = b.dataset.p; document.querySelectorAll("[data-p]").forEach(x => x.classList.toggle("on", x === b)); document.getElementById("why").innerHTML = WHY[place]; setScr(true); }
+  if (b.dataset.d) { dev = b.dataset.d; document.querySelectorAll("[data-d]").forEach(x => x.classList.toggle("on", x === b)); layout(); }
+});
+window.addEventListener("resize", layout);
+document.getElementById("why").innerHTML = WHY[place];
+layout(); setScr(true);
+
+/* ---------- answers ---------- */
+function update() {
+  const a = collect();
+  document.getElementById("ans").textContent = `Place ${a.place || "—"} · tools ${a.tools.join(", ")} · wiped ${a.clears || "—"} · in ${a.where.join(", ")} · pilot ${a.pilot || "—"}`;
+}
+function collect() {
+  const r = n => (document.querySelector(`input[name=${n}]:checked`) || {}).value || null;
+  const c = id => [...document.querySelectorAll(`[data-id=${id}] input:checked`)].map(i => i.value);
+  return { place: r("place"), tools: c("tools"), clears: r("clears"), where: c("where"), pilot: r("pilot"), note: document.querySelector("[data-id=note] textarea").value.trim() };
+}
+document.querySelector("aside").addEventListener("change", update);
+document.querySelector("aside").addEventListener("input", update);
+update();
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: "Scratch paper placement (2026-12-15)",
+  collect,
+  apply: a => {
+    for (const n of ["place", "clears", "pilot"]) { const i = a[n] && document.querySelector(`input[name=${n}][value="${a[n]}"]`); if (i) i.checked = true; }
+    for (const id of ["tools", "where"]) if (a[id]) document.querySelectorAll(`[data-id=${id}] input`).forEach(i => i.checked = a[id].includes(i.value));
+    document.querySelector("[data-id=note] textarea").value = a.note || "";
+    update();
+  },
+  summary: () => document.getElementById("ans").textContent,
+});
+</script>
+</body>
+</html>

@@ -9,6 +9,10 @@ import { FitWidth } from "../anim/FitWidth";
 import { StackedNumber } from "./MathText";
 import { SignPick } from "./SignPick";
 import { palette } from "../lib/palette";
+import { PictureWithScratch } from "./scratch/PictureWithScratch";
+import { CheckPadKey, useCheckScratch, type CheckScratch } from "./scratch/scratchScope";
+import { markCheckpoint } from "./scratch/scratchSession";
+import type { ScratchKindFlag } from "./scratch/scratchTypes";
 
 // Check-for-understanding questions built for Kindergarten (the K-1 labs): one short
 // question, a picture of what's asked, a typed answer on the number pad (or
@@ -245,8 +249,26 @@ export function Reveal({ children }: { children: ReactNode }) {
   );
 }
 
-/** The picture, with practice's "look here" ring after a wrong try. */
-export function PictureBox({ ring, ringKey, children, boxRef }: { ring: boolean; ringKey: number; children: ReactNode; boxRef?: RefObject<HTMLDivElement | null> }) {
+/**
+ * The picture, with practice's "look here" ring after a wrong try. `scratch` (optional, 2026-12-15,
+ * scratch paper pilot): adds the Picture / Scratch tabs (a wrong try brings the Picture tab back).
+ */
+export function PictureBox({
+  ring,
+  ringKey,
+  children,
+  boxRef,
+  scratch,
+  showKey,
+}: {
+  ring: boolean;
+  ringKey: number;
+  children: ReactNode;
+  boxRef?: RefObject<HTMLDivElement | null>;
+  scratch?: CheckScratch | null;
+  /** With `scratch`: a new value (a right tap's replay) also brings the Picture tab back. */
+  showKey?: string | null;
+}) {
   return (
     <div
       ref={boxRef}
@@ -259,7 +281,13 @@ export function PictureBox({ ring, ringKey, children, boxRef }: { ring: boolean;
       }}
     >
       {ring && <span key={ringKey} className="look-here-ring" aria-hidden />}
-      {children}
+      {scratch ? (
+        <PictureWithScratch scratch={scratch.config} lookHereKey={ring ? ringKey : (showKey ?? null)} avoid={scratch.avoid} fitPicture>
+          {children}
+        </PictureWithScratch>
+      ) : (
+        children
+      )}
     </div>
   );
 }
@@ -312,10 +340,16 @@ export function PickCheck({
   look,
   twin,
   then = [],
+  scratch,
   onComplete,
 }: {
   n: number;
   prompt: ReactNode;
+  /**
+   * Optional (2026-12-15, scratch paper pilot): this question's scratch-paper flag where the lab
+   * turned it on (ScratchScope); `{ mentalMath: true }` = none. Default: on there, off everywhere else.
+   */
+  scratch?: ScratchKindFlag;
   /**
    * Optional: a question about numerals alone can leave it out until "show".
    * May be a function of the mode ("ask" before any miss, "wrong" after one)
@@ -362,6 +396,7 @@ export function PickCheck({
   const steps = (onTwin && twin?.then) || then;
   const follow = useFollowUps(steps, "b", boxRef, onComplete);
   const settle = useCompleteWhenSettled(done, replay, boxRef, follow.start);
+  const pad = useCheckScratch(`q${n}`, scratch, prompt);
   const stepPic = follow.picture();
   const askPic = typeof q.picture === "function" ? q.picture(wrong > 0 ? "wrong" : "ask") : q.picture;
 
@@ -377,10 +412,12 @@ export function PickCheck({
 
   const head = <QuestionHead n={n} alsoRead={[choicesRef]}>{twinOn ? <span ref={headRef}>{q.prompt}</span> : q.prompt}</QuestionHead>;
   const left = (
-    <div className="align-stack-wrap" style={card}>
+    <div className="align-stack-wrap" style={card} data-scr-q={pad?.tag}>
       {head}
-      {(showing || replay || askPic || stepPic) && (
+      {(showing || replay || askPic || stepPic || pad) && (
         <PictureBox
+          scratch={pad}
+          showKey={(follow.started ? follow.replaying : replay) ? `replay-${picked.length}-${follow.ringKey}` : null}
           boxRef={boxRef}
           ring={follow.started ? follow.ring : (!!last || onTwin) && !done}
           ringKey={follow.started ? follow.ringKey : picked.length + (firstWrong !== null ? 1 : 0)}
@@ -423,6 +460,7 @@ export function PickCheck({
               }
               onClick={() => {
                 ptr.record(() => o.id === q.answer);
+                pad?.mark({ step: 1, right: o.id === q.answer });
                 if (twinOn && !onTwin && o.id !== q.answer) {
                   // First wrong tap: the twin question takes this one's place.
                   setFirstWrong(o.id);
@@ -452,7 +490,11 @@ export function PickCheck({
       <StuckBox {...ptr} early />
     </div>
   );
-  return <WithColumn left={left} column={follow.column} middle={follow.middle} has={steps.length > 0} />;
+  return (
+    <CheckPadKey.Provider value={pad?.key ?? null}>
+      <WithColumn left={left} column={follow.column} middle={follow.middle} has={steps.length > 0} tag={pad?.tag} />
+    </CheckPadKey.Provider>
+  );
 }
 
 /**
@@ -514,6 +556,13 @@ export interface TypeStep {
    * hand has not got to 8."). Steps without it are unchanged.
    */
   time?: boolean;
+  /**
+   * Optional (MG8 Factors round 4, Mr. Lee's own test 2026-12-15, item 1; additive): the answer is two
+   * typed numbers with this text between them, e.g. " R " for "45 ÷ 6 = ☐ R ☐". `answer` is then the
+   * string as written ("7 R 3") and `why` is keyed the same way ("3 R 7": "Switch them."). Both boxes
+   * are blanks. Steps without it are unchanged.
+   */
+  pair?: string;
   /**
    * Optional (2026-12-07, MG7 Time round 6, L6-01; additive): once answered, this
    * step's card keeps its prompt but hides its answer chip and praise (a "✓"
@@ -689,6 +738,61 @@ function TimeBox({ onCheck }: { onCheck: (v: string) => void }) {
 }
 
 /**
+ * Two typed numbers with fixed text between them (`pair` on TypeStep; MG8 Factors round 4, additive):
+ * "☐ R ☐" for a quotient and a remainder. Enter in the first box goes to the second. Check stays off
+ * until both boxes have a number; it sends "q R r" (the numbers as numbers, the text as given).
+ */
+function PairBox({ sep, onCheck }: { sep: string; onCheck: (v: string) => void }) {
+  const early = useEarlyLearner();
+  const aRef = useRef<HTMLInputElement>(null);
+  const bRef = useRef<HTMLInputElement>(null);
+  const activeRef = useRef<HTMLInputElement | null>(null);
+  const [a, setA] = useState("");
+  const [b, setB] = useState("");
+  const filled = a !== "" && b !== "";
+  const check = () => {
+    if (!filled) return;
+    onCheck(`${Number(a)}${sep}${Number(b)}`);
+    setA("");
+    setB("");
+    aRef.current?.focus();
+  };
+  const box = (which: "a" | "b") => (
+    <input
+      ref={which === "a" ? aRef : bRef}
+      className="answer qc"
+      style={{ width: 72 }}
+      inputMode="numeric"
+      {...numberPadProps(early, "inline")}
+      autoComplete="off"
+      aria-label={which === "a" ? "First blank" : "Second blank"}
+      value={which === "a" ? a : b}
+      maxLength={3}
+      onFocus={(e) => (activeRef.current = e.currentTarget)}
+      onChange={(e) => /^\d{0,3}$/.test(e.target.value) && (which === "a" ? setA : setB)(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter") return;
+        if (which === "a") bRef.current?.focus();
+        else check();
+      }}
+    />
+  );
+  return (
+    <>
+      <div className="control-row" style={{ alignItems: "center", gap: 8 }}>
+        {box("a")}
+        <span style={{ fontSize: 24, fontWeight: 800 }}>{sep.trim()}</span>
+        {box("b")}
+      </div>
+      {early && <InlineNumberPad inputRef={activeRef} />}
+      <button className="btn primary" type="button" disabled={!filled} onClick={check}>
+        Check
+      </button>
+    </>
+  );
+}
+
+/**
  * The typing box (number pad for early learners, else a Check button).
  * Up to 4 digits (MG5 Place Value 2026-12-03: the "1100" skip-count mistake
  * must be typeable to get its own reason).
@@ -746,13 +850,17 @@ function FollowStep({
   boxRef,
   onView,
   onDone,
+  idx = 0,
 }: {
   step: TypeStep;
   tone: Tone;
   boxRef: RefObject<HTMLDivElement | null>;
   onView: (v: StepView) => void;
   onDone: (usedTwin: boolean) => void;
+  /** This step's place in `then` (for the scratch paper's checkpoints). */
+  idx?: number;
 }) {
+  const padKey = useContext(CheckPadKey);
   const [firstWrong, setFirstWrong] = useState<string | null>(null);
   const twinOn = false as boolean; // step twins ignored since 2026-12-05
   const twoWay = isTwoWay(stepIn.options);
@@ -778,6 +886,7 @@ function FollowStep({
 
   const check = (v: number | string) => {
     ptr.record(() => v === step.answer);
+    if (padKey) markCheckpoint({ step: idx + 2, right: v === step.answer }, padKey);
     if (v === step.answer) setDone(true);
     else if (twinOn && !onTwin && typeof v === "string") {
       // First wrong tap: the twin takes this step's place (both buttons live).
@@ -829,6 +938,8 @@ function FollowStep({
         <FracBox onCheck={check} />
       ) : step.time ? (
         <TimeBox onCheck={check} />
+      ) : step.pair ? (
+        <PairBox sep={step.pair} onCheck={check} />
       ) : (
         <TypeBox tone={t} onCheck={check} />
       )}
@@ -919,6 +1030,7 @@ function useFollowUps(then: TypeStep[], tone: Tone, boxRef: RefObject<HTMLDivEle
           return (
             <FollowStep
               key={i}
+              idx={i}
               step={s}
               tone={tone}
               boxRef={boxRef}
@@ -961,10 +1073,10 @@ function useFollowUps(then: TypeStep[], tone: Tone, boxRef: RefObject<HTMLDivEle
  * sits between the two; on a narrow screen it stacks last (lab-base.css
  * `.kc-three`), after the right column it follows in time.
  */
-function WithColumn({ left, column, middle, has }: { left: ReactNode; column: ReactNode; middle?: ReactNode; has: boolean }) {
+function WithColumn({ left, column, middle, has, tag }: { left: ReactNode; column: ReactNode; middle?: ReactNode; has: boolean; tag?: string }) {
   if (!has) return <>{left}</>;
   return (
-    <div className={middle ? "kc-three" : undefined} style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "flex-start" }}>
+    <div className={middle ? "kc-three" : undefined} style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "flex-start" }} data-scr-q={tag}>
       <div style={{ flex: middle ? "1 1 340px" : "1 1 420px", minWidth: 0 }}>{left}</div>
       {middle}
       {column}
@@ -1000,10 +1112,13 @@ export function TypeCheck({
   frac = false,
   time = false,
   accept,
+  scratch,
   onComplete,
 }: {
   n: number;
   prompt: ReactNode;
+  /** Optional (2026-12-15, scratch paper pilot): as PickCheck's `scratch`. */
+  scratch?: ScratchKindFlag;
   /** A number, or "n/d" with `frac`. */
   answer: number | string;
   picture: (mode: CheckMode) => ReactNode;
@@ -1037,10 +1152,12 @@ export function TypeCheck({
   const boxRef = useRef<HTMLDivElement>(null);
   const follow = useFollowUps(then, tone, boxRef, onComplete);
   useCompleteWhenSettled(done, replay, boxRef, follow.start);
+  const pad = useCheckScratch(`q${n}`, scratch, prompt);
 
   const check = (v: number | string) => {
     const ok = v === answer || !!accept?.(v);
     ptr.record(() => ok);
+    pad?.mark({ step: 1, right: ok });
     if (ok) {
       if (accept) setLast(v);
       setDone(true);
@@ -1055,9 +1172,9 @@ export function TypeCheck({
   const stepPic = follow.picture();
 
   const left = (
-    <div className="align-stack-wrap" style={card}>
+    <div className="align-stack-wrap" style={card} data-scr-q={pad?.tag}>
       <QuestionHead n={n}>{prompt}</QuestionHead>
-      <PictureBox boxRef={boxRef} ring={follow.started ? follow.ring : wrong > 0 && !done} ringKey={follow.started ? follow.ringKey : wrong}>
+      <PictureBox scratch={pad} showKey={follow.replaying ? `replay-${follow.ringKey}` : null} boxRef={boxRef} ring={follow.started ? follow.ring : wrong > 0 && !done} ringKey={follow.started ? follow.ringKey : wrong}>
         <ReplayWaitCtx.Provider value={replayWaitFor(boxRef)}>
           <RightReplay.Provider value={follow.started ? follow.replaying : replay}>
             {stepPic ?? picture(replay && !follow.started ? "show" : mode)}
@@ -1083,7 +1200,11 @@ export function TypeCheck({
       <StuckBox {...ptr} early />
     </div>
   );
-  return <WithColumn left={left} column={follow.column} middle={follow.middle} has={then.length > 0} />;
+  return (
+    <CheckPadKey.Provider value={pad?.key ?? null}>
+      <WithColumn left={left} column={follow.column} middle={follow.middle} has={then.length > 0} tag={pad?.tag} />
+    </CheckPadKey.Provider>
+  );
 }
 
 /**

@@ -1,0 +1,109 @@
+{
+  "mockup": "MG8 Factors, Multiples & Patterns: plan mockup (Mr. Lee present; nothing pre-picked)",
+  "page": "/MG8_FactorsMultiplesAndPatternsLab/mockup/",
+  "answers": {
+    "decision 1": {
+      "title": "1. Unit order",
+      "choice": "A",
+      "chosen": "A: (Recommended) Multiples → Factor Pairs → Prime or Composite → Patterns.",
+      "note": ""
+    },
+    "decision 2": {
+      "title": "2. Saying \"not a multiple\" before remainders are taught",
+      "choice": "B",
+      "chosen": "B: Keep \"left over\" and the \"R\" answer (today).",
+      "note": ""
+    },
+    "decision 3": {
+      "title": "3. Checking numbers past the times table (84 and 7, 91 and 7)",
+      "choice": "A",
+      "chosen": "A: (Recommended) The MG7 Division groups sentence, starting at 10 groups: \"91 = 10 groups of 7 + ☐ groups of 7 = ☐ groups of 7\".",
+      "note": ""
+    },
+    "decision 4": {
+      "title": "4. The words factor and product",
+      "choice": "B",
+      "chosen": "B: Teach and ask both (today).",
+      "note": "Make sure the student is explained what a factor, factor pair, and product are.\nBe sure to give an example and ask questions within the Check."
+    },
+    "decision 5": {
+      "title": "5. The main factor-pair picture",
+      "choice": "A",
+      "chosen": "A: (Recommended) Arrays of squares (MG5 / MG7 colors) up to 48 squares; bigger numbers as a labeled box (the MG7 Multiplying Bigger Numbers box).",
+      "note": ""
+    },
+    "decision 6": {
+      "title": "6. When to stop looking for factor pairs",
+      "choice": "A",
+      "chosen": "A: (Recommended) \"The square is the middle\": stop once the number times itself is past your number (7 × 7 = 49 is past 36), shown with the square array; a stop line the student types.",
+      "note": "How I currently instruct students to find factors is to check divisibility. \nSay: 72: It can divide 1,2,3,4? Yes.  5? No. 6? Yes, 7? No. 8? Yes. 9? Yes. You can stop their since 8 and 9 are the factor pairs. you've reach the other half of the factor pairs (a reference to the rainbow technique without calling it the rainbow technique).  If students have to write out all the factors, I want them to be writing it sequentially. \nI do not like the rainbow technique when students are write the factors of a number since while seemingly effective, students who rely on it are significantly weaker in their ability to simplify harder fractions in one step later on. Not sure how to best help students determine factors while not having students relying on the rainbow technique."
+    },
+    "decision 7": {
+      "title": "7. A \"not a factor\" line on the factor-pair list",
+      "choice": "A",
+      "chosen": "A: (Recommended) Tap ✗, then type the two multiples around it (\"4 × 7 = ☐, 4 × 8 = ☐. 30 is between.\").",
+      "note": ""
+    },
+    "decision 8": {
+      "title": "8. What the Factor Pairs Unit Test shows",
+      "choice": "A",
+      "chosen": "A: (Recommended) 2 questions show the whole list (line names, all blanks, no hints); the rest ask a count, a missing partner or a claim.",
+      "note": ""
+    },
+    "decision 9": {
+      "title": "9. How to check prime (1 to 100)",
+      "choice": "A",
+      "chosen": "A: (Recommended) The same factor-pair list as Unit 2 (up to the square), with a first line \"even and past 2: composite\".",
+      "note": ""
+    },
+    "decision 10": {
+      "title": "10. The sieve on the hundred chart",
+      "choice": "C",
+      "chosen": "C: Make it a Practice activity the student does.",
+      "note": "Make students somehow have to practice primes. Concepts that are not checked via a problem will, in turn, likely NOT be learned by students. "
+    },
+    "decision 11": {
+      "title": "11. Primes up to 20 (memorize)",
+      "choice": "A",
+      "chosen": "A: (Recommended) Keep the tap-the-primes re-check every 20 solves, and add a sort Practice type.",
+      "note": ""
+    },
+    "decision 12": {
+      "title": "12. Two-step rules (\"double it, then add 1\")",
+      "choice": "A",
+      "chosen": "A: (Recommended) Keep one Practice type, with the pairs picture for why every term after the first is odd.",
+      "note": ""
+    },
+    "decision 13": {
+      "title": "13. Why the odd / even feature happens",
+      "choice": "A",
+      "chosen": "A: (Recommended) The pairs picture: the lone dot finds a partner, then a new dot is alone.",
+      "note": "Both. I like the picture, but I also want students to learn odd + odd= even, but also even + odd = odd."
+    },
+    "decision 14": {
+      "title": "14. Compare ways",
+      "choice": "A",
+      "chosen": "A: (Recommended) Unit 4: \"Is the 12th term odd or even?\" by writing the terms and by the pattern, then pick a way (not graded).",
+      "note": ""
+    },
+    "decision 15": {
+      "title": "15. Far stages of a shape pattern",
+      "choice": "B",
+      "chosen": "B: a + 9 × b (today).",
+      "note": ""
+    },
+    "decision 16": {
+      "title": "16. Unit names",
+      "choice": "A",
+      "chosen": "A: (Recommended) \"Multiples\", \"Factor Pairs\", \"Prime or Composite\", \"Number and Shape Patterns\".",
+      "note": ""
+    },
+    "note u1": "",
+    "note u2": "",
+    "note u3": "",
+    "note u4": "",
+    "note general": ""
+  },
+  "summary": "1A, 2B, 3A, 4B, 5A, 6A, 7A, 8A, 9A, 10C, 11A, 12A, 13A, 14A, 15B, 16A",
+  "savedAt": "2026-12-13T09:19:38.862Z"
+}

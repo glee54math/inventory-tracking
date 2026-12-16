@@ -38,6 +38,20 @@
 - **Not yet:** expression, parentheses / brackets (5th), exponent (5th),
   volume (5th), ratio, per, percent (6th), negative numbers (6th).
 
+- **Factor lists (MG8 Factors, Mr. Lee 2026-12-13; grade 4 up):** "the other factor" (not
+  "partner", which stays for dot pictures); the stop (Mr. Lee D1, 2026-12-15, replaces "You've
+  reached the other half." and "times itself is past n"): "For each number, find the other number.
+  Stop when the other number is one you already tried." Lines say it with the numbers: "72 ÷ 9 = 8.
+  8 was already tried. Stop." / "59 ÷ 8 = 7 R 3. 7 was already tried. Stop." / for a square, "7 × 7 =
+  49. The other factor is 7 itself. Stop." Never "times itself", "past n", "the middle" or "the
+  square" in student text. The prime check uses the same list from 2 (2, 3, 4, …, no "skip the
+  evens" shortcut); one
+  definition of prime per lab, leaving out 1: "A prime has just one factor pair: 1 and itself. They
+  are different numbers." For 1: "1 = 1 × 1. The numbers are the same, so 1 is not prime." Helps
+  later: GCF/LCM (6th), simplifying fractions.
+- **term (in a pattern):** taught with "Each number we get is a term." before any "the 6th term"
+  question (4.OA.5; MG8 Factors E1-06).
+
 ## Word problems
 - **Multiplicative comparison (new, CCSS Table 2):** "A blue hat costs $6. A
   red hat costs 3 times as much. How much is the red hat?" This sits right

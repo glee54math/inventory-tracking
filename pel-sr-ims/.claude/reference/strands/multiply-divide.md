@@ -142,3 +142,19 @@ When a lab teaches "times as many", the additive question ("how much more / how 
 its Checks or Tests ask is also shown in a Watch step on the same bars (the extra piece, then the
 subtraction), and that question's Look here points there. A follow-up never asks a comparison the
 unit hasn't shown yet.
+
+## Hints past the times table share by place (Mr. Lee's answer, 2026-12-13, MG8 Factors Q1; grades 3–5; helps later: MG9 two-digit division, simplifying fractions)
+Any "how many groups" or "is d a factor" hint whose answer is past 10 uses the share-by-place hint
+the Dividing Bigger Numbers lab taught ("Share by place. 9 tens ÷ 3 = 3 tens. Then the ones: 6 ÷ 3."),
+wherever the step appears (lists, claims, sentences), never a bare "How many groups of 3 is 69?".
+Seen twice in one lab (C1-09, C2-04).
+
+## Finding factors: in order, stop at a number you already tried (Mr. Lee's decisions 2026-12-11 and 2026-12-15; grade 4 up; helps later: GCF/LCM, simplifying fractions)
+Try 1, 2, 3… in order, one line each (✓ / ✗ / 🛑, type the other factor on a ✓ line). For each try,
+find the other number (the other factor, or the groups count when something is left over). **Stop when
+the other number is one you already tried.** 40: at 7: 40 ÷ 7 = 5 R 5, and 5 was already tried → stop. 59 (prime): 59 ÷ 8
+= 7 R 3, and 7 was tried → stop. 49: 7 × 7, the other number is itself → stop. One rule for factor lists
+and prime checks. Never "times itself is past n" or "the square" in student text (removed 2026-12-15:
+Mr. Lee found it confusing even for a teacher). Then write all factors smallest to biggest. No rainbow
+method. Practice numbers keep lists to about 10 tries. Test boards don't show the stop: they run 1–2
+lines past it, and those lines are right when left empty or 🛑 (lead, pending Mr. Lee: rules page card R1).

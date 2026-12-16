@@ -25,6 +25,9 @@ const ManageWorkers = lazy(() => import("../components/inventory_app/ManageWorke
 const EarningRulesAdmin = lazy(() => import("../components/inventory_app/EarningRulesAdmin"));
 const PrizeListAdmin = lazy(() => import("../components/inventory_app/PrizeListAdmin"));
 const WishlistReviewAdmin = lazy(() => import("../components/inventory_app/WishlistReviewAdmin"));
+// Scratch paper demo (2026-12-15): open to anyone on the dev server (to try it on an
+// iPad); Mr. Lee only in a deployed build.
+const ScratchPaperDemo = lazy(() => import("../pages/admin-scratch-demo/ScratchPaperDemo"));
 const TabStarsDemo = lazy(() => import("../pages/admin-tab-stars-demo/TabStarsDemo"));
 
 function PageLoading() {
@@ -176,6 +179,19 @@ export default function AppRoutes() {
           <ProtectedRoute allowedRoles={["admin"]} mrLeeOnly>
             <LevelsPage />
           </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/dev/scratch-paper"
+        element={
+          import.meta.env.DEV ? (
+            <ScratchPaperDemo />
+          ) : (
+            <ProtectedRoute allowedRoles={["admin"]} mrLeeOnly>
+              <ScratchPaperDemo />
+            </ProtectedRoute>
+          )
         }
       />
 

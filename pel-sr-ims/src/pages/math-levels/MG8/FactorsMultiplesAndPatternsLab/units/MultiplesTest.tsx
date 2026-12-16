@@ -1,206 +1,71 @@
-import { pick, randInt } from "../../../shared/lib/math";
-import { choice, type TestQuestion } from "../../../shared/engine/types";
+import type { Step, TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
-import { HundredGrid } from "../diagrams";
-import { distanceToMultiple, factorPairs } from "../lib/numberTheory";
+import { fillIn } from "../../../shared/components/groupsSentence";
+import { claimRight, distinctQ, tagQ } from "../../../MG7/MultiplyByOneDigitLab/mbKit";
+import { anyOfStep, rPair } from "../fmKit";
+import { CHECKER, drawClaim, drawMultiple, drawPast, oddEven, pick, randInt } from "../lib/fmLogic";
 
-// Self-contained: never imports from Multiples.tsx (see FactorPairsTest.tsx).
+// ---------- end-of-unit test: Multiples ----------
+// 10 questions over every Practice kind. Plain: no colors, no pictures, no
+// hints, no Key Idea. Yes / No questions are right about half the time and
+// always have a follow-up (both parts must be right).
 
-/** A non-multiple of k that is only 1 or 2 away from one, between k and 100. */
-export const nearMissFor = (k: number): number => {
-  for (;;) {
-    const n = randInt(k + 1, 100);
-    const d = distanceToMultiple(n, k);
-    if (d === 1 || d === 2) return n;
-  }
+type Diff = TestQuestion["difficulty"];
+const yn = (prompt: string, yes: boolean): Step => ({ kind: "choice", prompt, choices: ["Yes", "No"], correct: yes ? 0 : 1, hint: "", explain: yes ? "Yes." : "No." });
+const numQ = (prompt: string, answer: number, explain: string): Step => ({ kind: "number", prompt, answer, hint: "", explain });
+
+/** A multiple → "k × ☐ = n"; not → "n ÷ k = ☐ R ☐". */
+const follow = (n: number, k: number): Step => (n % k ? rPair(n, k, { hint: "" }) : numQ(`${k} × ☐ = ${n}`, n / k, `${k} × ${n / k} = ${n}.`));
+
+export const nextQ = (diff: Diff = "easy") => (): TestQuestion[] => {
+  const k = randInt(3, 9);
+  const i = randInt(4, 10);
+  const shown = [i - 3, i - 2, i - 1].map((j) => j * k);
+  return tagQ([{ visual: null, difficulty: diff, step: numQ(`Skip count by ${k}: ${shown.join(", ")}, ☐`, i * k, `${shown[2]} + ${k} = ${i * k}.`), followUp: numQ(`${k} × ☐ = ${i * k}`, i, `${k} × ${i} = ${i * k}.`) }], { n: k, m: i, answers: [i * k, i] });
 };
 
-// Q1 — easy: continue a list of multiples
-export function nextMultipleQuestion(): TestQuestion[] {
-  const k = randInt(3, 9);
-  const m = randInt(1, 6);
-  const seq = [k * m, k * (m + 1), k * (m + 2)];
-  return [
-    {
-      visual: <HundredGrid multiplesOf={k} shadeUpTo={seq[2]} width={300} />,
-      difficulty: "easy",
-      step: { kind: "number", prompt: `These are multiples of ${k}: ${seq.join(", ")}, ___. What comes next?`, hint: `Multiples of ${k} go up by ${k} each time.`, explain: `${seq[2]} + ${k} = ${k * (m + 3)}, which is ${k} × ${m + 3}.`, answer: k * (m + 3) },
-    },
-  ];
-}
+export const isMultQ = (): TestQuestion[] => {
+  const yes = claimRight();
+  const { n, k } = drawMultiple(yes);
+  return tagQ([{ visual: null, difficulty: "medium", step: yn(`Is ${n} a multiple of ${k}?`, yes), followUp: follow(n, k) }], { n: k, m: Math.floor(n / k), answers: [n, Math.floor(n / k), n % k] });
+};
 
-// Q2 — easy, choice: pick the multiple
-export function whichMultipleQuestion(): TestQuestion[] {
-  const k = pick([4, 5, 6]);
-  const m = randInt(3, 9);
-  const n = k * m;
-  return [
-    {
-      visual: null,
-      difficulty: "easy",
-      step: choice(
-        { prompt: `Which number is a multiple of ${k}?`, hint: `Skip-count by ${k}, or divide each number by ${k}.`, explain: `${k} × ${m} = ${n}. (1 is a FACTOR of ${k}, not a multiple — multiples are ${k}, ${2 * k}, ${3 * k}, ...)` },
-        String(n),
-        [
-          String(n + 1), // near miss: one past a multiple
-          String(n + 2), // near miss: two past a multiple
-          "1", // MISCONCEPTION: factor/multiple mix-up (1 is a factor of every number)
-        ]
-      ),
-    },
-  ];
-}
+export const nearQ = (): TestQuestion[] => {
+  const right = claimRight();
+  const { n, k } = drawMultiple(right, { near: true });
+  const who = CHECKER.u1;
+  return tagQ([{ visual: null, difficulty: "medium", step: yn(`${who} says ${n} is a multiple of ${k}. Is ${who} right?`, right), followUp: follow(n, k) }], { n: k, m: Math.floor(n / k), answers: [n, Math.floor(n / k), n % k] });
+};
 
-// Q3 — medium, choice: near-miss "is it a multiple?"
-export function nearMissChoiceQuestion(): TestQuestion[] {
-  const k = pick([3, 4, 6]);
-  const n = nearMissFor(k);
-  const q = Math.floor(n / k);
-  const r = n % k;
-  const closest = Math.abs(n - k * q) <= Math.abs(k * (q + 1) - n) ? k * q : k * (q + 1);
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: choice(
-        { prompt: `Is ${n} a multiple of ${k}?`, hint: `Divide ${n} by ${k}. Is anything left over?`, explain: `${n} ÷ ${k} = ${q} with ${r} left over, so ${n} is NOT a multiple of ${k}. It's close to ${closest}, but close doesn't count.` },
-        `No — ${n} ÷ ${k} leaves ${r} left over`,
-        [
-          `Yes — ${n} is really close to ${closest}`, // MISCONCEPTION: eyeballing "close enough"
-          `Yes — you'd reach it if you skip-counted far enough`, // MISCONCEPTION: every number is eventually a multiple
-        ]
-      ),
-    },
-  ];
-}
+export const pastQ = (): TestQuestion[] => {
+  const yes = claimRight();
+  const { n, k, q, r } = drawPast(yes);
+  const more = q - 10;
+  const sentence = yes
+    ? fillIn(`${n} in groups of ${k}.`, [`${n} = 10 groups of ${k} + `, { blank: more }, ` ${more === 1 ? "group" : "groups"} of ${k} = `, { blank: q }, ` groups of ${k}`], { hint: "", explain: `${n} = ${q} groups of ${k}.` })
+    : rPair(n, k, { hint: "" });
+  return tagQ([{ visual: null, difficulty: "hard", step: yn(`Is ${n} a multiple of ${k}?`, yes), followUp: { ...sentence, prompt: yes ? `Write ${n} in groups of ${k}.` : `${n} ÷ ${k} = ☐ R ☐` } }], { n: k, m: q, answers: [n, q, r, q - 10] });
+};
 
-// Q4 — medium: the remainder that proves "not a multiple"
-export function remainderQuestion(): TestQuestion[] {
-  const k = pick([3, 4, 6, 7, 8, 9]);
-  const n = nearMissFor(k);
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: { kind: "number", prompt: `${n} ÷ ${k} = ${Math.floor(n / k)} with how many left over?`, hint: `${k} × ${Math.floor(n / k)} = ${k * Math.floor(n / k)}. How far is that from ${n}?`, explain: `${n} − ${k * Math.floor(n / k)} = ${n % k} left over, so ${n} is not a multiple of ${k}.`, answer: n % k },
-    },
-  ];
-}
+/**
+ * Round 1, C1-05: the claims are balanced as in Practice (drawClaim), and the follow-up asks for the
+ * multiple that decides the claim (any one counts); a right claim asks a multiple past the times row.
+ */
+export const claimQ = (): TestQuestion[] => {
+  const right = claimRight();
+  const who = CHECKER.u1;
+  const { k, word } = drawClaim(right);
+  const want = word === "odd" ? "even" : "odd";
+  const j = pick([7, 8, 9, 11, 12]);
+  const followUp: Step = right
+    ? numQ(`${k} × ${j} = ☐`, k * j, `${k} × ${j} = ${k * j}.`)
+    : anyOfStep(`Type a multiple of ${k} that is ${want}.`, `A multiple of ${k}:`, want === "even" ? 2 * k : k, (v) => v > 0 && v % k === 0 && oddEven(v) === want, { hint: "", explain: `For example, ${want === "even" ? 2 * k : k}.`, why: () => null });
+  // Round 3, C3-02: keyed by the claim (k and its word), never by the follow-up's j, so the same claim
+  // never comes twice in a sitting.
+  return tagQ([{ visual: null, difficulty: "hard", step: yn(`${who} says every multiple of ${k} is ${word}. Is ${who} right?`, right), followUp }], { n: 2000 + k, m: word === "odd" ? 1 : 0, answers: right ? [k * j] : [] });
+};
 
-// Q5 — medium, choice: factor vs multiple in one sentence
-export function factorOrMultipleQuestion(): TestQuestion[] {
-  const k = randInt(3, 9);
-  let m = randInt(3, 9);
-  while (m === k) m = randInt(3, 9);
-  const n = k * m;
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: choice(
-        { prompt: `${k} × ${m} = ${n}. Which sentence is true?`, hint: "A factor divides INTO a number. A multiple is what you get by multiplying UP.", explain: `${n} is a multiple of ${k} (and ${k} is a factor of ${n}).` },
-        `${n} is a multiple of ${k}`,
-        [
-          `${n} is a factor of ${k}`, // MISCONCEPTION: factor/multiple swapped
-          `${k} is a multiple of ${n}`, // MISCONCEPTION: factor/multiple swapped the other way
-        ]
-      ),
-    },
-  ];
-}
-
-// Q6 — hard, choice: multiples of 7, 8, or 9
-export function hardMultipleChoiceQuestion(): TestQuestion[] {
-  const k = pick([7, 8, 9]);
-  const m = randInt(4, Math.floor(100 / k));
-  const n = k * m;
-  // MISCONCEPTION: "ends in the digit k" means "multiple of k"
-  const endsInK = [7, 17, 27, 37, 47, 57, 67, 77, 87, 97, 8, 18, 28, 38, 48, 58, 68, 78, 88, 98, 9, 19, 29, 39, 49, 59, 69, 79, 89, 99].filter((x) => x % 10 === k && x % k !== 0 && x > 10);
-  const trap = pick(endsInK);
-  const near = [n + 1, n - 1, n + 2, n - 2].filter((x) => x > 0 && x <= 100 && x % k !== 0 && x !== trap);
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: choice(
-        { prompt: `Which number is a multiple of ${k}?`, hint: `Divide each one by ${k}, or skip-count by ${k} past ${10 * k}.`, explain: `${k} × ${m} = ${n}. (${trap} ends in ${k}, but ${trap} ÷ ${k} leaves ${trap % k} left over.)` },
-        String(n),
-        [String(trap), String(near[0]), String(near[1])]
-      ),
-    },
-  ];
-}
-
-// Q7 — hard: the next multiple past a number
-export function nextMultipleAfterQuestion(): TestQuestion[] {
-  const k = pick([6, 7, 8, 9]);
-  let x = randInt(40, 90);
-  while (x % k === 0) x++;
-  const next = k * (Math.floor(x / k) + 1);
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: { kind: "number", prompt: `What is the first multiple of ${k} that is bigger than ${x}?`, hint: `${k} × ${Math.floor(x / k)} = ${k * Math.floor(x / k)}. Add one more ${k}.`, explain: `${k} × ${Math.floor(x / k) + 1} = ${next}.`, answer: next },
-    },
-  ];
-}
-
-// Q8 — hard, choice: multiples keep going past the times table
-export function beyondTableQuestion(): TestQuestion[] {
-  const k = pick([7, 8, 9]);
-  const m = randInt(11, Math.floor(100 / k));
-  const n = k * m;
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: choice(
-        { prompt: `Is ${n} a multiple of ${k}?`, hint: `Keep skip-counting by ${k} past ${10 * k}.`, explain: `${k} × ${m} = ${n}. Multiples never stop at the end of the times table — they go on forever.` },
-        `Yes — ${k} × ${m} = ${n}`,
-        [
-          `No — the ${k}s times table stops at ${10 * k}`, // MISCONCEPTION: multiples stop at ×10
-          `No — ${n} is too big to be a multiple of a one-digit number`, // MISCONCEPTION: size limit
-        ]
-      ),
-    },
-  ];
-}
-
-// Q9 — medium: how many multiples up to 100
-export function countMultiplesQuestion(): TestQuestion[] {
-  const k = pick([6, 7, 8, 9]);
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: { kind: "number", prompt: `How many multiples of ${k} are there from 1 to 100?`, hint: `What is the biggest multiple of ${k} that's 100 or less? ${k} × ? = that number.`, explain: `${k} × ${Math.floor(100 / k)} = ${k * Math.floor(100 / k)} is the last one, so there are ${Math.floor(100 / k)}.`, answer: Math.floor(100 / k) },
-    },
-  ];
-}
-
-// Q10 — hard, choice: a number is a multiple of EACH of its factors
-export function multipleOfEachFactorQuestion(): TestQuestion[] {
-  const n = pick([24, 30, 36, 40, 42, 48, 54, 56, 60, 72]);
-  const [a, b] = pick(factorPairs(n).filter(([x, y]) => x > 1 && x !== y));
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: choice(
-        { prompt: `${a} × ${b} = ${n}. Which is true?`, hint: `Can you reach ${n} by skip-counting by ${a}? By ${b}?`, explain: `${n} is a multiple of ${a} (${b} groups of ${a}) AND of ${b} (${a} groups of ${b}). A number is a multiple of every one of its factors.` },
-        `${n} is a multiple of ${a} AND a multiple of ${b}`,
-        [
-          `${n} is a multiple of ${b}, but not of ${a}`, // MISCONCEPTION: only the bigger factor "counts"
-          `${n} is a factor of ${a} and of ${b}`, // MISCONCEPTION: factor/multiple swapped
-          `${a} and ${b} are multiples of ${n}`, // MISCONCEPTION: factor/multiple swapped
-        ]
-      ),
-    },
-  ];
-}
-
-export const multiplesTest: Unit["test"] = {
-  questions: [nextMultipleQuestion, whichMultipleQuestion, nearMissChoiceQuestion, remainderQuestion, factorOrMultipleQuestion, hardMultipleChoiceQuestion, nextMultipleAfterQuestion, beyondTableQuestion, countMultiplesQuestion, multipleOfEachFactorQuestion],
+export const multiplesTest: NonNullable<Unit["test"]> = {
+  questions: distinctQ([nextQ("easy"), isMultQ, nearQ, pastQ, claimQ, isMultQ, nextQ("medium"), pastQ, nearQ, claimQ]),
   passScore: 9,
 };

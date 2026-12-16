@@ -1,220 +1,95 @@
-import { pick, randInt } from "../../../shared/lib/math";
-import { choice, type TestQuestion } from "../../../shared/engine/types";
+import type { Step, TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
-import { PatternStrip, TileStages } from "../diagrams";
-import { patternTerms, ruleShort, ruleText, stageTiles, type PatternRule } from "../lib/numberTheory";
+import { fillIn } from "../../../shared/components/groupsSentence";
+import { claimRight, distinctQ, tagQ } from "../../../MG7/MultiplyByOneDigitLab/mbKit";
+import { CHECKER, doubleTerms, doubleWords, drawFeature, oddEven, type FeatureKind, pick, randInt, ruleWords, stageOf, termsOf, type AddRule } from "../lib/fmLogic";
 
-// Self-contained: never imports from NumberShapePatterns.tsx (see FactorPairsTest.tsx).
+// ---------- end-of-unit test: Number and Shape Patterns ----------
+// 10 questions over every Practice kind. Plain: no pictures, no hints, no Key
+// Idea. Claims are right about half the time, with a follow-up.
+// Round 1: Sam's follow-up asks a term at a drawn place (C1-10); two more even "double" rules
+// (C1-29); explains start with a capital (E1-30); no "…" in a question (E1-11).
 
-export const ordinal = (n: number): string => {
-  const s = n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th";
-  return `${n}${s}`;
+/** "1st", "2nd", "3rd", "12th". */
+export const nth = (i: number) => `${i}${i % 100 >= 11 && i % 100 <= 13 ? "th" : i % 10 === 1 ? "st" : i % 10 === 2 ? "nd" : i % 10 === 3 ? "rd" : "th"}`;
+
+const yn = (prompt: string, yes: boolean): Step => ({ kind: "choice", prompt, choices: ["Yes", "No"], correct: yes ? 0 : 1, hint: "", explain: yes ? "Yes." : "No." });
+const numQ = (prompt: string, answer: number, explain: string): Step => ({ kind: "number", prompt, answer, hint: "", explain });
+const pickQ = (prompt: string, choices: string[], correct: number, explain: string): Step => ({ kind: "choice", prompt, choices, correct, hint: "", explain });
+
+const cap = (w: string) => w[0].toUpperCase() + w.slice(1);
+const rule = (): AddRule => (Math.random() < 0.7 ? { start: randInt(2, 20), step: randInt(2, 9) } : { start: randInt(60, 99), step: -randInt(2, 9) });
+
+export const continueQ = (): TestQuestion[] => {
+  const r = rule();
+  const t = termsOf(r, 6);
+  const step = { ...fillIn("", [`${t[0]}, ${t[1]}, ${t[2]}, `, { blank: t[3] }, ", ", { blank: t[4] }], { hint: "", explain: t.slice(0, 5).join(", ") }), prompt: `${ruleWords(r)} Write the next two terms.` };
+  return tagQ([{ visual: null, difficulty: "easy", step }], { n: r.start, m: r.step, answers: [t[3], t[4]] });
 };
 
-/** Two-step rules whose terms stay one parity after the first (the start is chosen to match). */
-export const TWO_STEP: { rule: PatternRule; starts: number[] }[] = [
-  { rule: { op1: "×", n1: 2, op2: "-", n2: 1 }, starts: [3, 5, 7] },
-  { rule: { op1: "×", n1: 2, op2: "+", n2: 1 }, starts: [1, 3, 5] },
-  { rule: { op1: "×", n1: 2, op2: "+", n2: 2 }, starts: [2, 4, 6] },
-  { rule: { op1: "×", n1: 2, op2: "-", n2: 2 }, starts: [4, 6, 8] },
-];
-
-// Q1 — easy: add rule, next term
-export function addNextQuestion(): TestQuestion[] {
-  const s = randInt(1, 20);
-  const k = randInt(2, 9);
-  const t = patternTerms(s, { op1: "+", n1: k }, 5);
-  return [
-    {
-      visual: <PatternStrip terms={[...t.slice(0, 4), null]} rule={`+${k}`} />,
-      difficulty: "easy",
-      step: { kind: "number", prompt: `Rule: start at ${s}, add ${k} each time. What is the 5th term?`, hint: `${t[3]} + ${k} = ?`, explain: `${t[3]} + ${k} = ${t[4]}.`, answer: t[4] },
-    },
-  ];
-}
-
-// Q2 — easy: subtract rule, next term
-export function subtractNextQuestion(): TestQuestion[] {
-  const s = randInt(60, 99);
-  const k = randInt(3, 9);
-  const t = patternTerms(s, { op1: "-", n1: k }, 5);
-  return [
-    {
-      visual: null,
-      difficulty: "easy",
-      step: { kind: "number", prompt: `Rule: start at ${s}, subtract ${k} each time: ${t.slice(0, 4).join(", ")}, ___. What comes next?`, hint: `${t[3]} − ${k} = ?`, explain: `${t[3]} − ${k} = ${t[4]}.`, answer: t[4] },
-    },
-  ];
-}
-
-// Q3 — medium: two-step rule, next term
-export function twoStepNextQuestion(): TestQuestion[] {
-  const { rule, starts } = pick(TWO_STEP);
-  const s = pick(starts);
-  const t = patternTerms(s, rule, 4);
-  return [
-    {
-      visual: <PatternStrip terms={[t[0], t[1], t[2], null]} rule={ruleShort(rule)} />,
-      difficulty: "medium",
-      step: { kind: "number", prompt: `Rule: start at ${s}, then ${ruleText(rule)}. What is the 4th term?`, hint: `Do BOTH parts to ${t[2]}: first double it, then the second step.`, explain: `${t[2]} × 2 = ${t[2] * 2}, then ${rule.op2 === "+" ? "+" : "−"} ${rule.n2} = ${t[3]}.`, answer: t[3] },
-    },
-  ];
-}
-
-// Q4 — medium, choice: which list follows the two-step rule?
-export function twoStepListQuestion(): TestQuestion[] {
-  const { rule, starts } = pick(TWO_STEP);
-  const s = pick(starts);
-  const right = patternTerms(s, rule, 4);
-  const onlyFirst = patternTerms(s, { op1: "×", n1: 2 }, 4); // MISCONCEPTION: did only the first step
-  // MISCONCEPTION: did the steps in the wrong order (second step first, then double)
-  const rev = [s];
-  while (rev.length < 4) {
-    const x = rev[rev.length - 1];
-    rev.push(2 * (rule.op2 === "+" ? x + (rule.n2 ?? 0) : x - (rule.n2 ?? 0)));
-  }
-  // MISCONCEPTION: did only the second step (+/− each time)
-  const onlySecond = patternTerms(s, { op1: rule.op2 as "+" | "-", n1: rule.n2 ?? 0 }, 4);
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: choice(
-        { prompt: `Rule: start at ${s}, then ${ruleText(rule)}. Which list shows the first four terms?`, hint: "Do the rule to each term, both parts, in order.", explain: `${right.join(", ")} — each term is doubled first, then the second step.` },
-        right.join(", "),
-        [onlyFirst.join(", "), rev.join(", "), onlySecond.join(", ")]
-      ),
-    },
-  ];
-}
-
-const shapeCase = () => {
-  const a = randInt(1, 4);
-  let b = randInt(2, 4);
-  while (b === a) b = randInt(2, 4);
-  return { a, b };
+export const doubleQ = (): TestQuestion[] => {
+  const r = pick([
+    { start: 1, add: 1 },
+    { start: 2, add: 1 },
+    { start: 3, add: 1 },
+    { start: 1, add: 2 },
+    { start: 4, add: 2 },
+    { start: 2, add: 2 },
+    { start: 3, add: 2 },
+    { start: 4, add: -1 },
+    { start: 5, add: -1 },
+  ]);
+  const t = doubleTerms(r, 4);
+  const after = t[1] % 2 ? 0 : 1;
+  return tagQ(
+    [{ visual: null, difficulty: "medium", step: numQ(`${doubleWords(r)} ${t[0]}, ${t[1]}, ${t[2]}, ☐`, t[3], `${t[3]}.`), followUp: pickQ("After the 1st term, are the terms always odd or always even?", ["always odd", "always even"], after, after ? "Always even." : "Always odd.") }],
+    { n: r.start, m: r.add, answers: [t[3]] }
+  );
 };
 
-// Q5 — medium: growing shape, next stage
-export function shapeNextQuestion(): TestQuestion[] {
-  const { a, b } = shapeCase();
-  return [
-    {
-      visual: <TileStages start={a} add={b} stages={[1, 2, 3]} showCounts />,
-      difficulty: "medium",
-      step: { kind: "number", prompt: "How many tiles will Stage 4 have?", hint: `Each stage gets ${b} more tiles.`, explain: `${stageTiles(a, b, 3)} + ${b} = ${stageTiles(a, b, 4)} tiles.`, answer: stageTiles(a, b, 4) },
-    },
-  ];
-}
+// Round 2 brute force: the Test's two feature slots never make the same claim (slot A says odd or
+// even, slot B says "a multiple of"); the Module Test's one slot draws any claim.
+const featureOf = (kinds?: FeatureKind[]) => (): TestQuestion[] => {
+  const right = claimRight();
+  const { r, claim, t, j } = drawFeature(right, kinds);
+  return tagQ([{ visual: null, difficulty: "hard", step: yn(`${ruleWords(r)} ${CHECKER.u4} says ${claim}. Is ${CHECKER.u4} right?`, right), followUp: numQ(`The ${nth(j + 1)} term is ☐`, t[j], `${t[j]}.`) }], { n: r.start, m: r.step, answers: [t[j]] });
+};
+export const featureQ = featureOf();
+const featureOddEvenQ = featureOf(["odd", "even"]);
+const featureMultQ = featureOf(["mult"]);
 
-// Q6 — hard: growing shape, far stage (can't just draw one more)
-export function shapeFarQuestion(): TestQuestion[] {
-  const { a, b } = shapeCase();
-  return [
-    {
-      visual: <TileStages start={a} add={b} stages={[1, 2, 3]} showCounts />,
-      difficulty: "hard",
-      step: {
-        kind: "number",
-        prompt: "How many tiles will Stage 10 have?",
-        hint: `Stage 1 has ${a}. To get to Stage 10 you add ${b} tiles 9 times.`,
-        explain: `${a} + 9 × ${b} = ${stageTiles(a, b, 10)}. (Not 10 × ${b} — Stage 1 starts with ${a}, and only 9 groups get added.)`,
-        answer: stageTiles(a, b, 10),
-      },
-    },
-  ];
-}
+export const sumsQ = (): TestQuestion[] => {
+  const a = randInt(11, 49);
+  const b = randInt(11, 49);
+  const s = a + b;
+  return tagQ([{ visual: null, difficulty: "easy", step: pickQ(`${a} + ${b}. Is the sum odd or even?`, ["odd", "even"], s % 2 ? 0 : 1, `${cap(oddEven(s))}.`), followUp: numQ(`${a} + ${b} = ☐`, s, `${s}.`) }], { n: a, m: b, answers: [s] });
+};
 
-// Q7 — medium, choice: which rule made this pattern?
-export function whichRuleQuestion(): TestQuestion[] {
-  const k = randInt(3, 9);
-  let s = randInt(2, 15);
-  while (s === k || s === k + 1) s = randInt(2, 15);
-  const t = patternTerms(s, { op1: "+", n1: k }, 4);
-  return [
-    {
-      visual: null,
-      difficulty: "medium",
-      step: choice(
-        { prompt: `Which rule makes this pattern: ${t.join(", ")}, ...?`, hint: "How much does it go up from one term to the next?", explain: `Each term is ${k} more than the one before: add ${k}.` },
-        `Start at ${s}, add ${k}`,
-        [
-          `Start at ${s}, add ${s}`, // MISCONCEPTION: the first term is the amount added
-          `Start at ${s}, add ${k + 1}`, // off by one when counting the jump
-          `Start at ${s}, double it`, // MISCONCEPTION: "it grows, so it's doubling"
-        ]
-      ),
-    },
-  ];
-}
+/**
+ * Round 3, C3-05 (C2-11 follow-on): the Unit Test's two tiles slots add different numbers each stage
+ * (2–3 and 4–5), so they can never be the same question; the Module Test's one slot draws 2–5.
+ */
+const shapeOf = (bLo: number, bHi: number) => (): TestQuestion[] => {
+  const a = randInt(2, 6);
+  const b = randInt(bLo, bHi);
+  return tagQ(
+    [{ visual: null, difficulty: "hard", step: numQ(`Stage 1 has ${a} tiles. Each stage adds ${b} tiles. How many tiles are in Stage 4?`, stageOf(a, b, 4), `${stageOf(a, b, 4)}.`), followUp: numQ(`How many tiles are in Stage 10?`, stageOf(a, b, 10), a === b ? `Stage 10 = 10 × ${b} = ${stageOf(a, b, 10)}.` : `${a} + 9 × ${b} = ${stageOf(a, b, 10)}.`) }],
+    // Round 2, C2-11: keyed by its own (a, b), apart from the other kinds' facts.
+    { n: 500 + a, m: b, answers: [stageOf(a, b, 4), stageOf(a, b, 10)] }
+  );
+};
+export const shapeQ = shapeOf(2, 5);
+const shapeSmallQ = shapeOf(2, 3);
+const shapeBigQ = shapeOf(4, 5);
 
-// Q8 — hard, choice: a feature the rule doesn't mention (all even)
-export function allEvenQuestion(): TestQuestion[] {
-  const s = 2 * randInt(1, 10);
-  const k = pick([2, 4, 6, 8]);
-  const t = patternTerms(s, { op1: "+", n1: k }, 5);
-  return [
-    {
-      visual: <PatternStrip terms={t} rule={`+${k}`} />,
-      difficulty: "hard",
-      step: choice(
-        { prompt: `Rule: start at ${s}, add ${k}. Which is true about EVERY term, even though the rule doesn't say it?`, hint: "Is the start even or odd? What happens when you add an even number?", explain: "Every term is even: even + even is always even. The rule never said “even” — you noticed it." },
-        "Every term is even",
-        [
-          "Every term is odd",
-          "The terms go odd, even, odd, even", // MISCONCEPTION: every pattern alternates
-          `Every term ends in ${s % 10}`, // MISCONCEPTION: the start's ones digit repeats
-        ]
-      ),
-    },
-  ];
-}
+/** 14A on the Test: the far term's odd or even (either way), then a near term. */
+export const parityQ = (): TestQuestion[] => {
+  const r: AddRule = { start: randInt(2, 9), step: randInt(2, 7) };
+  const t = termsOf(r, 12);
+  return tagQ([{ visual: null, difficulty: "medium", step: pickQ(`${ruleWords(r)} Is the 12th term odd or even?`, ["odd", "even"], t[11] % 2 ? 0 : 1, `${cap(oddEven(t[11]))}.`), followUp: numQ("The 4th term is ☐", t[3], `${t[3]}.`) }], { n: r.start, m: r.step, answers: [t[3]] });
+};
 
-// Q9 — hard, choice: alternating odd/even, predict a far term
-export function alternatingQuestion(): TestQuestion[] {
-  const s = 2 * randInt(0, 7) + 1;
-  const k = pick([3, 5, 7, 9]);
-  const n = randInt(9, 15);
-  const t = patternTerms(s, { op1: "+", n1: k }, n);
-  const even = t[n - 1] % 2 === 0;
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: choice(
-        { prompt: `Rule: start at ${s}, add ${k}: ${t.slice(0, 4).join(", ")}, ... Is the ${ordinal(n)} term odd or even?`, hint: "Look at the first few terms: odd, even, ...? Which terms are odd?", explain: `Adding an odd number flips odd ↔ even, so the terms alternate: odd, even, odd, even. The ${ordinal(n)} term (${t[n - 1]}) is ${even ? "even" : "odd"}.` },
-        even ? "Even — the terms alternate, and every even-numbered term is even" : "Odd — the terms alternate, and every odd-numbered term is odd",
-        [
-          even ? "Odd — it starts odd, so it stays odd" : "Even — adding odd numbers always makes even numbers", // MISCONCEPTION: one parity forever
-          "You can't tell without writing out every term", // MISCONCEPTION: features can't predict
-        ]
-      ),
-    },
-  ];
-}
-
-// Q10 — hard, choice: every term is a multiple of k
-export function multipleFeatureQuestion(): TestQuestion[] {
-  const k = randInt(3, 9);
-  let x = randInt(40, 99);
-  while (x % k === 0) x++;
-  return [
-    {
-      visual: null,
-      difficulty: "hard",
-      step: choice(
-        { prompt: `Rule: start at ${k}, add ${k}. Will ${x} ever be a term in this pattern?`, hint: `What do ${k}, ${2 * k}, ${3 * k}, ... have in common?`, explain: `Every term is a multiple of ${k}, and ${x} ÷ ${k} leaves ${x % k} left over — so ${x} never shows up.` },
-        `No — every term is a multiple of ${k}, and ${x} isn't`,
-        [
-          "Yes — the pattern keeps growing, so it reaches every number", // MISCONCEPTION: growing = hits everything
-          `Yes — ${x} is between two of the terms`, // MISCONCEPTION: "between" = "in"
-        ]
-      ),
-    },
-  ];
-}
-
-export const numberShapePatternsTest: Unit["test"] = {
-  questions: [addNextQuestion, subtractNextQuestion, twoStepNextQuestion, twoStepListQuestion, shapeNextQuestion, shapeFarQuestion, whichRuleQuestion, allEvenQuestion, alternatingQuestion, multipleFeatureQuestion],
+export const numberShapePatternsTest: NonNullable<Unit["test"]> = {
+  questions: distinctQ([continueQ, sumsQ, doubleQ, featureOddEvenQ, shapeSmallQ, parityQ, continueQ, featureMultQ, shapeBigQ, sumsQ]),
   passScore: 9,
 };

@@ -1,0 +1,1031 @@
+{
+ "report": [
+  {
+   "size": "1366x1024",
+   "afterTap": {
+    "place": "tab",
+    "tab": "✏️ Scratch paper",
+    "records": "What would be saved (0)",
+    "bodyPad": "",
+    "canvasPx": [
+     944,
+     850,
+     472,
+     425
+    ]
+   },
+   "ink1": 14312,
+   "inkErased": 14312,
+   "inkCleared": 0,
+   "inkUndoClear": 14312,
+   "inkBeforeErase": 16820,
+   "numpadTab": {
+    "x": 846,
+    "y": 349,
+    "w": 242,
+    "h": 286,
+    "cx": 967,
+    "cy": 492
+   },
+   "canvasTab": {
+    "x": 322,
+    "y": 313,
+    "w": 472,
+    "h": 425,
+    "cx": 557.8046875,
+    "cy": 525.671875
+   },
+   "afterMiss": {
+    "place": "tab",
+    "tab": "🖼 Picture",
+    "records": "What would be saved (1)",
+    "first": "3:59:52 AM · checkpoint · countPairs · 19 strokes, 329 points · undo 2, erase 2, clear 1 · checkpoints 1✗ · 3.7 KB",
+    "bodyPad": "",
+    "canvasPx": null
+   },
+   "inkAfterMiss": 14312,
+   "inkStep2": 14312,
+   "steps": 2,
+   "lifting": true,
+   "afterTear": {
+    "place": "float",
+    "tab": "🖼 Picture",
+    "records": "What would be saved (2)",
+    "first": "3:59:53 AM · checkpoint · countPairs · 19 strokes, 329 points · undo 2, erase 2, clear 1 · checkpoints 1✗ 1✓ · 3.8 KB",
+    "bodyPad": "",
+    "canvasPx": [
+     792,
+     428,
+     396,
+     214
+    ]
+   },
+   "tearCardOverQuestion": false,
+   "inkCard": 14312,
+   "cardStillWhileDrawing": true,
+   "barDragNoInk": true,
+   "cardMoved": [
+    {
+     "x": 727,
+     "y": 484,
+     "w": 400,
+     "h": 400,
+     "cx": 926.90625,
+     "cy": 684.046875
+    },
+    {
+     "x": 607,
+     "y": 524,
+     "w": 400,
+     "h": 400,
+     "cx": 806.90625,
+     "cy": 724.046875
+    }
+   ],
+   "movedCardOverQuestion": false,
+   "cardResized": {
+    "x": 607,
+    "y": 524,
+    "w": 480,
+    "h": 460,
+    "cx": 846.90625,
+    "cy": 754.046875
+   },
+   "resizedCardOverQuestion": false,
+   "inkResized": 18956,
+   "zoneOn": true,
+   "afterSnap": {
+    "place": "sheet",
+    "tab": "🖼 Picture",
+    "records": "What would be saved (2)",
+    "first": "3:59:53 AM · checkpoint · countPairs · 19 strokes, 329 points · undo 2, erase 2, clear 1 · checkpoints 1✗ 1✓ · 3.8 KB",
+    "bodyPad": "410px",
+    "canvasPx": [
+     2232,
+     618,
+     1116,
+     309
+    ]
+   },
+   "sheet": {
+    "x": 250,
+    "y": 614,
+    "w": 1116,
+    "h": 410,
+    "cx": 808,
+    "cy": 819
+   },
+   "inkSheet0": 18956,
+   "sheet2": {
+    "x": 250,
+    "y": 518,
+    "w": 1116,
+    "h": 506,
+    "cx": 808,
+    "cy": 771
+   },
+   "inkSheet": 18956,
+   "numpadSheet": {
+    "x": 592,
+    "y": 323,
+    "w": 242,
+    "h": 286,
+    "cx": 713,
+    "cy": 466
+   },
+   "inputSheet": {
+    "x": 906,
+    "y": 375,
+    "w": 110,
+    "h": 50,
+    "cx": 960.609375,
+    "cy": 400.3046875
+   },
+   "numpadGone": true,
+   "afterPutBack": {
+    "place": "tab",
+    "tab": "✏️ Scratch paper",
+    "records": "What would be saved (2)",
+    "first": "3:59:53 AM · checkpoint · countPairs · 19 strokes, 329 points · undo 2, erase 2, clear 1 · checkpoints 1✗ 1✓ · 3.8 KB",
+    "bodyPad": "",
+    "canvasPx": [
+     944,
+     850,
+     472,
+     425
+    ]
+   },
+   "inkBack": 18956,
+   "afterNew": {
+    "place": "tab",
+    "tab": "🖼 Picture",
+    "records": "What would be saved (3)",
+    "first": "4:00:10 AM · problem (ended) · countPairs · 25 strokes, 433 points · undo 2, erase 2, clear 1 · checkpoints 1✗ 1✓ · 4.8 KB",
+    "bodyPad": "",
+    "canvasPx": null
+   },
+   "endedRecordText": "Count pairs. Factor pairs of 84. How many factor pairs does 84 have?",
+   "inkNew": -1,
+   "inkAfterNewTab": 0,
+   "palmRecord": "4:00:13 AM · problem (ended) · countPairs · 2 strokes, 40 points · undo 0, erase 0, clear 0 · checkpoints none · 0.9 KB",
+   "mentalTabs": 0,
+   "testTabs": [
+    "✏️ Scratch paper"
+   ]
+  },
+  {
+   "size": "1180x820",
+   "afterTap": {
+    "place": "tab",
+    "tab": "✏️ Scratch paper",
+    "records": "What would be saved (0)",
+    "bodyPad": "",
+    "canvasPx": [
+     750,
+     766,
+     375,
+     383
+    ]
+   },
+   "ink1": 14175,
+   "inkErased": 14175,
+   "inkCleared": 0,
+   "inkUndoClear": 14175,
+   "inkBeforeErase": 16626,
+   "numpadTab": {
+    "x": 748,
+    "y": 401,
+    "w": 242,
+    "h": 286,
+    "cx": 869,
+    "cy": 544
+   },
+   "canvasTab": {
+    "x": 321,
+    "y": 407,
+    "w": 375,
+    "h": 383,
+    "cx": 508.703125,
+    "cy": 598.359375
+   },
+   "afterMiss": {
+    "place": "tab",
+    "tab": "🖼 Picture",
+    "records": "What would be saved (1)",
+    "first": "4:00:41 AM · checkpoint · countPairs · 19 strokes, 329 points · undo 2, erase 2, clear 1 · checkpoints 1✗ · 3.7 KB",
+    "bodyPad": "",
+    "canvasPx": null
+   },
+   "inkAfterMiss": 14175,
+   "inkStep2": 14175,
+   "steps": 2,
+   "lifting": true,
+   "afterTear": {
+    "place": "float",
+    "tab": "🖼 Picture",
+    "records": "What would be saved (2)",
+    "first": "4:00:42 AM · checkpoint · countPairs · 19 strokes, 329 points · undo 2, erase 2, clear 1 · checkpoints 1✗ 1✓ · 3.8 KB",
+    "bodyPad": "",
+    "canvasPx": [
+     792,
+     428,
+     396,
+     214
+    ]
+   },
+   "tearCardOverQuestion": false,
+   "inkCard": 14175,
+   "cardStillWhileDrawing": true,
+   "barDragNoInk": true,
+   "cardMoved": [
+    {
+     "x": 338,
+     "y": 224,
+     "w": 400,
+     "h": 400,
+     "cx": 538.21875,
+     "cy": 424
+    },
+    {
+     "x": 218,
+     "y": 264,
+     "w": 400,
+     "h": 400,
+     "cx": 418.21875,
+     "cy": 464
+    }
+   ],
+   "movedCardOverQuestion": false,
+   "cardResized": {
+    "x": 218,
+    "y": 264,
+    "w": 480,
+    "h": 460,
+    "cx": 458.21875,
+    "cy": 494
+   },
+   "resizedCardOverQuestion": false,
+   "inkResized": 18780,
+   "zoneOn": true,
+   "afterSnap": {
+    "place": "sheet",
+    "tab": "🖼 Picture",
+    "records": "What would be saved (2)",
+    "first": "4:00:42 AM · checkpoint · countPairs · 19 strokes, 329 points · undo 2, erase 2, clear 1 · checkpoints 1✗ 1✓ · 3.8 KB",
+    "bodyPad": "328px",
+    "canvasPx": [
+     1860,
+     454,
+     930,
+     227
+    ]
+   },
+   "sheet": {
+    "x": 250,
+    "y": 492,
+    "w": 930,
+    "h": 328,
+    "cx": 715,
+    "cy": 656
+   },
+   "inkSheet0": 18780,
+   "sheet2": {
+    "x": 250,
+    "y": 421,
+    "w": 930,
+    "h": 399,
+    "cx": 715,
+    "cy": 620.5
+   },
+   "inkSheet": 18780,
+   "numpadSheet": {
+    "x": 494,
+    "y": 295,
+    "w": 242,
+    "h": 286,
+    "cx": 615,
+    "cy": 438
+   },
+   "inputSheet": {
+    "x": 808,
+    "y": 347,
+    "w": 110,
+    "h": 50,
+    "cx": 863.21875,
+    "cy": 371.9921875
+   },
+   "numpadGone": true,
+   "afterPutBack": {
+    "place": "tab",
+    "tab": "✏️ Scratch paper",
+    "records": "What would be saved (2)",
+    "first": "4:00:42 AM · checkpoint · countPairs · 19 strokes, 329 points · undo 2, erase 2, clear 1 · checkpoints 1✗ 1✓ · 3.8 KB",
+    "bodyPad": "",
+    "canvasPx": [
+     750,
+     766,
+     375,
+     383
+    ]
+   },
+   "inkBack": 18780,
+   "afterNew": {
+    "place": "tab",
+    "tab": "🖼 Picture",
+    "records": "What would be saved (3)",
+    "first": "4:00:57 AM · problem (ended) · countPairs · 25 strokes, 433 points · undo 2, erase 2, clear 1 · checkpoints 1✗ 1✓ · 4.8 KB",
+    "bodyPad": "",
+    "canvasPx": null
+   },
+   "endedRecordText": "Count pairs. Factor pairs of 84. How many factor pairs does 84 have?",
+   "inkNew": -1,
+   "inkAfterNewTab": 0,
+   "palmRecord": "4:01:00 AM · problem (ended) · countPairs · 2 strokes, 40 points · undo 0, erase 0, clear 0 · checkpoints none · 0.9 KB",
+   "mentalTabs": 0,
+   "testTabs": [
+    "✏️ Scratch paper"
+   ]
+  },
+  {
+   "size": "1133x744",
+   "afterTap": {
+    "place": "tab",
+    "tab": "✏️ Scratch paper",
+    "records": "What would be saved (0)",
+    "bodyPad": "",
+    "canvasPx": [
+     704,
+     778,
+     352,
+     389
+    ]
+   },
+   "ink1": 14143,
+   "inkErased": 14143,
+   "inkCleared": 0,
+   "inkUndoClear": 14143,
+   "inkBeforeErase": 16594,
+   "numpadTab": {
+    "x": 724,
+    "y": 381,
+    "w": 242,
+    "h": 286,
+    "cx": 845,
+    "cy": 524
+   },
+   "canvasTab": {
+    "x": 319,
+    "y": 355,
+    "w": 352,
+    "h": 389,
+    "cx": 495.5,
+    "cy": 549.359375
+   },
+   "afterMiss": {
+    "place": "tab",
+    "tab": "🖼 Picture",
+    "records": "What would be saved (1)",
+    "first": "4:01:49 AM · checkpoint · countPairs · 19 strokes, 329 points · undo 2, erase 2, clear 1 · checkpoints 1✗ · 3.7 KB",
+    "bodyPad": "",
+    "canvasPx": null
+   },
+   "inkAfterMiss": 14143,
+   "inkStep2": 14143,
+   "steps": 2,
+   "lifting": true,
+   "afterTear": {
+    "place": "float",
+    "tab": "🖼 Picture",
+    "records": "What would be saved (2)",
+    "first": "4:01:50 AM · checkpoint · countPairs · 19 strokes, 329 points · undo 2, erase 2, clear 1 · checkpoints 1✗ 1✓ · 3.8 KB",
+    "bodyPad": "",
+    "canvasPx": [
+     792,
+     428,
+     396,
+     214
+    ]
+   },
+   "tearCardOverQuestion": false,
+   "inkCard": 14143,
+   "cardStillWhileDrawing": true,
+   "barDragNoInk": true,
+   "cardMoved": [
+    {
+     "x": 314,
+     "y": 201,
+     "w": 400,
+     "h": 400,
+     "cx": 513.6875,
+     "cy": 401.1875
+    },
+    {
+     "x": 194,
+     "y": 241,
+     "w": 400,
+     "h": 400,
+     "cx": 393.6875,
+     "cy": 441.1875
+    }
+   ],
+   "movedCardOverQuestion": false,
+   "cardResized": {
+    "x": 194,
+    "y": 241,
+    "w": 480,
+    "h": 460,
+    "cx": 433.6875,
+    "cy": 471.1875
+   },
+   "resizedCardOverQuestion": false,
+   "inkResized": 18819,
+   "zoneOn": true,
+   "afterSnap": {
+    "place": "sheet",
+    "tab": "🖼 Picture",
+    "records": "What would be saved (2)",
+    "first": "4:01:50 AM · checkpoint · countPairs · 19 strokes, 329 points · undo 2, erase 2, clear 1 · checkpoints 1✗ 1✓ · 3.8 KB",
+    "bodyPad": "298px",
+    "canvasPx": [
+     1766,
+     394,
+     883,
+     197
+    ]
+   },
+   "sheet": {
+    "x": 250,
+    "y": 446,
+    "w": 883,
+    "h": 298,
+    "cx": 691.5,
+    "cy": 595
+   },
+   "inkSheet0": 18293,
+   "sheet2": {
+    "x": 250,
+    "y": 384,
+    "w": 883,
+    "h": 360,
+    "cx": 691.5,
+    "cy": 564
+   },
+   "inkSheet": 18819,
+   "numpadSheet": {
+    "x": 470,
+    "y": 258,
+    "w": 242,
+    "h": 286,
+    "cx": 591,
+    "cy": 401
+   },
+   "inputSheet": {
+    "x": 784,
+    "y": 310,
+    "w": 110,
+    "h": 50,
+    "cx": 838.6875,
+    "cy": 334.9921875
+   },
+   "numpadGone": true,
+   "afterPutBack": {
+    "place": "tab",
+    "tab": "✏️ Scratch paper",
+    "records": "What would be saved (2)",
+    "first": "4:01:50 AM · checkpoint · countPairs · 19 strokes, 329 points · undo 2, erase 2, clear 1 · checkpoints 1✗ 1✓ · 3.8 KB",
+    "bodyPad": "",
+    "canvasPx": [
+     704,
+     778,
+     352,
+     389
+    ]
+   },
+   "inkBack": 18819,
+   "afterNew": {
+    "place": "tab",
+    "tab": "🖼 Picture",
+    "records": "What would be saved (3)",
+    "first": "4:02:14 AM · problem (ended) · countPairs · 25 strokes, 433 points · undo 2, erase 2, clear 1 · checkpoints 1✗ 1✓ · 4.8 KB",
+    "bodyPad": "",
+    "canvasPx": null
+   },
+   "endedRecordText": "Count pairs. Factor pairs of 84. How many factor pairs does 84 have?",
+   "inkNew": -1,
+   "inkAfterNewTab": 0,
+   "palmRecord": "4:02:17 AM · problem (ended) · countPairs · 2 strokes, 40 points · undo 0, erase 0, clear 0 · checkpoints none · 0.9 KB",
+   "mentalTabs": 0,
+   "testTabs": [
+    "✏️ Scratch paper"
+   ]
+  },
+  {
+   "size": "1024x768",
+   "afterTap": {
+    "place": "tab",
+    "tab": "✏️ Scratch paper",
+    "records": "What would be saved (0)",
+    "bodyPad": "",
+    "canvasPx": [
+     1288,
+     490,
+     644,
+     245
+    ]
+   },
+   "ink1": 14265,
+   "inkErased": 14265,
+   "inkCleared": 0,
+   "inkUndoClear": 14265,
+   "inkBeforeErase": 16747,
+   "numpadTab": {
+    "x": 291,
+    "y": 477,
+    "w": 242,
+    "h": 286,
+    "cx": 412,
+    "cy": 620
+   },
+   "canvasTab": {
+    "x": 315,
+    "y": 0,
+    "w": 644,
+    "h": 245,
+    "cx": 637,
+    "cy": 122.75
+   },
+   "afterMiss": {
+    "place": "tab",
+    "tab": "🖼 Picture",
+    "records": "What would be saved (1)",
+    "first": "4:02:41 AM · checkpoint · countPairs · 19 strokes, 329 points · undo 2, erase 2, clear 1 · checkpoints 1✗ · 3.7 KB",
+    "bodyPad": "",
+    "canvasPx": null
+   },
+   "inkAfterMiss": 14265,
+   "inkStep2": 14265,
+   "steps": 2,
+   "lifting": true,
+   "afterTear": {
+    "place": "sheet",
+    "tab": "🖼 Picture",
+    "records": "What would be saved (2)",
+    "first": "4:02:42 AM · checkpoint · countPairs · 19 strokes, 329 points · undo 2, erase 2, clear 1 · checkpoints 1✗ 1✓ · 3.8 KB",
+    "bodyPad": "307px",
+    "canvasPx": [
+     1548,
+     412,
+     774,
+     206
+    ]
+   },
+   "tearCardOverQuestion": null,
+   "inkCard": 14265,
+   "tearDockedBecauseNoRoom": true,
+   "afterSnap": {
+    "place": "sheet",
+    "tab": "🖼 Picture",
+    "records": "What would be saved (2)",
+    "first": "4:02:42 AM · checkpoint · countPairs · 19 strokes, 329 points · undo 2, erase 2, clear 1 · checkpoints 1✗ 1✓ · 3.8 KB",
+    "bodyPad": "307px",
+    "canvasPx": [
+     1548,
+     412,
+     774,
+     206
+    ]
+   },
+   "sheet": {
+    "x": 250,
+    "y": 461,
+    "w": 774,
+    "h": 307,
+    "cx": 637,
+    "cy": 614.5
+   },
+   "inkSheet0": 14265,
+   "sheet2": {
+    "x": 250,
+    "y": 396,
+    "w": 774,
+    "h": 372,
+    "cx": 637,
+    "cy": 582
+   },
+   "inkSheet": 14265,
+   "numpadSheet": {
+    "x": 291,
+    "y": 400,
+    "w": 242,
+    "h": 286,
+    "cx": 412,
+    "cy": 543
+   },
+   "inputSheet": {
+    "x": 351,
+    "y": 323,
+    "w": 110,
+    "h": 50,
+    "cx": 405.953125,
+    "cy": 347.4453125
+   },
+   "numpadGone": true,
+   "afterPutBack": {
+    "place": "tab",
+    "tab": "✏️ Scratch paper",
+    "records": "What would be saved (2)",
+    "first": "4:02:42 AM · checkpoint · countPairs · 19 strokes, 329 points · undo 2, erase 2, clear 1 · checkpoints 1✗ 1✓ · 3.8 KB",
+    "bodyPad": "",
+    "canvasPx": [
+     1288,
+     490,
+     644,
+     245
+    ]
+   },
+   "inkBack": 14265,
+   "afterNew": {
+    "place": "tab",
+    "tab": "🖼 Picture",
+    "records": "What would be saved (3)",
+    "first": "4:02:48 AM · problem (ended) · countPairs · 19 strokes, 329 points · undo 2, erase 2, clear 1 · checkpoints 1✗ 1✓ · 3.8 KB",
+    "bodyPad": "",
+    "canvasPx": null
+   },
+   "endedRecordText": "Count pairs. Factor pairs of 84. How many factor pairs does 84 have?",
+   "inkNew": -1,
+   "inkAfterNewTab": 0,
+   "palmRecord": "4:02:51 AM · problem (ended) · countPairs · 2 strokes, 40 points · undo 0, erase 0, clear 0 · checkpoints none · 0.9 KB",
+   "mentalTabs": 0,
+   "testTabs": [
+    "✏️ Scratch paper"
+   ]
+  },
+  {
+   "size": "820x1180",
+   "afterTap": {
+    "place": "tab",
+    "tab": "✏️ Scratch paper",
+    "records": "What would be saved (0)",
+    "bodyPad": "",
+    "canvasPx": [
+     1444,
+     574,
+     722,
+     287
+    ]
+   },
+   "ink1": 14195,
+   "inkErased": 14195,
+   "inkCleared": 0,
+   "inkUndoClear": 14195,
+   "inkBeforeErase": 16693,
+   "numpadTab": {
+    "x": 33,
+    "y": 885,
+    "w": 242,
+    "h": 286,
+    "cx": 154,
+    "cy": 1028
+   },
+   "canvasTab": {
+    "x": 49,
+    "y": 372,
+    "w": 722,
+    "h": 287,
+    "cx": 410,
+    "cy": 515.359375
+   },
+   "afterMiss": {
+    "place": "tab",
+    "tab": "🖼 Picture",
+    "records": "What would be saved (1)",
+    "first": "4:03:15 AM · checkpoint · countPairs · 19 strokes, 329 points · undo 2, erase 2, clear 1 · checkpoints 1✗ · 3.7 KB",
+    "bodyPad": "",
+    "canvasPx": null
+   },
+   "inkAfterMiss": 14195,
+   "inkStep2": 14195,
+   "steps": 2,
+   "lifting": true,
+   "afterTear": {
+    "place": "float",
+    "tab": "🖼 Picture",
+    "records": "What would be saved (2)",
+    "first": "4:03:16 AM · checkpoint · countPairs · 19 strokes, 329 points · undo 2, erase 2, clear 1 · checkpoints 1✗ 1✓ · 3.8 KB",
+    "bodyPad": "",
+    "canvasPx": [
+     792,
+     428,
+     396,
+     214
+    ]
+   },
+   "tearCardOverQuestion": false,
+   "inkCard": 14195,
+   "cardStillWhileDrawing": true,
+   "barDragNoInk": true,
+   "cardMoved": [
+    {
+     "x": 388,
+     "y": 128,
+     "w": 400,
+     "h": 400,
+     "cx": 588.390625,
+     "cy": 327.921875
+    },
+    {
+     "x": 268,
+     "y": 128,
+     "w": 400,
+     "h": 400,
+     "cx": 468.390625,
+     "cy": 327.921875
+    }
+   ],
+   "movedCardOverQuestion": false,
+   "cardResized": {
+    "x": 268,
+    "y": 68,
+    "w": 480,
+    "h": 460,
+    "cx": 508.390625,
+    "cy": 297.921875
+   },
+   "resizedCardOverQuestion": false,
+   "inkResized": 18853,
+   "zoneOn": true,
+   "afterSnap": {
+    "place": "sheet",
+    "tab": "🖼 Picture",
+    "records": "What would be saved (2)",
+    "first": "4:03:16 AM · checkpoint · countPairs · 19 strokes, 329 points · undo 2, erase 2, clear 1 · checkpoints 1✗ 1✓ · 3.8 KB",
+    "bodyPad": "472px",
+    "canvasPx": [
+     1640,
+     742,
+     820,
+     371
+    ]
+   },
+   "sheet": {
+    "x": 0,
+    "y": 708,
+    "w": 820,
+    "h": 472,
+    "cx": 410,
+    "cy": 944
+   },
+   "inkSheet0": 18853,
+   "sheet2": {
+    "x": 0,
+    "y": 593,
+    "w": 820,
+    "h": 587,
+    "cx": 410,
+    "cy": 886.5
+   },
+   "inkSheet": 18853,
+   "numpadSheet": {
+    "x": 545,
+    "y": 597,
+    "w": 242,
+    "h": 286,
+    "cx": 666,
+    "cy": 740
+   },
+   "inputSheet": {
+    "x": 93,
+    "y": 519,
+    "w": 110,
+    "h": 50,
+    "cx": 147.796875,
+    "cy": 544.0546875
+   },
+   "numpadGone": true,
+   "afterPutBack": {
+    "place": "tab",
+    "tab": "✏️ Scratch paper",
+    "records": "What would be saved (2)",
+    "first": "4:03:16 AM · checkpoint · countPairs · 19 strokes, 329 points · undo 2, erase 2, clear 1 · checkpoints 1✗ 1✓ · 3.8 KB",
+    "bodyPad": "",
+    "canvasPx": [
+     1444,
+     574,
+     722,
+     287
+    ]
+   },
+   "inkBack": 18853,
+   "afterNew": {
+    "place": "tab",
+    "tab": "🖼 Picture",
+    "records": "What would be saved (3)",
+    "first": "4:03:31 AM · problem (ended) · countPairs · 25 strokes, 433 points · undo 2, erase 2, clear 1 · checkpoints 1✗ 1✓ · 4.8 KB",
+    "bodyPad": "",
+    "canvasPx": null
+   },
+   "endedRecordText": "Count pairs. Factor pairs of 84. How many factor pairs does 84 have?",
+   "inkNew": -1,
+   "inkAfterNewTab": 0,
+   "palmRecord": "4:03:34 AM · problem (ended) · countPairs · 2 strokes, 40 points · undo 0, erase 0, clear 0 · checkpoints none · 0.9 KB",
+   "mentalTabs": 0,
+   "testTabs": [
+    "✏️ Scratch paper"
+   ]
+  },
+  {
+   "size": "768x1024",
+   "afterTap": {
+    "place": "tab",
+    "tab": "✏️ Scratch paper",
+    "records": "What would be saved (0)",
+    "bodyPad": "",
+    "canvasPx": [
+     1350,
+     490,
+     675,
+     245
+    ]
+   },
+   "ink1": 14135,
+   "inkErased": 14135,
+   "inkCleared": 0,
+   "inkUndoClear": 14135,
+   "inkBeforeErase": 16617,
+   "numpadTab": {
+    "x": 31,
+    "y": 724,
+    "w": 242,
+    "h": 286,
+    "cx": 152,
+    "cy": 867
+   },
+   "canvasTab": {
+    "x": 47,
+    "y": 253,
+    "w": 675,
+    "h": 245,
+    "cx": 384,
+    "cy": 375.0625
+   },
+   "afterMiss": {
+    "place": "tab",
+    "tab": "🖼 Picture",
+    "records": "What would be saved (1)",
+    "first": "4:04:20 AM · checkpoint · countPairs · 19 strokes, 329 points · undo 2, erase 2, clear 1 · checkpoints 1✗ · 3.7 KB",
+    "bodyPad": "",
+    "canvasPx": null
+   },
+   "inkAfterMiss": 14135,
+   "inkStep2": 14135,
+   "steps": 2,
+   "lifting": true,
+   "afterTear": {
+    "place": "float",
+    "tab": "🖼 Picture",
+    "records": "What would be saved (2)",
+    "first": "4:04:20 AM · checkpoint · countPairs · 19 strokes, 329 points · undo 2, erase 2, clear 1 · checkpoints 1✗ 1✓ · 3.8 KB",
+    "bodyPad": "",
+    "canvasPx": [
+     792,
+     346,
+     396,
+     173
+    ]
+   },
+   "tearCardOverQuestion": false,
+   "inkCard": 10860,
+   "cardStillWhileDrawing": true,
+   "barDragNoInk": true,
+   "cardMoved": [
+    {
+     "x": 356,
+     "y": 8,
+     "w": 400,
+     "h": 359,
+     "cx": 556.15625,
+     "cy": 187.3125
+    },
+    {
+     "x": 236,
+     "y": 8,
+     "w": 400,
+     "h": 359,
+     "cx": 436.15625,
+     "cy": 187.3125
+    }
+   ],
+   "movedCardOverQuestion": false,
+   "cardResized": {
+    "x": 236,
+    "y": 8,
+    "w": 480,
+    "h": 359,
+    "cx": 476.15625,
+    "cy": 187.3125
+   },
+   "resizedCardOverQuestion": false,
+   "inkResized": 20929,
+   "zoneOn": true,
+   "afterSnap": {
+    "place": "sheet",
+    "tab": "🖼 Picture",
+    "records": "What would be saved (2)",
+    "first": "4:04:20 AM · checkpoint · countPairs · 19 strokes, 329 points · undo 2, erase 2, clear 1 · checkpoints 1✗ 1✓ · 3.8 KB",
+    "bodyPad": "410px",
+    "canvasPx": [
+     1536,
+     618,
+     768,
+     309
+    ]
+   },
+   "sheet": {
+    "x": 0,
+    "y": 614,
+    "w": 768,
+    "h": 410,
+    "cx": 384,
+    "cy": 819
+   },
+   "inkSheet0": 20929,
+   "sheet2": {
+    "x": 0,
+    "y": 518,
+    "w": 768,
+    "h": 506,
+    "cx": 384,
+    "cy": 771
+   },
+   "inkSheet": 20929,
+   "numpadSheet": {
+    "x": 31,
+    "y": 522,
+    "w": 242,
+    "h": 286,
+    "cx": 152,
+    "cy": 665
+   },
+   "inputSheet": {
+    "x": 91,
+    "y": 444,
+    "w": 110,
+    "h": 50,
+    "cx": 145.71875,
+    "cy": 468.7578125
+   },
+   "numpadGone": true,
+   "afterPutBack": {
+    "place": "tab",
+    "tab": "✏️ Scratch paper",
+    "records": "What would be saved (2)",
+    "first": "4:04:20 AM · checkpoint · countPairs · 19 strokes, 329 points · undo 2, erase 2, clear 1 · checkpoints 1✗ 1✓ · 3.8 KB",
+    "bodyPad": "",
+    "canvasPx": [
+     1350,
+     490,
+     675,
+     245
+    ]
+   },
+   "inkBack": 20929,
+   "afterNew": {
+    "place": "tab",
+    "tab": "🖼 Picture",
+    "records": "What would be saved (3)",
+    "first": "4:05:10 AM · problem (ended) · countPairs · 25 strokes, 433 points · undo 2, erase 2, clear 1 · checkpoints 1✗ 1✓ · 4.8 KB",
+    "bodyPad": "",
+    "canvasPx": null
+   },
+   "endedRecordText": "Count pairs. Factor pairs of 84. How many factor pairs does 84 have?",
+   "inkNew": -1,
+   "inkAfterNewTab": 0,
+   "palmRecord": "4:05:19 AM · problem (ended) · countPairs · 2 strokes, 40 points · undo 0, erase 0, clear 0 · checkpoints none · 0.9 KB",
+   "mentalTabs": 0,
+   "testTabs": [
+    "✏️ Scratch paper"
+   ]
+  }
+ ],
+ "logs": [
+  "debug: [vite] connecting...",
+  "debug: [vite] connected.",
+  "info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold",
+  "debug: [vite] connecting...",
+  "info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold",
+  "debug: [vite] connected.",
+  "debug: [vite] connecting...",
+  "info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold",
+  "debug: [vite] connected.",
+  "debug: [vite] connecting...",
+  "info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold",
+  "debug: [vite] connected.",
+  "debug: [vite] connecting...",
+  "debug: [vite] connected.",
+  "info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold",
+  "debug: [vite] connecting...",
+  "info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold",
+  "debug: [vite] connected."
+ ]
+}

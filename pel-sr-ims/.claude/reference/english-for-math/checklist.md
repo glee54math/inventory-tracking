@@ -227,6 +227,22 @@ reach them.
 - **Generated plurals of mass words** (all grades; E1-07): no "+s" on weights or mass nouns ("bag of
   rice", "boxes", "puppies"); print every pool item at 1 and at 2.
 
+### Also check (from the 2026-12-13 MG8 Factors, Multiples & Patterns rounds 1–3; filed by the lead at Stage 6)
+- **Signs used as answers are silent in `speakableText`** (all grades; E1-03): a prompt, hint or Show
+  me that names ✓ ✗ 🛑 ○ also says the word ("check ✓", "cross ✗", "stop 🛑").
+- **"Which number" about a stopping point says "first"**; "which factor" rules out 1 (E1-01, E1-02).
+- **A direction never says "on each line" when some lines stay empty**; name the empty lines ("After
+  stop 🛑, leave the lines empty.") (all grades; E2-01).
+- **A taught cross-out keeps its words**: "Keep 3. Cross out the other multiples of 3." whenever 3 is on
+  the chart (grade 4 up; E2-03).
+- **Templates at 0 and 1 include place-by-place hints**: "There are no ones to share.", "1 one",
+  "2 tens make 20 ones." (grade 3 up; E2-05).
+- **A Test review reads sign boxes as words** ("check", "P, prime") (all grades; E3-01).
+- **Blanks for both neighbours say "just before and just after 60"**, or every true pair counts (grade 3
+  up; E3-06).
+- **A step that may have nothing to do gets a hint whose honest answer is the right action**: "Is every
+  multiple of 7 here crossed out already?" (all grades; E3-04).
+
 ## 4. Check each word problem against the standards
 - In a compare story with fixed names, does the child named as having more
   **really have more at every generated value**?

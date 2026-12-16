@@ -1622,7 +1622,11 @@ input.align-slot.align-slot-input {
     grid-template-columns: minmax(0, 1fr);
   }
   .lab-base .problem.has-eq-step .problem-visual {
-    position: static;
+    /* Not sticky (the picture is above the steps), but still the Look here ring's box: with
+       "static" the ring (position: absolute; inset: 0) wrapped the whole page and its badge sat
+       at the top of the screen (MG8 Factors round 4, Mr. Lee's screenshot 1; every lab). */
+    position: relative;
+    top: auto;
   }
   /* Round 6 (C6-03, MG7 Division): with the picture above the steps, a tall
      picture pushed step 1's Check below the screen at 1133×744. Cap the
@@ -2675,4 +2679,85 @@ input.align-slot.align-slot-input {
 .lab-base .mb-compare-pick .choice.on {
   background: var(--qc-soft);
   border-color: var(--qc);
+}
+
+/* Scratch paper buttons (shared/components/scratch/; Mr. Lee 2026-12-15, all labs
+   that turn it on). Orange scratch accent from the approved mockup. Layout (card,
+   sheet, canvas) is in scratch/scratch.css; only button looks live here. */
+.lab-base .scr-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--line, #d8dcef);
+  border-radius: 10px;
+  background: var(--card, #fff);
+  color: var(--ink, #1f2937);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.lab-base .scr-tab.on {
+  background: #fde8d6;
+  border-color: #e07a2c;
+  color: #7c3a0a;
+}
+.lab-base .scr-tab-scratch.out {
+  border: 2px dashed #e07a2c;
+  background: var(--card, #fff);
+  color: #9a4a0e;
+}
+/* Held long enough: it lifts, ready to be dragged out. */
+.lab-base .scr-tab.lifting {
+  transform: translateY(-3px) scale(1.06);
+  box-shadow: 0 8px 18px rgba(224, 122, 44, 0.4);
+  border-color: #e07a2c;
+}
+.lab-base .scr-tab-grip {
+  width: 8px;
+  height: 16px;
+  background-image: radial-gradient(currentColor 1.1px, transparent 1.3px);
+  background-size: 4px 4px;
+  opacity: 0.45;
+}
+.lab-base .scr-tool {
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid #e9cfae;
+  border-radius: 8px;
+  background: #fff;
+  color: #3b2a1a;
+  font-size: 14px;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+.lab-base .scr-tool.on {
+  background: #fde8d6;
+  border-color: #e07a2c;
+  box-shadow: inset 0 0 0 1px #e07a2c;
+  font-weight: 700;
+}
+.lab-base .scr-tool:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+/* Color dots: 30 px targets. */
+.lab-base .scr-swatch {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--scr-ink-edge, #1f2937);
+  background: var(--scr-ink, #1f2937);
+  -webkit-tap-highlight-color: transparent;
+}
+.lab-base .scr-swatch.on {
+  box-shadow: 0 0 0 3px #fff, 0 0 0 5px #e07a2c;
 }

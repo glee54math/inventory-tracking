@@ -1,0 +1,25 @@
+{
+  "mockup": "Scratch paper placement (2026-12-15)",
+  "page": "/ScratchPad_2026-12-15/mockup/",
+  "answers": {
+    "place": "B",
+    "tools": [
+      "pen",
+      "eraser",
+      "undo",
+      "clear",
+      "colors",
+      "grid"
+    ],
+    "clears": "problem",
+    "where": [
+      "practice",
+      "check",
+      "tests"
+    ],
+    "pilot": "factors",
+    "note": "I'm having a hard time seeing iPad portrait here on my computer... I'm seeing things mostly in iPad landscape and it looks good. \n1. Let's make a tab in the pictures column. But like internet browsers, you can press and hold to move the tab out as a floating card that can be moved and resized. Also, build the feature where if they are dragging to move, they can move to the bottom to \"snap to 40%\". \n\n2. Pen color should have blank + rainbow + pink colors. \n\n3. New Problem/Next problem. Just to be extra clear: Do not clear after a step within a problem. \n\n5. This is a hard question to answer. On one hand, I want to promote mental math, which means that I actually DON'T want the unlimited access to the whiteboard. However, on the other hand, ,I want to know the steps and sidework that the students are using so that I can see if there is something a student might need to be stronger in before the Lab they are working on."
+  },
+  "summary": "Place B · tools pen, eraser, undo, clear, colors, grid · wiped problem · in practice, check, tests · pilot factors",
+  "savedAt": "2026-12-15T11:10:49.007Z"
+}

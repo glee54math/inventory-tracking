@@ -1,0 +1,27 @@
+# MG8 Factors, Multiples & Patterns: round 2 merged fix list (2026-12-13)
+
+Sources: `round-2-curriculum.md` (0 B · 6 M · 8 Mi · 3 P; 46 of 50 round 1 items fixed) and `round-2-english.md` (1 B · 2 M · 10 Mi · 7 P; 30 of 32 fixed).
+Merged: 1 Blocker · 7 Major · ~18 Minor · ~10 Polish. **Mr. Lee is away (6 hours, 2026-12-13); the lead decided the items marked "Lead".** Fix all rows below; for every Minor and Polish in both reports not listed, apply the report's own suggested rewrite (Fix), except the Skips.
+
+| ID(s) | Sev | Where | Problem | Decision | Agreed change |
+|---|---|---|---|---|---|
+| C2-01 + E2-01 (+ E1-10 / C1-07 follow-on) | Blocker | `FactorPairsTest.tsx:23`; `fmKit.tsx:233-240`; `SignPick` | The Test whole list runs 1–2 lines past the stop, but the prompt says "On each line, tap…"; a tap on a past-the-stop line is graded wrong and can't be cleared; Practice never practices it. Can fail the Unit Test. | Fix (Lead) | Keep 1–2 lines past the stop (C1-07 stands: the board must not show the stop). On those lines accept **empty or 🛑** (both right). Let a tapped sign be cleared (tap it again to clear, additive option on SignPick, no other lab affected). Prompt: "Find every factor pair of 70. Go in order. Tap check ✓, cross ✗ or stop 🛑. Type the other factor only on a check ✓ line. After stop 🛑, leave the lines empty." Practice "whole board" list draws use exactly the same board and grading, so it is practiced. |
+| C1-11 | Major | `NumberShapePatterns.tsx:479` | Compare ways way 2's last question still shows way 1's answer. Fixed last round, still not fixed (would be Ask user). | Fix (Lead; one-line, concrete) | `hideDoneUntil` must reach way 2's last step (6, not 5). Verify by screenshot that way 1's "even. 38 is even." is hidden while way 2's last question is asked. |
+| C2-02 | Major | `FactorPairs.tsx` "Factor or multiple?" step 1 (+ Test, Check) | Step 1's right answer is always the "b is a factor of n" sentence (100%). | Fix | Vary which sentence is right (factor-of / multiple-of, either order), ~50/50; shuffle positions. |
+| E2-02 | Major | `FactorPairs.tsx:389-393` | Step 1's explain "6 is a factor of 24." stays on screen above step 2 "6 is a ☐ of 24." (~1 in 3). | Fix | Step 2 asks about the other factor ("24 is a ☐ of 4." / "4 is a ☐ of 24."), or step 1's explain states only "Right!". |
+| E2-03 | Major | `fmKit.tsx:466` | Sieve windows from 1: "Cross out the multiples of 2." but crossing out 2 is wrong. | Fix | "Keep 2. Cross out the other multiples of 2." (same for 3, 5, 7 when in the window); matches the Watch. |
+| C2-03 | Major | "Past the times table" (Unit 1) | Only 5 Yes problems; "more groups" box is 1 in 67% of Yes draws; 99/9 a third. | Fix | Draw k from 4 to 9 (and n to 100) so Yes problems are many and the more-groups count spreads (no value > 35%). |
+| C2-04 | Major | Unit 3 "Is Ben right?" | Hint past the times table without a method ("How many groups of 3 is 69?"), ~25% of draws (same as C1-09). | Fix | Use `placeHint` (share by place). |
+| C2-05 | Major | `PrimeCompositeTest.tsx` `oneTwoQ` | The Unit 3 Test repeats the same "1 and 2" claim in 24% of sittings (no tag for `distinctQ`). | Fix | Tag each claim so `distinctQ` keeps them apart; target 0 repeats over 20,000 sittings. |
+| E2-04 (E1-08 partly) | Minor | `Multiples.tsx:393` | R step hint still says "Add the groups: 10 + 0." when no more groups (~55%). | Fix | With 0 more groups: "10 groups of 8 is 80. What is left over?" |
+| C2-07 (C1-15 follow-on) | Minor | Unit 1 No draws | The line above prints q, so finding q is never practiced. | Fix | On the "n ÷ k = ☐ R ☐" draws, don't print q above (the between line asks the products as blanks first). |
+| C1-21 | Minor | Watch pair columns | Still small at 820 wide (squares ~12 px). Partly fixed twice. | Fix (Lead) | Let these pictures use a single full-width column at widths under 900 px (stacked, one picture at a time with the pair's tab buttons), if the shared player already supports it; otherwise enlarge the lab's own scene sizes. If neither is possible without changing the shared player for all labs, leave it and say so (noted for Mr. Lee). |
+| Remaining Minor / Polish | Minor/Polish | both reports | E2-05…E2-20 (share-by-place "0 ÷ 3" and "1 ones", "take away 1 4", sums captions over 12 + 44, "Fill in the table" with no table, "each add", the sieve hint's "different numbers", the two Unit 3 Look here lines) and C2-06, C2-08…C2-12 (Test all-factors box count gives the count away, frequent answers, Check picture shows the answer, "Which prime is even?" over a picture that says it, Test follow-up answers printed in other questions, Units 3–4 wrong-tap replays show the follow-up's number). | Fix | Each report's suggested change. For C2-06 use the Test's spare-box approach (2 spare blanks that may stay empty, said in the prompt). |
+
+### Skip
+| ID | Reason |
+|---|---|
+| English "out of lane": Key Idea shows on Tests | False positive: `lab-base.css:423` hides `.key-idea` when the unit shows `.unit-test`. |
+
+## Proposed rule / guideline changes (for Stage 6)
+- From both reports' rule-gap sections (curriculum §7: 6 sentences; English guideline gaps). Main new ones: a board line that may stay empty accepts empty and can be cleared, and Practice uses the same board; generator answer spread (no value > ~35%) also for follow-up boxes; hints past the times table everywhere, not only in the main list.

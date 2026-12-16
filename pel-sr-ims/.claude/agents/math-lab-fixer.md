@@ -111,6 +111,10 @@ Run the builder's Verification on what you changed:
    spoken text logged, and screenshots of changed pictures. Look at every
    screenshot.
 
+8. Mr. Lee's own-test checks (from the curriculum checker's section of that name, 2026-12-15), on
+   every step you touched: the wrong-answer walk, the Look here audit, no layout jump, and no clipped
+   text. Look at every screenshot.
+
 ## Report
 
 Write it to

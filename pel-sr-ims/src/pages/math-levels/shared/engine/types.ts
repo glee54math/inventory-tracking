@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { shuffle } from "../lib/math";
+import type { ScratchKindFlag } from "../components/scratch/scratchTypes";
 
 interface BaseStep {
   /** The question for this step. */
@@ -282,6 +283,12 @@ export interface ChoiceStep extends BaseStep {
    * `choices` is still what the voice says and what the answer chip shows.
    */
   display?: ReactNode[];
+  /**
+   * Optional (MG8 Factors round 4, item 26; additive): a short message for a wrong choice, by its
+   * index ("8 × 7 = 56. 59 − 56 = 3. Something is left over."). Shown instead of the generic "Not
+   * that one. Look again." for that choice only. Steps without it grade and speak as before.
+   */
+  why?: Record<number, string>;
 }
 
 /**
@@ -601,6 +608,18 @@ export interface BoardCell {
    * list. Filled and Show me boxes show the sign. Cells without it are typed number boxes, as before.
    */
   signs?: string[];
+  /**
+   * Optional (MG8 Factors, Multiples & Patterns, 2026-12-13; additive): with `signs`, the words the
+   * voice says for each sign (["yes, a factor", "no, not a factor"] for ✓ / ✗), and `signSay[signs.length]`
+   * (if given) for the empty picker (default "sign"). Sign cells without it read as before.
+   */
+  signSay?: string[];
+  /**
+   * Optional (MG8 Factors round 1, C1-07; additive): with `blankOk`, what an empty box counts as
+   * (default 0). A box that must stay EMPTY (a Test line past the stop) uses an answer no sign or
+   * number reaches (e.g. 99 with `blankAs: 99`), so any tap is wrong. Cells without it are unchanged.
+   */
+  blankAs?: number;
 }
 
 /** Draws one box of a board by its id (a live input, a filled box or an empty box). */
@@ -649,6 +668,13 @@ export interface CellsStep extends BaseStep {
    * box's value (a sign box: its index). Steps without it grade exactly as before.
    */
   accept?: (vals: (number | null)[]) => boolean;
+  /**
+   * Optional (MG8 Factors round 4, Mr. Lee's own test 2026-12-15, item 4 / own-test check 11; additive):
+   * taps answer on tap. On a Problem.board, a sign box (BoardCell.signs) is checked the moment it is
+   * tapped, and typed boxes are checked by Enter (Enter in a box while another box of the step is still
+   * empty moves to that box). The step's Check button is not shown. Steps without it are unchanged.
+   */
+  tapCheck?: boolean;
 }
 
 export type Step = NumberStep | RatioStep | CoordinateStep | ChoiceStep | TapCountStep | SentenceStep | FracMultiplyStep | VerticalMultiplyStep | CustomStep | FractionStep | FactorsStep | PlotStep | BuildExprStep | CellsStep;
@@ -708,6 +734,12 @@ export interface Problem {
    * that unit cares about." Most units never set this. See moduleProgressTypes.ts.
    */
   bucket?: string;
+  /**
+   * Optional (2026-12-15, scratch paper pilot; additive): this problem's scratch-paper flag, over its
+   * type's. `{ mentalMath: true }` = no scratch paper. Only read where the lab turned scratch paper on
+   * (ScratchScope); see shared/components/scratch/scratchScope.ts.
+   */
+  scratch?: ScratchKindFlag;
 }
 
 export interface ProblemType {
@@ -743,6 +775,11 @@ export interface ProblemType {
    * must not be in the unit's requiredBuckets. Unset = a normal type.
    */
   optional?: boolean;
+  /**
+   * Optional (2026-12-15, scratch paper pilot; additive): `{ mentalMath: true }` marks a quick-fact
+   * kind, so it gets no scratch paper where the lab turned it on. Default: scratch paper on.
+   */
+  scratch?: ScratchKindFlag;
 }
 
 /**
@@ -763,6 +800,11 @@ export interface TestQuestion {
   followUp?: Step;
   /** Informational only (review/maintenance) — not read by any rendering logic. */
   difficulty: "easy" | "medium" | "hard";
+  /**
+   * Optional (2026-12-15, scratch paper pilot; additive): `{ mentalMath: true }` = no scratch paper;
+   * `{ scratch: true }` = on even in a Module Test that only shows it on flagged questions.
+   */
+  scratch?: ScratchKindFlag;
 }
 
 /** Build a choice step with shuffled options. */
