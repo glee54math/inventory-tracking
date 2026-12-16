@@ -62,6 +62,16 @@ export const GLOSSARY: GlossaryTerm[] = [
         updated: D,
     },
     {
+        term: "Pick up where you left off",
+        aka: ["recent lab", "last unit", "RecentLabCard", "lastUnitId"],
+        group: "Lab parts",
+        meaning: "A card at the top of the Student Portal (added 2026-12-16) with the lab the student worked in most recently, its level, the unit they last worked on, and when (Today / Yesterday / a date). \"Recent\" means a saved step: a practice problem, a unit test, the Module Test, or finishing a unit's Watch. Just opening a lab doesn't count. The unit is saved with each step from 2026-12-16 on, so labs worked on before then show the lab without a unit until the next step. Continue opens the lab map and then that lab (a locked lab shows the usual lock message). The lab opens on its home page, not inside the unit.",
+        studentSees: "\"Pick up where you left off\": 🧪 MG8 · Today, Factors, Multiples & Patterns, Factor Pairs, and a Continue ▶ button. No card if they've never worked in a lab.",
+        levels: "All math labs",
+        code: "components/student_portal/RecentLabCard.tsx; lastUnitId saved by hooks/useModuleProgress.ts → utils/moduleProgressService.ts (saveModuleProgress, loadRecentModules); unit title from utils/labOrder.ts (loadUnitTitle); ?lab= handled in pages/PracticeSessionPage.tsx",
+        updated: "2026-12-16",
+    },
+    {
         term: "Renamed lab",
         aka: ["legacy progress", "labRenames"],
         group: "Lab parts",

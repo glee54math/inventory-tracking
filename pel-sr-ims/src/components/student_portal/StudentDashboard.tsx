@@ -11,6 +11,7 @@ import PracticeEntryCard from "./PracticeEntryCard";
 import WalletCard from "./WalletCard";
 import TransactionHistoryList from "./TransactionHistoryList";
 import WishlistPanel from "./WishlistPanel";
+import RecentLabCard from "./RecentLabCard";
 
 export default function StudentDashboard() {
   const navigate = useNavigate();
@@ -78,6 +79,11 @@ export default function StudentDashboard() {
           </div>
         ) : (
           <div className="space-y-8">
+            {/* Most recent lab + unit (hides itself if there is none) */}
+            {currentStudent.location && currentStudent.id && (
+              <RecentLabCard location={currentStudent.location} studentId={currentStudent.id} />
+            )}
+
             {/* PEL Dollars wallet */}
             <section>
               <SectionLabel>PEL Dollars</SectionLabel>

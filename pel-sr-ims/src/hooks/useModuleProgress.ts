@@ -242,9 +242,9 @@ export function useModuleProgress(
   }, [key, progress]);
 
   const persist = useCallback(
-    (next: ProgressMap) => {
+    (next: ProgressMap, unitId?: string) => {
       if (!studentId || !location) return;
-      saveModuleProgress(location, studentId, moduleId, next).catch(() => {
+      saveModuleProgress(location, studentId, moduleId, next, unitId).catch(() => {
         /* best-effort: localStorage cache already has it, Firestore catches up next write */
       });
     },
@@ -255,7 +255,7 @@ export function useModuleProgress(
     (unitId: string, clean: boolean, bucket?: string) => {
       setProgress((p) => {
         const next = { ...p, [unitId]: applySolve(p[unitId], clean, bucket) };
-        persist(next);
+        persist(next, unitId);
         return next;
       });
       if (studentId && location) {
@@ -293,7 +293,7 @@ export function useModuleProgress(
       setProgress((p) => {
         const cur = p[unitId] ?? { solved: 0, clean: 0 };
         const next = { ...p, [unitId]: { ...cur, testScore: Math.max(cur.testScore ?? 0, score) } };
-        persist(next);
+        persist(next, unitId);
         return next;
       });
       if (studentId && location) {
@@ -313,7 +313,7 @@ export function useModuleProgress(
         // unit with reintroEverySolved correctly resets its "since last intro"
         // counter every time the gate is passed, not just the very first time.
         const next = { ...p, [unitId]: { ...cur, introDone: true, introDoneAtSolved: cur.solved } };
-        persist(next);
+        persist(next, unitId);
         return next;
       });
     },

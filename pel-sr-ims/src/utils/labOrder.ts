@@ -78,6 +78,24 @@ export const BUILT_LAB_IDS: Set<string> = new Set(LABS.filter((l) => unitsPath(l
 
 export const isBuiltLab = (id: string) => BUILT_LAB_IDS.has(id);
 
+/**
+ * The title of one unit of a built lab ("module" = the Module Test), for the
+ * portal's "Pick up where you left off". Loads that one lab's units list (the
+ * same chunk the lab itself loads); null if the lab or unit isn't found.
+ */
+export async function loadUnitTitle(labId: string, unitId: string): Promise<string | null> {
+  if (unitId === MODULE_KEY) return "Module Test";
+  const lab = LAB_BY_ID[labId];
+  const load = lab && unitIndexFiles[unitsPath(lab)];
+  if (!load) return null;
+  try {
+    const mod = (await load()) as { units?: { id: string; title: string }[] };
+    return mod.units?.find((u) => u.id === unitId)?.title ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Every lab this lab needs, directly or through its needs (nearest first). */
 export function allNeeds(id: string): string[] {
   const out: string[] = [];

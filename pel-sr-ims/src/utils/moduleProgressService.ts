@@ -5,7 +5,7 @@
 // top of this — components should use that hook rather than calling these
 // functions directly.
 
-import { addDoc, collection, doc, getDoc, getDocs, query, setDoc, where } from "firebase/firestore";
+import { addDoc, collection, doc, getDoc, getDocs, limit, orderBy, query, setDoc, where } from "firebase/firestore";
 import { db } from "./firebase";
 import type { ModuleAttempt, ProgressMap } from "./moduleProgressTypes";
 
@@ -50,12 +50,41 @@ export async function saveModuleProgress(
   location: string,
   studentId: string,
   moduleId: string,
-  units: ProgressMap
+  units: ProgressMap,
+  /** The unit just worked on (a unit id, or "module" for the Module Test). Read by the portal's "Pick up where you left off". */
+  lastUnitId?: string
 ): Promise<void> {
   await setDoc(summaryRef(location, studentId, moduleId), {
     units,
     lastUpdated: new Date(),
+    ...(lastUnitId ? { lastUnitId } : {}),
   });
+}
+
+export interface RecentModule {
+  moduleId: string;
+  lastUnitId?: string;
+  lastUpdated: Date;
+}
+
+/**
+ * The student's most recently saved lab progress docs, newest first
+ * (2026-12-16, for the Student Portal's "Pick up where you left off").
+ * Uses lastUpdated, which every save has always written, so labs worked on
+ * before this existed still show (without a unit). Ids starting with "_"
+ * (e.g. _labOverrides, Mr. Lee's marks) are not labs and are skipped.
+ */
+export async function loadRecentModules(location: string, studentId: string, max = 10): Promise<RecentModule[]> {
+  const snap = await getDocs(
+    query(collection(db, "students", location, "students", studentId, "moduleProgress"), orderBy("lastUpdated", "desc"), limit(max))
+  );
+  return snap.docs
+    .filter((d) => !d.id.startsWith("_"))
+    .map((d) => {
+      const data = d.data() as { lastUnitId?: string; lastUpdated?: { toDate?: () => Date } | Date };
+      const ts = data.lastUpdated instanceof Date ? data.lastUpdated : data.lastUpdated?.toDate?.() ?? new Date(0);
+      return { moduleId: d.id, lastUnitId: data.lastUnitId, lastUpdated: ts };
+    });
 }
 
 export async function logModuleAttempt(

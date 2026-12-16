@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useStudentContext } from "../components/student_portal/StudentContext";
 import { buildHwkHistoryFromAssignments, getLevelIndex, loadFreshStudentProgress } from "../utils/progressService";
 import { getSkillsForLevel } from "../utils/levelSubsections";
@@ -12,7 +12,7 @@ import { TeacherLabPanel, useLabStatuses } from "../components/student_portal/La
 import LabMap from "../components/lab_map/LabMap";
 import LockedLabDialog from "../components/lab_map/LockedLabDialog";
 import { getLabMapLayout, sectionForLevel } from "../components/lab_map/labMapData";
-import { isBuiltLab, type LabInfo } from "../utils/labOrder";
+import { LAB_BY_ID, isBuiltLab, isLabLocked, lockingNeeds, type LabInfo } from "../utils/labOrder";
 import { MATH_LEVELS } from "../utils/types";
 
 import "./LevelFilesPage_styles.css";
@@ -100,6 +100,32 @@ export default function PracticeSessionPage() {
   useEffect(() => {
     setMode(availableModes.length === 1 ? availableModes[0] : null);
   }, [availableModes]);
+
+  // ?lab=<lab id>: the portal's "Pick up where you left off" (RecentLabCard,
+  // 2026-12-16). Go to the lab map, then open that lab once its lock status is
+  // known (a locked lab shows the usual lock dialog). Used once, then dropped
+  // from the address so "Choose something else to practice" stays on the map.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const labParam = searchParams.get("lab");
+  const resumeLab = labParam && isBuiltLab(labParam) ? LAB_BY_ID[labParam] : undefined;
+  useEffect(() => {
+    if (resumeLab && availableModes.includes("standalone")) setMode("standalone");
+  }, [resumeLab, availableModes]);
+  useEffect(() => {
+    if (!labParam) return;
+    if (!resumeLab) {
+      setSearchParams({}, { replace: true });
+      return;
+    }
+    // Wait for this lab's own status (statuses briefly hold an older, smaller list while they reload).
+    if (mode !== "standalone" || !labStatuses?.[resumeLab.id]) return;
+    if (isLabLocked(resumeLab.id, labStatuses)) setLocked({ lab: resumeLab, unmet: lockingNeeds(resumeLab.id, labStatuses) });
+    else {
+      setSelectedLevel(resumeLab.level);
+      setSelectedSkill(resumeLab.skill);
+    }
+    setSearchParams({}, { replace: true });
+  }, [labParam, resumeLab, mode, labStatuses, setSearchParams]);
 
   // Auto-pick only when the mode has exactly one skill — with more than one
   // (e.g. MG6's two visual tools), leave selectedSkill unset so the SkillPicker
