@@ -439,7 +439,7 @@ export const coordinatePlaneUnit: Unit = {
   ),
   Explore,
   requiresIntro: true,
-  problems: [{ label: "Coordinate Plane", make: coordinateProblem, buckets: BUCKETS }],
+  problems: [{ label: "Coordinate Plane", make: coordinateProblem, buckets: BUCKETS, bucketNames: { "identify-point": "Name the point", reflection: "Reflect a point", distance: "Distance to an axis" } }],
   requiredBuckets: BUCKETS,
   test: coordinatePlaneUnitTest,
 };

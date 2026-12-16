@@ -752,7 +752,7 @@ export const addingTwoDigitOneDigit: Unit = {
   Explore,
   requiresIntro: true,
   problems: [
-    { label: "Adding Ones", make: addingProblem, buckets: BUCKETS },
+    { label: "Adding Ones", make: addingProblem, buckets: BUCKETS, bucketNames: { noRegroup: "No new ten", regroup: "Make a new ten", landOnTen: "Land on a ten", smallFirst: "Small number first" } },
     // Optional: not in Mixed, and its bucket is not in requiredBuckets (no stars).
     { label: "Challenge: adding 9", make: addNineChallenge, buckets: [CHALLENGE_BUCKET], optional: true },
   ],

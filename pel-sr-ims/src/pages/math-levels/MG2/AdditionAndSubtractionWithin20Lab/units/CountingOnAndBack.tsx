@@ -645,7 +645,7 @@ export const countingOnAndBack: Unit = {
   requiresIntro: true,
   // No reintroEverySolved — this is a strategy to be reasoned through each
   // time, not a fact to memorize (contrast Unit 5's fluency buckets).
-  problems: [{ label: "Counting On and Back", make: countingProblem, buckets: BUCKETS }],
+  problems: [{ label: "Counting On and Back", make: countingProblem, buckets: BUCKETS, bucketNames: { countOnLarger: "Count on: bigger number first", countOnSmallFirst: "Count on: smaller number first", countBackSmall: "Count back", countBackCross: "Count back past 10" } }],
   requiredBuckets: BUCKETS,
   test: countingOnAndBackTest,
 };

@@ -349,7 +349,7 @@ export const teenNumbers: Unit = {
   Explore,
   requiresIntro: true,
   // Reasoned through each time (build or break apart the ten), so no reintroEverySolved.
-  problems: [{ label: "Teen Numbers", make: teenNumbersProblem, buckets: BUCKETS }],
+  problems: [{ label: "Teen Numbers", make: teenNumbersProblem, buckets: BUCKETS, bucketNames: { composeTeen: "Build a teen number", decomposeTeen: "Break apart a teen number", teenVocab: "Ten and some ones", equationRecord: "Number sentence" } }],
   requiredBuckets: BUCKETS,
   test: teenNumbersTest,
 };

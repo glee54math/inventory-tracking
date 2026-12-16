@@ -625,7 +625,7 @@ export const drawingNonExamples: Unit = {
   problems: [
     { label: "Draw one", make: () => drawProblem(), buckets: ["draw"] },
     { label: "Is it a quadrilateral?", make: () => fiveSidesProblem(), buckets: ["fiveSides"] },
-    { label: "Turned or look-alike", make: (b) => (b === "lookAlike" ? lookAlikeProblem() : stillKindProblem()), buckets: ["stillKind", "lookAlike"] },
+    { label: "Turned or look-alike", make: (b) => (b === "lookAlike" ? lookAlikeProblem() : stillKindProblem()), buckets: ["stillKind", "lookAlike"], bucketNames: { stillKind: "Turned, but still the same kind", lookAlike: "Looks like a rectangle" } },
     { label: "Find the one", make: () => galleryProblem(), buckets: ["gallery"] },
   ],
   requiredBuckets: [...DRAW_BUCKETS],

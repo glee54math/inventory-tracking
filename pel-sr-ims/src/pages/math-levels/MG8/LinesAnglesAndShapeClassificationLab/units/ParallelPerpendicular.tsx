@@ -361,7 +361,7 @@ export const parallelPerpendicular: Unit = {
   preview: Preview,
   requiresIntro: true,
   problems: [
-    { label: "Two lines", make: twoLinesProblem, buckets: ["parallel", "perpendicular", "meet-later", "crossing-not-perp"] },
+    { label: "Two lines", make: twoLinesProblem, buckets: ["parallel", "perpendicular", "meet-later", "crossing-not-perp"], bucketNames: { parallel: "Parallel", perpendicular: "Perpendicular", "meet-later": "Meet off the page (not parallel)", "crossing-not-perp": "Cross at a slant (not perpendicular)" } },
     { label: "Sides of a shape", make: sidesProblem, buckets: ["in-figure"] },
   ],
   requiredBuckets: ["parallel", "perpendicular", "meet-later", "crossing-not-perp", "in-figure"],

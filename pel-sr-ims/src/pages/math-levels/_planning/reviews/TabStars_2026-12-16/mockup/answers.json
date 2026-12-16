@@ -1,0 +1,43 @@
+{
+  "mockup": "Tab stars (2026-12-16)",
+  "page": "/TabStars_2026-12-16/mockup/",
+  "answers": {
+    "Q1": {
+      "choice": "beside",
+      "choiceText": "Beside the name: the tab row stays short, but long names push tabs to a new line sooner. Recommended",
+      "note": ""
+    },
+    "Q2": {
+      "choice": "ok",
+      "choiceText": "Looks good as shown.",
+      "note": ""
+    },
+    "Q3": {
+      "choice": "pop",
+      "choiceText": "Tap the stars for a small pop-up with the names (what we agreed on). Try tapping the stars on \"Two lines\".",
+      "note": ""
+    },
+    "Q4": {
+      "choice": "ok",
+      "choiceText": "Those names are fine. Write names like these for the other 25 shared tabs.",
+      "note": ""
+    },
+    "Q5": {
+      "choice": "class",
+      "choiceText": "Whole class: a grid of students × units, so you can spot who is stuck. Tap a box to open that student. Recommended",
+      "note": ""
+    },
+    "Q6": {
+      "choice": "missing",
+      "choiceText": "Only the kinds still missing, as shown. Short, and you can tap through to the full page. Recommended",
+      "note": ""
+    },
+    "Other": {
+      "choice": null,
+      "choiceText": null,
+      "note": ""
+    }
+  },
+  "summary": "Q1 beside, Q2 ok, Q3 pop, Q4 ok, Q5 class, Q6 missing",
+  "savedAt": "2026-12-16T10:52:33.693Z"
+}

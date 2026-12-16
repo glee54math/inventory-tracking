@@ -71,6 +71,10 @@ shared rule, or report it as a shared change.
      MK3; all grades): if the lab's shell doesn't pass `onRetrySame` to
      `StepProblem` with the retry lock, add it (builder → "Try one like it
      (every lab)"), even if the merged list doesn't mention it.
+   - Tab stars (Mr. Lee 2026-12-16, all labs) → the Practice bar is
+     `PracticeTypePicker`; a new or renamed kind goes in its tab's `buckets`
+     (and `bucketNames`, plain and short, when the tab has 2+ kinds). Rerun
+     `node scripts/check-tab-stars.mjs` after any bucket change.
    - Success / wrap-up text → only announce a star when one is actually
      awarded: never "⭐" if help was used or the bucket's star was already
      earned. Use the `StarOutcome` from `recordSolve` (builder "Stars /

@@ -845,7 +845,7 @@ export const classifyingShapes: Unit = {
   preview: Preview,
   requiresIntro: true,
   problems: [
-    { label: "Name the shape", make: (b) => (b === "lopsided" ? lopsidedProblem() : nameProblem()), buckets: ["name2d", "lopsided"] },
+    { label: "Name the shape", make: (b) => (b === "lopsided" ? lopsidedProblem() : nameProblem()), buckets: ["name2d", "lopsided"], bucketNames: { name2d: "Name the shape", lopsided: "Lopsided shape" } },
     { label: "Draw a shape", make: () => drawProblem(), buckets: ["draw"] },
     { label: "A cube", make: () => cubeProblem(), buckets: ["cube"] },
     { label: "Angles and sides", make: () => twoRulesProblem(), buckets: ["twoRules"] },

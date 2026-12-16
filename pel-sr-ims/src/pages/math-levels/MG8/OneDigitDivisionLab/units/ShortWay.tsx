@@ -328,9 +328,9 @@ export const shortWay: Unit = {
   Explore,
   requiresIntro: true,
   problems: [
-    { label: "Steps named", make: (b) => bracketProblem((b as U5Kind) ?? STAGE_A[Math.floor(Math.random() * STAGE_A.length)], true), buckets: [...STAGE_A] },
+    { label: "Steps named", make: (b) => bracketProblem((b as U5Kind) ?? STAGE_A[Math.floor(Math.random() * STAGE_A.length)], true), buckets: [...STAGE_A], bucketNames: { aThree: "Three-digit number", aSmallFirst: "First digit too small", aZero: "A 0 in the answer", aLeft: "Some left over" } },
     { label: "Is it right?", make: () => claimProblem(), buckets: ["claim"] },
-    { label: "Bracket only", make: (b) => bracketProblem((b as U5Kind) ?? STAGE_B[Math.floor(Math.random() * STAGE_B.length)], false), buckets: [...STAGE_B] },
+    { label: "Bracket only", make: (b) => bracketProblem((b as U5Kind) ?? STAGE_B[Math.floor(Math.random() * STAGE_B.length)], false), buckets: [...STAGE_B], bucketNames: { bThree: "Three-digit number", bFour: "Four-digit number", bLeft: "Some left over" } },
   ],
   requiredBuckets: [...U5_BUCKETS],
   test: shortWayTest,

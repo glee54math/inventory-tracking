@@ -689,7 +689,7 @@ export const comparingOrderingLength: Unit = {
   Explore,
   requiresIntro: true,
   // Reasoned through visually each time — not a memorized fact.
-  problems: [{ label: "Compare & Order", make: lengthProblem, buckets: BUCKETS }],
+  problems: [{ label: "Compare & Order", make: lengthProblem, buckets: BUCKETS, bucketNames: { alignedOrder3: "Put three in order", misalignedOrder3: "Put three in order: different starts", indirectTransitive: "Compare with a third thing", indirectCounterToGlance: "Compare with a third thing: looks tricky" } }],
   requiredBuckets: BUCKETS,
   test: comparingOrderingLengthTest,
 };

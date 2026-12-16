@@ -155,7 +155,7 @@ export const numberLineUnit: Unit = {
     </>
   ),
   Explore,
-  problems: [{ label: "Number Line", make: numberLineProblem, buckets: ["read-negative", "read-positive", "opposite"] }],
+  problems: [{ label: "Number Line", make: numberLineProblem, buckets: ["read-negative", "read-positive", "opposite"], bucketNames: { "read-negative": "Read a negative number", "read-positive": "Read a positive number", opposite: "Find the opposite" } }],
   requiredBuckets: ["read-negative", "read-positive", "opposite"],
   test: numberLineUnitTest,
 };

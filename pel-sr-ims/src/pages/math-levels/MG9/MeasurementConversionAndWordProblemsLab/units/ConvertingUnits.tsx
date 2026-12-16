@@ -336,7 +336,7 @@ export const convertingUnits: Unit = {
   reintroEverySolved: 20,
   preview: Preview,
   problems: [
-    { label: "Convert", make: convertMake, buckets: CONVERT_BUCKETS },
+    { label: "Convert", make: convertMake, buckets: CONVERT_BUCKETS, bucketNames: { length: "Length", mass: "Mass", capacity: "Capacity", weight: "Weight (pounds and ounces)", time: "Time" } },
     { label: "Build a table", make: () => tableProblem(), buckets: ["table"] },
   ],
   requiredBuckets: BUCKETS,

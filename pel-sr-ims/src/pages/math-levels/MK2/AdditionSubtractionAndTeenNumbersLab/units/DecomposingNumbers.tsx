@@ -512,7 +512,7 @@ export const decomposingNumbers: Unit = {
   Explore,
   requiresIntro: true,
   // "More than one way" can always be worked out again, so no reintroEverySolved.
-  problems: [{ label: "Breaking Apart", make: decomposingProblem, buckets: BUCKETS }],
+  problems: [{ label: "Breaking Apart", make: decomposingProblem, buckets: BUCKETS, bucketNames: { decomposeSmall: "Small number", decomposeLarge: "Big number", decomposeSecondWay: "Another way", decomposeEqual: "Two the same" } }],
   requiredBuckets: BUCKETS,
   test: decomposingNumbersTest,
 };

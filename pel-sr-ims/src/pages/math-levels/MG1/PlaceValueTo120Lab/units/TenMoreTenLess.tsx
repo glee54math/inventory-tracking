@@ -554,7 +554,7 @@ export const tenMoreTenLess: Unit = {
   Explore,
   requiresIntro: true,
   // Reasoned through via place value each time, not a memorized fact.
-  problems: [{ label: "Moving by Tens", make: tenMoreLessProblem, buckets: BUCKETS }],
+  problems: [{ label: "Moving by Tens", make: tenMoreLessProblem, buckets: BUCKETS, bucketNames: { tenMoreNoRollover: "10 more", tenLessCrossing: "10 less", addMultipleOfTen: "Add tens", subtractMultipleOfTen: "Take away tens" } }],
   requiredBuckets: BUCKETS,
   test: tenMoreTenLessTest,
 };

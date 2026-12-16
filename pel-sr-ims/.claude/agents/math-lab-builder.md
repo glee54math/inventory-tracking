@@ -663,7 +663,11 @@ it saves with, so the message and the stars can never disagree.
 `StepProblem` then shows "Solved it! You got a ⭐!" only for `"star"`;
 otherwise "Solved it!" plus a short reason ("Good! Keep going for a star.",
 "You already got the star for this kind.", "Only Mixed problems earn
-stars.", "You have all the stars here!"), or "Solved, with help." Never
+stars.", "You have all the stars here!"), or "Solved, with help." A clean
+solve on a single-kind tab whose kind still has an outline star is
+`"tabReady"`: "Nice work! You're ready." + "Win this star in Mixed!" and a
+glowing **Go to Mixed ▶** (pass `onGoToMixed={() => setTypeIdx("mix")}` to
+the Practice `StepProblem`). Never
 hard-code "⭐" or "You got a star" in any lab's own success text or audio;
 any custom success screen must use the same `StarOutcome`.
 
@@ -1225,7 +1229,7 @@ wire up the shell and the hand-written Explore/CFU text. Mirror
 
 ### Practice
 One `ProblemType` per bucket-family, OR one `ProblemType` per distinguishable
-context with no buckets if contexts are mutually exclusive (see
+context, each listing its one bucket, if contexts are mutually exclusive (see
 `RealWorldNegatives.tsx`'s Temperature/Elevation/Account-Balance split vs.
 `ComparingOrdering.tsx`'s single type with 4 buckets) — pick whichever the
 plan's bucket list implies. Each generated `Problem` should have **2-3
@@ -1234,7 +1238,22 @@ generalization follow-up (e.g. "what does this number mean" after computing
 it, or "is this always true" after one instance). Tag `bucket` on every
 `Problem` your generator can produce; set `Unit.requiredBuckets` to the full
 list so mastery requires covering all of them, not just whichever the RNG
-favors. **The bucket list must include every concept and trap the CFU
+favors.
+**Tab stars: every kind is on a tab, and shared tabs name their kinds**
+(Mr. Lee 2026-12-16, source: tab stars request; ALL labs, all grades).
+The Practice bar is `<PracticeTypePicker unit progress value onChange
+disabled />` from `shared/units/tabStars.tsx`, never a bare `<Segmented>`:
+each tab shows two small stars per kind (one per clean MIXED solve, outline
+= not yet), a tab with 4+ kinds shows "☆ 3/8" instead, and tapping the stars
+opens a pop-up naming each kind. Stars still come only from Mixed, and Mixed
+stays random. So: every non-optional `ProblemType` lists its kinds in
+`buckets` (every `requiredBuckets` entry on exactly one tab), and a type with
+2+ buckets gives each a plain, short, kid-readable name in `bucketNames`
+(K–1 names are read aloud; e.g. "Meet off the page (not parallel)"). Run
+`node scripts/check-tab-stars.mjs` (from pel-sr-ims) before reporting; it
+must say "Every unit with kinds can show tab stars." Mr. Lee reads the same
+names on the teacher Lab Progress page (All Levels) and the Lab map quick look.
+**The bucket list must include every concept and trap the CFU
 checks** (see CFU → "Carry every CFU concept forward"); add a bucket if the
 plan's list is missing one, and note it in the report.
 **Every Test kind is practiced, with and without the picture** (MG5

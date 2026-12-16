@@ -692,8 +692,8 @@ export const writingReadingExpressions: Unit = {
   // repetition within one operation family's phrasing before mixing all
   // four together — see the PROBLEM TYPES comment above.
   problems: [
-    { label: "Addition & Subtraction", make: additionSubtractionProblem, buckets: ADDSUB_BUCKETS },
-    { label: "Multiplication & Division", make: multiplicationDivisionProblem, buckets: MULTDIV_BUCKETS },
+    { label: "Addition & Subtraction", make: additionSubtractionProblem, buckets: ADDSUB_BUCKETS, bucketNames: { "word-to-expr-straight-addsub": "Words to an expression", "word-to-expr-flip-addsub": "Words to an expression: watch the order", "expr-to-word-addsub": "Expression to words", "identify-parts": "Name the parts" } },
+    { label: "Multiplication & Division", make: multiplicationDivisionProblem, buckets: MULTDIV_BUCKETS, bucketNames: { "word-to-expr-straight-multdiv": "Words to an expression", "word-to-expr-flip-multdiv": "Words to an expression: watch the order", "expr-to-word-multdiv": "Expression to words", "paren-dual": "Parentheses change the meaning" } },
   ],
   requiredBuckets: [...ADDSUB_BUCKETS, ...MULTDIV_BUCKETS],
   test: writingReadingExpressionsTest,

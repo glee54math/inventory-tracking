@@ -679,8 +679,8 @@ export const namingShapesAndPositions: Unit = {
   reintroEverySolved: 20,
   preview: Preview,
   problems: [
-    { label: "Shapes", make: nameShapeProblem, buckets: ["standardOrientation", "rotatedOrResized", "realObject2D"] },
-    { label: "Ball and box", make: positionProblem, buckets: ["positionDescribe", "positionVocabPrecision"] },
+    { label: "Shapes", make: nameShapeProblem, buckets: ["standardOrientation", "rotatedOrResized", "realObject2D"], bucketNames: { standardOrientation: "Name the shape", rotatedOrResized: "Turned or a new size", realObject2D: "Things" } },
+    { label: "Ball and box", make: positionProblem, buckets: ["positionDescribe", "positionVocabPrecision"], bucketNames: { positionDescribe: "Where is it?", positionVocabPrecision: "The right word" } },
   ],
   requiredBuckets: BUCKETS,
   test: namingShapesAndPositionsTest,

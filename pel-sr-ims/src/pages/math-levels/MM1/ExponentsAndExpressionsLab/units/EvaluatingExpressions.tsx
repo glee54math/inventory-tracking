@@ -959,8 +959,8 @@ export const evaluatingExpressions: Unit = {
   // Two subsections (plus the automatic "Mixed" tab) so a student gets real
   // repetition on pure-numeric PEMDAS before mixing in variable substitution.
   problems: [
-    { label: "Simplifying Expressions", make: simplifyingProblem, buckets: SIMPLIFY_BUCKETS },
-    { label: "Evaluating Expressions", make: evaluatingProblem, buckets: EVALUATE_BUCKETS },
+    { label: "Simplifying Expressions", make: simplifyingProblem, buckets: SIMPLIFY_BUCKETS, bucketNames: { "multi-step": "Several steps", "parens-basic": "Parentheses first", "division-combo": "With division", "mult-div-chain": "Multiply and divide left to right", "full-pemdas": "Every step" } },
+    { label: "Evaluating Expressions", make: evaluatingProblem, buckets: EVALUATE_BUCKETS, bucketNames: { "simple-sub": "Substitute", "sub-with-exponent": "Substitute with an exponent", formula: "Use a formula", "multi-variable": "More than one variable" } },
   ],
   requiredBuckets: [...SIMPLIFY_BUCKETS, ...EVALUATE_BUCKETS],
   test: evaluatingExpressionsTest,

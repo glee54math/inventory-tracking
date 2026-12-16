@@ -5,6 +5,28 @@ Fixes made once in shared code, so every lab already has them. They are **not ru
 again should look at the file listed, since something has bypassed or broken the shared fix.
 Newest first.
 
+## 2026-12-16 (Tab stars; every lab with a Practice tab bar)
+| Change | Where it lives | From |
+|---|---|---|
+| The Practice bar is `PracticeTypePicker`: two small stars per kind beside each tab name (one per clean Mixed solve), "☆ done/total" on tabs with 4+ kinds, and a tap-the-stars pop-up naming each kind. 36 lab shells switched from a bare `Segmented` (MG10 keeps "All types"; MG7 Multiplying and MG8 Dividing keep hiding locked tabs). MK2 (Mixed only), MG11 Geometry and MM1 Ratio are unchanged. | new `shared/units/tabStars.tsx`, `shared/units/unitKinds.ts`; `Segmented` takes an `after` slot (`shared/engine/controls.tsx`); look in `lab-base.css` (`.tab-star`) | Mr. Lee 2026-12-16, `TabStars_2026-12-16/mockup` |
+| A clean single-kind tab solve of a kind with an outline star returns `"tabReady"`: "Nice work! You're ready." + "Win this star in Mixed!" and a glowing **Go to Mixed ▶** (`onGoToMixed`, passed by every shell). | `hooks/useModuleProgress.ts` (`starOutcome`), `shared/engine/StepProblem.tsx` | same |
+| Plain names for the 360 kinds on the 97 tabs that hold 2+ kinds (`bucketNames`, written by Claude, no review asked); MM1 Real-World Negatives' three tabs now list their kinds. | each unit's `problems`; `ProblemType.bucketNames` in `shared/engine/types.ts` | same |
+| Teacher views: All Levels → Lab Progress (Whole class first, then One student) and the Lab map quick look (Viewing as a student, tap a lab). Dev demo with sample data: `/dev/tab-stars`. | `pages/admin-lab-progress/`, `pages/LevelFilesPage.tsx`, `pages/admin-tab-stars-demo/` | same |
+
+Checked: tsc clean; `node scripts/check-tab-stars.mjs` passes (10 units with no kinds yet listed); headless Edge on `/dev/tab-stars`: MG8 Factors and Lines tabs + pop-ups at 1180×820 and 820×1180, the MG5 8-kind count tab, MK1's nudge after a real clean tab solve, the Lab Progress board (both views) and the quick look.
+
+## 2026-12-15 (Scratch paper in the engine; opt-in, pilot MG8 Factors Units 2–3; no other lab changes)
+| Change | Where it lives | From |
+|---|---|---|
+| The engine reads an opt-in `ScratchScope` (level, lab id, unit, part, key). With no scope (every lab but the pilot) nothing renders differently. | new `shared/components/scratch/scratchScope.ts` | Mr. Lee 2026-12-15, `ScratchPad_2026-12-15/integration.md` |
+| Practice: `StepProblem` wraps its picture in `<PictureWithScratch>` (no picture → only the Scratch tab), `lookHereKey` = the Look here ring's key, a checkpoint on every graded try and on Show me. The pad's key is the shell's problem key, so it is kept between steps and cleared on New / Next problem. | `shared/engine/StepProblem.tsx` | same |
+| Tests: `UnitTestView` gives each question its own pad (sitting + attempt + index); a question with no picture gets the no-picture mode in a `.test-scratch` box; a checkpoint when an answer is recorded. | `shared/engine/UnitTest.tsx` | same |
+| The Check: `PictureBox` takes an optional `scratch`; `TypeCheck`, `PickCheck` and `BoardCheck` make one pad per question card (`useCheckScratch`), with checkpoints for the question and each follow-up step. A wrong try (and a right tap's replay) brings the Picture tab back. A scratch-on `PickCheck` with no picture yet shows its Scratch tab. | `shared/components/KCheck.tsx`, `shared/components/StepLines.tsx` | same |
+| Flags (all optional): `Unit.scratch`, `ProblemType.scratch`, `Problem.scratch`, `TestQuestion.scratch` (`{ mentalMath: true }` = no pad; `{ scratch: true }` = on in a Module Test that only shows flagged questions), `ScratchKindFlag.kind`. | `shared/engine/types.ts`, `shared/units/types.ts`, `shared/components/scratch/scratchTypes.ts` | same |
+| The component: one-column screens (≤ 1040 px) open the bottom sheet from the tab by default ("↩ Put back" moves it into the column, and the tab then opens it there); `fitPicture` (Check cards, Tests: the paper is as tall as the picture, at least 300 px); `rememberPlace` (Practice, Tests: a card or sheet stays where it was for the next problem); only one pad is out at a time; a recent pad comes back with its key ("← Previous question"). An open paper widens a picture box that hugs its picture (`.problem-visual:has(> .scr-col-open)`). | `shared/components/scratch/PictureWithScratch.tsx`, `useScratchSession.ts`, `scratch.css` | same |
+
+Checked: tsc clean, eslint (0 errors), vite build; headless Edge at 6 sizes (MG8 Factors Units 2–3 Practice / Check / Test, and MG8 Dividing Bigger Numbers has no scratch tab). Screenshots: `ScratchPad_2026-12-15/screenshots-factors/`.
+
 ## 2026-12-12 (MG8 Dividing Bigger Numbers, round 4 review fixes; every lab with a board Check)
 | Fix | Where it lives | From |
 |---|---|---|

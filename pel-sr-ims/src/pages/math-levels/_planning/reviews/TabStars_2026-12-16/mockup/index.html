@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tab stars mockup (2026-12-16)</title>
+<style>
+  :root{
+    --bg:#fff6ec; --grid:#fbeee0; --card:#fff; --ink:#2a2440; --muted:#746a90; --line:#e6d5c3;
+    --qa:#2f8fd1; --qa-soft:#dcf0fb; --qa-text:#1f6a9e; --qb:#e8972d; --qb-soft:#fdecd0; --qc:#9452d6; --qc-soft:#ecdcfb;
+    --done:#2e9e5b; --done-soft:#dff5e7; --off:#a08c72; --warn:#c0582b; --warn-soft:#fde4d8;
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif; color:var(--ink);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#f4ede4}
+  .wrap{max-width:1240px;margin:0 auto;padding:18px 18px 120px}
+  h1{margin:0 0 4px;font-size:25px}
+  h2{font-size:20px;margin:34px 0 4px}
+  .intro{color:var(--muted);margin:0 0 12px;line-height:1.45;max-width:980px}
+  .decided{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 16px;margin-bottom:14px;font-size:14px;line-height:1.55}
+  .decided b{color:var(--qc)}
+  .decided ul{margin:4px 0;padding-left:20px}
+  .where{font-size:13px;color:var(--muted);margin:0 0 10px}
+  .where code{background:#fff;border:1px solid var(--line);border-radius:6px;padding:1px 5px;font-size:12px}
+  .widths{position:sticky;top:0;z-index:30;background:#f4ede4;padding:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;font-weight:600}
+  .widths button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-weight:700;cursor:pointer;font:inherit;font-size:13px}
+  .widths button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .widths .reset{margin-left:auto}
+
+  /* app frame */
+  .app{border:3px solid #d9c7b4;border-radius:22px;overflow:hidden;background:var(--bg);margin:0 auto;max-width:var(--appw,100%);transition:max-width .25s}
+  .bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px;background:#fff;border-bottom:2px solid var(--line)}
+  .back{border:2px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px;cursor:pointer}
+  .here{font-size:21px;font-weight:800}
+  .here small{display:block;font-size:12px;font-weight:600;color:var(--muted)}
+  .bigstars{margin-left:auto;font-size:26px;letter-spacing:2px;white-space:nowrap}
+  .bigstars .on{color:var(--qb)} .bigstars .off{color:var(--line)}
+  .subtabs{display:flex;gap:6px;padding:10px 16px 0}
+  .subtabs span{padding:8px 16px;border-radius:12px 12px 0 0;font-weight:700;font-size:14px;color:var(--muted);background:var(--grid)}
+  .subtabs span.on{background:#fff;color:var(--ink)}
+  .panel{background:#fff;margin:0 16px 16px;border-radius:0 14px 14px 14px;padding:16px;min-height:200px}
+
+  /* segmented tabs with stars */
+  .practice-bar{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+  .seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;background:var(--grid);border-radius:22px;max-width:100%}
+  .seg .t{border:0;background:none;padding:7px 14px;border-radius:18px;font-weight:600;font-size:14px;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:7px;font-family:inherit;line-height:1.15}
+  .seg .t.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(27,37,64,.18)}
+  .seg.under .t{flex-direction:column;gap:2px;padding:6px 12px}
+  .tstars{display:inline-flex;gap:6px;white-space:nowrap;border-radius:8px;padding:1px 3px}
+  .tstars.tappable{cursor:pointer;border:1.5px dashed transparent}
+  .tstars.tappable:hover{border-color:var(--qb)}
+  .pair{display:inline-flex;gap:1px;font-size:16px;letter-spacing:0}
+  .s.on{color:var(--qb)} .s.off{color:var(--off)}
+  .s.pop{display:inline-block;animation:pop .9s ease}
+  @keyframes pop{0%{transform:scale(1)}35%{transform:scale(2.1) rotate(-12deg);color:var(--qb)}100%{transform:scale(1)}}
+  .ghost{border:2px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit}
+  .note{color:var(--muted);font-size:13.5px;margin:10px 0 0}
+  .kindline{margin:10px 0 0;font-size:14px;background:var(--qb-soft);border-radius:12px;padding:7px 12px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+  .kindline b{margin-right:2px}
+  .kindline .k{display:inline-flex;gap:5px;align-items:center;white-space:nowrap}
+
+  .popover{position:absolute;z-index:20;background:#fff;border:2px solid var(--qb);border-radius:14px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.16);font-size:14px;min-width:240px}
+  .popover h4{margin:0 0 6px;font-size:14px}
+  .popover .row{display:flex;justify-content:space-between;gap:16px;padding:3px 0}
+  .popover .x{position:absolute;top:4px;right:8px;border:0;background:none;font-size:18px;cursor:pointer;color:var(--muted)}
+
+  .problem{margin-top:14px;border:2px dashed var(--line);border-radius:16px;padding:14px}
+  .problem .pt{font-weight:800;font-size:17px}
+  .problem .ph{color:var(--muted);font-size:13.5px;margin:6px 0 12px}
+  .demo{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .demo .lbl{font-size:12px;font-weight:700;color:var(--qc);text-transform:uppercase;letter-spacing:.5px}
+  .btn{border:0;border-radius:999px;padding:9px 16px;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit}
+  .btn.go{background:var(--done);color:#fff}
+  .btn.hint{background:var(--qa-soft);color:var(--qa-text)}
+  .fb{margin-top:12px;border-radius:14px;padding:12px 14px;font-weight:700;font-size:16px;display:none;align-items:center;gap:12px;flex-wrap:wrap}
+  .fb.show{display:flex}
+  .fb.good{background:var(--done-soft);color:#1d6b3d}
+  .fb.nudge{background:var(--qc-soft);color:#5b2a91}
+  .fb .say{font-size:12px;font-weight:600;color:var(--muted)}
+  .tomix{background:var(--qc);color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:800;font-size:15px;cursor:pointer;font-family:inherit;animation:glow 1.6s ease-in-out infinite, wig 2.4s ease-in-out infinite}
+  @keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(148,82,214,.55)}50%{box-shadow:0 0 0 9px rgba(148,82,214,0)}}
+  @keyframes wig{0%,84%,100%{transform:rotate(0)}88%{transform:rotate(-3deg)}92%{transform:rotate(3deg)}96%{transform:rotate(-2deg)}}
+
+  /* questions */
+  .q{background:#fff;border:2px solid var(--qc-soft);border-left:6px solid var(--qc);border-radius:14px;padding:12px 16px;margin:14px 0 0;font-size:14.5px;line-height:1.45}
+  .q h3{margin:0 0 6px;font-size:16px}
+  .q label{display:block;margin:4px 0;cursor:pointer}
+  .q textarea{width:100%;min-height:44px;margin-top:6px;border:2px solid var(--line);border-radius:10px;padding:6px 8px;font:inherit;font-size:14px}
+  .q .rec{color:var(--done);font-weight:700;font-size:12px}
+
+  /* teacher page */
+  .admin .bar{background:#2a2440;color:#fff;border-bottom:0}
+  .admin .here small{color:#cbbfe6}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px 16px;background:#fff;border-bottom:2px solid var(--line);font-size:14px;font-weight:600}
+  .controls select{font:inherit;font-size:14px;border:2px solid var(--qa);border-radius:999px;padding:5px 10px;background:var(--qa-soft);color:var(--qa-text);font-weight:700}
+  .viewsw{display:inline-flex;background:var(--grid);border-radius:999px;padding:3px}
+  .viewsw button{border:0;background:none;padding:5px 12px;border-radius:999px;font:inherit;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer}
+  .viewsw button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+  .abody{padding:14px 16px 18px;display:grid;gap:12px}
+  .ucard{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 14px}
+  .ucard.flash{animation:flash 1.4s ease}
+  @keyframes flash{0%,100%{border-color:var(--line)}30%{border-color:var(--qc);box-shadow:0 0 0 4px var(--qc-soft)}}
+  .uhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .uhead .nm{font-weight:800;font-size:16px}
+  .uhead .st{font-size:18px;letter-spacing:1px}
+  .chip{border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:700;white-space:nowrap}
+  .chip.todo{background:var(--warn-soft);color:var(--warn)}
+  .chip.done{background:var(--done-soft);color:var(--done)}
+  .chip.none{background:var(--grid);color:var(--muted)}
+  table.kinds{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
+  table.kinds th{text-align:left;font-size:12px;color:var(--muted);font-weight:700;padding:4px 8px;border-bottom:2px solid var(--line)}
+  table.kinds td{padding:5px 8px;border-bottom:1px solid #f1e6d9;vertical-align:middle}
+  table.kinds tr.miss td.kn{font-weight:700}
+  table.kinds td.tabn{color:var(--muted);font-size:13px}
+  .grid{overflow-x:auto}
+  table.class{border-collapse:separate;border-spacing:4px;font-size:13.5px}
+  table.class th{font-size:12.5px;color:var(--muted);text-align:left;padding:4px 6px;max-width:150px}
+  table.class td{background:#fff;border:2px solid var(--line);border-radius:10px;padding:6px 8px;cursor:pointer;min-width:132px}
+  table.class td:hover{border-color:var(--qc)}
+  table.class td.name{background:none;border:0;font-weight:800;cursor:default;min-width:70px}
+  table.class .mini{font-size:15px;letter-spacing:1px}
+  table.class .mini .on{color:var(--qb)} table.class .mini .off{color:var(--line)}
+  table.class .sub{font-size:12px;font-weight:700}
+
+  /* lab map peek */
+  .map{display:grid;grid-template-columns:1fr minmax(280px,380px);min-height:340px;background:var(--bg) radial-gradient(var(--grid) 1.5px,transparent 1.6px) 0 0/18px 18px}
+  .map .nodes{padding:18px;display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+  .lvl{font-weight:800;color:var(--muted);font-size:13px;letter-spacing:.5px}
+  .labnode{display:flex;align-items:center;gap:10px;background:#fff;border:3px solid var(--qa);border-radius:18px;padding:10px 14px;cursor:pointer;font-weight:800;font-size:15px;min-width:280px}
+  .labnode.on{border-color:var(--qc);box-shadow:0 0 0 4px var(--qc-soft)}
+  .labnode .st{margin-left:auto;font-size:14px;color:var(--qb);letter-spacing:1px}
+  .peek{background:#fff;border-left:2px solid var(--line);padding:14px 16px;font-size:14px}
+  .peek h4{margin:0;font-size:16px}
+  .peek .who{font-size:12.5px;color:var(--muted);margin-bottom:8px}
+  .peek .u{border-top:1px solid var(--line);padding:8px 0}
+  .peek .u .t{display:flex;align-items:center;gap:8px;font-weight:800}
+  .peek .u .t .st{margin-left:auto;font-size:14px;letter-spacing:1px}
+  .peek .miss{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font-size:13px}
+  .peek .miss span{white-space:nowrap}
+  .peek a{color:var(--qc);font-weight:800;cursor:pointer;text-decoration:underline}
+  .pin{font-size:12px;font-weight:700;background:var(--done-soft);color:var(--done);border-radius:999px;padding:2px 8px}
+  @media (max-width:700px){.map{grid-template-columns:1fr}.peek{border-left:0;border-top:2px solid var(--line)}}
+
+  #answers{position:fixed;left:0;right:0;bottom:0;background:#2a2440;color:#fff;padding:10px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:14px;z-index:40}
+  #answers b{color:#fdd38a}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Stars on the Practice tabs: mockup</h1>
+  <p class="intro">This is a click-through mockup, not the real app. The <b>green and blue demo buttons</b> stand in for solving a problem. Your solves change the stars, and the teacher page below updates with them. Pick an answer under each screen. Your answers save on their own.</p>
+  <div class="decided">
+    <b>Already decided (2026-12-16):</b>
+    <ul>
+      <li>Each kind of problem gets <b>two small stars</b> on its tab, one per clean solve (no hint, no wrong try). They start as outlines.</li>
+      <li>Stars still come <b>only from Mixed</b>, and Mixed stays random. The 5-star row at the top stays as it is.</li>
+      <li>A clean solve on a single-kind tab shows a positive nudge and a <b>Go to Mixed ▶</b> button.</li>
+      <li>Teacher view goes in <b>both places</b>: a new Lab Progress page, plus a quick look from the Lab map.</li>
+      <li>Units that don't track kinds yet keep working as they do now, with no tab stars.</li>
+    </ul>
+  </div>
+
+  <div class="widths">Screen width:
+    <button data-w="768px">iPad upright</button>
+    <button data-w="1024px" class="on">iPad sideways</button>
+    <button data-w="100%">Laptop</button>
+    <button class="reset" id="resetDemo">↺ Reset the demo stars</button>
+  </div>
+
+  <!-- ============ SCREEN 1 ============ -->
+  <h2>1. Student Practice: tabs with one kind each</h2>
+  <p class="where">Where: Labs → MG8 Factors, Multiples &amp; Patterns → Factor Pairs → Practice. Most tabs look like this (384 of 410 tabs have one kind). Student: Ava (demo).</p>
+  <div class="app" id="s1"></div>
+  <div class="q" data-q="q1">
+    <h3>Q1. Where should the stars sit on a tab?</h3>
+    <label><input type="radio" name="q1" value="beside"> <b>Beside the name</b>: the tab row stays short, but long names push tabs to a new line sooner. <span class="rec">Recommended</span></label>
+    <label><input type="radio" name="q1" value="under"> <b>Under the name</b>: the tabs are taller, but the names stay easy to read on an iPad.</label>
+    <p class="note" style="margin:4px 0 0">Switching an answer here changes screens 1 and 2 right away.</p>
+    <textarea placeholder="Notes (optional)"></textarea>
+  </div>
+  <div class="q" data-q="q3">
+    <h3>Q2. The nudge after a clean solve on a tab</h3>
+    <p style="margin:0 0 6px">Try it: pick a tab with an outline star (for example <b>Factor or multiple?</b>) and press <b>Solve it with no help</b>. It's spoken aloud too. After a hint it says only "Solved it!" On a tab whose stars are full, it says "Solved it! You have both stars for this one."</p>
+    <label><input type="radio" name="q3" value="ok"> Looks good as shown.</label>
+    <label><input type="radio" name="q3" value="change"> Change something (say what below).</label>
+    <textarea placeholder="Notes (optional)"></textarea>
+  </div>
+
+  <!-- ============ SCREEN 2 ============ -->
+  <h2>2. Student Practice: a tab with several kinds</h2>
+  <p class="where">Where: Labs → MG8 Lines, Angles &amp; Shapes → Parallel &amp; Perpendicular Lines → Practice. The "Two lines" tab has 4 kinds. 26 tabs hold 2–4 kinds, so they show 2–4 pairs.</p>
+  <div class="app" id="s2"></div>
+  <div class="q" data-q="q2">
+    <h3>Q3. How does a student see which kind each pair is?</h3>
+    <label><input type="radio" name="q2" value="pop"> <b>Tap the stars</b> for a small pop-up with the names (what we agreed on). Try tapping the stars on "Two lines".</label>
+    <label><input type="radio" name="q2" value="line"> <b>Always show a name line</b> under the tabs when a tab with several kinds is picked. Nothing to tap, which is easier on an iPad. <span class="rec">Recommended</span></label>
+    <textarea placeholder="Notes (optional)"></textarea>
+  </div>
+  <div class="q" data-q="q6">
+    <h3>Q4. Plain names for the kinds that share a tab</h3>
+    <p style="margin:0 0 6px">The app stores kinds as short code names like "meet-later", so I'd write a plain name for each one on a shared tab. When a tab has one kind, its name is just the tab name. My proposed names for "Two lines": <b>Parallel</b> · <b>Perpendicular</b> · <b>Meet off the page (not parallel)</b> · <b>Cross at a slant (not perpendicular)</b>.</p>
+    <label><input type="radio" name="q6" value="ok"> Those names are fine. Write names like these for the other 25 shared tabs.</label>
+    <label><input type="radio" name="q6" value="change"> Change them (say how below).</label>
+    <textarea placeholder="Notes (optional)"></textarea>
+  </div>
+
+  <!-- ============ SCREEN 3 ============ -->
+  <h2>3. Teacher: new Lab Progress page</h2>
+  <p class="where">Where (new): Admin → Lab Progress. Like the Fact Warm-ups report. Students are made up. Try <b>Whole class</b>, then tap a box.</p>
+  <div class="app admin" id="s3"></div>
+  <div class="q" data-q="q4">
+    <h3>Q5. Which view should open first?</h3>
+    <label><input type="radio" name="q4" value="class"> <b>Whole class</b>: a grid of students × units, so you can spot who is stuck. Tap a box to open that student. <span class="rec">Recommended</span></label>
+    <label><input type="radio" name="q4" value="one"> <b>One student</b>: pick a student and see every kind.</label>
+    <label><input type="radio" name="q4" value="oneonly"> One student only. Don't build the class grid.</label>
+    <textarea placeholder="Notes (optional)"></textarea>
+  </div>
+
+  <!-- ============ SCREEN 4 ============ -->
+  <h2>4. Teacher: quick look from the Lab map</h2>
+  <p class="where">Where: Lab map, viewing as a student, after entering the teacher PIN. Tap a lab to see its units on the right.</p>
+  <div class="app" id="s4"></div>
+  <div class="q" data-q="q5">
+    <h3>Q6. What should the quick look show?</h3>
+    <label><input type="radio" name="q5" value="missing"> <b>Only the kinds still missing</b>, as shown. Short, and you can tap through to the full page. <span class="rec">Recommended</span></label>
+    <label><input type="radio" name="q5" value="all"> Every kind with its stars, same as the full page.</label>
+    <textarea placeholder="Notes (optional)"></textarea>
+  </div>
+
+  <div class="q" data-q="q7">
+    <h3>Anything else?</h3>
+    <textarea placeholder="Notes (optional)"></textarea>
+  </div>
+</div>
+
+<div id="answers"><b>Your answers:</b> <span id="sum">none yet</span></div>
+
+<script src="/_kit/answers.js"></script>
+<script>
+// ---------------- data ----------------
+const GOAL = 5, PER = 2;
+const LABS = {
+  fm: { name: "Factors, Multiples & Patterns", units: [
+    { id:"mult", title:"Multiples", tabs:[
+      ["Next multiple",[["next"]]], ["Is it a multiple?",[["isMult"]]], ["Past the times table",[["past"]]], ["Close, or a multiple?",[["near"]]], ["Is Sam right?",[["claim"]]] ]},
+    { id:"fp", title:"Factor Pairs", tabs:[
+      ["Factor pairs",[["list"]]], ["Did Maya find them all?",[["allFound"]]], ["Factor or multiple?",[["words"]]], ["How many?",[["count"]]] ]},
+    { id:"pc", title:"Prime or Composite", tabs:[
+      ["Prime or composite?",[["pc"]]], ["Is Ben right?",[["looksPrime"]]], ["1 and 2",[["oneTwo"]]], ["Sort",[["sort"]]], ["Sieve",[["sieve"]]] ]},
+    { id:"nsp", title:"Number and Shape Patterns", tabs:[
+      ["Continue the pattern",[["continue"]]], ["Double, then add or subtract",[["double"]]], ["Is Sam right?",[["feature"]]], ["Odd or even sums",[["sums"]]], ["Growing shape",[["shape"]]], ["Compare ways",[["compare"]]] ]},
+  ]},
+  la: { name: "Lines, Angles & Shapes", units: [
+    { id:"plr", title:"Points, Lines, Rays & Angle Types", tabs:[
+      ["Segment, ray, or line",[["lrs"]]], ["Angle types",[["ai"]]], ["Angles in a shape",[["aif"]]] ]},
+    { id:"pp", title:"Parallel & Perpendicular Lines", tabs:[
+      ["Two lines",[["parallel","Parallel"],["perpendicular","Perpendicular"],["meet-later","Meet off the page (not parallel)"],["crossing-not-perp","Cross at a slant (not perpendicular)"]]],
+      ["Sides of a shape",[["in-figure"]]] ]},
+    { id:"tri", title:"Classifying Triangles", tabs:[
+      ["By sides",[["by-sides"]]], ["By angles",[["by-angles"]]], ["Both names",[["both"]]], ["Looks equal?",[["near-miss"]]] ]},
+    { id:"sym", title:"Lines of Symmetry", tabs:[
+      ["How many lines?",[["one-line","One line"],["many-lines","More than one line"],["no-lines","No lines"]]], ["Near-miss lines",[["nml"]]] ]},
+  ]},
+};
+// normalise: tab = {label, kinds:[{k,name}]}
+for (const lab of Object.values(LABS)) for (const u of lab.units) {
+  u.tabs = u.tabs.map(([label, ks]) => ({ label, kinds: ks.map(([k, name]) => ({ k, name: name || label })) }));
+  u.kinds = u.tabs.flatMap(t => t.kinds.map(x => ({ ...x, tab: t.label, multi: t.kinds.length > 1 })));
+}
+const STUDENTS = ["Ava", "Ben", "Carlos", "Dee", "Eli", "Fern"];
+// progress[student][lab][unit][kind] = 0..2
+let P;
+function seed() {
+  let s = 7; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  P = {};
+  STUDENTS.forEach((st, si) => {
+    P[st] = {};
+    for (const [lk, lab] of Object.entries(LABS)) {
+      P[st][lk] = {};
+      lab.units.forEach((u, ui) => {
+        const o = (P[st][lk][u.id] = {});
+        const level = Math.max(0, 1 - ui * 0.28 - (si % 3) * 0.12);   // later units less done
+        u.kinds.forEach(x => { const r = rnd(); o[x.k] = r < level * 0.75 ? 2 : r < level ? 1 : 0; });
+      });
+    }
+  });
+  // Ava's two demo units, set by hand
+  Object.assign(P.Ava.fm.fp, { list:2, allFound:1, words:0, count:2 });
+  Object.assign(P.Ava.la.pp, { parallel:2, perpendicular:1, "meet-later":0, "crossing-not-perp":2, "in-figure":1 });
+  Object.assign(P.Ben.fm.fp, { list:2, allFound:2, words:2, count:2 });
+}
+seed();
+
+// same rule as hooks/useModuleProgress.ts starCount()
+function unitStars(u, prog) {
+  const done = u.kinds.every(x => (prog[x.k] || 0) >= PER);
+  if (done) return GOAL;
+  const earned = u.kinds.reduce((a, x) => a + Math.min(PER, prog[x.k] || 0), 0);
+  return Math.min(GOAL - 1, Math.ceil(GOAL * earned / (u.kinds.length * PER)));
+}
+const bigStars = n => Array.from({ length: GOAL }, (_, i) => `<span class="${i < n ? "on" : "off"}">★</span>`).join("");
+const pair = (n, pop) => `<span class="pair">${[0, 1].map(i => `<span class="s ${i < n ? "on" : "off"}${pop === i ? " pop" : ""}">${i < n ? "★" : "☆"}</span>`).join("")}</span>`;
+const missingCount = (u, prog) => u.kinds.filter(x => (prog[x.k] || 0) < PER).length;
+const esc = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+let starPos = "beside", nameMode = "pop";
+
+// ---------------- student practice screen ----------------
+function makePractice(rootId, labKey, unitId) {
+  const root = document.getElementById(rootId);
+  const lab = LABS[labKey], u = lab.units.find(x => x.id === unitId);
+  const st = { mode: "mix", kind: null, fb: null, popKind: null, popover: null };
+  const prog = () => P.Ava[labKey][unitId];
+  function draw() {
+    const pool = st.mode === "mix" ? u.kinds : u.tabs[st.mode].kinds;
+    st.kind = pool[Math.floor(Math.random() * pool.length)];
+  }
+  function render() {
+    const p = prog();
+    const tabsHtml = [`<button class="t ${st.mode === "mix" ? "on" : ""}" data-tab="mix">Mixed</button>`]
+      .concat(u.tabs.map((t, i) => {
+        const pairs = t.kinds.map(x => pair(p[x.k] || 0, st.popKind === x.k ? Math.min(PER, p[x.k]) - 1 : null)).join("");
+        const tap = t.kinds.length > 1 && nameMode === "pop" ? "tappable" : (nameMode === "pop" ? "tappable" : "");
+        return `<button class="t ${st.mode === i ? "on" : ""}" data-tab="${i}"><span>${esc(t.label)}</span><span class="tstars ${tap}" data-stars="${i}" title="Which stars are these?">${pairs}</span></button>`;
+      })).join("");
+    const sel = st.mode === "mix" ? null : u.tabs[st.mode];
+    const kindLine = nameMode === "line" && sel && sel.kinds.length > 1
+      ? `<div class="kindline"><b>${esc(sel.label)}:</b>${sel.kinds.map(x => `<span class="k">${esc(x.name)} ${pair(p[x.k] || 0)}</span>`).join("")}</div>` : "";
+    let fb = "";
+    if (st.fb === "star") fb = `<div class="fb good show">Solved it! ⭐ <span class="say">🔊 spoken</span></div>`;
+    else if (st.fb === "plain") fb = `<div class="fb good show">Solved it! <span class="say">🔊 spoken</span></div>`;
+    else if (st.fb === "full") fb = `<div class="fb good show">Solved it! You have both stars for this one. <span class="say">🔊 spoken</span></div>`;
+    else if (st.fb === "nudge") fb = `<div class="fb nudge show">Nice work! You're ready. Win this star in Mixed! <span class="say">🔊 spoken</span> <button class="tomix" data-tomix>Go to Mixed ▶</button></div>`;
+    root.innerHTML = `
+      <div class="bar"><button class="back">← Units</button>
+        <div class="here">${esc(u.title)}<small>MG8 · ${esc(lab.name)}</small></div>
+        <div class="bigstars" aria-label="unit stars">${bigStars(unitStars(u, p))}</div></div>
+      <div class="subtabs"><span>Explore</span><span class="on">Practice</span><span>Test</span></div>
+      <div class="panel" style="position:relative">
+        <div class="practice-bar"><div class="seg ${starPos === "under" ? "under" : ""}">${tabsHtml}</div>
+          <button class="ghost" data-new>New problem</button></div>
+        ${kindLine}
+        ${st.mode !== "mix" ? `<p class="note">Only <b>Mixed</b> problems give stars. 🔊</p>` : ""}
+        <div class="problem">
+          <div class="pt">${st.mode === "mix" ? "Mixed · " : ""}${esc(st.kind.multi ? st.kind.tab + " (" + st.kind.name + ")" : st.kind.tab)}</div>
+          <div class="ph">(The real problem goes here, the same as now.)</div>
+          <div class="demo"><span class="lbl">Demo:</span>
+            <button class="btn go" data-solve="clean">✓ Solve it with no help</button>
+            <button class="btn hint" data-solve="hint">Solve it after a hint</button></div>
+          ${fb}
+        </div>
+        ${st.popover || ""}
+      </div>`;
+  }
+  root.addEventListener("click", e => {
+    const starEl = e.target.closest("[data-stars]");
+    if (starEl && nameMode === "pop") {
+      e.stopPropagation();
+      const t = u.tabs[+starEl.dataset.stars], p = prog();
+      const panel = root.querySelector(".panel"), r = starEl.getBoundingClientRect(), pr = panel.getBoundingClientRect();
+      const left = Math.max(8, Math.min(r.left - pr.left, pr.width - 280));
+      st.popover = `<div class="popover" style="left:${left}px;top:${r.bottom - pr.top + 6}px"><button class="x" data-closepop>×</button>
+        <h4>${esc(t.label)}</h4>${t.kinds.map(x => `<div class="row"><span>${esc(x.name)}</span>${pair(p[x.k] || 0)}</div>`).join("")}
+        <div style="font-size:12px;color:var(--muted);margin-top:4px">Each ★ = one Mixed problem solved with no help.</div></div>`;
+      render(); return;
+    }
+    if (e.target.closest("[data-closepop]")) { st.popover = null; render(); return; }
+    const tab = e.target.closest("[data-tab]");
+    if (tab) { st.mode = tab.dataset.tab === "mix" ? "mix" : +tab.dataset.tab; st.fb = null; st.popKind = null; st.popover = null; draw(); render(); return; }
+    if (e.target.closest("[data-new]")) { st.fb = null; st.popKind = null; st.popover = null; draw(); render(); return; }
+    if (e.target.closest("[data-tomix]")) { st.mode = "mix"; st.fb = null; st.popover = null; draw(); render(); return; }
+    const solve = e.target.closest("[data-solve]");
+    if (solve) {
+      const p = prog(), k = st.kind.k, clean = solve.dataset.solve === "clean";
+      st.popKind = null; st.popover = null;
+      if (st.mode === "mix") {
+        if (clean && (p[k] || 0) < PER) { p[k] = (p[k] || 0) + 1; st.popKind = k; st.fb = "star"; }
+        else st.fb = "plain";
+      } else {
+        st.fb = !clean ? "plain" : (p[k] || 0) < PER ? "nudge" : "full";
+      }
+      render(); renderTeacher(); renderMap();
+    }
+  });
+  document.addEventListener("click", e => { if (st.popover && !root.contains(e.target)) { st.popover = null; render(); } });
+  draw(); render();
+  return { render };
+}
+
+// ---------------- teacher page ----------------
+const T = { view: "class", student: "Ava", lab: "fm", onlyMissing: false, flash: null };
+function renderTeacher() {
+  const root = document.getElementById("s3"), lab = LABS[T.lab];
+  const ctl = `
+    <div class="bar"><div class="here">Lab Progress<small>Admin · which kinds of problems each student has stars for</small></div></div>
+    <div class="controls">
+      <span class="viewsw"><button data-view="class" class="${T.view === "class" ? "on" : ""}">Whole class</button><button data-view="one" class="${T.view === "one" ? "on" : ""}">One student</button></span>
+      ${T.view === "one" ? `Student <select data-sel="student">${STUDENTS.map(s => `<option ${s === T.student ? "selected" : ""}>${s}</option>`).join("")}</select>` : ""}
+      Lab <select data-sel="lab">${Object.entries(LABS).map(([k, l]) => `<option value="${k}" ${k === T.lab ? "selected" : ""}>MG8 · ${esc(l.name)}</option>`).join("")}</select>
+      ${T.view === "one" ? `<label><input type="checkbox" data-only ${T.onlyMissing ? "checked" : ""}> Only show what's missing</label>` : ""}
+    </div>`;
+  let body = "";
+  if (T.view === "class") {
+    body = `<div class="abody"><div class="grid"><table class="class"><tr><th></th>${lab.units.map(u => `<th>${esc(u.title)}</th>`).join("")}</tr>
+      ${STUDENTS.map(s => `<tr><td class="name">${s}</td>${lab.units.map(u => {
+        const p = P[s][T.lab][u.id], m = missingCount(u, p), n = unitStars(u, p);
+        const sub = m === 0 ? `<span class="sub" style="color:var(--done)">✓ all kinds</span>` : `<span class="sub" style="color:var(--warn)">${m} ${m === 1 ? "kind" : "kinds"} to go</span>`;
+        return `<td data-cell="${s}|${u.id}"><div class="mini">${bigStars(n)}</div>${sub}</td>`;
+      }).join("")}</tr>`).join("")}</table></div>
+      <p class="note" style="margin:0">Tap a box to see that student's kinds.</p></div>`;
+  } else {
+    body = `<div class="abody">${lab.units.map(u => {
+      const p = P[T.student][T.lab][u.id], m = missingCount(u, p);
+      const rows = u.kinds.filter(x => !T.onlyMissing || (p[x.k] || 0) < PER);
+      const chip = m === 0 ? `<span class="chip done">✓ every kind</span>` : `<span class="chip todo">${m} ${m === 1 ? "kind" : "kinds"} to go</span>`;
+      return `<div class="ucard ${T.flash === u.id ? "flash" : ""}" id="uc-${u.id}"><div class="uhead"><span class="nm">${esc(u.title)}</span><span class="st">${bigStars(unitStars(u, p)).replace(/class="on"/g, 'style="color:var(--qb)" class="on"').replace(/class="off"/g, 'style="color:var(--line)" class="off"')}</span>${chip}</div>
+        ${rows.length ? `<table class="kinds"><tr><th>Kind of problem</th><th>Tab</th><th>Stars</th><th></th></tr>${rows.map(x => {
+          const n = p[x.k] || 0;
+          const status = n >= PER ? `<span class="chip done">Done</span>` : n === 1 ? `<span class="chip todo">Needs 1 more</span>` : `<span class="chip todo">Needs 2</span>`;
+          return `<tr class="${n < PER ? "miss" : ""}"><td class="kn">${esc(x.name)}</td><td class="tabn">${x.multi ? esc(x.tab) : "same name"}</td><td>${pair(n)}</td><td>${status}</td></tr>`;
+        }).join("")}</table>` : `<p class="note">Nothing missing here.</p>`}</div>`;
+    }).join("")}</div>`;
+  }
+  root.innerHTML = ctl + body;
+  if (T.flash) { const el = document.getElementById("uc-" + T.flash); if (el) el.scrollIntoView({ block: "nearest" }); T.flash = null; }
+}
+document.getElementById("s3").addEventListener("click", e => {
+  const v = e.target.closest("[data-view]"); if (v) { T.view = v.dataset.view; renderTeacher(); return; }
+  const c = e.target.closest("[data-cell]"); if (c) { const [s, uid] = c.dataset.cell.split("|"); T.view = "one"; T.student = s; T.flash = uid; renderTeacher(); }
+});
+document.getElementById("s3").addEventListener("change", e => {
+  if (e.target.dataset.sel) { T[e.target.dataset.sel] = e.target.value; renderTeacher(); }
+  if (e.target.hasAttribute("data-only")) { T.onlyMissing = e.target.checked; renderTeacher(); }
+});
+
+// ---------------- lab map quick look ----------------
+const M = { student: "Ava", lab: "fm", showAll: false };
+function renderMap() {
+  const root = document.getElementById("s4"), lab = LABS[M.lab];
+  const labStars = (lk, s) => { const us = LABS[lk].units; const done = us.filter(u => unitStars(u, P[s][lk][u.id]) === GOAL).length; return `${done}/${us.length} units ★`; };
+  const units = lab.units.map(u => {
+    const p = P[M.student][M.lab][u.id], m = missingCount(u, p);
+    const list = u.kinds.filter(x => M.showAll || (p[x.k] || 0) < PER);
+    return `<div class="u"><div class="t">${esc(u.title)}<span class="st">${bigStars(unitStars(u, p)).replace(/class="on"/g, 'style="color:var(--qb)"').replace(/class="off"/g, 'style="color:var(--line)"')}</span></div>
+      ${m === 0 && !M.showAll ? `<div class="miss" style="color:var(--done);font-weight:700">✓ Every kind done</div>` :
+        `<div class="miss">${M.showAll ? "" : `<span style="color:var(--warn);font-weight:700">Missing:</span>`}${list.map(x => `<span>${esc(x.name)} ${pair(p[x.k] || 0)}</span>`).join("")}</div>`}</div>`;
+  }).join("");
+  root.innerHTML = `
+    <div class="bar"><button class="back">← Portal</button><div class="here">Lab map<small>Viewing as
+      <select data-mstudent style="font:inherit;font-size:12px;font-weight:700">${STUDENTS.map(s => `<option ${s === M.student ? "selected" : ""}>${s}</option>`).join("")}</select></small></div>
+      <span class="pin" style="margin-left:auto">🔓 Teacher PIN entered</span></div>
+    <div class="map">
+      <div class="nodes"><div class="lvl">LEVEL MG8</div>
+        ${Object.entries(LABS).map(([k, l]) => `<div class="labnode ${k === M.lab ? "on" : ""}" data-mlab="${k}">${esc(l.name)}<span class="st">${labStars(k, M.student)}</span></div>`).join("")}
+        <div class="labnode" style="opacity:.55;cursor:default">Dividing Bigger Numbers<span class="st"></span></div>
+      </div>
+      <div class="peek"><h4>${esc(lab.name)}</h4><div class="who">${M.student} · ${M.showAll ? "every kind" : "kinds still missing"}</div>
+        ${units}
+        <div style="margin-top:10px"><a data-full>Open full Lab Progress ▶</a></div></div>
+    </div>`;
+}
+document.getElementById("s4").addEventListener("click", e => {
+  const l = e.target.closest("[data-mlab]"); if (l) { M.lab = l.dataset.mlab; renderMap(); return; }
+  if (e.target.closest("[data-full]")) { T.view = "one"; T.student = M.student; T.lab = M.lab; renderTeacher(); document.getElementById("s3").scrollIntoView({ behavior: "smooth" }); }
+});
+document.getElementById("s4").addEventListener("change", e => { if (e.target.hasAttribute("data-mstudent")) { M.student = e.target.value; renderMap(); } });
+
+// ---------------- page wiring ----------------
+const s1 = makePractice("s1", "fm", "fp");
+const s2 = makePractice("s2", "la", "pp");
+function rerenderAll() { s1.render(); s2.render(); renderTeacher(); renderMap(); }
+renderTeacher(); renderMap();
+
+document.querySelectorAll(".widths [data-w]").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".widths [data-w]").forEach(x => x.classList.toggle("on", x === b));
+  document.documentElement.style.setProperty("--appw", b.dataset.w);
+}));
+document.documentElement.style.setProperty("--appw", "1024px");
+document.getElementById("resetDemo").addEventListener("click", () => { seed(); rerenderAll(); });
+
+function syncChoices() {
+  const v = n => (document.querySelector(`input[name=${n}]:checked`) || {}).value;
+  starPos = v("q1") === "under" ? "under" : "beside";
+  nameMode = v("q2") === "line" ? "line" : "pop";
+  const q4 = v("q4"); if (q4) T.view = q4 === "class" ? "class" : "one";
+  const q5 = v("q5"); M.showAll = q5 === "all";
+  rerenderAll();
+  document.getElementById("sum").textContent = summary() || "none yet";
+}
+document.addEventListener("change", e => { if (e.target.matches(".q input[type=radio]")) syncChoices(); });
+
+const QS = ["q1", "q3", "q2", "q6", "q4", "q5", "q7"];
+const NUM = { q1: "Q1", q3: "Q2", q2: "Q3", q6: "Q4", q4: "Q5", q5: "Q6", q7: "Other" };
+function collect() {
+  const out = {};
+  for (const q of QS) {
+    const box = document.querySelector(`.q[data-q=${q}]`);
+    const r = box.querySelector("input[type=radio]:checked");
+    const label = r ? r.closest("label").innerText.replace(/\s+/g, " ").trim() : null;
+    out[NUM[q]] = { choice: r ? r.value : null, choiceText: label, note: box.querySelector("textarea").value };
+  }
+  return out;
+}
+function summary() {
+  return QS.filter(q => q !== "q7").map(q => { const r = document.querySelector(`input[name=${q}]:checked`); return r ? `${NUM[q]} ${r.value}` : null; }).filter(Boolean).join(", ");
+}
+MockupAnswers.init({
+  mockup: "Tab stars (2026-12-16)",
+  collect, summary,
+  apply(a) {
+    for (const q of QS) {
+      const v = a[NUM[q]]; if (!v) continue;
+      if (v.choice) { const r = document.querySelector(`input[name=${q}][value="${v.choice}"]`); if (r) r.checked = true; }
+      document.querySelector(`.q[data-q=${q}] textarea`).value = v.note || "";
+    }
+    syncChoices();
+  },
+});
+</script>
+</body>
+</html>

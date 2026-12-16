@@ -26,7 +26,7 @@ export interface GlossaryTerm {
     updated: string;
 }
 
-export const GLOSSARY_UPDATED = "2026-12-13";
+export const GLOSSARY_UPDATED = "2026-12-16";
 
 const D = GLOSSARY_UPDATED;
 
@@ -508,8 +508,37 @@ export const GLOSSARY: GlossaryTerm[] = [
     {
         term: "Mixed",
         group: "Stars and retries",
-        meaning: "The problem-type setting that draws from every type. Only Mixed problems count toward stars.",
+        meaning: "The problem-type setting that draws from every type. Only Mixed problems count toward stars. Mixed stays random: it does not lean toward the kinds a student still needs (Mr. Lee 2026-12-16).",
         levels: "All math levels",
+        updated: D,
+    },
+    {
+        term: "Tab stars",
+        aka: ["kind stars", "PracticeTypePicker", "bucket stars"],
+        group: "Stars and retries",
+        meaning: "Each Practice tab shows the stars for the kinds of problem on it: two small stars per kind, one per clean Mixed solve (outline = not yet). A tab with 4 or more kinds shows one star and a count of kinds done instead (\"☆ 3/8\", ★ when all are done). Tapping a tab's stars opens a pop-up naming each kind with its two stars. Tabs never give stars; they show where the Mixed stars are still missing. Units with no kinds yet (MG9 Intro to Fractions Units 1–2, MG11 Fraction Division and Factors & Multiples, MM1 Ratio) show no tab stars. Mr. Lee 2026-12-16; approved mockup _planning/reviews/TabStars_2026-12-16/mockup.",
+        studentSees: "\"Factor pairs ★★  Did Maya find them all? ★☆\" on the tabs; tap the stars for the names.",
+        levels: "All math levels with kinds (every lab with a Practice tab bar; MK2 practices in Mixed only, so its kinds show only on the teacher pages)",
+        code: "shared/units/tabStars.tsx, shared/units/unitKinds.ts; names in each tab's bucketNames; check: scripts/check-tab-stars.mjs",
+        updated: D,
+    },
+    {
+        term: "Go to Mixed nudge",
+        aka: ["tabReady"],
+        group: "Stars and retries",
+        meaning: "A clean solve on a single-kind tab, of a kind that still has an outline star, earns nothing (only Mixed gives stars). The wrap-up says so kindly and offers a glowing button back to Mixed. It never promises Mixed will give that kind next. If that kind already has both stars, it says \"You already got the star for this kind.\"",
+        studentSees: "\"Nice work! You're ready.\" … \"Win this star in Mixed!\" and a glowing Go to Mixed ▶ button.",
+        levels: "All math levels with kinds",
+        code: "useModuleProgress.ts (starOutcome \"tabReady\"), StepProblem.tsx (onGoToMixed)",
+        updated: D,
+    },
+    {
+        term: "Lab Progress",
+        aka: ["teacher kinds report", "Lab map quick look"],
+        group: "Stars and retries",
+        meaning: "Mr. Lee's view of which kinds of problem each student has stars for. All Levels → Lab Progress opens on Whole class (students × units: each box shows the 5 stars and \"N kinds to go\"); tap a box for One student, where every kind is listed with its tab, its two stars and what is still needed. One student also has Find student (type part of a name) and Show labs (All / Started / Finished): the Lab list then shows only that student's started or finished labs, marked ✓ finished and ● started. On a level page's Lab map, with a student picked under Viewing as, tapping a lab opens a quick look at only the missing kinds, with Open the lab and Open full Lab Progress.",
+        levels: "Teacher only; every built lab",
+        code: "pages/admin-lab-progress/LabProgress.tsx; LevelFilesPage.tsx (quick look); demo: /dev/tab-stars",
         updated: D,
     },
     {

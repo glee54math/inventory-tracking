@@ -279,7 +279,7 @@ export const roundingDecimals: Unit = {
   preview: Preview,
   requiredBuckets: U2_BUCKETS,
   problems: [
-    { label: "Round", make: (b) => roundProblem((b as RoundBucket) ?? pick(ROUND_BUCKETS)), buckets: [...ROUND_BUCKETS] },
+    { label: "Round", make: (b) => roundProblem((b as RoundBucket) ?? pick(ROUND_BUCKETS)), buckets: [...ROUND_BUCKETS], bucketNames: { down: "Round down", up: "Round up", carry: "Round up past a 9", exact: "Already exact" } },
     { label: "Two places", make: () => twoPlacesProblem(), buckets: ["twoPlaces"] },
   ],
   test: roundingTest,

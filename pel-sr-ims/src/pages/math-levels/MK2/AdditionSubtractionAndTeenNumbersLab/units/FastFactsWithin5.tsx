@@ -529,7 +529,7 @@ export const fastFactsWithin5: Unit = {
   // heart can fade. A re-check uses its second set of numbers.
   requiresIntro: true,
   reintroEverySolved: 20,
-  problems: [{ label: "Fast Facts", make: fastFactsProblem, buckets: BUCKETS }],
+  problems: [{ label: "Fast Facts", make: fastFactsProblem, buckets: BUCKETS, bucketNames: { additionWithin5: "Add", subtractionWithin5: "Take away", doublesWithin5: "Doubles", missingAddendWithin5: "Find the box" } }],
   requiredBuckets: BUCKETS,
   test: fastFactsWithin5Test,
 };

@@ -348,7 +348,7 @@ export const breakApartTwoDigit: Unit = {
   Explore,
   requiresIntro: true,
   problems: [
-    { label: "Written steps", make: (b) => linesProblem((b as TwoKind) ?? pick(LINE_BUCKETS)), buckets: [...LINE_BUCKETS] },
+    { label: "Written steps", make: (b) => linesProblem((b as TwoKind) ?? pick(LINE_BUCKETS)), buckets: [...LINE_BUCKETS], bucketNames: { noCarry: "No carrying", carry: "Carry", over100: "Answer over 100" } },
     { label: "The box", make: () => { const [n, m] = drawTwo("box"); return boxProblem(n, m, "box"); }, buckets: ["box"] },
     { label: "Is it right?", make: () => mistakeProblem(), buckets: ["mistake"] },
   ],

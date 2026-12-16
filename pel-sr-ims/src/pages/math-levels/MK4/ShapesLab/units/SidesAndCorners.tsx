@@ -610,7 +610,7 @@ export const sidesAndCorners: Unit = {
   Explore,
   requiresIntro: true,
   preview: Preview,
-  problems: [{ label: "Sides and corners", make: sidesAndCornersProblem, buckets: BUCKETS }],
+  problems: [{ label: "Sides and corners", make: sidesAndCornersProblem, buckets: BUCKETS, bucketNames: { countSides: "Count sides", countCorners: "Count corners", equalSidesCompare: "Same sides?", crossShapeCompare: "Two shapes" } }],
   requiredBuckets: BUCKETS,
   test: sidesAndCornersTest,
 };

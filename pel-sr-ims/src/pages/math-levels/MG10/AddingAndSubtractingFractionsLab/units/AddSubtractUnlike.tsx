@@ -300,8 +300,8 @@ export const addSubtractUnlike: Unit = {
   preview: Preview,
   requiredBuckets: U3_BUCKETS,
   problems: [
-    { label: "Add", make: (b) => makeProblem((b as U3Bucket) ?? "addPlain"), buckets: ["addPlain", "addSimplify", "addMixed"] },
-    { label: "Subtract", make: (b) => makeProblem((b as U3Bucket) ?? "subPlain"), buckets: ["subPlain", "subSimplify", "subWhole"] },
+    { label: "Add", make: (b) => makeProblem((b as U3Bucket) ?? "addPlain"), buckets: ["addPlain", "addSimplify", "addMixed"], bucketNames: { addPlain: "Add", addSimplify: "Add, then simplify", addMixed: "Add to more than 1" } },
+    { label: "Subtract", make: (b) => makeProblem((b as U3Bucket) ?? "subPlain"), buckets: ["subPlain", "subSimplify", "subWhole"], bucketNames: { subPlain: "Subtract", subSimplify: "Subtract, then simplify", subWhole: "Subtract from a whole number" } },
   ],
   test: addSubtractUnlikeTest,
 };

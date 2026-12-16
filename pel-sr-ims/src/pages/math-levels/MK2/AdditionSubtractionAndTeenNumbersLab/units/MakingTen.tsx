@@ -365,7 +365,7 @@ export const makingTen: Unit = {
   // The pairs that make 10 are a small fixed set to know by heart, so the
   // Check comes back now and then (with its second set of numbers).
   reintroEverySolved: 20,
-  problems: [{ label: "Make 10", make: makingTenProblem, buckets: BUCKETS }],
+  problems: [{ label: "Make 10", make: makingTenProblem, buckets: BUCKETS, bucketNames: { smallComplement: "Start small", nearTenComplement: "Close to 10", middleComplement: "In the middle", verifyPair: "Yes or no?" } }],
   requiredBuckets: BUCKETS,
   test: makingTenTest,
 };

@@ -401,8 +401,8 @@ export const whyNotAcross: Unit = {
   preview: Preview,
   requiredBuckets: U1_BUCKETS,
   problems: [
-    { label: "One bottom fits in the other", make: (b) => makeProblem((b as U1Bucket) ?? "fitsUnder1"), buckets: ["fitsUnder1", "fitsOneOrMore"] },
-    { label: "Neither bottom fits in the other", make: (b) => makeProblem((b as U1Bucket) ?? "noShareUnder1"), buckets: ["noShareUnder1", "noShareOver1"] },
+    { label: "One bottom fits in the other", make: (b) => makeProblem((b as U1Bucket) ?? "fitsUnder1"), buckets: ["fitsUnder1", "fitsOneOrMore"], bucketNames: { fitsUnder1: "Sum less than 1", fitsOneOrMore: "Sum of 1 or more" } },
+    { label: "Neither bottom fits in the other", make: (b) => makeProblem((b as U1Bucket) ?? "noShareUnder1"), buckets: ["noShareUnder1", "noShareOver1"], bucketNames: { noShareUnder1: "Sum less than 1", noShareOver1: "Sum more than 1" } },
   ],
   test: whyNotAcrossTest,
 };

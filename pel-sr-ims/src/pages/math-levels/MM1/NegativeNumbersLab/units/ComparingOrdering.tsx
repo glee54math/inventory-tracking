@@ -491,7 +491,7 @@ export const comparingOrdering: Unit = {
   ),
   Explore,
   requiresIntro: true,
-  problems: [{ label: "Compare & Order", make: comparingProblem, buckets: BUCKETS }],
+  problems: [{ label: "Compare & Order", make: comparingProblem, buckets: BUCKETS, bucketNames: { inequality: "Compare with < or >", "real-world-order": "Order in real life", "absolute-value": "Absolute value", "magnitude-vs-order": "Bigger debt, smaller number" } }],
   requiredBuckets: BUCKETS,
   test: comparingOrderingTest,
 };

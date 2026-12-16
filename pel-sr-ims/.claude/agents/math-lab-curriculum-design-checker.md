@@ -301,6 +301,15 @@ For every Problem type, trace the help a stuck student gets:
   earned, or when all stars are lit is a **Major** finding. Check that the
   shell records Practice with `recordSolve` and returns its `StarOutcome`
   from `onComplete`, and that no lab hard-codes "⭐"/"You got a star".
+- **Can a student (and Mr. Lee) see which kinds still need stars?** (tab stars,
+  Mr. Lee 2026-12-16; all labs) The Practice bar uses `PracticeTypePicker`
+  (stars on each tab, names in a tap pop-up), every `requiredBuckets` kind is
+  listed on one tab's `buckets`, every tab with 2+ kinds has a plain
+  `bucketNames` entry for each (short, kid-readable for K–1, never a code like
+  "crossDecade"), and `node scripts/check-tab-stars.mjs` passes. A missing tab,
+  a code name a student would hear, or a bare `<Segmented>` Practice bar is a
+  **Major** finding. A clean single-kind tab solve shows the "Win this star in
+  Mixed!" nudge with **Go to Mixed ▶** (`onGoToMixed`), never a star.
 - Can stars or a Test pass be earned by guessing? Does every Problem type
   have at least one typed step, and does that step make the student produce
   something (not just copy a number already on screen)?

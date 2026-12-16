@@ -337,7 +337,7 @@ export const shareTensOnes: Unit = {
   Explore,
   requiresIntro: true,
   problems: [
-    { label: "Written steps", make: (b) => u2LinesProblem((b as U2Kind) ?? LINE_BUCKETS[Math.floor(Math.random() * LINE_BUCKETS.length)]), buckets: [...LINE_BUCKETS] },
+    { label: "Written steps", make: (b) => u2LinesProblem((b as U2Kind) ?? LINE_BUCKETS[Math.floor(Math.random() * LINE_BUCKETS.length)]), buckets: [...LINE_BUCKETS], bucketNames: { noBreak: "No ten to break", breakTen: "Break a ten", leftOver: "Some left over" } },
     { label: "Is it right?", make: () => claimProblem(), buckets: ["claim"] },
   ],
   requiredBuckets: [...U2_BUCKETS],

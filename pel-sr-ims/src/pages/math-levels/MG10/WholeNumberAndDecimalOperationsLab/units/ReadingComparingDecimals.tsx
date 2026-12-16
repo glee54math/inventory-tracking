@@ -406,7 +406,7 @@ export const readingComparingDecimals: Unit = {
   problems: [
     { label: "Number names", make: () => wordsProblem(), buckets: ["words"] },
     { label: "Expanded form", make: () => expandedProblem(), buckets: ["expanded"] },
-    { label: "Compare", make: (b) => compareProblem((b as CompareBucket) ?? pick(COMPARE_BUCKETS)), buckets: [...COMPARE_BUCKETS] },
+    { label: "Compare", make: (b) => compareProblem((b as CompareBucket) ?? pick(COMPARE_BUCKETS)), buckets: [...COMPARE_BUCKETS], bucketNames: { sameDigits: "Same number of digits", shorterBigger: "Fewer digits, but bigger", thousandths: "Thousandths" } },
   ],
   test: readingComparingTest,
 };

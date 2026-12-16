@@ -576,7 +576,7 @@ export const puttingTogetherAndTakingApart: Unit = {
   Explore,
   requiresIntro: true,
   // A skill a student can always re-derive by acting it out again, so no reintroEverySolved.
-  problems: [{ label: "Put Together or Take Away", make: puttingTogetherProblem, buckets: BUCKETS }],
+  problems: [{ label: "Put Together or Take Away", make: puttingTogetherProblem, buckets: BUCKETS, bucketNames: { addTo: "More come", takeFrom: "Some go", fingers: "Fingers", equation: "Number sentence" } }],
   requiredBuckets: BUCKETS,
   test: puttingTogetherAndTakingApartTest,
 };

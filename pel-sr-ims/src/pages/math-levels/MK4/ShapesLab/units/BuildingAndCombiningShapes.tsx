@@ -793,7 +793,7 @@ export const buildingAndCombiningShapes: Unit = {
   Explore,
   requiresIntro: true,
   preview: Preview,
-  problems: [{ label: "Build", make: buildingAndCombiningProblem, buckets: BUCKETS }],
+  problems: [{ label: "Build", make: buildingAndCombiningProblem, buckets: BUCKETS, bucketNames: { build2D: "Build a flat shape", build3D: "Build a solid", composeSingleTarget: "Make a shape", composeOpenEnded: "Fill it up" } }],
   requiredBuckets: BUCKETS,
   test: buildingAndCombiningShapesTest,
 };

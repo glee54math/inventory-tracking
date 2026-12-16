@@ -502,7 +502,7 @@ export const tensAndOnes: Unit = {
   // Decomposition is meant to be derived via the blocks each time, not
   // memorized long-term the way the count sequence itself is (that's
   // Counting to 120's job) — so no periodic re-gating here.
-  problems: [{ label: "Tens and Ones", make: tensAndOnesProblem, buckets: BUCKETS }],
+  problems: [{ label: "Tens and Ones", make: tensAndOnesProblem, buckets: BUCKETS, bucketNames: { standard: "Tens and ones", exactTen: "The number 10", teen: "A teen number", exactDecade: "A number like 70", reverse: "Tens and ones to a number" } }],
   requiredBuckets: BUCKETS,
   test: tensAndOnesTest,
 };

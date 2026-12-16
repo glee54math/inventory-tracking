@@ -576,7 +576,7 @@ export const organizingData: Unit = {
   Explore,
   requiresIntro: true,
   // Reasoned through per-chart each time — not a memorized fact.
-  problems: [{ label: "Sort and Read Picture Graphs", make: dataProblem, buckets: BUCKETS }],
+  problems: [{ label: "Sort and Read Picture Graphs", make: dataProblem, buckets: BUCKETS, bucketNames: { sortRaw: "Sort and count", read2CatHowMany: "Read the picture graph", read3CatHowManyMore: "How many more?", read3CatTotal: "How many in all?" } }],
   requiredBuckets: BUCKETS,
   test: organizingDataTest,
 };

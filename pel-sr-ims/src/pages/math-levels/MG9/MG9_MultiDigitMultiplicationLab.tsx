@@ -6,7 +6,6 @@ import { usePracticeNudge } from "../shared/engine/practiceNudge";
 import "./MG9_MultiDigitMultiplicationLab_styles.css";
 import { units, type Unit } from "./MultiDigitMultiplicationLab/units";
 import { StepProblem } from "../shared/engine/StepProblem";
-import { Segmented } from "../shared/engine/controls";
 import { UnitTestView } from "../shared/engine/UnitTest";
 import { UnitPreviewCarousel } from "../shared/components/UnitPreviewCarousel";
 import { MathText, StackedFractions } from "../shared/components/MathText";
@@ -14,6 +13,7 @@ import type { Problem } from "../shared/engine/types";
 import { shuffle } from "../shared/lib/math";
 import { MASTERY_GOAL, isMastered as sharedIsMastered, starCount as sharedStarCount, useModuleProgress, type UnitProgress, type StarOutcome } from "../../../hooks/useModuleProgress";
 import { useStudentContext } from "../../../components/student_portal/StudentContext";
+import { PracticeTypePicker } from "../shared/units/tabStars";
 
 const MODULE_ID = "MG9_MultiDigitMultiplicationLab";
 
@@ -217,12 +217,7 @@ function UnitView({
       {tab === "practice" && (
         <div className="panel" role="tabpanel">
           <div className="practice-bar">
-            <Segmented
-              label="Problem type"
-              value={typeIdx === "mix" ? "mix" : String(typeIdx)}
-              onChange={(id) => setTypeIdx(id === "mix" ? "mix" : Number(id))}
-              options={[{ id: "mix", label: "Mixed" }, ...unit.problems.map((p, i) => ({ id: String(i), label: p.label }))]}
-            />
+            <PracticeTypePicker unit={unit} progress={progress} value={typeIdx} onChange={setTypeIdx} />
             <button className="btn ghost" onClick={() => setSeed((s) => s + 1)}>
               New problem
             </button>
@@ -235,6 +230,7 @@ function UnitView({
           <StepProblem
             key={`${unit.id}-${seed}-${String(typeIdx)}`}
             problem={problem}
+            onGoToMixed={() => setTypeIdx("mix")}
             onComplete={(clean, bucket) => onSolved(clean, bucket, typeIdx === "mix")}
             onNext={() => setSeed((s) => s + 1)}
           />

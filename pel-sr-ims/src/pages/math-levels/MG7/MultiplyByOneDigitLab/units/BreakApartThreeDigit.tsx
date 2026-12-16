@@ -197,7 +197,7 @@ export const breakApartThreeDigit: Unit = {
         // Fading (11A): after 3 clean problems in a row, each Multiply + Add the carry is one line.
         return linesMatProblem(n, m, bucket, faded(UNIT_ID, bucket));
       },
-      buckets: [...LINE_BUCKETS],
+      buckets: [...LINE_BUCKETS], bucketNames: { noCarry3: "No carrying", twoCarries: "Two carries", over1000: "Answer over 1000", zeroTens: "0 tens" },
     },
     {
       label: "The box",

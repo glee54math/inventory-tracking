@@ -640,7 +640,7 @@ export const classifyingAndCountingByCategory: Unit = {
   requiresIntro: true,
   // Reasoning skill applied to whatever objects/categories are presented,
   // not a fixed fact set.
-  problems: [{ label: "Sort and Count", make: classifyingProblem, buckets: BUCKETS }],
+  problems: [{ label: "Sort and Count", make: classifyingProblem, buckets: BUCKETS, bucketNames: { sortObvious: "Sort", sortHard: "Sort: look close", countCategory: "Count a group", compareCategories: "Which has more?" } }],
   requiredBuckets: BUCKETS,
   test: classifyingTest,
 };

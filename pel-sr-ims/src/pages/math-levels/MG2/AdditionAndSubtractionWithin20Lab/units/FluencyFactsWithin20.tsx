@@ -1110,7 +1110,7 @@ export const fluencyFactsWithin20: Unit = {
   // instead of trusting one early pass forever (unlike Unit 6's reasoning-
   // based buckets, which stay one-time-only).
   reintroEverySolved: 20,
-  problems: [{ label: "Fast Facts", make: fluencyProblem, buckets: BUCKETS }],
+  problems: [{ label: "Fast Facts", make: fluencyProblem, buckets: BUCKETS, bucketNames: { factsWithin10: "Facts to 10", factsWithin20: "Facts to 20", threeAddendSum: "Three numbers" } }],
   requiredBuckets: BUCKETS,
   test: fluencyFactsWithin20Test,
 };

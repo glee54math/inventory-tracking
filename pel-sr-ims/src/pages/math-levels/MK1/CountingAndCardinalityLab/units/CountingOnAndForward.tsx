@@ -541,7 +541,7 @@ export const countingOnAndForward: Unit = {
   // fact, not something re-derived by reasoning each time — periodically
   // re-check it rather than trusting a single early pass forever.
   reintroEverySolved: 20,
-  problems: [{ label: "Counting Forward", make: countingProblem, buckets: BUCKETS }],
+  problems: [{ label: "Counting Forward", make: countingProblem, buckets: BUCKETS, bucketNames: { onesShort: "Count a little", onesLong: "Count a lot", tens: "Count by tens", forwardCross: "Count to a new ten" } }],
   requiredBuckets: BUCKETS,
   test: countingOnAndForwardTest,
 };

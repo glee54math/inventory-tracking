@@ -660,7 +660,7 @@ export const comparingGroupsAndNumerals: Unit = {
   requiresIntro: true,
   // Comparison is a reasoning skill applied fresh every time — nothing fixed
   // to memorize, so no reintroEverySolved (unlike Units 1 and 2).
-  problems: [{ label: "Comparing", make: comparingProblem, buckets: BUCKETS }],
+  problems: [{ label: "Comparing", make: comparingProblem, buckets: BUCKETS, bucketNames: { matching: "Match them up", countCompare: "Count and compare", diffMagnitude: "Big or small?", equalTrap: "The same?", numeralCompare: "Compare numbers" } }],
   requiredBuckets: BUCKETS,
   test: comparingGroupsAndNumeralsTest,
 };

@@ -672,7 +672,7 @@ export const flatOrSolid: Unit = {
   requiresIntro: true,
   reintroEverySolved: 20,
   preview: Preview,
-  problems: [{ label: "Flat or solid", make: flatOrSolidProblem, buckets: BUCKETS }],
+  problems: [{ label: "Flat or solid", make: flatOrSolidProblem, buckets: BUCKETS, bucketNames: { classify2D: "Flat", classify3D: "Solid", circleVsSphereSquareVsCube: "Circle or ball? Square or cube?", nameSolid: "Name the solid", realObject3D: "Things" } }],
   requiredBuckets: BUCKETS,
   test: flatOrSolidTest,
 };

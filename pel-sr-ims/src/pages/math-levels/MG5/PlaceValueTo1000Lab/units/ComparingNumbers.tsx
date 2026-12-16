@@ -707,7 +707,7 @@ export const comparingNumbers: Unit = {
   ),
   Explore,
   requiresIntro: true,
-  problems: [{ label: "Compare Numbers", make: comparingProblem, buckets: [...COMPARE_BUCKETS] }],
+  problems: [{ label: "Compare Numbers", make: comparingProblem, buckets: [...COMPARE_BUCKETS], bucketNames: { diffHundreds: "The hundreds decide", diffTens: "The tens decide", diffOnes: "The ones decide", equal: "The same number", formCompare: "Compare two ways of writing", claim: "Is it right?" } }],
   requiredBuckets: [...COMPARE_BUCKETS],
   test: comparingNumbersTest,
 };

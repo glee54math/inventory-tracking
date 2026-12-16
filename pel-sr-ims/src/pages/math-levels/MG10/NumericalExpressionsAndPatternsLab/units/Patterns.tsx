@@ -415,7 +415,7 @@ export const patterns: Unit = {
     {
       label: "Two rules",
       make: (b) => twoPatternsProblem(b === "twoTimes" ? "times" : b === "twoMore" ? "more" : pick(["times", "more"])),
-      buckets: ["twoTimes", "twoMore"],
+      buckets: ["twoTimes", "twoMore"], bucketNames: { twoTimes: "Two times rules", twoMore: "Two add rules" },
     },
     { label: "Plot the pairs", make: () => plotProblem(), buckets: ["plotPairs"] },
   ],

@@ -448,7 +448,7 @@ export const equivalentExpressionsProperties: Unit = {
   ),
   Explore,
   requiresIntro: true,
-  problems: [{ label: "Equivalent Expressions", make: propertiesProblem, buckets: BUCKETS }],
+  problems: [{ label: "Equivalent Expressions", make: propertiesProblem, buckets: BUCKETS, bucketNames: { "distribute-expand": "Distribute to expand", "distribute-factor": "Factor out the GCF", "combine-basic": "Combine like terms", "combine-with-coeffs": "Combine terms with coefficients", mixed: "Distribute, then combine" } }],
   requiredBuckets: BUCKETS,
   test: equivalentExpressionsPropertiesTest,
 };

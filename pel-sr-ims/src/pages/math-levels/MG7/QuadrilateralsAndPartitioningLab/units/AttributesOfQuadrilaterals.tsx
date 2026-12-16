@@ -864,7 +864,7 @@ export const attributesOfQuadrilaterals: Unit = {
   requiresIntro: true,
   problems: [
     { label: "Is it a quadrilateral?", make: () => quadProblem(), buckets: ["quad"] },
-    { label: "Rectangle or not", make: (b) => (b === "rhombus" ? rhombusProblem() : rectangleProblem()), buckets: ["rectangle", "rhombus"] },
+    { label: "Rectangle or not", make: (b) => (b === "rhombus" ? rhombusProblem() : rectangleProblem()), buckets: ["rectangle", "rhombus"], bucketNames: { rectangle: "Rectangle?", rhombus: "Rhombus?" } },
     { label: "The rings", make: () => ringsProblem(), buckets: ["rings"] },
     { label: "Every one?", make: () => everyProblem(), buckets: ["every"] },
   ],

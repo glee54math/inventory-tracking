@@ -96,6 +96,23 @@ export async function loadUnitTitle(labId: string, unitId: string): Promise<stri
   }
 }
 
+/** The unit fields the teacher Lab Progress page reads (tab stars, 2026-12-16). */
+export interface LabUnitInfo {
+  id: string;
+  title: string;
+  requiredBuckets?: string[];
+  problems: { label: string; buckets?: string[]; bucketNames?: Record<string, string>; optional?: boolean }[];
+}
+
+/** One built lab's units (the same chunk the lab itself loads); null if it isn't built. */
+export async function loadLabUnits(labId: string): Promise<LabUnitInfo[] | null> {
+  const lab = LAB_BY_ID[labId];
+  const load = lab && unitIndexFiles[unitsPath(lab)];
+  if (!load) return null;
+  const mod = (await load()) as { units?: LabUnitInfo[] };
+  return mod.units ?? null;
+}
+
 /** Every lab this lab needs, directly or through its needs (nearest first). */
 export function allNeeds(id: string): string[] {
   const out: string[] = [];

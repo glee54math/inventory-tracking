@@ -466,7 +466,7 @@ export const identifyingEquivalentExpressions: Unit = {
   ),
   Explore,
   requiresIntro: true,
-  problems: [{ label: "Equivalent Expressions", make: equivalenceProblem, buckets: BUCKETS }],
+  problems: [{ label: "Equivalent Expressions", make: equivalenceProblem, buckets: BUCKETS, bucketNames: { "equiv-distributive": "Equivalent: distributive", "equiv-combine": "Equivalent: like terms", "nonequiv-lookalike": "Look-alike, not equivalent", "nonequiv-one-value-trap": "Equal at one value only", "verify-two-values": "Check with two values" } }],
   requiredBuckets: BUCKETS,
   test: identifyingEquivalentExpressionsTest,
 };

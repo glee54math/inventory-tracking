@@ -8,6 +8,7 @@
 //     take back a lab he opened ("Open this lab only" on the lab map).
 
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   LAB_BY_ID,
   TEACHER_PIN,
@@ -140,7 +141,9 @@ export function TeacherLabPanel({
     }
   };
 
-  return (
+  // Portal to <body>: on the Lab map page this sits inside .lab-base, whose
+  // button reset (color: inherit) beat text-white and hid "Unlock" (Mr. Lee 2026-12-16).
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label="Teacher: lab order">
       <div className="w-full max-w-lg bg-white rounded-2xl shadow-xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between">
@@ -239,6 +242,7 @@ export function TeacherLabPanel({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

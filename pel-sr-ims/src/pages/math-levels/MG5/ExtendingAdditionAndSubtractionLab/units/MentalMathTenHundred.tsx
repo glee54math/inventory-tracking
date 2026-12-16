@@ -618,7 +618,7 @@ export const mentalMathTenHundred: Unit = {
   Explore,
   requiresIntro: true,
   // Round 1 (E1-01): Practice says "take away"; the unit title waits for Mr. Lee.
-  problems: [{ label: "Add or take away 10 or 100", make: tenHundredProblem, buckets: [...SHIFT_BUCKETS] }],
+  problems: [{ label: "Add or take away 10 or 100", make: tenHundredProblem, buckets: [...SHIFT_BUCKETS], bucketNames: { plus10: "Add 10", plus10Cross: "Add 10: a new hundred", minus10: "Take away 10", minus10Cross: "Take away 10: break a hundred", plus100: "Add 100", minus100: "Take away 100", edge: "Near 1000", claim: "Is it close?" } }],
   requiredBuckets: [...SHIFT_BUCKETS],
   test: mentalMathTenHundredTest,
 };

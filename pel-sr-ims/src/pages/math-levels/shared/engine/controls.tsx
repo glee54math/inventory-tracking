@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from "react";
+import React, { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ReadAloud } from "../tts/ReadAloud";
 import { MathText, spokenFraction, useStackedFractions } from "../components/MathText";
 
@@ -114,7 +114,8 @@ export function Segmented<T extends string>({
   label,
   disabled,
 }: {
-  options: { id: T; label: string }[];
+  /** `after`: shown after the name (the Practice tab stars). `ariaLabel` replaces the spoken name. */
+  options: { id: T; label: string; after?: ReactNode; ariaLabel?: string }[];
   value: T;
   onChange: (v: T) => void;
   label: string;
@@ -122,25 +123,34 @@ export function Segmented<T extends string>({
   disabled?: boolean;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
-  const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
+  const [indicator, setIndicator] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
 
+  // Measure top/height too: a long tab bar wraps onto 2+ rows, and an
+  // indicator pinned to the track's full height turned into a tall oval
+  // behind the selected tab (Mr. Lee 2026-12-16, MG7 Patterns).
   useLayoutEffect(() => {
     const measure = () => {
       const track = trackRef.current;
       const active = track?.querySelector<HTMLButtonElement>('button[aria-checked="true"]');
-      if (track && active) setIndicator({ left: active.offsetLeft, width: active.offsetWidth });
+      if (track && active) setIndicator({ left: active.offsetLeft, top: active.offsetTop, width: active.offsetWidth, height: active.offsetHeight });
     };
     measure();
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    const ro = typeof ResizeObserver !== "undefined" && trackRef.current ? new ResizeObserver(measure) : null;
+    if (ro && trackRef.current) ro.observe(trackRef.current);
+    return () => {
+      window.removeEventListener("resize", measure);
+      ro?.disconnect();
+    };
   }, [value, options]);
 
   return (
     <div className="segmented" role="radiogroup" aria-label={label} ref={trackRef} data-readaloud-part>
-      {indicator && <span className="segmented-indicator" style={{ transform: `translateX(${indicator.left}px)`, width: indicator.width }} aria-hidden="true" />}
+      {indicator && <span className="segmented-indicator" style={{ transform: `translate(${indicator.left}px, ${indicator.top}px)`, width: indicator.width, height: indicator.height }} aria-hidden="true" />}
       {options.map((o) => (
-        <button key={o.id} role="radio" aria-checked={o.id === value} className={o.id === value ? "on" : ""} disabled={disabled && o.id !== value} onClick={() => onChange(o.id)}>
+        <button key={o.id} role="radio" aria-checked={o.id === value} className={o.id === value ? "on" : ""} disabled={disabled && o.id !== value} onClick={() => onChange(o.id)} aria-label={o.ariaLabel}>
           <MathText>{o.label}</MathText>
+          {o.after}
         </button>
       ))}
     </div>

@@ -437,9 +437,9 @@ export const realWorldNegatives: Unit = {
   Explore,
   requiresIntro: true,
   problems: [
-    { label: "Temperature", make: temperatureProblem },
-    { label: "Elevation", make: elevationProblem },
-    { label: "Account Balance", make: accountBalanceProblem },
+    { label: "Temperature", make: temperatureProblem, buckets: ["temperature"] },
+    { label: "Elevation", make: elevationProblem, buckets: ["elevation"] },
+    { label: "Account Balance", make: accountBalanceProblem, buckets: ["money"] },
   ],
   // Each of the 3 types above only ever tags its own fixed context as its
   // bucket — requiring all 3 here still means a mastery star certifies the

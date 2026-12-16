@@ -515,7 +515,7 @@ export const tellingTime: Unit = {
   // stuck, same convention/value as every other long-term-memorized-fact
   // unit in this app (Conversions, CountingTo120, MakingTen, ...).
   reintroEverySolved: 20,
-  problems: [{ label: "Read & Set the Clock", make: timeProblem, buckets: BUCKETS }],
+  problems: [{ label: "Read & Set the Clock", make: timeProblem, buckets: BUCKETS, bucketNames: { exactHour: "Read the clock: o'clock", exactHalfHour: "Read the clock: half past", matchHour: "Match the clock: o'clock", matchHalfHour: "Match the clock: half past" } }],
   requiredBuckets: BUCKETS,
   test: tellingTimeTest,
 };

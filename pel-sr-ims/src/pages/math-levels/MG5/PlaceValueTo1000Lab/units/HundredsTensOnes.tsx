@@ -792,7 +792,7 @@ export const hundredsTensOnes: Unit = {
   ),
   Explore,
   requiresIntro: true,
-  problems: [{ label: "Hundreds, Tens, Ones", make: hundredsTensOnesProblem, buckets: [...HTO_BUCKETS] }],
+  problems: [{ label: "Hundreds, Tens, Ones", make: hundredsTensOnesProblem, buckets: [...HTO_BUCKETS], bucketNames: { plain: "Hundreds, tens and ones", zeroTens: "0 tens", zeroOnes: "0 ones", multipleOf100: "Only hundreds", digitWorth: "What is the digit worth?", regroup: "Tens make hundreds" } }],
   requiredBuckets: [...HTO_BUCKETS],
   test: hundredsTensOnesTest,
 };

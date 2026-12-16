@@ -408,6 +408,12 @@ export interface StepProblemProps {
    * the student leaves Practice and comes back.
    */
   onHelped?: () => void;
+  /**
+   * Tab stars (Mr. Lee 2026-12-16, all labs): switches Practice to Mixed. Shown as a
+   * glowing "Go to Mixed ▶" after a "tabReady" solve (a clean single-kind tab solve
+   * whose kind still has an outline star). Every lab shell passes it.
+   */
+  onGoToMixed?: () => void;
 }
 
 /**
@@ -424,7 +430,7 @@ export interface StepProblemProps {
  *   onRetrySame. Early learners (EarlyLearnerProvider) also get plain wording,
  *   locked tried buttons and the number pad.
  */
-export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped }: StepProblemProps) {
+export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped, onGoToMixed }: StepProblemProps) {
   const early = useEarlyLearner();
   // Labs with <AnswerFormPick>: Check waits until a kind is picked and its boxes are filled.
   const formPick = useAnswerFormPick();
@@ -803,7 +809,9 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
         {finished && starResult && (
           <ReadAloud className="wrapup" role="status">
             {/* Only say "⭐" when a star really lit up (starResult comes from the same call that saves it). */}
-            <div className="wrapup-title">{!clean ? "Solved, with help." : starResult === "star" ? "Solved it! You got a ⭐!" : "Solved it!"}</div>
+            <div className="wrapup-title">
+              {!clean ? "Solved, with help." : starResult === "star" ? "Solved it! You got a ⭐!" : starResult === "tabReady" ? "Nice work! You're ready." : "Solved it!"}
+            </div>
             <p>
               <MathText>{problem.wrapUp}</MathText>
             </p>
@@ -823,6 +831,12 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
               </p>
             )}
             <div className="step-tools" data-readaloud-part>
+              {clean && starResult === "tabReady" && onGoToMixed && (
+                // Mixed stays random: the words promise a star there, not this kind next.
+                <button className="btn primary go-mixed" disabled={holding} onClick={onGoToMixed}>
+                  Go to Mixed ▶
+                </button>
+              )}
               {!clean && onRetrySame && (
                 <button className="btn primary" disabled={holding} onClick={onRetrySame}>
                   Try one like it
@@ -831,7 +845,7 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
               {onNext && (
                 // Solved with help (early-learner labs, which pass onRetrySame):
                 // "Next problem" stays off so the student must "Try one like it".
-                <button className={`btn ${!clean && onRetrySame ? "ghost" : "primary"}`} disabled={holding || (!clean && !!onRetrySame)} onClick={onNext}>
+                <button className={`btn ${(!clean && onRetrySame) || (clean && starResult === "tabReady" && onGoToMixed) ? "ghost" : "primary"}`} disabled={holding || (!clean && !!onRetrySame)} onClick={onNext}>
                   Next problem
                 </button>
               )}
@@ -857,6 +871,8 @@ function starNote(result: StarOutcome | "none", early: boolean): string | null {
       return early ? "You already got the star for this kind." : "You already earned the star credit for this kind of problem.";
     case "notMixed":
       return "Only Mixed problems earn stars.";
+    case "tabReady":
+      return "Win this star in Mixed!";
     case "allDone":
       return early ? "You have all the stars here!" : "You already have all the stars for this unit.";
     default:

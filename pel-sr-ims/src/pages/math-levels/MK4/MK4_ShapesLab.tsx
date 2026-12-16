@@ -7,7 +7,6 @@ import "./MK4_ShapesLab_styles.css";
 import { units, type Unit } from "./ShapesLab/units";
 import { moduleTest, moduleTestStars, MODULE_TEST_TOTAL } from "./ShapesLab/units/ModuleTest";
 import { StepProblem } from "../shared/engine/StepProblem";
-import { Segmented } from "../shared/engine/controls";
 import { UnitTestView } from "../shared/engine/UnitTest";
 import { UnitPreviewCarousel } from "../shared/components/UnitPreviewCarousel";
 import { MathText, StackedFractions } from "../shared/components/MathText";
@@ -18,6 +17,7 @@ import { MASTERY_GOAL, isMastered as sharedIsMastered, starCount as sharedStarCo
 import { useStudentContext } from "../../../components/student_portal/StudentContext";
 import { ReadAllButton, ReadAloud, SpeakButton, TtsProvider } from "../shared/tts/ReadAloud";
 import { EarlyLearnerProvider } from "../shared/engine/audience";
+import { PracticeTypePicker } from "../shared/units/tabStars";
 
 const MODULE_ID = "MK4_ShapesLab";
 // Synthetic progress key for the cross-unit module test — not a real unit id,
@@ -322,13 +322,7 @@ function UnitView({
         <div className="panel" role="tabpanel">
           <ReadAllButton />
           <div className="practice-bar">
-            <Segmented
-              label="Problem type"
-              value={typeIdx === "mix" ? "mix" : String(typeIdx)}
-              onChange={(id) => setTypeIdx(id === "mix" ? "mix" : Number(id))}
-              disabled={owesRetry}
-              options={[{ id: "mix", label: "Mixed" }, ...unit.problems.map((p, i) => ({ id: String(i), label: p.label }))]}
-            />
+            <PracticeTypePicker unit={unit} progress={progress} value={typeIdx} onChange={setTypeIdx} disabled={owesRetry} />
             <button className="btn ghost" onClick={newProblem}>
               {owesRetry ? "Try one like it" : "New problem"}
             </button>
@@ -341,6 +335,7 @@ function UnitView({
           <StepProblem
             key={`${unit.id}-${seed}-${String(typeIdx)}`}
             problem={problem}
+            onGoToMixed={() => setTypeIdx("mix")}
             onComplete={(clean, bucket, solvedAlone) => {
               usedTokenRef.current = drawRef.current?.token ?? null;
               if (solvedAlone) {

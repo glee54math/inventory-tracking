@@ -9,7 +9,6 @@ import { moduleTest, moduleTestStars, MODULE_TEST_TOTAL } from "./MultiplyByOneD
 import { STAGE_B_TYPES, UNIT_ID as STACK_ID } from "./MultiplyByOneDigitLab/units/StackIt";
 import { STAGE_A, recordStreak, setStreakOwner } from "./MultiplyByOneDigitLab/mbLogic";
 import { StepProblem } from "../shared/engine/StepProblem";
-import { Segmented } from "../shared/engine/controls";
 import { UnitTestView } from "../shared/engine/UnitTest";
 import { UnitPreviewCarousel } from "../shared/components/UnitPreviewCarousel";
 import { MathText, StackedFractions } from "../shared/components/MathText";
@@ -20,6 +19,7 @@ import { BUCKET_CLEAN_GOAL, MASTERY_GOAL, isMastered as sharedIsMastered, starCo
 import { useStudentContext } from "../../../components/student_portal/StudentContext";
 import { ReadAllButton, ReadAloud, SpeakButton, TtsProvider } from "../shared/tts/ReadAloud";
 import { PlayShowOnRight } from "../shared/components/KCheck";
+import { PracticeTypePicker } from "../shared/units/tabStars";
 
 /*
  * MG7 Multiplying Bigger Numbers (n-digit × 1-digit; 3.NBT.3 base, reaching
@@ -345,13 +345,7 @@ function UnitView({
         <div className="panel" role="tabpanel">
           <ReadAllButton />
           <div className="practice-bar">
-            <Segmented
-              label="Problem type"
-              value={mode === "mix" ? "mix" : String(mode)}
-              onChange={(id) => setTypeIdx(id === "mix" ? "mix" : Number(id))}
-              disabled={owesRetry}
-              options={[{ id: "mix", label: "Mixed" }, ...unit.problems.flatMap((p, i) => (isLocked(i) ? [] : [{ id: String(i), label: p.label }]))]}
-            />
+            <PracticeTypePicker unit={unit} progress={progress} value={mode} onChange={setTypeIdx} disabled={owesRetry} hideTab={isLocked} />
             <button className="btn ghost" onClick={newProblem}>
               {owesRetry ? "Try one like it" : "New problem"}
             </button>
@@ -370,6 +364,7 @@ function UnitView({
           <StepProblem
             key={`${unit.id}-${seed}-${String(mode)}-${lockKey}`}
             problem={problem}
+            onGoToMixed={() => setTypeIdx("mix")}
             onComplete={(clean, bucket, solvedAlone) => {
               usedTokenRef.current = drawRef.current?.token ?? null;
               // Fading: 3 clean in a row gives less help; a miss brings it all back.

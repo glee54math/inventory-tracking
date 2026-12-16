@@ -1358,7 +1358,7 @@ export const decimalOperations: Unit = {
     { label: "Add", make: addProblem },
     { label: "Subtract", make: subtractProblem },
     { label: "Multiply", make: multiplyProblem },
-    { label: "Divide", make: divideProblem, buckets: DIVIDE_BUCKETS },
+    { label: "Divide", make: divideProblem, buckets: DIVIDE_BUCKETS, bucketNames: { "shift1-clean": "Move the point 1 place", "shift1-pad": "Move the point 1 place, add a zero", "shift2-clean": "Move the point 2 places", "shift2-pad": "Move the point 2 places, add a zero" } },
   ],
   // Only divideProblem() tags a bucket today (the other 3 generators don't
   // set Problem.bucket) — a mastery star now requires seeing all 4 of these

@@ -243,7 +243,7 @@ export const linesOfSymmetry: Unit = {
   preview: Preview,
   requiresIntro: true,
   problems: [
-    { label: "How many lines?", make: symProblem, buckets: ["one-line", "many-lines", "no-lines"] },
+    { label: "How many lines?", make: symProblem, buckets: ["one-line", "many-lines", "no-lines"], bucketNames: { "one-line": "One line", "many-lines": "More than one line", "no-lines": "No lines" } },
     { label: "Near-miss lines", make: nearMissProblem, buckets: ["near-miss-line"] },
   ],
   requiredBuckets: ["one-line", "many-lines", "no-lines", "near-miss-line"],

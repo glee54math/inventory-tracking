@@ -469,7 +469,7 @@ export const groupsYouKnow: Unit = {
   Explore,
   requiresIntro: true,
   problems: [
-    { label: "The box", make: (b) => boxProblem(((b as U4Kind) ?? (Math.random() < 0.5 ? "box" : "boxLeft")) as "box" | "boxLeft"), buckets: ["box", "boxLeft"] },
+    { label: "The box", make: (b) => boxProblem(((b as U4Kind) ?? (Math.random() < 0.5 ? "box" : "boxLeft")) as "box" | "boxLeft"), buckets: ["box", "boxLeft"], bucketNames: { box: "Fill the box", boxLeft: "Fill the box: some left over" } },
     { label: "Does it fit?", make: () => fitsProblem(), buckets: ["fits"] },
     { label: "Compare ways", make: () => compareProblem(), buckets: ["compare"] },
   ],

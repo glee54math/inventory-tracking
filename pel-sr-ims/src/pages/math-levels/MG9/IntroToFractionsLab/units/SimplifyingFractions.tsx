@@ -344,6 +344,6 @@ export const simplifyingFractions: Unit = {
   requiresIntro: true,
   preview: Preview,
   requiredBuckets: ["reduces", "already-simplest"],
-  problems: [{ label: "Simplify", make: simplifyProblem, buckets: ["reduces", "already-simplest"] }],
+  problems: [{ label: "Simplify", make: simplifyProblem, buckets: ["reduces", "already-simplest"], bucketNames: { reduces: "Can be simplified", "already-simplest": "Already simplest" } }],
   test: simplifyingFractionsTest,
 };

@@ -1098,8 +1098,8 @@ export const addSubtractWithin1000: Unit = {
   Explore,
   requiresIntro: true,
   problems: [
-    { label: "Add", make: add3Make, buckets: [...ADD3_BUCKETS] },
-    { label: "Take away", make: subMake, buckets: [...SUB_BUCKETS] },
+    { label: "Add", make: add3Make, buckets: [...ADD3_BUCKETS], bucketNames: { add3: "Add", add3Both: "Add: new ten and new hundred" } },
+    { label: "Take away", make: subMake, buckets: [...SUB_BUCKETS], bucketNames: { sub2: "Take away: two-digit", sub3: "Take away: three-digit", sub3BreakHundred: "Take away: break a hundred", sub3ZeroTens: "Take away: 0 tens" } },
     { label: "About how much?", make: aboutMake, buckets: [...ABOUT_BUCKETS] },
   ],
   requiredBuckets: [...WITHIN1000_BUCKETS],

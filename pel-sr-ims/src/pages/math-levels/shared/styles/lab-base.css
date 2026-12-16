@@ -620,22 +620,24 @@
   display: inline-flex;
   flex-wrap: wrap;
   gap: 4px;
-  padding: 4px;
+  padding: 6px;
   background: var(--grid);
-  border-radius: 999px;
+  /* Not 999px: a bar that wraps onto 2+ rows got huge round ends, and the
+     selected pill in the corner poked past the curve (Mr. Lee 2026-12-16).
+     22px still makes a full pill for a one-row bar. */
+  border-radius: 22px;
   width: fit-content;
   max-width: 100%;
 }
 
 .lab-base .segmented-indicator {
   position: absolute;
-  top: 4px;
-  bottom: 4px;
+  top: 0;
   left: 0;
   border-radius: 999px;
   background: var(--card);
   box-shadow: 0 1px 3px rgba(27, 37, 64, 0.18);
-  transition: transform 0.2s ease, width 0.2s ease;
+  transition: transform 0.2s ease, width 0.2s ease, height 0.2s ease;
   pointer-events: none;
 }
 
@@ -2292,6 +2294,107 @@ input.align-slot.align-slot-input {
 }
 @media (prefers-reduced-motion: reduce) {
   .lab-base .btn.try-practice.practice-nudge {
+    animation: none;
+    outline: 6px solid color-mix(in srgb, var(--qa) 28%, transparent);
+    outline-offset: 2px;
+  }
+}
+
+/* Stars on the Practice tabs (Mr. Lee 2026-12-16, all labs; shared/units/tabStars.tsx;
+   mockup _planning/reviews/TabStars_2026-12-16): two small stars per kind beside the
+   tab name, outline = not yet; tap them for a pop-up naming each kind. */
+.lab-base .tab-stars-wrap {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+}
+.lab-base .segmented button .tab-stars {
+  display: inline-flex;
+  gap: 5px;
+  margin-left: 7px;
+  padding: 1px 3px;
+  border-radius: 8px;
+  border: 1.5px dashed transparent;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.lab-base .segmented button .tab-stars:hover {
+  border-color: var(--qb);
+}
+.lab-base .tab-star-pair {
+  display: inline-flex;
+  gap: 1px;
+  white-space: nowrap;
+}
+.lab-base .tab-star-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.lab-base .tab-star {
+  display: inline-block;
+  font-size: 15px;
+  line-height: 1;
+}
+.lab-base .tab-star.on {
+  color: var(--qb);
+}
+.lab-base .tab-star.off {
+  color: color-mix(in srgb, var(--muted) 90%, transparent);
+}
+.lab-base .tab-star.pop {
+  animation: tabStarPop 0.9s ease;
+}
+@keyframes tabStarPop {
+  0%, 100% { transform: scale(1); }
+  35% { transform: scale(2.1) rotate(-12deg); }
+}
+.lab-base .tab-stars-pop {
+  position: absolute;
+  z-index: 30;
+  background: var(--card);
+  border: 2px solid var(--qb);
+  border-radius: 14px;
+  padding: 10px 30px 8px 10px;
+  box-shadow: 0 8px 24px rgba(27, 37, 64, 0.18);
+  min-width: 260px;
+  max-width: min(360px, 90vw);
+  font-size: 14px;
+}
+.lab-base .tab-stars-pop-title {
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+.lab-base .tab-stars-pop-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 3px 0;
+}
+.lab-base .tab-stars-pop p {
+  margin: 6px 0 0;
+}
+.lab-base .tab-stars-pop-x {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  border: 0;
+  background: none;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--muted);
+}
+/* "Go to Mixed" after a clean tab solve whose kind still has an outline star: the
+   same glow + buzz as "Try practice problems". Reduced motion: a still glow. */
+.lab-base .btn.go-mixed {
+  animation: labTryGlow 1.6s ease-in-out infinite, labPracticeBuzz 4s ease-in-out 0.8s infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-base .tab-star.pop { animation: none; }
+  .lab-base .btn.go-mixed {
     animation: none;
     outline: 6px solid color-mix(in srgb, var(--qa) 28%, transparent);
     outline-offset: 2px;

@@ -502,7 +502,7 @@ export const comparingTwoObjectsDirectly: Unit = {
   Explore,
   requiresIntro: true,
   // Direct-comparison reasoning applied fresh each time, not a memorized fact.
-  problems: [{ label: "Rods and Scale", make: comparingProblem, buckets: BUCKETS }],
+  problems: [{ label: "Rods and Scale", make: comparingProblem, buckets: BUCKETS, bucketNames: { lengthAligned: "Longer", lengthMisaligned: "Longer: line them up", weightCompare: "Heavier", describeDifference: "How many more?" } }],
   requiredBuckets: BUCKETS,
   test: comparingTest,
 };

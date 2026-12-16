@@ -96,7 +96,13 @@ export function applySolve(cur: UnitProgress | undefined, clean: boolean, bucket
  *   "bucketFull" this kind already has all the credit it can give.
  *   "allDone"    every star for this unit is already lit.
  */
-export type StarOutcome = "star" | "progress" | "helped" | "notMixed" | "bucketFull" | "allDone";
+/**
+ * "tabReady" (Mr. Lee, tab stars, 2026-12-16, all labs): a clean solve on a
+ * single-kind Practice tab whose kind still has an outline star. It earns
+ * nothing (only Mixed gives stars); the wrap-up says so kindly and offers
+ * "Go to Mixed". A clean tab solve of a kind with both stars is "bucketFull".
+ */
+export type StarOutcome = "star" | "progress" | "helped" | "notMixed" | "tabReady" | "bucketFull" | "allDone";
 
 /**
  * Decide the StarOutcome of a solve BEFORE it is recorded, using the very same
@@ -112,7 +118,11 @@ export function starOutcome(
   counts = true
 ): StarOutcome {
   if (!clean) return "helped";
-  if (!counts) return "notMixed";
+  if (!counts) {
+    // A kind this unit tracks gets the tab nudge; anything else keeps the plain note.
+    if (!bucket || !requiredBuckets?.includes(bucket)) return "notMixed";
+    return bucketClean(p, bucket) >= BUCKET_CLEAN_GOAL ? "bucketFull" : "tabReady";
+  }
   const before = starCount(goal, requiredBuckets, p);
   if (before >= goal) return "allDone";
   const after = starCount(goal, requiredBuckets, applySolve(p, true, bucket));

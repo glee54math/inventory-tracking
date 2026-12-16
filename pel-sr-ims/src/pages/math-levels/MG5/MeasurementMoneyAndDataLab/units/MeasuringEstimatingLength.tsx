@@ -481,8 +481,8 @@ export const measuringEstimatingLength: Unit = {
   Explore,
   requiresIntro: true,
   problems: [
-    { label: "Read the ruler", make: (b) => (b === "brokenRuler" ? brokenProblem() : zeroProblem()), buckets: ["zeroAligned", "brokenRuler"] },
-    { label: "Guess the length", make: (b) => estimateProblem((b as Bucket) ?? pick(["estimateCustomary", "estimateMetric", "chooseUnit"] as Bucket[])), buckets: ["estimateCustomary", "estimateMetric", "chooseUnit"] },
+    { label: "Read the ruler", make: (b) => (b === "brokenRuler" ? brokenProblem() : zeroProblem()), buckets: ["zeroAligned", "brokenRuler"], bucketNames: { zeroAligned: "Starts at 0", brokenRuler: "Does not start at 0" } },
+    { label: "Guess the length", make: (b) => estimateProblem((b as Bucket) ?? pick(["estimateCustomary", "estimateMetric", "chooseUnit"] as Bucket[])), buckets: ["estimateCustomary", "estimateMetric", "chooseUnit"], bucketNames: { estimateCustomary: "Inches and feet", estimateMetric: "Centimeters and meters", chooseUnit: "Pick the unit" } },
   ],
   requiredBuckets: [...LENGTH_BUCKETS],
   test: measuringEstimatingLengthTest,

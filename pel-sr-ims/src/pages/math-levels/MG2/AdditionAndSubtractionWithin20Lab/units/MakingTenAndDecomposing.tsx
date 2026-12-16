@@ -974,7 +974,7 @@ export const makingTenAndDecomposing: Unit = {
   Explore,
   requiresIntro: true,
   // A reasoning strategy to be re-derived each time, not a fact to memorize.
-  problems: [{ label: "Making Ten", make: makeTenProblem, buckets: BUCKETS }],
+  problems: [{ label: "Making Ten", make: makeTenProblem, buckets: BUCKETS, bucketNames: { makeTenNearTen: "Make ten: close to 10", makeTenLargerGap: "Make ten: farther from 10", subtractBridge: "Get to 10 first", equivalentSum: "Same total" } }],
   requiredBuckets: BUCKETS,
   test: makingTenAndDecomposingTest,
 };

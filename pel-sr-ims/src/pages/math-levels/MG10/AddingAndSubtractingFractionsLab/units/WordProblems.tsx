@@ -565,7 +565,7 @@ export const wordProblems: Unit = {
     {
       label: "Short stories",
       make: (b) => storyProblem(b === "total" || b === "leftOrMore" ? b : pick(["total", "leftOrMore"] as const)),
-      buckets: ["total", "leftOrMore"],
+      buckets: ["total", "leftOrMore"], bucketNames: { total: "How much in all?", leftOrMore: "How much is left, or how much more?" },
     },
     { label: "Does it make sense?", make: () => reasonableProblem(), buckets: ["reasonable"] },
     { label: "Mixed-number stories", make: () => mixedStoryProblem(), buckets: ["mixedStory"] },

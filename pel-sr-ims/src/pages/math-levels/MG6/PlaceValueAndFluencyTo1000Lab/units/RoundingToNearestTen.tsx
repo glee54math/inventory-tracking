@@ -311,7 +311,7 @@ export const roundingNearestTen: Unit = {
   Explore,
   requiresIntro: true,
   problems: [
-    { label: "Round to the nearest ten", make: roundTenMake, buckets: [...ROUND_BUCKETS] },
+    { label: "Round to the nearest ten", make: roundTenMake, buckets: [...ROUND_BUCKETS], bucketNames: { clear: "Clearly closer", midpoint: "Right in the middle", boundary: "Near a hundred", threeDigit: "Three-digit number" } },
     { label: "Is Jay right?", make: jayTenMake, buckets: ["shortcut"] },
   ],
   requiredBuckets: [...TEN_BUCKETS],

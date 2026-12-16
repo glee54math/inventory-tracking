@@ -439,8 +439,8 @@ export const mixedNumbers: Unit = {
   preview: Preview,
   requiredBuckets: U4_BUCKETS,
   problems: [
-    { label: "Add", make: (b) => makeProblem((b as U4Bucket) ?? "addNoCarry"), buckets: ["addNoCarry", "addCarry"] },
-    { label: "Subtract", make: (b) => makeProblem((b as U4Bucket) ?? "subBorrow"), buckets: ["subNoBorrow", "subBorrow", "subFromWhole"] },
+    { label: "Add", make: (b) => makeProblem((b as U4Bucket) ?? "addNoCarry"), buckets: ["addNoCarry", "addCarry"], bucketNames: { addNoCarry: "No new whole", addCarry: "Make a new whole" } },
+    { label: "Subtract", make: (b) => makeProblem((b as U4Bucket) ?? "subBorrow"), buckets: ["subNoBorrow", "subBorrow", "subFromWhole"], bucketNames: { subNoBorrow: "No whole to break", subBorrow: "Break a whole", subFromWhole: "Subtract from a whole number" } },
   ],
   test: mixedNumbersTest,
 };

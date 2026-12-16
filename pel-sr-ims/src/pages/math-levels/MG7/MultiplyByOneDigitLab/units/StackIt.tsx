@@ -237,7 +237,7 @@ export const stackIt: Unit = {
         // 5A: each fact on the side first, until 3 clean problems in a row.
         return stackProblem(n, m, bucket, { stage: "A", side: !faded(UNIT_ID, bucket) });
       },
-      buckets: [...STAGE_A],
+      buckets: [...STAGE_A], bucketNames: { aTwoDigit: "Two-digit number", aThreeDigit: "Three-digit number", aZeroMiddle: "A 0 in the middle", aFourDigit: "Four-digit number" },
     },
     {
       label: "Carry in your head",
@@ -246,7 +246,7 @@ export const stackIt: Unit = {
         const [n, m] = drawStack(bucket);
         return stackProblem(n, m, bucket, { stage: "B", side: false });
       },
-      buckets: [...STAGE_B],
+      buckets: [...STAGE_B], bucketNames: { bTwoDigit: "Two-digit number", bThreeDigit: "Three-digit number", bFourDigit: "Four-digit number" },
     },
     {
       label: "Compare ways",

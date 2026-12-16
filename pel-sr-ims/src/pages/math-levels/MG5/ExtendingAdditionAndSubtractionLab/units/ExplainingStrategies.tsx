@@ -745,7 +745,7 @@ export const explainingStrategies: Unit = {
   ),
   Explore,
   requiresIntro: true,
-  problems: [{ label: "Why it works", make: whyMake, buckets: [...WHY_BUCKETS] }],
+  problems: [{ label: "Why it works", make: whyMake, buckets: [...WHY_BUCKETS], bucketNames: { trade: "Make a new ten", order: "Change the order", critique: "Is it right?" } }],
   requiredBuckets: [...WHY_BUCKETS],
   test: explainingStrategiesTest,
 };

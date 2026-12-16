@@ -340,7 +340,7 @@ export const shareBigger: Unit = {
   Explore,
   requiresIntro: true,
   problems: [
-    { label: "Written steps", make: (b) => u3LinesProblem((b as U3Kind) ?? LINE_BUCKETS[Math.floor(Math.random() * LINE_BUCKETS.length)]), buckets: [...LINE_BUCKETS] },
+    { label: "Written steps", make: (b) => u3LinesProblem((b as U3Kind) ?? LINE_BUCKETS[Math.floor(Math.random() * LINE_BUCKETS.length)]), buckets: [...LINE_BUCKETS], bucketNames: { threeDigit: "Three-digit number", smallFirst: "First digit too small", zeroIn: "A 0 in the answer" } },
     { label: "Is it right?", make: () => claimProblem(), buckets: ["claim"] },
   ],
   requiredBuckets: [...U3_BUCKETS],

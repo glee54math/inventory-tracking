@@ -1105,7 +1105,7 @@ export const equalSignAndEquations: Unit = {
   requiresIntro: true,
   // Reasoning about number sentences, re-derived each time — not a fact
   // to memorize (contrast Unit 5's fluency buckets).
-  problems: [{ label: "Equal Sign", make: equalSignProblem, buckets: BUCKETS }],
+  problems: [{ label: "Equal Sign", make: equalSignProblem, buckets: BUCKETS, bucketNames: { equalSignUnknownLeft: "The box comes first", trueFalseTrap: "True or false?", findUnknownNonFinal: "Find the missing number" } }],
   requiredBuckets: BUCKETS,
   test: equalSignAndEquationsTest,
 };

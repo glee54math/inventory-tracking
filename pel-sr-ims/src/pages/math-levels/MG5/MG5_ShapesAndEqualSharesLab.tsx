@@ -7,7 +7,6 @@ import "./MG5_ShapesAndEqualSharesLab_styles.css";
 import { units, type Unit } from "./ShapesAndEqualSharesLab/units";
 import { moduleTest, moduleTestStars, MODULE_TEST_TOTAL } from "./ShapesAndEqualSharesLab/units/ModuleTest";
 import { StepProblem } from "../shared/engine/StepProblem";
-import { Segmented } from "../shared/engine/controls";
 import { UnitTestView } from "../shared/engine/UnitTest";
 import { UnitPreviewCarousel } from "../shared/components/UnitPreviewCarousel";
 import { MathText, StackedFractions } from "../shared/components/MathText";
@@ -19,6 +18,7 @@ import { useStudentContext } from "../../../components/student_portal/StudentCon
 import { ReadAllButton, ReadAloud, SpeakButton, TtsProvider } from "../shared/tts/ReadAloud";
 import { EarlyLearnerProvider } from "../shared/engine/audience";
 import { PlayShowOnRight } from "../shared/components/KCheck";
+import { PracticeTypePicker } from "../shared/units/tabStars";
 
 // Shell: the same as the other MG5 labs' shells (2026-12-04): "Try one like
 // it" kept per unit, Watch first, the Check stays open once passed. Plus
@@ -323,13 +323,7 @@ function UnitView({
         <div className="panel" role="tabpanel">
           <ReadAllButton />
           <div className="practice-bar">
-            <Segmented
-              label="Problem type"
-              value={typeIdx === "mix" ? "mix" : String(typeIdx)}
-              onChange={(id) => setTypeIdx(id === "mix" ? "mix" : Number(id))}
-              disabled={owesRetry}
-              options={[{ id: "mix", label: "Mixed" }, ...unit.problems.map((p, i) => ({ id: String(i), label: p.label }))]}
-            />
+            <PracticeTypePicker unit={unit} progress={progress} value={typeIdx} onChange={setTypeIdx} disabled={owesRetry} />
             <button className="btn ghost" onClick={newProblem}>
               {owesRetry ? "Try one like it" : "New problem"}
             </button>
@@ -342,6 +336,7 @@ function UnitView({
           <StepProblem
             key={`${unit.id}-${seed}-${String(typeIdx)}`}
             problem={problem}
+            onGoToMixed={() => setTypeIdx("mix")}
             onComplete={(clean, bucket, solvedAlone) => {
               usedTokenRef.current = drawRef.current?.token ?? null;
               if (solvedAlone) {

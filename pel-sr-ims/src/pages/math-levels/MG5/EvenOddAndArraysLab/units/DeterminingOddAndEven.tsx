@@ -478,7 +478,7 @@ export const determiningOddAndEven: Unit = {
   Explore,
   preview: Preview,
   requiresIntro: true,
-  problems: [{ label: "Odd or even?", make: oddEvenProblem, buckets: BUCKETS }],
+  problems: [{ label: "Odd or even?", make: oddEvenProblem, buckets: BUCKETS, bucketNames: { smallEven: "Small even number", smallOdd: "Small odd number", largerEven: "Bigger even number", largerOdd: "Bigger odd number", scattered: "Mixed-up dots" } }],
   requiredBuckets: BUCKETS,
   test: determiningOddAndEvenTest,
 };

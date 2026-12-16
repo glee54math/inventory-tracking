@@ -621,7 +621,7 @@ export const addingFourTwoDigitNumbers: Unit = {
   ),
   Explore,
   requiresIntro: true,
-  problems: [{ label: "Adding Two-Digit Numbers", make: addingProblem, buckets: [...ADD_BUCKETS] }],
+  problems: [{ label: "Adding Two-Digit Numbers", make: addingProblem, buckets: [...ADD_BUCKETS], bucketNames: { two: "Two numbers", twoNewTen: "Two numbers: a new ten", three: "Three numbers", four: "Four numbers", manyOnes: "Lots of ones", findTen: "Find a ten first" } }],
   requiredBuckets: [...ADD_BUCKETS],
   test: addingFourTwoDigitNumbersTest,
 };

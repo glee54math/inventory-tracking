@@ -616,7 +616,7 @@ export const readingWritingNumbers: Unit = {
   ),
   Explore,
   requiresIntro: true,
-  problems: [{ label: "Number, Words, Parts", make: readingWritingProblem, buckets: [...FORMS_BUCKETS] }],
+  problems: [{ label: "Number, Words, Parts", make: readingWritingProblem, buckets: [...FORMS_BUCKETS], bucketNames: { numToWord: "Number to words", wordToNum: "Words to number", numToExpanded: "Number to parts", expandedToNum: "Parts to number", zeroPlace: "A number with a 0" } }],
   requiredBuckets: [...FORMS_BUCKETS],
   test: readingWritingNumbersTest,
 };

@@ -659,7 +659,7 @@ export const evenNumbersAsEqualAddends: Unit = {
   preview: Preview,
   requiresIntro: true,
   problems: [
-    { label: "Equal addends", make: (b) => evenSplitProblem(b === "largerEvenSplit" ? "larger" : b === "smallEvenSplit" ? "small" : Math.random() < 0.5 ? "small" : "larger"), buckets: ["smallEvenSplit", "largerEvenSplit"] },
+    { label: "Equal addends", make: (b) => evenSplitProblem(b === "largerEvenSplit" ? "larger" : b === "smallEvenSplit" ? "small" : Math.random() < 0.5 ? "small" : "larger"), buckets: ["smallEvenSplit", "largerEvenSplit"], bucketNames: { smallEvenSplit: "Small number", largerEvenSplit: "Bigger number" } },
     { label: "Is Lee right?", make: leeProblem, buckets: ["invalidEqualAddendsTrap"] },
     { label: "Can it split?", make: canSplitProblem, buckets: ["oddNumberTrap"] },
   ],

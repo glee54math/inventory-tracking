@@ -263,7 +263,7 @@ export const inYourHead: Unit = {
         // 6A: early, the side facts; after 3 clean problems in a row, the head cloud only.
         return headProblem(n, m, bucket, { side: !faded(UNIT_ID, bucket) });
       },
-      buckets: [...HEAD_BUCKETS],
+      buckets: [...HEAD_BUCKETS], bucketNames: { twoDigit: "Two-digit number", threeDigit: "Three-digit number", zeroMiddle: "A 0 in the middle", over1000: "Answer over 1000" },
     },
     { label: "Is it right?", make: () => mistakeProblem(), buckets: ["mistake"] },
   ],

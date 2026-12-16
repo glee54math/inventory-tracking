@@ -168,9 +168,9 @@ export const multiply: Unit = {
   ),
   Explore,
   problems: [
-    { label: "2×2 Digit", make: (b) => multiplyProblem(2, b), buckets: BUCKETS_2X2 },
-    { label: "3×3 Digit", make: (b) => multiplyProblem(3, b), buckets: BUCKETS_3X3 },
-    { label: "4×4 Digit", make: (b) => multiplyProblem(4, b), buckets: BUCKETS_4X4 },
+    { label: "2×2 Digit", make: (b) => multiplyProblem(2, b), buckets: BUCKETS_2X2, bucketNames: { "2x2-no-carry": "No carrying", "2x2-carry": "Carry" } },
+    { label: "3×3 Digit", make: (b) => multiplyProblem(3, b), buckets: BUCKETS_3X3, bucketNames: { "3x3-no-carry": "No carrying", "3x3-carry": "Carry" } },
+    { label: "4×4 Digit", make: (b) => multiplyProblem(4, b), buckets: BUCKETS_4X4, bucketNames: { "4x4-no-carry": "No carrying", "4x4-carry": "Carry" } },
   ],
   // See decimalOperations'/the division units' own requiredBuckets for the
   // same pattern — a mastery star now requires a clean solve covering every

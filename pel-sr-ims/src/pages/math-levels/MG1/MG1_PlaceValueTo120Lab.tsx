@@ -7,7 +7,6 @@ import "./MG1_PlaceValueTo120Lab_styles.css";
 import { units, type Unit } from "./PlaceValueTo120Lab/units";
 import { moduleTest, moduleTestStars, MODULE_TEST_TOTAL } from "./PlaceValueTo120Lab/units/ModuleTest";
 import { StepProblem } from "../shared/engine/StepProblem";
-import { Segmented } from "../shared/engine/controls";
 import { UnitTestView } from "../shared/engine/UnitTest";
 import { UnitPreviewCarousel } from "../shared/components/UnitPreviewCarousel";
 import { MathText, StackedFractions } from "../shared/components/MathText";
@@ -18,6 +17,7 @@ import { shuffle } from "../shared/lib/math";
 import { MASTERY_GOAL, isMastered as sharedIsMastered, starCount as sharedStarCount, useModuleProgress, type UnitProgress, type StarOutcome } from "../../../hooks/useModuleProgress";
 import { useStudentContext } from "../../../components/student_portal/StudentContext";
 import { ReadAllButton, ReadAloud, SpeakButton, TtsProvider } from "../shared/tts/ReadAloud";
+import { PracticeTypePicker } from "../shared/units/tabStars";
 
 // Was "MG2_PlaceValueTo120Lab" until 2026-11-28 (levels swapped):
 // saved progress under that id is read by useModuleProgress (see utils/labRenames.ts).
@@ -321,13 +321,7 @@ function UnitView({
             {/* Every unit here has one problem type, so the picker would only let a
                 student step out of Mixed and stop earning stars (review C1-09). */}
             {unit.problems.length > 1 && (
-              <Segmented
-                label="Problem type"
-                value={typeIdx === "mix" ? "mix" : String(typeIdx)}
-                onChange={(id) => setTypeIdx(id === "mix" ? "mix" : Number(id))}
-                disabled={owesRetry}
-                options={[{ id: "mix", label: "Mixed" }, ...unit.problems.map((p, i) => ({ id: String(i), label: p.label }))]}
-              />
+              <PracticeTypePicker unit={unit} progress={progress} value={typeIdx} onChange={setTypeIdx} disabled={owesRetry} />
             )}
             <button className="btn ghost" onClick={newProblem}>
               {owesRetry ? "Try one like it" : "New problem"}
@@ -341,6 +335,7 @@ function UnitView({
           <StepProblem
             key={`${unit.id}-${seed}-${String(typeIdx)}`}
             problem={problem}
+            onGoToMixed={() => setTypeIdx("mix")}
             onComplete={(clean, bucket, solvedAlone) => {
               usedTokenRef.current = drawRef.current?.token ?? null;
               if (solvedAlone) {

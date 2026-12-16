@@ -877,8 +877,8 @@ export const addSubWithin1000: Unit = {
   Explore,
   requiresIntro: true,
   problems: [
-    { label: "Add", make: addMake, buckets: [...ADD_BUCKETS] },
-    { label: "Take away", make: takeMake, buckets: [...SUB_BUCKETS] },
+    { label: "Add", make: addMake, buckets: [...ADD_BUCKETS], bucketNames: { addNoRegroup: "No regrouping", addSingleRegroup: "Regroup once", addDoubleRegroup: "Regroup twice" } },
+    { label: "Take away", make: takeMake, buckets: [...SUB_BUCKETS], bucketNames: { subNoRegroup: "No regrouping", subSingleBorrow: "Regroup once", subDoubleBorrow: "Regroup twice" } },
     { label: "Is Ana right?", make: anaMake, buckets: ["checkAdd"] },
   ],
   requiredBuckets: [...ADDSUB_BUCKETS],

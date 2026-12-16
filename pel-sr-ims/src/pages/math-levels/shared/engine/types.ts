@@ -731,6 +731,13 @@ export interface ProblemType {
    */
   buckets?: string[];
   /**
+   * Plain names for this type's buckets, needed when it has 2+ (Mr. Lee, tab stars,
+   * 2026-12-16, all labs). Shown in the tab-star pop-up and on the teacher Lab
+   * Progress page, e.g. { "meet-later": "Meet off the page (not parallel)" }.
+   * A type with one bucket is named by its `label`. See shared/units/tabStars.tsx.
+   */
+  bucketNames?: Record<string, string>;
+  /**
    * Optional extra (e.g. a "Challenge" type): left out of Mixed, so it never
    * counts toward stars or mastery; the student picks it by hand. Its buckets
    * must not be in the unit's requiredBuckets. Unset = a normal type.

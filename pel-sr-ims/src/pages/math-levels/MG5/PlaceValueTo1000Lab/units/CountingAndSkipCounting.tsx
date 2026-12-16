@@ -558,7 +558,7 @@ export const countingAndSkipCounting: Unit = {
   requiresIntro: true,
   // Skip-counting should become automatic: the Check comes back every 20 solved problems.
   reintroEverySolved: 20,
-  problems: [{ label: "Counting and Skip-Counting", make: countingProblem, buckets: [...COUNT_BUCKETS] }],
+  problems: [{ label: "Counting and Skip-Counting", make: countingProblem, buckets: [...COUNT_BUCKETS], bucketNames: { count1: "Count by 1s", skip2: "Count by 2s", skip5: "Count by 5s", skip10: "Count by 10s", skip100: "Count by 100s", offsetStart: "Odd starting number", checkCount: "Is the count right?" } }],
   requiredBuckets: [...COUNT_BUCKETS],
   test: countingAndSkipCountingTest,
 };

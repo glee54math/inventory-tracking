@@ -540,7 +540,7 @@ export const writingAndMatchingNumerals: Unit = {
   // by reasoning — a reversal that was corrected once can silently resurface
   // after a long gap, so this periodically re-checks.
   reintroEverySolved: 20,
-  problems: [{ label: "Numerals", make: numeralProblem, buckets: BUCKETS }],
+  problems: [{ label: "Numerals", make: numeralProblem, buckets: BUCKETS, bucketNames: { writeFromWord: "Write the number you hear", writeFromPicture: "Write how many", recognizeLookalike: "Look-alike numbers", reversedPairs: "Which way is right?", matchWords: "Match the word" } }],
   requiredBuckets: BUCKETS,
   test: writingAndMatchingNumeralsTest,
 };

@@ -604,7 +604,7 @@ export const describingHowObjectsAreMeasured: Unit = {
   requiresIntro: true,
   // Vocabulary-application skill tied to whatever object is shown, not a
   // fixed fact set — so no reintroEverySolved.
-  problems: [{ label: "Long and Heavy", make: describingProblem, buckets: BUCKETS }],
+  problems: [{ label: "Long and Heavy", make: describingProblem, buckets: BUCKETS, bucketNames: { lengthSingle: "Long", weightSingle: "Heavy", twoAttributes: "Two words", vocabMatch: "Match the word" } }],
   requiredBuckets: BUCKETS,
   test: describingTest,
 };

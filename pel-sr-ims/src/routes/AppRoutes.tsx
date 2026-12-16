@@ -25,6 +25,7 @@ const ManageWorkers = lazy(() => import("../components/inventory_app/ManageWorke
 const EarningRulesAdmin = lazy(() => import("../components/inventory_app/EarningRulesAdmin"));
 const PrizeListAdmin = lazy(() => import("../components/inventory_app/PrizeListAdmin"));
 const WishlistReviewAdmin = lazy(() => import("../components/inventory_app/WishlistReviewAdmin"));
+const TabStarsDemo = lazy(() => import("../pages/admin-tab-stars-demo/TabStarsDemo"));
 
 function PageLoading() {
   return (
@@ -175,6 +176,19 @@ export default function AppRoutes() {
           <ProtectedRoute allowedRoles={["admin"]} mrLeeOnly>
             <LevelsPage />
           </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/dev/tab-stars"
+        element={
+          import.meta.env.DEV ? (
+            <TabStarsDemo />
+          ) : (
+            <ProtectedRoute allowedRoles={["admin"]} mrLeeOnly>
+              <TabStarsDemo />
+            </ProtectedRoute>
+          )
         }
       />
 

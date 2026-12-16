@@ -431,7 +431,7 @@ export const measuringWithUnits: Unit = {
   requiresIntro: true,
   // Hands-on measurement procedure, re-applied fresh every time — not a
   // memorized fact.
-  problems: [{ label: "Measure With Tiles", make: measuringProblem, buckets: BUCKETS }],
+  problems: [{ label: "Measure With Tiles", make: measuringProblem, buckets: BUCKETS, bucketNames: { cleanBasic: "Count the tiles", cleanWide: "Count the tiles: longer", gapped: "Tiles with gaps", overlap: "Tiles on top of each other" } }],
   requiredBuckets: BUCKETS,
   test: measuringWithUnitsTest,
 };

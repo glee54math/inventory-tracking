@@ -466,7 +466,7 @@ export const multiplyMultiplesOfTen: Unit = {
   Explore,
   requiresIntro: true,
   problems: [
-    { label: "Multiply by tens", make: groupsMake, buckets: [...GROUP_BUCKETS] },
+    { label: "Multiply by tens", make: groupsMake, buckets: [...GROUP_BUCKETS], bucketNames: { byTen: "Times 10", easyFact: "Easy fact times tens", hardFact: "Harder fact times tens", zeroFact: "A fact with 0" } },
     { label: "Missing number", make: reverseMake, buckets: ["reverse"] },
   ],
   requiredBuckets: [...MULT10_BUCKETS],

@@ -452,7 +452,7 @@ export const comparingTwoDigitNumbers: Unit = {
   requiresIntro: true,
   // Comparison is reasoned through via place value every time, not a
   // memorized fact — no periodic re-gating.
-  problems: [{ label: "Comparing Numbers", make: comparingProblem, buckets: BUCKETS }],
+  problems: [{ label: "Comparing Numbers", make: comparingProblem, buckets: BUCKETS, bucketNames: { diffTens: "The tens decide", sameTensDiffOnes: "Same tens, the ones decide", equal: "The same number", reversedDigits: "Digits swapped" } }],
   requiredBuckets: BUCKETS,
   test: comparingTwoDigitNumbersTest,
 };

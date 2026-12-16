@@ -272,7 +272,7 @@ export const commonDenominators: Unit = {
   preview: Preview,
   requiredBuckets: U2_BUCKETS,
   problems: [
-    { label: "Find the LCD", make: (b) => makeProblem((b as U2Bucket) ?? "sharedFactor"), buckets: ["multipleDen", "coprimeDen", "sharedFactor"] },
+    { label: "Find the LCD", make: (b) => makeProblem((b as U2Bucket) ?? "sharedFactor"), buckets: ["multipleDen", "coprimeDen", "sharedFactor"], bucketNames: { multipleDen: "One bottom is a multiple of the other", coprimeDen: "Bottoms share no factor", sharedFactor: "Bottoms share a factor" } },
     { label: "Mixed numbers", make: (b) => makeProblem((b as U2Bucket) ?? "mixedNumbers"), buckets: ["mixedNumbers"] },
   ],
   test: commonDenominatorsTest,

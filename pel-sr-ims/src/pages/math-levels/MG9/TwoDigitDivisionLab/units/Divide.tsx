@@ -163,7 +163,7 @@ export const divide: Unit = {
   ),
   Explore,
   preview: Preview,
-  problems: [{ label: "Divide", make: divideProblem, buckets: TWO_DIGIT_BUCKETS }],
+  problems: [{ label: "Divide", make: divideProblem, buckets: TWO_DIGIT_BUCKETS, bucketNames: { "round-down-clean": "Round down: guess is right", "round-up-clean": "Round up: guess is right", "adjust-lower": "Guess too big: go lower", "adjust-higher": "Guess too small: go higher" } }],
   // See decimalOperations' / the one-digit lab's own requiredBuckets for the
   // same pattern — a mastery star now requires a clean solve covering all 4
   // of these estimation scenario-classes at least once.

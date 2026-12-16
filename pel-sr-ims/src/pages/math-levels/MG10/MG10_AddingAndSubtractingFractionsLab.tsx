@@ -7,7 +7,6 @@ import "./MG10_AddingAndSubtractingFractionsLab_styles.css";
 import { units, type Unit } from "./AddingAndSubtractingFractionsLab/units";
 import { moduleTest, moduleTestStars, MODULE_TEST_TOTAL } from "./AddingAndSubtractingFractionsLab/units/ModuleTest";
 import { StepProblem } from "../shared/engine/StepProblem";
-import { Segmented } from "../shared/engine/controls";
 import { UnitTestView } from "../shared/engine/UnitTest";
 import { UnitPreviewCarousel } from "../shared/components/UnitPreviewCarousel";
 import { MathText, StackedFractions } from "../shared/components/MathText";
@@ -17,6 +16,7 @@ import { bagItems, debtItem, useRetryDebts, type BagItem, type RetryDebt, makeUn
 import { shuffle } from "../shared/lib/math";
 import { MASTERY_GOAL, isMastered as sharedIsMastered, starCount as sharedStarCount, useModuleProgress, type UnitProgress, type StarOutcome } from "../../../hooks/useModuleProgress";
 import { useStudentContext } from "../../../components/student_portal/StudentContext";
+import { PracticeTypePicker } from "../shared/units/tabStars";
 
 // Grade 5 (5.NF.1-2). MG6+ convention: no read-aloud, no EarlyLearnerProvider.
 // UnitView DOES carry MK1's "Try one like it" retry lock (user requirement for
@@ -315,13 +315,7 @@ function UnitView({
       {tab === "practice" && (
         <div className="panel" role="tabpanel">
           <div className="practice-bar">
-            <Segmented
-              label="Problem type"
-              value={typeIdx === "mix" ? "mix" : String(typeIdx)}
-              onChange={(id) => setTypeIdx(id === "mix" ? "mix" : Number(id))}
-              disabled={owesRetry}
-              options={[{ id: "mix", label: "All types" }, ...unit.problems.map((p, i) => ({ id: String(i), label: p.label }))]}
-            />
+            <PracticeTypePicker unit={unit} progress={progress} value={typeIdx} onChange={setTypeIdx} disabled={owesRetry} mixLabel="All types" />
             <button className="btn ghost" onClick={newProblem}>
               {owesRetry ? "Try one like it" : "New problem"}
             </button>
@@ -335,6 +329,7 @@ function UnitView({
           <StepProblem
             key={`${unit.id}-${seed}-${String(typeIdx)}`}
             problem={problem}
+            onGoToMixed={() => setTypeIdx("mix")}
             onComplete={(clean, bucket, solvedAlone) => {
               usedTokenRef.current = drawRef.current?.token ?? null;
               if (solvedAlone) {

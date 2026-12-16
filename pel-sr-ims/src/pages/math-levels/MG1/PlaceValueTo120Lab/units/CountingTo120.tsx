@@ -586,7 +586,7 @@ export const countingTo120: Unit = {
   // memorized fact, not something re-derived by reasoning each time —
   // periodically re-check it, same convention as MK1's Unit 1.
   reintroEverySolved: 20,
-  problems: [{ label: "Counting Forward", make: countingProblem, buckets: BUCKETS }],
+  problems: [{ label: "Counting Forward", make: countingProblem, buckets: BUCKETS, bucketNames: { startFrom1: "Count from 1", startMid: "Start in the middle", crossDecade: "Count to a new ten", cross100: "Count past 100", range100to120: "Count from 101 to 120", sticksPast100: "Count sticks past 100" } }],
   requiredBuckets: BUCKETS,
   test: countingTo120Test,
 };

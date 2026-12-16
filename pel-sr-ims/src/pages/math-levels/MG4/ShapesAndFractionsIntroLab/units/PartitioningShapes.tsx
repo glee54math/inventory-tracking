@@ -656,8 +656,8 @@ export const partitioningShapes: Unit = {
   problems: [
     // Round 1 (anim review C1-27): each kind makes halves OR fourths, so the count and the name are not always
     // the same; the star goes to the bucket the picture shows.
-    { label: "Equal parts", make: (b) => equalProblem(b === "fourths-equal" ? true : b === "halves-equal" ? false : Math.random() < 0.5), buckets: ["halves-equal", "fourths-equal"] },
-    { label: "Same size?", make: (b) => unequalProblem(b === "fourths-unequal" ? true : b === "halves-unequal" ? false : Math.random() < 0.5), buckets: ["halves-unequal", "fourths-unequal"] },
+    { label: "Equal parts", make: (b) => equalProblem(b === "fourths-equal" ? true : b === "halves-equal" ? false : Math.random() < 0.5), buckets: ["halves-equal", "fourths-equal"], bucketNames: { "halves-equal": "Halves", "fourths-equal": "Fourths" } },
+    { label: "Same size?", make: (b) => unequalProblem(b === "fourths-unequal" ? true : b === "halves-unequal" ? false : Math.random() < 0.5), buckets: ["halves-unequal", "fourths-unequal"], bucketNames: { "halves-unequal": "Halves?", "fourths-unequal": "Fourths?" } },
     { label: "Halves and fourths", make: compareHalvesFourthsProblem, buckets: ["compare-halves-fourths"] },
   ],
   requiredBuckets: ["halves-equal", "halves-unequal", "fourths-equal", "fourths-unequal", "compare-halves-fourths"],

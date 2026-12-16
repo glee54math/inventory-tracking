@@ -568,7 +568,7 @@ export const tellingTime5Min: Unit = {
   requiresIntro: true,
   reintroEverySolved: 20,
   problems: [
-    { label: "Read the clock", make: (b) => readClockProblem(b === "hourHandBetween" ? "hourHandBetween" : "exactFiveMinMark"), buckets: ["exactFiveMinMark", "hourHandBetween"] },
+    { label: "Read the clock", make: (b) => readClockProblem(b === "hourHandBetween" ? "hourHandBetween" : "exactFiveMinMark"), buckets: ["exactFiveMinMark", "hourHandBetween"], bucketNames: { exactFiveMinMark: "Read the clock", hourHandBetween: "Almost the next hour" } },
     { label: "a.m. or p.m.?", make: amPmProblem, buckets: ["amPmContext"] },
     { label: "Time facts", make: factsProblem, buckets: ["timeRelationships"] },
     { label: "Minutes later", make: elapsedProblem, buckets: ["elapsedTimeCrossHour"] },

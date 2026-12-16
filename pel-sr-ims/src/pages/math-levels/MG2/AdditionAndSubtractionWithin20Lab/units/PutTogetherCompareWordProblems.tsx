@@ -869,7 +869,7 @@ export const putTogetherCompareWordProblems: Unit = {
   Explore,
   requiresIntro: true,
   problems: [
-    { label: "Put Together and Compare", make: wordProblem, buckets: BUCKETS },
+    { label: "Put Together and Compare", make: wordProblem, buckets: BUCKETS, bucketNames: { ptaTotalUnknown: "Put together: how many in all?", ptaAddendUnknown: "Put together: one part missing", ptaBothAddendsUnknown: "Put together: both parts missing", compareDiffMore: "Compare: how many more?", compareDiffFewer: "Compare: how many fewer?", compareBiggerUnknown: "Compare: find the bigger group", compareSmallerUnknown: "Compare: find the smaller group" } },
     // Optional: not in Mixed, and its bucket is not in requiredBuckets (no stars).
     { label: "Challenge: tricky compare stories", make: fewerAddChallenge, buckets: [CHALLENGE_BUCKET], optional: true },
   ],

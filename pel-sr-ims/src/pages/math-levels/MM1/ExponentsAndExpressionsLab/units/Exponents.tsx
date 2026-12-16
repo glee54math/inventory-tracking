@@ -622,7 +622,7 @@ export const exponents: Unit = {
   ),
   Explore,
   requiresIntro: true,
-  problems: [{ label: "Exponents", make: exponentsProblem, buckets: BUCKETS }],
+  problems: [{ label: "Exponents", make: exponentsProblem, buckets: BUCKETS, bucketNames: { "repeated-mult": "Repeated multiplication", "base-edge-case": "Base of 0 or 1", "exponent-of-one": "Exponent of 1", "notation-match": "Match the notation", "order-of-ops": "Exponents first" } }],
   requiredBuckets: BUCKETS,
   test: exponentsTest,
 };

@@ -16,6 +16,10 @@ import type { Unit } from "./math-levels/shared/units/types";
 import "./math-levels/shared/styles/lab-base.css";
 import "./LevelFilesPage_styles.css";
 
+// Tab stars (Mr. Lee 2026-12-16): viewing as a student, tapping a lab opens a quick look
+// at its units and the kinds of problems still missing. Mr. Lee-only, so loaded lazily.
+const LabQuickLook = lazy(() => import("./admin-lab-progress/LabProgress").then((m) => ({ default: m.LabQuickLook })));
+
 const mathModules = import.meta.glob('./math-levels/*/*.tsx');
 const englishModules = import.meta.glob('./english-levels/*/*.tsx');
 
@@ -92,6 +96,7 @@ function LevelLabMapPage({ levelId }: { levelId: string }) {
     const [loadError, setLoadError] = useState("");
     const [locked, setLocked] = useState<{ lab: LabInfo; unmet: LabInfo[] } | null>(null);
     const [panelOpen, setPanelOpen] = useState(false);
+    const [peek, setPeek] = useState<LabInfo | null>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -161,7 +166,7 @@ function LevelLabMapPage({ levelId }: { levelId: string }) {
                 currentLevel={viewing?.level}
                 openAt={levelId}
                 showStats
-                onOpen={(lab) => navigate(`/levels/${lab.level}/${lab.id}`)}
+                onOpen={(lab) => (viewing?.student.location && viewing.student.id ? setPeek(lab) : navigate(`/levels/${lab.level}/${lab.id}`))}
                 onLocked={(lab, unmet) => setLocked({ lab, unmet })}
                 barStart={
                     <Link to="/levels/LevelsPage" className="level-back-btn">
@@ -191,6 +196,18 @@ function LevelLabMapPage({ levelId }: { levelId: string }) {
                     onChanged={refresh}
                     onClose={() => setLocked(null)}
                 />
+            )}
+            {peek && viewing?.student.location && viewing.student.id && (
+                <Suspense fallback={null}>
+                    <LabQuickLook
+                        labId={peek.id}
+                        location={viewing.student.location}
+                        studentId={viewing.student.id}
+                        studentName={name(viewing.student)}
+                        onOpenLab={() => navigate(`/levels/${peek.level}/${peek.id}`)}
+                        onClose={() => setPeek(null)}
+                    />
+                </Suspense>
             )}
             {panelOpen && viewing?.student.location && viewing.student.id && (
                 <TeacherLabPanel

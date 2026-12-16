@@ -705,7 +705,7 @@ export const wordProblemsWithin10: Unit = {
   Explore,
   requiresIntro: true,
   problems: [
-    { label: "Word Problems", make: wordProblem, buckets: BUCKETS },
+    { label: "Word Problems", make: wordProblem, buckets: BUCKETS, bucketNames: { addToResult: "More come", takeFromResult: "Some go", putTogetherTotal: "How many in all?", putTogetherAddend: "How many are hiding?", compareDifference: "Who has more?" } },
     // Optional: not in Mixed, and its bucket is not in requiredBuckets (no stars).
     { label: "Challenge: how many more?", make: howManyMoreChallenge, buckets: [CHALLENGE_BUCKET], optional: true },
   ],

@@ -702,7 +702,7 @@ export const addToTakeFromWordProblems: Unit = {
   ),
   Explore,
   requiresIntro: true,
-  problems: [{ label: "Add To and Take From", make: wordProblem, buckets: BUCKETS }],
+  problems: [{ label: "Add To and Take From", make: wordProblem, buckets: BUCKETS, bucketNames: { addToResult: "Add to: how many now?", addToChange: "Add to: how many came?", addToStart: "Add to: how many at first?", takeFromResult: "Take from: how many left?", takeFromChange: "Take from: how many went?", takeFromStart: "Take from: how many at first?" } }],
   requiredBuckets: BUCKETS,
   test: addToTakeFromWordProblemsTest,
 };

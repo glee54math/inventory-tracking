@@ -274,7 +274,7 @@ export const roundingNearestHundred: Unit = {
   Explore,
   requiresIntro: true,
   problems: [
-    { label: "Round to the nearest hundred", make: roundHundredMake, buckets: [...LINE_BUCKETS] },
+    { label: "Round to the nearest hundred", make: roundHundredMake, buckets: [...LINE_BUCKETS], bucketNames: { clear: "Clearly closer", midpoint: "Right in the middle", boundary: "Near a thousand" } },
     { label: "Ten or hundred?", make: twoWayMake, buckets: ["mixedDiscrimination"] },
     { label: "Is Jay right?", make: jayHundredMake, buckets: ["shortcut"] },
   ],

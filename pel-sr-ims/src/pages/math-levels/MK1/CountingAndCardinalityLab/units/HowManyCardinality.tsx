@@ -448,7 +448,7 @@ export const howManyCardinality: Unit = {
   // Reasoning/procedure skill, not a memorized fact — a student who
   // understands one-to-one correspondence can always re-derive it, so no
   // reintroEverySolved here (unlike Units 1 and 2).
-  problems: [{ label: "How Many?", make: cardinalityProblem, buckets: BUCKETS }],
+  problems: [{ label: "How Many?", make: cardinalityProblem, buckets: BUCKETS, bucketNames: { lineArray: "In a line", scattered: "Mixed up", circle: "In a circle", mixed20: "Up to 20", countOut: "Count out" } }],
   requiredBuckets: BUCKETS,
   test: howManyCardinalityTest,
 };
