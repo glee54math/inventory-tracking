@@ -294,3 +294,125 @@
   row-gap: 6px;
   overflow-x: visible;
 }
+
+/*
+ * The factor-pair list (Mr. Lee 2026-12-17, listBoard.tsx): only ✓ / ✗, the division shown after a
+ * line is checked, "I found them all ✋", then the count and the All factors boxes that grow.
+ */
+.fmp-lab .fl-board {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fmp-lab .fl-board .wl-line {
+  white-space: normal;
+}
+.fmp-lab .fl-sign {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 10px;
+  font-size: 20px;
+}
+.fmp-lab .fl-sign:disabled {
+  cursor: default;
+}
+.fmp-lab .fl-sign.fl-shown.on {
+  border-color: var(--qc);
+  background: var(--qc-soft);
+}
+.fmp-lab .fl-muted {
+  color: var(--muted);
+}
+.fmp-lab .fl-div {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 8px;
+  background: var(--grid);
+  font-size: 16px;
+}
+.fmp-lab .fl-div.past,
+.fmp-lab .fl-note.past {
+  background: var(--qc-soft);
+  color: var(--qc-text);
+}
+.fmp-lab .fl-note {
+  margin: 0 0 0 120px;
+  padding: 2px 10px;
+  border-radius: 8px;
+  font-size: 15px;
+  width: fit-content;
+}
+.fmp-lab .fl-msg {
+  margin: 2px 0 2px 120px;
+}
+@media (max-width: 900px) {
+  .fmp-lab .fl-note,
+  .fmp-lab .fl-msg {
+    margin-left: 10px;
+  }
+}
+.fmp-lab .fl-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.fmp-lab .fl-row.fl-look {
+  border-color: #f5b800;
+  background: #fff7d6;
+  color: #3a2c00;
+}
+.fmp-lab .fl-part {
+  border-top: 2px dashed var(--line);
+  padding-top: 8px;
+}
+.fmp-lab .fl-boxes {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.fmp-lab .fl-box-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.fmp-lab .fl-box.fl-bad {
+  border-color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 10%, var(--card));
+}
+.fmp-lab .fl-box-wrap:last-of-type .fl-box:placeholder-shown {
+  animation: flPop 0.3s ease-out;
+}
+@keyframes flPop {
+  from { transform: scale(0.5); opacity: 0; }
+}
+.fmp-lab .fl-tip {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: #fff7d6;
+  border: 2px solid #f5b800;
+  color: #3a2c00;
+  font-size: 15px;
+  font-weight: 700;
+  animation: flPop 0.3s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fmp-lab .fl-box-wrap:last-of-type .fl-box:placeholder-shown,
+  .fmp-lab .fl-tip { animation: none; }
+}
+/* The list board needs the whole width (up to 10+ lines with the division on each): one column, the
+   scratch paper tab above it, as a board problem (.has-board) gets. */
+.fmp-lab .problem:has(.fl-board) {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* One column: a sticky picture box (the scratch paper tab) would slide over the Try lines when the page
+   scrolls, so it scrolls with the page here (as on Tests). */
+.fmp-lab .problem:has(.fl-board) > .problem-visual {
+  position: relative;
+  top: auto;
+}
+.fmp-lab .fl-ask {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+}

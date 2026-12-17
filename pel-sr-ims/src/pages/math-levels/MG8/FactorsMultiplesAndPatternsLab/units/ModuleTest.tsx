@@ -2,7 +2,7 @@ import { moduleStars } from "../../../shared/engine/moduleStars";
 import type { Unit } from "../../../shared/units/types";
 import { distinctQ } from "../../../MG7/MultiplyByOneDigitLab/mbKit";
 import { claimQ, isMultQ, nearQ, nextQ, pastQ } from "./MultiplesTest";
-import { countQ, mayaQ, partnerQ, wholeListQ, wordsQ } from "./FactorPairsTest";
+import { countQ, mayaQ, stopQ, wholeListQ, wordsQ } from "./FactorPairsTest";
 import { benQ, oneTwoQ, pcQ, sortQ } from "./PrimeCompositeTest";
 import { doubleQ, featureQ, parityQ, shapeQ, sumsQ } from "./NumberShapePatternsTest";
 
@@ -28,7 +28,8 @@ export const moduleTest: NonNullable<Unit["test"]> = {
     wholeListQ("many", "hard"),
     countQ,
     mayaQ,
-    partnerQ,
+    // Stop redesign (Mr. Lee 2026-12-16, stop-mockup Q5): the stop question takes the other factor's place.
+    stopQ,
     wordsQ,
     // Prime or Composite
     pcQ,

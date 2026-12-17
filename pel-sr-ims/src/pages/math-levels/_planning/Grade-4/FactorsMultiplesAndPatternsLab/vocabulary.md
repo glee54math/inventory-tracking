@@ -92,3 +92,6 @@ Paths are relative to `src/pages/math-levels/MG8/FactorsMultiplesAndPatternsLab/
 
 - "left over" is flagged by the English check as a trap phrase; it is kept on purpose (2B) and always follows a number or "nothing is".
 - Round 4 (D1): the prime list tries 2, 3, 4, … like Unit 2 (the odd-number-only list is gone).
+
+## Stop redesign (2026-12-17)
+The ✓ / ✗ / 🛑 rows above are history. Now: ✓ / ✗ only (said "check", "cross"); "I found them all" (✋, said as words); "No factor. I can stop" (Unit 3); the line note "7 is less than 8: you already tried 7."; "Leave extra boxes blank."; the Test prompt "Find every factor pair of 60. Try 1, 2, 3 and so on. Tap check ✓ or cross ✗ on each line. Type the other number on a check ✓ line. When you have every pair, tap I found them all. Then tap Done."; "Does Maya need to try 5?" with reasons "The other number would be less than 5. Maya already has every pair." / "The other number would be bigger than 5. There could be a new pair."

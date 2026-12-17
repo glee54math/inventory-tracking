@@ -503,6 +503,15 @@ export interface CustomStep extends BaseStep {
    * without it behave exactly as before.
    */
   noHint?: boolean;
+  /**
+   * Optional (MG8 Factors, Multiples & Patterns, 2026-12-17; additive): the widget gives its own
+   * help on each of its parts (its own "what is off" line on a miss, its own Show me after a 2nd
+   * miss on the same part), as the factor-pair list does, one Try line at a time. The engine still
+   * counts every `onWrong` (stars and "Try one like it" stay honest), but it shows no feedback line,
+   * no automatic hint and no whole-step "Show me" for this step. Its "Show hint" button stays, and a
+   * tapped hint shows `hint` as usual. Steps without it behave exactly as before.
+   */
+  selfHelp?: boolean;
 }
 
 /**

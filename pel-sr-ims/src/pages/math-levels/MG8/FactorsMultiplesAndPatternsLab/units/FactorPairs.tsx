@@ -2,14 +2,14 @@ import { useState } from "react";
 import { StepCarousel } from "../../../shared/anim/StepFramePlayer";
 import { idStarts, Still, type PicPlan } from "../../../shared/anim/StepCheck";
 import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
-import { BoardCheck } from "../../../shared/components/StepLines";
 import { fillIn } from "../../../shared/components/groupsSentence";
 import type { Problem, Step } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 import { YN, checkPic, claimRight, hold, num, planVisual, yesNo } from "../../../MG7/MultiplyByOneDigitLab/mbKit";
 import { arrayFrames, listFrames, middleFrames, multEachFrames, pairsArrays } from "../diagrams/fmScenes";
-import { STOP_RULE, buildList, listTestStep, mayaPrompt, pickStep, rPair, wholeListPrompt, type ListStepKind } from "../fmKit";
-import { CHECKER, COUNT_KINDS, LIST_POOLS, MENTAL, isFactorPad, coin, drawFrom, factorCount, factorList, factorPairs, mayaN, pairCount, pick, placeHint, randInt, shuffled, type ListKind, type ListLine } from "../lib/fmLogic";
+import { STOP_RULE, mayaPrompt, pickStep, rPair } from "../fmKit";
+import { FactorListCheck, STOP_VERSIONS, listStep, stopReasons } from "../listBoard";
+import { CHECKER, COUNT_KINDS, LIST_POOLS, MENTAL, isFactorPad, coin, drawFrom, factorCount, factorList, factorPairs, mayaN, pairCount, pick, placeHint, randInt, shuffled, type ListKind } from "../lib/fmLogic";
 import { factorPairsTest } from "./FactorPairsTest";
 
 // ============================================================================
@@ -23,6 +23,9 @@ import { factorPairsTest } from "./FactorPairsTest";
 // (Mr. Lee Q2); every list ends with all the factors (C1-20); near 100 half as often (Q1);
 // some lists show the whole board so the student stops on their own (C1-07); "Factor or multiple?"
 // varies its words and asks real work (C1-06, C1-28); decision-only explains (C1-02).
+// Stop redesign (Mr. Lee 2026-12-16/17, stop-mockup + v2): the list is listBoard.tsx: only ✓ / ✗, the
+// division shown, the student taps "I found them all ✋" (right from the last pair on), lines past the
+// stop are never wrong, the All factors boxes grow. "Does Maya need to try 5?" checks the stop.
 // ============================================================================
 
 export const UNIT_ID = "factorPairs";
@@ -80,9 +83,6 @@ function Watch() {
   );
 }
 
-/** Which Look here a list step points at. */
-const listLook = (s: ListStepKind, l?: ListLine) => (s === "count" || s === "all" ? LOOK.count : l?.form === "stop" ? (l.partnerOf !== undefined ? LOOK.half : LOOK.stop) : l?.sq ? LOOK.stop : LOOK.list);
-
 // ============================================================================
 // CHECK FOR UNDERSTANDING
 // ============================================================================
@@ -95,13 +95,8 @@ function Check({ onComplete }: { onComplete?: () => void }) {
     [1, 6],
     [2, 3],
   ]);
-  // C1-20: the Check's list ends with every factor, smallest to biggest.
-  const list20 = buildList(20, "pairs", { count: true, all: true, look: listLook });
-  const f20 = listFrames(20, "pairs", { all: true, countUp: true });
   const f40 = listFrames(40, "pairs", { all: true });
   const a30 = arrayFrames(5, 6, { teach: true });
-  // Each list step's picture: the line before it while asked; that line on Show me.
-  const plan20 = listPlan(list20, f20.at);
   return (
     <CheckSequence
       onComplete={onComplete}
@@ -181,12 +176,13 @@ function Check({ onComplete }: { onComplete?: () => void }) {
           />
         ),
         (done) => (
-          <BoardCheck
+          // C1-20: the Check's list ends with every factor, smallest to biggest. Stop redesign: the new board.
+          <FactorListCheck
             n={2}
-            prompt="Find every factor pair of 20. Try 1, 2, 3 and so on, one line at a time."
-            board={list20.board()}
-            steps={list20.steps.map((s) => s.check)}
-            picture={(i, mode) => checkPic(f20.frames, plan20[Math.min(i, plan20.length - 1)], { words: true, label: "The list for 20" })(mode)}
+            num={20}
+            prompt="Find every factor pair of 20. Try 1, 2, 3 and so on, one line at a time. When you have every pair, tap I found them all."
+            looks={{ line: LOOK.list, stop: LOOK.stop, count: LOOK.count }}
+            praise="Yes! 20 has 3 factor pairs: 1 × 20, 2 × 10 and 4 × 5."
             onComplete={done}
           />
         ),
@@ -336,68 +332,58 @@ let listTurn = randInt(0, LIST_KINDS.length - 1);
 /** The list kinds take turns: few pairs, many pairs, a square; near 100 one turn in 8. */
 export const drawListN = () => pick(LIST_POOLS[LIST_KINDS[listTurn++ % LIST_KINDS.length]]);
 
-/** The list's picture plan: help only (the list problem starts with no picture). */
-function listPlan(build: ReturnType<typeof buildList>, at: ReturnType<typeof listFrames>["at"]): PicPlan[] {
-  return build.steps.map((s) =>
-    s.kind === "count"
-      ? // Round 4, item 6: Show me counts the pairs one by one.
-        { ask: at.lines[at.lines.length - 1], from: at.countUp?.[0] ?? at.count, to: at.count }
-      : s.kind === "all"
-        ? { ask: at.count, from: at.all!, to: at.all! }
-        : { ask: s.line ? at.lines[s.line - 1] : at.start, from: at.lines[s.line], to: at.lines[s.line] }
-  );
-}
-
 /**
- * The whole list (6A): pairs, the stop, the count, then every factor (round 1, C1-20: always).
- * Round 2, C2-01: about half the lists are the Test's own board (`listTestStep`): every line on
- * screen, 1 or 2 lines past the stop that stay empty (or 🛑), graded the same way, with help.
+ * The whole list (6A): pairs, the count, then every factor (round 1, C1-20: always). Stop redesign
+ * (Mr. Lee 2026-12-17): one board (listBoard.tsx) that gives its own help line by line; no picture.
  */
 function listProblem(): Problem {
   const n = drawListN();
-  if (coin()) return wholeListProblem(n);
-  const build = buildList(n, "pairs", { count: true, all: true });
-  const steps: Step[] = build.steps.map((s) => s.step);
-  const { frames, at } = listFrames(n, "pairs", { all: true, countUp: true });
-  const plan = listPlan(build, at);
-  hold(steps, frames, plan);
+  const st = listStep(n, "pairs", "Tap check ✓ or cross ✗ on each line. When you have every pair, tap I found them all.");
   return {
     title: "Factor pairs",
     bucket: "list",
     story: `Find every factor pair of ${n}. Try 1, 2, 3 and so on, one line at a time.`,
-    steps,
-    board: build.board(0),
-    visual: planVisual(frames, plan, { words: true, label: `The list for ${n}` }),
+    steps: [st],
+    visual: () => null,
     wrapUp: `${n}: ${factorPairs(n).map(([a, b]) => `${a} × ${b}`).join(", ")}. All factors: ${factorList(n).join(", ")}.`,
   };
 }
 
-/** The Test's whole list as a Practice problem (round 2, C2-01): the same board, prompt and grading. */
-function wholeListProblem(n: number): Problem {
-  // Round 3, C3-01: with the board on the problem, the step card sits under the board, so the directions
-  // (the Test's own prompt) are the story, above the board; the card only says when to Check.
-  const st = listTestStep(n, "When the board is done, tap Check.", { practice: true });
-  const steps: Step[] = [st];
-  const { frames, at } = listFrames(n, "pairs", { all: true });
-  // No picture while asked (as on the Test); Show me plays the list.
-  const plan: PicPlan[] = [{ ask: at.start, from: at.lines[0], to: at.all! }];
-  hold(steps, frames, plan);
-  return {
-    title: "Factor pairs: the whole list",
-    bucket: "list",
-    // Round 3, E3-11 + C3-01: the story is the whole-list directions, read before the board.
-    story: wholeListPrompt(n),
-    steps,
-    // Round 3, C3-01: the board belongs to the problem (as in the step-by-step list), so it gets the full
-    // width work column, not the narrow step column beside the picture column.
-    board: st.board,
-    visual: planVisual(frames, plan, { words: true, label: `The list for ${n}` }),
-    wrapUp: `${n}: ${factorPairs(n).map(([a, b]) => `${a} × ${b}`).join(", ")}. All factors: ${factorList(n).join(", ")}.`,
-  };
+/**
+ * "Does Maya need to try 5?" (Mr. Lee 2026-12-16, stop-mockup Q5): the Test's stop question, practiced
+ * (one draw in 3 of "Did Maya find them all?"). Yes / No, then the reason.
+ */
+function stopProblem(): Problem {
+  const v = pick(STOP_VERSIONS);
+  const who = CHECKER.u2;
+  const reasons = stopReasons(v, who);
+  const order = shuffled([0, 1, 2, 3]);
+  const right = v.yes ? 1 : 0;
+  const q = Math.floor(v.n / v.next);
+  const steps: Step[] = [
+    yesNo(`Does ${who} need to try ${v.next}?`, v.yes, {
+      hint: `Find ${v.n} ÷ ${v.next}. Is the other number bigger than ${v.next}, or one ${who} already tried?`,
+      // Only the decision: the reason is the next step.
+      explain: v.yes ? `Yes! ${who} needs to try ${v.next}.` : `Right! No.`,
+    }),
+    withWhyPick(
+      pickStep("Why?", order.map((k) => reasons[k]), order.indexOf(right), {
+        hint: `${divOf(v.n, v.next)}. Is ${q} bigger than ${v.next}, or less?`,
+        explain: v.yes ? `${q} is bigger than ${v.next}, so there could be a new pair.` : `${q} is less than ${v.next}. Every pair from here is one ${who} already has, turned around.`,
+      }),
+      order,
+      { 2: `${who} can stop once the other number is less than the try.`, 3: "The number of pairs changes from number to number. Look at the other number.", [1 - right]: v.yes ? `${divOf(v.n, v.next)}. Is ${q} less than ${v.next}?` : `${divOf(v.n, v.next)}. Is ${q} bigger than ${v.next}?` }
+    ),
+  ];
+  return { title: `Does ${who} need to try ${v.next}?`, bucket: "allFound", story: mayaPrompt(who, v.n, v.found, false), steps, visual: () => null, wrapUp: v.yes ? `${who} needs to try ${v.next}.` : `${who} has every pair of ${v.n}.` };
 }
+const divOf = (n: number, d: number) => (n % d ? `${n} ÷ ${d} = ${Math.floor(n / d)} R ${n % d}` : `${n} ÷ ${d} = ${n / d}`);
+/** A wrong reason's own line, keyed by the reason's place in the shuffled list. */
+const withWhyPick = (st: Step & { kind: "choice" }, order: number[], byReason: Record<number, string>): Step => ({ ...st, why: Object.fromEntries(order.map((k, i) => [i, byReason[k]]).filter(([, w]) => w !== undefined)) });
 
 /** Did Maya find them all? (Right about half the time; a wrong list misses one pair, never 1 and n.) */
 function allFoundProblem(): Problem {
+  if (coin(1 / 3)) return stopProblem();
   // Round 2, C2-08: 3-pair numbers too, the pool drawn first, so "How many factors?" is not 8 most of the time.
   const n = mayaN();
   const pairs = factorPairs(n);
@@ -553,12 +539,12 @@ function countProblem(): Problem {
 export const factorPairsUnit: Unit = {
   id: UNIT_ID,
   title: "Factor Pairs",
-  goal: "Find every factor pair of a number up to 100. Try 1, 2, 3 and so on, in order. Know when to stop.",
+  goal: "Find every factor pair of a number up to 100. Try 1, 2, 3 and so on, in order. Know when you have them all.",
   standard: "4.OA.4",
   keyIdea: (
     <>
       <p>3 × 4 = 12. 3 and 4 are factors. They are a factor pair. 12 is the product.</p>
-      <p>Try 1, 2, 3 in order. For each number, find the other number. Stop when the other number is one you already tried.</p>
+      <p>Try 1, 2, 3 in order. For each number, find the other number. When the other number is one you already tried, you have every pair.</p>
     </>
   ),
   preview: () => <Still frames={exArr.frames} k={exArr.at.total} label="3 rows of 4 squares" />,

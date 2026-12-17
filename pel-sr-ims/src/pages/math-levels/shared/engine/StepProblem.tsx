@@ -56,6 +56,9 @@ export interface StepState {
   formMark?: { form: boolean; boxes?: boolean };
 }
 
+/** A custom step that gives its own help (CustomStep.selfHelp): no engine feedback line, automatic hint or Show me. */
+const selfHelpOf = (step: Step) => step.kind === "custom" && !!step.selfHelp;
+
 export const fresh = (): StepState => ({ inputs: ["", ""], wrong: 0, hint: false, revealed: false, feedback: null, showMe: false, tried: [] });
 
 /** The generic miss line; shown as "Not yet. Try again." when no picture is on screen (MG8 Factors round 4, item 14). */
@@ -797,12 +800,12 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
                         onEdit={() => editTry(i)}
                       />}
                     </div>
-                    {st.feedback && (
+                    {st.feedback && !selfHelpOf(step) && (
                       <ReadAloud as="p" className="feedback bad" role="alert" autoPlay={false}>
                         <MathText>{!hasVis && st.feedback === LOOK_AT_DIAGRAM ? "Not yet. Try again." : st.feedback}</MathText>
                       </ReadAloud>
                     )}
-                    {st.hint && (
+                    {st.hint && (!selfHelpOf(step) || st.hintAsked) && (
                       <ReadAloud as="p" className="hint">
                         💡 <MathText>{step.hint}</MathText>
                       </ReadAloud>
@@ -830,7 +833,7 @@ export function StepProblem({ problem, onComplete, onNext, onRetrySame, onHelped
                           Show hint
                         </button>
                       )}
-                      {st.wrong >= 2 && (
+                      {st.wrong >= 2 && !selfHelpOf(step) && (
                         <button className="btn primary show-me-btn" onClick={() => openShowMe(i)}>
                           🙋 Show me
                         </button>

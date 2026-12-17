@@ -47,12 +47,12 @@ export const CHECKER = { u1: "Sam", u2: "Maya", u3: "Ben", u4: "Sam" } as const;
 // (composite) or on the stop (prime). It no longer skips even numbers (round 4, item 13).
 // ============================================================================
 
-/** The pick on a line: 0 ✓ a new pair (or a factor, in the prime list), 1 ✗ not a factor, 2 Stop. */
+/**
+ * The line's kind: 0 a factor (✓), 1 not a factor (✗), 2 the stop line (the other number was already
+ * tried). Stop redesign (Mr. Lee 2026-12-17): the student only taps ✓ or ✗ (listBoard.tsx); the stop
+ * line is drawn ✓ or ✗ by its remainder, and 2 only marks where the list is done.
+ */
 export type LinePick = 0 | 1 | 2;
-export const PICK_SIGNS = ["✓", "✗", "🛑"];
-/** What the voice says for each pick, then the empty picker. */
-export const PICK_SAY = ["check, a new pair", "cross, not a factor", "stop", "check, cross or stop"];
-export const PRIME_PICK_SAY = ["check, a factor", "cross, not a factor", "stop", "check, cross or stop"];
 
 export type LineForm = "pair" | "between" | "R" | "stop";
 export interface ListLine {

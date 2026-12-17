@@ -7,7 +7,8 @@ import type { CellsStep, Problem, Step } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 import { YN, checkPic, hold, num, planVisual, yesNo } from "../../../MG7/MultiplyByOneDigitLab/mbKit";
 import { Bl, Or, Vi, groupsFrames, listFrames, pairsArrays, sieveFrames, textFrames } from "../diagrams/fmScenes";
-import { TapSetCheck, buildList, linesStep, pickStep, sieveStep, sieveVisual, sortLines, sortText, withWhy } from "../fmKit";
+import { listStep } from "../listBoard";
+import { TapSetCheck, linesStep, sieveStep, sieveVisual, sortLines, sortText, withWhy } from "../fmKit";
 import { CHECKER, MENTAL, placeHint, primeStopAt, COMPOSITES, LOOKS_PRIME, PRIMES, PRIMES_TO_20, coin, drawBenPrime, factorPairs, listLines, pick, primeKind, shuffled, smallFactor } from "../lib/fmLogic";
 import { nextOneTwo, primeCompositeTest } from "./PrimeCompositeTest";
 
@@ -320,18 +321,11 @@ function pcProblem(): Problem {
   const n = pick(prime ? PRIMES.filter((v) => v > 10) : COMPOSITES.filter((v) => v > 10));
   const kind = primeKind(n);
   if (coin()) {
-    const { frames, at } = listFrames(n, "prime");
-    const build = buildList(n, "prime");
-    const steps: Step[] = [
-      ...build.steps.map((s) => s.step),
-      pickStep(`So is ${n} prime or composite?`, ["prime", "composite"], kind === "prime" ? 0 : 1, {
-        hint: `A factor besides 1 and ${n} means composite. No factor before the stop means prime.`,
-        explain: kind === "prime" ? `${n} is prime. Its only factor pair is 1 and ${n}.` : `${n} is composite.`,
-      }),
-    ];
-    const plan: PicPlan[] = [...build.steps.map((s) => ({ ask: s.line ? at.lines[s.line - 1] : at.start, from: at.lines[s.line], to: at.lines[s.line] })), { ask: at.lines[at.lines.length - 1], from: at.count, to: at.count }];
-    hold(steps, frames, plan);
-    return { title: "Prime or composite?", bucket: "pc", story: `Is ${n} prime? Make the list, one line at a time.`, steps, board: build.board(0), visual: planVisual(frames, plan, { words: true, label: `The list for ${n}` }), wrapUp: `${n} is ${kind}.` };
+    // Stop redesign (Mr. Lee 2026-12-17): the prime list is the Unit 2 board from 2 (listBoard.tsx). It
+    // ends on the first factor, or when the student taps "No factor. I can stop ✋" at or past the stop.
+    // "So is n prime or composite?" is asked on the board, so the list stays in sight.
+    const steps: Step[] = [listStep(n, "prime", "Tap check ✓ or cross ✗ on each line. If you find no factor, tap No factor. I can stop.")];
+    return { title: "Prime or composite?", bucket: "pc", story: `Is ${n} prime? Try 2, 3, 4 and so on, one line at a time.`, steps, visual: () => null, wrapUp: `${n} is ${kind}.` };
   }
   // Round 2, C2-12: a wrong tap replays the list up to the decision, before the line that holds the
   // follow-up's answer (the other factor, or the stop number).

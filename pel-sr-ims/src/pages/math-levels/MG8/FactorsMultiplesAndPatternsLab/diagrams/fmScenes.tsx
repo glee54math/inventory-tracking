@@ -436,32 +436,41 @@ export function pairsArrays(n: number, pairs: [number, number][], o: { end?: str
 // The written list (6A, 7A, 9A)
 // ============================================================================
 
-/** The text of one list line (the same words as the boards). */
-export function listLineText(n: number, l: ListLine): { text: string; node: ReactNode; note?: string } {
+/**
+ * The text of one list line (the same words as the board, listBoard.tsx). Stop redesign (Mr. Lee
+ * 2026-12-17): only ✓ and ✗; a ✗ line shows the division ("60 ÷ 7 = 8 R 4", as the board shows it
+ * after Check); the last line says why the list is done ("7 was already tried"), with no 🛑 sign.
+ */
+export function listLineText(n: number, l: ListLine, mode: "pairs" | "prime" = "pairs"): { text: string; node: ReactNode; note?: string } {
   const { d, q, r } = l;
+  const done = mode === "prime" ? "No factor before this." : "We have every pair.";
   switch (l.form) {
     case "pair":
       // Past the times table (3A): the groups sentence says how (51 = 10 groups of 3 + 7 groups of 3).
-      // Round 4 (D1): a square's middle pair is the last line ("The other factor is 7 itself. Stop.").
+      // A square's middle pair is the last line ("The other factor is 7 itself.").
       return {
         text: `${d} × ${q} = ${n}. ✓`,
         node: <><Gd>✓</Gd> <Bl>{d}</Bl> × <Or>{q}</Or> = {n}</>,
-        note: l.sq ? `The other factor is ${d} itself. Stop.` : d >= 3 && q > 10 ? `${n} = 10 groups of ${d} + ${q - 10} ${q - 10 === 1 ? "group" : "groups"} of ${d} = ${q} groups of ${d}.` : undefined,
+        note: l.sq ? `The other factor is ${d} itself. ${done}` : d >= 3 && q > 10 ? `${n} = 10 groups of ${d} + ${q - 10} ${q - 10 === 1 ? "group" : "groups"} of ${d} = ${q} groups of ${d}.` : undefined,
       };
     case "between":
-      return { text: `${d} × ${q} = ${d * q}, ${d} × ${q + 1} = ${d * (q + 1)}. ${n} is between. ✗`, node: <><Rd>✗</Rd> {d} × {q} = {d * q}, {d} × {q + 1} = {d * (q + 1)}. {n} is between.</> };
     case "R":
       return { text: `${n} ÷ ${d} = ${q} R ${r}. ✗`, node: <><Rd>✗</Rd> {n} ÷ {d} = {q} <Vi>R {r}</Vi></> };
     case "stop":
-      // Round 4 (D1, Mr. Lee 2026-12-15): find the other number; it was already tried, so stop.
+      // The other number was already tried, so the list is done. With nothing left over it is a pair
+      // turned around (72: 9 × 8 is 8 × 9), so the line is ✓.
       return {
-        text: `${n} ÷ ${d} = ${qr(q, r)}. ${q} was already tried. Stop.`,
-        node: (
+        text: r ? `${n} ÷ ${d} = ${qr(q, r)}. ${q} was already tried. ${done}` : `${d} × ${q} = ${n}. ${q} was already tried. ${done}`,
+        node: r ? (
           <>
-            <b>🛑</b> {n} ÷ {d} = <Or>{q}</Or>
-            {r ? <> <Vi>R {r}</Vi></> : null}. <Or>{q}</Or> was already tried. <b>Stop.</b>
+            <Rd>✗</Rd> {n} ÷ {d} = <Or>{q}</Or> <Vi>R {r}</Vi>
+          </>
+        ) : (
+          <>
+            <Gd>✓</Gd> {d} × <Or>{q}</Or> = {n}
           </>
         ),
+        note: r ? `${q} was already tried. ${done}` : `${d} × ${q} is ${q} × ${d} turned around. ${q} was already tried. ${done}`,
       };
   }
 }
@@ -495,13 +504,13 @@ export function listFrames(n: number, mode: "pairs" | "prime" = "pairs", o: { al
   let y = 10;
   lines.forEach((l) => {
     tops.push(y);
-    y += ROW + noteRows(listLineText(n, l).note) * NOTE;
+    y += ROW + noteRows(listLineText(n, l, mode).note) * NOTE;
   });
   const H = y + 80;
   const sc = new Scene(540, H);
   const lineNode = (i: number, badge?: number) => {
     const l = lines[i];
-    const t = listLineText(n, l);
+    const t = listLineText(n, l, mode);
     return (
       <div style={{ width: 520, textAlign: "left", fontSize: 20, whiteSpace: "normal" }}>
         <span style={{ display: "inline-block", minWidth: 80, marginRight: 6, color: palette.muted }}>Try {l.d}.</span>
@@ -529,7 +538,7 @@ export function listFrames(n: number, mode: "pairs" | "prime" = "pairs", o: { al
     }
     sc.set(`l${i}`, { hide: false });
     if (i === 0) sc.set("q", { hide: true });
-    const t = listLineText(n, l);
+    const t = listLineText(n, l, mode);
     const say = `Try ${l.d}. ` + t.text.replace(/ [✓✗]$/, "") + (t.note ? ` ${t.note}` : "");
     at.lines!.push(sc.snap(say, { beats: 2 + (t.note ? 1.4 : 0), speak: speak(say) }));
   });

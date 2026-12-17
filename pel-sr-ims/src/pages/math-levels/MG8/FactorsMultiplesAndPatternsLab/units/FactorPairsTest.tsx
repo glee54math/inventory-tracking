@@ -3,7 +3,8 @@ import type { Step, TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 import { fillIn } from "../../../shared/components/groupsSentence";
 import { claimRight, distinctQ, tagQ } from "../../../MG7/MultiplyByOneDigitLab/mbKit";
-import { listTestStep, mayaPrompt, wholeListPrompt } from "../fmKit";
+import { mayaPrompt } from "../fmKit";
+import { STOP_VERSIONS, listTestStep, stopReasons, wholeListPrompt } from "../listBoard";
 import { CHECKER, COUNT_KINDS, LIST_POOLS, MENTAL, SCRATCH, isFactorPad, padQ, drawFrom, factorCount, factorList, factorPairs, mayaN, pairCount, pick, randInt, shuffled } from "../lib/fmLogic";
 
 // ---------- end-of-unit test: Factor Pairs ----------
@@ -15,6 +16,9 @@ import { CHECKER, COUNT_KINDS, LIST_POOLS, MENTAL, SCRATCH, isFactorPad, padQ, d
 // Round 2: the whole list's prompt says the lines past the stop stay empty, and those lines take
 // empty or 🛑 (C2-01, E2-01); "Which is true?" varies its right word (C2-02); 3-pair numbers in Maya
 // and the count (C2-08); every typed answer is in the tag, so no other question prints it (C2-11).
+// Stop redesign (Mr. Lee 2026-12-16/17): the whole list is the new board (listBoard.tsx: ✓ / ✗ only,
+// "I found them all", growing All factors boxes; no help on a Test), and "Does Maya need to try 5?"
+// (Yes / No, then the reason; both right) checks the stop. It takes the 2nd count question's place.
 
 type Diff = TestQuestion["difficulty"];
 const yn = (prompt: ReactNode, yes: boolean): Step => ({ kind: "choice", prompt, choices: ["Yes", "No"], correct: yes ? 0 : 1, hint: "", explain: yes ? "Yes." : "No." });
@@ -25,6 +29,31 @@ export const wholeListQ = (kind: keyof typeof LIST_POOLS, diff: Diff) => (): Tes
   const n = pick(LIST_POOLS[kind]);
   const step = listTestStep(n, wholeListPrompt(n));
   return padQ(tagQ([{ visual: null, difficulty: diff, step }], { n, m: 0, answers: factorList(n) }), SCRATCH("wholeList"));
+};
+
+/** "Does Maya need to try 5?" (stop-mockup Q5): Yes / No, then the reason. */
+export const stopQ = (): TestQuestion[] => {
+  const v = pick(STOP_VERSIONS);
+  const who = CHECKER.u2;
+  const reasons = stopReasons(v, who);
+  const order = shuffled([0, 1, 2, 3]);
+  const right = v.yes ? 1 : 0;
+  const prompt = (
+    <>
+      {mayaPrompt(who, v.n, v.found, false)} Does {who} need to try {v.next}?
+    </>
+  );
+  return padQ(tagQ(
+    [
+      {
+        visual: null,
+        difficulty: "hard",
+        step: yn(prompt, v.yes),
+        followUp: { kind: "choice", prompt: "Why?", choices: order.map((k) => reasons[k]), correct: order.indexOf(right), hint: "", explain: reasons[right] },
+      },
+    ],
+    { n: v.n, m: v.next, answers: [v.n, v.next] }
+  ), SCRATCH("stop"));
 };
 
 export const countQ = (): TestQuestion[] => {
@@ -105,6 +134,6 @@ export const isFactorQ = (): TestQuestion[] => {
 };
 
 export const factorPairsTest: NonNullable<Unit["test"]> = {
-  questions: distinctQ([partnerQ, wordsQ, wholeListQ("few", "medium"), isFactorQ, countQ, mayaQ, wholeListQ("many", "hard"), wordsQ, mayaQ, countQ]),
+  questions: distinctQ([partnerQ, wordsQ, wholeListQ("few", "medium"), isFactorQ, countQ, mayaQ, wholeListQ("many", "hard"), wordsQ, mayaQ, stopQ]),
   passScore: 9,
 };

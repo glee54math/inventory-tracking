@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MG8 Factors: a new way to stop the list (mockup)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{--ink:#1f2340;--muted:#6b6f86;--line:#dcdcea;--card:#fff;--bg:#f6f5fb;--ok:#2e9e5b;--ok-soft:#dff5e7;--bad:#d1434b;--bad-soft:#fde3e4;--acc:#7c4ddb;--acc-soft:#efe8fd;--org:#e8972d;--org-soft:#fdf0dc;--blue:#2f6fd6}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);padding:0 0 90px}
+  header{background:#2a2440;color:#fff;padding:18px 26px}
+  header h1{margin:0 0 4px;font-size:22px}
+  header p{margin:0;color:#d9d4f0;max-width:980px}
+  main{max-width:1040px;margin:0 auto;padding:10px 22px}
+  h2{margin:34px 0 4px;font-size:21px}
+  .where{color:var(--muted);font-size:14px;margin:0 0 10px}
+  .intro{background:#fff;border:2px solid var(--line);border-radius:14px;padding:14px 18px;margin:16px 0}
+  .warn{background:var(--org-soft);border:2px solid #f2c98a;border-radius:14px;padding:12px 16px;margin:12px 0}
+  .app{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px 22px;margin:8px 0 12px}
+  .picker{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;font-size:14px;color:var(--muted)}
+  .picker button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:5px 14px;font:inherit;font-weight:700;color:var(--ink);cursor:pointer}
+  .picker button.on{border-color:var(--acc);background:var(--acc-soft);color:var(--acc)}
+  .prompt{font-size:18px;font-weight:600;margin:0 0 12px}
+  .rows{display:grid;gap:8px}
+  .row{display:grid;grid-template-columns:84px 1fr;align-items:center;gap:10px;padding:6px 8px;border-radius:12px}
+  .row.cur{background:#f4f7ff;outline:2px solid #c9d8f7}
+  .row .lab{font-weight:700;color:var(--muted)}
+  .row .work{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .sign{width:46px;height:42px;border:2px solid var(--line);border-radius:10px;background:#fff;font-size:20px;cursor:pointer;color:var(--ink)}
+  .sign.on{border-color:var(--blue);background:#eaf1ff}
+  .sign.ok{border-color:var(--ok);background:var(--ok-soft);cursor:default}
+  .sign.bad{border-color:var(--bad);background:var(--bad-soft)}
+  .box{width:58px;height:42px;border:2px solid var(--line);border-radius:10px;text-align:center;font:inherit;font-size:18px;font-weight:700}
+  .box.ok{border-color:var(--ok);background:var(--ok-soft)}
+  .box.bad{border-color:var(--bad)}
+  .eq{font-size:18px}
+  .btn{border:0;border-radius:999px;padding:9px 18px;font:inherit;font-weight:700;cursor:pointer;background:var(--blue);color:#fff}
+  .btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--line)}
+  .btn.small{padding:6px 12px;font-size:14px}
+  .btn.demo{background:#e9e6f5;color:#4b4370;border:2px dashed #b9b0dc}
+  .fb{font-size:15px;font-weight:600;margin:2px 0 0 94px}
+  .fb.bad{color:var(--bad)} .fb.ok{color:var(--ok)}
+  .done-note{color:var(--muted);font-size:14px}
+  .end{margin-top:14px;padding:12px 16px;border-radius:14px;background:var(--ok-soft);border:2px solid #9fd8b4;font-size:17px}
+  .end b{color:#1e7a45}
+  .ask{margin-top:10px;padding:10px 14px;border:2px solid #c9d8f7;border-radius:12px;background:#f4f7ff}
+  .ask .btn{margin-right:8px}
+  .chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0 4px;min-height:44px}
+  .chip{min-width:40px;height:38px;padding:0 8px;border-radius:10px;border:2px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-weight:800;background:#fff}
+  .chip.l{border-color:#a98be8;background:var(--acc-soft)}
+  .chip.r{border-color:#f2c98a;background:var(--org-soft)}
+  .chip.glow{box-shadow:0 0 0 4px rgba(232,151,45,.45);border-color:var(--org);animation:pulse 1s ease-in-out 3}
+  @keyframes pulse{50%{transform:scale(1.15)}}
+  .gap{flex:1;min-width:30px;border-bottom:2px dotted var(--line);height:2px}
+  .pairs{font-size:15px;color:var(--muted)}
+  .count{margin-top:14px;display:flex;align-items:center;gap:8px;font-size:18px;flex-wrap:wrap}
+  .meter{font-size:13px;color:var(--muted);margin-top:8px}
+  svg text{font-family:inherit}
+  .nl{width:100%;height:auto;margin:6px 0 10px;background:#fbfaff;border:2px solid var(--line);border-radius:14px}
+  .now-board .row{grid-template-columns:84px 1fr}
+  .now-board .x{display:inline-flex;width:42px;height:38px;border:2px solid var(--line);border-radius:10px;align-items:center;justify-content:center;font-size:19px}
+  .now-board .x.bad{border-color:var(--bad)}
+  .now-board .x.good{border-color:var(--ok)}
+  .q{background:#fff;border:2px solid #cfc3f2;border-radius:14px;padding:12px 16px;margin:10px 0 18px}
+  .q h3{margin:0 0 8px;font-size:17px}
+  .q label{display:block;margin:6px 0;cursor:pointer}
+  .rec{display:inline-block;background:#e4f6ea;color:#1e7a45;border-radius:999px;padding:0 8px;font-size:12px;font-weight:800;margin-left:6px}
+  .q textarea{width:100%;min-height:54px;margin-top:8px;border:2px solid var(--line);border-radius:10px;padding:8px;font:inherit;font-size:14px}
+  #answers{position:fixed;left:0;right:0;bottom:0;background:#2a2440;color:#fff;padding:10px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:14px;z-index:40}
+  #answers b{color:#fdd38a}
+  .tag{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:1px 9px;margin-left:6px;vertical-align:2px}
+  .tag.i1{background:var(--acc-soft);color:var(--acc)} .tag.i2{background:var(--org-soft);color:#a8640d}
+</style>
+</head>
+<body>
+<header>
+  <h1>MG8 Factors, Multiples &amp; Patterns: a new way to stop the list</h1>
+  <p>Mockup for Mr. Lee, 2026-12-16. Not the real app. The boards below work: tap ✓ or ✗, type, and press Check. Your answers to the questions save on their own.</p>
+</header>
+<main>
+
+<div class="intro">
+  <b>Why change it.</b> The board today has three signs: ✓ (a factor), ✗ (not a factor) and 🛑 (stop: the other number is less than the try).
+  A student who writes only true things gets marked wrong: for 60, <b>8 ✗</b> and <b>9 ✗</b> are true, and <b>10 × 6 = 60</b> is true, but the board wanted 🛑 at 8.
+  The stop is a rule about the board, not about factors.
+  <br><br>
+  <b>Where it lives:</b> Labs → MG8 Factors, Multiples &amp; Patterns → Unit 2 Factor Pairs (Practice, Check, Unit Test) and Unit 3 Prime or Composite (Practice, Unit Test), plus the Module Test.
+  Code: <code>FactorsMultiplesAndPatternsLab/fmKit.tsx</code> (the list and its 🛑 line) and <code>diagrams/fmScenes.tsx</code> (the "stop" pictures). Every factor-pair and prime problem in those units uses it.
+</div>
+
+<!-- ================= NOW ================= -->
+<h2>0. Now (what your student saw)</h2>
+<p class="where">Unit 2 Factor Pairs → Practice, "60". Red = marked wrong. Every red line is a true statement.</p>
+<div class="app now-board">
+  <div class="rows">
+    <div class="row"><span class="lab">Try 7.</span><span class="work"><span class="x good">✗</span><span class="eq">7 × ☐ = 60</span></span></div>
+    <div class="row"><span class="lab">Try 8.</span><span class="work"><span class="x bad">✗</span><span class="eq">8 × ☐ = 60</span> <span class="done-note">wanted 🛑</span></span></div>
+    <div class="row"><span class="lab">Try 9.</span><span class="work"><span class="x bad">✗</span><span class="eq">9 × ☐ = 60</span> <span class="done-note">wanted empty</span></span></div>
+    <div class="row"><span class="lab">Try 10.</span><span class="work"><span class="x bad">✓</span><span class="eq">10 × <b>6</b> = 60</span> <span class="done-note">wanted empty</span></span></div>
+  </div>
+  <p class="fb bad" style="margin-left:0">Look again at the Try 8 line. 60 ÷ 8 is less than 8. Was the other number already tried?</p>
+</div>
+
+<!-- ================= IDEA 1 ================= -->
+<h2>1. Idea 1: stop when you see a pair you already have <span class="tag i1">Idea 1</span></h2>
+<p class="where">Unit 2 Factor Pairs → Practice. Only ✓ and ✗. Each ✓ adds a pair to the list under the board (small numbers on the left, their partners on the right). The list ends on the first ✓ whose other number is already on the left.</p>
+<div class="warn"><b>Try 94 here.</b> 94 = 2 × 47. The first pair you already have is 47 × 2, so the list runs to Try 47: 45 ✗ lines. The same happens for 46, 58, 74, 82, 86 and squares like 49 (7 × 7, then nothing new until 49 × 1). The <b>Fill the next line</b> button is only for the demo.</div>
+<div class="app" id="b1"></div>
+<div class="q" data-q="q2">
+  <h3>Q2. If we use Idea 1: who notices the repeated pair?</h3>
+  <label><input type="radio" name="q2" value="auto"> <b>The board</b>: after ✓ and the other number, it lights up the pair they already have and ends.</label>
+  <label><input type="radio" name="q2" value="student"> <b>The student</b>: after each ✓ they answer "New pair" or "I already have it". This checks that they see the turn-around.</label>
+  <p class="done-note" style="margin:4px 0 0">Switching this changes board 1 right away.</p>
+  <textarea placeholder="Notes (optional)"></textarea>
+</div>
+
+<!-- ================= IDEA 2 ================= -->
+<h2>2. Idea 2: the two ends meet <span class="tag i2">Idea 2</span></h2>
+<p class="where">The number line shows two markers. Purple ▼ is the try (1, 2, 3, …). Orange ▲ is the other number (60 ÷ the try). Each ✓ draws a rainbow arc. When the markers meet or pass each other, the board ends by itself: every pair after that is one you already have, turned around. Nobody taps 🛑, and nothing true is marked wrong.</p>
+<div class="app" id="b2"></div>
+<div class="q" data-q="q4">
+  <h3>Q4. On a ✗ line, how does the orange marker move?</h3>
+  <label><input type="radio" name="q4" value="shown"> <b>The board shows the division</b> after ✓/✗ is checked ("60 ÷ 7 = 8 R 4") and moves the marker. <span class="rec">Recommended</span></label>
+  <label><input type="radio" name="q4" value="typed"> <b>The student types it</b>: 60 ÷ 7 = ☐ R ☐, then taps ✓ or ✗. More division practice, about twice the typing.</label>
+  <p class="done-note" style="margin:4px 0 0">Switching this changes board 2 right away.</p>
+  <textarea placeholder="Notes (optional)"></textarea>
+</div>
+
+<!-- ================= QUESTIONS ================= -->
+<h2>Questions</h2>
+<div class="q" data-q="q1">
+  <h3>Q1. Unit 2 Factor Pairs: which board?</h3>
+  <label><input type="radio" name="q1" value="both"> <b>Ideas 1 and 2 together</b>: ✓/✗ lines only (Idea 1's "nothing true is wrong") with Idea 2's number line, which ends the board when the markers meet. Board 2 with "Factor pairs" picked is this. Short lists for every number. <span class="rec">Recommended</span></label>
+  <label><input type="radio" name="q1" value="idea1"> <b>Idea 1 alone</b> (board 1): stop at the first pair you already have. Long lists for 94, 49 and similar numbers.</label>
+  <label><input type="radio" name="q1" value="now"> <b>Keep today's board</b> with ✓, ✗ and 🛑.</label>
+  <textarea placeholder="Notes (optional)"></textarea>
+</div>
+<div class="q" data-q="q3">
+  <h3>Q3. Unit 3 Prime or Composite: the same number line?</h3>
+  <label><input type="radio" name="q3" value="yes"> <b>Yes</b>: tries start at 2; the board ends on the first factor (composite) or when the markers pass (prime: "No factor before the markers passed. 47 is prime."). Pick "Prime or composite" on board 2. <span class="rec">Recommended</span></label>
+  <label><input type="radio" name="q3" value="no"> <b>No</b>, something else (say what below).</label>
+  <textarea placeholder="Notes (optional)"></textarea>
+</div>
+<div class="q" data-q="q5">
+  <h3>Q5. Unit Tests and the Module Test: check the stop in its own question?</h3>
+  <p style="margin:0 0 6px">The boards no longer grade the stop. A separate question would still check it, for example: "Lin found 1 × 24, 2 × 12, 3 × 8 and 4 × 6. Does she need to try 5? (Yes / No) Why?" with a reason to pick, like every Yes/No follow-up.</p>
+  <label><input type="radio" name="q5" value="add"> <b>Add</b> it to the Unit 2 Test and the Module Test. <span class="rec">Recommended</span></label>
+  <label><input type="radio" name="q5" value="skip"> <b>Skip</b>: the boards are enough.</label>
+  <textarea placeholder="Notes (optional)"></textarea>
+</div>
+<div class="q" data-q="q6">
+  <h3>Anything else?</h3>
+  <textarea placeholder="Notes (optional)"></textarea>
+</div>
+</main>
+<div id="answers"><b>Your answers:</b> <span id="sum">none yet</span></div>
+
+<script src="/_kit/answers.js"></script>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s);
+const pick = (name, dflt) => (document.querySelector(`input[name=${name}]:checked`) || {}).value || dflt;
+
+/* ---------------- shared line model ----------------
+   line: { d, sign: null|"y"|"n", other:"", q:"", r:"", tries, done, fb, fbOk, showDiv } */
+function divText(n, d) { const q = Math.floor(n / d), r = n % d; return r ? `${n} ÷ ${d} = ${q} R ${r}` : `${n} ÷ ${d} = ${q}`; }
+
+function checkLine(n, l, typedDiv) {
+  const isF = n % l.d === 0, q = Math.floor(n / l.d), r = n % l.d;
+  const miss = (hint, show) => {
+    l.tries++;
+    if (l.tries >= 2) { // Show me after the 2nd miss: fill it in
+      l.sign = isF ? "y" : "n"; l.other = isF ? String(q) : ""; l.q = String(q); l.r = String(r);
+      l.fb = show; l.fbOk = false; l.done = true; l.shown = true; return;
+    }
+    l.fb = hint; l.fbOk = false;
+  };
+  if (typedDiv) {
+    if (l.q.trim() === "" || l.r.trim() === "") { l.fb = `Find ${n} ÷ ${l.d}. Type the number and the remainder.`; return; }
+    if (Number(l.q) !== q || Number(l.r) !== r) return miss(`Check ${n} ÷ ${l.d}. How many ${l.d}s fit in ${n}? What is left over?`, `Show me: ${divText(n, l.d)}. ${isF ? `No remainder, so ${l.d} is a factor.` : `A remainder, so ${l.d} is not a factor.`}`);
+  }
+  if (!l.sign) { l.fb = "Tap ✓ or ✗."; return; }
+  if (l.sign === "y" && !isF) return miss(`Find ${n} ÷ ${l.d}. Is anything left over?`, `Show me: ${divText(n, l.d)}. There is a remainder, so ${l.d} is not a factor. ✗`);
+  if (l.sign === "n" && isF) return miss(`Find ${n} ÷ ${l.d}. Is anything left over?`, `Show me: ${l.d} × ${q} = ${n}. No remainder, so ${l.d} is a factor. ✓`);
+  if (l.sign === "y" && Number(l.other) !== q) return miss(`${l.d} × ☐ = ${n}. Find ${n} ÷ ${l.d}.`, `Show me: ${l.d} × ${q} = ${n}.`);
+  l.done = true; l.fb = isF ? "" : ""; l.fbOk = true;
+}
+
+function rowHTML(n, l, i, cur, opts) {
+  const lock = l.done || !cur;
+  const signCls = (v) => "sign" + (l.sign === v ? (l.done ? (l.shown ? " bad" : " ok") : " on") : "");
+  let work = "";
+  if (opts.typedDiv) {
+    work += `<span class="eq">${n} ÷ ${l.d} =</span><input class="box ${l.done ? "ok" : ""}" data-f="q" data-i="${i}" value="${esc(l.q)}" ${lock ? "disabled" : ""} inputmode="numeric"><span class="eq">R</span><input class="box ${l.done ? "ok" : ""}" data-f="r" data-i="${i}" value="${esc(l.r)}" ${lock ? "disabled" : ""} inputmode="numeric"><span style="width:12px"></span>`;
+  }
+  work += `<button class="${signCls("y")}" data-sign="y" data-i="${i}" ${lock ? "disabled" : ""} aria-label="a factor">✓</button>`;
+  work += `<button class="${signCls("n")}" data-sign="n" data-i="${i}" ${lock ? "disabled" : ""} aria-label="not a factor">✗</button>`;
+  if (l.sign === "y" || (l.done && n % l.d === 0)) {
+    work += `<span class="eq">${l.d} ×</span><input class="box ${l.done ? "ok" : ""}" data-f="other" data-i="${i}" value="${esc(l.other)}" ${lock ? "disabled" : ""} inputmode="numeric"><span class="eq">= ${n}</span>`;
+  } else {
+    work += `<span class="eq" style="color:var(--muted)">${l.d} × ☐ = ${n}</span>`;
+  }
+  if (l.done && !opts.typedDiv && opts.showDivAfter) work += `<span class="done-note">${divText(n, l.d)}</span>`;
+  if (cur && !l.done) work += `<button class="btn small" data-check="${i}">Check</button>`;
+  return `<div class="row ${cur && !l.done ? "cur" : ""}"><span class="lab">Try ${l.d}.</span><span class="work">${work}</span></div>` +
+    (l.fb ? `<div class="fb ${l.fbOk ? "ok" : "bad"}">${l.fb}</div>` : "");
+}
+
+function wire(root, st, rerender, onDone) {
+  root.oninput = (e) => {
+    const i = e.target.dataset.i; if (i === undefined) return;
+    st.lines[i][e.target.dataset.f] = e.target.value.replace(/\D/g, "");
+    if (e.target.value !== st.lines[i][e.target.dataset.f]) e.target.value = st.lines[i][e.target.dataset.f];
+  };
+  root.onkeydown = (e) => { if (e.key === "Enter" && e.target.dataset.i !== undefined) { const b = root.querySelector(`[data-check="${e.target.dataset.i}"]`); b && b.click(); } };
+  root.onclick = (e) => {
+    const t = e.target.closest("button"); if (!t) return;
+    if (t.dataset.sign) { const l = st.lines[t.dataset.i]; l.sign = t.dataset.sign; l.fb = ""; rerender(); const box = root.querySelector(`[data-f=other][data-i="${t.dataset.i}"]`); box && box.focus(); return; }
+    if (t.dataset.check !== undefined) { onDone(Number(t.dataset.check)); return; }
+    if (t.dataset.act) st.act(t.dataset.act, t.dataset.v);
+  };
+}
+
+/* ================= BOARD 1: Idea 1 (stop at a pair you already have) ================= */
+const b1 = { n: 60 };
+function b1Reset(n) { Object.assign(b1, { n, lines: [{ d: 1, sign: null, other: "", tries: 0 }], left: [], right: [], end: null, ask: null, glow: null, count: "", countFb: "", countDone: false }); b1Render(); }
+function b1Next() { const d = b1.lines[b1.lines.length - 1].d + 1; b1.lines.push({ d, sign: null, other: "", tries: 0 }); }
+function b1Finish(i) {
+  const n = b1.n, l = b1.lines[i];
+  checkLine(n, l, false);
+  if (!l.done) return b1Render();
+  if (n % l.d === 0) {
+    const q = n / l.d, have = b1.left.includes(q);
+    if (pick("q2", "auto") === "student") { b1.ask = { d: l.d, q, have, fb: "" }; return b1Render(); }
+    return b1Pair(l.d, q, have);
+  }
+  b1Next(); b1Render();
+}
+function b1Pair(dd, q, have) {
+  if (have) { b1.glow = [dd, q]; b1.end = { d: dd, q }; }
+  else { b1.left.push(dd); if (q !== dd) b1.right.unshift(q); if (q === dd) b1.mid = dd; b1Next(); }
+  b1Render();
+}
+b1.act = (a, v) => {
+  if (a === "num") b1Reset(Number(v));
+  if (a === "fill") { // demo: fill the current line correctly
+    const l = b1.lines[b1.lines.length - 1]; if (l.done || b1.end || b1.ask) return;
+    const f = b1.n % l.d === 0; l.sign = f ? "y" : "n"; l.other = f ? String(b1.n / l.d) : ""; b1Finish(b1.lines.length - 1);
+  }
+  if (a === "ans") {
+    const want = b1.ask.have ? "have" : "new";
+    if (v !== want) { b1.ask.fb = b1.ask.have ? `Look at the list: ${b1.ask.q} × ${b1.ask.d} is already there. ${b1.ask.d} × ${b1.ask.q} is the same pair, turned around.` : `${b1.ask.d} is not in the list yet, so ${b1.ask.d} × ${b1.ask.q} is a new pair.`; b1.glow = b1.ask.have ? [b1.ask.d, b1.ask.q] : null; return b1Render(); }
+    const a2 = b1.ask; b1.ask = null; b1.glow = null; b1Pair(a2.d, a2.q, a2.have);
+  }
+  if (a === "count") {
+    const pairs = b1.left.length; if (Number(b1.count) === pairs) { b1.countDone = true; b1.countFb = "Right!"; } else b1.countFb = `Count the pairs in the list: each small number on the left goes with one on the right.`;
+    b1Render();
+  }
+};
+function b1Render() {
+  const root = $("#b1"), n = b1.n;
+  const nums = [60, 36, 24, 94, 49].map(v => `<button data-act="num" data-v="${v}" class="${v === n ? "on" : ""}">${v}</button>`).join("");
+  let h = `<div class="picker">Number: ${nums}<span style="flex:1"></span><button class="btn demo small" data-act="fill">Fill the next line (demo)</button></div>`;
+  h += `<p class="prompt">Find all the factor pairs of ${n}. Go in order: 1, 2, 3 and so on.</p><div class="rows">`;
+  b1.lines.forEach((l, i) => { h += rowHTML(n, l, i, i === b1.lines.length - 1 && !b1.end && !b1.ask, { showDivAfter: false }); });
+  h += `</div>`;
+  if (b1.ask) {
+    h += `<div class="ask">Is <b>${b1.ask.d} × ${b1.ask.q}</b> a new pair? <br><button class="btn small" data-act="ans" data-v="new">New pair</button><button class="btn small ghost" data-act="ans" data-v="have">I already have it</button>${b1.ask.fb ? `<div class="fb bad" style="margin:6px 0 0">${b1.ask.fb}</div>` : ""}</div>`;
+  }
+  // the pair list
+  const g = b1.glow || [];
+  const chip = (v, side) => `<span class="chip ${side} ${g.includes(v) ? "glow" : ""}">${v}</span>`;
+  const left = b1.left.map(v => chip(v, "l")).join(""), right = b1.right.map(v => chip(v, "r")).join("");
+  h += `<div class="chips">${left || '<span class="done-note">Pairs show up here.</span>'}<span class="gap"></span>${right}</div>`;
+  h += `<div class="pairs">${b1.left.map(v => `${v} × ${n / v}`).join(" · ")}</div>`;
+  h += `<div class="meter">Lines so far: ${b1.lines.length}</div>`;
+  if (b1.end) {
+    h += `<div class="end">${b1.end.d} × ${b1.end.q} is <b>${b1.end.q} × ${b1.end.d} turned around</b>. You already have this pair, so you found them all!</div>`;
+    h += `<div class="count">${n} has <input class="box ${b1.countDone ? "ok" : ""}" id="b1c" value="${b1.count}" ${b1.countDone ? "disabled" : ""} inputmode="numeric"> factor pairs. ${b1.countDone ? "" : '<button class="btn small" data-act="count">Check</button>'}</div>`;
+    if (b1.countFb) h += `<div class="fb ${b1.countDone ? "ok" : "bad"}" style="margin-left:0">${b1.countFb}</div>`;
+  }
+  root.innerHTML = h;
+  const c = $("#b1c"); if (c) c.oninput = () => (b1.count = c.value.replace(/\D/g, ""));
+  const box = root.querySelector(".row.cur input:not([disabled])"); if (box && document.activeElement?.tagName !== "TEXTAREA") box.focus({ preventScroll: true });
+}
+wire($("#b1"), b1, b1Render, b1Finish);
+
+/* ================= BOARD 2: Idea 2 (the two ends meet) ================= */
+const b2 = { n: 60, mode: "pairs" };
+function b2Reset(n, mode) {
+  Object.assign(b2, { n, mode, lines: [], arcs: [], end: null, count: "", countFb: "", countDone: false, verdict: null, verdictFb: "" });
+  b2.lines.push({ d: mode === "prime" ? 2 : 1, sign: null, other: "", q: "", r: "", tries: 0 });
+  b2Render();
+}
+function b2Finish(i) {
+  const n = b2.n, l = b2.lines[i], typed = pick("q4", "shown") === "typed";
+  checkLine(n, l, typed);
+  if (!l.done) return b2Render();
+  const q = Math.floor(n / l.d), isF = n % l.d === 0;
+  if (isF) b2.arcs.push([l.d, q]);
+  if (b2.mode === "prime" && isF && l.d > 1) b2.end = { kind: "composite", d: l.d, q };
+  else if (q <= l.d) b2.end = { kind: b2.mode === "prime" ? "prime" : "pairs", d: l.d, q, meet: q === l.d };
+  else b2.lines.push({ d: l.d + 1, sign: null, other: "", q: "", r: "", tries: 0 });
+  b2Render();
+}
+b2.act = (a, v) => {
+  if (a === "num") b2Reset(Number(v), b2.mode);
+  if (a === "mode") b2Reset(v === "prime" ? 47 : 60, v);
+  if (a === "fill") {
+    const l = b2.lines[b2.lines.length - 1]; if (l.done || b2.end) return;
+    const f = b2.n % l.d === 0; l.sign = f ? "y" : "n"; l.other = f ? String(b2.n / l.d) : ""; l.q = String(Math.floor(b2.n / l.d)); l.r = String(b2.n % l.d); b2Finish(b2.lines.length - 1);
+  }
+  if (a === "count") {
+    const pairs = b2.arcs.length; if (Number(b2.count) === pairs) { b2.countDone = true; b2.countFb = "Right!"; } else b2.countFb = "Count the rainbow arcs: each arc is one pair.";
+    b2Render();
+  }
+};
+function nlSVG() {
+  const n = b2.n, W = 940, L = 30, R = W - 30, x = (v) => L + ((v - 1) / (n - 1)) * (R - L), Y = 120;
+  let s = `<svg class="nl" viewBox="0 0 ${W} 160" role="img" aria-label="number line from 1 to ${n}">`;
+  s += `<line x1="${L}" y1="${Y}" x2="${R}" y2="${Y}" stroke="#9a96b3" stroke-width="2"/>`;
+  for (let v = 1; v <= n; v++) {
+    const big = v === 1 || v === n || v % 10 === 0 || (n <= 40 && v % 5 === 0);
+    s += `<line x1="${x(v)}" y1="${Y - (big ? 7 : 4)}" x2="${x(v)}" y2="${Y + (big ? 7 : 4)}" stroke="#b7b3cc" stroke-width="${big ? 2 : 1}"/>`;
+    if (big) s += `<text x="${x(v)}" y="${Y + 24}" text-anchor="middle" font-size="12" fill="#6b6f86">${v}</text>`;
+  }
+  // rainbow arcs for pairs found
+  b2.arcs.forEach(([a, b], k) => {
+    const x1 = x(a), x2 = x(b), mx = (x1 + x2) / 2, hgt = Math.min(95, 18 + Math.abs(x2 - x1) * 0.22);
+    s += `<path d="M ${x1} ${Y} Q ${mx} ${Y - hgt * 2} ${x2} ${Y}" fill="none" stroke="hsl(${(k * 47) % 360} 65% 52%)" stroke-width="3"/>`;
+    s += `<circle cx="${x1}" cy="${Y}" r="4" fill="#7c4ddb"/><circle cx="${x2}" cy="${Y}" r="4" fill="#e8972d"/>`;
+  });
+  const last = [...b2.lines].reverse().find(l => l.done) || null;
+  const curD = b2.end ? b2.end.d : (last ? last.d : null);
+  if (curD) { // small markers on the whole line
+    const q = Math.floor(n / curD);
+    s += `<path d="M ${x(curD) - 6} ${Y - 30} L ${x(curD) + 6} ${Y - 30} L ${x(curD)} ${Y - 19} Z" fill="#7c4ddb"/>`;
+    s += `<path d="M ${x(q) - 6} ${Y + 30} L ${x(q) + 6} ${Y + 30} L ${x(q)} ${Y + 19} Z" fill="#e8972d"/>`;
+  }
+  s += `<text x="${L}" y="22" font-size="13" font-weight="700" fill="#6b6f86">The whole line, 1 to ${n}. Each arc is a pair you found.</text>`;
+  s += `</svg>`;
+  // close-up: where the markers meet
+  const Z = Math.min(n, Math.ceil(Math.sqrt(n)) * 2 + 2), zx = (v) => L + ((v - 1) / (Z - 1)) * (R - L), ZY = 96;
+  s += `<svg class="nl" viewBox="0 0 ${W} 168" role="img" aria-label="close-up from 1 to ${Z}">`;
+  s += `<text x="${L}" y="20" font-size="13" font-weight="700" fill="#6b6f86">Close-up, 1 to ${Z}: watch the two markers come together.</text>`;
+  s += `<line x1="${L}" y1="${ZY}" x2="${R}" y2="${ZY}" stroke="#9a96b3" stroke-width="2"/>`;
+  for (let v = 1; v <= Z; v++) s += `<line x1="${zx(v)}" y1="${ZY - 6}" x2="${zx(v)}" y2="${ZY + 6}" stroke="#b7b3cc" stroke-width="2"/><text x="${zx(v)}" y="${ZY + 24}" text-anchor="middle" font-size="13" fill="#6b6f86">${v}</text>`;
+  b2.lines.filter(l => l.done).forEach(l => { const f = n % l.d === 0; s += `<text x="${zx(l.d)}" y="${ZY - 12}" text-anchor="middle" font-size="14" font-weight="800" fill="${f ? "#2e9e5b" : "#b0abc6"}">${f ? "✓" : "✗"}</text>`; });
+  if (curD) {
+    const q = Math.floor(n / curD), qx = q > Z ? R : zx(q);
+    if (b2.end && b2.end.kind !== "composite") {
+      const a = Math.min(curD, q), bb = Math.max(curD, q);
+      s += `<rect x="${zx(a) - 14}" y="${ZY - 18}" width="${zx(bb) - zx(a) + 28}" height="36" rx="12" fill="rgba(46,158,91,.16)" stroke="#2e9e5b" stroke-width="2"/>`;
+      s += `<text x="${(zx(a) + zx(bb)) / 2}" y="${ZY + 62}" text-anchor="middle" font-size="15" font-weight="800" fill="#1e7a45">${b2.end.meet ? "They met!" : "They passed each other!"}</text>`;
+    }
+    s += `<path d="M ${zx(curD) - 10} ${ZY - 46} L ${zx(curD) + 10} ${ZY - 46} L ${zx(curD)} ${ZY - 28} Z" fill="#7c4ddb"/><text x="${zx(curD)}" y="${ZY - 50}" text-anchor="middle" font-size="14" font-weight="800" fill="#7c4ddb">try ${curD}</text>`;
+    s += `<path d="M ${qx - 10} ${ZY + 46} L ${qx + 10} ${ZY + 46} L ${qx} ${ZY + 30} Z" fill="#e8972d"/><text x="${qx}" y="${ZY + 62 + (b2.end && b2.end.kind !== "composite" ? 18 : 0)}" text-anchor="${q > Z ? "end" : "middle"}" font-size="14" font-weight="800" fill="#a8640d">${q > Z ? `other number ${q} →` : `other number ${q}`}</text>`;
+  } else {
+    s += `<text x="${W / 2}" y="${ZY - 30}" text-anchor="middle" font-size="14" fill="#6b6f86">The markers show up after the first try.</text>`;
+  }
+  return s + `</svg>`;
+}
+function b2Render() {
+  const root = $("#b2"), n = b2.n, typed = pick("q4", "shown") === "typed";
+  const modes = [["pairs", "Factor pairs (Unit 2)"], ["prime", "Prime or composite (Unit 3)"]].map(([v, t]) => `<button data-act="mode" data-v="${v}" class="${b2.mode === v ? "on" : ""}">${t}</button>`).join("");
+  const list = b2.mode === "prime" ? [47, 91, 49, 53, 87] : [60, 36, 24, 94, 49];
+  const nums = list.map(v => `<button data-act="num" data-v="${v}" class="${v === n ? "on" : ""}">${v}</button>`).join("");
+  let h = `<div class="picker">${modes}</div><div class="picker">Number: ${nums}<span style="flex:1"></span><button class="btn demo small" data-act="fill">Fill the next line (demo)</button></div>`;
+  h += `<p class="prompt">${b2.mode === "prime" ? `Is ${n} prime or composite? Try 2, 3, 4 and so on. Look for a factor.` : `Find all the factor pairs of ${n}. Go in order: 1, 2, 3 and so on.`}</p>`;
+  h += nlSVG();
+  h += `<div class="rows">`;
+  b2.lines.forEach((l, i) => { h += rowHTML(n, l, i, i === b2.lines.length - 1 && !b2.end, { typedDiv: typed, showDivAfter: true }); });
+  h += `</div>`;
+  h += `<div class="meter">Lines: ${b2.lines.length}</div>`;
+  if (b2.end) {
+    const e = b2.end;
+    if (e.kind === "composite") h += `<div class="end"><b>${e.d} is a factor</b>: ${e.d} × ${e.q} = ${n}. So ${n} has more than one factor pair. ${n} is <b>composite</b>.</div>`;
+    else if (e.kind === "prime") h += `<div class="end">The markers ${e.meet ? "met" : "passed each other"}. Any factor from here would pair with a number you already tried. <b>No factor before the markers ${e.meet ? "met" : "passed"}</b>, so ${n} has just one factor pair: 1 × ${n}. ${n} is <b>prime</b>.</div>`;
+    else {
+      h += `<div class="end">The markers ${e.meet ? `met at ${e.d}` : "passed each other"}. Any pair from here is one you already have, turned around. <b>You found them all!</b></div>`;
+      h += `<div class="count">${n} has <input class="box ${b2.countDone ? "ok" : ""}" id="b2c" value="${b2.count}" ${b2.countDone ? "disabled" : ""} inputmode="numeric"> factor pairs. ${b2.countDone ? "" : '<button class="btn small" data-act="count">Check</button>'}</div>`;
+      if (b2.countFb) h += `<div class="fb ${b2.countDone ? "ok" : "bad"}" style="margin-left:0">${b2.countFb}</div>`;
+    }
+  }
+  root.innerHTML = h;
+  const c = $("#b2c"); if (c) c.oninput = () => (b2.count = c.value.replace(/\D/g, ""));
+  const box = root.querySelector(".row.cur input:not([disabled])"); if (box && document.activeElement?.tagName !== "TEXTAREA") box.focus({ preventScroll: true });
+}
+wire($("#b2"), b2, b2Render, b2Finish);
+
+b1Reset(60); b2Reset(60, "pairs");
+document.addEventListener("change", (e) => {
+  if (e.target.name === "q2") b1Reset(b1.n);
+  if (e.target.name === "q4") b2Reset(b2.n, b2.mode);
+});
+
+/* ---------------- answers ---------------- */
+const QS = ["q1", "q2", "q3", "q4", "q5", "q6"];
+const NUM = { q1: "Q1", q2: "Q2", q3: "Q3", q4: "Q4", q5: "Q5", q6: "Other" };
+function collect() {
+  const out = {};
+  for (const q of QS) {
+    const box = document.querySelector(`.q[data-q=${q}]`), r = box.querySelector("input[type=radio]:checked");
+    out[NUM[q]] = { choice: r ? r.value : null, choiceText: r ? r.closest("label").innerText.replace(/\s+/g, " ").trim() : null, note: box.querySelector("textarea").value };
+  }
+  return out;
+}
+function summary() { return QS.filter(q => q !== "q6").map(q => { const r = document.querySelector(`input[name=${q}]:checked`); return r ? `${NUM[q]} ${r.value}` : null; }).filter(Boolean).join(", ") || "none yet"; }
+document.addEventListener("change", () => ($("#sum").textContent = summary()));
+MockupAnswers.init({
+  mockup: "MG8 Factors stop redesign (2026-12-16)",
+  collect, summary,
+  apply(a) {
+    for (const q of QS) {
+      const v = a[NUM[q]]; if (!v) continue;
+      if (v.choice) { const r = document.querySelector(`input[name=${q}][value="${v.choice}"]`); if (r) r.checked = true; }
+      document.querySelector(`.q[data-q=${q}] textarea`).value = v.note || "";
+    }
+    $("#sum").textContent = summary(); b1Reset(b1.n); b2Reset(b2.n, b2.mode);
+  },
+});
+</script>
+</body>
+</html>

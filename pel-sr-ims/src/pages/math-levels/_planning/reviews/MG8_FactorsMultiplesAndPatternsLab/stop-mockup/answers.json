@@ -1,0 +1,38 @@
+{
+  "mockup": "MG8 Factors stop redesign (2026-12-16)",
+  "page": "/MG8_FactorsMultiplesAndPatternsLab/stop-mockup/",
+  "answers": {
+    "Q1": {
+      "choice": null,
+      "choiceText": null,
+      "note": "See notes from the earlier "
+    },
+    "Q2": {
+      "choice": "student",
+      "choiceText": "The student: after each ✓ they answer \"New pair\" or \"I already have it\". This checks that they see the turn-around.",
+      "note": "For the \"number line\" of factors (in Practice), I am okay with the factors (1-6), but I don't like the showing of 60,30,20,15,... \nI want for students to write in order, not be auto produced. This enforces some level of passive and active recognition of higher divisibility numbers.  \n\nWhat I want to avoid is: writing 1 and 60 spaced out, and then 2 and 30 spaced out, and then when they reach the \"middle\", there's a ton of extra space. I'm okay with the number line visual from Idea 2, but only for the Explore, and not in practice. \n\nMaybe also have the boxes continue to appear when a student is entering the factor(s). Let's show 2 blanks and keep adding more boxes. The max number of boxes should be (number of factors) + (some arbitrary amount) so it doesn't go forever. Let's embed a little \"gimme\" by glowing the popping up the \"Not all boxes are filled\" or \"Leave extra boxes blank\" once they hit the (number of factors). Similarly, the same can be done with only glowing the Check Button once (number of factors) is reached. \nI'll let you (the AI) think about how to give the best responsive feedback for students who get the question wrong, as long as it gives clarity to the mistake and how to fix it. \n\nFor the \"Try __\", I also want to borrow the gist of Idea 2 where we stop in the \"middle\" without showing the rainbow."
+    },
+    "Q3": {
+      "choice": "no",
+      "choiceText": "No, something else (say what below).",
+      "note": "No number line on practice. Only in Explore Section."
+    },
+    "Q4": {
+      "choice": "shown",
+      "choiceText": "The board shows the division after ✓/✗ is checked (\"60 ÷ 7 = 8 R 4\") and moves the marker. Recommended",
+      "note": ""
+    },
+    "Q5": {
+      "choice": "add",
+      "choiceText": "Add it to the Unit 2 Test and the Module Test. Recommended",
+      "note": ""
+    },
+    "Other": {
+      "choice": null,
+      "choiceText": null,
+      "note": ""
+    }
+  },
+  "summary": "Q2 student, Q3 no, Q4 shown, Q5 add",
+  "savedAt": "2026-12-17T07:00:00.893Z"
+}

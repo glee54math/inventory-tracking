@@ -1,0 +1,33 @@
+{
+  "mockup": "MG8 Factors stop redesign, round 2 (2026-12-16)",
+  "page": "/MG8_FactorsMultiplesAndPatternsLab/stop-mockup-v2/",
+  "answers": {
+    "Q1": {
+      "choice": "student",
+      "choiceText": "The student taps \"I found them all ✋\" (your Q2 pick). Too early: \"Not yet. 60 ÷ 5 = 12, and 12 is bigger than 5. Keep going.\" Past the middle, the next line is never marked wrong. Its note turns orange (\"7 is less than 8: you already tried 7\") and the ✋ button glows. Recommended",
+      "note": "I want that if a student determines that he has found the last factor pair (6 for 60, the student no longer needs to continue to X out 7,8,9, and then arrive at 10. "
+    },
+    "Q2": {
+      "choice": "nostar",
+      "choiceText": "No: lines past the middle are free. Only a too-early ✋ costs the star.",
+      "note": "A student should be able to stop at the last factor pair. "
+    },
+    "Q3": {
+      "choice": "blank",
+      "choiceText": "\"Leave extra boxes blank.\" Recommended (short, and it says what to do)",
+      "note": ""
+    },
+    "Q4": {
+      "choice": "ok",
+      "choiceText": "Looks right. Make 4 to 6 versions (Yes and No answers, numbers like 24, 36, 48, 60, 72).",
+      "note": ""
+    },
+    "Other": {
+      "choice": null,
+      "choiceText": null,
+      "note": ""
+    }
+  },
+  "summary": "Q1 student, Q2 nostar, Q3 blank, Q4 ok",
+  "savedAt": "2026-12-17T07:51:40.222Z"
+}

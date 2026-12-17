@@ -2391,6 +2391,20 @@ input.align-slot.align-slot-input {
   line-height: 1;
   color: var(--muted);
 }
+/* A button that is ready to tap (MG8 Factors 2026-12-17: "I found them all ✋" once the list is past
+   its stop; Check once the All factors boxes hold every factor). The try-me glow, no buzz. Any lab may
+   add .nudge-glow to a .btn. Reduced motion: a still glow. */
+.lab-base .btn.nudge-glow {
+  animation: labTryGlow 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-base .btn.nudge-glow {
+    animation: none;
+    outline: 6px solid color-mix(in srgb, var(--qa) 28%, transparent);
+    outline-offset: 2px;
+  }
+}
+
 /* "Go to Mixed" after a clean tab solve whose kind still has an outline star: the
    same glow + buzz as "Try practice problems". Reduced motion: a still glow. */
 .lab-base .btn.go-mixed {
