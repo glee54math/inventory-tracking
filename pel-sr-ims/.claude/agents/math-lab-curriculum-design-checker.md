@@ -713,6 +713,37 @@ When an Explore animation introduces a word, the picture shows it too, not only 
 - **Tests and Checks:** no labels on Tests; a Check or its Look here never shows a label that is the answer.
 - Report each unit's new words that are missing from the picture (Minor; Major if a word the Check or Test asks about is never shown). Record the result in LAB_STATUS.md's "Vocab in picture" column (Done / Partial / To do / n/a).
 
+#### Review checklist: process words: a process strip (Mr. Lee 2026-12-17, rule page `AllLabs_VocabRules_2026-12-17/` P1; all grades)
+For a word that names a process (count on, make ten, regroup, round, measure with a protractor, find all
+factor pairs, simplify, find a common denominator):
+- **Numbered badges on the picture (P1a).** Each move gets a small numbered badge (①②③) where it happens,
+  in its step's color, and the badges stay to the end. They follow the clutter rule above: small, never
+  on a line, a number or an answer spot. A Check can then say "Look at ②".
+- **What stays the same (P1b).** If the process changes how something looks but not how much it is
+  (regroup, decompose, simplify, equivalent fractions), the last step proves it: "72 before, 72 after",
+  or the two fraction bars laid on top of each other.
+- **The word names the whole (P1c).** At the end a banner names the process with its moves
+  ("regroup: 10 ones → 1 ten"; "measure with a protractor: ① center on the vertex ② 0 on one ray
+  ③ read where the other ray crosses"). The word is still bold in the step text.
+
+#### Review checklist: near-miss ✗ and surprising ✓ examples (Mr. Lee 2026-12-17, rule page `AllLabs_VocabRules_2026-12-17/` N1–N4; all grades)
+Every word for a property or a kind of thing (right angle, square, halves, parallel, line of symmetry,
+prime, equal groups, vertex…) gets, besides its example:
+- **One near-miss ✗** that differs in just one way, with the definition as the reason ("Not a right
+  angle: the checker does not fit"). Never an easy non-example (a circle is not a triangle).
+- **One surprising ✓**: something that is the word but looks like it is not (a right angle opening
+  left, a square turned like a diamond, 2 is prime, halves of different shapes but the same size).
+- **Where in Explore (N3, his pick):** on their own Explore tab next to the main pair, like MG8 Lines
+  "Almost a right angle" (this is an allowed extra tab under the side-by-side rule). The tab plays once
+  after the pair, and the near-miss comes before the surprising example.
+- **Where else (N2):** Check (at least one part asks a near-miss or surprising case; its Look here opens
+  that tab's step), Practice draws, and Tests (no help on Tests, so they ask the edge cases students
+  practiced). Keep the Yes/No balance rules; this changes which cases are drawn, not how many.
+- **Tracking (N4):** part of LAB_STATUS.md's "Vocab in picture" column. A unit is Done only when its
+  words are in the picture, its process words have a strip, and its property/kind words have both
+  tabs' cases.
+- Report a missing strip, near-miss or surprising example as Minor; Major if a Check or Test asks a case Explore never showed.
+
 ### Mr. Lee's own-test checks (from his MG8 Factors test, 2026-12-15; he found 26 problems after 3 review rounds)
 Rules 1–4 are Mr. Lee's (2026-12-15, with the grade ranges he approved). Checks 5–12 are how the lead
 keeps the same kinds of misses from coming back. Builders do them in Verification, checkers in their

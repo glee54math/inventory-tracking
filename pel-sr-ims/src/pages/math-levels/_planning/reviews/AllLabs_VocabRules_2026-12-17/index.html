@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rule proposals: process strips, non-examples and surprising examples</title>
+<style>
+  :root { --ink:#1e293b; --muted:#64748b; --line:#e2e8f0; --purple:#6d28d9; --soft:#f5f3ff; --ok:#16a34a; --bad:#dc2626; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:#f8fafc; line-height:1.45; }
+  header { padding:22px 28px 6px; max-width:1180px; }
+  h1 { font-size:23px; margin:0 0 6px; }
+  .lead { color:var(--muted); margin:0; }
+  nav { position:sticky; top:0; z-index:5; background:#f8fafc; border-bottom:1px solid var(--line); padding:8px 28px; display:flex; gap:8px; flex-wrap:wrap; font-size:14px; }
+  nav a { text-decoration:none; color:var(--ink); padding:3px 10px; border-radius:999px; border:1px solid var(--line); background:#fff; }
+  nav a.picked { background:#dcfce7; border-color:#86efac; } nav a.undo { background:#fee2e2; border-color:#fca5a5; } nav a.change { background:#fef9c3; border-color:#fde047; }
+  nav .grp { color:var(--muted); font-weight:700; padding:3px 2px 3px 8px; }
+  main { padding:6px 28px 20px; max-width:1180px; }
+  h2.part { font-size:19px; margin:26px 0 10px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin:0 0 18px; }
+  .card h3 { margin:0 0 4px; font-size:17px; }
+  .meta { font-size:13px; color:var(--muted); margin-bottom:8px; }
+  .meta b { color:var(--ink); }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:10px 0; }
+  @media (max-width:900px) { .row { grid-template-columns:1fr; } }
+  .shot { border:1px solid var(--line); border-radius:10px; padding:8px; background:#fafafa; }
+  .shot .cap { font-size:12px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; margin-bottom:4px; }
+  .shot .cap.before { color:#b45309; } .shot .cap.now { color:#15803d; }
+  .shot img { max-width:100%; max-height:560px; display:block; margin:0 auto; border-radius:6px; }
+  .shot p { font-size:13px; margin:6px 2px 0; color:#334155; }
+  svg { width:100%; height:auto; display:block; background:#fff; border-radius:6px; }
+  .why { font-size:14px; background:var(--soft); border-left:4px solid #8b5cf6; padding:6px 10px; border-radius:6px; margin:8px 0; }
+  .helps { font-size:14px; margin:6px 0; }
+  table { border-collapse:collapse; width:100%; font-size:13.5px; margin:8px 0; }
+  th, td { border:1px solid var(--line); padding:5px 8px; text-align:left; vertical-align:top; }
+  th { background:#f1f5f9; }
+  .x { color:var(--bad); font-weight:800; } .ok { color:var(--ok); font-weight:800; }
+  .decide { border-top:1px dashed var(--line); margin-top:10px; padding-top:8px; }
+  .decide .q { font-weight:700; margin-bottom:4px; }
+  .decide label { display:inline-block; margin:2px 14px 2px 0; padding:4px 8px; border-radius:8px; cursor:pointer; }
+  .decide label:hover { background:var(--soft); }
+  textarea { width:100%; min-height:44px; font:inherit; font-size:14px; margin-top:4px; }
+  .liked { display:inline-block; font-size:12px; font-weight:700; color:#15803d; background:#dcfce7; border-radius:999px; padding:1px 8px; margin-left:6px; }
+  #answers { margin:0 28px 28px; padding:10px 14px; background:#1e293b; color:#e2e8f0; border-radius:10px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; font-size:14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Rule proposals: process strips, non-examples and surprising examples</h1>
+  <p class="lead">These rules would be added to how new words are shown in Explore, next to your "Vocab in picture" rule (2026-12-17). Every lab, all grades unless you change it. "Before" is a real screenshot from the app today; "With the rule" is drawn in the lab's look.</p>
+</header>
+<nav id="toc"></nav>
+<main>
+
+<h2 class="part">1. Process strips: words that name a process</h2>
+
+<div class="card" id="P1">
+  <h3>P1 · The picture shows a process step by step, and the word names the whole thing</h3>
+  <div class="meta"><b>Builder rule</b> · all grades proposed · new idea (not from a review) · applies to words like <i>count on, make ten, regroup, round, measure with a protractor, find all factor pairs, simplify, find a common denominator</i></div>
+  <div class="meta"><b>Where it would change things:</b> e.g. MG8 Angles &amp; Protractor → Unit 2 Measure with a Protractor → Explore → "Measure a 40° angle" (7 steps). Also MG2 make ten, MG5/MG6 regrouping, MG6 rounding, MG8 Factors factor pairs, and the fraction labs. <b>How often:</b> most labs have 1–3 Watches that teach a process; every student sees them.</div>
+  <div class="row">
+    <div class="shot">
+      <div class="cap before">Before (today, real screenshot)</div>
+      <img src="img/now-protractor-end.png" alt="Measure a 40 degree angle, step 7 of 7">
+      <p>The 7 steps are listed under the picture, but nothing on the picture shows where each move happened, and the word for the whole process ("measure") is never named. At step 7 the student has to read back up the list to remember the moves.</p>
+    </div>
+    <div class="shot">
+      <div class="cap now">With the rule (drawn)</div>
+      <svg viewBox="0 0 360 300" id="svgP1"></svg>
+      <p>① ② ③ sit on the picture where each move happened, and stay. The end check shows the answer makes sense. The banner names the whole process, so "measure" means all three moves. A Check can then say "Look at ②".</p>
+    </div>
+  </div>
+  <div class="row">
+    <div class="shot">
+      <div class="cap now">Second example: regroup (drawn)</div>
+      <svg viewBox="0 0 360 230" id="svgP1b"></svg>
+      <p>47 + 25: ① circle 10 of the 12 ones, ② slide them to the tens, ③ they become 1 ten. The check counts both sides: the amount did not change.</p>
+    </div>
+    <div class="shot">
+      <div class="cap now">The three parts</div>
+      <p><b>P1a · Numbers on the picture.</b> Each move gets a small numbered badge where it happens, in its step's color. Badges stay to the end. (They count as labels: under your clutter rule they are small and never cover a line, number or answer spot.)</p>
+      <p><b>P1b · "What stays the same" check.</b> If the process changes how something looks but not how much it is (regroup, simplify, equivalent fractions, decompose), the last step proves it: "72 before, 72 after", or the two fraction bars laid on top of each other.</p>
+      <p><b>P1c · The word names the whole.</b> At the end a banner names the process with its moves: "regroup: 10 ones → 1 ten". The word is bold in the step text, as now.</p>
+    </div>
+  </div>
+  <p class="helps"><b>Helps later:</b> regroup (2nd grade) becomes trading in multi-digit subtraction and long division; "simplify" and "common denominator" are processes students repeat for years. A named, numbered process is something they can say back ("First…, then…"), and a Look here can point at one move.</p>
+  <div class="why">Why a rule: builders already show the moves in order, but they show them in the list, not on the picture, and they rarely name the whole process or prove that the amount stayed the same.</div>
+
+  <div class="decide" data-id="P1a" data-title="P1a numbered badges on the picture" data-kind="rule">
+    <div class="q">P1a · Numbered badges on the picture</div>
+    <label><input type="radio" name="P1a" value="add"> Add</label><label><input type="radio" name="P1a" value="skip"> Skip</label><label><input type="radio" name="P1a" value="change"> Change (note)</label>
+    <textarea placeholder="Note (optional)"></textarea>
+  </div>
+  <div class="decide" data-id="P1b" data-title="P1b what-stays-the-same check" data-kind="rule">
+    <div class="q">P1b · "What stays the same" check at the end</div>
+    <label><input type="radio" name="P1b" value="add"> Add</label><label><input type="radio" name="P1b" value="skip"> Skip</label><label><input type="radio" name="P1b" value="change"> Change (note)</label>
+    <textarea placeholder="Note (optional)"></textarea>
+  </div>
+  <div class="decide" data-id="P1c" data-title="P1c banner names the whole process" data-kind="rule">
+    <div class="q">P1c · Banner that names the whole process</div>
+    <label><input type="radio" name="P1c" value="add"> Add</label><label><input type="radio" name="P1c" value="skip"> Skip</label><label><input type="radio" name="P1c" value="change"> Change (note)</label>
+    <textarea placeholder="Note (optional)"></textarea>
+  </div>
+  <div class="decide" data-id="P1g" data-title="P1 grade range" data-kind="question" data-rec="all">
+    <div class="q">Grade range for P1</div>
+    <label><input type="radio" name="P1g" value="all"> All grades (recommended: K "count on" and "make ten" are processes too)</label>
+    <label><input type="radio" name="P1g" value="k1light"> All grades, but K–1 get badges only (no banner)</label>
+    <label><input type="radio" name="P1g" value="other"> Something else (note)</label>
+    <textarea placeholder="Note (optional)"></textarea>
+  </div>
+</div>
+
+<h2 class="part">2. Non-examples and surprising examples</h2>
+
+<div class="card" id="N1">
+  <h3>N1 · Every word for a property or a kind of thing gets one near-miss ✗ and one surprising ✓ <span class="liked">You said you like both</span></h3>
+  <div class="meta"><b>Builder rule</b> · all grades proposed · new idea, already done in 2 places without a rule (MG8 Lines "Almost a right angle" tab; MG4 Halves and Fourths "Not halves")</div>
+  <div class="meta"><b>Where it would change things:</b> e.g. MG8 Lines, Angles &amp; Shapes → Unit 1 Points, Lines, Rays &amp; Angles → Explore → "What makes an angle" step 5 (right angle). <b>How often:</b> every Explore that teaches a property or kind word: most geometry and fraction units, plus words like prime, even, equal groups.</div>
+  <div class="row">
+    <div class="shot">
+      <div class="cap before">Before (today, real screenshot): the example only</div>
+      <img src="img/now-right-step5.png" alt="What makes an angle step 5, right angle">
+      <p>A right angle is shown once, opening up and to the right. Nothing shows what is <i>almost</i> a right angle, or that a right angle can point any way. The near-miss exists, but only on a separate tab ("Almost a right angle", below) that a student may never open.</p>
+    </div>
+    <div class="shot">
+      <div class="cap before">Before (today, real screenshot): the near-miss on its own tab</div>
+      <img src="img/now-almost-right.png" alt="Almost a right angle tab, step 2">
+      <p>Good teaching, but off to the side, and there is no surprising example anywhere in the unit.</p>
+    </div>
+  </div>
+  <div class="row">
+    <div class="shot" style="grid-column:1 / -1">
+      <div class="cap now">With the rule (drawn): example → near-miss ✗ → surprising ✓, in the same Watch</div>
+      <svg viewBox="0 0 720 240" id="svgN1"></svg>
+      <p>The near-miss differs in just one way (the corner), and its reason is the definition: "the checker does not fit". The surprising example breaks the picture students tend to memorize ("right angles open up and to the right").</p>
+    </div>
+  </div>
+  <div class="row">
+    <div class="shot" style="grid-column:1 / -1">
+      <div class="cap now">Second example: square (drawn)</div>
+      <svg viewBox="0 0 720 220" id="svgN1b"></svg>
+    </div>
+  </div>
+  <table>
+    <tr><th>Word</th><th>Near-miss <span class="x">✗</span> (differs in one way)</th><th>Surprising <span class="ok">✓</span> (is one, looks like it isn't)</th><th>Helps later</th></tr>
+    <tr><td>right angle</td><td>80°: the checker leaves a gap</td><td>a right angle opening to the left, or tilted</td><td>perpendicular, right triangles, area</td></tr>
+    <tr><td>square</td><td>a rhombus: 4 equal sides, corners not square</td><td>a square turned like a diamond</td><td>the quadrilateral family</td></tr>
+    <tr><td>halves</td><td>an off-center cut</td><td>two halves with different shapes but the same size</td><td>fractions are equal <i>amounts</i>, not equal shapes</td></tr>
+    <tr><td>parallel</td><td>lines that look parallel, but the gap grows</td><td>short parallel segments far apart</td><td>parallelograms, slope</td></tr>
+    <tr><td>line of symmetry</td><td>a rectangle's diagonal: equal halves that do not fold onto each other</td><td>a line through the letter A</td><td>reflections, transformations</td></tr>
+    <tr><td>prime</td><td>9: odd, but 3 × 3</td><td>2: even and prime</td><td>prime factorization, simplifying</td></tr>
+    <tr><td>equal groups</td><td>groups of 3, 3 and 4</td><td>groups laid out in different shapes, same count</td><td>multiplication, division</td></tr>
+    <tr><td>vertex</td><td>a point in the middle of a ray</td><td>a vertex of a shape (where 2 sides meet)</td><td>polygons, solids</td></tr>
+  </table>
+  <div class="why">Why a rule: a student who has only seen examples learns the look, not the meaning. One near-miss shows where the edge of the word is, and one surprising example breaks the look-alike habit. This is the "edge thinking" you want.</div>
+
+  <div class="decide" data-id="N1" data-title="N1 near-miss and surprising example for each property/kind word" data-kind="rule">
+    <div class="q">N1 · Add the rule</div>
+    <label><input type="radio" name="N1" value="add"> Add</label><label><input type="radio" name="N1" value="skip"> Skip</label><label><input type="radio" name="N1" value="change"> Change (note)</label>
+    <textarea placeholder="Note (optional)"></textarea>
+  </div>
+  <div class="decide" data-id="N2" data-title="Where do near-misses and surprising examples appear?" data-kind="question" data-rec="all">
+    <div class="q">N2 · Where do they appear?</div>
+    <label><input type="radio" name="N2" value="explore"> Explore only</label>
+    <label><input type="radio" name="N2" value="check"> Explore + one Check question</label>
+    <label><input type="radio" name="N2" value="all"> Explore + Check + Practice draws + Tests (recommended: Tests have no help, so they should ask the edge cases students practiced)</label>
+    <textarea placeholder="Note (optional)"></textarea>
+  </div>
+  <div class="decide" data-id="N3" data-title="Where in Explore?" data-kind="question" data-rec="steps">
+    <div class="q">N3 · Where in Explore?</div>
+    <label><input type="radio" name="N3" value="steps"> The last steps of the same Watch, right after the example (recommended: every student sees it)</label>
+    <label><input type="radio" name="N3" value="pair"> As the 2nd side-by-side example</label>
+    <label><input type="radio" name="N3" value="tab"> On its own tab (like "Almost a right angle" today)</label>
+    <textarea placeholder="Note (optional)"></textarea>
+  </div>
+  <div class="decide" data-id="N4" data-title="Track it on the Lab review status board?" data-kind="question" data-rec="fold">
+    <div class="q">N4 · Track it on the Lab review status board?</div>
+    <label><input type="radio" name="N4" value="fold"> Part of the "Vocab in picture" column (recommended: one check per lab)</label>
+    <label><input type="radio" name="N4" value="own"> Its own column</label>
+    <label><input type="radio" name="N4" value="none"> Don't track it</label>
+    <textarea placeholder="Note (optional)"></textarea>
+  </div>
+</div>
+
+</main>
+<div id="answers"><span id="ans">Nothing picked yet.</span></div>
+
+<script src="/_kit/answers.js"></script>
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const P = (cx, cy, r, deg) => [cx + r * Math.cos(-deg * Math.PI / 180), cy + r * Math.sin(-deg * Math.PI / 180)];
+const badge = (x, y, n) => `<circle cx="${x}" cy="${y}" r="10" fill="#7c3aed"/><text x="${x}" y="${y + 4.5}" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">${n}</text>`;
+const defs = (id) => `<defs><marker id="${id}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1e293b"/></marker></defs>`;
+
+// P1: protractor with process badges
+(() => {
+  const cx = 180, cy = 210, R = 125; const o = [defs("pa")];
+  o.push(`<rect x="10" y="4" width="340" height="58" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>`);
+  o.push(`<text x="20" y="21" font-size="13" font-weight="800" fill="#6d28d9">measure with a protractor:</text>`);
+  o.push(`<text x="20" y="38" font-size="11.5" fill="#1e293b">① center on the vertex   ② 0 on one ray</text>`);
+  o.push(`<text x="20" y="54" font-size="11.5" fill="#1e293b">③ read where the other ray crosses</text>`);
+  o.push(`<path d="M${cx - R} ${cy} A${R} ${R} 0 0 1 ${cx + R} ${cy} Z" fill="#eef2ff" stroke="#475569" stroke-width="1.5"/>`);
+  for (let d = 0; d <= 180; d += 10) { const a = P(cx, cy, R, d), b = P(cx, cy, R - (d % 30 ? 7 : 12), d); o.push(`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#475569"/>`); if (d % 30 === 0) { const t = P(cx, cy, R - 22, d); o.push(`<text x="${t[0]}" y="${t[1] + 4}" text-anchor="middle" font-size="10" fill="#1d4ed8">${d}</text>`); } }
+  o.push(`<line x1="${cx}" y1="${cy}" x2="${cx + R + 30}" y2="${cy}" stroke="#1e293b" stroke-width="3" marker-end="url(#pa)"/>`);
+  const e = P(cx, cy, R + 30, 40); o.push(`<line x1="${cx}" y1="${cy}" x2="${e[0]}" y2="${e[1]}" stroke="#7c3aed" stroke-width="3"/>`);
+  o.push(`<circle cx="${cx}" cy="${cy}" r="4.5" fill="#1e293b"/>`);
+  const c40 = P(cx, cy, R - 4, 40); o.push(`<circle cx="${c40[0]}" cy="${c40[1]}" r="9" fill="none" stroke="#7c3aed" stroke-width="2"/>`);
+  o.push(badge(cx - 18, cy + 18, "1"));
+  o.push(badge(cx + R - 4, cy + 18, "2"));
+  o.push(badge(c40[0] + 20, c40[1] - 16, "3"));
+  o.push(`<rect x="10" y="252" width="340" height="38" rx="8" fill="#f0fdf4" stroke="#86efac"/>`);
+  o.push(`<text x="20" y="276" font-size="13.5" fill="#166534" font-weight="700">Check: 40° is less than a right angle ✓  It makes sense.</text>`);
+  document.getElementById("svgP1").innerHTML = o.join("");
+})();
+
+// P1b: regroup 47 + 25
+(() => {
+  const o = [];
+  o.push(`<rect x="10" y="8" width="340" height="30" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/><text x="20" y="28" font-size="13" font-weight="800" fill="#6d28d9">regroup: 10 ones → 1 ten</text>`);
+  const rod = (x, y, c) => `<rect x="${x}" y="${y}" width="10" height="80" rx="2" fill="${c}" stroke="#1e3a8a"/>`;
+  const one = (x, y, c, op = 1) => `<rect x="${x}" y="${y}" width="10" height="10" rx="2" fill="${c}" stroke="#9a3412" opacity="${op}"/>`;
+  for (let i = 0; i < 6; i++) o.push(rod(22 + i * 14, 60, "#93c5fd"));
+  o.push(rod(22 + 6 * 14, 60, "#fdba74"));
+  o.push(`<text x="70" y="160" text-anchor="middle" font-size="12" fill="#334155">tens: 6 + 1 = 7</text>`);
+  for (let i = 0; i < 12; i++) { const r = Math.floor(i / 5), c = i % 5; o.push(one(180 + c * 13, 60 + r * 13, i < 10 ? "#fed7aa" : "#fdba74", i < 10 ? 0.45 : 1)); }
+  o.push(`<rect x="175" y="55" width="68" height="30" rx="6" fill="none" stroke="#7c3aed" stroke-width="2" stroke-dasharray="4 3"/>`);
+  o.push(`<path d="M175 70 C 150 70, 130 55, 118 60" fill="none" stroke="#7c3aed" stroke-width="2"/>`);
+  o.push(badge(250, 52, "1")); o.push(badge(150, 52, "2")); o.push(badge(122, 150, "3"));
+  o.push(`<text x="215" y="125" font-size="12" fill="#334155">ones: 12 → 2 left</text>`);
+  o.push(`<rect x="10" y="180" width="340" height="40" rx="8" fill="#f0fdf4" stroke="#86efac"/>`);
+  o.push(`<text x="20" y="205" font-size="13.5" fill="#166534" font-weight="700">72 before · 7 tens 2 ones = 72 after ✓ same amount</text>`);
+  document.getElementById("svgP1b").innerHTML = o.join("");
+})();
+
+// N1: right angle example / near-miss / surprising
+(() => {
+  const o = [defs("na")];
+  const panel = (x0, title, color, deg, rot, note1, note2, fits, vx = 120, len = 95) => {
+    o.push(`<rect x="${x0 + 4}" y="6" width="232" height="228" rx="10" fill="#fff" stroke="${color}" stroke-width="2"/>`);
+    o.push(`<text x="${x0 + 120}" y="28" text-anchor="middle" font-size="14" font-weight="800" fill="${color}">${title}</text>`);
+    const V = [x0 + vx, 160];
+    o.push(`<g transform="rotate(${rot} ${V[0]} ${V[1]})">`);
+    o.push(`<rect x="${V[0]}" y="${V[1] - 44}" width="44" height="44" fill="rgba(167,139,250,.28)" stroke="#8b5cf6" stroke-width="2"/>`);
+    o.push(`<line x1="${V[0]}" y1="${V[1]}" x2="${V[0] + len}" y2="${V[1]}" stroke="#1e293b" stroke-width="3" marker-end="url(#na)"/>`);
+    const e = P(V[0], V[1], len, deg); o.push(`<line x1="${V[0]}" y1="${V[1]}" x2="${e[0]}" y2="${e[1]}" stroke="#1e293b" stroke-width="3" marker-end="url(#na)"/>`);
+    if (fits) o.push(`<path d="M${V[0] + 12} ${V[1]} L${V[0] + 12} ${V[1] - 12} L${V[0]} ${V[1] - 12}" fill="none" stroke="#6d28d9" stroke-width="2"/>`);
+    else o.push(`<path d="M${V[0] + 44} ${V[1] - 44} L${P(V[0], V[1], 62, deg)}" stroke="#dc2626" stroke-width="2" stroke-dasharray="3 3"/>`);
+    o.push(`<circle cx="${V[0]}" cy="${V[1]}" r="4" fill="#1e293b"/></g>`);
+    o.push(`<text x="${x0 + 120}" y="200" text-anchor="middle" font-size="12.5" font-weight="700" fill="${color}">${note1}</text>`);
+    o.push(`<text x="${x0 + 120}" y="218" text-anchor="middle" font-size="12" fill="#334155">${note2}</text>`);
+  };
+  panel(0, "✓ A right angle", "#16a34a", 90, 0, "The checker fits.", "A right angle is a square corner.", true);
+  panel(240, "✗ Almost, but not", "#dc2626", 80, 0, "Not a right angle.", "The checker does not fit: a gap.", false);
+  panel(480, "✓ Still a right angle!", "#16a34a", 90, -105, "The checker still fits.", "It can open any way.", true, 160, 80);
+  document.getElementById("svgN1").innerHTML = o.join("");
+})();
+
+// N1b: square / rhombus / turned square
+(() => {
+  const o = [];
+  const panel = (x0, title, color, pts, n1, n2) => {
+    o.push(`<rect x="${x0 + 4}" y="6" width="232" height="208" rx="10" fill="#fff" stroke="${color}" stroke-width="2"/>`);
+    o.push(`<text x="${x0 + 120}" y="28" text-anchor="middle" font-size="14" font-weight="800" fill="${color}">${title}</text>`);
+    o.push(`<polygon points="${pts.map(p => [p[0] + x0, p[1]].join(",")).join(" ")}" fill="#dbeafe" stroke="#1e293b" stroke-width="2.5"/>`);
+    o.push(`<text x="${x0 + 120}" y="182" text-anchor="middle" font-size="12.5" font-weight="700" fill="${color}">${n1}</text>`);
+    o.push(`<text x="${x0 + 120}" y="200" text-anchor="middle" font-size="12" fill="#334155">${n2}</text>`);
+  };
+  panel(0, "✓ A square", "#16a34a", [[80, 60], [160, 60], [160, 140], [80, 140]], "4 equal sides, 4 square corners.", "");
+  panel(240, "✗ Almost, but not", "#dc2626", [[95, 60], [175, 60], [145, 140], [65, 140]], "Not a square.", "Equal sides, but no square corners.");
+  panel(480, "✓ Still a square!", "#16a34a", [[120, 48], [170, 98], [120, 148], [70, 98]], "Turned, but still a square.", "Turning does not change the shape.");
+  document.getElementById("svgN1b").innerHTML = o.join("");
+})();
+
+// Table of contents + answers
+const toc = document.getElementById("toc");
+[["Process strips", "P1a", "P1b", "P1c", "P1g"], ["Non-examples", "N1", "N2", "N3", "N4"]].forEach(([g, ...ids]) => {
+  const s = document.createElement("span"); s.className = "grp"; s.textContent = g; toc.appendChild(s);
+  ids.forEach(id => { const a = document.createElement("a"); a.href = "#" + (id.startsWith("P") ? "P1" : "N1"); a.id = "toc-" + id; a.textContent = id; toc.appendChild(a); });
+});
+function update() {
+  const parts = [];
+  document.querySelectorAll(".decide").forEach(d => {
+    const inp = d.querySelector("input:checked"), note = d.querySelector("textarea").value.trim();
+    const t = document.getElementById("toc-" + d.dataset.id);
+    if (t) t.className = !inp ? "" : inp.value === "skip" ? "undo" : inp.value === "change" || inp.value === "other" ? "change" : "picked";
+    if (!inp && !note) return;
+    let s = d.dataset.id + (inp ? ": " + inp.value + (d.dataset.rec && inp.value === d.dataset.rec ? " (recommended)" : "") : "");
+    if (note) s += ` (note: ${note})`;
+    parts.push(s);
+  });
+  document.getElementById("ans").textContent = parts.length ? parts.join(" · ") : "Nothing picked yet.";
+}
+document.querySelectorAll("input,textarea").forEach(el => el.addEventListener("input", update));
+update();
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: "Rule proposals 2026-12-17: process strips (P1a-c, grade range) + non-examples and surprising examples (N1-N4)",
+  collect: () => {
+    const o = {};
+    document.querySelectorAll(".decide").forEach(d => {
+      const c = d.querySelector("input:checked");
+      o[d.dataset.id] = { title: d.dataset.title, kind: d.dataset.kind, choice: c ? c.value : null, chosen: c ? c.parentElement.textContent.trim() : null, recommended: d.dataset.rec || null, note: d.querySelector("textarea").value.trim() };
+    });
+    return o;
+  },
+  apply: a => {
+    document.querySelectorAll(".decide").forEach(d => {
+      const v = a[d.dataset.id]; if (!v) return;
+      const r = v.choice && d.querySelector(`input[value="${v.choice}"]`); if (r) r.checked = true;
+      d.querySelector("textarea").value = v.note || "";
+    });
+    update();
+  },
+  summary: () => document.getElementById("ans").textContent,
+});
+</script>
+</body>
+</html>

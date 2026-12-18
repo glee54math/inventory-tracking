@@ -37,7 +37,10 @@ then be reviewed and changed again.
   all grades): every new word in an Explore animation is also shown in the picture. A
   part word gets an arrow + a label with the word ("vertex B", "right angle"); a
   property word is shown by the motion (parallel: the gap stays the same). Checked in
-  each lab's next review round (curriculum checker). `Done` · `Partial` (some units) ·
+  each lab's next review round (curriculum checker). Since 2026-12-17 (rule page
+  AllLabs_VocabRules_2026-12-17) Done also needs a process strip for process words (numbered
+  badges, what-stays-the-same check, naming banner) and a near-miss ✗ / surprising ✓ tab for
+  property and kind words, used in Check, Practice and Tests. `Done` · `Partial` (some units) ·
   `To do` (not checked yet) · `n/a` (no new words).
 
 ## Labs

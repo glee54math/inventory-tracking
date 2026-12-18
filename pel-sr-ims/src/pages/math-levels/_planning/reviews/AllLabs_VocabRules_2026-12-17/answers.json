@@ -1,0 +1,72 @@
+{
+  "mockup": "Rule proposals 2026-12-17: process strips (P1a-c, grade range) + non-examples and surprising examples (N1-N4)",
+  "page": "/AllLabs_VocabRules_2026-12-17/",
+  "answers": {
+    "P1a": {
+      "title": "P1a numbered badges on the picture",
+      "kind": "rule",
+      "choice": "add",
+      "chosen": "Add",
+      "recommended": null,
+      "note": ""
+    },
+    "P1b": {
+      "title": "P1b what-stays-the-same check",
+      "kind": "rule",
+      "choice": "add",
+      "chosen": "Add",
+      "recommended": null,
+      "note": ""
+    },
+    "P1c": {
+      "title": "P1c banner names the whole process",
+      "kind": "rule",
+      "choice": "add",
+      "chosen": "Add",
+      "recommended": null,
+      "note": ""
+    },
+    "P1g": {
+      "title": "P1 grade range",
+      "kind": "question",
+      "choice": "all",
+      "chosen": "All grades (recommended: K \"count on\" and \"make ten\" are processes too)",
+      "recommended": "all",
+      "note": ""
+    },
+    "N1": {
+      "title": "N1 near-miss and surprising example for each property/kind word",
+      "kind": "rule",
+      "choice": "add",
+      "chosen": "Add",
+      "recommended": null,
+      "note": ""
+    },
+    "N2": {
+      "title": "Where do near-misses and surprising examples appear?",
+      "kind": "question",
+      "choice": "all",
+      "chosen": "Explore + Check + Practice draws + Tests (recommended: Tests have no help, so they should ask the edge cases students practiced)",
+      "recommended": "all",
+      "note": ""
+    },
+    "N3": {
+      "title": "Where in Explore?",
+      "kind": "question",
+      "choice": "tab",
+      "chosen": "On its own tab (like \"Almost a right angle\" today)",
+      "recommended": "steps",
+      "note": ""
+    },
+    "N4": {
+      "title": "Track it on the Lab review status board?",
+      "kind": "question",
+      "choice": "fold",
+      "chosen": "Part of the \"Vocab in picture\" column (recommended: one check per lab)",
+      "recommended": "fold",
+      "note": ""
+    }
+  },
+  "summary": "P1a: add · P1b: add · P1c: add · P1g: all (recommended) · N1: add · N2: all (recommended) · N3: tab · N4: fold (recommended)",
+  "savedAt": "2026-12-18T01:40:03.038Z"
+}
