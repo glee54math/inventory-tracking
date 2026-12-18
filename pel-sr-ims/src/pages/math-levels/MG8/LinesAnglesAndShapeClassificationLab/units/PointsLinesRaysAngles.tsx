@@ -1,242 +1,405 @@
-import { useRef, useState } from "react";
-import type React from "react";
-import { pick } from "../../../shared/lib/math";
-import { choice, type Problem } from "../../../shared/engine/types";
+import { useMemo, useState } from "react";
+import { StepCarousel } from "../../../shared/anim/StepFramePlayer";
+import { CheckSequence, PickCheck, TypeCheck } from "../../../shared/components/KCheck";
+import { pick, shuffle } from "../../../shared/lib/math";
+import { choice, type Problem, type VisualHelp } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
-import { AngleArc, CornerTester, Dot, GeoCanvas, Label, LineShape, Poly, Ray, Segment, VertexLabels } from "../diagrams/Geo";
-import { AngleDrawing, FigureDrawing, ShapeDrawing } from "../diagrams/Unit1Figures";
-import { angleDeg, angleTypeOf, type AngleType, type Pt } from "../lib/geometry";
-import { FIGURE_ENDPOINTS, FIGURE_NAME, makeAngle, makeFigure, makeShapeWithOne, type AngleBand, type FigureKind, type FigureSpec } from "../lib/unit1Gen";
-import { CfuToggle, DropdownCFU, type CfuQuestion } from "./cfu";
+import { ReadAloud } from "../../../shared/tts/ReadAloud";
+import { lookHereSpot } from "../../../shared/lib/lookHere";
+import { GeoPlay, GeoShow, geoPic, playMs, still } from "../../../shared/anim/GeoCheck";
+import type { Pt } from "../../../shared/anim/GeoNodes";
+import { ACard, Arc, C, Fig, Pts, RMark, LScene, Seg, hairName, polar, type Built } from "../diagrams/kit";
+import {
+  FIG_ENDS,
+  FIG_NAME,
+  LETTERS_FOR,
+  NAME_PAIRS,
+  angleDegFor,
+  angleFrames,
+  figureFrames,
+  kindOfDeg,
+  makeAngleSpec,
+  makeFigSpec,
+  namedAngleFrames,
+  nearRightFrames,
+  oneAngleFrames,
+  segRayLineFrames,
+  shapeAnglesFrames,
+  shapeFrames,
+  threeAnglesFrames,
+  type FigKind,
+} from "../diagrams/scenes1";
+import { dotAt } from "../diagrams/draw";
+import { drawPractice } from "../diagrams/drawSteps";
+import { fitTaps, picSteps, toolPic } from "../diagrams/tool";
+import { whyBy, ynStep } from "./testKit";
+import { letterStep } from "../diagrams/letterStep";
+import { DRAW_GRID, drawPoints, drawPrompt, figureDrawSpec } from "../diagrams/figDraw";
+import { makeQuadWithRights, makeShapeWithOne } from "../lib/unit1Gen";
+import type { AngleType } from "../lib/geometry";
 import { pointsLinesRaysAnglesTest } from "./PointsLinesRaysAnglesTest";
 
-const TESTER_WORD: Record<AngleType, string> = {
-  acute: "inside the paper corner (the angle is smaller)",
-  right: "exactly on the paper corner's edge",
-  obtuse: "outside the paper corner (the angle is bigger)",
+// ============================================================================
+// Unit 1 · Points, Lines, Rays & Angles (4.G.1). Rebuilt 2026-12-17 from
+// look-2026-12-11.md + mockup (every decision's Recommended option; Mr. Lee
+// did not answer the mockup). Watch pair: Segment, ray, line · What makes an
+// angle; tabs: Almost a right angle · Angles inside a shape.
+// ============================================================================
+
+const LOOK = {
+  seg: { target: "u1-seg", label: "Watch: Segment, ray, line", say: "Look here. A line segment stops at both ends." },
+  ray: { target: "u1-ray", label: "Watch: Segment, ray, line, the ray", say: "Look here. An arrow means it keeps going." },
+  // Round 3 (C3-01): Check Look-heres open a method step, never a step that says that question's answer.
+  ends: { target: "u1-ends", label: "Watch: Segment, ray, line, the endpoints", say: "Look here. An endpoint is where it stops. An arrow keeps going." },
+  line0: { target: "u1-line0", label: "Watch: Segment, ray, line, the line", say: "Look here. Count the endpoints. Each figure has its own number." },
+  rayStart: { target: "u1-ray-start", label: "Watch: What makes an angle, one ray", say: "Look here. Count the rays that start at the point." },
+  acute: { target: "u1-acute", label: "Watch: What makes an angle, turned in", say: "Look here. Inside the card is acute. Where is your ray?" },
+  angle: { target: "u1-angle", label: "Watch: What makes an angle", say: "Look here. Two rays from one point make an angle." },
+  vertex: { target: "u1-vertex", label: "Watch: What makes an angle, the vertex", say: "Look here. The rays meet at the vertex." },
+  right: { target: "u1-right", label: "Watch: What makes an angle, the corner checker", say: "Look here. Lay the corner checker in the angle." },
+  obtuse: { target: "u1-obtuse", label: "Watch: What makes an angle, open wide", say: "Look here. The ray is outside the corner checker." },
+  near: { target: "u1-near", label: "Watch: Almost a right angle", say: "Look here. Almost square is not a right angle." },
+  shape: { target: "u1-shape", label: "Watch: Angles inside a shape", say: "Look here. Check each corner." },
+  shapeObtuse: { target: "u1-shape-obtuse", label: "Watch: Angles inside a shape, the wide corner", say: "Look here. This angle is bigger than a right angle." },
+  shapeAcute: { target: "u1-shape-acute", label: "Watch: Angles inside a shape, the narrow corner", say: "Look here. This angle is smaller than a right angle." },
 };
 
-// ============================================================================
-// CHECK FOR UNDERSTANDING — mandatory gate before Practice unlocks
-// ============================================================================
-
-const CFU_RAY: FigureSpec = { kind: "ray", p: [1, 1.5], q: [4, 1.5], tipP: [0, 1.5], tipQ: [6, 1.5], names: ["A", "B"], cols: 7, rows: 3 };
-const CFU_LINE: FigureSpec = { kind: "line", p: [2, 1.5], q: [5, 1.5], tipP: [0.5, 1.5], tipQ: [6.5, 1.5], names: ["C", "D"], cols: 7, rows: 3 };
-const CFU_SEG: FigureSpec = { kind: "segment", p: [1, 1.5], q: [6, 1.5], tipP: [1, 1.5], tipQ: [6, 1.5], names: ["E", "F"], cols: 7, rows: 3 };
-const FIG_CHOICES = ["line segment", "ray", "line"];
-
-const CFU_NEAR = { v: [1, 7] as Pt, a: [7, 7] as Pt, b: [2, 1] as Pt }; // 80.5° — acute, but looks square
-const CFU_QUAD: Pt[] = [
-  [1, 5],
-  [7, 5],
-  [5, 1],
-  [1, 1],
-];
-
-const CFU_QUESTIONS: CfuQuestion[] = [
-  {
-    prompt: "Name each figure. Look closely at the ends.",
-    visual: (
-      <div className="lasc-row">
-        {[CFU_RAY, CFU_LINE, CFU_SEG].map((f, i) => (
-          <div key={i} className="lasc-tile">
-            <FigureDrawing f={f} cell={24} />
-            <b>Figure {i + 1}</b>
-          </div>
-        ))}
-      </div>
-    ),
-    boxes: [
-      { label: "Figure 1 is a", choices: FIG_CHOICES, correct: 1 },
-      { label: "Figure 2 is a", choices: FIG_CHOICES, correct: 2 },
-      { label: "Figure 3 is a", choices: FIG_CHOICES, correct: 0 },
-    ],
-    good: "Right! Figure 1 stops at A but has an arrow past B — a ray. Figure 2 has arrows on both ends — a line. Figure 3 stops at a dot on both ends — a line segment.",
-    bad: "Not quite — check the ends of each one. A dot means it STOPS there. An arrow means it keeps going forever that way.",
-  },
-  {
-    prompt: "Rays and line segments both look like a straight mark. Here's how to tell them apart.",
-    boxes: [
-      { label: "A ray has this many endpoints:", choices: ["0", "1", "2"], correct: 1 },
-      { label: "A line segment has this many endpoints:", choices: ["0", "1", "2"], correct: 2 },
-      { label: "Which one could you measure with a ruler, end to end?", choices: ["the ray", "the line segment", "both of them"], correct: 1 },
-    ],
-    good: "Yes! A line segment has 2 endpoints, so it has a length you can measure. A ray has only 1 endpoint — it never ends on the other side, so it has no length to measure.",
-    bad: "Not quite — count where each one STOPS. A ray stops at one end only; a line segment stops at both ends. You can only measure between two ends.",
-  },
-  {
-    prompt: "This angle looks almost like a square corner. Check it against the grid lines.",
-    visual: (
-      <GeoCanvas cols={9} rows={8} cell={24} label="An angle that looks almost square">
-        <AngleArc v={CFU_NEAR.v} a={CFU_NEAR.a} b={CFU_NEAR.b} r={1.1} />
-        <Ray from={CFU_NEAR.v} to={CFU_NEAR.a} endpointDot={false} />
-        <Ray from={CFU_NEAR.v} to={CFU_NEAR.b} endpointDot={false} />
-        <Dot at={CFU_NEAR.v} r={5.5} />
-      </GeoCanvas>
-    ),
-    boxes: [
-      { label: "This angle is", choices: ["acute", "right", "obtuse"], correct: 0 },
-      { label: "True or false: if an angle LOOKS almost square, it is a right angle.", choices: ["True", "False"], correct: 1 },
-    ],
-    good: "Correct! The slanted ray leans one square to the right of the straight-up grid line, so the angle is a little SMALLER than a square corner — acute. Almost square is not the same as square; always check.",
-    bad: "Not quite — follow the grid line straight up from the corner. The ray doesn't go straight up; it leans toward the other ray, so the opening is smaller than a square corner. Looking close to square isn't enough — a right angle has to be EXACTLY square.",
-  },
-  {
-    prompt: "Now find angles inside a shape. Look at each corner one at a time.",
-    visual: (
-      <GeoCanvas cols={8} rows={6} cell={28} label="A four-sided shape with corners A, B, C, D">
-        <Poly pts={CFU_QUAD} />
-        <VertexLabels pts={CFU_QUAD} letters={["A", "B", "C", "D"]} />
-      </GeoCanvas>
-    ),
-    boxes: [
-      { label: "Which angle is obtuse?", choices: ["angle A", "angle B", "angle C", "angle D"], correct: 2 },
-      { label: "How many right angles does the shape have?", choices: ["0", "1", "2", "3", "4"], correct: 2 },
-    ],
-    good: "Yes! Angles A and D are square corners (both sides run along grid lines) — 2 right angles. Angle C opens wider than a square corner, so it's obtuse. (Angle B is acute.)",
-    bad: "Not quite — visit each corner. A corner whose two sides follow the grid lines is a right angle. One corner opens WIDER than square (obtuse) and one is narrower (acute).",
-  },
-];
-
-function PointsCheck({ onComplete }: { onComplete?: () => void }) {
-  return <DropdownCFU title="Check for Understanding: show you can tell segments, rays and lines apart — and check angles instead of guessing." questions={CFU_QUESTIONS} onComplete={onComplete} />;
-}
-
-// ============================================================================
-// EXPLORE
-// ============================================================================
-
-/** Toggle arrows on either end of one straight mark and watch its name change. */
-function FigureBuilder() {
-  const [left, setLeft] = useState(false);
-  const [right, setRight] = useState(false);
-  const kind: FigureKind = left && right ? "line" : left || right ? "ray" : "segment";
-  const P: Pt = [2, 1.5];
-  const Q: Pt = [8, 1.5];
-  const tipL: Pt = [0.4, 1.5];
-  const tipR: Pt = [9.6, 1.5];
-  const forever = kind === "line" ? "in BOTH directions" : kind === "ray" ? `in ONE direction (${right ? "to the right" : "to the left"})` : "in neither direction — it stops at both dots";
+function Watch() {
+  const ex = useMemo(() => ({ s: segRayLineFrames(), a: angleFrames(), n: nearRightFrames(), sh: shapeAnglesFrames() }), []);
   return (
-    <div className="lasc-card">
-      <h3 className="lasc-h">1. Point, line segment, ray, line</h3>
-      <p className="muted small">
-        A <b>point</b> is one exact spot, drawn as a dot and named with a letter. Turn the arrows on and off below — an arrow means "this keeps going forever that way."
-      </p>
-      <div className="control-row">
-        <button type="button" className={`btn ghost ${left ? "pressed" : ""}`} onClick={() => setLeft((v) => !v)}>
-          {left ? "Remove" : "Add"} left arrow
-        </button>
-        <button type="button" className={`btn ghost ${right ? "pressed" : ""}`} onClick={() => setRight((v) => !v)}>
-          {right ? "Remove" : "Add"} right arrow
-        </button>
-      </div>
-      <GeoCanvas cols={10} rows={3} cell={34} grid={false} label={`A ${FIGURE_NAME[kind]}`}>
-        {kind === "segment" && <Segment a={P} b={Q} endDots />}
-        {kind === "ray" && (right ? <Ray from={P} to={tipR} /> : <Ray from={Q} to={tipL} />)}
-        {kind === "line" && <LineShape a={tipL} b={tipR} />}
-        {(kind === "line" || (kind === "ray" && right)) && <Dot at={Q} r={5} />}
-        {(kind === "line" || (kind === "ray" && left)) && <Dot at={P} r={5} />}
-        <Label at={P} text="P" dir={[0, -1]} off={18} />
-        <Label at={Q} text="Q" dir={[0, -1]} off={18} />
-      </GeoCanvas>
-      <p className="lasc-readout">
-        This is a <b>{FIGURE_NAME[kind]}</b>. Endpoints: <b>{FIGURE_ENDPOINTS[kind]}</b>. It goes on forever {forever}.
-        {kind === "segment" && " Because it has two ends, you can measure its length."}
-      </p>
-    </div>
+    <StepCarousel
+      label="Watch"
+      layout="pair"
+      pairLabel="Segment, ray, line and What makes an angle"
+      examples={[
+        { id: "srl", label: "Segment, ray, line", frames: ex.s.frames, spot: LOOK.seg.target, lookFrom: ex.s.at.seg, moreSpots: [{ spot: LOOK.ray.target, lookFrom: ex.s.at.ray }, { spot: LOOK.ends.target, lookFrom: ex.s.at.ends }, { spot: LOOK.line0.target, lookFrom: ex.s.at.line0 }] },
+        {
+          id: "angle",
+          label: "What makes an angle",
+          frames: ex.a.frames,
+          spot: LOOK.angle.target,
+          lookFrom: ex.a.at.angle,
+          moreSpots: [
+            { spot: LOOK.vertex.target, lookFrom: ex.a.at.vertex },
+            { spot: LOOK.rayStart.target, lookFrom: ex.a.at.start + 1 },
+            { spot: LOOK.right.target, lookFrom: ex.a.at.right },
+            { spot: LOOK.acute.target, lookFrom: ex.a.at.acute },
+            { spot: LOOK.obtuse.target, lookFrom: ex.a.at.obtuse },
+          ],
+        },
+        { id: "near", label: "Almost a right angle", frames: ex.n.frames, spot: LOOK.near.target, lookFrom: ex.n.at.gap },
+        {
+          id: "shape",
+          label: "Angles inside a shape",
+          frames: ex.sh.frames,
+          spot: LOOK.shape.target,
+          lookFrom: ex.sh.at.check,
+          moreSpots: [
+            { spot: LOOK.shapeObtuse.target, lookFrom: ex.sh.at.obtuse },
+            { spot: LOOK.shapeAcute.target, lookFrom: ex.sh.at.acute },
+          ],
+        },
+      ]}
+    />
   );
 }
 
-const ANGLE_COLS = 12;
-const ANGLE_ROWS = 7;
-const AV: Pt = [6, 6];
-const AA: Pt = [11, 6];
+// ============================================================================
+// CHECK: one question at a time; 4 of 9 answers typed; every Yes / No has a
+// follow-up. Check pictures differ from the Watch's.
+// ============================================================================
 
-/** Drag the end of the second ray around a fixed vertex; the grid snap keeps
- *  every angle exact, so the readout (via angleTypeOf) is never a guess. */
-function AngleExplorer() {
-  const [b, setB] = useState<Pt>([8, 1]);
-  const [tester, setTester] = useState(false);
-  const svgRef = useRef<SVGSVGElement>(null);
-  const dragging = useRef(false);
-  const CELL = 32;
-  const PAD = 16;
+const yesNo = [
+  { id: "yes", label: "Yes" },
+  { id: "no", label: "No" },
+];
+const KIND_OPTS = [
+  { id: "acute", label: "acute" },
+  { id: "right", label: "right" },
+  { id: "obtuse", label: "obtuse" },
+];
 
-  const u: Pt = [AA[0] - AV[0], AA[1] - AV[1]];
-  const w: Pt = [b[0] - AV[0], b[1] - AV[1]];
-  const type = angleTypeOf(u, w);
-  const deg = angleDeg(u, w);
+// Q3: 1 right angle (at B), A and C acute, D obtuse; not the Watch's shape (right angles at A and D).
+// Round 3 (C3-01): the answer (1) is not the Watch's count (2 right angles).
+const Q3_PTS: Pt[] = [
+  [0, 0],
+  [5, 0],
+  [5, 4],
+  [1, 3],
+];
 
-  const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (!dragging.current || !svgRef.current) return;
-    const rect = svgRef.current.getBoundingClientRect();
-    const W = PAD * 2 + ANGLE_COLS * CELL;
-    const scale = W / rect.width;
-    const gx = Math.round(((e.clientX - rect.left) * scale - PAD) / CELL);
-    const gy = Math.round(((e.clientY - rect.top) * scale - PAD) / CELL);
-    const x = Math.max(0, Math.min(ANGLE_COLS, gx));
-    const y = Math.max(0, Math.min(AV[1] - 1, gy)); // stay above the first ray (no straight/flat angle)
-    setB([x, y]);
-  };
-
-  const presets: { label: string; at: Pt }[] = [
-    { label: "Acute", at: [9, 2] },
-    { label: "Right", at: [6, 1] },
-    { label: "Obtuse", at: [2, 2] },
-    { label: "Almost right", at: [7, 0] },
-  ];
-
+function PointsCheck({ onComplete }: { onComplete?: () => void }) {
+  const q1 = useMemo(() => figureFrames({ kind: "ray", names: ["M", "N"], deg: 20, start: 1 }), []);
+  // Round 1 (C1-16): not the Watch's last angle (100°, first ray flat).
+  const q2 = useMemo(() => oneAngleFrames({ deg: 104, base: 15, ccw: true }), []);
+  const q3 = useMemo(() => shapeFrames(Q3_PTS, { target: 3 }), []);
+  const q3a = useMemo(() => shapeFrames(Q3_PTS, { target: [0, 2] }), []);
+  const q4 = useMemo(() => namedAngleFrames({ deg: 60, base: 200, ccw: false, names: ["K", "G", "H"] }), []);
   return (
-    <div className="lasc-card">
-      <h3 className="lasc-h">2. Angles: acute, right, obtuse</h3>
-      <p className="muted small">
-        An <b>angle</b> is two rays that share the same endpoint (the <b>vertex</b>). A <b>right angle</b> is a square corner, like the corner of a sheet of paper. An <b>acute</b> angle is
-        smaller than that; an <b>obtuse</b> angle is bigger (but not a flat, straight line). Drag the big dot to open or close the angle.
-      </p>
-      <div className="control-row" style={{ flexWrap: "wrap" }}>
-        {presets.map((p) => (
-          <button key={p.label} type="button" className="btn ghost" onClick={() => setB(p.at)}>
-            {p.label}
-          </button>
-        ))}
-        <button type="button" className={`btn ghost ${tester ? "pressed" : ""}`} onClick={() => setTester((v) => !v)}>
-          {tester ? "Hide" : "Show"} paper corner
+    <CheckSequence
+      onComplete={onComplete}
+      items={[
+        (done) => (
+          <TypeCheck
+            n={1}
+            prompt={
+              <>
+                How many <C>endpoints</C> does this figure have?
+              </>
+            }
+            answer={1}
+            tone="c"
+            picture={geoPic(q1.frames, { ask: q1.at.ask, hint: q1.at.endsDo, from: q1.at.ask, to: q1.at.ends }, "A figure through M and N")}
+            nudge="Look at each end. An arrow means it keeps going."
+            why={{ 2: "One end has an arrow. That end keeps going.", 0: "One end stops at a dot. That is an endpoint." }}
+            showText="Watch: one end stops at a dot. The other keeps going. 1 endpoint."
+            praise={
+              <>
+                Yes! 1 <C>endpoint</C>.
+              </>
+            }
+            look={LOOK.ends}
+            then={[
+              {
+                prompt: "So what is it?",
+                answer: "ray",
+                options: [
+                  { id: "segment", label: "a line segment" },
+                  { id: "ray", label: "a ray" },
+                  { id: "line", label: "a line" },
+                ],
+                picture: geoPic(q1.frames, { ask: q1.at.ends, from: q1.at.ends, to: q1.at.name }, "A figure through M and N"),
+                nudge: "1 endpoint, and it keeps going one way.",
+                why: { segment: "A line segment has 2 endpoints.", line: "A line has 0 endpoints." },
+                showText: "It starts at one end and keeps going. It is a ray.",
+                praise: "Yes! It is a ray.",
+                look: LOOK.line0,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <PickCheck
+            n={2}
+            prompt="Is this a right angle?"
+            picture={toolPic(q2.frames, q2.at.ask, q2.spots, "An angle")}
+            showPicture={<GeoShow frames={q2.frames} from={q2.at.ask} to={q2.at.check} />}
+            options={yesNo}
+            answer="no"
+            why={{ yes: "It looks almost square. Lay the corner checker in it." }}
+            showText={
+              <>
+                The ray is outside the <C>corner checker</C>. It is not a right angle.
+              </>
+            }
+            praise="Yes, you are correct! The corner checker does not fit."
+            look={LOOK.near}
+            then={[
+              {
+                prompt: "What kind of angle is it?",
+                answer: "obtuse",
+                options: KIND_OPTS,
+                picture: geoPic(q2.frames, { ask: q2.at.check, from: q2.at.check, to: q2.at.kind }, "An angle with the corner checker"),
+                nudge: "Is the ray inside or outside the corner checker?",
+                why: { acute: "Inside the checker is acute. This ray is outside.", right: "The checker does not fit. It is not a right angle." },
+                showText: "The ray is outside the corner checker. The angle is bigger than a right angle. It is obtuse.",
+                praise: (
+                  <>
+                    Yes! It is <C>obtuse</C>.
+                  </>
+                ),
+                look: LOOK.acute,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={3}
+            prompt={
+              <>
+                How many <C>right angles</C> does this shape have?
+              </>
+            }
+            answer={1}
+            tone="c"
+            picture={(m) => (m === "ask" || m === "wrong" ? toolPic(q3.frames, q3.at.ask, q3.spots, "A shape with corners A, B, C and D") : geoPic(q3.frames, { ask: q3.at.ask, hint: q3.at.ask, from: q3.at.ask, to: q3.at.rights }, "A shape with corners A, B, C and D")(m))}
+            nudge="Lay the corner checker in each corner. Count where it fits."
+            why={{ 0: "Check every corner. It fits in one of them.", 2: "Some corners only look square. Look for a gap.", 4: "Not every corner is square. Look for a gap.", 3: "Check again. Look for a gap at each corner." }}
+            showText="Watch: the corner checker fits only at B. 1 right angle."
+            praise={
+              <>
+                Yes! 1 <C>right angle</C>.
+              </>
+            }
+            look={LOOK.shape}
+            then={[
+              {
+                prompt: "At which vertex is the obtuse angle?",
+                answer: "D",
+                options: LETTERS_FOR(4).map((l) => ({ id: l, label: l })),
+                picture: geoPic(q3.frames, { ask: q3.at.rights, from: q3.at.rights, to: q3.at.target }, "A shape with corners A, B, C and D"),
+                nudge: "Obtuse is bigger than a right angle. Find the widest corner.",
+                why: { A: "The angle at A is narrow. It is smaller than a right angle.", B: "The checker fits at B. It is a right angle.", C: "The angle at C is smaller than a right angle. Look for a wider corner." },
+                showText: "The angle at D is wider than a right angle. It is obtuse.",
+                praise: "Yes! The angle at D is obtuse.",
+                look: LOOK.shapeObtuse,
+              },
+              {
+                prompt: (
+                  <>
+                    How many <C>acute</C> angles does this shape have?
+                  </>
+                ),
+                answer: 2,
+                tone: "c",
+                picture: geoPic(q3a.frames, { ask: q3a.at.rights, hint: q3a.at.rights, from: q3a.at.rights, to: q3a.at.target }, "A shape with corners A, B, C and D"),
+                nudge: "Acute is smaller than a right angle. Find the narrow corners.",
+                why: { 1: "Check every corner. Is C smaller than a right angle too?", 3: "B is a right angle and D is obtuse. They are not acute.", 0: "Look at A. Is it smaller than a right angle?" },
+                showText: "The angles at A and C are smaller than a right angle. 2 acute angles.",
+                praise: (
+                  <>
+                    Yes! 2 <C>acute</C> angles, at A and C.
+                  </>
+                ),
+                look: LOOK.shapeAcute,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+        (done) => (
+          <TypeCheck
+            n={4}
+            prompt="How many rays make this angle?"
+            answer={2}
+            tone="c"
+            picture={geoPic(q4.frames, { ask: q4.at.ask, hint: q4.at.rays, from: q4.at.ask, to: q4.at.rays }, "An angle with points K, G and H")}
+            nudge="Look for the arrows. Each ray has one."
+            why={{ 1: "Count both rays. Each one has an arrow.", 3: "There are only 2 arrows. Count the rays again." }}
+            showText="Watch: 2 rays start at the same point. 2 rays make an angle."
+            praise="Yes! 2 rays make an angle."
+            look={LOOK.rayStart}
+            then={[
+              {
+                // Round 3 (C3-01): which point, not the word "vertex" (the Watch step says the word).
+                prompt: (
+                  <>
+                    Which point is the <C>vertex</C>?
+                  </>
+                ),
+                answer: "G",
+                options: [
+                  { id: "K", label: "K" },
+                  { id: "G", label: "G" },
+                  { id: "H", label: "H" },
+                ],
+                picture: geoPic(q4.frames, { ask: q4.at.ask, from: q4.at.ask, to: q4.at.vertex }, "An angle with points K, G and H"),
+                nudge: "The vertex is the point where the two rays meet.",
+                why: { K: "K is a point on one ray. The vertex is where the 2 rays meet.", H: "H is a point on one ray. The vertex is where the 2 rays meet." },
+                showText: "The rays meet at G. G is the vertex.",
+                praise: (
+                  <>
+                    Yes! G is the <C>vertex</C>.
+                  </>
+                ),
+                look: LOOK.vertex,
+              },
+            ]}
+            onComplete={done}
+          />
+        ),
+      ]}
+    />
+  );
+}
+
+// ============================================================================
+// EXPLORE: the Watch, then "Now you try" (decision 11A): turn a ray to make
+// each kind of angle. The corner checker checks each one (it is never
+// praised before it is right).
+// ============================================================================
+
+const TRY_DEGS = [30, 45, 60, 80, 90, 100, 120, 135, 150];
+
+/** One frame per angle size: a ray that turns, with the corner checker laid in it. */
+function tryFrames() {
+  const W = 320;
+  const H = 210;
+  const V: Pt = [150, 180];
+  const p1 = polar(V, 0, 130);
+  const sc = new LScene(W, H);
+  const at: number[] = [];
+  TRY_DEGS.forEach((deg, i) => {
+    const p2 = polar(V, -deg, 120);
+    const right = kindOfDeg(deg) === "right";
+    const parts = { arc: { V, p1, p2, r: 30 }, card: { V, alongPt: p1, towardPt: p2, size: 56, fits: right, verdict: false }, b: { a: V, b: p2, arrows: [false, true] as [boolean, boolean], ext: 16 }, rm: { V, p1, p2, on: right } };
+    if (i === 0) {
+      sc.add("card", ACard, parts.card);
+      sc.add("arc", Arc, parts.arc);
+      sc.add("a", Fig, { a: V, b: p1, arrows: [false, true] as [boolean, boolean], ext: 16 });
+      sc.add("b", Fig, parts.b);
+      sc.add("rm", RMark, parts.rm);
+      sc.add("pts", Pts, { pts: [{ p: V }] });
+    } else {
+      sc.mod("card", parts.card).mod("arc", parts.arc).mod("b", parts.b).mod("rm", parts.rm);
+    }
+    at.push(sc.snap(""));
+  });
+  return { frames: sc.frames, at };
+}
+
+function NowTry() {
+  const t = useMemo(() => tryFrames(), []);
+  const [i, setI] = useState(2);
+  const [checked, setChecked] = useState(-1);
+  const [made, setMade] = useState<Record<AngleType, boolean>>({ acute: false, right: false, obtuse: false });
+  const kind = kindOfDeg(TRY_DEGS[i]);
+  const mark = () => {
+    setChecked(i);
+    setMade((m) => ({ ...m, [kind]: true }));
+  };
+  const all = made.acute && made.right && made.obtuse;
+  return (
+    <div {...lookHereSpot("u1-try")} className="lasc-try">
+      <ReadAloud as="p" style={{ fontWeight: 800, margin: 0 }}>
+        Now you try. Turn the ray. Make an acute, a right and an obtuse angle.
+      </ReadAloud>
+      <div className="lasc-trypic">{still(t.frames, t.at[i], "An angle you can open and close")}</div>
+      <div className="control-row" data-readaloud-part>
+        <button type="button" className="btn ghost" disabled={i === 0} onClick={() => setI(i - 1)}>
+          Close it
+        </button>
+        <button type="button" className="btn ghost" disabled={i === TRY_DEGS.length - 1} onClick={() => setI(i + 1)}>
+          Open it
+        </button>
+        <button type="button" className="btn primary" onClick={mark}>
+          Check this angle
         </button>
       </div>
-      <GeoCanvas
-        cols={ANGLE_COLS}
-        rows={ANGLE_ROWS}
-        cell={CELL}
-        pad={PAD}
-        label={`An angle that is ${type}`}
-        svgRef={svgRef}
-        onPointerMove={onMove}
-        onPointerUp={() => {
-          dragging.current = false;
-        }}
-      >
-        {tester && <CornerTester v={AV} along={AA} toward={b} size={3} />}
-        <AngleArc v={AV} a={AA} b={b} r={1.2} />
-        <Ray from={AV} to={AA} endpointDot={false} />
-        <Ray from={AV} to={b} endpointDot={false} />
-        <Dot at={AV} r={6} />
-        <circle
-          cx={PAD + b[0] * CELL}
-          cy={PAD + b[1] * CELL}
-          r={13}
-          style={{ fill: "var(--card)", stroke: "var(--qa)", strokeWidth: 3, cursor: "grab", touchAction: "none" }}
-          onPointerDown={(e) => {
-            (e.target as Element).setPointerCapture?.(e.pointerId);
-            dragging.current = true;
-          }}
-        />
-      </GeoCanvas>
-      <p className="lasc-readout">
-        This is {type === "acute" ? "an" : type === "right" ? "a" : "an"} <b>{type} angle</b>
-        {type === "right" ? " — an exact square corner." : type === "acute" ? " — smaller than a square corner." : " — bigger than a square corner."}
-        {type !== "right" && Math.abs(deg - 90) < 12 && " Careful: it's CLOSE to square, but not exactly. Turn on the paper corner to see the gap."}
+      {checked === i && (
+        <ReadAloud as="p" className="feedback good" role="status" style={{ margin: 0 }}>
+          {kind === "right" ? (
+            <>
+              The <C>corner checker</C> fits. A right angle!
+            </>
+          ) : kind === "acute" ? (
+            <>
+              The ray is inside the <C>corner checker</C>. An acute angle!
+            </>
+          ) : (
+            <>
+              The ray is outside the <C>corner checker</C>. An obtuse angle!
+            </>
+          )}
+        </ReadAloud>
+      )}
+      <p className="lasc-tally" data-readaloud-part data-tts-say={`Acute: ${made.acute ? "done" : "not yet"}. Right: ${made.right ? "done" : "not yet"}. Obtuse: ${made.obtuse ? "done" : "not yet"}.${all ? " You made all 3!" : ""}`}>
+        Acute {made.acute ? "✓" : "○"} · Right {made.right ? "✓" : "○"} · Obtuse {made.obtuse ? "✓" : "○"}
+        {all ? " · You made all 3!" : ""}
       </p>
-      {tester && <p className="muted small">The paper corner lies along the bottom ray. The other ray lands {TESTER_WORD[type]}.</p>}
     </div>
   );
 }
@@ -245,161 +408,387 @@ function Explore({ onIntroDone }: { onIntroDone?: () => void }) {
   const introActive = !!onIntroDone;
   const [showCheck, setShowCheck] = useState(false);
   return (
-    <div className="lasc-stack">
-      {!introActive && <CfuToggle open={showCheck} onToggle={() => setShowCheck((v) => !v)} />}
-      <FigureBuilder />
-      <AngleExplorer />
-      {/* Below the picture, so students explore first, then check. */}
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <Watch />
+      <NowTry />
+      {!introActive && (
+        <div className="control-row">
+          <button type="button" className="btn ghost" style={showCheck ? { background: "var(--good-soft)", borderColor: "var(--good)" } : undefined} onClick={() => setShowCheck((v) => !v)}>
+            Check for Understanding
+          </button>
+        </div>
+      )}
       {(introActive || showCheck) && <PointsCheck onComplete={onIntroDone} />}
     </div>
   );
 }
 
 // ============================================================================
-// PRACTICE
+// PRACTICE. Every kind has a typed step; every Yes / No has a follow-up and
+// is Yes about half the time. Near-right angles are 10 to 14 degrees off.
 // ============================================================================
 
+export const U1_BUCKETS = ["figure", "angle", "nearRight", "inShape", "draw"] as const;
+
+const FIG_CHOICE: Record<FigKind | "angle", string> = { segment: "a line segment", ray: "a ray", line: "a line", angle: "an angle" };
+const ANGLE_NAMES: [string, string, string][] = [
+  ["A", "B", "C"],
+  ["P", "Q", "R"],
+  ["X", "Y", "Z"],
+  ["D", "E", "F"],
+  ["K", "L", "M"],
+];
+
+/** Segment, ray, line: count its endpoints, then name it. Angle: name it, then its vertex (round 1, C1-04: the "2 rays" count is gone). */
 function figureProblem(): Problem {
-  const kind = pick(["segment", "ray", "line"] as FigureKind[]);
-  const f = makeFigure(kind);
-  const [n1, n2] = f.names;
+  const kind = pick(["segment", "ray", "line", "angle"] as const);
+  if (kind === "angle") {
+    const names = pick(ANGLE_NAMES);
+    // The vertex is not always the middle letter of the list on screen.
+    const order = shuffle([0, 1, 2]);
+    const shown = order.map((k) => names[k]) as [string, string, string];
+    const s = { ...makeAngleSpec(angleDegFor(pick(["acute", "right", "obtuse"] as const))), names: shown };
+    const f = namedAngleFrames(s);
+    const v = shown[1];
+    return {
+      title: "What is it?",
+      bucket: "figure",
+      story: <>Look at the figure.</>,
+      visual: picSteps([
+        { frames: f.frames, plan: { ask: f.at.ask, hint: f.at.rays, from: f.at.ask, to: f.at.rays }, label: "A figure" },
+        { frames: f.frames, plan: { ask: f.at.rays, hint: f.at.rays, from: f.at.rays, to: f.at.vertex }, label: "A figure" },
+      ]),
+      steps: [
+        choice(
+          {
+            prompt: "What is it?",
+            hint: "Count the rays. Do they start at the same point?",
+            showMe: "2 rays start at one point. They make an angle.",
+            showMeHoldMs: playMs(f.frames, f.at.ask, f.at.rays),
+            explain: "It is an angle.",
+          },
+          FIG_CHOICE.angle,
+          [FIG_CHOICE.segment, FIG_CHOICE.ray, FIG_CHOICE.line]
+        ),
+        // Round 3 (C3-06, lead call): the vertex is typed (its letter), not picked.
+        letterStep(
+          {
+            prompt: "Which point is the vertex? Type its letter.",
+            hint: "The vertex is the point where the two rays meet.",
+            showMe: `The rays meet at ${v}.`,
+            showMeHoldMs: playMs(f.frames, f.at.rays, f.at.vertex),
+            explain: `${v} is the vertex.`,
+          },
+          v,
+          (x) => (shown.includes(x) ? `${x} is a point on one ray. The vertex is where the 2 rays meet.` : null)
+        ),
+      ],
+      wrapUp: (
+        <>
+          2 rays meet at {v}. It is an angle with vertex {v}.
+        </>
+      ),
+    };
+  }
+  const spec = makeFigSpec(kind);
+  const f = figureFrames(spec);
+  const k = FIG_ENDS[kind];
   return {
-    title: "Segment, ray, or line?",
-    bucket: "line-ray-segment",
-    story: `Here is a straight figure through points ${n1} and ${n2}.`,
-    visual: () => <FigureDrawing f={f} />,
+    title: "What is it?",
+    bucket: "figure",
+    story: <>Look at the figure.</>,
+    visual: picSteps([
+      { frames: f.frames, plan: { ask: f.at.ask, hint: f.at.endsDo, from: f.at.ask, to: f.at.ends }, label: "A figure" },
+      { frames: f.frames, plan: { ask: f.at.ends, hint: f.at.ends, from: f.at.ends, to: f.at.name }, label: "A figure" },
+    ]),
     steps: [
+      {
+        kind: "number",
+        prompt: (
+          <>
+            How many <C>endpoints</C> does it have?
+          </>
+        ),
+        hint: "Look at each end. An arrow means it keeps going.",
+        showMe: `${k} ${k === 1 ? "end stops" : "ends stop"} at a dot. ${k} ${k === 1 ? "endpoint" : "endpoints"}.`,
+        showMeHoldMs: playMs(f.frames, f.at.ask, f.at.ends),
+        explain: `${k} ${k === 1 ? "endpoint" : "endpoints"}.`,
+        answer: k,
+        tone: "c",
+        diagnose: (x) => (x > k ? "An end with an arrow keeps going. It is not an endpoint." : x < k ? "An end that stops at a dot, with no arrow, is an endpoint." : null),
+      },
       choice(
         {
-          prompt: "What is this figure called?",
-          hint: "Look at each end: a dot means it stops; an arrow means it keeps going forever.",
-          explain:
-            kind === "segment"
-              ? "Dots on both ends — it stops both ways. That's a line segment."
-              : kind === "ray"
-                ? "A dot on one end and an arrow on the other — a ray. It starts at its endpoint and goes on forever one way."
-                : "Arrows on both ends — it never stops either way. That's a line.",
+          prompt: "What is it?",
+          hint: "2 endpoints: a line segment. 1: a ray. 0: a line.",
+          showMe: k === 2 ? "It stops at both ends. A line segment." : k === 1 ? "It starts at one end and keeps going. A ray." : "It keeps going both ways. A line.",
+          showMeHoldMs: playMs(f.frames, f.at.ends, f.at.name),
+          explain: `It is ${FIG_CHOICE[kind]}.`,
         },
-        FIGURE_NAME[kind],
-        ["line segment", "ray", "line"].filter((x) => x !== FIGURE_NAME[kind])
+        FIG_CHOICE[kind],
+        (["segment", "ray", "line", "angle"] as const).filter((x) => x !== kind).map((x) => FIG_CHOICE[x])
+      ),
+    ],
+    wrapUp: (
+      <>
+        {k} <C>{k === 1 ? "endpoint" : "endpoints"}</C>. It is {FIG_CHOICE[kind]}.
+      </>
+    ),
+  };
+}
+
+const KIND_WORD: Record<AngleType, string> = { acute: "acute", right: "right", obtuse: "obtuse" };
+
+const OUT_WORD: Record<AngleType, string> = { acute: "The ray lands inside the corner checker.", right: "The corner checker fits.", obtuse: "The ray is outside the corner checker." };
+
+/**
+ * Three angles. Is angle k a right angle (Yes half the time)? Then the kind of
+ * an angle the Yes / No did not settle: after a Yes another angle, after a No
+ * angle k itself (acute or obtuse). Then how many right angles in all (each
+ * other angle is right half the time, so the count spreads 0 to 3).
+ * "nearRight": the "No" angle is 10 to 14 degrees from a right angle. The
+ * student can lay the corner checker on every angle (round 1, C1-01).
+ */
+function angleProblem(bucket: "angle" | "nearRight"): Problem {
+  const k = pick([0, 1, 2]);
+  const yes = Math.random() < 0.5;
+  const kDeg = yes ? 90 : bucket === "nearRight" ? angleDegFor(pick(["nearAcute", "nearObtuse"] as const)) : angleDegFor(pick(["acute", "obtuse"] as const));
+  const degs = [0, 1, 2].map((i) => (i === k ? kDeg : Math.random() < 0.5 ? 90 : angleDegFor(pick(["acute", "obtuse", "nearAcute", "nearObtuse"] as const))));
+  const kind = kindOfDeg(kDeg);
+  const n = degs.filter((d) => kindOfDeg(d) === "right").length;
+  // Round 1 (C1-02): the kind question is about an angle the Yes / No did not settle.
+  const j = yes ? pick([0, 1, 2].filter((i) => i !== k)) : k;
+  const jKind = kindOfDeg(degs[j]);
+  const one = threeAnglesFrames(degs, k);
+  const oneJ = threeAnglesFrames(degs, j);
+  const all = threeAnglesFrames(degs);
+  return {
+    title: "Right angle?",
+    bucket,
+    story: <>Look at angles 1, 2 and 3.</>,
+    visual: picSteps([
+      { frames: one.frames, plan: { ask: one.at.ask, hint: one.at.check, from: one.at.ask, to: one.at.check }, label: "Angles 1, 2 and 3", spots: one.spots, playOnWrong: true },
+      { frames: oneJ.frames, plan: { ask: j === k ? oneJ.at.check : oneJ.at.ask, hint: oneJ.at.check, from: oneJ.at.ask, to: oneJ.at.check }, label: "Angles 1, 2 and 3", spots: j === k ? undefined : oneJ.spots },
+      { frames: all.frames, plan: { ask: all.at.ask, hint: all.at.check, from: all.at.ask, to: all.at.count }, label: "Angles 1, 2 and 3", spots: all.spots, toolOnHint: true },
+    ]),
+    steps: [
+      ynStep(
+        yes,
+        {
+          prompt: `Is angle ${k + 1} a right angle?`,
+          hint: (
+            <>
+              Look at the <C>corner checker</C> in angle {k + 1}. Does it fit?
+            </>
+          ),
+          showMe: OUT_WORD[kind],
+          showMeHoldMs: playMs(one.frames, one.at.ask, one.at.check),
+          explain: yes ? `Yes! Angle ${k + 1} is a right angle.` : `Yes, you are correct! The corner checker does not fit angle ${k + 1}.`,
+        },
+        yes ? `Watch. The corner checker fits angle ${k + 1}.` : kind === "acute" ? "Watch. The ray lands inside the corner checker. There is a gap." : "Watch. The ray is outside the corner checker."
+      ),
+      whyBy(
+        choice(
+          {
+            prompt: `What kind of angle is angle ${j + 1}?`,
+            hint: j === k ? "Is the ray inside or outside the corner checker?" : `Look at the corner checker in angle ${j + 1}. Is the ray inside, on the edge or outside?`,
+            showMe: jKind === "right" ? "It fits: a right angle." : jKind === "acute" ? "Inside the checker: smaller than a right angle. Acute." : "Outside the checker: bigger than a right angle. Obtuse.",
+            showMeHoldMs: playMs(oneJ.frames, oneJ.at.ask, oneJ.at.check),
+            explain: `Angle ${j + 1} is ${KIND_WORD[jKind]}.`,
+          },
+          KIND_WORD[jKind],
+          (["acute", "right", "obtuse"] as AngleType[]).filter((x) => x !== jKind).map((x) => KIND_WORD[x])
+        ),
+        (x) => (x === "right" ? "The corner checker does not fit. It is not a right angle." : x === "acute" ? "Acute means the ray lands inside the checker. Look again." : "Obtuse means the ray is outside the checker. Look again.")
       ),
       {
         kind: "number",
-        prompt: `How many endpoints does a ${FIGURE_NAME[kind]} have?`,
-        hint: "An endpoint is a place where it stops.",
-        explain: `A ${FIGURE_NAME[kind]} has ${FIGURE_ENDPOINTS[kind]} endpoint${FIGURE_ENDPOINTS[kind] === 1 ? "" : "s"}.`,
-        answer: FIGURE_ENDPOINTS[kind],
+        prompt: (
+          <>
+            How many of the 3 angles are <C>right angles</C>?
+          </>
+        ),
+        hint: "Lay the corner checker in each angle. Count where it fits.",
+        showMe: `It fits in ${n === 0 ? "none of them" : n === 1 ? "1 angle" : `${n} angles`}.`,
+        showMeHoldMs: playMs(all.frames, all.at.ask, all.at.count),
+        explain: `${n} right ${n === 1 ? "angle" : "angles"}.`,
+        answer: n,
+        tone: "c",
+        diagnose: (x) => (x > 3 ? "There are only 3 angles." : x > n ? "Some angles only look square. Look for a gap at the checker." : x < n ? "Lay the checker in every angle. It fits in more of them." : null),
       },
     ],
-    wrapUp: `Segment = 2 endpoints, ray = 1 endpoint, line = 0 endpoints. This one was a ${FIGURE_NAME[kind]}.`,
+    wrapUp: (
+      <>
+        {n} <C>right {n === 1 ? "angle" : "angles"}</C>.{bucket === "nearRight" ? " Almost square is not a right angle." : ""}
+      </>
+    ),
   };
 }
 
-function angleProblem(): Problem {
-  // the near-right band gets an extra share: it's the case this unit exists to fix
-  const band = pick(["acute", "right", "obtuse", "nearRight", "nearRight"] as AngleBand[]);
-  const s = makeAngle(band);
+/** A shape: count its right angles; then at which vertex is the one obtuse (acute, right) angle. */
+function inShapeProblem(): Problem {
+  let pts: Pt[];
+  let types: AngleType[];
+  for (;;) {
+    // Round 3 (C3-04): tap circles at least 44 px apart.
+    const s = fitTaps(() => (Math.random() < 0.65 ? makeQuadWithRights(pick([0, 1, 2] as const)) : makeShapeWithOne(pick(["obtuse", "right"] as AngleType[]), 3)), (x) => shapeFrames(x.pts).spots);
+    pts = s.pts;
+    types = s.types;
+    if ((["obtuse", "acute", "right"] as AngleType[]).some((t) => types.filter((x) => x === t).length === 1)) break;
+  }
+  const once = (["obtuse", "acute", "right"] as AngleType[]).filter((t) => types.filter((x) => x === t).length === 1);
+  const t = pick(once);
+  const target = types.indexOf(t);
+  const f = shapeFrames(pts, { target });
+  const names = LETTERS_FOR(pts.length);
+  const k = types.filter((x) => x === "right").length;
   return {
-    title: s.nearRight ? "Almost square?" : "What kind of angle?",
-    bucket: "angle-isolated",
-    story: s.nearRight ? "This angle is close to a square corner. Use the grid lines to check it carefully." : "Here is an angle drawn on a grid.",
-    visual: (done) => <AngleDrawing s={s} tester={done >= 1} />,
+    title: "Angles in a shape",
+    bucket: "inShape",
+    story: <>Look at the corners of the shape.</>,
+    visual: picSteps([
+      // Round 3 (C3-02): the hint picture is the plain picture with the tool (no ✓ / ✗ count); the marks are for Show me.
+      { frames: f.frames, plan: { ask: f.at.ask, hint: f.at.ask, from: f.at.ask, to: f.at.rights }, label: "A shape with named corners", spots: f.spots, toolOnHint: true },
+      { frames: f.frames, plan: { ask: f.at.ask, hint: f.at.ask, from: f.at.rights, to: f.at.target }, label: "A shape with named corners", spots: f.spots, toolOnHint: true },
+    ]),
     steps: [
-      choice(
+      {
+        kind: "number",
+        prompt: (
+          <>
+            How many <C>right angles</C> does it have?
+          </>
+        ),
+        hint: "Lay the corner checker in each corner. Count where it fits.",
+        showMe: `The checker fits ${k === 0 ? "no corner" : k === 1 ? "1 corner" : `${k} corners`}.`,
+        showMeHoldMs: playMs(f.frames, f.at.ask, f.at.rights),
+        explain: `${k} right ${k === 1 ? "angle" : "angles"}.`,
+        answer: k,
+        tone: "c",
+        diagnose: (x) => (x > pts.length ? `It has only ${pts.length} corners.` : x > k ? "Some corners only look square. Lay the checker in each one and look for a gap." : x < k ? "Lay the checker in every corner. It fits in more of them." : null),
+      },
+      whyBy(
+        choice(
         {
-          prompt: "What kind of angle is it?",
-          hint: "Follow the grid line that makes a square corner with the first ray. Does the other ray land inside it, on it, or outside it?",
-          explain:
-            s.type === "right" ? "It's an exact square corner — a right angle." : s.type === "acute" ? "It's smaller than a square corner — acute." : "It opens wider than a square corner — obtuse.",
+          prompt: `At which vertex is the ${KIND_WORD[t]} angle?`,
+          hint: t === "obtuse" ? "Obtuse is bigger than a right angle. Find the widest corner." : t === "acute" ? "Acute is smaller than a right angle. Find the narrow corner." : "Find the corner where the checker fits.",
+          showMe: `The angle at ${names[target]} is ${KIND_WORD[t]}.`,
+          showMeHoldMs: playMs(f.frames, f.at.rights, f.at.target),
+          explain: `${names[target]}.`,
         },
-        s.type,
-        ["acute", "right", "obtuse"].filter((t) => t !== s.type)
-      ),
-      choice(
-        {
-          prompt: "Now a paper corner is laid along one ray. Where does the other ray land?",
-          hint: "Look at the dashed square corner.",
-          explain: `It lands ${TESTER_WORD[s.type]} — so it's ${s.type === "right" ? "a right angle" : s.type === "acute" ? "acute" : "obtuse"}.`,
-        },
-        TESTER_WORD[s.type],
-        Object.values(TESTER_WORD).filter((t) => t !== TESTER_WORD[s.type])
+        names[target],
+        names.filter((x) => x !== names[target])
+        ),
+        (x) => {
+          const tx = types[names.indexOf(x)];
+          return tx === "right" ? `The checker fits at ${x}. It is a right angle.` : tx === "acute" ? `The angle at ${x} is smaller than a right angle. It is acute.` : `The angle at ${x} is bigger than a right angle. It is obtuse.`;
+        }
       ),
     ],
-    wrapUp: s.nearRight ? "Close to square is NOT the same as square. A right angle has to be exactly square — always check." : `That angle is ${s.type}.`,
+    wrapUp: (
+      <>
+        {k} <C>right {k === 1 ? "angle" : "angles"}</C>. The angle at {names[target]} is {KIND_WORD[t]}.
+      </>
+    ),
   };
 }
 
-function shapeAngleProblem(): Problem {
-  const target = pick(["acute", "right", "obtuse"] as AngleType[]);
-  const s = makeShapeWithOne(target);
-  const n = s.pts.length;
-  const other = pick(s.pts.map((_, i) => i).filter((i) => i !== s.targetIdx));
-  const rights = s.types.filter((t) => t === "right").length;
-  const article = (t: AngleType) => (t === "right" ? "a right" : t === "acute" ? "an acute" : "an obtuse");
+// ---------------------------------------------------------------------------
+// Draw it (decision 4A): tap 2 dots, then add the arrows
+// ---------------------------------------------------------------------------
+
+/** Show me for the drawing: the figure drawn between P and Q (its kind). */
+function drawShowFrames(kind: FigKind, p: number, q: number): Built<"ask" | "drawn"> {
+  const g = DRAW_GRID;
+  const W = g.x0 * 2 + (g.cols - 1) * g.gap;
+  const H = g.y0 * 2 + (g.rows - 1) * g.gap;
+  const at = dotAt(g);
+  const sc = new LScene(W, H);
+  const a = at(p);
+  const b = at(q);
+  sc.add("fig", Fig, { a, b, drawn: false, arrows: [false, false] as [boolean, boolean] });
+  sc.add("pts", Pts, { pts: [{ p: a }, { p: b }] });
+  const ask = sc.snap("Tap the 2 dots.");
+  sc.mod("fig", { drawn: true });
+  sc.snap("The dots join.");
+  sc.mod("fig", { arrows: kind === "line" ? [true, true] : kind === "ray" ? [false, true] : [false, false] });
+  const drawn = sc.snap(kind === "segment" ? "No arrows: it stops at both ends." : kind === "ray" ? "One arrow, past the second point." : "An arrow at each end.");
+  return { frames: sc.frames, at: { ask, drawn } };
+}
+
+function drawProblem(): Problem {
+  const kind = pick(["segment", "ray", "line"] as FigKind[]);
+  const n = pick(NAME_PAIRS);
+  const { p, q } = drawPoints();
+  const spec = figureDrawSpec(kind, p, q, n);
+  const show = drawShowFrames(kind, p, q);
+  const k = FIG_ENDS[kind];
   return {
-    title: "Angles inside a shape",
-    bucket: "angle-in-figure",
-    story: `This ${n === 3 ? "triangle" : "four-sided shape"} has corners ${s.letters.join(", ")}. Each corner makes an angle.`,
-    visual: (done) => <ShapeDrawing s={s} highlight={done === 1 ? other : undefined} />,
+    title: "Draw it",
+    bucket: "draw",
+    story: <>{drawPrompt(kind, n)}</>,
+    visual: (done: number, help?: VisualHelp) => {
+      if (help?.showMe && help.step === 0) return <GeoPlay frames={show.frames} from={show.at.ask} to={show.at.drawn} />;
+      if (done >= 1 && help?.showMe) return still(show.frames, show.at.drawn, "The drawing");
+      return null;
+    },
     steps: [
-      choice(
+      drawPractice(
         {
-          prompt: `Which angle is ${article(target)} angle?`,
-          hint: "Check one corner at a time. Compare each with a square corner on the grid.",
-          explain: `Angle ${s.letters[s.targetIdx]} is the only ${target} angle in this shape.`,
+          prompt: `Tap ${n[0]} and ${n[1]}. Then add any arrows it needs.`,
+          hint: kind === "segment" ? "A line segment stops at both ends: no arrows." : kind === "ray" ? `A ray starts at ${n[0]} and keeps going past ${n[1]}: one arrow.` : "A line keeps going both ways: 2 arrows.",
+          showMe: `Join ${n[0]} and ${n[1]}. ${kind === "segment" ? "No arrows." : kind === "ray" ? `Add an arrow past ${n[1]}.` : "Add an arrow at each end."}`,
+          showMeHoldMs: playMs(show.frames, show.at.ask, show.at.drawn),
+          // Round 2 (E2-33): the name is spoken letter by letter; the chip shows "PQ" (hair space).
+          explain: (
+            <>
+              You drew {FIG_NAME[kind]} <Seg n={`${n[0]}${n[1]}`} />.
+            </>
+          ),
         },
-        `angle ${s.letters[s.targetIdx]}`,
-        s.letters.filter((_, i) => i !== s.targetIdx).map((l) => `angle ${l}`)
-      ),
-      choice(
-        {
-          prompt: `What kind of angle is angle ${s.letters[other]} (shaded)?`,
-          hint: "Smaller than a square corner, exactly square, or bigger?",
-          explain: `Angle ${s.letters[other]} is ${s.types[other]}.`,
-        },
-        s.types[other],
-        ["acute", "right", "obtuse"].filter((t) => t !== s.types[other])
+        spec,
+        `${FIG_NAME[kind]} ${hairName(`${n[0]}${n[1]}`)}`
       ),
       {
         kind: "number",
-        prompt: "How many right angles does this shape have?",
-        hint: "A right angle's two sides both run along grid lines here.",
-        explain: `${rights === 0 ? "None" : rights} — ${s.letters.map((l, i) => `${l} is ${s.types[i]}`).join(", ")}.`,
-        answer: rights,
+        prompt: (
+          <>
+            How many <C>endpoints</C> does your drawing have?
+          </>
+        ),
+        hint: "An end with no arrow stops. It is an endpoint.",
+        showMe: `${k} ${k === 1 ? "endpoint" : "endpoints"}.`,
+        explain: `${k} ${k === 1 ? "endpoint" : "endpoints"}.`,
+        answer: k,
+        tone: "c",
+        diagnose: (x: number) => (x === k ? null : x > k ? "An end with an arrow keeps going. It is not an endpoint." : "Look at each end. Does it stop at a dot?"),
       },
     ],
-    wrapUp: `Corner by corner: ${s.letters.map((l, i) => `${l} ${s.types[i]}`).join(", ")}.`,
+    wrapUp: (
+      <>
+        A {FIG_NAME[kind]} has {k} <C>{k === 1 ? "endpoint" : "endpoints"}</C>.
+      </>
+    ),
   };
 }
 
-/** Static snapshot for the cover page's preview carousel. */
 function Preview() {
-  const v: Pt = [1, 4];
-  return (
-    <GeoCanvas cols={7} rows={5} cell={22} label="A ray and an obtuse angle">
-      <AngleArc v={v} a={[6, 4]} b={[0, 0]} r={1} />
-      <Ray from={v} to={[6, 4]} endpointDot={false} />
-      <Ray from={v} to={[0, 0]} endpointDot={false} />
-      <Dot at={v} r={5} />
-      <Segment a={[3, 1]} b={[6, 1]} endDots />
-    </GeoCanvas>
-  );
+  const f = useMemo(() => angleFrames(), []);
+  return <div className="lasc-preview">{still(f.frames, f.at.right, "A right angle with the corner checker")}</div>;
 }
 
 export const pointsLinesRaysAngles: Unit = {
   id: "pointsLinesRaysAngles",
-  title: "Points, Lines, Rays & Angle Types",
-  goal: "I can tell the difference between a point, a line, a line segment, and a ray, and I can identify right, acute, and obtuse angles inside a shape.",
+  title: "Points, Lines, Rays & Angles",
+  goal: "Name a line segment, a ray and a line. Check if an angle is acute, right or obtuse.",
   standard: "4.G.1",
   keyIdea: (
     <>
       <p>
-        Look at the ENDS. A <b>line segment</b> stops at two endpoints. A <b>ray</b> has one endpoint and an arrow — it goes on forever one way. A <b>line</b> has arrows on both ends — it goes
-        on forever both ways.
+        Count the <C>endpoints</C>: a line segment has 2, a ray has 1, a line has 0. An arrow means it keeps going.
       </p>
       <p>
-        Two rays that share an endpoint make an <b>angle</b>. Compare it to a square corner: smaller is <b>acute</b>, exactly square is <b>right</b>, bigger is <b>obtuse</b>. "Almost square"
-        doesn't count — check it!
+        Lay the <C>corner checker</C> in an angle. It fits: right. The ray is inside: acute. Outside: obtuse.
       </p>
     </>
   ),
@@ -407,10 +796,12 @@ export const pointsLinesRaysAngles: Unit = {
   preview: Preview,
   requiresIntro: true,
   problems: [
-    { label: "Segment, ray, or line", make: figureProblem, buckets: ["line-ray-segment"] },
-    { label: "Angle types", make: angleProblem, buckets: ["angle-isolated"] },
-    { label: "Angles in a shape", make: shapeAngleProblem, buckets: ["angle-in-figure"] },
+    { label: "What is it?", make: () => figureProblem(), buckets: ["figure"] },
+    { label: "Right angle?", make: (b) => angleProblem(b === "nearRight" ? "nearRight" : "angle"), buckets: ["angle", "nearRight"], bucketNames: { angle: "Right angle or not", nearRight: "Almost a right angle" } },
+    { label: "Angles in a shape", make: () => inShapeProblem(), buckets: ["inShape"] },
+    { label: "Draw it", make: () => drawProblem(), buckets: ["draw"] },
   ],
-  requiredBuckets: ["line-ray-segment", "angle-isolated", "angle-in-figure"],
+  requiredBuckets: [...U1_BUCKETS],
   test: pointsLinesRaysAnglesTest,
 };
+

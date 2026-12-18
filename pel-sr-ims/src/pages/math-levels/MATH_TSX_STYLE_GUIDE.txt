@@ -555,3 +555,15 @@ package at this scale:
   only once its pick step is done, and draw the next line only when it is
   reached (the board's view.step), so the board never shows the answer
   (fmKit.tsx buildList). A Test version gives every line the same shape.
+
+- A DRAWN answer (the student draws a segment, ray or line on a dot grid)
+  is a custom step that is graded by rule, not by one fixed drawing: the
+  judge accepts any drawing that meets the rule (through P, perpendicular to
+  the blue line, a fold line that maps the shape onto itself) and returns a
+  plain-words reason when it fails ("Your line does not go through P.").
+  A drawing step is always followed by a typed step about the drawing, so
+  the item still has typed work. Keep every Practice/Test picture 330 px
+  wide or less (the Practice picture box at 1180 x 820), or wrap it in a
+  zoom class (MG8 Lines, Angles & Shape Classification 2026-12-17; grades
+  3-5). Builders: LinesAnglesAndShapeClassificationLab/diagrams/draw.tsx
+  (TwoDotDraw), drawSteps.tsx (DrawCheck, drawPractice, drawTest).

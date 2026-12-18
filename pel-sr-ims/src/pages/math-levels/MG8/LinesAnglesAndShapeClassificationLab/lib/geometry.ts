@@ -149,16 +149,16 @@ export function rightAngleCount(pts: Pt[]): number {
 export type QuadCategory = "parallelogram" | "rectangle" | "rhombus" | "square" | "trapezoid";
 export const QUAD_CATEGORIES: QuadCategory[] = ["parallelogram", "rectangle", "rhombus", "square", "trapezoid"];
 
-/** Kid-facing definitions — every unit/test/CFU pulls wording from here so it
- *  never drifts. Trapezoid uses the "EXACTLY one pair" definition (see the
- *  lab's final report: the plan lists a square as rhombus/rectangle/
- *  parallelogram only, never trapezoid, which is the exclusive definition). */
+/** Kid-facing definitions: every unit / test / Check pulls wording from here so it
+ *  never drifts. Trapezoid uses the "at least 1 pair" definition (decision 6A,
+ *  look-2026-12-11.md; lead call, Mr. Lee did not answer the mockup), so every
+ *  parallelogram is a trapezoid too (the rings nest). */
 export const QUAD_RULE: Record<QuadCategory, string> = {
   parallelogram: "2 pairs of parallel sides",
   rectangle: "4 right angles",
   rhombus: "4 sides that are all the same length",
-  square: "4 right angles AND 4 equal sides",
-  trapezoid: "exactly 1 pair of parallel sides",
+  square: "4 right angles and 4 sides the same length",
+  trapezoid: "at least 1 pair of parallel sides",
 };
 
 export interface QuadInfo {
@@ -189,8 +189,8 @@ export function quadCategories(pts: Pt[]): QuadCategory[] {
   const q = quadInfo(pts);
   if (!q.convex) return [];
   const cats: QuadCategory[] = [];
+  if (q.parallelPairs >= 1) cats.push("trapezoid");
   if (q.parallelPairs === 2) cats.push("parallelogram");
-  if (q.parallelPairs === 1) cats.push("trapezoid");
   if (q.rightAngles === 4) cats.push("rectangle");
   if (q.allSidesEqual) cats.push("rhombus");
   if (q.rightAngles === 4 && q.allSidesEqual) cats.push("square");
@@ -370,28 +370,39 @@ export function foldDir(line: FoldLine): FoldDir {
   return dx * dy < 0 ? "slantUp" : "slantDown";
 }
 
-/** The "try these" fold lines through the middle of a shape: up-down and
- *  side-to-side midlines, the two corner-to-corner diagonals of its bounding
- *  box, plus every true symmetry line — deduped. The bounding-box diagonals
- *  are the classic near-miss (a non-square rectangle's diagonal LOOKS
- *  central but doesn't fold onto itself). */
-export function candidateFolds(pts: Pt[]): FoldLine[] {
+/** The "try these" fold lines of a shape: the up-down and side-to-side
+ *  midlines, two more, plus every true symmetry line — deduped.
+ *  Round 3 (C3-07): "corner to corner" means one thing everywhere: a line
+ *  through two of the shape's own corners. A 4-sided shape's two more are its
+ *  own diagonals (a non-square rectangle's diagonal LOOKS central but does not
+ *  fold onto itself). Other shapes get the two slanted diagonals of their box
+ *  ("slanted" folds, see foldWays). `slants`: a 4-sided shape gets the box's
+ *  slanted lines too (the Now you try's wrong folds on a rhombus). */
+export function candidateFolds(pts: Pt[], o: { slants?: boolean } = {}): FoldLine[] {
   const c = bboxCenter2(pts);
   const xs = pts.map((p) => p[0]);
   const ys = pts.map((p) => p[1]);
   const w = Math.max(...xs) - Math.min(...xs);
   const h = Math.max(...ys) - Math.min(...ys);
-  const raw: FoldLine[] = [
-    { a: c, d: [0, 1] },
-    { a: c, d: [1, 0] },
+  const box: FoldLine[] = [
     { a: c, d: [w, h] },
     { a: c, d: [w, -h] },
-    ...symmetryLines(pts),
   ];
+  const own: FoldLine[] =
+    pts.length === 4
+      ? [
+          { a: [2 * pts[0][0], 2 * pts[0][1]], d: [pts[2][0] - pts[0][0], pts[2][1] - pts[0][1]] },
+          { a: [2 * pts[1][0], 2 * pts[1][1]], d: [pts[3][0] - pts[1][0], pts[3][1] - pts[1][1]] },
+        ]
+      : box;
+  const raw: FoldLine[] = [{ a: c, d: [0, 1] }, { a: c, d: [1, 0] }, ...own, ...(pts.length === 4 && o.slants ? box : []), ...symmetryLines(pts)];
   const out: FoldLine[] = [];
-  for (const l of raw) if (!out.some((o) => sameLine(o, l))) out.push(l);
+  for (const l of raw) if (!out.some((o2) => sameLine(o2, l))) out.push(l);
   return out;
 }
+
+/** The folds to try, in words (round 3, C3-07): a 4-sided shape's extra folds go corner to corner; other shapes' go on a slant. */
+export const foldWays = (pts: Pt[]): string => (pts.length === 4 ? "up and down, side to side, and corner to corner" : "up and down, side to side, and on a slant");
 
 /** Float endpoints of a fold line clipped to a box [x0,x1]×[y0,y1] (grid units). */
 export function foldEndpoints(line: FoldLine, x0: number, y0: number, x1: number, y1: number): [Pt, Pt] {

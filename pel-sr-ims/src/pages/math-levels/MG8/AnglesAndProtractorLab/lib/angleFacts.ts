@@ -84,6 +84,8 @@ export const rayLengthPair = (kind: RayLengthKind): RayLengthPair => {
     for (;;) {
       const small = randInt(8, 13) * 5;
       const big = small + randInt(5, 9) * 5;
+      // Round 1: "How many more degrees is the bigger angle?" never has the smaller angle as its answer (it is printed).
+      if (big - small === small) continue;
       if (kind === "trap") {
         longM = small;
         shortM = big;

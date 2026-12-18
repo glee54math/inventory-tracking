@@ -261,19 +261,21 @@ export const LEVEL_SKILLS: Record<string, LevelSkill[]> = {
       componentFile: "MG8_FactorsMultiplesAndPatternsLab",
       componentExport: "FactorsMultiplesAndPatternsLab",
     },
-    {
-      type: "standalone",
-      skillId: "AnglesAndProtractorLab",
-      label: "Angles & Protractor",
-      componentFile: "MG8_AnglesAndProtractorLab",
-      componentExport: "AnglesAndProtractorLab",
-    },
+    // Lines before Angles (MG8 Angles & Protractor decision 1A, lead call 2026-12-17): the Lines lab
+    // names rays, angles and right / acute / obtuse; this lab adds degrees.
     {
       type: "standalone",
       skillId: "LinesAnglesAndShapeClassificationLab",
       label: "Lines, Angles & Shape Classification",
       componentFile: "MG8_LinesAnglesAndShapeClassificationLab",
       componentExport: "LinesAnglesAndShapeClassificationLab",
+    },
+    {
+      type: "standalone",
+      skillId: "AnglesAndProtractorLab",
+      label: "Angles & Protractor",
+      componentFile: "MG8_AnglesAndProtractorLab",
+      componentExport: "AnglesAndProtractorLab",
     },
   ],
   // Order = intended order (the lab map's in-row stagger reads it): Mr. Lee 2026-12-13,

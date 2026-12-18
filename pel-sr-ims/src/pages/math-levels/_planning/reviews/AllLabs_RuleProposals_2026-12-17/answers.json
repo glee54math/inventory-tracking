@@ -1,0 +1,80 @@
+{
+  "mockup": "MG8 Factors + Angles & Protractor + Lines, Angles & Shapes: rule proposals 2026-12-17 (2 rules, 2 questions, 4 lead calls; nothing pre-picked)",
+  "page": "/AllLabs_RuleProposals_2026-12-17/",
+  "answers": {
+    "R1": {
+      "title": "R1 Check uses its own example",
+      "kind": "rule",
+      "choice": "add",
+      "chosen": "Add",
+      "recommended": null,
+      "note": ""
+    },
+    "R2": {
+      "title": "R2 Count each X for how-many-make questions",
+      "kind": "rule",
+      "choice": "add",
+      "chosen": "Add",
+      "recommended": null,
+      "note": ""
+    },
+    "Q1": {
+      "title": "Q1 Right! in right-angle labs",
+      "kind": "question",
+      "choice": "B",
+      "chosen": "B: \"Yes, you are correct!\" in right-angle labs (recommended)",
+      "recommended": "B",
+      "note": ""
+    },
+    "Q2": {
+      "title": "Q2 Formal rule: never mark a true statement wrong",
+      "kind": "question",
+      "choice": "skip",
+      "chosen": "Leave it as a reviewer check (recommended)",
+      "recommended": "skip",
+      "note": ""
+    },
+    "L1": {
+      "title": "L1 Angles landscape scroll",
+      "kind": "call",
+      "choice": "keep",
+      "chosen": "Keep",
+      "recommended": null,
+      "note": ""
+    },
+    "L2": {
+      "title": "L2 Factors stop question",
+      "kind": "call",
+      "choice": "keep",
+      "chosen": "Keep",
+      "recommended": null,
+      "note": ""
+    },
+    "L3": {
+      "title": "L3 Lines Unit 3 typed steps",
+      "kind": "call",
+      "choice": "keep",
+      "chosen": "Keep",
+      "recommended": null,
+      "note": ""
+    },
+    "L4": {
+      "title": "L4 Mockup Recommended options for both angle labs",
+      "kind": "call",
+      "choice": "keep",
+      "chosen": "Keep",
+      "recommended": null,
+      "note": ""
+    },
+    "lists": {
+      "title": "Part 4 lists (optional note)",
+      "kind": "lists",
+      "choice": null,
+      "chosen": null,
+      "recommended": null,
+      "note": ""
+    }
+  },
+  "summary": "R1: Add · R2: Add · Q1: B (recommended) · Q2: skip (recommended) · L1: Keep · L2: Keep · L3: Keep · L4: Keep",
+  "savedAt": "2026-12-17T20:06:13.595Z"
+}

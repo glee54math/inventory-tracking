@@ -3,7 +3,7 @@ import type { Step, TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 import { fillIn } from "../../../shared/components/groupsSentence";
 import { claimRight, distinctQ, tagQ } from "../../../MG7/MultiplyByOneDigitLab/mbKit";
-import { mayaPrompt } from "../fmKit";
+import { mayaPrompt, mayaStopPrompt } from "../fmKit";
 import { STOP_VERSIONS, listTestStep, stopReasons, wholeListPrompt } from "../listBoard";
 import { CHECKER, COUNT_KINDS, LIST_POOLS, MENTAL, SCRATCH, isFactorPad, padQ, drawFrom, factorCount, factorList, factorPairs, mayaN, pairCount, pick, randInt, shuffled } from "../lib/fmLogic";
 
@@ -19,6 +19,7 @@ import { CHECKER, COUNT_KINDS, LIST_POOLS, MENTAL, SCRATCH, isFactorPad, padQ, d
 // Stop redesign (Mr. Lee 2026-12-16/17): the whole list is the new board (listBoard.tsx: ✓ / ✗ only,
 // "I found them all", growing All factors boxes; no help on a Test), and "Does Maya need to try 5?"
 // (Yes / No, then the reason; both right) checks the stop. It takes the 2nd count question's place.
+// Round 5: reason 3 is never true (E5-01); the board shows "Leave extra boxes blank." from the start (E5-04).
 
 type Diff = TestQuestion["difficulty"];
 const yn = (prompt: ReactNode, yes: boolean): Step => ({ kind: "choice", prompt, choices: ["Yes", "No"], correct: yes ? 0 : 1, hint: "", explain: yes ? "Yes." : "No." });
@@ -33,16 +34,15 @@ export const wholeListQ = (kind: keyof typeof LIST_POOLS, diff: Diff) => (): Tes
 
 /** "Does Maya need to try 5?" (stop-mockup Q5): Yes / No, then the reason. */
 export const stopQ = (): TestQuestion[] => {
-  const v = pick(STOP_VERSIONS);
+  // Round 6 (merged point 4): Yes or No first (taking turns with the sitting's other claims), then a version.
+  const yes = claimRight();
+  const v = pick(STOP_VERSIONS.filter((x) => x.yes === yes));
   const who = CHECKER.u2;
   const reasons = stopReasons(v, who);
   const order = shuffled([0, 1, 2, 3]);
   const right = v.yes ? 1 : 0;
-  const prompt = (
-    <>
-      {mayaPrompt(who, v.n, v.found, false)} Does {who} need to try {v.next}?
-    </>
-  );
+  // Round 5, E5-10: the story says what Maya tried ("She tried 1, 2 and 3. Her pairs so far:").
+  const prompt = mayaStopPrompt(who, v, true);
   return padQ(tagQ(
     [
       {

@@ -20,14 +20,18 @@ import { factorCount, factorList, factorPairs, pairCount, placeHint, plural, pri
  *   - The student ends the list with "I found them all ✋" (Q1 "student"). It is right once every
  *     pair is found: stopping right at the last pair is fine (60: after Try 6; 94: after Try 2), with
  *     nothing more shown. Too early ("Not yet") is a miss.
- *   - Lines past the stop (the other number already tried) are never wrong and cost no star (Q2).
- *     Their note says "7 is less than 8: you already tried 7" and the ✋ button glows. The board ends
+ *   - Lines from the stop on (the other number already tried) are never wrong and cost no star (Q2).
+ *     Their note says "7 is less than 8. You already tried 7." and the ✋ button glows, from the stop
+ *     line itself (round 5, C5-08; it was one line late). The board ends
  *     itself on the first turned-around pair (60: 10 × 6) or 3 lines past the stop.
  *   - Then "n has ☐ factor pairs" and All factors: typed in order in boxes that grow (2 to start,
  *     one more each time the last is filled, up to the number of factors + 2). When the filled boxes
- *     reach the number of factors, "Leave extra boxes blank." pops up and Check glows (Q3).
- *   - The prime list (Unit 3) is the same board from 2: it ends on the first factor (composite) or
- *     with ✋ once the stop is reached (prime). Stopping before the stop is "Not yet".
+ *     reach the number of factors, "Leave extra boxes blank." pops up and Check glows (Q3). On a Test
+ *     the tip shows from the start, with no glow, so it says nothing about the count (round 5, E5-04).
+ *   - The prime list (Unit 3) is the same board, from Try 1 (1 × n) with the same ✋ button (Mr. Lee
+ *     2026-12-17). A prime may be called any time after Try 1, to reward knowing a prime; a composite
+ *     ends itself on its first factor besides 1, and ✋ before that is "Not yet". Then "So is n prime
+ *     or composite?" is asked on the board.
  *   - No number line here: it stays in Explore (Mr. Lee Q3).
  *
  * Three uses: "check" (Explore's Check: own help ladder and Look here), "practice" (a custom step
@@ -73,8 +77,7 @@ export const lastPairOf = (n: number) => {
   return ps[ps.length - 1][0];
 };
 /** The lowest try ✋ is right after. */
-const readyAt = (n: number, mode: ListMode) => (mode === "prime" ? stopOf(n, mode) : lastPairOf(n));
-const firstTry = (mode: ListMode) => (mode === "prime" ? 2 : 1);
+const readyAt = (n: number, mode: ListMode) => (mode === "prime" ? (smallFactor(n) < n ? Infinity : 1) : lastPairOf(n));
 const newLine = (d: number): Line => ({ d, sign: "", other: "", tries: 0, done: false, shown: false, msg: "", showOpen: false });
 const PAST_CAP = 3;
 
@@ -210,7 +213,7 @@ export function FactorListBoard({
   const [maxBoxes] = useState(() => nf + (test ? randInt(2, 4) : 2));
   const saved = test ? parseBuilt(prev) : null;
   const [lines, setLines] = useState<Line[]>(() =>
-    saved && saved.l.length ? saved.l.map(([d, s, o]) => ({ ...newLine(d), sign: s, other: o })) : [newLine(firstTry(mode))]
+    saved && saved.l.length ? saved.l.map(([d, s, o]) => ({ ...newLine(d), sign: s, other: o })) : [newLine(1)]
   );
   const [end, setEnd] = useState<End | null>(() => (saved?.end ? { how: "hand" } : null));
   const [handTries, setHandTries] = useState(0);
@@ -262,7 +265,9 @@ export function FactorListBoard({
   };
 
   const lastDone = [...lines].reverse().find((l) => l.done);
-  const pastStop = !!lastDone && lastDone.d > stop;
+  // Round 5, C5-08: from the stop line itself (the other number is less than the try), not one line
+  // later. A square's middle pair (7 × 7) is not "less than", and a turned pair ends the board.
+  const pastStop = !!lastDone && lastDone.d >= stop && Math.floor(n / lastDone.d) < lastDone.d;
 
   const finish = (built?: string) => {
     if (finished.current) return;
@@ -278,7 +283,7 @@ export function FactorListBoard({
   const afterLine = (l: Line) => {
     const q = Math.floor(n / l.d);
     const isF = n % l.d === 0;
-    if (mode === "prime" && isF) return setEnd({ how: "factor", d: l.d, q });
+    if (mode === "prime" && isF && l.d > 1) return setEnd({ how: "factor", d: l.d, q });
     if (mode === "pairs" && isF && q < l.d) return setEnd({ how: "turned", d: l.d, q });
     if (l.d >= stop + PAST_CAP) return setEnd({ how: "cap" });
     setLines((ls) => [...ls, newLine(l.d + 1)]);
@@ -357,10 +362,17 @@ export function FactorListBoard({
     miss();
     if (tries === 1) look(looks?.stop);
     const could = mode === "prime" ? "be a factor" : "make a new pair";
+    // Try 1 always makes 1 × n, so the usual "n ÷ 1 = n" reason reads oddly there. Round 5: "a bigger
+    // number", not "a bigger try" (E5-12); the 1st miss drops "Keep going: try 2." under the open
+    // Try 2 line (E5-17), and Show me keeps it.
+    if (d === 1) {
+      setHandMsg({ text: tries >= 2 ? `Show me: 1 × ${n} is one pair. A bigger number could still ${could}. Keep going: try 2.` : `Not yet. 1 × ${n} is one pair. A bigger number could still ${could}.`, show: tries >= 2 });
+      return;
+    }
     setHandMsg(
       tries >= 2
-        ? { text: `Show me: ${divText(n, d)}. ${q} is bigger than ${d}, so a bigger try could still ${could}. Keep going: try ${d + 1}.`, show: true }
-        : { text: `Not yet. ${divText(n, d)}. ${q} is bigger than ${d}, so a bigger try could still ${could}.`, show: false }
+        ? { text: `Show me: ${divText(n, d)}. ${q} is bigger than ${d}, so a bigger number could still ${could}. Keep going: try ${d + 1}.`, show: true }
+        : { text: `Not yet. ${divText(n, d)}. ${q} is bigger than ${d}, so a bigger number could still ${could}.`, show: false }
     );
   };
 
@@ -432,7 +444,8 @@ export function FactorListBoard({
       setListDone(true);
       setListBad([]);
       pointRow(undefined);
-      setListMsg(`Show me: write the tries with check ✓ going down, then the other numbers going up. ${fs.join(", ")}.`);
+      // Round 5, E5-09: no "going down / going up" (in this lab "up" means bigger numbers).
+      setListMsg(`Show me: first the check ✓ tries, from the top line down. Then their other numbers, from the bottom line up. ${fs.join(", ")}.`);
       return;
     }
     setListMsg(why.msg);
@@ -460,7 +473,7 @@ export function FactorListBoard({
     setKindTries((t) => t + 1);
     const f = smallFactor(n);
     // A wrong tap keeps the question: say why, then answer again (two-button rule).
-    setKindMsg(want === "composite" ? `${f} is a factor of ${n}: ${f} × ${n / f} = ${n}. A factor besides 1 and ${n} means composite.` : `No factor before the stop. ${n} has just one factor pair: 1 and ${n}. That means prime.`);
+    setKindMsg(want === "composite" ? `${f} is a factor of ${n}: ${f} × ${n / f} = ${n}. A factor besides 1 and ${n} means composite.` : `${n} has just one factor pair: 1 × ${n}. That means prime.`);
   };
 
   const built = (): string => JSON.stringify({ l: lines.filter((l) => l.sign !== "").map((l) => [l.d, l.sign, l.other]), end: !!end, c: count, f: boxes } satisfies Built);
@@ -479,9 +492,10 @@ export function FactorListBoard({
     const s = stop;
     const sq = s * s === n;
     const why = sq ? `${s} × ${s} = ${n}. The other factor is ${s} itself.` : `${divText(n, s)}. ${Math.floor(n / s)} was already tried.`;
-    if (mode === "prime") return <>{why} No factor besides 1 and {n}.</>;
     // Mr. Lee 2026-12-17: stopping right at the last pair (before the stop) just ends the list.
     if (end.how === "hand" && lastDone && lastDone.d < s) return <b>You found them all!</b>;
+    // Round 6, E6-04: a prime has no pairs "from here" to turn around; say we can stop, and what we found.
+    if (mode === "prime") return <>{why} You can stop. <b>You found no factor besides 1.</b></>;
     return (
       <>
         {why} Every pair from here is one you already have, turned around. <b>You found them all!</b>
@@ -496,7 +510,8 @@ export function FactorListBoard({
           const isCur = !end && i === lines.length - 1;
           const q = Math.floor(n / l.d);
           const locked = test ? !!end : l.done || !isCur;
-          const pastNote = !test && l.done && l.d > stop && q < l.d && !(n % l.d === 0 && mode === "pairs");
+          // Round 5, C5-08: on the stop line itself (>=), not one line late.
+          const pastNote = !test && l.done && l.d >= stop && q < l.d && !(n % l.d === 0 && mode === "pairs");
           return (
             <div key={l.d}>
               <div
@@ -549,7 +564,7 @@ export function FactorListBoard({
               </div>
               {pastNote && (
                 <p className="fl-note past">
-                  {q} is less than {l.d}: you already tried {q}.
+                  {q} is less than {l.d}. You already tried {q}.
                 </p>
               )}
               {!test && l.msg && (
@@ -572,9 +587,9 @@ export function FactorListBoard({
       {!end && (
         <div className="board-tools fl-tools">
           <button type="button" className={`btn ghost fl-hand${pastStop ? " nudge-glow" : ""}`} disabled={test ? !lines.some((l) => l.sign !== "") : !lastDone} onClick={hand}>
-            {mode === "prime" ? "No factor. I can stop ✋" : "I found them all ✋"}
+            I found them all ✋
           </button>
-          {pastStop && !test && <span className="fl-muted">You can stop: the other number is less than the try.</span>}
+          {pastStop && !test && <span className="fl-muted">You can stop. The other number is less than the number you tried.</span>}
         </div>
       )}
       {!test && handMsg && !end && (
@@ -633,7 +648,8 @@ export function FactorListBoard({
                   }}
                 />
               )}{" "}
-              factor pairs.
+              {/* Round 5, E5-08: grammar wins next to the blank ("97 has ☐ factor pair."). */}
+              factor {c === 1 ? "pair" : "pairs"}.
               {!test && !countDone && (
                 <button type="button" className="btn primary fl-check" onClick={checkCount}>
                   Check
@@ -680,7 +696,8 @@ export function FactorListBoard({
                   )}
                 </span>
               ))}
-              {!test && !listDone && filled >= nf && boxes.length > nf && <span className="fl-tip">Leave extra boxes blank.</span>}
+              {/* Round 5, E5-04: a Test shows the tip from the start (no glow), so it gives away no count. */}
+              {(test || (!listDone && filled >= nf && boxes.length > nf)) && <span className="fl-tip">Leave extra boxes blank.</span>}
             </span>
           </div>
           {!test && !listDone && (
@@ -739,9 +756,7 @@ export function FactorListBoard({
 /** The prime list's last line (the done step's explain, under "n is prime"). */
 const primeLine = (n: number) => {
   const f = smallFactor(n);
-  if (f < n) return `${f} × ${n / f} = ${n}.`;
-  const s = primeStopAt(n);
-  return `${divText(n, s)}. ${Math.floor(n / s)} was already tried.`;
+  return f < n ? `${f} × ${n / f} = ${n}.` : `The only factor pair is 1 × ${n}.`;
 };
 
 /** Practice: the list as one step (the widget gives its own help; the engine counts the misses). */
@@ -749,7 +764,8 @@ export function listStep(n: number, mode: ListMode, prompt: ReactNode): CustomSt
   const st = customStep(
     {
       prompt,
-      hint: mode === "prime" ? "Try 2, 3, 4 and so on. Find the other number each time. A factor besides 1 and the number means composite." : "Try 1, 2, 3 and so on. On a check ✓ line, type the other number. When the other number is one you already tried, you have every pair.",
+      // Round 5, E5-03: the prime hint names the number.
+      hint: mode === "prime" ? `Try 1, 2, 3 and so on. A factor besides 1 and ${n} means composite. Only 1 × ${n} means prime.` : "Try 1, 2, 3 and so on. On a check ✓ line, type the other number. When the other number is one you already tried, you have every pair.",
       // The done step shows the chip (resultText) and this line; they never repeat each other.
       explain: mode === "prime" ? primeLine(n) : listAnswer(n),
     },
@@ -773,7 +789,9 @@ export function listTestStep(n: number, prompt: ReactNode): CustomStep {
 }
 
 /** The Test's whole-list directions. */
-export const wholeListPrompt = (n: number) => `Find every factor pair of ${n}. Try 1, 2, 3 and so on. Tap check ✓ or cross ✗ on each line. Type the other number on a check ✓ line. When you have every pair, tap I found them all. Then tap Done.`;
+// Round 5, E5-06: the button's name gets a frame ("tap the hand button: I found them all"). Round 6,
+// E6-11: the check ✓ line sentence in the same words as Practice.
+export const wholeListPrompt = (n: number) => `Find every factor pair of ${n}. Try 1, 2, 3 and so on. Tap check ✓ or cross ✗ on each line. On a check ✓ line, type the other number. When you have every pair, tap the hand button: I found them all. Then tap Done.`;
 
 /** The Check: the list with its own help ladder and Look here, then praise. */
 export function FactorListCheck({ n, num, prompt, looks, praise, onComplete }: { n: number; num: number; prompt: ReactNode; looks: ListLooks; praise: ReactNode; onComplete?: () => void }) {
@@ -806,8 +824,11 @@ export function FactorListCheck({ n, num, prompt, looks, praise, onComplete }: {
 // "Does Maya need to try 5?" (Mr. Lee 2026-12-16, stop-mockup Q5 + v2 Q4): the stop, asked on its own,
 // now that the board no longer grades it. A Yes/No, then a reason (both must be right on a Test).
 // "No" versions: every pair is found and the next try's other number is less than it (24 after 4 × 6:
-// try 5). "Yes" versions: a pair is still missing (36 after 3 × 12: try 4). The reasons print no
-// computation (rule: no printed computation, grades 3+).
+// try 5). "Yes" versions: the asked try IS a factor and makes a new pair (36 after 3 × 12: try 4), and
+// no try before it was skipped (round 6, E6-01: 72@5 became 72@6, so "Yes" is true for every reader).
+// Round 7 (C7-01 option A): in Unit 3 a Yes try may also be a non-factor of a composite, while its other
+// number is still bigger ("Ben is not done yet"); Unit 2's Yes tries are all factors.
+// The reasons print no computation (rule: no printed computation, grades 3+).
 // ============================================================================
 
 export interface StopVersion {
@@ -818,20 +839,98 @@ export interface StopVersion {
   yes: boolean;
 }
 const upTo = (n: number, d: number) => factorPairs(n).filter(([a]) => a <= d);
+// Round 7, C7-02: t's parity no longer gives the answer (Yes at 4, 6, 5, 7; No at 5, 7, 6, 8).
 export const STOP_VERSIONS: StopVersion[] = [
   { n: 24, found: upTo(24, 4), next: 5, yes: false },
   { n: 30, found: upTo(30, 5), next: 6, yes: false },
   { n: 48, found: upTo(48, 6), next: 7, yes: false },
-  { n: 72, found: upTo(72, 8), next: 9, yes: false },
+  { n: 60, found: upTo(60, 7), next: 8, yes: false },
   { n: 36, found: upTo(36, 3), next: 4, yes: true },
   { n: 60, found: upTo(60, 5), next: 6, yes: true },
-  { n: 48, found: upTo(48, 3), next: 4, yes: true },
-  { n: 72, found: upTo(72, 4), next: 5, yes: true },
+  { n: 45, found: upTo(45, 4), next: 5, yes: true },
+  { n: 63, found: upTo(63, 6), next: 7, yes: true },
 ];
-/** The reasons, in a fixed order the caller shuffles: 0 right for No, 1 right for Yes, 2 and 3 never right. */
-export const stopReasons = (v: StopVersion, who: string) => [
-  `The other number would be less than ${v.next}. ${who} already has every pair.`,
-  `The other number would be bigger than ${v.next}. There could be a new pair.`,
-  `${who} must try every number up to ${v.n}.`,
-  `${who} already has ${v.found.length} pairs. That is enough.`,
-];
+/**
+ * The reasons, in a fixed order the caller shuffles: 0 right for No, 1 right for Yes, 2 and 3 never
+ * right (`isFairVersion`, checked by script). Round 6 (E6-02): "is", not "would be", and "for 5" says
+ * which other number. Round 7 (C7-01): the Yes reason is the stop idea ("… is not done yet"), true
+ * whether or not t is a factor. `who` "We" gets "have" / "are" (the Unit 3 Check).
+ */
+export const stopReasons = (v: StopVersion, who: string) => {
+  const has = who === "We" ? "have" : "has";
+  const is = who === "We" ? "are" : "is";
+  const t = v.next;
+  return [
+    `The other number for ${t} is less than ${t}. ${who} already ${has} every pair.`,
+    `The other number for ${t} is bigger than ${t}. ${who} ${is} not done yet.`,
+    `${who} must try every number up to ${v.n}.`,
+    `The other number for ${t} is ${t} too.`,
+  ];
+};
+/**
+ * Every reason true or false as it should be. No: the other number is less than next. Yes: the other
+ * number is bigger than next, and no factor between the last found pair and next was skipped (so "So
+ * far, the only pair is 1 × 35" is true). Round 7 (C7-01, option A): a Yes try need not be a factor,
+ * but then the number is composite (a prime is never a Yes) and, for an odd number, the try is odd
+ * (so "an odd number has no even factor" never makes Yes false).
+ */
+export const isFairVersion = (v: StopVersion) => {
+  const q = Math.floor(v.n / v.next);
+  const last = v.found[v.found.length - 1][0];
+  const skipped = factorPairs(v.n).some(([a]) => a > last && a < v.next);
+  if (skipped || v.next >= v.n || q === v.next) return false;
+  if (!v.yes) return q < v.next;
+  if (q <= v.next) return false;
+  if (v.n % v.next === 0) return true;
+  return smallFactor(v.n) < v.n && (v.n % 2 === 0 || v.next % 2 === 1);
+};
+
+/**
+ * Unit 3 (round 6, E6-01 + C6-01; round 7, C7-01 option A): "Ben is checking if 53 is prime. He tried 1
+ * to 7. Does Ben need to try 8?" No: a prime at its stop line (the other number is less, so 1 × n is
+ * the only pair). No is true for every reader, also one who already knows 53 is prime. Yes: an odd
+ * composite at an odd try up to its first factor besides 1, while the other number is still bigger
+ * (35@3, 35@5, 77@5, 91@7). Ben is not done yet, factor or not. A prime never gets a Yes.
+ */
+export function primeStopVersions(primes: number[], composites: number[]): { no: StopVersion[]; yes: StopVersion[] } {
+  const no: StopVersion[] = [];
+  const yes: StopVersion[] = [];
+  for (const n of primes) {
+    const s = primeStopAt(n);
+    if (smallFactor(n) === n && s >= 4) no.push({ n, found: [[1, n]], next: s, yes: false });
+  }
+  for (const n of composites) {
+    const f = smallFactor(n);
+    // 49 (7 × 7) is left out by isFairVersion: its other number is 7 itself.
+    if (n % 2 === 1 && f < n) for (let t = 3; t <= f; t += 2) yes.push({ n, found: [[1, n]], next: t, yes: true });
+  }
+  return { no: no.filter(isFairVersion), yes: yes.filter(isFairVersion) };
+}
+
+/**
+ * Round 7 (C7-01): draw a Unit 3 stop version so the asked try alone, or its parity, gives the answer at
+ * most about 62% of the time (brute-forced). Yes: try 3 a quarter, 5 half, 7 a quarter; No: try 5 half,
+ * 7 a quarter, the rest (4, 6, 8, 9, 10) a quarter. Inside a try, factor and not-a-factor take turns
+ * where both exist, so "Yes when it is a factor" is not the rule either.
+ */
+const YES_TRY: [number, number][] = [[3, 0.25], [5, 0.5], [7, 0.25]];
+const NO_TRY: [number, number][] = [[5, 0.5], [7, 0.25], [0, 0.25]];
+const weighted = (w: [number, number][]) => {
+  let r = Math.random();
+  for (const [t, p] of w) {
+    if (r < p) return t;
+    r -= p;
+  }
+  return w[w.length - 1][0];
+};
+const anyOf = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
+export function drawPrimeStop(pool: { no: StopVersion[]; yes: StopVersion[] }, yes: boolean): StopVersion {
+  const t = weighted(yes ? YES_TRY : NO_TRY);
+  const list = yes ? pool.yes : pool.no;
+  const at = list.filter((v) => (t === 0 ? ![5, 7].includes(v.next) : v.next === t));
+  if (at.length === 0) return anyOf(list);
+  if (!yes) return anyOf(at);
+  const fac = at.filter((v) => v.n % v.next === 0);
+  const not = at.filter((v) => v.n % v.next !== 0);
+  return anyOf(fac.length && not.length ? (Math.random() < 0.5 ? fac : not) : at);
+}

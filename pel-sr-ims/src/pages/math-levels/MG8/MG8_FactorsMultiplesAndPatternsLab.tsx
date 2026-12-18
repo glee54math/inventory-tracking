@@ -7,6 +7,7 @@ import "./MG8_FactorsMultiplesAndPatternsLab_styles.css";
 import { units, type Unit } from "./FactorsMultiplesAndPatternsLab/units";
 import { moduleTest, moduleTestStars, MODULE_TEST_TOTAL } from "./FactorsMultiplesAndPatternsLab/units/ModuleTest";
 import { PrimeRefreshExplore, UNIT_ID as PRIME_ID } from "./FactorsMultiplesAndPatternsLab/units/PrimeComposite";
+import { likeMakerNamed, likeMakerOf, likeNameOf } from "./FactorsMultiplesAndPatternsLab/fmKit";
 import { StepProblem } from "../shared/engine/StepProblem";
 import { UnitTestView } from "../shared/engine/UnitTest";
 import { UnitPreviewCarousel } from "../shared/components/UnitPreviewCarousel";
@@ -20,6 +21,9 @@ import { ReadAllButton, ReadAloud, SpeakButton, TtsProvider } from "../shared/tt
 import { PlayShowOnRight } from "../shared/components/KCheck";
 import { ScratchScope, type ScratchScopeValue } from "../shared/components/scratch/scratchScope";
 import { PracticeTypePicker } from "../shared/units/tabStars";
+
+/** Round 7, C7-06: the shared retry debt plus the name of the problem's "like" maker (kept in sessionStorage with it). */
+type LikeDebt = RetryDebt & { like?: string };
 
 /*
  * MG8 Factors, Multiples & Patterns (4.OA.4, 4.OA.5). Rebuilt 2026-12-13 from
@@ -216,6 +220,9 @@ function UnitView({
       bagRef.current = { key, items: shuffle(bagItems(unit.problems, mode)) };
     }
     const carriedItem = carriedRef.current && debtItem(unit.problems, carriedRef.current);
+    // Round 7, C7-06: a debt that names its kind (the stop question) draws that kind after a reload too.
+    const carriedLike = likeMakerNamed((carriedRef.current as LikeDebt | null)?.like);
+    if (carriedItem && carriedLike) carriedItem.make = carriedLike;
     const carried = carriedItem || null;
     // Never the problem just shown (or, after a reload, the one the help was on).
     const avoid = carriedRef.current?.avoid ?? (drawRef.current ? problemKey(drawRef.current.problem) : null);
@@ -231,7 +238,13 @@ function UnitView({
   }, [unit, mode, seed]);
 
   const retrySame = useCallback(() => {
-    if (lastMakeRef.current) bagRef.current.items.push(lastMakeRef.current);
+    const item = lastMakeRef.current;
+    if (item) {
+      // Round 6, C6-06: a problem that names its own kind (the stop question) draws another of that kind,
+      // not any draw of its tab.
+      const like = likeMakerOf(drawRef.current?.problem);
+      bagRef.current.items.push(like ? { ...item, make: like } : item);
+    }
     setSeed((s) => s + 1);
   }, []);
 
@@ -244,7 +257,7 @@ function UnitView({
     setOwesRetry(true);
     usedTokenRef.current = drawRef.current?.token ?? null;
     const item = lastMakeRef.current;
-    if (item) onDebt({ type: item.type, bucket: item.bucket, mix: typeIdx === "mix", avoid: drawRef.current ? problemKey(drawRef.current.problem) : undefined });
+    if (item) onDebt({ type: item.type, bucket: item.bucket, mix: typeIdx === "mix", avoid: drawRef.current ? problemKey(drawRef.current.problem) : undefined, like: likeNameOf(drawRef.current?.problem) } as LikeDebt);
   }, [onDebt, typeIdx]);
   const newProblem = () => (owesRetry ? retrySame() : setSeed((s) => s + 1));
   const openPractice = () => {

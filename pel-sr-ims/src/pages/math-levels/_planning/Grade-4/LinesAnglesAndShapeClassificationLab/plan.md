@@ -1,69 +1,67 @@
 # Lines, Angles & Shape Classification Lab
 
-**Proposed slot:** MG8 or MG9 — provisional, confirm at build time per project convention.
-**Grade:** 4
-**Standards covered:** 4.G.1 (draw and identify points, lines, line segments, rays, angles — right, acute, obtuse — and perpendicular and parallel lines, identify these in two-dimensional figures), 4.G.2 (classify two-dimensional figures based on the presence or absence of parallel or perpendicular lines, or the presence or absence of angles of a specified size; recognize right triangles as a category and identify them, including special triangles — equilateral, isosceles, scalene — and special quadrilaterals — rhombus, square, rectangle, parallelogram, trapezoid), 4.G.3 (recognize a line of symmetry for a two-dimensional figure as a line across the figure such that the figure can be folded along the line into matching parts; identify line-symmetric figures and draw lines of symmetry).
-**Relationship to existing labs:** No existing coverage anywhere in the codebase. Pairs directly with this grade's own AnglesAndProtractorLab (4.MD.5-7, planned separately) — both introduce angle vocabulary, so sequence AnglesAndProtractorLab first if both are built around the same time, so that lab's acute/right/obtuse vocabulary and the physical sense of "amount of turn" are already established before this lab's Unit 1 needs to use those words to classify static figures.
-**Audience framing:** Built for a student seeing this content for the first time, regardless of the standard's posted grade level. This is heavily vocabulary- and classification-driven content — every new term (ray, perpendicular, parallel, isosceles, rhombus, line of symmetry) should be introduced with a clear visual definition and a few "yes, this counts" / "no, this doesn't count" examples before it's used in a classification task.
+**Slot:** MG8 (`MG8_LinesAnglesAndShapeClassificationLab`, shown as "Lines, Angles & Shapes"). Rebuilt 2026-12-17 to the December rules (round-0 build).
+**Grade:** 4 (any age, alone on an iPad, read-aloud on, iPad keyboard; no number pad).
+**Standards:** 4.G.1, 4.G.2 (CA: special triangles and special quadrilaterals), 4.G.3.
+**Look + decisions:** `_planning/reviews/MG8_LinesAnglesAndShapeClassificationLab/look-2026-12-11.md` and its `mockup/`. Mr. Lee did not answer the mockup. Every decision below takes the card's Recommended option and is marked **[lead call: Recommended option, Mr. Lee did not answer the mockup]**.
+**Strand rules:** `.claude/reference/strands/geometry.md`: every attribute is checked with a tool, never "by eye": the violet corner checker (right angles), the violet gap strip (parallel), orange ticks (same-length sides), the fold (symmetry).
+
+## Decisions (all lead calls)
+
+| # | Decision | What was built |
+|---|---|---|
+| 1A | This lab comes first in MG8 geometry (before Angles & Protractor) | `LAB_NEEDS` already says so (this lab needs MG7 Quadrilaterals; Angles & Protractor needs this lab): **no change** to `src/utils/levelSubsections.ts`. [lead call: Recommended option, Mr. Lee did not answer the mockup] |
+| 2A | "right angle" from Unit 1 | The Watch says once "A right angle is a square corner"; the tool keeps MG7's name "corner checker". [lead call: Recommended option, Mr. Lee did not answer the mockup] |
+| 3A | The MG7 violet corner checker in every Watch, help and Show me | Near-right angles are at least 10° off (76–80° or 100–104°). [lead call: Recommended option, Mr. Lee did not answer the mockup] **Round 1 (C1-01, lead call):** the checker is also a TOOL on every Practice and Test picture that asks about corners: tap a corner to lay the card in it (no ✓ / ✗, no answer); near-right angles are only asked where the tool is on the picture (`diagrams/tool.tsx`). |
+| 4A | Tap-2-dots drawing | Draw a segment / ray / line (Unit 1), a parallel or perpendicular line (Unit 2), a line of symmetry (Unit 5) in Practice, one Test question each, and in the Unit 2 and Unit 5 Checks. Any right drawing is accepted. [lead call: Recommended option, Mr. Lee did not answer the mockup] |
+| 5A | Isosceles = at least 2 sides the same | An equilateral triangle is isosceles too (said in the Watch, asked in the Check). "Name it by its sides" is never asked of an equilateral triangle. [lead call: Recommended option, Mr. Lee did not answer the mockup] |
+| 6A | Trapezoid = at least 1 pair of parallel sides | Every parallelogram is a trapezoid (`lib/geometry.ts` `quadCategories`, `QUAD_RULE`). [lead call: Recommended option, Mr. Lee did not answer the mockup] |
+| 7A | Grow the MG7 rings | Quadrilaterals ⊃ Trapezoids ⊃ Parallelograms ⊃ Rectangles and Rhombuses; squares where those two overlap (`diagrams/scenes4.tsx`). [lead call: Recommended option, Mr. Lee did not answer the mockup] |
+| 8A | Triangles: cm labels on most draws | Lengths in cm (some in / m); ticks with help only; "By angles" draws are half without labels. [lead call: Recommended option, Mr. Lee did not answer the mockup] **Round 1 (C1-09, lead call):** a labeled triangle has all 3 sides labeled (right triangles use 3-4-5, 6-8-10, 5-12-13, 8-15-17, 7-24-25); a right isosceles triangle is only drawn without labels. |
+| 9A | Keep 5 units | Unit ids unchanged (saved stars kept). [lead call: Recommended option, Mr. Lee did not answer the mockup] |
+| 10A | Colors | Arcs, right-angle marks, checker, gap strip violet; sides and ticks orange; Unit 2 lines blue and green; parallel marks orange arrows. [lead call: Recommended option, Mr. Lee did not answer the mockup] |
+| 11A | One "Now you try" per unit | U1 turn a ray (make acute, right, obtuse); U2 turn a line (parallel, then perpendicular); U3 pick sides + angles to make two named triangles (impossible pairs say so); U4 sort 6 shapes into the smallest ring; U5 fold a rhombus on each line. Each checks before it praises. [lead call: Recommended option, Mr. Lee did not answer the mockup] |
+| 12A | Grid shapes plus block capital letters | T, H, E, U, F, I, L on the grid (A skipped: a block A is not a clean polygon). A circle appears in one Watch line only and is never asked. [lead call: Recommended option, Mr. Lee did not answer the mockup] |
 
 ## Units
 
-### Unit 1: Points, Lines, Rays & Angle Types
-- **Goal:** I can tell the difference between a point, a line, a line segment, and a ray, and I can identify right, acute, and obtuse angles inside a shape.
-- **Standard:** 4.G.1 (lines/rays/angle-type sub-part)
-- **Buckets:**
-  - Distinguish a line segment (two endpoints) from a ray (one endpoint, extends infinitely one way) from a line (extends infinitely both ways) — presented as drawings, not just definitions, since the visual distinction (where does it stop vs. where does an arrow show it keeps going) is the actual skill
-  - Identify right vs. acute vs. obtuse angles presented in isolation (not yet inside a compound figure)
-  - Identify right vs. acute vs. obtuse angles as they appear INSIDE a 2D figure (e.g. "which angle in this quadrilateral is obtuse?") — a genuinely harder case than the isolated-angle bucket, since the student must first visually locate the angle within a busier figure
-- **Requires intro (CFU gate):** Yes. New vocabulary with two real misconception risks: (1) confusing a ray with a line segment because both are drawn as a straight mark on paper and the "goes on forever" property isn't visually obvious without the arrow convention being explicitly taught; (2) near-right angles — an 85° or 95° angle drawn close to square — being misjudged as "right" by eye rather than checked.
-- **Memorization fact (periodic re-check candidate):** No.
+Each unit: Watch (a pair side by side, one side moves at a time, plus tabs), Now you try, a 4-question Check (one question at a time, Look here on every step, every Yes / No has a follow-up), Practice kinds with tab stars, a 10-question Test (passes at 9; Yes / No slots half Yes each sitting), and 5 questions in the 25-question Module Test (passes at 23).
 
-### Unit 2: Parallel & Perpendicular Lines
-- **Goal:** I can identify parallel lines (lines that never meet) and perpendicular lines (lines that cross at a right angle) in a figure.
-- **Standard:** 4.G.1 (parallel/perpendicular sub-part)
-- **Buckets:**
-  - Lines that are clearly parallel (visually obvious, same direction, consistent gap)
-  - Lines that merely don't currently cross within the drawn figure but are NOT parallel (would eventually meet if extended) — a required distractor bucket, since "doesn't touch right now" is not the same as "never meets"
-  - Lines that cross but are NOT perpendicular (an oblique intersection) — required distractor for the perpendicular case, since "they cross" alone is sometimes mistaken for "perpendicular"
-  - Parallel/perpendicular lines identified within a labeled 2D figure (e.g. "which pair of sides in this trapezoid is parallel?") rather than presented as two bare lines
-- **Requires intro (CFU gate):** Yes. New concept with two named misconceptions: students sometimes assume two lines that don't currently intersect on the page must be parallel (without the "would never meet if extended" check), and sometimes assume any two intersecting lines are perpendicular rather than checking the angle is actually 90°.
-- **Memorization fact (periodic re-check candidate):** No.
+**Not in this lab (C1-21, round 1, lead call):** drawing angles (4.G.1 "draw … angles (right, acute, obtuse)") is practiced in MG8 Angles & Protractor's Draw an Angle unit (Practice and 3 draw-its on its Test). This lab comes first and names angle kinds; it does not drill drawing angles.
 
-### Unit 3: Classifying Triangles
-- **Goal:** I can sort triangles by their sides (equilateral, isosceles, scalene) and by their angles (including recognizing a right triangle).
-- **Standard:** 4.G.2 (triangle sub-part)
-- **Buckets:**
-  - Classify by side length alone (equilateral: all 3 equal; isosceles: exactly 2 equal; scalene: none equal)
-  - Classify by angle alone (contains a right angle vs. does not)
-  - Classify a triangle that needs BOTH a side-classification AND an angle-classification simultaneously (e.g. "this is a right isosceles triangle") — the bucket that directly targets the main misconception below
-  - A near-miss case: sides that LOOK close to equal but are given as measurably different (tests that classification is based on the stated/measured values, not visual impression)
-- **Requires intro (CFU gate):** Yes. New concept with a named misconception: students often think the side-based system (equilateral/isosceles/scalene) and the angle-based system (right/acute/obtuse) are mutually exclusive alternatives — as if a triangle must pick ONE label — rather than understanding every triangle gets a classification from each system independently, and the two can combine (a triangle can be both "isosceles" and "right" at once).
-- **Memorization fact (periodic re-check candidate):** No.
+### Unit 1: Points, Lines, Rays & Angles (4.G.1) · id `pointsLinesRaysAngles`
+- Watch pair: Segment, ray, line · What makes an angle. Tabs: Almost a right angle · Angles inside a shape.
+- Practice kinds (buckets): What is it? (`figure`), Right angle? (`angle`, `nearRight`), Angles in a shape (`inShape`), Draw it (`draw`).
+- Round 1: "Right angle?" asks "Is angle k a right angle?" (Yes about half) on three bigger angles with the tool, then the kind of another angle. The near-right Test question is a three-angle picture with the tool.
+- Round 3: What is it? (angle draws) types the vertex letter ("Which point is the vertex? Type its letter."); the "2 rays" step no longer names the vertex. Angles in a shape: the hint picture is the plain shape with the checker (no ✓ / ✗ count); corner letters sit 54 px out (clear of the ✓ / ✗); tap circles are at least 44 px apart. Check: Q1 Look here opens the "endpoints" step and the "line: 0 endpoints" step; Q2's follow-up opens the acute step; Q3 is a new shape (1 right angle at B, obtuse at D, acute at A and C); Q4's follow-up asks which point (K, G, H) is the vertex.
 
-### Unit 4: Classifying Quadrilaterals
-- **Goal:** I can sort quadrilaterals into categories (rhombus, square, rectangle, parallelogram, trapezoid) based on their sides and angles, and understand that some shapes belong to more than one category.
-- **Standard:** 4.G.2 (quadrilateral sub-part)
-- **Buckets:**
-  - Identify defining attributes of each named category in isolation (e.g. "a rectangle has 4 right angles")
-  - Classify a shape that belongs to exactly one of the five named categories (a trapezoid that is clearly not any of the others)
-  - Classify a shape that belongs to MULTIPLE categories at once (a square, which is simultaneously a rhombus, a rectangle, and a parallelogram) — the bucket that directly targets the main misconception below
-  - A non-example: a quadrilateral that fits none of the five special categories (an irregular quadrilateral), to confirm students aren't over-applying a label
-- **Requires intro (CFU gate):** Yes. New concept with a well-documented, persistent misconception: students strongly default to thinking these categories are mutually exclusive boxes (a shape is "a square" OR "a rectangle," never both) rather than a nested hierarchy where a more specific shape automatically satisfies every more general category's rules. The CFU should explicitly walk through "is every square a rectangle?" (yes) before asking the reverse, harder direction, "is every rectangle a square?" (no) — the directionality of the inclusion is the real trap, not just the vocabulary.
-- **Memorization fact (periodic re-check candidate):** No.
+### Unit 2: Parallel & Perpendicular Lines (4.G.1) · id `parallelPerpendicular`
+- Watch pair: Parallel (gap strip 3, 3, 3) · Perpendicular (checker fits, 4 right angles; a tipped line does not). Tabs: Not touching yet · Sides of a shape.
+- Practice kinds: Parallel? (`parallel`, `meetLater`), Perpendicular? (`perpendicular`, `oblique`), Parallel sides (`inShape`), Perpendicular sides (`perpSide`), Draw it (`draw`). (Round 2, E2-27: the two side kinds are separate tabs.)
+- Round 1: the Perpendicular Watch adds "neither" (a tipped line) and how to draw a perpendicular through P (blue goes 2 right and 1 down, so from P go 1 right and 2 up), and the "Sides of a shape" tab now lays the checker on the corners (perpendicular sides). Parallel counts the gaps first, then decides. "Perpendicular?" shows three lines through the blue line: "Is the green line perpendicular to the blue line?" → "Which line is perpendicular…?" → how many right angles (0, 4 or 8). New kind Perpendicular sides (`perpSide`). Draw it follows up with the gap (parallel) or the crossing dot (perpendicular). Check Q1 counts the gaps first; Q2 uses three lines; Q3 adds a perpendicular side and a typed right-angle count; Q4 draws a perpendicular through P, then picks the crossing dot.
+- Round 2: the "none of them" answer is the button "no line" (the Watch names the idea "neither"); a wrong pick says why. The pairs hint lays strips on the second pair too. Perpendicular sides and Check Q3 keep the corner checker tool for the count; the Check Q3 Show me lays the checker in all 4 corners, then marks the right angles. Draw it: in Practice a miss gives the reason only, the hint gives the step ("swap the numbers"), and the parallel hint shows the gap strip with no number; the Check miss names the step. Side names on buttons are read letter by letter. Perpendicular? draws Yes as green or both, No as orange 35% / no line 65%.
+- Round 3: Perpendicular? No branch: orange 50% / no line 50% (Practice and Test); the wrap-up names the right angles truly ("The green and orange lines cross at right angles: 4 right angles."). Test "parallel" questions show the gap strip at the other dot, ask one gap, then "Are the lines parallel?". Check: Q1 gaps are 4 then 1; Q2's count and Q3's parallel questions open method steps; Q3's shape is lettered B, C, D, A (parallel to BC → DA; perpendicular to BC → AB; right angles at A and B). Side shapes keep tap circles 44 px apart.
 
-### Unit 5: Lines of Symmetry
-- **Goal:** I can find a line of symmetry in a shape — a line where, if you folded the shape along it, both sides would match exactly — and tell which shapes have one (or more than one).
-- **Standard:** 4.G.3
-- **Buckets:**
-  - Shapes with exactly one line of symmetry (e.g. an isosceles triangle, a kite)
-  - Shapes with multiple lines of symmetry (e.g. a square has 4, a circle has infinitely many — cap the practice range at a countable number)
-  - Shapes with NO line of symmetry (an irregular or scalene-sided figure) — a required bucket, since students should be able to correctly say "none" rather than always finding a line even when one doesn't exist
-  - A near-miss line drawn through a shape that looks plausible but does NOT actually produce matching halves when folded (tests the "would it really match" check, not just "does it pass through the middle")
-- **Requires intro (CFU gate):** Yes. New concept with a named misconception: students often assume any line through a shape's visual center counts as a line of symmetry, without checking that folding along it actually produces two matching halves — a diagonal through a non-square rectangle is the classic example that looks central but fails the fold-and-match test.
-- **Memorization fact (periodic re-check candidate):** No.
+### Unit 3: Classifying Triangles (4.G.2) · id `classifyingTriangles`
+- Watch pair: Name it by its sides · Name it by its angles. Tab: Two names at once (a right isosceles triangle).
+- Practice kinds: By sides (`sides`, `nearMiss`), By angles (`angles`), Two names (`both`).
+- Check Q4 (matches the code since round 1): "Mia says this triangle is equilateral. Do you agree with Mia?" (8, 9, 8 cm) **No** → "How many sides are 8 cm?" **2** (typed). (round-0-build.md said "scalene"; the code asks "equilateral".)
+- Round 1: By sides counts the equal sides first, then "Is it isosceles?" (Yes and No both drawn), then names it. By angles asks "Is there a right angle?" with the tool, then which vertex has the right (or biggest) angle, then the name; no typed step in this kind (the unit's typed steps are in By sides and Looks equilateral). Acute triangles draw scalene / isosceles / equilateral evenly (C1-10).
+- Round 2: By sides adds a typed length after the count ("How long is each of the matching sides?", or "How long is the longest side?" when no sides match); Looks equilateral says "Do not go by how it looks. Read all 3 lengths." By angles keeps the corner checker tool on every step (also after a hint or miss); its Show me plays check → fit for "Is it a right triangle?" and → the biggest angle for the vertex (the biggest-angle frame now comes before the name, so it never shows the next answer). A 4th step counts a row of 4 triangles: "How many of these triangles are obtuse triangles?" (typed). Two names draws equilateral 25%, isosceles 35%, scalene 40% (no more fixed pairs) and also types a length. Tests: the Yes / No follow-ups type a length ("How long is each side?" / "How long is each of the matching sides?" / "How long is the longest side?"). Corner letters sit farther from the triangle.
+- Round 3: By angles is 3 steps: "At which vertex is the biggest angle?" (one clear biggest angle; its Show me has no checker), "Name it by its angles." (acute, right, obtuse about a third each), then the row count; the right-triangle Yes / No is in the Check and Test only. The row's numbers sit clear of the tap circles, and in portrait the row picture stays in view. Angle Show me pictures hide the same-length ticks. Lengths in sentences say "inches" and "meters" in full (the pictures keep "in" / "m"). Check: Q1 is 9-9-9; Q2 is an 8-15-17 right triangle asked "At which vertex is the biggest angle?" (A), then "Is it a right triangle?", then "the most right angles". The Test's "biggest angle" follow-up always has one clear biggest angle.
 
-## Open questions / flags for the builder
-- Sequence AnglesAndProtractorLab (this grade's sibling lab) before this one if both are built around the same time, per the note above — Unit 1 here assumes acute/right/obtuse vocabulary is already familiar.
-- Unit 1 and Unit 2 could arguably merge into a single "Lines, Rays & Line Relationships" unit since they're both drawn from 4.G.1 — kept separate here because each targets a distinct, independently-named misconception worth its own CFU gate, but this is a reasonable judgment call to revisit at build time if the lab's overall length needs trimming.
-- A shared draggable-fold-line symmetry-checker diagram (Unit 5) would also be useful for any future higher-grade transformation/reflection content (e.g. grade 8's rigid-motion standards) — worth checking `shared/diagrams/` for an existing primitive before building a new one, and flagging as an early promotion candidate given the likely second consumer.
-- Proposed slot (MG8 or MG9) is provisional and may conflict with other Grade 4 labs proposing the same slots — final distribution should be resolved once all seven Grade 4 lab plans are reviewed together.
+### Unit 4: Classifying Quadrilaterals (4.G.2) · id `classifyingQuadrilaterals`
+- Watch pair: Count parallel pairs (0, 1, 2; "this one has 2, so it is a trapezoid too") · The rings grow. Tab: Every square is a rectangle.
+- Practice kinds: Name the shape (`trapezoid`, `parallelogram`, `none`), Special shapes (`special`), Every? (`every`, no picture until help).
+- Round 1: shapes sit on the square grid. Name the shape counts the parallel pairs first, then "Is it a trapezoid?" or "Is it a parallelogram?" (Yes about half), then right angles with the tool, then the name; right trapezoids, right-angle kites and one-right shapes spread the counts. Special shapes: rectangle, rhombus, square, parallelogram evenly; right angles, then "Are all 4 sides the same length?" with the side strip (as long as side AB) in the hint; then the name. Every?: 14 Yes and 15 No pairs; the typed fact is about either shape ("A trapezoid has at least ☐ pair of parallel sides."). The "Count parallel pairs" Watch adds a step that lays the checker in each corner of a right trapezoid. Tests write side lengths on (whole numbers) when equal sides matter.
+- Round 2: Name the shape leaves rhombus and square off the name buttons (no side lengths to check there); Special shapes asks "Are all 4 sides the same length?" with the side strip tool on the picture (tap a side); rectangles and parallelograms have side lengths at least 25% apart. Test "Name it" questions with side lengths keep all names. The rings answer for a true but not-best name: "True, but another name tells more about it."
+- Round 3: no side lengths are written on any Test picture; every Test tool picture has the corner checker and the side strip (as Special shapes), and all six names can be choices. Rhombus angles are 45°–80° (and 100°–135°); no angle under 30°; tap circles 44 px apart, side-strip circles included. The right-angle hint is the plain picture with the checker. Check Look-heres open the "Count the pairs" and "lay the corner checker" steps and ring steps that do not name the answer.
+
+### Unit 5: Lines of Symmetry (4.G.3) · id `linesOfSymmetry`
+- Watch pair: Fold and match · Through the middle is not enough. Tabs: How many? (square 4, parallelogram 0, circle) · Letters (T 1, H 2, F 0).
+- Practice kinds: Fold it (`one`, `many`, `none`, `letters`), Draw it (`draw`).
+- Round 1: a wrong Yes / No tap plays the fold and says why; squares and the plus sign get near-miss lines just off the middle; Yes 60% where a shape has a line. Check Q4 draws on an isosceles triangle (1 line). Tests draw each count slot's group (1, 2 or more, none) once per sitting.
+- Round 2: the fold-count hint shows the folds to try (up and down, side to side, corner to corner) in gray; Draw it's Show me plays every matching fold and says how many match; a wrong count on a rhombus or rectangle names the folds that do or do not match.
+- Round 3: "corner to corner" means one thing: a line through two of the shape's own corners. A 4-sided shape's extra folds to try are its own diagonals; other shapes' are "on a slant". Check Q3 (a square) opens the parallelogram step of "How many?".
+
+The full Check questions, answers and the Check → bucket → Test map are in `_planning/reviews/MG8_LinesAnglesAndShapeClassificationLab/round-0-build.md`.

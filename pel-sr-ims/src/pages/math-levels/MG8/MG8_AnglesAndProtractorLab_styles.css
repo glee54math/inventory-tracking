@@ -4,8 +4,10 @@
    chrome comes from shared/styles/lab-base.css; this file only holds this lab's
    palette (light + dark) and the few rules lab-base.css doesn't have. Import BOTH
    stylesheets, and add "lab-base" alongside "ap-lab".
-   Color meaning in this lab: --qa (blue) = the protractor's INNER scale,
-   --qb (orange) = the OUTER scale, --qc (purple) = the ray being measured/drawn. */
+   Color meaning in this lab (decisions 6A + 12A, 2026-12-17): --qa (blue) = the
+   protractor's INNER scale and a first angle part, --qb (orange) = the OUTER scale
+   and a second part, --qc (violet) = the turning ray, its wedge, right-angle marks
+   and a whole angle. The start ray is black (ink). */
 
 .ap-lab {
   --bg: #f6f8fb;
@@ -320,4 +322,130 @@
 .ap-lab .frac .frac-n select.answer,
 .ap-lab .frac .frac-n .tap-select {
   margin: 0 0 3px;
+}
+
+/* ---------- Rebuild 2026-12-17: counting pops, the iPad protractor tool, Now you try ---------- */
+@keyframes ap-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.ap-lab .ap-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ap-pop 0.35s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ap-lab .ap-pop {
+    animation: none;
+  }
+}
+/* The tool: handles only take touches (touch-action: none on them), so the page still scrolls. */
+.ap-lab .ap-tool {
+  width: 100%;
+  /* Round 1 (C1-05): the student's own protractor is drawn about 600 px wide (1° ≈ 4 px). */
+  max-width: 640px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ap-lab .ap-tool .btn {
+  min-width: 56px;
+  min-height: 44px;
+  font-weight: 800;
+}
+.ap-lab .ap-try {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 2px dashed var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+/* Round 2 (C2-07): every Watch step card stays on screen (the round-1 rule that hid the earlier
+   cards is gone). WatchCarousel (apKit) makes the Watch as tall as its finished step list from the
+   start, so nothing below it moves while it plays. */
+/* In a narrow pair the play controls wrap to a third row once "Step 3 of 8" no longer fits
+   beside them (measured at 820 wide: 106 → 139 px); hold room for that row from the start. */
+@media (max-width: 1040px) {
+  .ap-lab [data-watch-ex] .control-row {
+    min-height: 140px;
+    align-content: flex-start;
+  }
+}
+
+/* Round 1 (C1-05): Measure and Draw Practice in landscape put the big protractor above the steps
+   (one column), so it is drawn full width instead of in a 393 px column. */
+@media (min-width: 1041px) {
+  .ap-lab .unit[data-unit="measuringWithAProtractor"] .problem,
+  .ap-lab .unit[data-unit="sketchingAngles"] .problem {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ap-lab .unit[data-unit="measuringWithAProtractor"] .problem-visual,
+  .ap-lab .unit[data-unit="sketchingAngles"] .problem-visual {
+    position: relative;
+    top: auto;
+  }
+}
+
+/* Round 2 (C2-03): Check protractors are drawn at the Practice size (about 609 px, 1° ≈ 4 px).
+   The shared Check picture box is 520 px wide (inline style); this lab's Unit 2 and 3 Checks
+   (wrapped in .ap-check-big) let it grow, and a follow-up column goes under the picture instead
+   of beside it, so the picture keeps its full width in landscape too. */
+.ap-lab .ap-check-big [style*="max-width: 520px"] {
+  max-width: 640px !important;
+}
+.ap-lab .ap-check-big [style*="flex-wrap: wrap"][style*="gap: 24px"] > * {
+  flex-basis: 100% !important;
+}
+
+/* Round 2 (C2-12): in landscape the one-column protractor sits in the middle of its box. */
+@media (min-width: 1041px) {
+  .ap-lab .unit[data-unit="measuringWithAProtractor"] .problem-visual .ap-tool > div:first-child,
+  .ap-lab .unit[data-unit="sketchingAngles"] .problem-visual .ap-tool > div:first-child,
+  .ap-lab .unit[data-unit="measuringWithAProtractor"] .problem-visual .fit-width,
+  .ap-lab .unit[data-unit="sketchingAngles"] .problem-visual .fit-width {
+    margin-inline: auto;
+  }
+  .ap-lab .unit[data-unit="measuringWithAProtractor"] .problem-visual > svg,
+  .ap-lab .unit[data-unit="sketchingAngles"] .problem-visual > svg {
+    display: block;
+    margin-inline: auto;
+  }
+}
+
+/* Round 2 (E2 note): on a narrow screen the unit bar wraps to a second row instead of scrolling
+   sideways, so all 4 unit tabs show at 820 and 768 wide. */
+@media (max-width: 860px) {
+  .ap-lab .rail {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    row-gap: 2px;
+  }
+  .ap-lab .rail ol {
+    flex-wrap: wrap;
+  }
+}
+
+/* Round 3 (C3-01): round 2's pinned landscape Practice picture is gone (it covered Show me, Got it
+   and the answer box). The shell scrolls the picture's top and the active step into view instead
+   (useKeepWorkInView). */
+
+/* Round 3 (C3-07): the wrapped unit list uses short names (Turns, Measure, Draw, Add), so it fits in
+   2 rows at 768–860 wide. Wider screens keep the full names. */
+.ap-lab .rail-short {
+  display: none;
+}
+@media (max-width: 860px) {
+  .ap-lab .rail-long {
+    display: none;
+  }
+  .ap-lab .rail-short {
+    display: inline;
+  }
 }

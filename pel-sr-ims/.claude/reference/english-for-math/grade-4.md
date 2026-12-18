@@ -39,13 +39,15 @@
   volume (5th), ratio, per, percent (6th), negative numbers (6th).
 
 - **Factor lists (MG8 Factors, Mr. Lee 2026-12-13; grade 4 up):** "the other factor" (not
-  "partner", which stays for dot pictures); the stop (Mr. Lee D1, 2026-12-15, replaces "You've
-  reached the other half." and "times itself is past n"): "For each number, find the other number.
-  Stop when the other number is one you already tried." Lines say it with the numbers: "72 ÷ 9 = 8.
-  8 was already tried. Stop." / "59 ÷ 8 = 7 R 3. 7 was already tried. Stop." / for a square, "7 × 7 =
-  49. The other factor is 7 itself. Stop." Never "times itself", "past n", "the middle" or "the
-  square" in student text. The prime check uses the same list from 2 (2, 3, 4, …, no "skip the
-  evens" shortcut); one
+  "partner", which stays for dot pictures); the stop (Mr. Lee D1, 2026-12-15; redesigned 2026-12-17): "For each number, find the other number.
+  When the other number is one you already tried, you have every pair." Lines say it with the
+  numbers and end without a stop sign: "72 ÷ 9 = 8. 8 was already tried." / "59 ÷ 8 = 7 R 3. 7 was
+  already tried." The student ends a list by tapping "I found them all ✋" (no 🛑, no "Stop."; the
+  ✋ is right from the last real pair on). Never "times itself", "past n", "the middle" or "the
+  square" in student text. The prime check uses the same list, starting at Try 1 (1 × n is a pair,
+  Mr. Lee 2026-12-17); a student who knows the number is prime may tap ✋ right after Try 1, and
+  is then asked "So is n prime or composite?" (no "skip the evens" shortcut); stop questions ask
+  "Does Ben need to try t?" → "Why?" → the division check, never "Which number do you stop at?"; one
   definition of prime per lab, leaving out 1: "A prime has just one factor pair: 1 and itself. They
   are different numbers." For 1: "1 = 1 × 1. The numbers are the same, so 1 is not prime." Helps
   later: GCF/LCM (6th), simplifying fractions.
@@ -64,6 +66,13 @@
   a whole number times a fraction ("5 friends each eat 1/4 of a pizza").
 
 ## Watch for
+- **"right" in angle labs** (MG8 Lines & Angles E3-39, E1-04, 2026-12-17; grades 4 up): never "is
+  right" / "are right" for a right angle or triangle; write the noun ("is a right triangle"). Use
+  "close" only as the verb (shut); say "almost" for near. Claim questions ask "Do you agree with
+  Jo?" so "right" never means two things in one line. **Praise in labs that teach right angles**
+  (Mr. Lee 2026-12-17, rule page Q1; MG8 Lines, Angles & Shapes, MG8 Angles & Protractor and later
+  geometry labs): a right "No" is praised with "Yes, you are correct!", never "Right!". "Right!" stays
+  in every other lab.
 - **☐ is "the blank"** ("What goes in the blank?"), never "the box" (Mr. Lee 2026-12-07, MG7
   rule page A1; grades 3 and up; see `grade-3.md`).
 - **Letters for an unknown never sound like a word:** n, k, p, w, s or h, never a, I, b, c, o, r,

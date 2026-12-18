@@ -31,9 +31,9 @@ export const SYM_POOL: SymBase[] = [
   { name: "rectangle", group: "many", nearMissOk: true, pts: [[0, 0], [7, 0], [7, 4], [0, 4]] },
   { name: "rhombus", group: "many", nearMissOk: true, pts: [[3, 0], [5, 4], [3, 8], [1, 4]] },
   { name: "H shape", group: "many", nearMissOk: true, pts: [[0, 0], [2, 0], [2, 2], [4, 2], [4, 0], [6, 0], [6, 6], [4, 6], [4, 4], [2, 4], [2, 6], [0, 6]] },
-  { name: "square", group: "many", nearMissOk: false, pts: [[0, 0], [5, 0], [5, 5], [0, 5]] },
-  { name: "square", group: "many", nearMissOk: false, pts: [[3, 0], [6, 3], [3, 6], [0, 3]] },
-  { name: "plus sign", group: "many", nearMissOk: false, pts: [[2, 0], [4, 0], [4, 2], [6, 2], [6, 4], [4, 4], [4, 6], [2, 6], [2, 4], [0, 4], [0, 2], [2, 2]] },
+  { name: "square", group: "many", nearMissOk: true, pts: [[0, 0], [5, 0], [5, 5], [0, 5]] },
+  { name: "square", group: "many", nearMissOk: true, pts: [[3, 0], [6, 3], [3, 6], [0, 3]] },
+  { name: "plus sign", group: "many", nearMissOk: true, pts: [[2, 0], [4, 0], [4, 2], [6, 2], [6, 4], [4, 4], [4, 6], [2, 6], [2, 4], [0, 4], [0, 2], [2, 2]] },
   { name: "scalene triangle", group: "none", nearMissOk: false, pts: [[0, 0], [6, 0], [1, 4]] },
   { name: "parallelogram", group: "none", nearMissOk: false, pts: [[0, 0], [5, 0], [7, 3], [2, 3]] },
   { name: "trapezoid", group: "none", nearMissOk: false, pts: [[0, 0], [3, 0], [5, 4], [0, 4]] },
@@ -64,12 +64,41 @@ export function makeSymShape(group: SymGroup, opts: { nearMiss?: boolean } = {})
   return { name: b.name, group, pts, lines, cols: w + 2, rows: h + 2 };
 }
 
+/**
+ * Round 1 (C1-22): a line half a square (or 1 square) off a straight line of
+ * symmetry. Squares and the plus sign have no wrong line through the middle,
+ * so this is their near-miss; other shapes get it some of the time too.
+ */
+export function offCenterLines(pts: Pt[]): FoldLine[] {
+  const out: FoldLine[] = [];
+  const lo = [Math.min(...pts.map((p) => p[0])) * 2, Math.min(...pts.map((p) => p[1])) * 2];
+  const hi = [Math.max(...pts.map((p) => p[0])) * 2, Math.max(...pts.map((p) => p[1])) * 2];
+  for (const l of symmetryLines(pts)) {
+    if (l.d[0] !== 0 && l.d[1] !== 0) continue;
+    const ax: 0 | 1 = l.d[0] === 0 ? 0 : 1;
+    const c = l.a[ax];
+    const step = Math.abs(c) % 2 === 1 ? 1 : 2;
+    for (const sgn of [-1, 1]) {
+      const c2 = c + sgn * step;
+      if (c2 <= lo[ax] || c2 >= hi[ax]) continue;
+      const a: Pt = ax === 0 ? [c2, l.a[1]] : [l.a[0], c2];
+      const m: FoldLine = { a, d: l.d };
+      if (!isSymmetryLine(pts, m)) out.push(m);
+    }
+  }
+  return out;
+}
+
 /** A line through the middle of the shape that is NOT a line of symmetry
- *  (prefers a corner-to-corner diagonal of the bounding box — the classic
- *  "looks central, doesn't fold" rectangle diagonal). */
-export function nearMissLine(s: SymSpec): FoldLine {
+ *  (prefers a slanted try: a 4-sided shape's own corner-to-corner diagonal,
+ *  round 3 C3-07, or a slanted line for other shapes — the classic
+ *  "looks central, doesn't fold" rectangle diagonal), or a line just off the
+ *  middle (always for squares and the plus sign, 1 in 4 otherwise). */
+export function nearMissLine(s: { pts: Pt[] }): FoldLine {
   const bad = candidateFolds(s.pts).filter((l) => !isSymmetryLine(s.pts, l));
-  if (bad.length === 0) throw new Error(`no near-miss line for ${s.name}`);
+  const off = offCenterLines(s.pts);
+  if (off.length && (bad.length === 0 || Math.random() < 0.25)) return pick(off);
+  if (bad.length === 0) throw new Error("no near-miss line");
   const diag = bad.filter((l) => l.d[0] !== 0 && l.d[1] !== 0);
   return pick(diag.length > 0 && Math.random() < 0.7 ? diag : bad);
 }

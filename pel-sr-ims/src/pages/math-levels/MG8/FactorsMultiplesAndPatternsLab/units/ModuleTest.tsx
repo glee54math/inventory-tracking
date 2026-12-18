@@ -3,7 +3,7 @@ import type { Unit } from "../../../shared/units/types";
 import { distinctQ } from "../../../MG7/MultiplyByOneDigitLab/mbKit";
 import { claimQ, isMultQ, nearQ, nextQ, pastQ } from "./MultiplesTest";
 import { countQ, mayaQ, stopQ, wholeListQ, wordsQ } from "./FactorPairsTest";
-import { benQ, oneTwoQ, pcQ, sortQ } from "./PrimeCompositeTest";
+import { benQ, oneTwoQ, pcQ, primeStopQ, sortQ } from "./PrimeCompositeTest";
 import { doubleQ, featureQ, parityQ, shapeQ, sumsQ } from "./NumberShapePatternsTest";
 
 // ---------- cumulative end-of-module test: Factors, Multiples & Patterns ----------
@@ -36,9 +36,10 @@ export const moduleTest: NonNullable<Unit["test"]> = {
     benQ,
     oneTwoQ,
     sortQ,
-    // Round 1 (English §5): 5 per unit. A second prime-or-composite here; "continue" (the easiest
-    // Unit 4 kind, the same skill as "double") comes off Unit 4.
-    pcQ,
+    // Round 1 (English §5): 5 per unit; "continue" (the easiest Unit 4 kind, the same skill as
+    // "double") comes off Unit 4. Round 5 (C5-02): this 5th Unit 3 slot is the prime stop question
+    // ("Does Ben need to try 8?" + "Why?"), not a second prime-or-composite.
+    primeStopQ,
     // Number and Shape Patterns
     doubleQ,
     featureQ,

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LinesBoard, isBlank, lineCells, type WrittenLine } from "../../shared/components/StepLines";
-import type { BoardCell, CellsStep, ChoiceStep, CustomStep, NumberStep, RatioStep, VisualHelp } from "../../shared/engine/types";
+import type { BoardCell, CellsStep, ChoiceStep, CustomStep, NumberStep, Problem, RatioStep, VisualHelp } from "../../shared/engine/types";
 import { customStep, pointing } from "../../shared/engine/types";
 import { HundredChart } from "../../shared/anim/HundredChart";
 import { ShowMe } from "../../shared/anim/StepCheck";
@@ -13,6 +13,8 @@ import { useWatchMissLock } from "../../shared/anim/watchFirst";
 import { sayText } from "../../shared/tts/speechEngine";
 import { useTtsEnabled } from "../../shared/tts/ttsContext";
 import type { ExploreTarget } from "../../shared/components/CfuPointers";
+import { stopReasons, type StopVersion } from "./listBoard";
+import { placeHint, shuffled } from "./lib/fmLogic";
 
 /*
  * MG8 Factors, Multiples & Patterns: small builders (written lines, sorts, Yes / No picks) and two
@@ -396,6 +398,145 @@ export function mayaPrompt(who: string, n: number, shown: [number, number][], as
     </>
   );
 }
+
+/** "1", "1 and 2", "1, 2 and 3", "1 to 7": the tries before the asked one (round 5, E5-10). */
+export const triedText = (k: number) => (k === 1 ? "1" : k === 2 ? "1 and 2" : k === 3 ? "1, 2 and 3" : `1 to ${k}`);
+
+/**
+ * Round 7 (C7-05 + E7-01): the prime follow-up's lead states the math fact, true for every reader (on a
+ * Test the student tried nothing): "2 and 3 are not factors of 11.", "2 to 6 are not factors of 47."
+ */
+export const notFactorsText = (s: number, n: number) => {
+  const k = s - 1;
+  if (k <= 2) return `2 is not a factor of ${n}.`;
+  return `${k === 3 ? "2 and 3" : k === 4 ? "2, 3 and 4" : `2 to ${k}`} are not factors of ${n}.`;
+};
+
+/**
+ * "Does Maya need to try 4?" story (round 5, E5-10): Maya is still listing, and the story says what she
+ * tried ("She tried 1, 2 and 3. Her pairs so far:"), so the reasons' "already tried" has a source.
+ */
+export function mayaStopPrompt(who: string, v: StopVersion, ask = true): ReactNode {
+  return (
+    <>
+      {who} is listing the factor pairs of {v.n}. She tried {triedText(v.next - 1)}. Her pairs so far:
+      <span style={{ display: "block", margin: "6px 0 6px 12px" }}>
+        {v.found.map(([a, b], i) => (
+          <span key={a} style={{ display: "block" }}>
+            {a} and {b}
+            {i < v.found.length - 1 ? "," : "."}
+          </span>
+        ))}
+      </span>
+      {ask && <>Does {who} need to try {v.next}?</>}
+    </>
+  );
+}
+
+/** Unit 3's stop story (round 5, C5-01/C5-02): "Ben is checking if 53 is prime. He tried 1 to 7. So far, the only pair is 1 × 53." */
+export const benStopPrompt = (who: string, v: StopVersion, ask = true) =>
+  `${who} is checking if ${v.n} is prime. He tried ${triedText(v.next - 1)}. So far, the only pair is 1 × ${v.n}.${ask ? ` Does ${who} need to try ${v.next}?` : ""}`;
+
+/** "60 ÷ 7 = 8 R 4", or "60 ÷ 6 = 10" (never R 0). */
+export const divOf = (n: number, d: number) => (n % d ? `${n} ÷ ${d} = ${Math.floor(n / d)} R ${n % d}` : `${n} ÷ ${d} = ${n / d}`);
+
+/**
+ * "n ÷ d = ☐ R ☐" (one box when nothing is left over), with a line for each common slip (round 5,
+ * wrong-answer walk): one group too many or too few, a remainder too big, the remainder off.
+ */
+export function divStep(n: number, d: number, prompt: string, hint: ReactNode): RatioStep | NumberStep {
+  const q = Math.floor(n / d);
+  const r = n % d;
+  const share = q > 10 ? ` ${placeHint(n, d)}` : "";
+  const why = (x: number, y: number): string | null => {
+    if (x * d + y === n && y >= d) return `The remainder must be less than ${d}. One more group of ${d} still fits.`;
+    if (x * d > n) return `${d} × ${x} = ${d * x}. That is more than ${n}.`;
+    if (x === q && y !== r) return `${d} × ${q} = ${d * q}. Count on from ${d * q} to ${n}.`;
+    if (x < q) return `${d} × ${x} = ${d * x}. One more group of ${d} still fits.`;
+    return null;
+  };
+  const explain = `${divOf(n, d)}.`;
+  if (r === 0) return { kind: "number", prompt: `${prompt} ${n} ÷ ${d} = ☐`, answer: q, hint: <>{hint}{share}</>, explain, tone: "c", diagnose: (v: number) => why(v, 0) };
+  return {
+    kind: "ratio",
+    prompt: `${prompt} ${n} ÷ ${d} = ☐ R ☐`,
+    answer: [q, r],
+    frame: [`${n} ÷ ${d} = `, " R ", ""],
+    tones: "none",
+    hint: <>{hint}{share}</>,
+    explain,
+    answerLabel: `${q} R ${r}`,
+    diagnose: (a, b) => why(a, b) ?? (a === r && b === q ? "Switch them. The remainder goes after R." : null),
+  };
+}
+
+/**
+ * The stop question in Practice and the Checks (round 6, C6-01 option B + E6-02): the decision first,
+ * then the reason, then the typed division as the check that shows it. "Does Maya need to try 6?"
+ * (Yes / No, each wrong tap with its own line), "Why?" (the 4 reasons; 2 and 3 never true), then
+ * "Check it: 72 ÷ 6 = ☐". Nothing before the typed check prints its answer. Same order on the Tests,
+ * which stop after "Why?".
+ */
+export function stopSteps(v: StopVersion, who: string, o: { kind: "pairs" | "prime" }): (ChoiceStep | RatioStep | NumberStep)[] {
+  const t = v.next;
+  const n = v.n;
+  const he = o.kind === "pairs" ? "she" : "he";
+  const reasons = stopReasons(v, who);
+  const order = shuffled([0, 1, 2, 3]);
+  const right = v.yes ? 1 : 0;
+  const find = `Find ${n} ÷ ${t}.`;
+  // Round 7 (E7-02): a wrong-tap line names the slip in a short statement; the 💡 hint asks the question,
+  // so the two never open with the same words. (C7-01) The Yes lines carry the stop idea ("not done
+  // yet", "keep going"), never "try it because it is a factor".
+  const yn: ChoiceStep = {
+    kind: "choice",
+    prompt: `Does ${who} need to try ${t}?`,
+    choices: ["Yes", "No"],
+    correct: v.yes ? 0 : 1,
+    hint: `${find} Is the other number bigger than ${t}, or one ${who} already tried?`,
+    // Only the decision: the reason is the next step.
+    explain: v.yes ? `Yes! ${who} must keep going. ${he === "she" ? "She" : "He"} needs to try ${t}.` : `Right! ${who} does not need to try ${t}.`,
+    why: v.yes ? { 1: `No means ${who} already has every pair. Check the other number for ${t} first.` } : { 0: `Yes means ${who} is not done. Check the other number for ${t} first.` },
+  };
+  const byReason: Record<number, string> = {
+    2: `${who} can stop once the other number is less than the number tried.`,
+    3: `The other number is ${t} only when ${t} × ${t} = ${n}. Is it?`,
+    [1 - right]: v.yes ? `Less means ${who} is done. Divide to check.` : `Bigger means ${who} is not done. Divide to check.`,
+  };
+  const whyStep: ChoiceStep = {
+    kind: "choice",
+    prompt: "Why?",
+    choices: order.map((k) => reasons[k]),
+    correct: order.indexOf(right),
+    hint: `${find} Is the other number bigger than ${t}, or less?`,
+    explain: v.yes
+      ? `Yes! ${who} has not reached a try where the other number is one ${he} already tried. So ${he} must keep going: try ${t}.`
+      : o.kind === "prime"
+        ? `Yes! ${who} can stop. 1 × ${n} is the only pair.`
+        : `Yes! Every pair from here is one ${who} already has, turned around.`,
+    why: Object.fromEntries(order.map((k, i) => [i, byReason[k]]).filter(([, w]) => w !== undefined)),
+  };
+  const typed = divStep(n, t, "Check it:", n % t ? `How many groups of ${t} fit in ${n}? What is left over?` : `How many groups of ${t} make ${n}?`);
+  return [yn, whyStep, typed];
+}
+
+/**
+ * Retry after help (round 6, C6-06): a problem can name the maker that draws another one like it (the
+ * stop question → another stop question, not any draw of its tab). The shell's "Try one like it" uses it.
+ */
+const likeMakers = new WeakMap<object, { make: () => Problem; name: string }>();
+/** Round 7 (C7-06): makers by name, so a retry owed across a page reload (kept by name) still draws the same kind. */
+const likeByName = new Map<string, () => Problem>();
+export const withLike = (p: Problem, make: () => Problem, name: string): Problem => {
+  likeMakers.set(p, { make, name });
+  likeByName.set(name, make);
+  return p;
+};
+/** Called at module load by a unit, so the name is known before any problem of that kind is drawn. */
+export const registerLike = (name: string, make: () => Problem) => likeByName.set(name, make);
+export const likeMakerOf = (p: Problem | null | undefined) => (p ? likeMakers.get(p)?.make : undefined);
+export const likeNameOf = (p: Problem | null | undefined) => (p ? likeMakers.get(p)?.name : undefined);
+export const likeMakerNamed = (name: string | undefined) => (name ? likeByName.get(name) : undefined);
 
 /** A pick step with words (odd / even, prime / composite / neither, factor / multiple). */
 export function pickStep(prompt: ReactNode, choices: string[], correct: number, o: { hint: ReactNode; explain: ReactNode; showMe?: ReactNode; why?: Record<number, string> }): ChoiceStep {

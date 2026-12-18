@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MG8 three labs: 2 rules, 2 questions and the calls made (2026-12-17)</title>
+<style>
+  :root { --ink:#1e293b; --mute:#64748b; --line:#cbd5e1; --bad:#dc2626; --ok:#16a34a; --blue:#2f62d8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; color:var(--ink); background:#eef1f7; }
+  header.top { background:#1e293b; color:#fff; padding:18px 28px; }
+  header.top h1 { margin:0 0 6px; font-size:22px; }
+  header.top p { margin:4px 0; color:#cbd5e1; font-size:14px; max-width:1100px; }
+  nav.toc { display:flex; flex-wrap:wrap; gap:5px; padding:10px 28px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  nav.toc a { font-size:12.5px; text-decoration:none; color:var(--ink); border:1px solid var(--line); border-radius:999px; padding:2px 9px; background:#f8fafc; }
+  nav.toc a.picked { background:#dcfce7; border-color:#86efac; } nav.toc a.undo { background:#fee2e2; border-color:#fca5a5; } nav.toc a.change { background:#fef9c3; border-color:#fde047; }
+  nav.toc .grp { font-size:12px; color:var(--mute); align-self:center; margin:0 3px 0 10px; font-weight:600; }
+  main { padding:18px 28px 90px; max-width:1260px; }
+  .intro { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 20px; margin-bottom:18px; font-size:14.5px; line-height:1.5; }
+  .intro h2 { margin:0 0 8px; font-size:18px; }
+  .lab-h { margin:30px 0 12px; font-size:21px; border-bottom:3px solid #334155; padding-bottom:4px; scroll-margin-top:60px; }
+  .lab-h small { font-size:13px; color:var(--mute); font-weight:400; }
+  .secnote { font-size:13.5px; color:#475569; margin:-4px 0 12px; line-height:1.45; }
+  .rule { background:#fff; border:1px solid var(--line); border-radius:14px; margin:0 0 22px; overflow:hidden; scroll-margin-top:60px; }
+  .rule > .head { display:flex; gap:14px; padding:12px 18px; border-bottom:1px solid var(--line); background:#f8fafc; }
+  .num { flex:none; min-width:44px; height:34px; border-radius:17px; padding:0 8px; background:#334155; color:#fff; display:grid; place-items:center; font-weight:700; font-size:14px; }
+  .head h2 { margin:0 0 4px; font-size:16.5px; line-height:1.35; }
+  .tags { font-size:12.5px; color:var(--mute); }
+  .pill { display:inline-block; font-size:11.5px; font-weight:700; border-radius:999px; padding:1px 8px; margin-right:6px; }
+  .pill.r { background:#dbeafe; color:#1e3a8a; } .pill.q { background:#fef3c7; color:#92400e; } .pill.l { background:#e0e7ff; color:#3730a3; }
+  .meta { display:grid; grid-template-columns:160px 1fr; gap:4px 12px; padding:10px 18px; font-size:13.5px; border-bottom:1px dashed var(--line); }
+  .meta dt { color:var(--mute); font-weight:600; } .meta dd { margin:0; }
+  code { background:#f1f5f9; padding:0 4px; border-radius:4px; font-size:12.5px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:14px 18px; }
+  @media (max-width:980px){ .pair { grid-template-columns:1fr; } .meta { grid-template-columns:1fr; } }
+  .pane > .lab { font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; margin:0 0 6px; }
+  .pane.before > .lab { color:var(--bad); } .pane.after > .lab { color:var(--ok); }
+  .pane > .note { font-size:13px; margin:8px 2px 0; line-height:1.45; color:#334155; }
+  .pane img { width:100%; border:2px solid var(--line); border-radius:10px; display:block; cursor:zoom-in; background:#fff; margin-top:8px; }
+  .before img { border-color:#fca5a5; } .after img { border-color:#86efac; }
+  .lab-screen { border-radius:12px; padding:12px; border:2px solid var(--line); background:#f7f8fc; font-size:14.5px; }
+  .before .lab-screen { border-color:#fca5a5; } .after .lab-screen { border-color:#86efac; }
+  .ls-card { background:#fff; border:2px solid var(--blue); border-radius:12px; padding:10px 12px; margin-bottom:8px; }
+  .ls-q { font-weight:600; } .ls-say { margin-top:6px; color:#334155; font-size:13.5px; }
+  .ls-ok { margin-top:6px; color:#166534; font-weight:600; } .ls-bad { margin-top:6px; color:var(--bad); font-weight:600; }
+  .hl { background:#fef08a; border-radius:3px; padding:0 2px; }
+  .why { padding:8px 18px; font-size:13.5px; background:#f8fafc; border-top:1px dashed var(--line); }
+  .decide { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; padding:12px 18px; border-top:1px solid var(--line); background:#fff; }
+  .decide label { font-size:14px; display:flex; gap:5px; align-items:center; cursor:pointer; border:1px solid var(--line); border-radius:999px; padding:4px 12px; }
+  .decide label.rec { border-color:#86efac; background:#f0fdf4; }
+  .decide textarea { flex:1 1 260px; min-height:34px; font:inherit; font-size:13.5px; border:1px solid var(--line); border-radius:8px; padding:6px 8px; }
+  details.group { background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 16px; margin-bottom:10px; font-size:13.5px; line-height:1.5; }
+  details.group summary { cursor:pointer; font-weight:700; font-size:14.5px; }
+  details.group summary small { color:var(--mute); font-weight:400; }
+  details.group .src { color:var(--mute); margin:4px 0; }
+  #answers { position:fixed; left:0; right:0; bottom:0; background:#1e293b; color:#e2e8f0; padding:8px 28px; font-size:13px; display:flex; gap:12px; align-items:center; }
+  #answers #ans { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #answers button { font:inherit; border-radius:8px; border:0; padding:4px 10px; cursor:pointer; }
+  dialog#zoom { padding:0; border:0; max-width:96vw; max-height:96vh; } dialog#zoom img { max-width:96vw; max-height:96vh; display:block; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>MG8: Factors (rounds 5–7), Angles &amp; Protractor and Lines, Angles &amp; Shapes (rounds 1–3)</h1>
+  <p>Review sitting of 2026-12-17, while you were away. 2 rules for you to decide, 2 questions, and the calls I made that you may want to undo. Everything else was added or logged (part 4, closed lists). Your picks save themselves.</p>
+</header>
+<nav class="toc" id="toc"></nav>
+<main>
+  <div class="intro">
+    <h2>How to use this page</h2>
+    For each card pick <b>Add</b> / <b>Skip</b> / <b>Change</b> (rules), an option (questions), or <b>Keep</b> / <b>Undo</b> / <b>Change</b> (my calls). Add a note if you like. Tap any screenshot to zoom.
+    Nothing here is committed yet. The labs already run with the "now" side of every card.
+  </div>
+
+  <h2 class="lab-h" id="sec-rules">1. Rules to decide <small>they reach later concepts</small></h2>
+  <p class="secnote">Each one came up in this sitting's reviews and would change how future labs are built.</p>
+
+  <section class="rule" id="R1">
+    <div class="head"><div class="num">R1</div><div>
+      <h2>A Check question uses its own numbers and shape, never the Watch example's, so Look here can't show the answer</h2>
+      <div class="tags"><span class="pill r">Builder rule</span> All grades · from Angles C2-01 (round 2) and Lines C3-01 (round 3, Major) · seen in 2 labs</div>
+    </div></div>
+    <dl class="meta">
+      <dt>Where it happened</dt><dd>Lines lab → Unit 2 Parallel &amp; Perpendicular → Explore → Check Q1, miss it (or skip the Watch and miss). Also Units 1, 3, 4 Q1. Angles lab → Unit 1 → Check Q1 "A quarter turn is ☐°."</dd>
+      <dt>How often</dt><dd>Every student who misses Q1 in Lines Units 1–4 (4 Checks); Angles Unit 1 Q1. Fixed in both labs.</dd>
+      <dt>Helps later</dt><dd>Every lab's Check gate: the "Look here points at the Watch" rule (your CFU-points-to-Explore rule) only works if the Watch doesn't hold the same answer. Matters most for fractions, area and geometry, where Watch examples are easy to reuse.</dd>
+    </dl>
+    <div class="pair">
+      <div class="pane before"><p class="lab">Before</p>
+        <div class="lab-screen"><div class="ls-card"><div class="ls-q">How many squares apart are the lines at dot 1?</div><div class="ls-bad">Look here → Watch step 3: "Count the squares straight down from dot 1 to the green line: <span class="hl">3</span>."</div><div class="ls-say">The Check used the Watch's own lines, so the answer was also 3.</div></div></div>
+        <img src="img/r1-lines-lookhere-before.png" alt="Lines: Look here plays the Watch step that says 3 squares apart">
+        <img src="img/r1-angles-lookhere-before.png" alt="Angles: Watch step says A quarter turn is 90 degrees">
+        <p class="note">Angles (round 2): Q1 asked "A quarter turn is ☐°", and its Look here played "A quarter turn is 90°."</p>
+      </div>
+      <div class="pane after"><p class="lab">Now</p>
+        <div class="lab-screen"><div class="ls-card"><div class="ls-q">How many squares apart are the lines at dot 1?</div><div class="ls-say">The Check has its own lines (4 apart). Look here opens the method step ("count the squares straight down"), not the result.</div><div class="ls-ok">Yes! 4 squares apart.</div></div></div>
+        <img src="img/r1-lines-check-now.png" alt="Lines: Check now uses a 4-square gap">
+        <img src="img/r1-angles-lookhere-now.png" alt="Angles: skip-then-miss plays a step with no 90">
+      </div>
+    </div>
+    <div class="why"><b>Why a rule:</b> it happened in 2 labs today. A builder naturally reuses the Watch example in the Check, and the script check only catches it if it knows to look.</div>
+    <div class="decide" data-id="R1" data-kind="rule" data-title="R1 Check uses its own example"><label><input type="radio" name="R1" value="add">Add</label><label><input type="radio" name="R1" value="skip">Skip</label><label><input type="radio" name="R1" value="change">Change</label><textarea placeholder="Note (optional)"></textarea></div>
+  </section>
+
+  <section class="rule" id="R2">
+    <div class="head"><div class="num">R2</div><div>
+      <h2>"How many X make Y?" is taught by numbering and counting each X in the picture</h2>
+      <div class="tags"><span class="pill r">Builder rule</span> All grades · from Angles C3-02 (round 3)</div>
+    </div></div>
+    <dl class="meta">
+      <dt>Where it happened</dt><dd>Angles lab → Unit 3 Draw an Angle → Explore → "90° by eye" Watch, steps 4–5 (the Look here for "How many 90° angles make a full turn?").</dd>
+      <dt>How often</dt><dd>Every student who misses the right-angle follow-ups (about 1 Practice draw in 8 asks one).</dd>
+      <dt>Helps later</dt><dd><b>Fractions:</b> "How many fourths make 1?" and "How many ⅓ in 2?" (grades 3–5). <b>Dividing fractions</b> (6th): 2 ÷ ⅓ is "how many thirds fit in 2". <b>Measurement:</b> "How many 15-minute parts in an hour?". The same counting picture carries into each.</dd>
+    </dl>
+    <div class="pair">
+      <div class="pane before"><p class="lab">Before</p>
+        <div class="lab-screen"><div class="ls-card"><div class="ls-say">"Keep adding right angles until they go all the way around, a full turn."</div><div class="ls-bad">Small overlapping square marks; nothing is counted.</div></div></div>
+        <img src="img/r2-count-before.png" alt="Watch step with overlapping square corner marks">
+      </div>
+      <div class="pane after"><p class="lab">Now</p>
+        <div class="lab-screen"><div class="ls-card"><div class="ls-say">"Count the right angles: 1, 2, 3, 4. They go all the way around, a full turn."</div><div class="ls-ok">Big numbered wedges appear one at a time, in 2 colors.</div></div></div>
+        <img src="img/r2-count-now.png" alt="Watch step with 4 numbered quarter wedges">
+      </div>
+    </div>
+    <div class="why"><b>Why a rule:</b> the same question shape ("how many X make Y") is the heart of fraction units and fraction division later. A picture that counts now makes that link easier to see.</div>
+    <div class="decide" data-id="R2" data-kind="rule" data-title="R2 Count each X for how-many-make questions"><label><input type="radio" name="R2" value="add">Add</label><label><input type="radio" name="R2" value="skip">Skip</label><label><input type="radio" name="R2" value="change">Change</label><textarea placeholder="Note (optional)"></textarea></div>
+  </section>
+
+  <h2 class="lab-h" id="sec-q">2. Questions for you</h2>
+
+  <section class="rule" id="Q1">
+    <div class="head"><div class="num">Q1</div><div>
+      <h2>"Right!" praise in labs that teach right angles</h2>
+      <div class="tags"><span class="pill q">Your rule</span> Grades 4–5 geometry · E1-01 in both angle labs (still open after 3 rounds)</div>
+    </div></div>
+    <dl class="meta">
+      <dt>Where it happens</dt><dd>Lines lab: 13 places (e.g. Unit 2 Practice "Perpendicular?" → tap No when right: "Right! They do not make a right angle."). Angles lab: the claim questions ("Is Jo right?").</dd>
+      <dt>What I did meanwhile</dt><dd>Kept your 2026-12-05 rule ("Right!" for a right No). Claim questions now say "Do you agree with Jo?". Lines say "is a right triangle", never "is right".</dd>
+    </dl>
+    <div class="pair">
+      <div class="pane before"><p class="lab">Now (your rule kept)</p>
+        <div class="lab-screen"><div class="ls-card"><div class="ls-q">Do the lines make a right angle?</div><div class="ls-say">Tap <b>No</b> (correct)</div><div class="ls-ok">Right! They do not make a right angle.</div></div></div>
+        <p class="note">"Right" means "correct" and "90°" in the same line. The English checker flagged it for English learners.</p>
+      </div>
+      <div class="pane after"><p class="lab">Option B</p>
+        <div class="lab-screen"><div class="ls-card"><div class="ls-q">Do the lines make a right angle?</div><div class="ls-say">Tap <b>No</b> (correct)</div><div class="ls-ok">Yes, you are correct! They do not make a right angle.</div></div></div>
+        <p class="note">Only in labs that teach right angles (MG8 Lines, MG8 Angles, later geometry). "Right!" stays everywhere else.</p>
+      </div>
+    </div>
+    <div class="decide" data-id="Q1" data-kind="question" data-rec="B" data-title="Q1 Right! in right-angle labs">
+      <label><input type="radio" name="Q1" value="A">A: keep "Right!" (as now)</label>
+      <label class="rec"><input type="radio" name="Q1" value="B">B: "Yes, you are correct!" in right-angle labs (recommended)</label>
+      <label><input type="radio" name="Q1" value="C">C: something else (note)</label>
+      <textarea placeholder="Note (optional)"></textarea></div>
+  </section>
+
+  <section class="rule" id="Q2">
+    <div class="head"><div class="num">Q2</div><div>
+      <h2>Make "never mark a true statement wrong" a written rule?</h2>
+      <div class="tags"><span class="pill q">Your question this morning</span> All grades · from Factors E6-01 (round 6 Blocker)</div>
+    </div></div>
+    <dl class="meta">
+      <dt>What happened</dt><dd>Factors → Unit 3 Prime or Composite → Practice: "Is 67 prime? Yes" then "Does Ben need to try 4?" had <b>Yes</b> as the answer. A student who already knows 67 is prime (which your new ✋ allows) would answer No and be marked wrong.</dd>
+      <dt>Fixed by</dt><dd>Primes are No-only. Yes versions are composites only, and the question order is "Does Ben need to try t?" → "Why?" → the division check.</dd>
+      <dt>Already covered</dt><dd>I added it as a reviewer check (English checklist: "A Yes/No about what a character needs to do is true for a student who already knows the answer"). So it will be caught without a new rule.</dd>
+    </dl>
+    <div class="pair">
+      <div class="pane before"><p class="lab">Before (round 6)</p><img src="img/q2-true-wrong-before.png" alt="Does Ben need to try 4 after Is 67 prime Yes"></div>
+      <div class="pane after"><p class="lab">Now (composite Yes version, 49 at 3)</p><img src="img/q2-true-wrong-now.png" alt="Does Ben need to try 3 for 49, Yes, with reason"></div>
+    </div>
+    <div class="decide" data-id="Q2" data-kind="question" data-rec="skip" data-title="Q2 Formal rule: never mark a true statement wrong">
+      <label class="rec"><input type="radio" name="Q2" value="skip">Leave it as a reviewer check (recommended)</label>
+      <label><input type="radio" name="Q2" value="add">Make it a builder rule too</label>
+      <textarea placeholder="Note (optional)"></textarea></div>
+  </section>
+
+  <h2 class="lab-h" id="sec-calls">3. Calls I made while you were away <small>all easy to undo</small></h2>
+  <p class="secnote">Pick Undo or Change only if you disagree. Smaller calls are in each lab's <code>summary.md</code>.</p>
+
+  <section class="rule" id="L1">
+    <div class="head"><div class="num">L1</div><div>
+      <h2>Angles: the landscape picture no longer stays pinned; the page scrolls so the work is always in view</h2>
+      <div class="tags"><span class="pill l">Lead call</span> Angles C2-10 → C3-01 (round 3 Major)</div>
+    </div></div>
+    <dl class="meta"><dt>Where</dt><dd>Angles → Unit 2 / Unit 3 Practice, iPad held sideways (1180×820), open Show me.</dd>
+      <dt>Why</dt><dd>Round 2 pinned the protractor picture so it stayed in view. In round 3 that pinned picture (511–565 px tall) covered Show me, Got it and the answer box. A new lab-only scroll now keeps the picture's top and the whole step on screen.</dd></dl>
+    <div class="pair">
+      <div class="pane before"><p class="lab">Round 3 before</p><img src="img/l1-pin-before.png" alt="Pinned protractor picture covering the work"></div>
+      <div class="pane after"><p class="lab">Now</p><img src="img/l1-pin-now.png" alt="Show me fully visible under the picture"></div>
+    </div>
+    <div class="decide" data-id="L1" data-kind="call" data-title="L1 Angles landscape scroll"><label><input type="radio" name="L1" value="keep">Keep</label><label><input type="radio" name="L1" value="undo">Undo</label><label><input type="radio" name="L1" value="change">Change</label><textarea placeholder="Note (optional)"></textarea></div>
+  </section>
+
+  <section class="rule" id="L2">
+    <div class="head"><div class="num">L2</div><div>
+      <h2>Factors: the stop question is "Does Ben need to try t?" → "Why?" → "Check it: n ÷ t = ☐ R ☐", with some Yes answers where t is not a factor</h2>
+      <div class="tags"><span class="pill l">Lead call</span> Factors rounds 6–7 (E6-01, C7-01)</div>
+    </div></div>
+    <dl class="meta"><dt>Where</dt><dd>Factors → Unit 3 Prime or Composite (and Unit 2 Factor Pairs) → Practice and Tests. Tests ask only the Yes/No and Why.</dd>
+      <dt>Why</dt><dd>Your old "Which number do you stop at?" was removed. When Yes always meant "t is a factor", t alone gave the answer 78–88% of the time. Yes versions like "49 at 3" (3 is not a factor, but 49 ÷ 3 = 16 R 1, and 16 is bigger than 3) bring that down to ≤ 65% (the Unit 2 Test is 68.8%). Reason line: "The other number for 3 is bigger than 3. Ben is not done yet."</dd></dl>
+    <div class="pair">
+      <div class="pane after"><p class="lab">Now (Yes, 49 at 3)</p><img src="img/q2-true-wrong-now.png" alt="Stop question for 49 at 3"></div>
+      <div class="pane"><p class="lab">Unit 2 versions</p><div class="lab-screen">Yes: 36@4, 60@6, 45@5, 63@7 · No: 24@5, 48@7, 30@6, 60@8. Primes are No-only.</div></div>
+    </div>
+    <div class="decide" data-id="L2" data-kind="call" data-title="L2 Factors stop question"><label><input type="radio" name="L2" value="keep">Keep</label><label><input type="radio" name="L2" value="undo">Undo</label><label><input type="radio" name="L2" value="change">Change</label><textarea placeholder="Note (optional)"></textarea></div>
+  </section>
+
+  <section class="rule" id="L3">
+    <div class="head"><div class="num">L3</div><div>
+      <h2>Lines: Unit 3 typed steps are side lengths and a count over a row of 4 triangles</h2>
+      <div class="tags"><span class="pill l">Lead call</span> Lines C2-05 (your 40% typed rule)</div>
+    </div></div>
+    <dl class="meta"><dt>Where</dt><dd>Lines → Unit 3 Classifying Triangles → Practice: "How long is each of the matching sides? ☐ cm" and "How many of these triangles are acute triangles?" (a row of 4, each with the corner checker).</dd>
+      <dt>Why</dt><dd>Unit 3 was 27% typed; now 46%. A typed count on one triangle can only be 0–3, so it is easy to guess.</dd></dl>
+    <div class="pair">
+      <div class="pane after"><p class="lab">Now (820×1180, after a miss)</p><img src="img/l3-row-now.png" alt="Row of 4 triangles with count question"></div>
+      <div class="pane"><p class="lab">Note</p><div class="lab-screen">In portrait the picture stays under the top bar while this step is open. It was measured not to cover the answer box. Please look at it on the iPad: a pinned picture caused the Angles problem in L1.</div></div>
+    </div>
+    <div class="decide" data-id="L3" data-kind="call" data-title="L3 Lines Unit 3 typed steps"><label><input type="radio" name="L3" value="keep">Keep</label><label><input type="radio" name="L3" value="undo">Undo</label><label><input type="radio" name="L3" value="change">Change</label><textarea placeholder="Note (optional)"></textarea></div>
+  </section>
+
+  <section class="rule" id="L4">
+    <div class="head"><div class="num">L4</div><div>
+      <h2>Both angle labs: rebuilt from the look mockups with every Recommended option</h2>
+      <div class="tags"><span class="pill l">Lead call</span> <code>look-2026-12-11.md</code> in each lab's review folder (not answered)</div>
+    </div></div>
+    <dl class="meta"><dt>Angles &amp; Protractor (13 cards)</dt><dd>4 units: Angles Are Turns, Measure with a Protractor, Draw an Angle, Add Angles. The iPad protractor is 609 px (4.15 px per degree): drag to move, turn handle, ±1° buttons. Blue and orange numbers. Compare ways in Units 2 and 4.</dd>
+      <dt>Lines, Angles &amp; Shapes (12 cards)</dt><dd>5 units. Trapezoid = at least 1 pair of parallel sides; isosceles = at least 2 equal sides. Draw by tapping 2 dots. Corner checker tool on Practice and Tests. Module Test 25 questions, pass 23. "Draw an angle" is left to the Angles lab.</dd>
+      <dt>Old units</dt><dd>Angles' old units are kept unlisted as <code>*Old.tsx</code>. Lines' 9 old files were deleted (they are in git).</dd></dl>
+    <div class="pair"><div class="pane after"><p class="lab">Angles Unit 2 Practice (820 wide)</p><img src="img/l4-protractor-now.png" alt="Full width protractor in Practice"></div><div class="pane"></div></div>
+    <div class="decide" data-id="L4" data-kind="call" data-title="L4 Mockup Recommended options for both angle labs"><label><input type="radio" name="L4" value="keep">Keep</label><label><input type="radio" name="L4" value="undo">Undo</label><label><input type="radio" name="L4" value="change">Change</label><textarea placeholder="Note (which card?)"></textarea></div>
+  </section>
+
+  <h2 class="lab-h" id="sec-lists">4. Short lists, nothing to decide</h2>
+  <details class="group"><summary>Added and noted <small>· 8</small></summary><p class="src">Wording and teaching notes that stay within their concept; tell me if any is wrong.</p><ol>
+    <li><code>grade-4.md</code> factor lists: start at Try 1, end with "I found them all ✋", ✋ allowed right after Try 1 for a prime, then "So is n prime or composite?"; no "Which number do you stop at?" (your 2026-12-17 change).</li>
+    <li><code>grade-4.md</code>: "is a right triangle", never "is right"; "close" only as the verb; "Do you agree with Jo?".</li>
+    <li><code>math-language-traps.md</code>: "1 degree", "a 35-degree angle", one spoken form for 1/360.</li>
+    <li><code>math-language-traps.md</code>: side names like "A B" have their letters apart, and A is spoken as the letter.</li>
+    <li><code>math-language-traps.md</code>: answer buttons with their own spoken form each end as a sentence.</li>
+    <li><code>math-language-traps.md</code>: unit abbreviations are said in full ("9 inches").</li>
+    <li><code>math-language-traps.md</code>: a door swings about 90°; use a sprinkler or spinner for bigger turns.</li>
+    <li><code>strands/measurement.md</code>: a measuring tool on screen is at least 4 px per smallest asked mark, the same size in Check, Practice and Tests.</li>
+  </ol></details>
+  <details class="group"><summary>Reviewer checklist lines added <small>· 32</small></summary><p class="src">22 in <code>math-lab-curriculum-design-checker.md</code>, 10 in <code>english-for-math/checklist.md</code> (sections dated 2026-12-17).</p></details>
+  <details class="group"><summary>Shared code <small>· 3 changed, 10 logged</small></summary><p class="src">See <code>SHARED_FIXES_LOG.md</code> → 2026-12-17.</p><ol>
+    <li>Changed: degree speech; "A B" read as letters (<code>isLetterA</code>, 217 strings checked, no other lab's speech changes); Check two-box pair.</li>
+    <li>Logged: the em dash and "diagram" fallback lines, "In this example" on skip-then-miss, no pause after spoken buttons, the answer chip, Show me saying the answer 3 times, the PictureBox width, the empty picture box, a shared keep-the-work-in-view scroll, a style warning, "The answer is The…".</li>
+  </ol></details>
+  <details class="group"><summary>Open items <small>· from the summaries</small></summary><ol>
+    <li>Factors: the Unit 2 Test is 68.8% guessable from t alone; the Unit 3 Check "Is 29 prime?" help picture shows 29 ÷ 3 = 9 R 2 (the next step's answer).</li>
+    <li>Angles: a few off-by-10 slips still get the general line; Got it waits about 45 s at Slow speed in U3 Draw it; the U1 clock labels overlap the 12 and 3.</li>
+    <li>Lines: the Unit 1 Test asks for the vertex as a pick; Unit 2 Practice still says "So are the lines parallel?".</li>
+    <li>All three: a manual pass on a real iPad (voice, touch, keyboard).</li>
+  </ol></details>
+  <div class="decide" data-id="lists" data-kind="lists" data-title="Part 4 lists (optional note)" style="border:1px solid var(--line);border-radius:14px"><b>Anything in the lists?</b><textarea placeholder="Note (optional)"></textarea></div>
+</main>
+<div id="answers"><b>Your picks:</b><span id="ans">Nothing picked yet.</span><button id="copy">Copy</button></div>
+<dialog id="zoom"><img id="zoomImg" alt=""></dialog>
+<script>
+const toc = document.getElementById("toc");
+[["Rules","R1","R2"],["Questions","Q1","Q2"],["My calls","L1","L2","L3","L4"]].forEach(([g,...ids]) => {
+  const s = document.createElement("span"); s.className = "grp"; s.textContent = g; toc.appendChild(s);
+  ids.forEach(id => { const a = document.createElement("a"); a.href = "#" + id; a.id = "toc-" + id; a.textContent = id; toc.appendChild(a); });
+});
+const LABELS = { add:"Add", skip:"Skip", change:"Change", keep:"Keep", undo:"Undo" };
+function update() {
+  const parts = [];
+  document.querySelectorAll(".decide").forEach(d => {
+    const id = d.dataset.id, inp = d.querySelector("input:checked"), note = d.querySelector("textarea").value.trim();
+    const t = document.getElementById("toc-" + id);
+    if (t) t.className = !inp ? "" : (inp.value === "undo" || inp.value === "skip") ? "undo" : inp.value === "change" ? "change" : "picked";
+    if (!inp && !note) return;
+    let s = id;
+    if (inp) s += d.dataset.kind === "question" ? `: ${inp.value}${inp.value === d.dataset.rec ? " (recommended)" : ""}` : `: ${LABELS[inp.value]}`;
+    if (note) s += ` (note: ${note})`;
+    parts.push(s);
+  });
+  document.getElementById("ans").textContent = parts.length ? parts.join(" · ") : "Nothing picked yet.";
+}
+document.addEventListener("input", update);
+document.addEventListener("change", update);
+document.getElementById("copy").onclick = () => navigator.clipboard.writeText(document.getElementById("ans").textContent);
+const dlg = document.getElementById("zoom");
+document.addEventListener("click", e => { if (e.target.matches(".pane img")) { document.getElementById("zoomImg").src = e.target.src; dlg.showModal(); } });
+dlg.addEventListener("click", () => dlg.close());
+</script>
+<script src="/_kit/answers.js"></script>
+<script>
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: "MG8 Factors + Angles & Protractor + Lines, Angles & Shapes: rule proposals 2026-12-17 (2 rules, 2 questions, 4 lead calls; nothing pre-picked)",
+  collect: () => {
+    const o = {};
+    document.querySelectorAll(".decide").forEach(d => {
+      const c = d.querySelector("input:checked");
+      o[d.dataset.id] = { title: d.dataset.title, kind: d.dataset.kind, choice: c ? c.value : null, chosen: c ? c.parentElement.textContent.trim() : null, recommended: d.dataset.rec || null, note: d.querySelector("textarea").value.trim() };
+    });
+    return o;
+  },
+  apply: a => {
+    document.querySelectorAll(".decide").forEach(d => {
+      const v = a[d.dataset.id]; if (!v) return;
+      const r = v.choice && d.querySelector(`input[value="${v.choice}"]`); if (r) r.checked = true;
+      d.querySelector("textarea").value = v.note || "";
+    });
+    update();
+  },
+  summary: () => document.getElementById("ans").textContent,
+});
+</script>
+</body>
+</html>

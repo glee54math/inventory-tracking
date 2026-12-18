@@ -627,7 +627,7 @@ function compareProblem(): Problem {
     // Round 4, item 24: way 2 says what it is, over the terms colored odd / even (never the 12th).
     pickStep(
       <>
-        Way 2: use the odd, even pattern.{" "}
+        Way 2: use the pattern odd, even, odd, even.{" "}
         {t.slice(0, 4).map((v, i) => (
           <span key={i}>
             {v % 2 ? <Or>{v}</Or> : <Bl>{v}</Bl>}
@@ -646,7 +646,7 @@ function compareProblem(): Problem {
       explain: flips ? `${r.step} is odd, so adding ${r.step} switches odd and even each time.` : `${r.step} is even, so odd stays odd and even stays even.`,
       why: { [flips ? 1 : 0]: flips ? "Look at the colors. Do they take turns?" : "Look at the colors. Are they all the same?" },
     }),
-    pickStep("Way 2: use the odd, even pattern. Is the 12th term odd or even?", ["odd", "even"], odd12 ? 0 : 1, {
+    pickStep("Way 2: use the pattern odd, even, odd, even. Is the 12th term odd or even?", ["odd", "even"], odd12 ? 0 : 1, {
       hint: flips ? `The terms take turns. The 1st is ${oddEven(r.start)}. Every 2nd term is the other one.` : `Every term is ${oddEven(r.start)}, like the 1st.`,
       explain: `The 12th term is ${odd12 ? "odd" : "even"}. Both ways agree.`,
       why: { [odd12 ? 1 : 0]: flips ? "The 2nd, 4th and 6th terms are all the same kind. The 12th term is that kind too. What kind is the 2nd term?" : `Every term is ${oddEven(r.start)}, like the 1st.` },

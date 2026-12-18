@@ -1111,12 +1111,19 @@ export function TypeCheck({
   then = [],
   frac = false,
   time = false,
+  pair,
   accept,
   scratch,
   onComplete,
 }: {
   n: number;
   prompt: ReactNode;
+  /**
+   * Optional (2026-12-17, MG8 Angles & Protractor round 1, C1-13; additive): two typed numbers with
+   * this text between them, as TypeStep.pair ("☐ + n = ☐" first, so the equation comes before n).
+   * `answer` is the string as written ("60 + n = 150"). Checks without it are unchanged.
+   */
+  pair?: string;
   /** Optional (2026-12-15, scratch paper pilot): as PickCheck's `scratch`. */
   scratch?: ScratchKindFlag;
   /** A number, or "n/d" with `frac`. */
@@ -1189,6 +1196,8 @@ export function TypeCheck({
         <FracBox onCheck={check} />
       ) : time ? (
         <TimeBox onCheck={check} />
+      ) : pair ? (
+        <PairBox sep={pair} onCheck={check} />
       ) : (
         <TypeBox tone={tone} onCheck={check} />
       )}

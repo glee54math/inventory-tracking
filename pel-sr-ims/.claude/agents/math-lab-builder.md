@@ -420,6 +420,13 @@ Scope: all labs.
   does it: Explore text and carousel lines, every CFU question and its
   feedback, every Practice prompt, hint and wrap-up.
 
+### Count each X for "how many X make Y?" (Mr. Lee 2026-12-17, rule page R2; from MG8 Angles & Protractor C3-02; all grades)
+When a question asks how many of one thing make another (how many 90° angles make a full turn, how
+many fourths make 1, how many 15-minute parts in an hour), the picture shows each X one at a time,
+numbered and in alternating colors, and the words count them ("Count the right angles: 1, 2, 3, 4.").
+Never "keep adding until…" with nothing counted. Helps later: "how many fourths make 1", "how many ⅓
+in 2", and dividing fractions (2 ÷ ⅓ = how many thirds fit in 2).
+
 ### Models, counting and pointers (from the MK2 animation review)
 Source: MK2 Explore animation review, rounds 1–3; approved by Mr. Lee 2026-12-02.
 - **Same model as the unit (K–5).** An Explore carousel uses the same picture
@@ -446,6 +453,34 @@ Source: MK2 Explore animation review, rounds 1–3; approved by Mr. Lee 2026-12-
 - **Uncolored means still owed (all labs).** A unit with no colored words is
   listed as owing them in LAB_STATUS, not done. Colored names on buttons
   count as coloring, so the story and prompts must color them too.
+
+### New words shown in the picture (Mr. Lee 2026-12-17, from MG8 Lines, Angles & Shapes "What makes an angle", steps 4–5; all grades)
+When an Explore animation introduces a word, the picture shows it too, not only the step text.
+- **A word for a part you can point to** (vertex, ray, side, numerator, tens place, face, edge) gets an
+  arrow and a label using the word (`vertex B`, `right angle`), on the step that says the word,
+  in the bold word's color. A dotted ring or a letter alone ("B") is not enough.
+- **A word for a property** (parallel, perpendicular, acute, prime, equilateral) is shown by the motion:
+  the gap stays the same, the corner checker fits, only one rectangle, matching tick marks.
+- **Words a picture can't show** (estimate, strategy) stay words only; don't force a picture.
+- **No clutter** (Mr. Lee chose way B on the 2026-12-17 mockup,
+  `_planning/reviews/MG8_LinesAnglesAndShapeClassificationLab/vocab-labels-mockup/`):
+  - Only the word(s) the current step teaches are bright, with an arrow. Bright labels sit inside the
+    figure (inside the angle, the shape) with a short arrow, never on a line, a number, a mark or an
+    answer spot.
+  - When the next step starts, an older word shrinks to a small faded word with no arrow. Faded words sit
+    in **one row under the drawing**, each with a dotted line up to its part.
+  - A faded word stays only if a later step says it again (a synonym counts: "the card" = corner
+    checker). **A part name** (vertex, ray, side, face, numerator…) **stays faded to the end** even if
+    not said again, since the part is still on the picture.
+  - Drop a faded word when the bright word points at the same thing (once "obtuse" points at the angle,
+    "angle" goes).
+  - **At most 2 faded words.** If more qualify, keep the ones the current step says, then the newest.
+  - Never keep a label that has become false (an "acute" label after the ray opens past 90°, "right
+    angle" on an angle that is no longer right). Move it to what is still true (the checker's corner)
+    or drop it.
+  - Check every step's frame at 1180×820 and 820×1180.
+- **Tests and Checks:** no labels on Tests; a Check or its Look here never shows a label that is the answer.
+- Record the result in LAB_STATUS.md's "Vocab in picture" column (Done / Partial / To do / n/a).
 
 ### Rules from the MG5 Even/Odd and Place Value reviews
 Source: MG5 Even/Odd & Arrays and MG5 Place Value to 1000 reviews (rounds 1–3);
@@ -515,7 +550,11 @@ Each rule names its grade range.
 - **"Right!" for a right No (all grades).** When the right answer is No,
   the praise starts "Right!", never "Yes!" (heard aloud, "Yes!" after
   tapping No sounds like the other button). A generated step picks the
-  word from its answer. (Mr. Lee Q6; source MG6 Area)
+  word from its answer. (Mr. Lee Q6; source MG6 Area) **Except in labs that
+  teach right angles** (MG8 Lines, Angles & Shapes, MG8 Angles & Protractor,
+  later geometry): there the praise is "Yes, you are correct!", so "right"
+  never means both "correct" and "90°" (Mr. Lee 2026-12-17, rule page Q1).
+  StepLines' default praise is "Right!", so pass `praise` in those labs.
 - **Skip count before × (area and first multiplication, grade 3).** Before
   MG7 Multiplication, a rectangle's area is found by skip counting its
   rows (7, 14, 21); × is named once after ("3 rows of 7. We write 3 × 7.").
@@ -1090,6 +1129,13 @@ MK1–MK4.
   appear. (MG2 U3 Q5 drew the change in the start color.)
 - **Equation pictures in a CFU or Practice fit on one line at 820 px.** Size
   the frames for the number of parts. (MG2 U6 CFU equations wrapped on iPad.)
+
+#### A Check uses its own example (Mr. Lee 2026-12-17, rule page R1; from MG8 Angles C2-01 and MG8 Lines C3-01; all grades)
+A Check question never reuses the Watch example's numbers, shape or picture, so its Look here (which
+plays that Watch step) can never show the Check's answer. Give each Check part its own numbers; Look
+here opens the method step ("count the squares straight down"), not the result. Verify by script: for
+every Check part, the answer must not appear in the text or picture of the Watch step its Look here
+opens.
 
 #### 2nd grade and up: the comprehension bar
 

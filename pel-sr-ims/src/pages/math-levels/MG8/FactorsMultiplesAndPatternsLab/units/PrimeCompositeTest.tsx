@@ -1,7 +1,8 @@
 import type { Step, TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 import { claimRight, distinctQ, num, tagQ } from "../../../MG7/MultiplyByOneDigitLab/mbKit";
-import { linesStep, sortLines, sortText } from "../fmKit";
+import { benStopPrompt, divStep, linesStep, notFactorsText, sortLines, sortText, triedText } from "../fmKit";
+import { drawPrimeStop, primeStopVersions, stopReasons } from "../listBoard";
 import { CHECKER, COMPOSITES, LOOKS_PRIME, MENTAL, PRIMES, SCRATCH, coin, padQ, drawBenPrime, pick, primeKind, primeStopAt, randInt, shuffled, smallFactor } from "../lib/fmLogic";
 
 // ---------- end-of-unit test: Prime or Composite ----------
@@ -56,18 +57,58 @@ const ONE_TWO: { claim: string; right: boolean; hint: string; upTo: number; foll
 let oneTwoTurn = randInt(0, ONE_TWO.length - 1);
 export const nextOneTwo = () => ONE_TWO[(oneTwoTurn += 1 + 2 * randInt(0, 2)) % ONE_TWO.length];
 
-/** E1-02: the stop question has one answer (kept here, not imported from the unit file, to avoid a cycle). */
-// Round 4 (D1): Mr. Lee's stop, in the same words as Practice.
-const stopQ = (n: number) => `To check ${n}, try 2, 3, 4 and so on. Stop when the other number is one you already tried. Which number do you stop at? ☐`;
-const stopWhy = (n: number, s: number) => `${n} ÷ ${s} = ${Math.floor(n / s)} R ${n % s}. ${Math.floor(n / s)} was already tried.`;
+/**
+ * Round 5 (C5-02, Mr. Lee: "This question is based on the old strategy"): no more "Which number do you
+ * stop at? ☐". A prime's follow-up is the typed last line of its check ("Find the other number for 8.
+ * 53 ÷ 8 = ☐ R ☐", as in Practice), and the stop itself is asked the Unit 2 way by `primeStopQ`.
+ */
+// Round 6 (C6-02 + E6-08): the lead says what was tried, so the student knows why this number
+// (Ben's claim: "Ben tried 1 to 7. Find the other number for 8."). Round 7 (C7-05 + E7-01): the plain
+// "Is 53 prime?" states the math fact instead ("2 to 7 are not factors of 53."): on a Test the student
+// tried nothing, and the one who spotted the prime should not read that they skipped a step.
+const lastLine = (n: number, who?: string) => {
+  const s = primeStopAt(n);
+  const lead = who ? `${who} tried ${triedText(s - 1)}.` : notFactorsText(s, n);
+  return { s, q: Math.floor(n / s), step: { ...divStep(n, s, `${lead} Find the other number for ${s}.`, ""), hint: "" } as Step };
+};
 
 export const pcQ = (): TestQuestion[] => {
   const prime = claimRight();
   const n = pick(prime ? PRIMES.filter((v) => v > 10) : COMPOSITES.filter((v) => v > 10));
   const f = smallFactor(n);
-  const s = primeStopAt(n);
-  const follow = prime ? numQ(stopQ(n), s, stopWhy(n, s)) : numQ(`${n} = ${f} × ☐`, n / f, `${n} = ${f} × ${n / f}.`);
-  return padQ(tagQ([{ visual: null, difficulty: "medium", step: yn(`Is ${n} prime?`, prime), followUp: follow }], { n, m: f, answers: [n, prime ? s : n / f] }), SCRATCH("pc"));
+  const ll = lastLine(n);
+  const follow = prime ? ll.step : numQ(`${n} = ${f} × ☐`, n / f, `${n} = ${f} × ${n / f}.`);
+  return padQ(tagQ([{ visual: null, difficulty: "medium", step: yn(`Is ${n} prime?`, prime), followUp: follow }], { n, m: f, answers: [n, prime ? ll.q : n / f] }), SCRATCH("pc"));
+};
+
+/** The Unit 3 stop versions (round 6, E6-01; round 7, C7-01): No = a prime at its stop line; Yes = an odd composite at an odd try up to its first factor, other number still bigger (35@3, 77@5, 91@7). */
+const STOPS3 = primeStopVersions(PRIMES.filter((v) => v > 10), COMPOSITES.filter((v) => v > 30));
+
+/**
+ * "Ben is checking if 53 is prime. He tried 1 to 7. So far, the only pair is 1 × 53. Does Ben need to
+ * try 8?" Yes / No, then "Why?" (both right), the same shape and reasons as Unit 2's `stopQ` (round 5,
+ * C5-02). Yes and No take turns with the sitting's other claims (`claimRight`). Round 6: the typed
+ * "Check it" stays in Practice and the Check (a Test question holds two parts).
+ */
+export const primeStopQ = (): TestQuestion[] => {
+  // Yes or No first (taking turns with the sitting's other claims), then a version.
+  // Round 7 (C7-01): the try alone or its parity gives the answer at most about 62% (drawPrimeStop).
+  const v = drawPrimeStop(STOPS3, claimRight());
+  const who = CHECKER.u3;
+  const reasons = stopReasons(v, who);
+  const order = shuffled([0, 1, 2, 3]);
+  const right = v.yes ? 1 : 0;
+  return padQ(tagQ(
+    [
+      {
+        visual: null,
+        difficulty: "hard",
+        step: yn(benStopPrompt(who, v, true), v.yes),
+        followUp: { kind: "choice", prompt: "Why?", choices: order.map((k) => reasons[k]), correct: order.indexOf(right), hint: "", explain: reasons[right] },
+      },
+    ],
+    { n: v.n, m: v.next, answers: [v.n] }
+  ), SCRATCH("primeStop"));
 };
 
 export const benQ = (): TestQuestion[] => {
@@ -75,11 +116,9 @@ export const benQ = (): TestQuestion[] => {
   const n = right ? drawBenPrime() : pick(LOOKS_PRIME.filter((v) => v > 20));
   const f = smallFactor(n);
   const who = CHECKER.u3;
-  const s = primeStopAt(n);
-  const follow = right
-    ? numQ(stopQ(n), s, stopWhy(n, s))
-    : numQ(`${n} = ${f} × ☐`, n / f, `${n} = ${f} × ${n / f}.`);
-  return padQ(tagQ([{ visual: null, difficulty: "hard", step: yn(`${who} says ${n} is prime. Is ${who} right?`, right), followUp: follow }], { n, m: f, answers: [n, right ? s : n / f] }), SCRATCH("ben"));
+  const ll = lastLine(n, who);
+  const follow = right ? ll.step : numQ(`${n} = ${f} × ☐`, n / f, `${n} = ${f} × ${n / f}.`);
+  return padQ(tagQ([{ visual: null, difficulty: "hard", step: yn(`${who} says ${n} is prime. Is ${who} right?`, right), followUp: follow }], { n, m: f, answers: [n, right ? ll.q : n / f] }), SCRATCH("ben"));
 };
 
 export const oneTwoQ = (): TestQuestion[] => {
@@ -118,6 +157,7 @@ export const sortQ = sortOf("a");
 const sortQ2 = sortOf("b");
 
 export const primeCompositeTest: NonNullable<Unit["test"]> = {
-  questions: distinctQ([oneTwoQ, pcQ, sortQ, benQ, pcQ, oneTwoQ, benQ, pcQ, sortQ2, pcQ]),
+  // Round 5 (C5-02): one prime-or-composite slot is now the stop question ("Does Ben need to try 8?").
+  questions: distinctQ([oneTwoQ, pcQ, sortQ, benQ, primeStopQ, oneTwoQ, benQ, pcQ, sortQ2, pcQ]),
   passScore: 9,
 };

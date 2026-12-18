@@ -25,3 +25,9 @@ Mr. Lee on 2026-12-05 (rule page `_planning/reviews/AllLabs_RuleProposals_2026-1
 - **FF4 Equivalents by cutting again:** 2/4 → cut each fourth in 2 → 4/8. No "× 2 top and
   bottom" rule; cut tools only offer cuts that stay in halves to eighths. Reach: 4.NF.1 asks
   students to explain (n × a)/(n × b) with a model; MG10 simplifying is un-cutting.
+
+## Count each part for "how many make 1" (Mr. Lee 2026-12-17, rule page R2; from MG8 Angles & Protractor C3-02; all grades)
+"How many fourths make 1?" and "How many ⅓ in 2?" are shown by numbering and counting each
+part one at a time (1, 2, 3, 4), the same picture the angle labs use for "how many 90° angles make a
+full turn". Dividing fractions later (2 ÷ ⅓) reuses it: count the thirds that fit. Full rule in
+math-lab-builder.md, "Count each X for how many X make Y".

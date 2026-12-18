@@ -124,6 +124,9 @@ food, toys, animals, family), or explain the setting in one sentence.
 Names should be easy to decode (or, in read-aloud labs, easy for the voice
 to say), and pronouns must match them.
 
+- **A door opens about 90°–110° and swings; it doesn't turn** all the way. Use a sprinkler or a
+  spinner arrow for bigger turns (MG8 Angles E2-38; grades 3–5).
+
 ## 8. Symbols and text the voice must say
 - "a-b" ranges → "a to b". "vs." → "and". "→" → "then".
 - **Never type `->` as an arrow.** The voice reads `-` as a pause and `>` as
@@ -187,6 +190,18 @@ to say), and pronouns must match them.
   2" once, then call it "this number" (from MG5 Place Value, 2026-12-03;
   read-aloud labs).
 - Teen numbers: say them, but show the ten and the ones.
+
+- **Degrees** (MG8 Angles E1-02, 2026-12-17; grades 4 up): "1°" is said "1 degree", "a 35° angle" is
+  "a 35-degree angle", and 1/360 has one spoken form, "one three-hundred-sixtieth" (stacked on screen).
+  Shared `mathSpeech.ts` handles the plain cases.
+- **Two capital letters as a name** ("side AB", "line EF") are read as a word. Write and speak them
+  with the letters apart ("A B"); A is spelled "eigh" in spoken text, and a bare "A" before one
+  capital is the letter (shared `isLetterA`, MG8 Lines E1-02, E2-26; grades 4 up).
+- **Answer buttons with their own spoken form** must each end as a sentence, or the reader runs them
+  together ("C D D A B C") (MG8 Lines E2-25; all grades; shared `reading.ts` cause logged).
+- **Unit abbreviations are said in full** ("9 in" is heard "nine in"; "6 m" "six em"): give the
+  spoken form "9 inches", including a unit after an answer box; pictures may keep "in" (MG8 Lines
+  E3-41; grades 3 up).
 
 ## 9. Keyword teaching
 "'Left' means subtract," "'in all' means add," "'more' means add." Each one

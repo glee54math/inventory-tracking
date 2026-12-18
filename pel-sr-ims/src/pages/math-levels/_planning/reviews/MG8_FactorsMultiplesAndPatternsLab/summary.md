@@ -48,3 +48,52 @@ Smaller calls are listed in `round-2-fixes.md` (11) and `round-3-fixes.md` (7). 
 - **After a right Check, the finished whole board shows the stored answer** (🛑 on Try 7) instead of the student's own ✓ 7 × 6. Found while taking the rules-page screenshots.
 - **The Module Test** shows a sorted number in another question in 0.03% of sittings.
 - **Not run:** the help ladder with the sound on, dark mode, real iPad Safari speech, and real students.
+
+---
+
+# Update 2026-12-17: stop redesign + Unit 3 prime list, rounds 5–7
+
+Mr. Lee's stop-mockup answers (`stop-redesign-2026-12-17.md`) removed 🛑: the student taps "I found them all ✋".
+Then (his 2026-12-17 message) the prime list follows the Factor Pairs setup:
+- It starts at Try 1 (1 × n).
+- A student who knows the number is prime may tap ✋ right after Try 1. They are then asked "So is n prime or composite?".
+- A composite list ends on its first factor.
+- "Which number do you stop at?" was the old strategy and was removed.
+
+Three review rounds followed. That is the cap, so there is no round 8. Mr. Lee was away, so the **[lead call]** items are easy to undo.
+
+| Round | Found (curriculum + English) | Result |
+|---|---|---|
+| 5 | 1 Blocker · 10 Major · 11 Minor · 7 Polish | All fixed: Unit 3 starts at Try 1 everywhere, and the stop-number question is gone (`round-5-fixes.md`) |
+| 6 | 1 Blocker · 2 Major · 11 Minor · 8 Polish | All fixed. **Blocker E6-01:** a prime "Yes, try t" version marked a student who knows the number is prime wrong. The fix is the new stop question below (`round-6-fixes.md`) |
+| 7 | 0 Blocker · 1 Major · 6 Minor · 5 Polish | All fixed. **Major C7-01:** t alone gave the Yes/No answer 78–88% of the time. Fixed with Yes versions where t is not a factor; now ≤ 65% except the Unit 2 Test at 68.8% (`round-7-fixes.md`) |
+
+## Lead calls (rounds 5–7)
+1. **The stop question has three parts (option B):** "Does Ben need to try t?" → "Why?" → "Check it: n ÷ t = ☐ R ☐". Tests ask only the Yes/No and Why.
+2. **Primes are No-only, and Yes versions are composites only.** So a student who already knows a number is prime is never marked wrong.
+3. **Yes versions where t is not a factor** (35 at 3, 77 at 5, 49 at 3, …). Their reason is "The other number for t is bigger than t. Ben is not done yet."
+4. **Unit 2 versions:** Yes at 36@4, 60@6, 45@5, 63@7; No at 24@5, 48@7, 30@6, 60@8.
+5. **A new Watch tip frame:** "Sometimes you already know a number is prime…".
+
+## Checks (round 7)
+- tsc 0, eslint 0 errors, tab stars pass, english-check 0 over 18 words.
+- Reasons script over 56 versions: 0 failures.
+- Brute force:
+  - 0 repeats in 5,000 sittings each of the Unit 2, Unit 3 and Module Tests.
+  - The stop slots are 48.7–50.2% Yes.
+- Edge walks at both sizes.
+
+## Still open
+- The Unit 2 Test is 68.8% guessable from t alone. In Unit 3, "t is a factor → Yes" is right 81% of the time, but the student still has to divide.
+- **Unit 3 Check Q2 "Is 29 prime?":** its help picture shows 29 ÷ 3 = 9 R 2, which is the next typed step's answer.
+- **Shared:** "The answer is The other number…" (C6-08); double speech in dev (StrictMode only).
+- `grade-4.md` factor-list guideline updated to the new strategy (start at Try 1, ✋, the three-part stop question).
+- A manual iPad pass is needed.
+
+
+## Mr. Lee's answers (2026-12-17, AllLabs_RuleProposals_2026-12-17/answers.json)
+- R1 Add: a Check uses its own example (builder, all grades).
+- R2 Add: count each X for "how many X make Y?" (builder + fractions strand, all grades).
+- Q1 B: a right No is praised "Yes, you are correct!" in labs that teach right angles (26 lines changed across MG8 Lines and MG8 Angles; "Right!" stays elsewhere). E1-01 closed.
+- Q2: "never mark a true statement wrong" stays a reviewer check, not a written rule.
+- Lead calls L1–L4 all kept (Angles landscape scroll, Factors stop question, Lines Unit 3 typed steps, mockup Recommended options).

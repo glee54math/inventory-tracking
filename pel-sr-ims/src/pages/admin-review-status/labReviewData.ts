@@ -22,6 +22,8 @@ export type PointerState = "done" | "pilot" | "todo" | "na";
 export type AnimationState = "done" | "partial" | "none" | "unknown";
 /** Side-by-side Explore examples (2nd example to the right of the 1st), from LAB_STATUS.md's "Side-by-side" column (added 2026-12-02). */
 export type PairState = "done" | "progress" | "todo" | "na";
+/** New words shown in the Explore picture (arrow + label, or shown by the motion), from LAB_STATUS.md's "Vocab in picture" column (added 2026-12-17). */
+export type VocabState = "done" | "partial" | "todo" | "na";
 
 export interface StepCount {
     /** Rounds that have this step's report. */
@@ -46,6 +48,9 @@ export interface LabReviewStatus {
     pair: PairState;
     /** The Side-by-side cell as written. */
     pairText: string;
+    vocab: VocabState;
+    /** The Vocab in picture cell as written. */
+    vocabText: string;
     notes: string;
     steps: {
         built: boolean;
@@ -80,6 +85,13 @@ function pairState(text: string): PairState {
     return "na";
 }
 
+function vocabState(text: string): VocabState {
+    if (/^done/i.test(text)) return "done";
+    if (/^partial/i.test(text)) return "partial";
+    if (/^n\/a/i.test(text)) return "na";
+    return "todo";
+}
+
 function animationState(text: string): AnimationState {
     if (/^done/i.test(text)) return "done";
     if (/^partial/i.test(text)) return "partial";
@@ -105,10 +117,11 @@ function parse(): LabReviewStatus[] {
         const cells = line.split("|").slice(1, -1).map(clean);
         // 7 columns since 2026-12-01 (Explore animation before Notes); 6 before.
         const [level, lab, label, reviewText, pointerText] = cells;
-        // 8 columns since 2026-12-02 (Side-by-side after Explore animation); 7 from 2026-12-01; 6 before.
+        // 9 columns since 2026-12-17 (Vocab in picture after Side-by-side); 8 from 2026-12-02 (Side-by-side); 7 from 2026-12-01; 6 before.
         const animationText = cells.length >= 7 ? cells[5] : "";
         const pairText = cells.length >= 8 ? cells[6] : "";
-        const notes = cells.length >= 8 ? cells[7] : cells.length >= 7 ? cells[6] : cells[5];
+        const vocabText = cells.length >= 9 ? cells[7] : "";
+        const notes = cells[cells.length - 1];
         if (!level || !lab) continue;
         const key = `${level}_${lab}`;
         const files = filesFor(key);
@@ -125,6 +138,8 @@ function parse(): LabReviewStatus[] {
             animationText: animationText === "—" ? "" : animationText,
             pair: pairState(pairText),
             pairText: pairText === "—" ? "" : pairText,
+            vocab: vocabState(vocabText),
+            vocabText: vocabText === "—" ? "" : vocabText,
             notes: notes ?? "",
             steps: {
                 built: true,

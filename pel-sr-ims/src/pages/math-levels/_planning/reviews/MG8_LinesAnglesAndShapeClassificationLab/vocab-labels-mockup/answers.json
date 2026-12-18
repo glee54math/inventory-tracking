@@ -1,0 +1,29 @@
+{
+  "mockup": "New words in the picture: clutter (MG8 Lines, Angles & Shapes 'What makes an angle'), 2026-12-17",
+  "page": "/MG8_LinesAnglesAndShapeClassificationLab/vocab-labels-mockup/",
+  "answers": {
+    "Q1": {
+      "title": "Which way keeps new words clear?",
+      "choice": "B",
+      "chosen": "B: newest bright, at most 2 faded words that are still used (recommended)",
+      "recommended": "B",
+      "note": ""
+    },
+    "Q2": {
+      "title": "Does a part name stay faded even if no later step says it?",
+      "choice": "yes",
+      "chosen": "Yes: a part name stays faded to the end, even if not said again (it still counts toward the 2)",
+      "recommended": "no",
+      "note": ""
+    },
+    "Q3": {
+      "title": "Where do faded words sit?",
+      "choice": "under",
+      "chosen": "Under the drawing in one row, dotted line to the part (recommended)",
+      "recommended": "under",
+      "note": ""
+    }
+  },
+  "summary": "Q1: B · Q2: yes · Q3: under",
+  "savedAt": "2026-12-18T00:06:09.562Z"
+}

@@ -884,6 +884,23 @@ ELEMENTARY
            reflections consumer), QuadSorter.tsx (second copy of MG7
            QuadBuilder's method), units/cfu.tsx DropdownCFU (near-twin of
            MG7's FixedCFU — now 4 labs).
+           REBUILT 2026-12-17 (round 0, not yet reviewed; report
+           _planning/reviews/MG8_LinesAnglesAndShapeClassificationLab/round-0-build.md):
+           shell re-copied from MG7 Quadrilaterals (tab stars, honest stars,
+           Watch skip-then-miss, iPad keyboard). Module Test now 25 Q, pass 23;
+           Unit Tests 10 Q, pass 9. Trapezoid is now INCLUSIVE (at least 1 pair
+           of parallel sides; every parallelogram is a trapezoid) and
+           isosceles = at least 2 equal sides (lib/geometry.ts, lib/unit3Gen.ts).
+           Old Geo.tsx, Symmetry.tsx, QuadSorter.tsx, Unit1-4Figures.tsx and
+           units/cfu.tsx DELETED; pictures are now step-frame scenes on the
+           shared GeoScene/StepCarousel (diagrams/kit.tsx LScene, scenes1-5.tsx)
+           plus a lab-local tap-2-dots drawing tool (diagrams/draw.tsx,
+           drawSteps.tsx: TwoDotDraw + DrawCheck, drawPractice, drawTest).
+           Promotion candidates now: TwoDotDraw/DrawCheck (any lab that asks a
+           student to draw a segment/ray/line on dots, e.g. AnglesAndProtractor
+           sketching, grade-5 coordinate plane), the gap strip (scenes2.tsx),
+           RingSort4 grown rings (scenes4.tsx; MG7 Quadrilaterals has a smaller
+           family). No shared code was changed.
 [x] MG9  — TwoDigitDivisionLab          (MG9/MG9_TwoDigitDivisionLab.tsx) — wired,
           standard 6.NS.2. Was already live in LEVEL_SKILLS but had never been
           logged in this file — backfilled 2026-10-21 while wiring

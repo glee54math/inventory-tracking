@@ -28,6 +28,10 @@ const FRACTION_NAMES: Record<number, [string, string]> = {
   10: ["tenth", "tenths"],
   12: ["twelfth", "twelfths"],
   100: ["hundredth", "hundredths"],
+  // MG8 Angles & Protractor round 1, E1-02 (2026-12-17; all grades, only angle labs use them):
+  // "1/360" was said "1 over 360"; the Watch says "one three-hundred-sixtieth".
+  90: ["ninetieth", "ninetieths"],
+  360: ["three-hundred-sixtieth", "three-hundred-sixtieths"],
 };
 
 /** 3/4 → "3 fourths", 1/2 → "one half". */
@@ -220,7 +224,11 @@ function isLetterA(text: string, end: number): boolean {
   // A dash after it ends the phrase too: "B − A — …" (round 3, SHE3-06, 2026-12-04; all grades).
   if (next === "" || /^[.,?!;:)—–]/.test(next)) return true;
   if (rest === next) return false; // "A" glued to something else
-  const raw = /^[A-Za-z]+/.exec(next)?.[0];
+  // A letter pair: "A B", "A B.", "A C," (a side or point name spaced out). The next thing is one
+  // capital letter on its own, so "A" is a letter too; "A T-shirt" and "A Ten" are unchanged.
+  // (MG8 Lines, Angles & Shape Classification round 3, E2-26, 2026-12-17; all grades.)
+  if (/^[A-Z](?=$|[\s.,?!;:)—–])/.test(next)) return true;
+  const raw =/^[A-Za-z]+/.exec(next)?.[0];
   const word = raw?.toLowerCase();
   if (!!word && AFTER_LETTER.has(word)) return true;
   // A label between a word and a lowercase word: "the A term", "its A side", "Pattern A term",
@@ -281,6 +289,9 @@ export function tokenizeForSpeech(text: string, opts?: { glued?: boolean }): Spe
       if (VULGAR[ch]) tok = { start, end, spoken: VULGAR[ch] };
       // "1¢" is "1 cent", not "1 cents" (moneyWords does the same for "$0.01").
       else if (ch === "¢" && lastNonSpace && text.slice(lastNonSpace.start, lastNonSpace.end) === "1") tok = { start, end, spoken: "cent" };
+      // "1°" is "1 degree", and "a 35° angle" is "a 35 degree angle" (MG8 Angles & Protractor round 1,
+      // E1-02, 2026-12-17; all grades): only after a lone 1, or before angle(s) / turn(s) / line(s). Others stay "degrees".
+      else if (ch === "°" && ((lastNonSpace && text.slice(lastNonSpace.start, lastNonSpace.end) === "1") || /^\s*(angle|angles|turn|turns|line|lines)\b/i.test(text.slice(end)))) tok = { start, end, spoken: "degree" };
       else if (SYMBOLS[ch]) tok = { start, end, spoken: SYMBOLS[ch] };
       else if (ch === "/" && isWordSlash(text, start)) tok = { start, end, spoken: "or" };
       else if (ch === "-") {

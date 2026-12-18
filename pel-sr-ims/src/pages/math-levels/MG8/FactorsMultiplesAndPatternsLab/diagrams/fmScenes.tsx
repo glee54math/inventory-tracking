@@ -440,10 +440,13 @@ export function pairsArrays(n: number, pairs: [number, number][], o: { end?: str
  * The text of one list line (the same words as the board, listBoard.tsx). Stop redesign (Mr. Lee
  * 2026-12-17): only ✓ and ✗; a ✗ line shows the division ("60 ÷ 7 = 8 R 4", as the board shows it
  * after Check); the last line says why the list is done ("7 was already tried"), with no 🛑 sign.
+ * Round 5, E5-02: the last line's text is only the math; its reason is said once, in the note.
  */
 export function listLineText(n: number, l: ListLine, mode: "pairs" | "prime" = "pairs"): { text: string; node: ReactNode; note?: string } {
   const { d, q, r } = l;
-  const done = mode === "prime" ? "No factor before this." : "We have every pair.";
+  // Round 5, E5-14: "We found no factor besides 1." (was "No factor before this.", with no clear noun).
+  // Round 6, E6-04: "We can stop." links the reason to the end (the board says "You can stop.").
+  const done = mode === "prime" ? "We can stop. We found no factor besides 1." : "We have every pair.";
   switch (l.form) {
     case "pair":
       // Past the times table (3A): the groups sentence says how (51 = 10 groups of 3 + 7 groups of 3).
@@ -451,7 +454,8 @@ export function listLineText(n: number, l: ListLine, mode: "pairs" | "prime" = "
       return {
         text: `${d} × ${q} = ${n}. ✓`,
         node: <><Gd>✓</Gd> <Bl>{d}</Bl> × <Or>{q}</Or> = {n}</>,
-        note: l.sq ? `The other factor is ${d} itself. ${done}` : d >= 3 && q > 10 ? `${n} = 10 groups of ${d} + ${q - 10} ${q - 10 === 1 ? "group" : "groups"} of ${d} = ${q} groups of ${d}.` : undefined,
+        // A square in the prime list (49) is its first factor besides 1, so no "done" line there.
+        note: l.sq ? (mode === "prime" ? undefined : `The other factor is ${d} itself. ${done}`) : d >= 3 && q > 10 ? `${n} = 10 groups of ${d} + ${q - 10} ${q - 10 === 1 ? "group" : "groups"} of ${d} = ${q} groups of ${d}.` : undefined,
       };
     case "between":
     case "R":
@@ -460,7 +464,7 @@ export function listLineText(n: number, l: ListLine, mode: "pairs" | "prime" = "
       // The other number was already tried, so the list is done. With nothing left over it is a pair
       // turned around (72: 9 × 8 is 8 × 9), so the line is ✓.
       return {
-        text: r ? `${n} ÷ ${d} = ${qr(q, r)}. ${q} was already tried. ${done}` : `${d} × ${q} = ${n}. ${q} was already tried. ${done}`,
+        text: r ? `${n} ÷ ${d} = ${qr(q, r)}.` : `${d} × ${q} = ${n}.`,
         node: r ? (
           <>
             <Rd>✗</Rd> {n} ÷ {d} = <Or>{q}</Or> <Vi>R {r}</Vi>
@@ -484,18 +488,20 @@ export interface ListAt {
   all?: number;
   /**
    * Round 2, C2-12 (prime list, `decide`): the decision before the last line is written ("3 is a
-   * factor. 57 is composite." / "No factor before the stop. 47 is prime."), so a wrong-tap replay
-   * that ends here shows no number a follow-up asks (the other factor, the stop number).
+   * factor. 57 is composite." / "We found no factor besides 1. 47 is prime."), so a wrong-tap replay
+   * that ends here shows no number a follow-up asks (the other factor, the last line's division).
    */
   decide?: number;
+  /** Round 5, C5-03 (prime list, `knowTip`; round 6, E6-06): "Sometimes you already know a number is prime. Then you can stop after Try 1." */
+  tip?: number;
 }
 
 /** About how many characters of an 18 px note fit on one row of a list picture (round 4, item 3: notes wrap, never clip). */
 const NOTE_CHARS = 40;
 const noteRows = (note?: string) => (note ? Math.ceil(note.length / NOTE_CHARS) : 0);
 
-/** The list for n, one line per frame. `mode` "prime" tries 2, 3, 4, … and ends on a factor or the stop. */
-export function listFrames(n: number, mode: "pairs" | "prime" = "pairs", o: { all?: boolean; decide?: boolean; countUp?: boolean } = {}): { frames: Frame[]; at: ListAt } {
+/** The list for n, one line per frame. `mode` "prime" tries 1, 2, 3, … (as the board) and ends on a factor besides 1 or the stop. */
+export function listFrames(n: number, mode: "pairs" | "prime" = "pairs", o: { all?: boolean; decide?: boolean; countUp?: boolean; knowTip?: boolean } = {}): { frames: Frame[]; at: ListAt } {
   const { lines, kind } = listLines(n, mode);
   // Round 1, C1-21: bigger text; a note gets its own row(s) under its line (round 4: it wraps).
   const ROW = 34;
@@ -506,7 +512,8 @@ export function listFrames(n: number, mode: "pairs" | "prime" = "pairs", o: { al
     tops.push(y);
     y += ROW + noteRows(listLineText(n, l, mode).note) * NOTE;
   });
-  const H = y + 80;
+  // Round 5 (C5-03): the "already know it is prime?" frame needs 3 rows under the list (round 6, E6-06).
+  const H = y + 80 + (o.knowTip && kind === "prime" ? 56 : 0);
   const sc = new Scene(540, H);
   const lineNode = (i: number, badge?: number) => {
     const l = lines[i];
@@ -526,14 +533,14 @@ export function listFrames(n: number, mode: "pairs" | "prime" = "pairs", o: { al
   sc.txt("end", 270, y + 6, "", { w: 520, size: 20 });
   // Round 2 screenshots: the start frame shows how to start, where the first line will go, so an ask
   // picture (Practice, the Watch's first step) is not an empty box. It hides when the first line shows.
-  sc.txt("q", 270, tops[0], <div style={{ width: 520, textAlign: "left", fontSize: 20, color: palette.muted }}>{mode === "prime" ? `Look for a factor besides 1 and ${n}. Try 2, 3, 4 and so on.` : "Try 1, 2, 3 and so on, in order."}</div>, { w: 520 });
+  sc.txt("q", 270, tops[0], <div style={{ width: 520, textAlign: "left", fontSize: 20, color: palette.muted }}>{/* Round 5, C5-03 + C5-11: one start for the unit (Try 1, as the board), and a caption that fits. */}{"Try 1, 2, 3 and so on, in order."}</div>, { w: 520 });
   const at: Partial<ListAt> = { lines: [] };
-  at.start = sc.snap(mode === "prime" ? `Is ${n} prime? Look for a factor besides 1 and ${n}.` : `Find every factor pair of ${n}. Try 1, 2, 3 and so on, in order.`, { work: mode === "prime" ? `Is ${n} prime?` : `Factor pairs of ${n}` });
+  at.start = sc.snap(mode === "prime" ? `Is ${n} prime? Try 1, 2, 3 and so on. Look for a factor besides 1 and ${n}.` : `Find every factor pair of ${n}. Try 1, 2, 3 and so on, in order.`, { work: mode === "prime" ? `Is ${n} prime?` : `Factor pairs of ${n}` });
   const speak = (t: string) => t.replace(/÷/g, "divided by").replace(/ R (\d)/g, " remainder $1");
   lines.forEach((l, i) => {
     if (o.decide && mode === "prime" && i === lines.length - 1) {
-      sc.set("end", { node: kind === "prime" ? <>No factor before the stop. {n} is <Gd>prime</Gd>.</> : <>{l.d} is a factor. {n} is <Vi>composite</Vi>.</> });
-      at.decide = sc.snap(kind === "prime" ? `The other number was already tried. No factor before the stop. ${n} is prime.` : `${l.d} is a factor. ${n} is composite.`, { beats: 2.4 });
+      sc.set("end", { node: kind === "prime" ? <>We found no factor besides 1. {n} is <Gd>prime</Gd>.</> : <>{l.d} is a factor. {n} is <Vi>composite</Vi>.</> });
+      at.decide = sc.snap(kind === "prime" ? `We found no factor besides 1. ${n} is prime.` : `${l.d} is a factor. ${n} is composite.`, { beats: 2.4 });
       sc.set("end", { node: "" });
     }
     sc.set(`l${i}`, { hide: false });
@@ -564,11 +571,23 @@ export function listFrames(n: number, mode: "pairs" | "prime" = "pairs", o: { al
     }
   } else {
     const last = lines[lines.length - 1];
-    sc.set("end", { node: kind === "prime" ? <>{n} is <Gd>prime</Gd>.</> : <>{n} is <Vi>composite</Vi>.</> });
+    sc.set("end", { node: kind === "prime" ? <>1 × {n} is the only factor pair. {n} is <Gd>prime</Gd>.</> : <>{n} is <Vi>composite</Vi>.</> });
     at.count = sc.snap(
-      kind === "prime" ? `No factor before the stop. ${n} has just one factor pair: 1 and ${n}. ${n} is prime.` : `${last.d} is a factor. ${n} has more than one factor pair. ${n} is composite.`,
+      kind === "prime" ? `1 × ${n} is the only factor pair. ${n} is prime.` : `${last.d} is a factor. ${n} has more than one factor pair. ${n} is composite.`,
       { beats: 2.6 }
     );
+    if (o.knowTip && kind === "prime") {
+      // Round 5, C5-03 (Mr. Lee 2026-12-17: "incentivize students recognizing prime whenever possible").
+      // Round 6, E6-06: about any number, next time (not the one just proved), and the button is "on the board".
+      sc.set("end", {
+        node: (
+          <div style={{ width: 520, whiteSpace: "normal", fontSize: 19, lineHeight: "26px", textAlign: "left" }}>
+            Sometimes you already know a number is prime. Then you can stop after Try 1. On the board, tap the hand button: I found them all ✋.
+          </div>
+        ),
+      });
+      at.tip = sc.snap("Sometimes you already know a number is prime. Then you can stop after Try 1. On the board, tap the hand button: I found them all.", { beats: 3.4 });
+    }
   }
   return { frames: sc.frames, at: at as ListAt };
 }
@@ -728,7 +747,7 @@ const termSay = (t: number) => {
   if (t < 10) return odd ? `${t} is odd. One dot has no partner.` : `${t} is even. Every dot has a partner.`;
   const o = t % 10;
   // Round 4, item 22: "1 ten, 0 ones", not "no ones".
-  const ones = o === 0 ? "There are 0 ones. Every ten is pairs." : odd ? `Look at the ones: ${o} has one dot with no partner.` : `Look at the ones: every dot has a partner.`;
+  const ones = o === 0 ? "There are 0 ones. Each ten makes 5 pairs." : odd ? `Look at the ones: ${o} has one dot with no partner.` : `Look at the ones: every dot has a partner.`;
   return `${t} is ${tensOnes(t)}. ${t} is ${odd ? "odd" : "even"}. The tens are all pairs. ${ones}`;
 };
 

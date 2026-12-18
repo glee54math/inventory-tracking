@@ -1,5 +1,5 @@
 import { pick, randInt, shuffle } from "../../../shared/lib/math";
-import { angleClassSq, isValidTriangle, largestAngleDeg, sideClassSq, triangleFromLengths, type AngleType, type Pt, type SideClass } from "./geometry";
+import { angleClassSq, isValidTriangle, largestAngleDeg, polygonAngleDegs, sideClassSq, triangleFromLengths, type AngleType, type Pt, type SideClass } from "./geometry";
 
 // ============================================================================
 // Unit 3 (Classifying Triangles) generators, shared by Practice and Test.
@@ -34,13 +34,25 @@ const TRIPLES: [number, number, number][] = [
   [6, 8, 10],
   [5, 12, 13],
   [9, 12, 15],
+  [8, 15, 17],
+  [7, 24, 25],
 ];
 
 export interface TriRequest {
   side?: SideClass;
   angle?: AngleType;
   nearMiss?: boolean;
+  /**
+   * The side lengths will be shown (round 1, C1-09, lead call): every side
+   * gets a label, so no right isosceles triangle (its long side is not a
+   * whole number). Default true; pass false for a picture with no labels.
+   */
+  labeled?: boolean;
 }
+
+/** The side classes a triangle with this angle class can have (labeled: no right isosceles). */
+export const sidesFor = (angle: AngleType, labeled = true): SideClass[] =>
+  angle === "acute" ? ["equilateral", "isosceles", "scalene"] : angle === "right" ? (labeled ? ["scalene"] : ["isosceles", "scalene"]) : ["isosceles", "scalene"];
 
 /** Visually fair: acute triangles stay clearly acute (largest ≤ 80°) and
  *  obtuse ones clearly obtuse (105°-140°), so the picture never contradicts
@@ -54,15 +66,18 @@ function fair(lens: number[], angle: AngleType): boolean {
 
 function lengthsFor(req: TriRequest): { lens: number[]; rightIso: boolean } | null {
   if (req.nearMiss) {
+    // Round 1 (C1-12): the near-miss kinds evenly, 2 the same or none the same.
     const n = randInt(7, 10);
     const opt = pick([
       [n, n, n + 1],
       [n, n + 1, n + 1],
       [n, n + 1, n + 2],
+      [n, n + 1, n - 1],
     ]);
     return { lens: opt, rightIso: false };
   }
-  const side = req.side ?? pick(["equilateral", "isosceles", "scalene"] as SideClass[]);
+  // Round 1 (C1-10): with only an angle class asked for, the side class is drawn first, evenly.
+  const side = req.side ?? (req.angle ? pick(sidesFor(req.angle, req.labeled !== false)) : pick(["equilateral", "isosceles", "scalene"] as SideClass[]));
   const angle = req.angle;
   if (side === "equilateral") {
     if (angle && angle !== "acute") return null;
@@ -71,10 +86,18 @@ function lengthsFor(req: TriRequest): { lens: number[]; rightIso: boolean } | nu
   }
   if (angle === "right") {
     if (side === "isosceles") {
+      if (req.labeled !== false) return null;
       const L = randInt(4, 8);
       return { lens: [L, L, L * Math.SQRT2], rightIso: true };
     }
     return { lens: [...pick(TRIPLES)], rightIso: false };
+  }
+  if (side === "scalene" && angle === "acute") {
+    // Near-equal sides, so a scalene triangle can be clearly acute (random sides rarely are).
+    const a = randInt(5, 9);
+    const b = a + randInt(1, 3);
+    const c = b + randInt(1, 3);
+    return { lens: [a, b, c], rightIso: false };
   }
   if (side === "isosceles") {
     const L = randInt(3, 10);
@@ -141,7 +164,7 @@ export function makeTriangle(req: TriRequest, unit = "cm"): TriSpec {
 
 export const SIDE_RULE: Record<SideClass, string> = {
   equilateral: "all 3 sides the same length",
-  isosceles: "exactly 2 sides the same length",
+  isosceles: "at least 2 sides the same length",
   scalene: "no sides the same length",
 };
 
@@ -157,3 +180,27 @@ export const equalSideCount = (c: SideClass): number => (c === "equilateral" ? 3
 
 /** "right isosceles" style full name. */
 export const fullName = (s: SideClass, a: AngleType): string => `${a} ${s} triangle`;
+
+/**
+ * Round 3 (E3-41): lengths in sentences use full words, so the voice says
+ * "9 inches" and "9 meters", never "9 in" / "9 m". The pictures keep the
+ * short labels (they are not read aloud).
+ */
+export const UNIT_WORD: Record<string, string> = { cm: "cm", in: "inches", m: "meters" };
+/** The triangle's unit as a word for sentences: "cm", "inches" or "meters". */
+export const unitWordOf = (t: TriSpec): string => {
+  const u = (t.labels.find((x) => x !== null) ?? " cm").split(" ")[1] ?? "cm";
+  return UNIT_WORD[u] ?? u;
+};
+/** "8 inches, 9 inches and 8 inches". */
+export const lensWords = (t: TriSpec): string => {
+  const w = unitWordOf(t);
+  const l = t.sides.map((x, i) => (t.labels[i] === null ? "" : `${x} ${w}`));
+  return `${l[0]}, ${l[1]} and ${l[2]}`;
+};
+
+/** Round 3 (C3-03): one angle is clearly the biggest (at least `gap` degrees more than the next), so "Which vertex?" has one answer. */
+export const oneBiggest = (t: TriSpec, gap = 8): boolean => {
+  const d = [...polygonAngleDegs(t.pts)].sort((a, b) => b - a);
+  return d[0] - d[1] >= gap;
+};

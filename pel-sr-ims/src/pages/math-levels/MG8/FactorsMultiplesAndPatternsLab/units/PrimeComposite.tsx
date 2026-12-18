@@ -7,15 +7,15 @@ import type { CellsStep, Problem, Step } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 import { YN, checkPic, hold, num, planVisual, yesNo } from "../../../MG7/MultiplyByOneDigitLab/mbKit";
 import { Bl, Or, Vi, groupsFrames, listFrames, pairsArrays, sieveFrames, textFrames } from "../diagrams/fmScenes";
-import { listStep } from "../listBoard";
-import { TapSetCheck, linesStep, sieveStep, sieveVisual, sortLines, sortText, withWhy } from "../fmKit";
-import { CHECKER, MENTAL, placeHint, primeStopAt, COMPOSITES, LOOKS_PRIME, PRIMES, PRIMES_TO_20, coin, drawBenPrime, factorPairs, listLines, pick, primeKind, shuffled, smallFactor } from "../lib/fmLogic";
+import { drawPrimeStop, listStep, primeStopVersions, stopReasons, type StopVersion } from "../listBoard";
+import { TapSetCheck, benStopPrompt, divStep, linesStep, notFactorsText, registerLike, sieveStep, sieveVisual, sortLines, sortText, stopSteps, withLike, withWhy } from "../fmKit";
+import { CHECKER, MENTAL, placeHint, COMPOSITES, LOOKS_PRIME, PRIMES, PRIMES_TO_20, coin, drawBenPrime, factorPairs, listLines, pick, primeKind, primeStopAt, shuffled, smallFactor } from "../lib/fmLogic";
 import { nextOneTwo, primeCompositeTest } from "./PrimeCompositeTest";
 
 // ============================================================================
 // Unit 3: Prime or Composite (4.OA.4). Rebuilt 2026-12-13 from Mr. Lee's
-// mockup answers: 9A (the prime check is the same list as Unit 2, from 2 (round 4, D1); was
-// first line "Even and past 2?"), 10C (the sieve is a Practice type the
+// mockup answers: 9A (the prime check is the same list as Unit 2, from Try 1 (round 4, D1; round 5,
+// C5-03: the board's start); was first line "Even and past 2?"), 10C (the sieve is a Practice type the
 // student does), 11A (the tap-the-primes-to-20 re-check every 20 solves, and
 // a sort of 6 numbers). Watch numbers: 7, 8, 1, 2, 51, the sieve to 50.
 // Check numbers: 1, 29 (round 4: was 23), 39, the primes to 20.
@@ -33,9 +33,10 @@ export const LOOK = {
   eight: { target: "u3-8", label: "Explore: 7 and 8", say: "Look here. More than one factor pair means composite." },
   one: { target: "u3-1", label: "Explore: 1 and 2", say: "Look here. Count the factors of 1." },
   two: { target: "u3-2", label: "Explore: 1 and 2", say: "Look here. 2 is the only even prime." },
-  // Round 4 (D1 + item 13): the prime list is the Unit 2 list from 2, and it stops the same way.
-  list: { target: "u3-list", label: "Explore: Is 51 prime?", say: "Look here. Try 2, 3, 4 and so on, in order. Find the other number each time." },
-  stop: { target: "u3-stop", label: "Explore: Is 37 prime?", say: "Look here. 37 ÷ 7 = 5 R 2, and 5 was already tried. So we stop. 37 is prime." },
+  // Round 4 (D1 + item 13): the prime list is the Unit 2 list, and it stops the same way. Round 5
+  // (C5-03): from Try 1, as the board.
+  list: { target: "u3-list", label: "Explore: Is 51 prime?", say: "Look here. Try 1, 2, 3 and so on, in order. Find the other number each time." },
+  stop: { target: "u3-stop", label: "Explore: Is 37 prime?", say: "Look here. 37 ÷ 7 = 5 R 2. 5 was already tried. We can stop. We found no factor besides 1." },
   found: { target: "u3-found", label: "Explore: Is 51 prime?", say: "Look here. 3 is a factor of 51. One factor besides 1 and 51 is enough. 51 is composite." },
   // E2-19: "not crossed out", as in Practice.
   sieve: { target: "u3-sieve", label: "Explore: the primes up to 50", say: "Look here. Cross out the multiples. The numbers that are not crossed out are prime." },
@@ -53,8 +54,9 @@ const ex12 = textFrames("1 and 2 are special.", [
   // Round 3, C3-09: a starter line, so the first frame is not an empty picture.
 ], { lead: <span data-tts-say="1 equals 1 times what? 2 equals 1 times what?">1 = 1 × ?&nbsp;&nbsp;&nbsp;&nbsp;2 = 1 × ?</span> });
 const ex51 = listFrames(51, "prime");
-// Round 4, item 9: a prime list to its stop (the Unit 2 stop, replayed here).
-const ex37 = listFrames(37, "prime");
+// Round 4, item 9: a prime list to its stop (the Unit 2 stop, replayed here). Round 5 (C5-03): then
+// "Sometimes you already know a number is prime. Then you can stop after Try 1." (Mr. Lee 2026-12-17; round 6, E6-06).
+const ex37 = listFrames(37, "prime", { knowTip: true });
 const exList = { frames: [...ex51.frames, ...ex37.frames], found: ex51.at.count, stop: ex51.frames.length + ex37.at.lines[ex37.at.lines.length - 1] };
 const exSieve = sieveFrames(50);
 
@@ -122,6 +124,10 @@ export function PrimesTo20({ n, onComplete }: { n: number; onComplete?: () => vo
   );
 }
 
+/** Unit 3 Check Q2 (round 5, C5-04; round 6 order): 29 after Try 5, "Do we need to try 6?" (its stop line). The reasons in a fixed order. */
+const V29: StopVersion = { n: 29, found: [[1, 29]], next: 6, yes: false };
+const CHECK_WHY_ORDER = [3, 1, 0, 2];
+
 function Check({ onComplete }: { onComplete?: () => void }) {
   // Round 4, item 9: Mr. Lee's own example, 29 (it was 23).
   const f29 = listFrames(29, "prime");
@@ -164,15 +170,18 @@ function Check({ onComplete }: { onComplete?: () => void }) {
           />
         ),
         (done) => (
+          // Round 5, C5-04: the list from Try 1 (as the board); the stop is asked the Unit 2 way
+          // ("Do we need to try 6?" + "Why?"), never "At 6 we stop". f29.at.lines[d - 1] is Try d.
           <PickCheck
             n={2}
             prompt="Is 29 prime?"
             picture={<Still frames={f29.frames} k={f29.at.start} label="The list for 29" />}
-            showPicture={checkPic(f29.frames, { ask: f29.at.start, from: f29.at.lines[0], to: f29.at.count })("show")}
+            // Round 7, C7-03: the show-it stops at Try 5, so it never shows the later "Check it" answer (29 ÷ 6).
+            showPicture={checkPic(f29.frames, { ask: f29.at.start, from: f29.at.lines[0], to: f29.at.lines[4] })("show")}
             options={YN}
             answer="yes"
-            why={{ no: "Try 2, 3, 4 and so on. Is any of them a factor of 29 before the stop?" }}
-            showText="Watch: 2, 3, 4 and 5 are not factors. At 6 we stop. 29 is prime."
+            why={{ no: "Try 1, 2, 3 and so on. Is any of them a factor of 29, besides 1?" }}
+            showText="Watch: 1 × 29 = 29. 2, 3, 4 and 5 are not factors. We can stop at 6. 29 is prime."
             praise="Yes! 29 is prime."
             look={LOOK.list}
             then={[
@@ -182,35 +191,50 @@ function Check({ onComplete }: { onComplete?: () => void }) {
                 answer: "9 R 2",
                 pair: " R ",
                 tone: "c",
-                picture: checkPic(f29.frames, { ask: f29.at.lines[0], from: f29.at.lines[1], to: f29.at.lines[1] }),
+                picture: checkPic(f29.frames, { ask: f29.at.lines[1], from: f29.at.lines[2], to: f29.at.lines[2] }),
                 nudge: "How many groups of 3 fit in 29? What is left over?",
                 why: { "9 R 1": "3 × 9 = 27. 29 − 27 is more than 1.", "10 R 0": "3 × 10 = 30. That is more than 29.", "8 R 5": "The remainder must be less than 3. One more group of 3 still fits.", "9 R 3": "The remainder must be less than 3." },
                 showText: "Watch: 3 × 9 = 27. 2 more make 29. 29 ÷ 3 = 9 R 2.",
                 praise: "Yes! 2 is left over. 3 is not a factor of 29.",
                 look: LOOK.list,
               },
+              // Round 6 (C6-01 option B, E6-02): the decision first ("Do we need to try 6?"), then "Why?",
+              // then the division as the check. Nothing asked shows the Try 6 line (it holds the answers).
               {
-                // Round 4, item 9 (D1, Mr. Lee's words): find the other number at 6.
-                prompt: "We tried 2, 3, 4 and 5. Now try 6. 29 ÷ 6 = ☐ R ☐",
-                answer: "4 R 5",
-                pair: " R ",
-                tone: "c",
-                picture: checkPic(f29.frames, { ask: f29.at.lines[3], from: f29.at.lines[4], to: f29.at.lines[4] }),
-                nudge: "6 × 4 = 24. How many more to get to 29?",
-                why: { "5 R 1": "6 × 5 = 30. That is more than 29.", "3 R 11": "The remainder must be less than 6. One more group of 6 still fits.", "4 R 3": "6 × 4 = 24. Count on from 24 to 29.", "4 R 6": "The remainder must be less than 6." },
-                showText: "Watch: 6 × 4 = 24. 5 more make 29. 29 ÷ 6 = 4 R 5.",
-                praise: "Yes! 29 ÷ 6 = 4 R 5. The other number is 4.",
+                // Round 7: E7-05 ("1 to 5", as everywhere); C7-03 (help gives the reason by size, no quotient,
+                // over the list to Try 5); E7-02 (the wrong-tap line names the slip; the nudge asks).
+                prompt: "We tried 1 to 5. Do we need to try 6?",
+                answer: "no",
+                options: YN,
+                picture: checkPic(f29.frames, { ask: f29.at.lines[4], from: f29.at.lines[4], to: f29.at.lines[4] }),
+                nudge: "Find 29 ÷ 6. Is the other number bigger than 6, or one we already tried?",
+                why: { yes: "Yes means we are not done. Check the other number for 6 first." },
+                showText: "Watch: 6 × 6 = 36. That is more than 29. So the other number for 6 is less than 6. We already tried that number.",
+                praise: "Right! We do not need to try 6.",
                 look: LOOK.stop,
               },
               {
-                prompt: "Is 4 a number we already tried?",
-                answer: "yes",
-                options: YN,
-                picture: checkPic(f29.frames, { ask: f29.at.lines[3], from: f29.at.lines[4], to: f29.at.lines[4] }),
-                nudge: "We tried 2, 3, 4 and 5. Is 4 one of them?",
-                why: { no: "Look at the list. The Try 4 line is there." },
-                showText: "Watch: the Try 4 line is on the list. 4 was already tried, so we stop. 29 is prime.",
-                praise: "Yes! 4 was already tried. So we stop. 29 is prime.",
+                prompt: "Why?",
+                answer: "r0",
+                options: CHECK_WHY_ORDER.map((k) => ({ id: `r${k}`, label: stopReasons(V29, "We")[k] })),
+                picture: checkPic(f29.frames, { ask: f29.at.lines[4], from: f29.at.lines[4], to: f29.at.lines[4] }),
+                nudge: "Find 29 ÷ 6. Is the other number bigger than 6, or less?",
+                why: { r1: "Bigger means we are not done. Divide to check.", r2: "We can stop once the other number is less than the number tried.", r3: "The other number is 6 only when 6 × 6 = 29. Is it?" },
+                showText: "Watch: 6 × 6 = 36. That is more than 29. So the other number for 6 is less than 6. We can stop.",
+                praise: "Yes! The other number for 6 is less than 6. We can stop.",
+                look: LOOK.stop,
+              },
+              {
+                // Round 4, item 9 (D1, Mr. Lee's words): the other number at 6, typed. Round 6: the check.
+                prompt: "Check it: 29 ÷ 6 = ☐ R ☐",
+                answer: "4 R 5",
+                pair: " R ",
+                tone: "c",
+                picture: checkPic(f29.frames, { ask: f29.at.lines[4], from: f29.at.lines[5], to: f29.at.count }),
+                nudge: "6 × 4 = 24. How many more to get to 29?",
+                why: { "5 R 1": "6 × 5 = 30. That is more than 29.", "3 R 11": "The remainder must be less than 6. One more group of 6 still fits.", "4 R 3": "6 × 4 = 24. Count on from 24 to 29.", "4 R 6": "The remainder must be less than 6." },
+                showText: "Watch: 6 × 4 = 24. 5 more make 29. 29 ÷ 6 = 4 R 5.",
+                praise: "Yes! 29 ÷ 6 = 4 R 5. 4 is less than 6. 1 × 29 is the only factor pair. 29 is prime.",
                 look: LOOK.stop,
               },
             ]}
@@ -225,7 +249,8 @@ function Check({ onComplete }: { onComplete?: () => void }) {
             showPicture={checkPic(g39.frames, { ask: g39.at.start, from: g39.at.ten, to: g39.at.decide })("show")}
             options={YN}
             answer="no"
-            why={{ yes: "Try 2, then 3. For 3, start with 10 groups of 3. Is anything left over?" }}
+            // Round 5, C5-06: the board's start.
+            why={{ yes: "Try 1, 2, 3 in order. For 3, start with 10 groups of 3. Is anything left over?" }}
             showText="Watch: 10 groups of 3 is 30. The rest is groups of 3 too. Nothing is left over."
             praise="Right! 39 is composite."
             look={LOOK.found}
@@ -296,47 +321,118 @@ function Explore({ onIntroDone, refresh }: { onIntroDone?: () => void; refresh?:
 
 export const U3_BUCKETS = ["pc", "looksPrime", "oneTwo", "sort", "sieve"];
 
-/** Round 1, E1-02 (+ C1-18): the stop question has one answer. Round 4 (D1): Mr. Lee's stop. */
-const stopPrompt = (n: number) => `To check ${n}, try 2, 3, 4 and so on. Stop when the other number is one you already tried. Which number do you stop at? ☐`;
 const qrText = (n: number, d: number) => `${n} ÷ ${d} = ${Math.floor(n / d)}${n % d ? ` R ${n % d}` : ""}`;
-const stopHint = (n: number) => {
-  const s = primeStopAt(n);
-  return `${qrText(n, s - 1)}. ${Math.floor(n / (s - 1))} was not tried yet. Try the next number. Find the other number.`;
-};
-const stopExplain = (n: number) => {
-  const s = primeStopAt(n);
-  return `${qrText(n, s)}. ${Math.floor(n / s)} was already tried. So we stop at ${s}.`;
-};
-const stopDiagnose = (n: number) => (v: number) => {
-  const s = primeStopAt(n);
-  if (v === s) return null;
-  if (v > 1 && v < s) return `${qrText(n, v)}. ${Math.floor(n / v)} was not tried yet. Go on.`;
-  if (v > s && v < n) return `Stop sooner. ${qrText(n, s)}, and ${Math.floor(n / s)} was already tried.`;
+
+/** "n = f × ☐": a line for each common slip (round 5, C5-10). */
+const otherFactorWhy = (n: number, f: number) => (v: number) => {
+  // Each line names the slip; the hint (said next) asks the question, so it is not said twice.
+  // Round 6, E6-03: "the blank" (grade 4), and no passive "you were given".
+  if (v === f) return `${f} is already in the problem. The blank is the number of groups of ${f}.`;
+  if (v === n - f || v === n + f) return `${v} is ${n} ${v < n ? "−" : "+"} ${f}. The blank is the number of groups of ${f}.`;
+  if (v > 0 && f * v !== n) return `${f} × ${v} = ${f * v}. That is ${f * v > n ? "more" : "less"} than ${n}.`;
   return null;
 };
 
-/** Prime or composite (about half prime). Half the draws make the whole list; half ask Yes / No with no picture (as on the Test). */
+/**
+ * Practice's stop questions (round 6, E6-01 + C6-01): No = a prime at its stop line; Yes = an odd
+ * composite at an odd try up to its first factor besides 1 (round 7, C7-01). The same pools as the Test.
+ */
+const PC_STOPS = primeStopVersions(PRIMES.filter((v) => v > 10), COMPOSITES.filter((v) => v > 30));
+
+/**
+ * "Ben is checking if 53 is prime. He tried 1 to 7. So far, the only pair is 1 × 53." (round 6, C6-01
+ * option B, the Test's words): "Does Ben need to try 8?", "Why?", then "Check it: 53 ÷ 8 = ☐ R ☐". Its
+ * own maker (C6-06), so "Try one like it" after help draws another stop question. About half Yes.
+ */
+function pcStopProblem(): Problem {
+  // Round 7 (C7-01): the try alone or its parity gives the answer at most about 62% (drawPrimeStop).
+  const v = drawPrimeStop(PC_STOPS, coin());
+  const { n, next: t } = v;
+  const who = CHECKER.u3;
+  const q = Math.floor(n / t);
+  const { frames, at } = listFrames(n, "prime");
+  // The list starts at Try 1, so at.lines[d - 1] is Try d. Every step is asked over the tries so far
+  // (never the Try t line, which holds the answers); help plays the Try t line.
+  const li = (d: number) => at.lines[d - 1];
+  const steps: Step[] = stopSteps(v, who, { kind: "prime" });
+  const plan: PicPlan[] = [
+    { ask: li(t - 1), from: li(t), to: li(t), playOnMiss: true },
+    { ask: li(t - 1), from: li(t), to: li(t) },
+    { ask: li(t - 1), from: li(t), to: li(t) },
+  ];
+  hold(steps, frames, plan);
+  return withLike(
+    {
+      title: "Prime or composite?",
+      bucket: "pc",
+      story: benStopPrompt(who, v, false),
+      steps,
+      visual: planVisual(frames, plan, { words: true, label: `The list for ${n}` }),
+      // Round 6 (C6-04 + E6-10): the wrap-up says what the whole check shows, never "try 5 to show it".
+      // Round 7 (C7-01 option A): a Yes try that is not a factor says only that Ben keeps going.
+      wrapUp: v.yes
+        ? n % t === 0
+          ? `${n} ÷ ${t} = ${q}. ${t} × ${q} is a new pair, so ${n} is composite.`
+          : `${n} ÷ ${t} = ${q} R ${n % t}. ${q} is bigger than ${t}, so ${who} must keep going.`
+        : `${q} is less than ${t}. ${who} can stop. 1 × ${n} is the only pair, so ${n} is prime.`,
+    },
+    pcStopProblem,
+    "u3Stop"
+  );
+}
+// Round 7 (C7-06): a retry owed across a reload finds this maker by name.
+registerLike("u3Stop", pcStopProblem);
+
+/**
+ * Prime or composite (about half prime). Half the draws make the whole list. A quarter ask "Is n
+ * prime?" with no picture (as on the Test), then the prime's last try ("2 to 7 are not factors of 53.
+ * Find the other number for 8.") or the composite's other factor. A quarter are the stop question
+ * (`pcStopProblem`, round 6).
+ */
 function pcProblem(): Problem {
+  if (coin()) {
+    // Stop redesign (Mr. Lee 2026-12-17): the prime list is the Unit 2 board, from Try 1 (listBoard.tsx).
+    // A prime may be called with "I found them all ✋" any time after Try 1; a composite ends on its
+    // first factor. "So is n prime or composite?" is asked on the board, so the list stays in sight.
+    // Round 6, E6-05: the Factor Pairs set-up ("Try 1, 2, 3 and so on, one line at a time."), and
+    // "Then" answers the question just asked.
+    const n = pick(coin() ? PRIMES.filter((v) => v > 10) : COMPOSITES.filter((v) => v > 10));
+    // Round 7, C7-05 (Mr. Lee 2026-12-17: "incentivize students recognizing prime whenever possible"):
+    // the step invites the early ✋ after Try 1 (the board already accepts it for a prime).
+    const steps: Step[] = [listStep(n, "prime", `Tap check ✓ or cross ✗ on each line. On a check ✓ line, type the other number. Is 1 × ${n} the only pair? Then tap the hand button: I found them all. If you know ${n} is prime, you can tap it after Try 1.`)];
+    return { title: "Prime or composite?", bucket: "pc", story: `Is ${n} prime? Try 1, 2, 3 and so on, one line at a time.`, steps, visual: () => null, wrapUp: `${n} is ${primeKind(n)}.` };
+  }
+  if (coin()) return pcStopProblem();
   const prime = coin();
   const n = pick(prime ? PRIMES.filter((v) => v > 10) : COMPOSITES.filter((v) => v > 10));
   const kind = primeKind(n);
-  if (coin()) {
-    // Stop redesign (Mr. Lee 2026-12-17): the prime list is the Unit 2 board from 2 (listBoard.tsx). It
-    // ends on the first factor, or when the student taps "No factor. I can stop ✋" at or past the stop.
-    // "So is n prime or composite?" is asked on the board, so the list stays in sight.
-    const steps: Step[] = [listStep(n, "prime", "Tap check ✓ or cross ✗ on each line. If you find no factor, tap No factor. I can stop.")];
-    return { title: "Prime or composite?", bucket: "pc", story: `Is ${n} prime? Try 2, 3, 4 and so on, one line at a time.`, steps, visual: () => null, wrapUp: `${n} is ${kind}.` };
-  }
   // Round 2, C2-12: a wrong tap replays the list up to the decision, before the line that holds the
-  // follow-up's answer (the other factor, or the stop number).
+  // follow-up's answer. The list starts at Try 1 (round 5), so at.lines[d - 1] is Try d.
   const { frames, at } = listFrames(n, "prime", { decide: true });
+  const li = (d: number) => at.lines[d - 1];
   const f = smallFactor(n);
+  // Round 7, C7-04: a wrong tap gets one line for its side (no follow-up answer in it).
+  const first = withWhy(
+    yesNo(`Is ${n} prime?`, prime, { hint: `Try 1, 2, 3 and so on. Find the other number each time. A factor besides 1 and ${n} means composite.`, explain: prime ? `Yes! ${n} is prime.` : `Right! ${f} is a factor.` }),
+    prime ? { 1: `${n} has just one factor pair: 1 × ${n}. That means prime.` } : { 0: `${f} is a factor of ${n}. So ${n} has a pair besides 1 × ${n}.` }
+  );
+  if (prime) {
+    // Round 6 (C6-02 + E6-08): the prime's last try, as on the Test. Round 7 (C7-05 + E7-01): the lead
+    // states the math fact ("2 to 6 are not factors of 47."), never "You tried", which a student who
+    // spotted the prime did not do.
+    const s = primeStopAt(n);
+    const steps: Step[] = [first, divStep(n, s, `${notFactorsText(s, n)} Find the other number for ${s}.`, `How many groups of ${s} fit in ${n}? What is left over?`)];
+    const plan: PicPlan[] = [
+      { ask: at.start, from: at.lines[0], to: at.decide!, playOnMiss: true },
+      { ask: li(s - 1), from: li(s), to: li(s) },
+    ];
+    hold(steps, frames, plan);
+    // Round 7, E7-04: no story line, so the story and the step ("Is 13 prime?") never ask two questions.
+    return { title: "Prime or composite?", bucket: "pc", story: "", steps, visual: planVisual(frames, plan, { words: true, label: `The list for ${n}` }), wrapUp: `${n} is prime. 1 × ${n} is the only factor pair.` };
+  }
   const steps: Step[] = [
-    yesNo(`Is ${n} prime?`, prime, { hint: `Try 2, 3, 4 and so on. Find the other number each time. Stop when the other number is one you already tried.`, explain: prime ? "Yes! No factor before the stop." : `Right! ${f} is a factor.` }),
-    // C1-18: after a prime Yes, the stop number (it changes with n), not "1 factor pair" every time.
-    prime
-      ? num(stopPrompt(n), primeStopAt(n), { hint: stopHint(n), explain: stopExplain(n), diagnose: stopDiagnose(n) })
-      : num(`${n} = ${f} × ☐`, n / f, { hint: `How many groups of ${f} make ${n}?${n / f > 10 ? ` ${placeHint(n, f)}` : ""}`, explain: `${n} = ${f} × ${n / f}.` }),
+    first,
+    num(`${n} = ${f} × ☐`, n / f, { hint: `How many groups of ${f} make ${n}?${n / f > 10 ? ` ${placeHint(n, f)}` : ""}`, explain: `${n} = ${f} × ${n / f}.`, diagnose: otherFactorWhy(n, f) }),
   ];
   // C1-03: the follow-up is asked over the empty list; the list plays only as help.
   const plan: PicPlan[] = [
@@ -344,14 +440,15 @@ function pcProblem(): Problem {
     { ask: at.start, from: at.lines[0], to: at.lines[at.lines.length - 1] },
   ];
   hold(steps, frames, plan);
-  return { title: "Prime or composite?", bucket: "pc", story: `Is ${n} prime or composite?`, steps, visual: planVisual(frames, plan, { words: true, label: `The list for ${n}` }), wrapUp: `${n} is ${kind}.` };
+  return { title: "Prime or composite?", bucket: "pc", story: "", steps, visual: planVisual(frames, plan, { words: true, label: `The list for ${n}` }), wrapUp: `${n} is ${kind}.` };
 }
 
 /**
  * Ben says a number is prime (right about half the time): odd composites that look prime, big primes.
- * Round 4, item 13 (D1, Mr. Lee's walk-through): the list from 2 is always in the picture. The steps
- * are the last two tries, one at a time: "59 ÷ 7 = ☐ R ☐", "Try 8. Is 8 a factor of 59?", "59 ÷ 8 is
- * about 7. Was 7 already tried?" (or, for a composite, "n = f × ☐"), then "So is Ben right?".
+ * Round 4, item 13 (D1, Mr. Lee's walk-through): the list is always in the picture (from Try 1 since
+ * round 5, C5-05). The steps are the last two tries, one at a time: "59 ÷ 7 = ☐ R ☐", "Try 8. Is 8 a
+ * factor of 59?", "7 is less than 8. Was 7 already tried?" (or, for a composite, "n = f × ☐"), then
+ * "So is Ben right?".
  */
 function looksPrimeProblem(): Problem {
   const right = coin();
@@ -365,8 +462,9 @@ function looksPrimeProblem(): Problem {
   const ra = n % a;
   const q = Math.floor(n / e);
   const { frames, at } = listFrames(n, "prime");
-  const li = (d: number) => at.lines[d - 2];
-  const shownTo = (d: number) => (d < 2 ? at.start : li(d));
+  // Round 5, C5-05: the list starts at Try 1, so at.lines[d - 1] is Try d.
+  const li = (d: number) => at.lines[d - 1];
+  const shownTo = (d: number) => (d < 1 ? at.start : li(d));
   const steps: Step[] = [
     fillIn(`Try ${a}. ${n} ÷ ${a} = ☐ R ☐`, [`${n} ÷ ${a} = `, { blank: qa }, " R ", { blank: ra }], {
       hint: `How many groups of ${a} fit in ${n}? What is left over?${qa > 10 ? ` ${a} × 10 = ${a * 10}.` : ""}`,
@@ -385,12 +483,12 @@ function looksPrimeProblem(): Problem {
       ? withWhy(yesNo(`Try ${e}. Is ${e} a factor of ${n}?`, false, { hint: `Find ${n} ÷ ${e}. Is anything left over?`, explain: `Right! ${qrText(n, e)}. ${e} is not a factor.` }), { 0: `A factor leaves nothing over. Find ${n} ÷ ${e}. Is anything left over?` })
       : withWhy(yesNo(`Try ${e}. Is ${e} a factor of ${n}?`, true, { hint: `Find ${n} ÷ ${e}. Is anything left over?`, explain: `Yes! ${n} ÷ ${e} = ${q}. Nothing is left over.` }), { 1: `Find ${n} ÷ ${e}. If nothing is left over, ${e} is a factor.` }),
     right
-      ? withWhy(yesNo(`${n} ÷ ${e} is about ${q}. Was ${q} already tried?`, true, { hint: `Look at the list. Is there a Try ${q} line?`, explain: `Yes! ${q} was already tried. So we stop.` }), { 1: `Look at the list: Try 2, Try 3, and on to Try ${a}. Is ${q} there?` })
-      : num(`${n} = ${e} × ☐`, q, { hint: `How many groups of ${e} make ${n}?${q > 10 ? ` ${placeHint(n, e)}` : ""}`, explain: `${n} = ${e} × ${q}.` }),
+      ? withWhy(yesNo(`${n} ÷ ${e} = ${q} R ${n % e}. ${q} is less than ${e}. Was ${q} already tried?`, true, { hint: `Look at the list. Is there a Try ${q} line?`, explain: `Yes! ${q} was already tried. ${who} can stop.` }), { 1: `Look at the list: Try 1, Try 2, and on to Try ${a}. Is ${q} there?` })
+      : num(`${n} = ${e} × ☐`, q, { hint: `How many groups of ${e} make ${n}?${q > 10 ? ` ${placeHint(n, e)}` : ""}`, explain: `${n} = ${e} × ${q}.`, diagnose: otherFactorWhy(n, e) }),
     withWhy(yesNo(`${who} says ${n} is prime. So is ${who} right?`, right, {
-      hint: right ? "No factor before the stop means prime. Did we find a factor?" : `${e} is a factor of ${n}. A factor besides 1 and ${n} means composite.`,
-      explain: right ? `Yes! No factor before the stop. ${n} is prime.` : `Right! ${n} = ${e} × ${q}. ${n} is composite.`,
-    }), right ? { 1: "We stopped, and we found no factor besides 1 and the number." } : { 0: `${e} is a factor of ${n}. A prime has no factor besides 1 and itself.` }),
+      hint: right ? `Did we find a factor besides 1 and ${n}?` : `${e} is a factor of ${n}. A factor besides 1 and ${n} means composite.`,
+      explain: right ? `Yes! 1 × ${n} is the only factor pair. ${n} is prime.` : `Right! ${n} = ${e} × ${q}. ${n} is composite.`,
+    }), right ? { 1: `We found no factor besides 1 and ${n}. 1 × ${n} is the only factor pair.` } : { 0: `${e} is a factor of ${n}. A prime has no factor besides 1 and itself.` }),
   ];
   // Each step is asked over the list so far (never the line that holds its answer); help plays that line.
   const plan: PicPlan[] = [
@@ -429,7 +527,8 @@ function sortProblem(): Problem {
   const steps: Step[] = [
     // Round 3 (C3-03 follow-on): the answer chip names each number ("17: P, prime."), not "P · C · N".
     withSortLabel(nums, kinds, linesStep("Sort the numbers. Tap P for prime, C for composite, N for neither.", sortLines(nums, kinds), {
-      hint: "2 is the only even prime. For an odd number, try 3, 4, 5 and so on. Is anything left over? 1 is not prime and not composite.",
+      // Round 5, C5-06: the board's start and words.
+      hint: "2 is the only even prime. For an odd number, try 1, 2, 3 and so on. A factor besides 1 and the number means composite. 1 is not prime and not composite.",
       explain: nums.map((v, i) => `${v} ${kinds[i]}`).join(", "),
       diagnose: (vals) => {
         const k = vals.findIndex((v, i) => v !== null && v !== ["prime", "composite", "neither"].indexOf(kinds[i]));
@@ -437,7 +536,7 @@ function sortProblem(): Problem {
       },
     })),
     fillIn(`${comp} is composite. Write a factor pair of ${comp} that is not 1 and ${comp}.`, [`${comp} = `, { blank: smallFactor(comp) }, " × ", { blank: comp / smallFactor(comp) }], {
-      hint: `Try 2, 3, 4 and so on. Which one has nothing left over?`,
+      hint: `Try 1, 2, 3 and so on. Which one besides 1 has nothing left over?`,
       explain: `${comp} = ${smallFactor(comp)} × ${comp / smallFactor(comp)}.`,
       accept: (t) => t[0] !== null && t[1] !== null && t[0] > 1 && t[1] > 1 && t[0] * t[1] === comp,
     }),
@@ -489,7 +588,9 @@ export const primeCompositeUnit: Unit = {
     <>
       <p>A prime has just one factor pair: 1 and itself. They are different numbers. A composite has more than one factor pair.</p>
       <p>1 = 1 × 1. The numbers are the same, so 1 is not prime. 1 is not composite either.</p>
-      <p>To check a number, try 2, 3, 4 and so on, in order. Find the other number each time. Stop when the other number is one you already tried. No factor before the stop means prime.</p>
+      {/* Round 5, C5-03: the board's method (start at Try 1); no "No factor before the stop". */}
+      {/* Round 6: C6-05 (the stop, in the board's words) + E6-14 ("the same way as"). */}
+      <p>To check a number, try 1, 2, 3 and so on, the same way as for factor pairs. Find the other number each time. A factor besides 1 and the number means composite. You can stop when the other number is less than the number you tried. When 1 × the number is the only pair, it is prime.</p>
     </>
   ),
   preview: () => <Still frames={exSieve.frames} k={exSieve.at.left} label="The primes up to 50" />,

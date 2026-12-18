@@ -1,170 +1,216 @@
 import { pick } from "../../../shared/lib/math";
 import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
-import { makeSideFigure, makeTwoLines, parallelPartner, perpAskable, perpPartner, type FigKind, type LinesBand } from "../lib/unit2Gen";
-import { sideName } from "../lib/geometry";
-import { SideFigureDrawing, TwoLinesDrawing } from "../diagrams/Unit2Figures";
+import { still } from "../../../shared/anim/GeoCheck";
+import { makeSideFigure, makeThreeLinesFor, perpAskable, type FigKind, type PerpTo, type ThreeLines } from "../lib/unit2Gen";
+import { Seg, hairName } from "../diagrams/kit";
+import { fitTaps, toolPic } from "../diagrams/tool";
+import { parallelPairCount, sidesParallelTo, sidesPerpendicularTo } from "../lib/geometry";
+import { acrossFrames, crossFrames, gapsOf, isParallel, makeAcross, makeCross, makeDrawLines, sidesFrames, threeLinesFrames, type Across, type Cross } from "../diagrams/scenes2";
+import { linesDrawSpec } from "../diagrams/linesDraw";
+import { drawTest } from "../diagrams/drawSteps";
+import { distinctTest, keyed, yesNoStep, type Sitting } from "./testKit";
 
-// ---------- end-of-unit test: Parallel & Perpendicular Lines ----------
-// 10 single-question generators; imports lib/ + diagrams/ only (never the
-// unit file). All choice/number steps — no drag widgets in a no-feedback test.
+// ---------- Unit 2 Test: Parallel & Perpendicular Lines (4.G.1) ----------
+// Rebuilt 2026-12-17; round 1 (2026-12-17): the gaps are counted before
+// "parallel?" (C1-18); three lines, so the follow-ups are not settled by the
+// Yes / No (C1-02); the right-angle count is 0, 4 or 8 (C1-03). No gap strips
+// or right-angle marks on the pictures; the corner checker is a TOOL on every
+// crossing and corner (C1-01: tap to lay it, no ✓ / ✗). Yes / No slots half
+// and half; no repeats in a sitting. Self-contained (never imports the unit file).
 
 type Diff = TestQuestion["difficulty"];
+const REL = ["parallel", "perpendicular", "neither"];
+const LINE_WORD: Record<PerpTo, string> = { green: "the green line", orange: "the orange line", both: "both lines", neither: "no line" };
+export const acrossKey = (l: Across) => `${l.a1},${l.b1},${l.a2},${l.b2}`;
+export const crossKey = (c: Cross) => `${c.l1.flat().join(",")}|${c.l2.flat().join(",")}`;
+export const threeKey = (t: ThreeLines) => `${t.X.join(",")}|${t.Y.join(",")}|${t.d1.join(",")}|${t.d2.join(",")}|${t.d3.join(",")}`;
+/**
+ * Side names (round 1, E1-02; round 2, E2-25 / C2-21): plain-text buttons with
+ * a hair space between the letters, so the voice says each letter, stops after
+ * each button, and the review shows "AB".
+ */
+const sideText = (x: string) => (x === "no side" ? x : hairName(x));
+const sideShow = (x: string) => (x === "no side" ? x : <Seg n={x} />);
+const sq = (n: number) => `${n} ${n === 1 ? "square" : "squares"}`;
 
-const REL_CHOICES = ["parallel", "perpendicular", "neither"];
-
-/** Q1-5: what is the relationship between the blue line and the orange line? */
-export const relationQuestion = (band: LinesBand, difficulty: Diff): TestQuestion[] => {
-  const s = makeTwoLines(band);
-  const answer = s.relation;
-  return [
-    {
-      visual: <TwoLinesDrawing s={s} />,
-      difficulty,
-      step: choice(
-        {
-          prompt: "The blue line and the orange line are… (remember: lines keep going forever past their arrows)",
-          hint: "Parallel lines never meet, even if you extend them. Perpendicular lines cross at a square corner.",
-          explain:
-            band === "parallel"
-              ? "They run in exactly the same direction with the same gap all the way along, so they never meet — parallel."
-              : band === "perpendicular"
-                ? "They cross at an exact square corner — perpendicular."
-                : band === "meetLater"
-                  ? "They don't touch in the picture, but they're heading toward each other — keep going and they WILL meet. Not parallel, and they don't meet at a square corner, so neither."
-                  : "They cross, but not at a square corner — so they're not perpendicular, and lines that cross can't be parallel. Neither.",
-        },
-        answer,
-        // "parallel" on a meet-later pair = "not touching yet means parallel";
-        // "perpendicular" on an oblique pair = "any crossing is perpendicular".
-        REL_CHOICES.filter((c) => c !== answer)
-      ),
-    },
-  ];
-};
-
-/** Q6: vocabulary — both terms live in the choices so neither can be pattern-matched. */
-export const vocabQuestion = (which: "parallel" | "perpendicular", difficulty: Diff): TestQuestion[] => {
-  const PAR = "Lines that never meet, no matter how far they go";
-  const PERP = "Lines that cross and make a square corner (right angle)";
-  const SLANT = "Lines that cross at a slant";
-  return [
-    {
-      visual: null,
-      difficulty,
-      step: choice(
-        {
-          prompt: `What are ${which} lines?`,
-          hint: "One word means \"never meet,\" the other means \"cross at a square corner.\"",
-          explain: which === "parallel" ? "Parallel lines never meet — same direction, same gap forever." : "Perpendicular lines cross at a right angle (a square corner).",
-        },
-        which === "parallel" ? PAR : PERP,
-        // swapping the two terms is the classic mix-up; "at a slant" is "any crossing counts"
-        which === "parallel" ? [PERP, SLANT] : [PAR, SLANT]
-      ),
-    },
-  ];
-};
-
-/** Q7: in a labeled shape, which side is parallel to side XY? */
-export const figureParallelQuestion = (kind: FigKind, difficulty: Diff): TestQuestion[] => {
-  const f = makeSideFigure(kind);
-  const i = pick([0, 1, 2, 3]);
-  const partner = parallelPartner(f, i);
-  const others = [0, 1, 2, 3].filter((j) => j !== i).map((j) => `side ${sideName(f.letters, j)}`);
-  const NONE = "no side — none are parallel to it";
-  const correct = partner === null ? NONE : `side ${sideName(f.letters, partner)}`;
-  return [
-    {
-      visual: <SideFigureDrawing f={f} highlight={[i]} />,
-      difficulty,
-      step: choice(
-        {
-          prompt: `Which side is parallel to side ${sideName(f.letters, i)} (the thick blue side)?`,
-          hint: "Parallel sides run in the same direction — count the grid steps along each side.",
-          explain: partner === null ? `No side runs in the same direction as ${sideName(f.letters, i)}, so none is parallel to it.` : `Side ${sideName(f.letters, partner)} runs the same direction as ${sideName(f.letters, i)} — they would never meet.`,
-        },
-        correct,
-        // the touching sides are tempting because they're nearby; "none" catches over-claiming
-        [...others, NONE].filter((c) => c !== correct)
-      ),
-    },
-  ];
-};
-
-/** Q8: in a labeled shape, which side is perpendicular to side XY? */
-export const figurePerpQuestion = (kind: FigKind, difficulty: Diff): TestQuestion[] => {
-  const f = makeSideFigure(kind);
-  const i = pick(perpAskable(f));
-  const partner = perpPartner(f, i);
-  const others = [0, 1, 2, 3].filter((j) => j !== i).map((j) => `side ${sideName(f.letters, j)}`);
-  const NONE = "no side — none make a square corner with it";
-  const correct = partner === null ? NONE : `side ${sideName(f.letters, partner)}`;
-  return [
-    {
-      visual: <SideFigureDrawing f={f} highlight={[i]} />,
-      difficulty,
-      step: choice(
-        {
-          prompt: `Which side is perpendicular to side ${sideName(f.letters, i)} (the thick blue side)?`,
-          hint: "Perpendicular sides meet at a square corner.",
-          explain: partner === null ? `Neither side touching ${sideName(f.letters, i)} meets it at a square corner.` : `Side ${sideName(f.letters, partner)} meets ${sideName(f.letters, i)} at a square corner — perpendicular.`,
-        },
-        correct,
-        // a side that merely touches it (at a slant) is the "touching = perpendicular" trap
-        [...others, NONE].filter((c) => c !== correct)
-      ),
-    },
-  ];
-};
-
-/** Q9: how many pairs of parallel sides? (typed) */
-export const parallelPairsQuestion = (kind: FigKind, difficulty: Diff): TestQuestion[] => {
-  const f = makeSideFigure(kind);
-  return [
-    {
-      visual: <SideFigureDrawing f={f} />,
-      difficulty,
-      step: {
-        kind: "number",
-        prompt: "How many pairs of parallel sides does this shape have?",
-        hint: "Check the two pairs of opposite sides. Does each pair run the same direction?",
-        explain: `${f.parallelPairs} pair${f.parallelPairs === 1 ? "" : "s"}.`,
-        answer: f.parallelPairs,
-      },
-    },
-  ];
-};
-
-/** Q10: true/false trap — not touching in the picture doesn't mean parallel. */
-export const notTouchingTrapQuestion = (difficulty: Diff): TestQuestion[] => [
-  {
-    visual: null,
-    difficulty,
-    step: choice(
+/**
+ * The gap at one dot (typed), then "Are the lines parallel?" (Yes / No slot).
+ * Round 3 (E3-43): the picture shows the gap strip at the other dot, so both
+ * gaps are known before "parallel?", as in Practice.
+ */
+export const parallelQ = (s: Sitting, slot: number, dot: 1 | 2): TestQuestion[] => {
+  const yes = s.yes(slot);
+  const l = makeAcross(yes);
+  const f = acrossFrames(l);
+  const g = gapsOf(l);
+  const gap = dot === 1 ? g.left : g.right;
+  const other = dot === 1 ? 2 : 1;
+  return keyed(
+    [
       {
-        prompt: "True or False: if two lines don't touch in a drawing, they must be parallel.",
-        hint: "Lines keep going past the edge of the drawing.",
-        explain: "False — they might meet just off the page. Parallel means they would NEVER meet, however far you extend them.",
+        visual: still(f.frames, dot === 1 ? f.at.only2 : f.at.gap1, `Two lines on a grid, dot 1 and dot 2, the gap at dot ${other} shown`),
+        difficulty: "medium",
+        step: { kind: "number", prompt: `How many squares apart are the lines at dot ${dot}?`, hint: "", explain: `${gap} ${gap === 1 ? "square" : "squares"}.`, answer: gap },
+        followUp: yesNoStep(isParallel(l), "Are the lines parallel?", isParallel(l) ? "Yes. The gap is the same at both dots." : `No. The gap is ${sq(g.left)}, then ${sq(g.right)}.`),
       },
-      "False",
-      ["True"]
-    ),
-  },
-];
+    ],
+    `par:${acrossKey(l)}`
+  );
+};
+
+/** Three lines: is the green line perpendicular to the blue line? (Yes / No slot), then which line is. */
+export const rightQ = (s: Sitting, slot: number): TestQuestion[] => {
+  const yes = s.yes(slot);
+  const t = makeThreeLinesFor(yes);
+  const f = threeLinesFrames(t);
+  return keyed(
+    [
+      {
+        visual: toolPic(f.frames, f.at.ask, f.spots, "A blue line, a green line and an orange line"),
+        difficulty: "medium",
+        step: yesNoStep(yes, "Is the green line perpendicular to the blue line?", yes ? "Yes. They cross at right angles." : "No. The angles where they cross are not square."),
+        followUp: choice({ prompt: "Which line is perpendicular to the blue line?", hint: "", explain: `${LINE_WORD[t.perpTo][0].toUpperCase()}${LINE_WORD[t.perpTo].slice(1)}.` }, LINE_WORD[t.perpTo], Object.values(LINE_WORD).filter((x) => x !== LINE_WORD[t.perpTo])),
+      },
+    ],
+    `three:${threeKey(t)}`
+  );
+};
+
+/** Three lines: how many right angles are in the picture? (0, 4 or 8.) */
+export const countRightQ = (): TestQuestion[] => {
+  const t = makeThreeLinesFor(null);
+  const f = threeLinesFrames(t);
+  const k = t.rights;
+  return keyed(
+    [{ visual: toolPic(f.frames, f.at.ask, f.spots, "A blue line, a green line and an orange line"), difficulty: "hard", step: { kind: "number", prompt: "How many right angles are in the picture?", hint: "", explain: `${k} right angles.`, answer: k } }],
+    `three:${threeKey(t)}`
+  );
+};
+
+/** What are these lines? (any of the three). */
+export const relationQ = (s: Sitting, difficulty: Diff): TestQuestion[] => {
+  const left = REL.filter((r) => !s.taken.has(`rel:${r}`));
+  const rel = pick(left.length ? left : REL);
+  s.taken.add(`rel:${rel}`);
+  if (rel === "parallel") {
+    const l = makeAcross(true);
+    const f = acrossFrames(l);
+    return keyed([{ visual: still(f.frames, f.at.ask, "Two lines on a grid"), difficulty, step: choice({ prompt: "What are these lines?", hint: "", explain: "Parallel." }, "parallel", ["perpendicular", "neither"]) }], `par:${acrossKey(l)}`);
+  }
+  const c = makeCross(rel === "perpendicular");
+  const f = crossFrames(c);
+  return keyed([{ visual: toolPic(f.frames, f.at.ask, f.spots, "Two lines that cross"), difficulty, step: choice({ prompt: "What are these lines?", hint: "", explain: `${rel[0].toUpperCase()}${rel.slice(1)}.` }, rel, REL.filter((x) => x !== rel)) }], `cross:${crossKey(c)}`);
+};
+
+export const shapeName = (letters: string[], k: number) => `${letters[k]}${letters[(k + 1) % 4]}`;
+export const figKey = (pts: number[][]) => pts.map((p) => p.join(",")).join(" ");
+
+/** Which side is parallel to side XY (or no side)? */
+export const parSideQ = (): TestQuestion[] => {
+  const fig = fitTaps(() => makeSideFigure(pick(["rectangle", "parallelogram", "rightTrapezoid", "trapezoid", "oneRight"] as FigKind[])), (f) => sidesFrames(f, 0).spots);
+  const i = pick([0, 1, 2, 3]);
+  const f = sidesFrames(fig, i);
+  const par = sidesParallelTo(fig.pts, i);
+  const right = par.length ? shapeName(fig.letters, par[0]) : "no side";
+  const others = [0, 1, 2, 3].filter((k) => k !== i).map((k) => shapeName(fig.letters, k));
+  const xy = shapeName(fig.letters, i);
+  return keyed(
+    [
+      {
+        visual: still(f.frames, f.at.ask, "A shape with corners A, B, C and D"),
+        difficulty: "medium",
+        step: choice(
+          {
+            prompt: (
+              <>
+                Which side is parallel to side <Seg n={xy} />?
+              </>
+            ),
+            hint: "",
+            explain: <>{sideShow(right)}.</>,
+          },
+          sideText(right),
+          [...others.filter((x) => x !== right), ...(right === "no side" ? [] : ["no side"])].map(sideText)
+        ),
+      },
+    ],
+    `parSide:${figKey(fig.pts)}:${i}`
+  );
+};
+
+/** Which side is perpendicular to side XY? (Asked only where exactly one side is.) */
+export const perpSideQ = (): TestQuestion[] => {
+  for (;;) {
+    const fig = fitTaps(() => makeSideFigure(pick(["rightTrapezoid", "oneRight"] as FigKind[])), (f) => sidesFrames(f, 0).spots);
+    const ok = perpAskable(fig).filter((i) => sidesPerpendicularTo(fig.pts, i).length === 1);
+    if (!ok.length) continue;
+    const i = pick(ok);
+    const j = sidesPerpendicularTo(fig.pts, i)[0];
+    const f = sidesFrames(fig, i);
+    const right = shapeName(fig.letters, j);
+    const others = [0, 1, 2, 3].filter((k) => k !== i && k !== j).map((k) => shapeName(fig.letters, k));
+    const xy = shapeName(fig.letters, i);
+    return keyed(
+      [
+        {
+          visual: toolPic(f.frames, f.at.ask, f.spots, "A shape with corners A, B, C and D"),
+          difficulty: "hard",
+          step: choice(
+            {
+              prompt: (
+                <>
+                  Which side is perpendicular to side <Seg n={xy} />?
+                </>
+              ),
+              hint: "",
+              explain: <>{sideShow(right)}.</>,
+            },
+            sideText(right),
+            others.map(sideText)
+          ),
+        },
+      ],
+      `perpSide:${figKey(fig.pts)}:${i}`
+    );
+  }
+};
+
+/** How many pairs of parallel sides? (a kind not used by the other shape slot is not needed: the key keeps them apart). */
+export const pairsQ = (): TestQuestion[] => {
+  const fig = fitTaps(() => makeSideFigure(pick(["rectangle", "parallelogram", "rightTrapezoid", "trapezoid", "oneRight"] as FigKind[])), (f) => sidesFrames(f, 0).spots);
+  const f = sidesFrames(fig, 0);
+  const k = parallelPairCount(fig.pts);
+  return keyed(
+    [{ visual: still(f.frames, f.at.ask, "A shape with corners A, B, C and D"), difficulty: "medium", step: { kind: "number", prompt: "How many pairs of parallel sides does this shape have?", hint: "", explain: `${k}.`, answer: k } }],
+    `pairs:${figKey(fig.pts)}`
+  );
+};
+
+export const drawQ = (): TestQuestion[] => {
+  const want = pick(["parallel", "perpendicular"] as const);
+  const t = makeDrawLines(want);
+  return keyed(
+    [{ visual: null, difficulty: "hard", step: drawTest(`Draw a line through P that is ${want} to the blue line. Tap P, then one more dot.`, linesDrawSpec(t), `a ${want} line`, `A line through P that is ${want} to the blue line.`) }],
+    `draw:${want}:${t.g.flat().join(",")}:${t.P.join(",")}`
+  );
+};
 
 export const parallelPerpendicularTest: Unit["test"] = {
-  questions: [
-    () => relationQuestion("parallel", "easy"),
-    () => relationQuestion("perpendicular", "easy"),
-    () => relationQuestion("meetLater", "hard"),
-    () => relationQuestion("oblique", "medium"),
-    () => relationQuestion("nearPerp", "hard"),
-    () => vocabQuestion(pick(["parallel", "perpendicular"] as const), "easy"),
-    () => figureParallelQuestion(pick(["trapezoid", "rightTrapezoid", "parallelogram"] as FigKind[]), "medium"),
-    () => figurePerpQuestion(pick(["rightTrapezoid", "oneRight"] as FigKind[]), "hard"),
-    () => parallelPairsQuestion(pick(["trapezoid", "parallelogram", "oneRight", "rectangle"] as FigKind[]), "medium"),
-    () => notTouchingTrapQuestion("medium"),
-  ],
+  questions: distinctTest(
+    [
+      (s) => parallelQ(s, 0, 1),
+      (s) => rightQ(s, 1),
+      (s) => relationQ(s, "easy"),
+      () => parSideQ(),
+      () => pairsQ(),
+      () => countRightQ(),
+      () => perpSideQ(),
+      () => drawQ(),
+      (s) => parallelQ(s, 2, 2),
+      (s) => rightQ(s, 3),
+    ],
+    4
+  ),
   passScore: 9,
 };

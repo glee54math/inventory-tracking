@@ -90,8 +90,8 @@ reach them.
 - **Story pools:** use the pool's stored verb in the story's hint and wrong-answer lines too
   ("The stickers cover…").
 - **Strategy steps:** a miss line for a way that still works says so first ("That works. Next
-  time, try rows of 5."). A right "No" is praised with "Right!", not "Yes!" (house style; the
-  grade scope is an open question on the 2026-12-05 rule page).
+  time, try rows of 5."). A right "No" is praised with "Right!", not "Yes!" (house style), except
+  in labs that teach right angles, where it is "Yes, you are correct!" (Mr. Lee 2026-12-17).
 - **One name per part:** a caption above a tap step names what the picture shows and doesn't
   repeat the question. An explain line uses the same part name as the next prompt ("the green
   part", not "the top part").
@@ -242,6 +242,26 @@ reach them.
   up; E3-06).
 - **A step that may have nothing to do gets a hint whose honest answer is the right action**: "Is every
   multiple of 7 here crossed out already?" (all grades; E3-04).
+
+### Also check (from the 2026-12-17 MG8 Factors rounds 5–7, MG8 Angles & Protractor and MG8 Lines, Angles & Shapes rounds 1–3; filed by the lead at Stage 6)
+- **A reasons list shared by Yes and No versions is checked against every version's numbers**: a
+  reason true in one version can't be a wrong choice there (all grades; Factors E5-01).
+- **A Yes/No about what a character "needs" to do is true for a student who already knows the
+  answer** when the lab teaches that knowing it lets you skip steps (Factors E6-01).
+- **A question asked right after a typed step still makes sense with that step on screen** (E6-02).
+- **"You tried / You found" in a lead is something the student did on this screen**; on a no-picture
+  Test state the fact instead (grades 3+; E7-01). A wrong-tap line and its hint don't open with the
+  same words (E7-02).
+- **A direction naming a sentence-label button frames it**: "tap the hand button: I found them all."
+  (E5-06). A list picture's last line and its note never repeat a sentence (E5-02).
+- **A story pool stores each verb form it uses** (opens / opened); print every template (Angles E1-28).
+- **A caption that already says the equation doesn't also have it as the Watch `work` line** (it is
+  read twice) (Angles E2-39).
+- **A hint's own question asks for the same kind of answer as the box**: "How many 90s make 180?",
+  never "90 + 90 = ?" for a "how many" box (Angles E3-48).
+- **A Practice title names its own kind's question word** when one tab holds two kinds (Lines E2-27).
+- **Print every "dot X" / "Angle X" / side-name template with X = A** and listen for the word "a"
+  (Angles E2-37, Lines E2-26).
 
 ## 4. Check each word problem against the standards
 - In a compare story with fixed names, does the child named as having more

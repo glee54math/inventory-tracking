@@ -642,6 +642,77 @@ All grades unless noted.
 - **Sign or tap cells on a Test set `inputText`**, so the review shows ✓ ✗ 🛑 / P C N, never index
   numbers (C3-03).
 
+### Review checklist, MG8 Factors rounds 5–7 + MG8 Angles & Protractor + MG8 Lines, Angles & Shapes rounds 1–3 (2026-12-17; filed by the lead at Stage 6)
+All grades unless noted.
+- **A strategy change is searched lab-wide**: old words and the old start in Watch frames, Key Idea,
+  Look here lines, every Check part, every Practice kind + hints/explains, every Test generator and
+  plan.md (Factors C5-01).
+- **A note or tip that marks a threshold line shows ON that line**; test where that line is a ✗ and
+  where it is the board's last line (Factors C5-08).
+- **An early "I'm done" claim (✋, "it's prime") is measured**: the clean-solve rate of "always claim
+  at the first chance" above ~25% needs a guard or Mr. Lee (grades 3+; Factors C5-07).
+- **A typed step before a Yes/No never already does what the Yes/No asks**, and a Yes/No asked
+  before its typed check gives its reason without the typed answer (Factors C6-01, C7-02).
+- **Single facts on built Yes/No versions are brute-forced**: t alone, t's parity, "t is a factor"
+  must not predict the answer above ~65% (Factors C7-01).
+- **A Test follow-up says where its number comes from**, in the Practice step's words (Factors C6-02).
+- **Look here is read against the answer**: the caption, voice and picture labels of the Watch step
+  each Check part opens must not state that part's answer or any follow-up's (2 labs: Angles C2-01,
+  Lines C3-01). The skip-then-miss path counts too.
+- **Every `explain` (it stays on screen) is read against every later step's answer** (Angles C2-02).
+- **Watch fixes keep the step list**: reserve the Watch's full height; never hide earlier step cards
+  (Angles C2-07).
+- **A measuring tool is ≥ 4 CSS px per smallest asked mark** at 820×1180, the same size in Check,
+  Practice and Tests, follow-up column open or not (grades 3–5; Angles C1-05, C2-03).
+- **A pick-check wrong picture rings where to start, never the right choice** (Angles C1-03).
+- **Fixed `why` lines are read against the picture's numbers** (a number said to be "at" a place is
+  the number shown there) (Angles C1-02).
+- **Story direction words match the math** ("the way a clock turns", never "the short way" unless
+  every draw is) (Angles C1-01).
+- **A pinned (sticky) picture never covers the work**: elementFromPoint at the center of every box,
+  button, feedback line and Show me line, landscape sizes, Show me open (Angles C3-01).
+- **A "How many X make Y?" Look here numbers and counts each X**, drawn big (Angles C3-02).
+- **Tools taught for an attribute are usable on every Practice and Test picture that asks it**, and
+  stay on the hint picture after a miss; the marked (✓/✗) frame is for Show me only (Lines C1-01,
+  C2-03, C3-02).
+- **Follow-ups split by the Yes/No answer**: no branch with one answer above ~90% (Lines C1-02);
+  a "which one" pick that can be "both" has a half-right reason (Lines C2-04).
+- **Generators draw the other attributes evenly** (no pairing above 50%), and no label, label count
+  or special sentence occurs in one answer family only, Tests included (Lines C1-09, C1-10, C3-05).
+- **A hint names only what is on the picture** ("lay the checker" needs the checker) (Lines C1-08).
+- **A replay or show-it ends on a frame made for its own step** (Lines C2-01).
+- **A typed count that can't spread** uses a read length or a count over a row of figures (Lines C2-05).
+- **Generated polygons checked corner by corner have every angle ≥ 30° and tap targets ≥ 44 px
+  apart** (grades 3–5; Lines C3-04).
+
+### Review checklist: New words shown in the picture (Mr. Lee 2026-12-17, from MG8 Lines, Angles & Shapes "What makes an angle", steps 4–5; all grades)
+When an Explore animation introduces a word, the picture shows it too, not only the step text.
+- **A word for a part you can point to** (vertex, ray, side, numerator, tens place, face, edge) gets an
+  arrow and a label using the word (`vertex B`, `right angle`), on the step that says the word,
+  in the bold word's color. A dotted ring or a letter alone ("B") is not enough.
+- **A word for a property** (parallel, perpendicular, acute, prime, equilateral) is shown by the motion:
+  the gap stays the same, the corner checker fits, only one rectangle, matching tick marks.
+- **Words a picture can't show** (estimate, strategy) stay words only; don't force a picture.
+- **No clutter** (Mr. Lee chose way B on the 2026-12-17 mockup,
+  `_planning/reviews/MG8_LinesAnglesAndShapeClassificationLab/vocab-labels-mockup/`):
+  - Only the word(s) the current step teaches are bright, with an arrow. Bright labels sit inside the
+    figure (inside the angle, the shape) with a short arrow, never on a line, a number, a mark or an
+    answer spot.
+  - When the next step starts, an older word shrinks to a small faded word with no arrow. Faded words sit
+    in **one row under the drawing**, each with a dotted line up to its part.
+  - A faded word stays only if a later step says it again (a synonym counts: "the card" = corner
+    checker). **A part name** (vertex, ray, side, face, numerator…) **stays faded to the end** even if
+    not said again, since the part is still on the picture.
+  - Drop a faded word when the bright word points at the same thing (once "obtuse" points at the angle,
+    "angle" goes).
+  - **At most 2 faded words.** If more qualify, keep the ones the current step says, then the newest.
+  - Never keep a label that has become false (an "acute" label after the ray opens past 90°, "right
+    angle" on an angle that is no longer right). Move it to what is still true (the checker's corner)
+    or drop it.
+  - Check every step's frame at 1180×820 and 820×1180.
+- **Tests and Checks:** no labels on Tests; a Check or its Look here never shows a label that is the answer.
+- Report each unit's new words that are missing from the picture (Minor; Major if a word the Check or Test asks about is never shown). Record the result in LAB_STATUS.md's "Vocab in picture" column (Done / Partial / To do / n/a).
+
 ### Mr. Lee's own-test checks (from his MG8 Factors test, 2026-12-15; he found 26 problems after 3 review rounds)
 Rules 1–4 are Mr. Lee's (2026-12-15, with the grade ranges he approved). Checks 5–12 are how the lead
 keeps the same kinds of misses from coming back. Builders do them in Verification, checkers in their

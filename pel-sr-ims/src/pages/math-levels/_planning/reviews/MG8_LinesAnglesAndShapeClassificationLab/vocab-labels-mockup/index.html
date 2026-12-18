@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New words in the picture: keeping it clear</title>
+<style>
+  :root { --ink:#1e293b; --muted:#64748b; --line:#e2e8f0; --purple:#6d28d9; --soft:#f5f3ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:#f8fafc; }
+  header { padding:20px 28px 8px; }
+  h1 { font-size:22px; margin:0 0 6px; }
+  .lead { color:var(--muted); margin:0; max-width:980px; line-height:1.45; }
+  .controls { position:sticky; top:0; z-index:5; background:#f8fafc; padding:12px 28px; border-bottom:1px solid var(--line); display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .controls button { font:inherit; font-weight:700; padding:7px 16px; border-radius:10px; border:1px solid #94a3b8; background:#fff; cursor:pointer; }
+  .controls button.play { background:#2563eb; color:#fff; border-color:#1d4ed8; }
+  .dots { display:flex; gap:4px; }
+  .dots span { width:38px; height:6px; border-radius:3px; background:#e2e8f0; cursor:pointer; }
+  .dots span.past { background:#93c5fd; } .dots span.now { background:#2563eb; }
+  .steptext { flex-basis:100%; font-size:16px; padding:8px 12px; background:var(--soft); border:1px solid #c4b5fd; border-radius:10px; }
+  .steptext b { color:var(--purple); }
+  .grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:16px; padding:16px 28px; }
+  @media (max-width:1000px) { .grid { grid-template-columns:1fr; } }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 14px; }
+  .panel.rec { border:2px solid #7c3aed; }
+  .panel h2 { font-size:16px; margin:0 0 2px; }
+  .panel .tag { font-size:12px; font-weight:700; color:#7c3aed; }
+  .panel p.how { font-size:13px; color:var(--muted); margin:4px 0 6px; min-height:52px; }
+  svg { width:100%; height:auto; display:block; background:#fff; }
+  .count { font-size:13px; margin-top:4px; }
+  .count.bad { color:#b91c1c; font-weight:700; }
+  .warn { font-size:13px; color:#b91c1c; min-height:18px; }
+  section.ask { margin:8px 28px 18px; background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 18px; }
+  section.ask h3 { margin:0 0 6px; font-size:16px; }
+  section.ask p { margin:4px 0 8px; color:var(--muted); font-size:14px; }
+  label.opt { display:block; padding:6px 8px; border-radius:8px; cursor:pointer; }
+  label.opt:hover { background:var(--soft); }
+  textarea { width:100%; min-height:56px; font:inherit; font-size:14px; margin-top:6px; }
+  #answers { margin:0 28px 28px; padding:10px 14px; background:#1e293b; color:#e2e8f0; border-radius:10px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; font-size:14px; }
+  .key { font-size:13px; color:var(--muted); padding:0 28px; }
+  .key b { color:var(--purple); }
+</style>
+</head>
+<body>
+<header>
+  <h1>New words in the picture: how to keep it from getting cluttered</h1>
+  <p class="lead">This uses the real 7-step "What makes an angle" animation (MG8 Lines, Angles &amp; Shapes, Unit 1 Watch). It teaches 6 words: <b>angle, vertex, corner checker, right angle, acute, obtuse</b>. Play it and watch the three ways side by side. Step 7 is where the clutter shows.</p>
+</header>
+
+<div class="controls">
+  <button id="back">◀ Back</button>
+  <button id="play" class="play">▶ Play</button>
+  <button id="next">Next ▶</button>
+  <div class="dots" id="dots"></div>
+  <span id="stepn" style="font-size:14px;color:var(--muted)"></span>
+  <div class="steptext" id="steptext"></div>
+</div>
+
+<div class="grid">
+  <div class="panel">
+    <span class="tag">A · Your worry</span>
+    <h2>Every label stays</h2>
+    <p class="how">Each word keeps its bright label and arrow to the end.</p>
+    <svg id="svgA" viewBox="0 0 380 262"></svg>
+    <div class="count" id="countA"></div>
+    <div class="warn" id="warnA"></div>
+  </div>
+  <div class="panel rec">
+    <span class="tag">B · My plan (recommended)</span>
+    <h2>Newest bright, a few faded words</h2>
+    <p class="how">The new word is bright with an arrow. An older word shrinks to a small faded word under the base ray, only if a later step says it again. At most 2. A faded word is dropped when the bright word points at the same thing.</p>
+    <svg id="svgB" viewBox="0 0 380 262"></svg>
+    <div class="count" id="countB"></div>
+    <div class="warn" id="warnB"></div>
+  </div>
+  <div class="panel">
+    <span class="tag">C · Cleanest</span>
+    <h2>Only the newest label</h2>
+    <p class="how">Each label goes away when the next step starts.</p>
+    <svg id="svgC" viewBox="0 0 380 262"></svg>
+    <div class="count" id="countC"></div>
+    <div class="warn" id="warnC"></div>
+  </div>
+</div>
+
+<p class="key"><b>Bright</b> = the word this step teaches (bold purple, arrow). <span style="color:#8b5cf6;opacity:.8">faded</span> = an earlier word the steps still use (small, dotted line, no arrow). No labels ever on Tests; a Check never shows a label that is its answer.</p>
+
+<section class="ask decide" data-id="Q1" data-title="Which way keeps new words clear?" data-rec="B">
+  <h3>1. Which way should every lab use?</h3>
+  <label class="opt"><input type="radio" name="Q1" value="A"> A: every label stays</label>
+  <label class="opt"><input type="radio" name="Q1" value="B"> B: newest bright, at most 2 faded words that are still used (recommended)</label>
+  <label class="opt"><input type="radio" name="Q1" value="C"> C: only the newest label</label>
+  <textarea placeholder="Notes (optional)"></textarea>
+</section>
+
+<section class="ask decide" data-id="Q2" data-title="Does a part name stay faded even if no later step says it?" data-rec="no">
+  <h3>2. "vertex B" is never said again after step 4. Should it stay as a faded word anyway?</h3>
+  <p>In B it goes away at step 5, because steps 5–7 never say "vertex". The dot and the letter B stay. A Check's "Look here" on the vertex question jumps back to step 4, so the arrow comes back there.</p>
+  <label class="opt"><input type="radio" name="Q2" value="no"> No: it goes away when no later step says it (recommended; less clutter)</label>
+  <label class="opt"><input type="radio" name="Q2" value="yes"> Yes: a part name stays faded to the end, even if not said again (it still counts toward the 2)</label>
+  <textarea placeholder="Notes (optional)"></textarea>
+</section>
+
+<section class="ask decide" data-id="Q3" data-title="Where do faded words sit?" data-rec="under">
+  <h3>3. Where do the faded words sit?</h3>
+  <p>In B they sit in a row under the base ray, so they never land on a ray, an angle mark or the corner checker, with a dotted line up to their part.</p>
+  <label class="opt"><input type="radio" name="Q3" value="under"> Under the drawing in one row, dotted line to the part (recommended)</label>
+  <label class="opt"><input type="radio" name="Q3" value="beside"> Right beside the part, even if it is close to a line</label>
+  <textarea placeholder="Notes (optional)"></textarea>
+</section>
+
+<div id="answers"><span id="ans"></span></div>
+
+<script src="/_kit/answers.js"></script>
+<script>
+const STEPS = [
+  "Start at one point. Call it B.",
+  "Draw a ray from B.",
+  "Draw another ray from B. Two rays from one point make an <b>angle</b>.",
+  "The point where the rays meet is the <b>vertex</b>.",
+  "Lay the <b>corner checker</b> in it. It is a card with a square corner. It fits. A <b>right angle</b> is a square corner.",
+  "Turn the ray in. It lands inside the card. The angle is smaller than a right angle. It is <b>acute</b>.",
+  "Open it wide. The ray is outside the card. The angle is bigger than a right angle. It is <b>obtuse</b>.",
+];
+// Which later steps say each word again (from the step text; "the card" = the corner checker).
+const SAYS = {
+  angle: [2, 5, 6], vertex: [3], checker: [4, 5, 6], right: [4, 5, 6], acute: [5], obtuse: [6],
+};
+const V = [150, 200];
+const R2 = [null, null, -90, -90, -90, -50, -130];
+const P = (deg, r) => [V[0] + r * Math.cos(deg * Math.PI / 180), V[1] + r * Math.sin(deg * Math.PI / 180)];
+const arcPt = (s, frac) => P(R2[s] * frac, 26);
+
+// Each word: the step it is taught, what it points at, where its bright label sits (inside the angle), its faded slot (under the base ray).
+const WORDS = [
+  { id: "angle", text: "angle", at: 2, target: s => arcPt(s, 0.5), thing: "arc", bright: [232, 112], slot: 155 },
+  { id: "vertex", text: "vertex B", at: 3, target: () => [146, 204], thing: "vertex", bright: [20, 252], slot: 60 },
+  { id: "checker", text: "corner checker", at: 4, target: () => [201, 168], thing: "card", bright: [252, 142], slot: 215 },
+  { id: "right", text: "right angle", at: 4, target: s => s === 4 ? [164, 186] : [190, 196], thing: "corner", bright: [214, 92], slot: 310 },
+  { id: "acute", text: "acute", at: 5, target: s => arcPt(s, 0.5), thing: "arc", bright: [300, 172], slot: 155 },
+  { id: "obtuse", text: "obtuse", at: 6, target: s => R2[s] === -130 ? P(-100, 26) : arcPt(s, 0.5), thing: "arc", bright: [222, 84], slot: 155 },
+];
+
+function labels(mode, s) {
+  const bright = WORDS.filter(w => w.at === s);
+  if (mode === "C") return { bright, faded: [] };
+  if (mode === "A") return { bright: WORDS.filter(w => w.at <= s), faded: [] };
+  const things = new Set(bright.map(w => w.thing));
+  let faded = WORDS.filter(w => w.at < s && SAYS[w.id].some(k => k >= s) && !things.has(w.thing));
+  if (window.Q2YES) faded = WORDS.filter(w => w.at < s && (SAYS[w.id].some(k => k >= s) || w.id === "vertex") && !things.has(w.thing));
+  faded = faded.sort((a, b) => b.at - a.at).slice(0, 2);
+  return { bright, faded };
+}
+
+function svgFor(mode, s) {
+  const o = [];
+  o.push(`<defs><marker id="ah${mode}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6d28d9"/></marker>
+    <marker id="ray${mode}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1e293b"/></marker></defs>`);
+  if (s >= 4) o.push(`<rect x="150" y="150" width="50" height="50" fill="rgba(167,139,250,.28)" stroke="#8b5cf6" stroke-width="2"/>`);
+  if (s >= 2) {
+    const a = R2[s], p0 = P(0, 26), p1 = P(a, 26);
+    o.push(`<path d="M${V} L${p0} A26 26 0 0 0 ${p1} Z" fill="rgba(139,92,246,.22)" stroke="#8b5cf6" stroke-width="1.5"/>`);
+  }
+  if (s >= 1) o.push(`<line x1="150" y1="200" x2="330" y2="200" stroke="#1e293b" stroke-width="3" marker-end="url(#ray${mode})"/>`);
+  if (s >= 2) { const e = P(R2[s], 150); o.push(`<line x1="150" y1="200" x2="${e[0]}" y2="${e[1]}" stroke="#1e293b" stroke-width="3" marker-end="url(#ray${mode})"/>`); }
+  if (s === 4) o.push(`<path d="M164 200 L164 186 L150 186" fill="none" stroke="#6d28d9" stroke-width="2"/><text x="208" y="146" font-size="18" fill="#16a34a">✓</text>`);
+  o.push(`<circle cx="150" cy="200" r="5" fill="#1e293b"/><text x="128" y="214" font-weight="700" font-size="15">B</text>`);
+
+  const { bright, faded } = labels(mode, s);
+  const wrong = [];
+  for (const w of faded) {
+    const t = w.target(s);
+    o.push(`<line x1="${w.slot}" y1="236" x2="${t[0]}" y2="${t[1]}" stroke="#c4b5fd" stroke-width="1.2" stroke-dasharray="2 3"/>`);
+    o.push(`<text x="${w.slot}" y="248" text-anchor="middle" font-size="11.5" fill="#8b5cf6" opacity=".85" style="paint-order:stroke" stroke="#fff" stroke-width="3">${w.text}</text>`);
+  }
+  for (const w of bright) {
+    const t = w.target(s), b = w.bright;
+    const ax = b[0] + (w.id === "vertex" ? 70 : -4), ay = b[1] - 5;
+    o.push(`<line x1="${ax}" y1="${ay}" x2="${t[0]}" y2="${t[1]}" stroke="#6d28d9" stroke-width="2" marker-end="url(#ah${mode})"/>`);
+    o.push(`<text x="${b[0]}" y="${b[1]}" font-size="15" font-weight="800" fill="#6d28d9" style="paint-order:stroke" stroke="#fff" stroke-width="4">${w.text}</text>`);
+    if (mode === "A" && w.at < s) {
+      if (w.id === "acute" && s === 6) wrong.push('"acute" now points at an obtuse angle');
+      if (w.id === "right" && s >= 5) wrong.push('"right angle" points at an angle that is not right any more');
+    }
+  }
+  return { html: o.join(""), n: bright.length + faded.length, wrong };
+}
+
+let step = 0, timer = null;
+function render() {
+  for (const m of ["A", "B", "C"]) {
+    const r = svgFor(m, step);
+    document.getElementById("svg" + m).innerHTML = r.html;
+    const c = document.getElementById("count" + m);
+    c.textContent = `Words on the picture: ${r.n}`;
+    c.className = r.n > 3 ? "count bad" : "count";
+    document.getElementById("warn" + m).textContent = r.wrong.length ? "⚠ " + r.wrong.join("; ") : "";
+  }
+  document.getElementById("steptext").innerHTML = `<b style="color:#1e293b">${step + 1}.</b> ` + STEPS[step];
+  document.getElementById("stepn").textContent = `Step ${step + 1} of 7`;
+  document.querySelectorAll("#dots span").forEach((d, i) => d.className = i < step ? "past" : i === step ? "now" : "");
+}
+const dots = document.getElementById("dots");
+STEPS.forEach((_, i) => { const d = document.createElement("span"); d.onclick = () => { stop(); step = i; render(); }; dots.appendChild(d); });
+function stop() { clearInterval(timer); timer = null; document.getElementById("play").textContent = "▶ Play"; }
+document.getElementById("back").onclick = () => { stop(); step = Math.max(0, step - 1); render(); };
+document.getElementById("next").onclick = () => { stop(); step = Math.min(6, step + 1); render(); };
+document.getElementById("play").onclick = () => {
+  if (timer) return stop();
+  if (step === 6) step = 0;
+  render();
+  document.getElementById("play").textContent = "⏸ Pause";
+  timer = setInterval(() => { if (step >= 6) return stop(); step++; render(); }, 2600);
+};
+
+function update() {
+  const q2 = document.querySelector('input[name="Q2"]:checked');
+  window.Q2YES = q2 && q2.value === "yes";
+  render();
+  const picks = [...document.querySelectorAll(".decide")].map(d => { const c = d.querySelector("input:checked"); return d.dataset.id + ": " + (c ? c.value : "—"); });
+  document.getElementById("ans").textContent = picks.join(" · ");
+}
+document.querySelectorAll("input,textarea").forEach(el => el.addEventListener("input", update));
+step = 6; update();
+
+if (window.MockupAnswers) MockupAnswers.init({
+  mockup: "New words in the picture: clutter (MG8 Lines, Angles & Shapes 'What makes an angle'), 2026-12-17",
+  collect: () => {
+    const o = {};
+    document.querySelectorAll(".decide").forEach(d => {
+      const c = d.querySelector("input:checked");
+      o[d.dataset.id] = { title: d.dataset.title, choice: c ? c.value : null, chosen: c ? c.parentElement.textContent.trim() : null, recommended: d.dataset.rec, note: d.querySelector("textarea").value.trim() };
+    });
+    return o;
+  },
+  apply: a => {
+    document.querySelectorAll(".decide").forEach(d => {
+      const v = a[d.dataset.id]; if (!v) return;
+      const r = v.choice && d.querySelector(`input[value="${v.choice}"]`); if (r) r.checked = true;
+      d.querySelector("textarea").value = v.note || "";
+    });
+    update();
+  },
+  summary: () => document.getElementById("ans").textContent,
+});
+</script>
+</body>
+</html>

@@ -1,18 +1,19 @@
-/* Scoped under .lasc-lab (the wrapper div in MG8_LinesAnglesAndShapeClassificationLab.tsx)
-   instead of :root/html/body, since this file is imported into one page of a much
-   larger app, not a standalone site — same reasoning as every other multi-file
-   Lab's own styles.css. This lab reuses the SAME shared engine chrome those do
-   (shared/styles/lab-base.css), so this file only holds: this lab's own color
-   palette (light + dark), and anything genuinely unique to this lab's own content.
-   Import BOTH stylesheets, and add "lab-base" alongside "lasc-lab" on the wrapper div. */
+/* Scoped under .lasc-lab (the wrapper div in MG8_LinesAnglesAndShapeClassificationLab.tsx) instead of
+   :root/html/body, since this file is imported into one page of a much larger app —
+   same reasoning as every other Lab stylesheet. Shared engine chrome comes from
+   shared/styles/lab-base.css; this file holds only this lab's palette (light + dark),
+   the gated Check-for-Understanding box (.align-drill etc., same as
+   MM1_NegativeNumbersLab_styles.css), select.answer for the CFU dropdowns, and the
+   module-test nav/card chrome. Copied from MM1_NegativeNumbersLab_styles.css with the
+   root class renamed. Import BOTH stylesheets, and add "lab-base" alongside "lasc-lab". */
 
 .lasc-lab {
-  --bg: #fbf6ef;
+  --bg: #f2f6fb;
   --card: #ffffff;
   --ink: #1b2540;
   --muted: #5d6782;
   --line: #c9d0e2;
-  --grid: #eee4d4;
+  --grid: #e6edf6;
   --qa: #2a6fbb;
   --qa-soft: #d9e9fb;
   --qa-text: #1f548a;
@@ -51,14 +52,11 @@
 }
 /* .align-drill/.align-stack-wrap/.intro-gate-title aren't in lab-base.css —
    they're the box chrome AlignDecimalsDrill (MG11) introduced for a mandatory
-   gated exercise, reused here (same convention as every other Lab's CFU). */
+   gated exercise, reused here for PositiveNegativePreCheck's same role. */
 .lasc-lab .align-drill {
   padding: 16px 18px;
   border-radius: var(--radius-sm);
   background: var(--qb-soft);
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
 }
 .lasc-lab .align-drill .intro-gate-title {
   margin: 0 0 8px;
@@ -66,17 +64,14 @@
 }
 .lasc-lab .align-stack-wrap {
   margin-top: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
 }
 .lasc-lab .feedback.good {
   color: var(--good);
 }
-/* lab-base.css's .answer styling is scoped to `input.answer` only — this
-   lab's Check-for-Understanding dropdowns are <select>s, which that selector
-   doesn't match, so they need their own rule (same pattern as
-   MM1_NegativeNumbersLab_styles.css's own select.answer rule). */
+/* lab-base.css's .answer styling is scoped to `input.answer` only — the
+   Coordinate Plane Check for Understanding's dropdowns are <select>s, which
+   that selector doesn't match, so they need their own rule (same pattern as
+   MG9_IntroToFractionsLab_styles.css's .itf-lab select.answer). */
 .lasc-lab select.answer {
   padding: 9px 12px;
   font-size: 16px;
@@ -91,7 +86,8 @@
   outline: none;
   box-shadow: 0 0 0 3px var(--qa-soft);
 }
-/* Module test nav/card — same rules as every other Lab's own module test chrome. */
+/* Module test nav/card — same rules as MM1_RatioLab_styles.css's own module
+   test chrome, since the two labs share this feature's markup verbatim. */
 .lasc-lab .module-test-nav {
   display: flex;
   flex-direction: column;
@@ -130,116 +126,6 @@
 }
 .lasc-lab .module-test-back {
   margin-bottom: 20px;
-}
-/* ---- Lab-specific layout (Lines, Angles & Shape Classification) ---- */
-.lasc-lab .lasc-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.lasc-lab .lasc-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px 18px;
-  border: 2px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--card);
-}
-.lasc-lab .lasc-h {
-  margin: 0;
-  font-size: 17px;
-}
-.lasc-lab .lasc-readout {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--qa-soft);
-  color: var(--ink);
-}
-.lasc-lab .lasc-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  align-items: flex-end;
-}
-.lasc-lab .lasc-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-.lasc-lab .lasc-cfu-visual {
-  margin: 4px 0 8px;
-}
-.lasc-lab .lasc-cfu-boxes {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-.lasc-lab .lasc-cfu-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-/* Triangle sides-by-angles table (Unit 3 Explore). */
-.lasc-lab .lasc-table {
-  border-collapse: collapse;
-  font-size: 14px;
-}
-.lasc-lab .lasc-table th,
-.lasc-lab .lasc-table td {
-  border: 1px solid var(--line);
-  padding: 8px 10px;
-  text-align: center;
-  min-width: 84px;
-}
-.lasc-lab .lasc-table td.on {
-  background: var(--good-soft);
-  color: var(--good);
-  font-weight: 700;
-}
-.lasc-lab .lasc-table td.off {
-  background: var(--grid);
-  color: var(--muted);
-  font-style: italic;
-}
-/* Quadrilateral family tree (Unit 4 Explore). */
-.lasc-lab .lasc-tree {
-  flex: 1;
-  min-width: 260px;
-}
-.lasc-lab .lasc-tree-box {
-  border: 2px solid var(--line);
-  border-radius: var(--radius-sm);
-  padding: 8px 10px;
-  background: var(--card);
-}
-.lasc-lab .lasc-tree-box.on {
-  border-color: var(--good);
-  background: var(--good-soft);
-}
-.lasc-lab .lasc-tree-title {
-  font-weight: 700;
-}
-.lasc-lab .lasc-tree-box.on > .lasc-tree-title {
-  color: var(--good);
-}
-.lasc-lab .lasc-tree-note {
-  font-size: 13px;
-  color: var(--muted);
-}
-.lasc-lab .lasc-tree-kids {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
-}
-.lasc-lab .lasc-tree-kids > .lasc-tree-box {
-  flex: 1;
-  min-width: 110px;
 }
 @media (prefers-color-scheme: dark) {
   .lasc-lab:not([data-theme="light"]) {
@@ -304,4 +190,249 @@
   --item-yellow-soft: #4a3c14;
   --item-yellow-text: #f2d98a;
   --on-q: #0e1626;
+}
+
+/* Stacked fractions — the shared Frac component has no styling in lab-base.css
+   (same rule as MG9_IntroToFractionsLab_styles.css). */
+.lasc-lab .frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  margin: 0 0.15em;
+  font-size: 0.88em;
+  line-height: 1.05;
+}
+.lasc-lab .frac-n,
+.lasc-lab .frac-d {
+  padding: 0 0.12em;
+}
+.lasc-lab .frac-n {
+  /* Ink bar: the top number may be blue and the bottom orange (decision 3). */
+  border-bottom: 1.5px solid var(--ink);
+}
+
+/* Every fraction in this lab's text is stacked, the handwritten way (shared
+   MathText inside <StackedFractions>; user requirement, same rules as
+   MG10_AddingAndSubtractingFractionsLab_styles.css). A mixed number keeps
+   its whole number and fraction together on one line, and text blocks get a
+   taller line height so a line with a fraction is no taller than one without. */
+.lasc-lab .frac-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12em;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.lasc-lab .frac-text .frac {
+  margin: 0 0.1em;
+}
+.lasc-lab .panel p,
+.lasc-lab .panel li,
+.lasc-lab .key-idea p,
+.lasc-lab .goal,
+.lasc-lab .story,
+.lasc-lab .step-prompt,
+.lasc-lab .step-result,
+.lasc-lab .explain,
+.lasc-lab .show-me,
+.lasc-lab .feedback,
+.lasc-lab .cfu-line,
+.lasc-lab .test-prompt,
+.lasc-lab .test-review li {
+  line-height: 1.9;
+}
+.lasc-lab .path-goal,
+.lasc-lab .unit-carousel-goal {
+  line-height: 1.8;
+}
+/* Small print keeps its fractions readable on an iPad. */
+.lasc-lab .small .frac,
+.lasc-lab .path-goal .frac,
+.lasc-lab .unit-carousel-goal .frac {
+  font-size: 0.92em;
+}
+/* A typed top over a printed denominator (NumberStep/SentenceStep overDen,
+   or a CFU box written as the top of a fraction). */
+.lasc-lab .sentence-over-den {
+  vertical-align: middle;
+  margin: 0 4px;
+  line-height: 1.2;
+}
+.lasc-lab .sentence-over-den .frac-entry-fixed {
+  line-height: 1.6;
+}
+.lasc-lab .answer-row .number-over-den {
+  display: inline-flex;
+}
+.lasc-lab .frac .frac-n select.answer,
+.lasc-lab .frac .frac-n .tap-select {
+  margin: 0 0 3px;
+}
+
+
+/* Lab colors (decision 10A, look-2026-12-11.md): shapes one soft grey-blue
+   (--lasc-shape); sides and tick marks orange (qb); arcs, right-angle marks,
+   corner checker and gap strip violet (qc); Unit 2 lines blue (qa) and green
+   (--lasc-green); parallel marks orange arrows. */
+.lasc-lab {
+  --lasc-shape: #dfe7f5;
+  --lasc-green: #15803d;
+  --lasc-green-text: #166534;
+  --lasc-gridline: #b9c3d3;
+}
+.lasc-lab[data-theme="dark"] {
+  --lasc-shape: #2a3850;
+  --lasc-green: #4ade80;
+  --lasc-green-text: #86efac;
+  --lasc-gridline: #4b5874;
+}
+@media (prefers-color-scheme: dark) {
+  .lasc-lab:not([data-theme="light"]) {
+    --lasc-shape: #2a3850;
+    --lasc-green: #4ade80;
+    --lasc-green-text: #86efac;
+    --lasc-gridline: #4b5874;
+  }
+}
+/* "Now you try" box (one per unit, decision 11A). */
+.lasc-lab .lasc-try {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 2px dashed var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+}
+.lasc-lab .lasc-trypic {
+  max-width: 420px;
+  width: 100%;
+}
+.lasc-lab .lasc-tally {
+  margin: 0;
+  font-weight: 700;
+  color: var(--muted);
+}
+.lasc-lab .btn.lasc-on {
+  border-color: var(--qc);
+  box-shadow: 0 0 0 3px var(--qc-soft);
+}
+/* The tap-2-dots drawing grids (decision 4A): big taps on an iPad. */
+.lasc-lab .lasc-dotgrid {
+  touch-action: manipulation;
+  /* Round 1 (builder note): drawn at 1.2x so every dot's tap circle (1 grid gap wide, 40-50) is at least 44 px. */
+  min-width: min(100%, 440px);
+  max-width: 460px;
+  width: 100%;
+  height: auto;
+}
+/* The ring sort (Unit 4 Now you try). */
+.lasc-lab .lasc-rings {
+  touch-action: manipulation;
+  max-width: 520px;
+  width: 100%;
+  height: auto;
+  cursor: pointer;
+}
+.lasc-lab .lasc-sortshape {
+  width: 120px;
+  height: auto;
+}
+/* Home page unit pictures: the carousel art box is 150 tall. */
+.lasc-lab .unit-carousel-art .lasc-preview {
+  zoom: 0.55;
+}
+/* Pictures sit in the middle of their dashed box (Practice and Tests). */
+.lasc-lab .test-question .problem-visual,
+.lasc-lab .problem-visual {
+  justify-items: center;
+}
+/* The rings picture (468 wide) inside a Practice picture box. */
+.lasc-lab .problem-visual .lasc-zoom {
+  zoom: 0.7;
+}
+
+/* Round 1 (builder note, copied from MG8 Factors): a words-first picture box (Every?, Draw it)
+   takes no room until its picture comes in; on two columns the empty box keeps its column
+   (hidden), so the question column never jumps sideways. */
+.lasc-lab .problem-visual:empty {
+  display: none;
+}
+@media (min-width: 1041px) {
+  .lasc-lab .problem:not(:has(.lasc-dotgrid)) > .problem-visual:empty {
+    display: grid;
+    visibility: hidden;
+  }
+}
+/* Drawing kinds take the whole width (one column), so the dot grid is not squeezed. */
+.lasc-lab .problem:has(.lasc-dotgrid) {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* The corner checker tool (round 1, C1-01): tap a corner to lay the checker in it. */
+.lasc-lab .lasc-tool {
+  display: grid;
+  /* one track that never grows past its box, so a wide picture scales down instead of scrolling */
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  max-width: 100%;
+  justify-items: stretch;
+  gap: 4px;
+}
+.lasc-lab .lasc-tool > * {
+  min-width: 0;
+}
+.lasc-lab .lasc-tool .fit-width {
+  margin-inline: auto;
+}
+.lasc-lab .lasc-tool svg [data-lasc-spot] {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.lasc-lab .lasc-tool-tip {
+  margin: 0;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--qc-text);
+}
+/* A typed letter (round 3, C3-06): one short box for a point name, then Check. */
+.lasc-lab .lasc-letter-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.lasc-lab input.answer.lasc-letter {
+  width: 64px;
+  min-height: 48px;
+  text-align: center;
+  text-transform: uppercase;
+  font-size: 22px;
+  font-weight: 700;
+}
+.lasc-lab .lasc-letter-blank {
+  color: var(--muted);
+  font-weight: 600;
+}
+/* Round 3 (C3-09): By angles' row of 4 triangles. In one column (portrait) the picture box stays
+   in view above the question while the done steps scroll under it. */
+.lasc-lab .lasc-row {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+}
+@media (max-width: 1040px) {
+  .lasc-lab .problem:has(.lasc-row) > .problem-visual {
+    position: sticky;
+    top: 8px;
+    z-index: 3;
+    background: var(--card);
+  }
+}
+@media (max-width: 860px) {
+  .lasc-lab .problem:has(.lasc-row) > .problem-visual {
+    top: var(--lasc-rail-h, 120px);
+  }
 }

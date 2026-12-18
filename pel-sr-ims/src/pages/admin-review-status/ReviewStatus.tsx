@@ -18,6 +18,7 @@ import {
     type LabReviewStatus,
     type PointerState,
     type AnimationState,
+    type VocabState,
     type PairState,
     type ReviewState,
 } from "./labReviewData";
@@ -112,6 +113,22 @@ function PairPill({ state, text }: { state: PairState; text: string }) {
     );
 }
 
+const VOCAB_LABEL: Record<VocabState, string> = {
+    done: "Words shown",
+    partial: "Some shown",
+    todo: "To do",
+    na: "No new words",
+};
+
+/** New words shown in the Explore picture (arrow + label, or shown by the motion). The cell's own text is the tooltip. */
+function VocabPill({ state, text }: { state: VocabState; text: string }) {
+    return (
+        <span className={`rs-pill rs-vocab--${state}`} title={text || undefined}>
+            {VOCAB_LABEL[state]}
+        </span>
+    );
+}
+
 /** Explore animation status (moving models in the Explore section). The cell's own text is the tooltip. */
 function AnimationPill({ state, text }: { state: AnimationState; text: string }) {
     return (
@@ -121,9 +138,26 @@ function AnimationPill({ state, text }: { state: AnimationState; text: string })
     );
 }
 
+/** Notes cell: two lines until opened, so the table stays short (Mr. Lee 2026-12-17). */
+function NotesCell({ text, allOpen }: { text: string; allOpen: boolean }) {
+    const [mine, setMine] = useState<boolean | null>(null);
+    const open = mine ?? allOpen;
+    if (!text) return <td className="rs-notes" />;
+    return (
+        <td className="rs-notes">
+            <div className={open ? "rs-notes-text" : "rs-notes-text rs-notes-text--closed"}>{text}</div>
+            {text.length > 90 && (
+                <button type="button" className="rs-notes-toggle" onClick={() => setMine(!open)} aria-expanded={open}>
+                    {open ? "Less ▴" : "More ▾"}
+                </button>
+            )}
+        </td>
+    );
+}
+
 // ---------------------------------------------------------------------------
 
-type Filter = "all" | "not-started" | "partial" | "done" | "pointer" | "animation" | "pair";
+type Filter = "all" | "not-started" | "partial" | "done" | "pointer" | "animation" | "pair" | "vocab";
 
 const FILTERS: { id: Filter; label: string; test: (s: LabReviewStatus) => boolean }[] = [
     { id: "all", label: "All", test: () => true },
@@ -133,6 +167,7 @@ const FILTERS: { id: Filter; label: string; test: (s: LabReviewStatus) => boolea
     { id: "pointer", label: "Needs pointer", test: (s) => s.pointer === "todo" || s.pointer === "pilot" },
     { id: "animation", label: "Needs animation", test: (s) => s.animation === "none" || s.animation === "partial" },
     { id: "pair", label: "Needs side by side", test: (s) => s.pair === "todo" || s.pair === "progress" },
+    { id: "vocab", label: "Needs vocab pictures", test: (s) => s.vocab === "todo" || s.vocab === "partial" },
 ];
 
 const OPEN_KEY = "reviewStatusBoardOpen";
@@ -140,6 +175,7 @@ const OPEN_KEY = "reviewStatusBoardOpen";
 export function ReviewStatusBoard() {
     const [open, setOpen] = useState(() => localStorage.getItem(OPEN_KEY) !== "0");
     const [filter, setFilter] = useState<Filter>("all");
+    const [notesOpen, setNotesOpen] = useState(false);
 
     const counts = useMemo(() => {
         const c = { done: 0, partial: 0, "not-started": 0, pointerDone: 0, pointerTotal: 0, animDone: 0, pairDone: 0, pairTotal: 0 };
@@ -243,7 +279,13 @@ export function ReviewStatusBoard() {
                                     <th>CFU pointer</th>
                                     <th>Explore animation</th>
                                     <th>Side-by-side</th>
-                                    <th>Notes</th>
+                                    <th>Vocab in picture</th>
+                                    <th>
+                                        Notes{" "}
+                                        <button type="button" className="rs-notes-toggle" onClick={() => setNotesOpen(!notesOpen)} aria-expanded={notesOpen}>
+                                            {notesOpen ? "Close all" : "Open all"}
+                                        </button>
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -270,12 +312,15 @@ export function ReviewStatusBoard() {
                                         <td>
                                             <PairPill state={s.pair} text={s.pairText} />
                                         </td>
-                                        <td className="rs-notes">{s.notes}</td>
+                                        <td>
+                                            <VocabPill state={s.vocab} text={s.vocabText} />
+                                        </td>
+                                        <NotesCell key={String(notesOpen)} text={s.notes} allOpen={notesOpen} />
                                     </tr>
                                 ))}
                                 {rows.length === 0 && (
                                     <tr>
-                                        <td colSpan={7} className="rs-empty">
+                                        <td colSpan={8} className="rs-empty">
                                             No labs here.
                                         </td>
                                     </tr>
@@ -310,6 +355,7 @@ export function LabReviewBadge({ componentFile }: { componentFile: string }) {
             <PointerPill state={s.pointer} />
             <AnimationPill state={s.animation} text={s.animationText} />
             <PairPill state={s.pair} text={s.pairText} />
+            <VocabPill state={s.vocab} text={s.vocabText} />
         </div>
     );
 }

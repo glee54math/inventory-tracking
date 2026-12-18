@@ -62,3 +62,9 @@ Decided while Mr. Lee was away (2026-12-05); each is easy to undo.
   "jump past and come back" move in later add/subtract strategies.
 - **Source:** MG7 Time rounds 4–8 (`MG7_TimeMeasurementAndDataLab/summary.md`, 2026-12-07).
   Scope: grades 3–5.
+
+## Measuring tools on screen (MG8 Angles & Protractor, 2026-12-17; grades 3–5; added and noted by the lead)
+- **A measuring tool the student reads or places (protractor, ruler, scale) fills its picture box**:
+  at least 4 CSS px per smallest asked mark at 820×1180, numbers not overlapping, the same size in
+  the Check, Practice and Tests (Angles C1-05, C2-03: a 330 px protractor made 1° about 2 px).
+- **Helps later:** reading a ruler to the ¼ and ⅛ inch (line plots, grade 4–5) and any scale read.

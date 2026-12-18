@@ -213,6 +213,24 @@
   font-size: 13px;
   max-width: 340px;
 }
+.rs-notes-text--closed {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.rs-notes-toggle {
+  margin-top: 2px;
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rs-notes-toggle:hover { color: inherit; }
 .rs-empty {
   text-align: center;
   color: var(--muted);
@@ -239,6 +257,10 @@
 .rs-pair--progress { background: var(--rs-partial-soft); color: var(--rs-partial-text); }
 .rs-pair--todo { background: var(--rs-none-soft); color: var(--rs-none-text); }
 .rs-pair--na { background: transparent; color: var(--muted); border: 1px dashed var(--line); }
+.rs-vocab--done { background: var(--rs-done-soft); color: var(--rs-done-text); }
+.rs-vocab--partial { background: var(--rs-partial-soft); color: var(--rs-partial-text); }
+.rs-vocab--todo { background: var(--rs-none-soft); color: var(--rs-none-text); }
+.rs-vocab--na { background: transparent; color: var(--muted); border: 1px dashed var(--line); }
 .rs-anim--unknown { background: transparent; color: var(--muted); border: 1px dashed var(--line); }
 
 /* ---------- Workflow steps ---------- */

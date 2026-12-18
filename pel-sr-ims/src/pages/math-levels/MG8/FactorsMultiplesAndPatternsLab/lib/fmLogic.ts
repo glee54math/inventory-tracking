@@ -43,8 +43,8 @@ export const CHECKER = { u1: "Sam", u2: "Maya", u3: "Ben", u4: "Sam" } as const;
 // The other number equal to the number tried WITH something left over (40 ÷ 6 =
 // 6 R 4) is not a stop: 6 was not tried before (Mr. Lee's own 29 example, 2026-12-15:
 // "We tried 2, 3, 4, 5. 29 ÷ 6 = 4 R 5."). Never "times itself" or "past n".
-// The prime list (Unit 3) is the same list from 2: it ends on the first factor
-// (composite) or on the stop (prime). It no longer skips even numbers (round 4, item 13).
+// The prime list (Unit 3) is the same list, from Try 1 (1 × n; Mr. Lee 2026-12-17, round 5 C5-03):
+// it ends on the first factor besides 1 (composite) or on the stop (prime). No skipping evens.
 // ============================================================================
 
 /**
@@ -86,14 +86,15 @@ export function listLine(n: number, d: number): ListLine & { last: boolean } {
 
 /**
  * The lines of n's list, in order (D1). Pairs: 1, 2, 3, … up to the stop line (or a square's middle
- * pair). Prime: 2, 3, 4, … up to the first factor (a composite) or the stop (a prime).
+ * pair). Prime (round 5, C5-03): 1, 2, 3, … the same start as the board (Try 1 is 1 × n), up to the
+ * first factor besides 1 (a composite) or the stop (a prime). `lines[d - 1]` is always Try d.
  */
 export function listLines(n: number, mode: "pairs" | "prime"): { lines: ListLine[]; kind: PrimeKind } {
   const lines: ListLine[] = [];
-  for (let d = mode === "pairs" ? 1 : 2; ; d++) {
+  for (let d = 1; ; d++) {
     const { last, ...l } = listLine(n, d);
     lines.push(l);
-    if (last || (mode === "prime" && l.form === "pair")) break;
+    if (last || (mode === "prime" && d > 1 && l.form === "pair")) break;
   }
   return { lines, kind: primeKind(n) };
 }
@@ -106,7 +107,7 @@ export const stopAt = (n: number) => {
   const { lines } = listLines(n, "pairs");
   return lines[lines.length - 1].d;
 };
-/** A prime's stop (D1, the list from 2): the first number whose other number was already tried. */
+/** A prime's stop (D1): the first number whose other number was already tried (the same list as Unit 2, from Try 1). */
 export const primeStopAt = (n: number) => stopAt(n);
 
 /** "1, 2, 3, 4, 6, 12": every factor, smallest to biggest. */
@@ -179,8 +180,8 @@ export const smallFactor = (n: number) => {
 };
 
 /**
- * Ben's right claims: a prime past 20 (not a Watch or Check number). Round 4 (D1): the list now runs
- * 2, 3, 4, … so the stops are 6 to 10; each prime is as likely as any other (14 primes, about 7% each).
+ * Ben's right claims: a prime past 20 (not a Watch or Check number). Round 4 (D1): the list runs
+ * 1, 2, 3, … so the stops are 6 to 10; each prime is as likely as any other (14 primes, about 7% each).
  */
 export function drawBenPrime(): number {
   return pick(PRIMES.filter((v) => v > 20));

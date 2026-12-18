@@ -5,6 +5,25 @@ Fixes made once in shared code, so every lab already has them. They are **not ru
 again should look at the file listed, since something has bypassed or broken the shared fix.
 Newest first.
 
+## 2026-12-17 (MG8 Angles & Protractor, MG8 Lines, Angles & Shapes reviews; every read-aloud lab)
+| Change | Where it lives | From |
+|---|---|---|
+| "1°" is spoken "1 degree", "a 35° angle" "a 35-degree angle", plus "ninetieth" and "three-hundred-sixtieth". MM1 "1°C" now reads "1 degree C". | `shared/tts/mathSpeech.ts` | Angles E1-02, `MG8_AnglesAndProtractorLab/round-1-fixes.md` |
+| A capital "A" before one capital letter and then a space, punctuation or the end ("A B", "A C.") is the letter "eigh". 217 real strings checked; no spoken line in another lab changes. | `shared/tts/mathSpeech.ts` `isLetterA` | Lines E2-26, `MG8_LinesAnglesAndShapeClassificationLab/round-3-fixes.md` |
+| `TypeStep.pair`: two boxes with text between them ("☐ R ☐") in a Check, opt-in. | `shared/components/KCheck.tsx` | Angles round 1 / MG8 Factors |
+
+**Not changed yet (shared causes found in these reviews; each lab works around them):**
+- `StepProblem.tsx` (~:337): the fill-in miss line uses an em dash. The fallback "Not yet. Look at the diagram and try again." uses "diagram", a word some labs never teach.
+- Skip-then-miss: a Look here from another Watch example doesn't say "In this example" (Angles E2-40).
+- `reading.ts:134`: a button with its own spoken text gets no pause after it, so text Yes/No buttons run together in other labs (Lines E2-25).
+- The engine's answer chip can't show a button's display form. Show me states the answer 3 times ("… C. / C. / The answer is C.").
+- PictureBox has a fixed 520 px max width; a `maxWidth` prop would help (Angles works around it with CSS).
+- planVisual shows an empty dashed picture box on no-picture Practice draws until the first miss.
+- A keep-the-work-in-view scroll belongs in StepProblem (Angles built a lab-only `useKeepWorkInView`).
+- `BlockFramePlayer.tsx:226` warns about mixed `transitionDuration` styles on every replay (console only).
+- "The answer is The other number…" capital after "is" (MG8 Factors C6-08).
+- First-miss reasons are spoken twice in dev. Cause: React StrictMode, not the app.
+
 ## 2026-12-16 (Tab stars; every lab with a Practice tab bar)
 | Change | Where it lives | From |
 |---|---|---|

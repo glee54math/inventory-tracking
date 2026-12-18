@@ -1,172 +1,222 @@
-import { pick } from "../../../shared/lib/math";
+import { pick, shuffle } from "../../../shared/lib/math";
 import { choice, type TestQuestion } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
-import { FIGURE_ENDPOINTS, FIGURE_NAME, makeAngle, makeFigure, makeQuadWithRights, makeShapeWithOne, type AngleBand, type FigureKind } from "../lib/unit1Gen";
+import { still } from "../../../shared/anim/GeoCheck";
+import { fitTaps, toolPic } from "../diagrams/tool";
+import type { Pt } from "../../../shared/anim/GeoNodes";
 import type { AngleType } from "../lib/geometry";
-import { AngleDrawing, FigureDrawing, ShapeDrawing } from "../diagrams/Unit1Figures";
+import { makeQuadWithRights, makeShapeWithOne } from "../lib/unit1Gen";
+import {
+  FIG_ENDS,
+  FIG_NAME,
+  LETTERS_FOR,
+  NAME_PAIRS,
+  angleDegFor,
+  figureFrames,
+  kindOfDeg,
+  makeAngleSpec,
+  makeFigSpec,
+  namedAngleFrames,
+  oneAngleFrames,
+  shapeFrames,
+  threeAnglesFrames,
+  type FigKind,
+} from "../diagrams/scenes1";
+import { drawTest } from "../diagrams/drawSteps";
+import { hairName } from "../diagrams/kit";
+import { drawPoints, drawPrompt, figureDrawSpec } from "../diagrams/figDraw";
+import { distinctTest, keyed, yesNoStep, type Sitting } from "./testKit";
 
-// ---------- end-of-unit test: Points, Lines, Rays & Angle Types ----------
-// 10 single-question generators. Self-contained: imports only lib/ and
-// diagrams/ (shared with the unit file), NEVER the unit file itself — the
-// unit file imports this one, so the other direction would be a circular
-// import (see the lab brief). Every generator is exported for ModuleTest.tsx.
-// No drag/custom steps: a no-feedback test must always let a wrong student
-// submit, so everything here is a typed number or a choice.
+// ---------- Unit 1 Test: Points, Lines, Rays & Angles (4.G.1) ----------
+// Rebuilt 2026-12-17. 10 questions. The corner checker is a TOOL on every
+// angle picture (round 1, C1-01, lead call): the student taps a corner to lay
+// the card; it never shows ✓ / ✗ and never answers. Every Yes / No has a
+// follow-up the Yes / No does not settle, Yes / No slots drawn half and
+// half, no repeats in a sitting. Self-contained: it never imports the unit file.
 
 type Diff = TestQuestion["difficulty"];
+const FIG_CHOICE: Record<FigKind | "angle", string> = { segment: "a line segment", ray: "a ray", line: "a line", angle: "an angle" };
+const KINDS: AngleType[] = ["acute", "right", "obtuse"];
+export const kindPick = (prompt: string, kind: AngleType) =>
+  choice(
+    { prompt, hint: "", explain: `It is ${kind}.` },
+    kind,
+    KINDS.filter((k) => k !== kind)
+  );
 
-const ANGLE_WORD: Record<AngleType, string> = { acute: "acute", right: "right", obtuse: "obtuse" };
-
-/** Q1-3: name a drawn segment / ray / line. */
-export const identifyFigureQuestion = (kind: FigureKind, difficulty: Diff): TestQuestion[] => {
-  const f = makeFigure(kind);
-  return [
-    {
-      visual: <FigureDrawing f={f} />,
-      difficulty,
-      step: choice(
-        {
-          prompt: "What is this figure called?",
-          hint: "Look at each end: does it stop at a dot, or does an arrow show it keeps going?",
-          explain:
-            kind === "segment"
-              ? "It stops at a dot on BOTH ends, so it's a line segment — it has two endpoints."
-              : kind === "ray"
-                ? "It stops at a dot on one end and has an arrow on the other, so it's a ray — one endpoint, and it goes on forever in one direction."
-                : "It has arrows on BOTH ends, so it's a line — it goes on forever in both directions and has no endpoints.",
-        },
-        FIGURE_NAME[kind],
-        // ray <-> segment is the named mix-up (both look like a straight mark);
-        // "line" is the "an arrow means it's a line" over-generalization.
-        (["line segment", "ray", "line"] as string[]).filter((n) => n !== FIGURE_NAME[kind])
-      ),
-    },
-  ];
-};
-
-/** Q4: how many endpoints does a segment / ray / line have? (typed) */
-export const endpointCountQuestion = (kind: FigureKind, difficulty: Diff): TestQuestion[] => [
-  {
-    visual: null,
-    difficulty,
-    step: {
-      kind: "number",
-      prompt: `How many endpoints does a ${FIGURE_NAME[kind]} have?`,
-      hint: "An endpoint is where it STOPS. An arrow means it doesn't stop.",
-      explain:
-        kind === "segment"
-          ? "A line segment stops at both ends: 2 endpoints."
-          : kind === "ray"
-            ? "A ray stops at one end and goes on forever the other way: 1 endpoint."
-            : "A line never stops in either direction: 0 endpoints.",
-      answer: FIGURE_ENDPOINTS[kind],
-    },
-  },
-];
-
-/** Q5-7: classify one angle drawn on the grid. "nearRight" is the hard case:
- *  within 5-12° of a right angle, so it must be checked against the grid
- *  lines, not eyeballed. */
-export const angleTypeQuestion = (band: AngleBand, difficulty: Diff): TestQuestion[] => {
-  const s = makeAngle(band);
-  return [
-    {
-      visual: <AngleDrawing s={s} />,
-      difficulty,
-      step: choice(
-        {
-          prompt: s.nearRight ? "This angle is close to a square corner. What kind of angle is it really? (Check it against the grid lines.)" : "What kind of angle is this?",
-          hint: "Compare it to a square corner: smaller is acute, exactly square is right, bigger is obtuse.",
-          explain:
-            s.type === "right"
-              ? "It makes an exact square corner, so it's a right angle."
-              : s.type === "acute"
-                ? `It's smaller than a square corner — an acute angle.${s.nearRight ? " Close to square isn't the same as square: line it up with the grid and it falls just inside." : ""}`
-                : `It opens wider than a square corner — an obtuse angle.${s.nearRight ? " Close to square isn't the same as square: line it up with the grid and it falls just outside." : ""}`,
-        },
-        ANGLE_WORD[s.type],
-        // "right" is always a distractor on a near-right angle: the named
-        // "looks square, so it's right" misconception.
-        (["acute", "right", "obtuse"] as string[]).filter((w) => w !== s.type)
-      ),
-    },
-  ];
-};
-
-/** Q8: find the one angle of a given type inside a shape. */
-export const whichAngleQuestion = (target: AngleType, difficulty: Diff): TestQuestion[] => {
-  const s = makeShapeWithOne(target);
-  const correct = `angle ${s.letters[s.targetIdx]}`;
-  return [
-    {
-      visual: <ShapeDrawing s={s} />,
-      difficulty,
-      step: choice(
-        {
-          prompt: `Which angle in this shape is ${target === "acute" ? "an acute" : target === "right" ? "a right" : "an obtuse"} angle?`,
-          hint: "Visit each corner one at a time and compare it with a square corner on the grid.",
-          explain: `Corner ${s.letters[s.targetIdx]} is the only ${target} angle in this shape. ${s.letters
-            .map((l, i) => `${l}: ${s.types[i]}`)
-            .join(", ")}.`,
-        },
-        correct,
-        // the other corners — each one a different angle type, so picking it
-        // means the student classified that corner wrong
-        s.letters.filter((_, i) => i !== s.targetIdx).map((l) => `angle ${l}`)
-      ),
-    },
-  ];
-};
-
-/** Q9: count the right angles in a quadrilateral (typed). */
-export const countRightAnglesQuestion = (difficulty: Diff): TestQuestion[] => {
-  const want = pick([0, 1, 2] as const);
-  const s = makeQuadWithRights(want);
-  return [
-    {
-      visual: <ShapeDrawing s={s} />,
-      difficulty,
-      step: {
-        kind: "number",
-        prompt: "How many right angles does this shape have?",
-        hint: "A right angle is an exact square corner — both sides run along grid lines.",
-        explain: `${want === 0 ? "None" : want} — ${s.letters.map((l, i) => `${l} is ${s.types[i]}`).join(", ")}.`,
-        answer: want,
-      },
-    },
-  ];
-};
-
-/** Q10: true/false trap — a ray can't be measured end to end. */
-export const rayLengthTrapQuestion = (difficulty: Diff): TestQuestion[] => [
-  {
-    visual: null,
-    difficulty,
-    step: choice(
+/** A figure: what is it? Kinds differ between slots in one sitting. */
+export const figureName = (s: Sitting, difficulty: Diff): TestQuestion[] => {
+  const left = (["segment", "ray", "line"] as FigKind[]).filter((k) => !s.taken.has(`fig:${k}`));
+  const kind = pick(left.length ? left : (["segment", "ray", "line"] as FigKind[]));
+  s.taken.add(`fig:${kind}`);
+  const f = makeFigSpec(kind);
+  const fr = figureFrames(f);
+  return keyed(
+    [
       {
-        prompt: "True or False: you can measure how long a ray is with a ruler, from one end to the other.",
-        hint: "How many ends does a ray have?",
-        explain: "False — a ray has only ONE endpoint and goes on forever the other way, so there's no \"other end\" to measure to. Only a line segment has two ends you can measure between.",
+        visual: still(fr.frames, fr.at.ask, "A figure"),
+        difficulty,
+        step: choice({ prompt: "What is this figure?", hint: "", explain: `It is ${FIG_CHOICE[kind]}.` }, FIG_CHOICE[kind], (["segment", "ray", "line", "angle"] as const).filter((k) => k !== kind).map((k) => FIG_CHOICE[k])),
       },
-      "False",
-      // "True" = treating a ray like a segment, the unit's named misconception
-      ["True"]
-    ),
-  },
+    ],
+    `figName:${kind}:${f.names.join("")}:${f.deg}`
+  );
+};
+
+export const endpoints = (s: Sitting): TestQuestion[] => {
+  const left = (["segment", "ray", "line"] as FigKind[]).filter((k) => !s.taken.has(`fig:${k}`));
+  const kind = pick(left.length ? left : (["segment", "ray", "line"] as FigKind[]));
+  s.taken.add(`fig:${kind}`);
+  const f = makeFigSpec(kind);
+  const fr = figureFrames(f);
+  const k = FIG_ENDS[kind];
+  return keyed(
+    [{ visual: still(fr.frames, fr.at.ask, "A figure"), difficulty: "easy", step: { kind: "number", prompt: "How many endpoints does this figure have?", hint: "", explain: `${k} ${k === 1 ? "endpoint" : "endpoints"}.`, answer: k } }],
+    `figEnds:${kind}:${f.names.join("")}:${f.deg}`
+  );
+};
+
+/** One angle: what kind? (acute or obtuse, far from right). */
+export const oneKind = (s: Sitting, difficulty: Diff): TestQuestion[] => {
+  const left = KINDS.filter((k) => !s.taken.has(`kind:${k}`));
+  const kind = pick(left.length ? left : KINDS);
+  s.taken.add(`kind:${kind}`);
+  const sp = makeAngleSpec(angleDegFor(kind));
+  const fr = oneAngleFrames(sp);
+  return keyed([{ visual: toolPic(fr.frames, fr.at.ask, fr.spots, "An angle"), difficulty, step: kindPick("What kind of angle is this?", kind) }], `oneKind:${sp.deg}:${sp.base}:${sp.ccw}`);
+};
+
+/**
+ * Almost a right angle, among 3 angles: is angle k a right angle (it is 90°
+ * or 10 to 14° off)? Then the kind of an angle the Yes / No did not settle
+ * (round 1, C1-02): after a Yes another angle, after a No angle k itself.
+ */
+export const nearRight = (s: Sitting, slot = 0): TestQuestion[] => {
+  const yes = s.yes(slot);
+  const k = pick([0, 1, 2]);
+  const deg = yes ? 90 : angleDegFor(pick(["nearAcute", "nearObtuse"] as const));
+  const degs = [0, 1, 2].map((i) => (i === k ? deg : Math.random() < 0.4 ? 90 : angleDegFor(pick(["acute", "obtuse"] as const))));
+  const j = yes ? pick([0, 1, 2].filter((i) => i !== k)) : k;
+  const jKind = kindOfDeg(degs[j]);
+  const fr = threeAnglesFrames(degs);
+  return keyed(
+    [
+      {
+        visual: toolPic(fr.frames, fr.at.ask, fr.spots, "Angles 1, 2 and 3"),
+        difficulty: "hard",
+        step: yesNoStep(yes, `Is angle ${k + 1} a right angle?`, yes ? `Yes. Angle ${k + 1} is a square corner.` : `No. Angle ${k + 1} looks square, but the corner is not square.`),
+        followUp: kindPick(`What kind of angle is angle ${j + 1}?`, jKind),
+      },
+    ],
+    `near:${degs.join(",")}:${k}`
+  );
+};
+
+/** Three angles: is angle k a right angle? Then how many right angles in all (0 to 3). */
+export const threeAngles = (s: Sitting, slot = 1): TestQuestion[] => {
+  const k = pick([0, 1, 2]);
+  const yes = s.yes(slot);
+  const kDeg = yes ? 90 : angleDegFor(pick(["acute", "obtuse", "nearAcute", "nearObtuse"] as const));
+  const degs = [0, 1, 2].map((i) => (i === k ? kDeg : Math.random() < 0.5 ? 90 : angleDegFor(pick(["acute", "obtuse", "nearObtuse"] as const))));
+  const n = degs.filter((d) => kindOfDeg(d) === "right").length;
+  const fr = threeAnglesFrames(degs);
+  return keyed(
+    [
+      {
+        visual: toolPic(fr.frames, fr.at.ask, fr.spots, "Angles 1, 2 and 3"),
+        difficulty: "medium",
+        step: yesNoStep(yes, `Is angle ${k + 1} a right angle?`, yes ? `Yes. Angle ${k + 1} is a right angle.` : `No. Angle ${k + 1} is ${kindOfDeg(kDeg)}.`),
+        followUp: { kind: "number", prompt: "How many of the 3 angles are right angles?", hint: "", explain: `${n} right ${n === 1 ? "angle" : "angles"}.`, answer: n },
+      },
+    ],
+    `three:${degs.join(",")}:${k}`
+  );
+};
+
+export const shapeSpec = () => {
+  for (;;) {
+    // Round 3 (C3-04): tap circles at least 44 px apart.
+    const sp = fitTaps(() => (Math.random() < 0.6 ? makeQuadWithRights(pick([0, 1, 2] as const)) : makeShapeWithOne(pick(["obtuse", "right", "acute"] as AngleType[]), pick([3, 4] as const))), (x) => shapeFrames(x.pts).spots);
+    const once = KINDS.filter((t) => sp.types.filter((x) => x === t).length === 1);
+    if (once.length) return { pts: sp.pts as Pt[], types: sp.types, once };
+  }
+};
+export const shapeKey = (pts: Pt[]) => pts.map((p) => p.join(",")).join(" ");
+
+export const shapeRights = (): TestQuestion[] => {
+  const sp = shapeSpec();
+  const fr = shapeFrames(sp.pts);
+  const n = sp.types.filter((t) => t === "right").length;
+  return keyed(
+    [{ visual: toolPic(fr.frames, fr.at.ask, fr.spots, "A shape with named corners"), difficulty: "medium", step: { kind: "number", prompt: "How many right angles does this shape have?", hint: "", explain: `${n} right ${n === 1 ? "angle" : "angles"}.`, answer: n } }],
+    `shapeR:${shapeKey(sp.pts)}`
+  );
+};
+
+export const shapeVertex = (): TestQuestion[] => {
+  const sp = shapeSpec();
+  const t = pick(sp.once);
+  const target = sp.types.indexOf(t);
+  const fr = shapeFrames(sp.pts);
+  const names = LETTERS_FOR(sp.pts.length);
+  return keyed(
+    [
+      {
+        visual: toolPic(fr.frames, fr.at.ask, fr.spots, "A shape with named corners"),
+        difficulty: "medium",
+        step: choice({ prompt: `At which vertex is the ${t} angle?`, hint: "", explain: `The angle at ${names[target]} is ${t}.` }, names[target], names.filter((x) => x !== names[target])),
+      },
+    ],
+    `shapeV:${shapeKey(sp.pts)}:${t}`
+  );
+};
+
+const ANGLE_NAMES: [string, string, string][] = [
+  ["A", "B", "C"],
+  ["P", "Q", "R"],
+  ["X", "Y", "Z"],
+  ["D", "E", "F"],
+  ["K", "L", "M"],
 ];
+export const vertexName = (): TestQuestion[] => {
+  const names = pick(ANGLE_NAMES);
+  const shown = shuffle([0, 1, 2]).map((k) => names[k]) as [string, string, string];
+  const sp = { ...makeAngleSpec(angleDegFor(pick(["acute", "right", "obtuse"] as const))), names: shown };
+  const fr = namedAngleFrames(sp);
+  return keyed(
+    [{ visual: still(fr.frames, fr.at.ask, "An angle with 3 named points"), difficulty: "easy", step: choice({ prompt: "Which point is the vertex of this angle?", hint: "", explain: `${shown[1]} is the vertex.` }, shown[1], [shown[0], shown[2]]) }],
+    `vertex:${shown.join("")}:${sp.deg}`
+  );
+};
+
+export const drawIt = (): TestQuestion[] => {
+  const kind = pick(["segment", "ray", "line"] as FigKind[]);
+  const n = pick(NAME_PAIRS);
+  const { p, q } = drawPoints();
+  const spec = figureDrawSpec(kind, p, q, n);
+  return keyed(
+    // Round 2 (E2-33): "line segment", never "segment" alone; names spoken letter by letter (hair space).
+    [{ visual: null, difficulty: "hard", step: drawTest(<>{drawPrompt(kind, n)} Tap the 2 dots, then add any arrows.</>, spec, `${FIG_NAME[kind]} ${hairName(n.join(""))}`, kind === "segment" ? "A line segment has no arrows." : kind === "ray" ? `Ray ${hairName(n.join(""))} has one arrow, past ${n[1]}.` : "A line has an arrow at each end.") }],
+    `draw:${kind}:${n.join("")}:${p}:${q}`
+  );
+};
+
 
 export const pointsLinesRaysAnglesTest: Unit["test"] = {
-  questions: [
-    () => identifyFigureQuestion("segment", "easy"),
-    () => identifyFigureQuestion("ray", "medium"),
-    () => identifyFigureQuestion("line", "medium"),
-    () => endpointCountQuestion(pick(["ray", "line"] as FigureKind[]), "medium"),
-    () => angleTypeQuestion("acute", "easy"),
-    () => angleTypeQuestion("obtuse", "easy"),
-    () => angleTypeQuestion("nearRight", "hard"),
-    () => whichAngleQuestion(pick(["obtuse", "right", "acute"] as AngleType[]), "hard"),
-    () => countRightAnglesQuestion("hard"),
-    () => rayLengthTrapQuestion("medium"),
-  ],
+  questions: distinctTest(
+    [
+      (s) => figureName(s, "easy"),
+      (s) => endpoints(s),
+      (s) => oneKind(s, "easy"),
+      (s) => nearRight(s),
+      (s) => threeAngles(s),
+      () => shapeRights(),
+      () => shapeVertex(),
+      () => vertexName(),
+      () => drawIt(),
+      (s) => oneKind(s, "medium"),
+    ],
+    2
+  ),
   passScore: 9,
 };

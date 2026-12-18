@@ -1,5 +1,5 @@
 import { pick, randInt } from "../../../shared/lib/math";
-import { add, angleDeg, cross, d4, isConvex, lineRelation, mul, parallelPairCount, segmentsTouch, sidesParallelTo, sidesPerpendicularTo, type LineRelation, type Pt } from "./geometry";
+import { add, angleDeg, cross, d4, isConvex, lineRelation, mul, parallelPairCount, segmentsTouch, sidesParallelTo, sidesPerpendicularTo, sub, type LineRelation, type Pt } from "./geometry";
 
 // ============================================================================
 // Unit 2 (Parallel & Perpendicular Lines) generators, shared by the unit's
@@ -217,3 +217,97 @@ export const perpAskable = (f: SideFigure): number[] => [0, 1, 2, 3].filter((i) 
 export const perpPartner = (f: SideFigure, i: number): number | null => sidesPerpendicularTo(f.pts, i)[0] ?? null;
 
 
+
+// ---------------------------------------------------------------------------
+// Three lines (round 1, C1-02): blue, green and orange. Green crosses blue at
+// X, orange crosses blue at Y (both on the picture). "Which line is
+// perpendicular to the blue line?" (green / orange / both / neither) and
+// "How many right angles are in the picture?" (0, 4 or 8: green and orange
+// may also cross each other at right angles) are not settled by one Yes / No.
+// ---------------------------------------------------------------------------
+
+export type PerpTo = "green" | "orange" | "both" | "neither";
+
+export interface ThreeLines {
+  d1: Pt;
+  d2: Pt;
+  d3: Pt;
+  /** Blue ∩ green and blue ∩ orange (grid points). */
+  X: Pt;
+  Y: Pt;
+  /** Green ∩ orange when it is on the picture (it may not be a grid point). */
+  Z: [number, number] | null;
+  perpTo: PerpTo;
+  greenPerp: boolean;
+  orangePerp: boolean;
+  /** Green and orange cross at right angles on the picture. */
+  goPerp: boolean;
+  rights: number;
+}
+
+const notPerpDir = (d: Pt): Pt | null => {
+  for (let k = 0; k < 40; k++) {
+    const e = pick(DIRS);
+    if (lineRelation(d, e) !== "neither") continue;
+    const deg = angleDeg(d, e);
+    const a = Math.min(deg, 180 - deg);
+    if (a >= 30 && a <= 66) return e;
+  }
+  return null;
+};
+
+/** Distance (grid squares) from point p to the line through a with direction d. */
+const distToLine = (p: [number, number], a: Pt, d: Pt) => Math.abs(cross(d, [p[0] - a[0], p[1] - a[1]] as Pt)) / Math.hypot(d[0], d[1]);
+
+export function makeThreeLines(perpTo: PerpTo, opts: { goPerp?: boolean } = {}): ThreeLines {
+  for (;;) {
+    const d1 = pick(DIRS);
+    const X: Pt = [randInt(3, LINES_COLS - 3), randInt(2, LINES_ROWS - 2)];
+    const t = pick([-3, -2, 2, 3]);
+    const Y = add(X, mul(d1, t));
+    if (Y[0] < 1 || Y[0] > LINES_COLS - 1 || Y[1] < 1 || Y[1] > LINES_ROWS - 1) continue;
+    if (len(X, Y) < 3.5) continue;
+    const greenPerp = perpTo === "green" || perpTo === "both";
+    const orangePerp = perpTo === "orange" || perpTo === "both";
+    const d2 = greenPerp ? perp(d1) : notPerpDir(d1);
+    let d3: Pt | null = orangePerp ? perp(d1) : notPerpDir(d1);
+    // Sometimes green and orange cross each other at right angles (a right angle not on the blue line).
+    if (d2 && !orangePerp && opts.goPerp) d3 = perp(d2);
+    if (!d2 || !d3) continue;
+    if (!orangePerp && lineRelation(d1, d3) !== "neither") continue;
+    if (distToLine(Y, X, d2) < 1.6 || distToLine(X, Y, d3) < 1.6) continue;
+    let Z: [number, number] | null = null;
+    const c = cross(d2, d3);
+    if (c !== 0) {
+      const s = cross(sub(Y, X), d3) / c;
+      const z: [number, number] = [X[0] + d2[0] * s, X[1] + d2[1] * s];
+      const inside = z[0] > 0.3 && z[0] < LINES_COLS - 0.3 && z[1] > 0.3 && z[1] < LINES_ROWS - 0.3;
+      if (inside) {
+        if (Math.min(len(z as Pt, X), len(z as Pt, Y)) < 2.2) continue;
+        if (z[0] < 1 || z[0] > LINES_COLS - 1 || z[1] < 1 || z[1] > LINES_ROWS - 1) continue;
+        Z = z;
+      }
+    }
+    const goPerp = !!Z && lineRelation(d2, d3) === "perpendicular";
+    if (!!opts.goPerp !== goPerp) continue;
+    const rights = 4 * ((greenPerp ? 1 : 0) + (orangePerp ? 1 : 0) + (goPerp ? 1 : 0));
+    return { d1, d2, d3, X, Y, Z, perpTo, greenPerp, orangePerp, goPerp, rights };
+  }
+}
+
+/**
+ * A three-line problem. `green`: is the green line perpendicular to the blue
+ * one (null: either, half and half). Green ⟂ orange happens only when neither
+ * is perpendicular to blue (otherwise orange would be parallel to blue).
+ * Round 2 (C2-04, C2-09): after a Yes, "the green line" or "both lines" half
+ * and half; after a No, "the orange line" 35% or "no line" 65% (green ⟂
+ * orange in 20% of those). Overall: green 25%, both 25%, orange 17.5%, no
+ * line 32.5%; right angles 4: about 49%, 8: 25%, 0: about 26%.
+ */
+export function makeThreeLinesFor(green: boolean | null): ThreeLines {
+  const g = green ?? Math.random() < 0.5;
+  // Round 3 (C3-08): after a No, "the orange line" and "no line" are each right half the time ("no line" was 65%).
+  const perpTo: PerpTo = g ? (Math.random() < 0.5 ? "green" : "both") : Math.random() < 0.5 ? "orange" : "neither";
+  const goPerp = perpTo === "neither" && Math.random() < 0.2;
+  return makeThreeLines(perpTo, { goPerp });
+}

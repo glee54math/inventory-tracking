@@ -1,5 +1,5 @@
 import { pick, randInt } from "../../../shared/lib/math";
-import { d4, quadBestName, quadCategories, quadInfo, type Pt, type QuadCategory } from "./geometry";
+import { d4, polygonAngleDegs, quadBestName, quadCategories, quadInfo, type Pt, type QuadCategory } from "./geometry";
 
 // ============================================================================
 // Unit 4 (Classifying Quadrilaterals) generators, shared by Practice and Test.
@@ -10,7 +10,12 @@ import { d4, quadBestName, quadCategories, quadInfo, type Pt, type QuadCategory 
 // to be square).
 // ============================================================================
 
-export type QuadKind = "square" | "rectangle" | "rhombus" | "parallelogram" | "trapezoid" | "kite" | "irregular";
+/**
+ * Round 1 (C1-04): "rightTrapezoid" (2 right angles), "rightKite" (a kite
+ * with 1 right angle) and "oneRight" (no parallel sides, 1 right angle) make
+ * the right-angle counts spread.
+ */
+export type QuadKind = "square" | "rectangle" | "rhombus" | "parallelogram" | "trapezoid" | "rightTrapezoid" | "kite" | "rightKite" | "irregular" | "oneRight";
 
 function parallelogramFrom(u: Pt, v: Pt): Pt[] {
   return [
@@ -71,6 +76,37 @@ function base(kind: QuadKind): Pt[] {
         [0, h],
       ];
     }
+    case "rightTrapezoid": {
+      const top = randInt(2, 5);
+      const h = randInt(2, 5);
+      return [
+        [0, 0],
+        [top, 0],
+        [top + randInt(1, 4), h],
+        [0, h],
+      ];
+    }
+    case "rightKite": {
+      // The two top sides go (w, w) and (-w, w): a square corner at the top.
+      const w = randInt(2, 4);
+      const H = randInt(w + 2, 9);
+      return [
+        [w, 0],
+        [2 * w, w],
+        [w, H],
+        [0, w],
+      ];
+    }
+    case "oneRight": {
+      const a = randInt(3, 6);
+      const h = randInt(2, 5);
+      return [
+        [0, 0],
+        [a, 0],
+        [a + randInt(-2, 2), h + randInt(1, 3)],
+        [0, h],
+      ];
+    }
     case "kite": {
       const w = randInt(2, 4);
       const k = randInt(1, 3);
@@ -109,11 +145,28 @@ export function makeQuad(kind: QuadKind): QuadSpec {
     if (Math.max(...pts.map((p) => p[0])) > 10 || Math.max(...pts.map((p) => p[1])) > 9) continue;
     // every side at least 2 units so marks have room
     if (info.sideSq.some((s) => s < 4)) continue;
+    // Round 3 (C3-04): no slivers. Every angle is at least 30 degrees; a rhombus's narrow angles are 45 to 80
+    // degrees (its wide ones 100 to 135), so its corners and tap circles stay apart.
+    const degs = polygonAngleDegs(pts);
+    if (Math.min(...degs) < 30) continue;
+    if (kind === "rhombus" && (Math.min(...degs) < 45 || Math.min(...degs) > 80)) continue;
     const best = quadBestName(pts);
-    const want = kind === "kite" || kind === "irregular" ? "quadrilateral" : kind;
+    const want = kind === "kite" || kind === "rightKite" || kind === "irregular" || kind === "oneRight" ? "quadrilateral" : kind === "rightTrapezoid" ? "trapezoid" : kind;
     if (best !== want) continue;
-    if (kind === "kite" && info.maxEqualSides !== 2) continue; // a real kite: 2 pairs of equal neighbors, no parallel
+    if ((kind === "kite" || kind === "rightKite") && info.maxEqualSides !== 2) continue; // a real kite: 2 pairs of equal neighbors, no parallel
+    if (kind === "kite" && info.rightAngles > 0) continue;
+    if (kind === "rightKite" && info.rightAngles !== 1) continue;
+    if (kind === "rightTrapezoid" && info.rightAngles !== 2) continue;
+    if (kind === "trapezoid" && info.rightAngles > 0) continue;
     if (kind === "irregular" && (info.rightAngles > 0 || info.maxEqualSides > 1)) continue;
+    if (kind === "oneRight" && (info.rightAngles !== 1 || info.maxEqualSides > 1)) continue;
+    // Round 2 (C2-06): a rectangle or parallelogram that is not a rhombus has its two side lengths
+    // at least 25% apart, so "are all 4 sides the same?" is never a near call.
+    if (kind === "rectangle" || kind === "parallelogram") {
+      const a = Math.sqrt(info.sideSq[0]);
+      const b = Math.sqrt(info.sideSq[1]);
+      if (Math.abs(a - b) / Math.max(a, b) < 0.25) continue;
+    }
     return { kind, pts, cats: quadCategories(pts), best, parallelPairs: info.parallelPairs, rightAngles: info.rightAngles };
   }
 }

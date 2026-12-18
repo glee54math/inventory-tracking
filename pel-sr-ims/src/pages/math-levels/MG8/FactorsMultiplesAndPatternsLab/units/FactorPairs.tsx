@@ -7,8 +7,8 @@ import type { Problem, Step } from "../../../shared/engine/types";
 import type { Unit } from "../../../shared/units/types";
 import { YN, checkPic, claimRight, hold, num, planVisual, yesNo } from "../../../MG7/MultiplyByOneDigitLab/mbKit";
 import { arrayFrames, listFrames, middleFrames, multEachFrames, pairsArrays } from "../diagrams/fmScenes";
-import { STOP_RULE, mayaPrompt, pickStep, rPair } from "../fmKit";
-import { FactorListCheck, STOP_VERSIONS, listStep, stopReasons } from "../listBoard";
+import { STOP_RULE, mayaPrompt, mayaStopPrompt, pickStep, rPair, registerLike, stopSteps, withLike } from "../fmKit";
+import { FactorListCheck, STOP_VERSIONS, listStep, stopReasons, type StopVersion } from "../listBoard";
 import { CHECKER, COUNT_KINDS, LIST_POOLS, MENTAL, isFactorPad, coin, drawFrom, factorCount, factorList, factorPairs, mayaN, pairCount, pick, placeHint, randInt, shuffled, type ListKind } from "../lib/fmLogic";
 import { factorPairsTest } from "./FactorPairsTest";
 
@@ -86,6 +86,10 @@ function Watch() {
 // ============================================================================
 // CHECK FOR UNDERSTANDING
 // ============================================================================
+
+/** Unit 2 Check Q3 (round 5, C5-12): 40 after 5 × 8, try 7 (its stop line). The reasons in a fixed order (a Check draws nothing). */
+const V40: StopVersion = { n: 40, found: [[1, 40], [2, 20], [4, 10], [5, 8]], next: 7, yes: false };
+const CHECK_WHY_ORDER = [2, 0, 3, 1];
 
 function Check({ onComplete }: { onComplete?: () => void }) {
   const a18 = arrayFrames(3, 6, { teach: true });
@@ -180,7 +184,8 @@ function Check({ onComplete }: { onComplete?: () => void }) {
           <FactorListCheck
             n={2}
             num={20}
-            prompt="Find every factor pair of 20. Try 1, 2, 3 and so on, one line at a time. When you have every pair, tap I found them all."
+            // Round 5, E5-07 + E5-06: the first board says how to fill a line, and frames the button's name.
+            prompt="Find every factor pair of 20. Tap check ✓ or cross ✗ on each line. On a check ✓ line, type the other number. When you have every pair, tap the hand button: I found them all."
             looks={{ line: LOOK.list, stop: LOOK.stop, count: LOOK.count }}
             praise="Yes! 20 has 3 factor pairs: 1 × 20, 2 × 10 and 4 × 5."
             onComplete={done}
@@ -195,17 +200,45 @@ function Check({ onComplete }: { onComplete?: () => void }) {
               [4, 10],
               [5, 8],
             ])}
+            // Round 7, C7-03: the show-it stops at Try 6, so it never shows the later "Check it" answer (40 ÷ 7).
             showPicture={checkPic(f40.frames, { ask: f40.at.start, from: f40.at.lines[0], to: f40.at.lines[5] })("show")}
             options={YN}
             answer="yes"
             why={{ no: "Make the list. Try 1, 2, 3 and so on. Is there a pair she does not have?" }}
-            showText={`Watch: 3 is not a factor. 6 is not a factor. At 7 we stop. ${CHECKER.u2} has every pair.`}
+            showText={`Watch: 3 and 6 are not factors. ${CHECKER.u2} has every pair.`}
             praise={`Yes! ${CHECKER.u2} found every pair.`}
             look={LOOK.list}
             then={[
+              // Round 6 (C6-01 option B, C6-03 + E6-07): the decision first, with what Maya tried; then
+              // "Why?"; then the division as the check. 7 is 40's stop line, so No is true and "less than
+              // 7" is a true reason. Nothing asked shows the Try 7 line (it holds the answers).
               {
-                // Round 4 (D1): why stop at 7? Find the other number first.
-                prompt: "Why stop at 7? Find the other number. 40 ÷ 7 = ☐ R ☐",
+                prompt: `${CHECKER.u2} tried 1 to 6. Does ${CHECKER.u2} need to try 7?`,
+                answer: "no",
+                options: YN,
+                // Round 7, C7-03: help gives the reason by size, with no quotient (the "Check it" box asks it),
+                // over the list to Try 6. E7-02: the wrong-tap line names the slip; the nudge asks.
+                picture: checkPic(f40.frames, { ask: f40.at.lines[5], from: f40.at.lines[5], to: f40.at.lines[5] }),
+                nudge: "Find 40 ÷ 7. Is the other number bigger than 7, or one Maya already tried?",
+                why: { yes: "Yes means Maya is not done. Check the other number for 7 first." },
+                showText: "Watch: 7 × 7 = 49. That is more than 40. So the other number for 7 is less than 7. Maya already tried that number.",
+                praise: "Right! Maya does not need to try 7.",
+                look: LOOK.half,
+              },
+              {
+                prompt: "Why?",
+                answer: "r0",
+                options: CHECK_WHY_ORDER.map((k) => ({ id: `r${k}`, label: stopReasons(V40, CHECKER.u2)[k] })),
+                picture: checkPic(f40.frames, { ask: f40.at.lines[5], from: f40.at.lines[5], to: f40.at.lines[5] }),
+                nudge: "Find 40 ÷ 7. Is the other number bigger than 7, or less?",
+                why: { r1: "Bigger means Maya is not done. Divide to check.", r2: "Maya can stop once the other number is less than the number tried.", r3: "The other number is 7 only when 7 × 7 = 40. Is it?" },
+                showText: "Watch: 7 × 7 = 49. That is more than 40. So the other number for 7 is less than 7. Every pair from here is one Maya already has, turned around.",
+                praise: "Yes! The other number for 7 is less than 7. Maya already has every pair.",
+                look: LOOK.half,
+              },
+              {
+                // Round 4 (D1): the other number for 7, typed. Round 6: now the check that shows the answer.
+                prompt: "Check it: 40 ÷ 7 = ☐ R ☐",
                 answer: "5 R 5",
                 pair: " R ",
                 tone: "c",
@@ -219,18 +252,7 @@ function Check({ onComplete }: { onComplete?: () => void }) {
                   "5 R 0": "7 × 5 = 35, not 40. Something is left over.",
                 },
                 showText: "Watch: 7 × 5 = 35. 5 more make 40. 40 ÷ 7 = 5 R 5.",
-                praise: "Yes! 40 ÷ 7 = 5 R 5. The other number is 5.",
-                look: LOOK.stop,
-              },
-              {
-                prompt: "Is 5 a number we already tried?",
-                answer: "yes",
-                options: YN,
-                picture: checkPic(f40.frames, { ask: f40.at.lines[6], from: f40.at.lines[4], to: f40.at.lines[6] }),
-                nudge: "Look at the list. We tried 1, 2, 3, 4, 5 and 6.",
-                why: { no: "Look at the Try 5 line. 5 × 8 = 40 is on the list." },
-                showText: "Watch: the Try 5 line is on the list. 5 was already tried, so we stop.",
-                praise: "Yes! 5 was already tried. So we stop.",
+                praise: "Yes! 40 ÷ 7 = 5 R 5. 5 is less than 7, and Maya already tried 5.",
                 look: LOOK.stop,
               },
               {
@@ -338,7 +360,8 @@ export const drawListN = () => pick(LIST_POOLS[LIST_KINDS[listTurn++ % LIST_KIND
  */
 function listProblem(): Problem {
   const n = drawListN();
-  const st = listStep(n, "pairs", "Tap check ✓ or cross ✗ on each line. When you have every pair, tap I found them all.");
+  // Round 5, E5-07 + E5-06.
+  const st = listStep(n, "pairs", "Tap check ✓ or cross ✗ on each line. On a check ✓ line, type the other number. When you have every pair, tap the hand button: I found them all.");
   return {
     title: "Factor pairs",
     bucket: "list",
@@ -351,35 +374,32 @@ function listProblem(): Problem {
 
 /**
  * "Does Maya need to try 5?" (Mr. Lee 2026-12-16, stop-mockup Q5): the Test's stop question, practiced
- * (one draw in 3 of "Did Maya find them all?"). Yes / No, then the reason.
+ * (one draw in 3 of "Did Maya find them all?"). Round 6 (C6-01 option B): the decision, "Why?", then
+ * the typed "Check it: 72 ÷ 6 = ☐" (fmKit `stopSteps`). The story says what she tried (E5-10). C6-06:
+ * "Try one like it" after help draws another stop question (`withLike`).
  */
 function stopProblem(): Problem {
   const v = pick(STOP_VERSIONS);
   const who = CHECKER.u2;
-  const reasons = stopReasons(v, who);
-  const order = shuffled([0, 1, 2, 3]);
-  const right = v.yes ? 1 : 0;
-  const q = Math.floor(v.n / v.next);
-  const steps: Step[] = [
-    yesNo(`Does ${who} need to try ${v.next}?`, v.yes, {
-      hint: `Find ${v.n} ÷ ${v.next}. Is the other number bigger than ${v.next}, or one ${who} already tried?`,
-      // Only the decision: the reason is the next step.
-      explain: v.yes ? `Yes! ${who} needs to try ${v.next}.` : `Right! No.`,
-    }),
-    withWhyPick(
-      pickStep("Why?", order.map((k) => reasons[k]), order.indexOf(right), {
-        hint: `${divOf(v.n, v.next)}. Is ${q} bigger than ${v.next}, or less?`,
-        explain: v.yes ? `${q} is bigger than ${v.next}, so there could be a new pair.` : `${q} is less than ${v.next}. Every pair from here is one ${who} already has, turned around.`,
-      }),
-      order,
-      { 2: `${who} can stop once the other number is less than the try.`, 3: "The number of pairs changes from number to number. Look at the other number.", [1 - right]: v.yes ? `${divOf(v.n, v.next)}. Is ${q} less than ${v.next}?` : `${divOf(v.n, v.next)}. Is ${q} bigger than ${v.next}?` }
-    ),
-  ];
-  return { title: `Does ${who} need to try ${v.next}?`, bucket: "allFound", story: mayaPrompt(who, v.n, v.found, false), steps, visual: () => null, wrapUp: v.yes ? `${who} needs to try ${v.next}.` : `${who} has every pair of ${v.n}.` };
+  const t = v.next;
+  const q = v.n / t;
+  const steps: Step[] = stopSteps(v, who, { kind: "pairs" });
+  return withLike(
+    {
+      title: `Does ${who} need to try more?`,
+      bucket: "allFound",
+      story: mayaStopPrompt(who, v, false),
+      steps,
+      visual: () => null,
+      // Round 6 (C6-04): the wrap-up says what the whole check shows.
+      wrapUp: v.yes ? `${t} × ${q} is a new pair. ${who} needs to try ${t}.` : `${Math.floor(q)} is less than ${t}. ${who} has every pair of ${v.n}.`,
+    },
+    stopProblem,
+    "u2Stop"
+  );
 }
-const divOf = (n: number, d: number) => (n % d ? `${n} ÷ ${d} = ${Math.floor(n / d)} R ${n % d}` : `${n} ÷ ${d} = ${n / d}`);
-/** A wrong reason's own line, keyed by the reason's place in the shuffled list. */
-const withWhyPick = (st: Step & { kind: "choice" }, order: number[], byReason: Record<number, string>): Step => ({ ...st, why: Object.fromEntries(order.map((k, i) => [i, byReason[k]]).filter(([, w]) => w !== undefined)) });
+// Round 7 (C7-06): a retry owed across a reload finds this maker by name.
+registerLike("u2Stop", stopProblem);
 
 /** Did Maya find them all? (Right about half the time; a wrong list misses one pair, never 1 and n.) */
 function allFoundProblem(): Problem {
